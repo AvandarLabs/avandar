@@ -1,4 +1,5 @@
-import { MessagePrimitive } from "@assistant-ui/react";
+import { MessagePrimitive, useMessage } from "@assistant-ui/react";
+import { isHiddenChatThreadMessage } from "@/components/ChatPanel/ChatThread/isHiddenChatThreadMessage";
 import { MessageTextPart } from "../MessageTextPart/MessageTextPart";
 import css from "./UserMessage.module.css";
 
@@ -7,8 +8,9 @@ import css from "./UserMessage.module.css";
  * Selected by `ThreadPrimitive.Messages` for messages with the `user` role and
  * delegates content rendering to `MessagePrimitive.Parts`.
  */
-export function UserMessage(): JSX.Element {
-  return (
+export function UserMessage(): React.ReactNode {
+  const isHidden = useMessage(isHiddenChatThreadMessage);
+  return isHidden ? null : (
     <MessagePrimitive.Root className={css.userMessageRow}>
       <div className={css.userMessageBubble}>
         <MessagePrimitive.Parts components={{ Text: MessageTextPart }} />

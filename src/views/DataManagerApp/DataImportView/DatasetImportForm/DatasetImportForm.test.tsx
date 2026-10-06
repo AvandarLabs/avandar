@@ -1,16 +1,16 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { uuid } from "$/lib/uuid";
-import { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DatasetImportForm } from "./DatasetImportForm";
 import type {
   CsvDataSourceMetadata,
   DataSourceMetadata,
-} from "./DatasetImportForm";
+} from "./DatasetImportForm.types";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 
 const CSV_DATASET_ID = "11111111-1111-1111-1111-111111111111" as Dataset.Id;
@@ -33,7 +33,7 @@ vi.mock("./useSaveDataset/useSaveDataset", async () => {
   };
 });
 
-vi.mock("@/clients/datasets/DatasetClient", () => {
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
       QueryKeys: {
@@ -193,6 +193,7 @@ describe("DatasetImportForm", () => {
       numRowsToSkip: 1,
       delimiter: ",",
     });
+    expect(saveDatasetMock).not.toHaveBeenCalled();
   });
 
   it("renders CSV parse controls and updates metadata", () => {
@@ -212,6 +213,15 @@ describe("DatasetImportForm", () => {
         </AvandarAppProvider>
       </I18nProvider>,
     );
+
+    expect(
+      screen.queryByText("Data processed successfully"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("First 1 rows", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Delimiter"), {
       target: { value: ";" },
@@ -309,7 +319,7 @@ describe("DatasetImportForm", () => {
       </I18nProvider>,
     );
 
-    const warningRegex = /This dataset will no longer be stored online/i;
+    const warningRegex = /it will live only on this computer/i;
     const onlineStorageCheckbox = screen.getByLabelText(
       /This dataset can be stored in the cloud/i,
     );

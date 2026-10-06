@@ -30,7 +30,7 @@ export function buildHeader(
     "-- unless the matching `needs hand-edit` warning calls for it.",
     `-- Schema-shape statements emitted: ${partition.included.length}`,
     `-- Statements dropped (RLS/funcs/triggers/data/etc.): ${partition.skipped.length}`,
-    `-- FK constraints dropped (target not synced to SQLite): ${partition.droppedFks.length}`,
+    `-- FK constraints dropped (target not synced to SQLite): ${partition.droppedForeignKeys.length}`,
     `-- Statements needing hand-edit (ADD CONSTRAINT, ALTER COLUMN): ${partition.needsHandEdit.length}`,
   ].join("\n");
 }
@@ -51,8 +51,8 @@ export function printHandEditWarning(
   const bullets = items.map((item) => {
     const fkTargets = item.statement.fkReferences
       .map((ref) => {
-        return ref.schema === undefined ?
-            ref.table
+        return ref.schema === undefined
+          ? ref.table
           : `${ref.schema}.${ref.table}`;
       })
       .join(", ");
@@ -104,9 +104,11 @@ export function printDroppedFkInfo(
         const target =
           ref.schema === undefined ? ref.table : `${ref.schema}.${ref.table}`;
         const reason =
-          ref.schema !== undefined ? "cross-schema"
-          : excludedSet.has(ref.table) ? "excluded from sync"
-          : "target table not in SYNCABLE_TABLES";
+          ref.schema !== undefined
+            ? "cross-schema"
+            : excludedSet.has(ref.table)
+              ? "excluded from sync"
+              : "target table not in SYNCABLE_TABLES";
         return `${target} (${reason})`;
       })
       .join(", ");

@@ -9,18 +9,19 @@ import {
   notifySuccess,
   notifyWarning,
 } from "@/utils/notifications/notify";
+import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { UserId } from "$/models/User/User.types";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   DuckDbColumnSchema,
   DuckDbLoadCsvResult,
   DuckDbLoadXlsxResult,
 } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type {
+  LocalDataset,
   LocalDatasetCsvParseOptions,
   LocalDatasetXlsxParseOptions,
 } from "@/models/LocalDataset/LocalDataset.types";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
-import type { UserId } from "$/models/User/User.types";
-import type { Workspace } from "$/models/Workspace/Workspace";
 
 /**
  * Reconciles the background parquet transcoding's authoritative column
@@ -37,7 +38,8 @@ async function _reconcileColumns(params: {
 }): Promise<{ changedCount: number }> {
   // Lazy import to avoid a circular module load; these clients pull in
   // LocalDatasetClient transitively for cloud-fetch fallbacks.
-  const { DatasetClient } = await import("@/clients/datasets/DatasetClient");
+  const { DatasetClient } =
+    await import("@/clients/datasets/DatasetClient/DatasetClient");
   const { DatasetColumnClient } =
     await import("@/clients/datasets/DatasetColumnClient");
 
@@ -96,6 +98,40 @@ async function _reconcileColumns(params: {
 }
 
 /**
+ * Builds the Dexie update applied once the parquet transcode succeeds.
+ *
+ * For a pinned row (a retained original, e.g. a PDF) `sourceBytes` must be
+ * left untouched, which means the key has to be omitted from the update
+ * object entirely: Dexie's `update()` treats an explicitly-passed
+ * `undefined` value as an instruction to delete that key from the stored
+ * row, so including `sourceBytes: undefined` here would destroy exactly the
+ * bytes we're supposed to protect. For an unpinned row `sourceBytes` was
+ * only ever a resume cache, so it's cleared now that the parquet has landed.
+ */
+export function makeTranscodeCompletionUpdateFromParquet(params: {
+  parquetData: Blob;
+  isSourcePinned: boolean | undefined;
+}): Partial<LocalDataset> {
+  const base = {
+    parquetData: params.parquetData,
+    parseStatus: "ready" as const,
+    parseFailedReason: undefined,
+  };
+
+  if (params.isSourcePinned) {
+    return base;
+  }
+
+  return {
+    ...base,
+    // Drop the cached source bytes now that the parquet has landed; we no
+    // longer need them for resume.
+    sourceBytes: undefined,
+    lastSourceAccessedAt: undefined,
+  };
+}
+
+/**
  * The background parquet transcoding engine. Updates the
  * LocalDataset row through its parsing → ready lifecycle, drives the
  * DuckDB transcode,
@@ -127,29 +163,29 @@ export async function runBackgroundParquetTranscoding(params: {
 
   try {
     const result =
-      params.source.kind === "csv" ?
-        await DuckDbClient.loadCsv({
-          tableName: datasetId,
-          file: params.source.file,
-          numRowsToSkip: params.source.options.numRowsToSkip,
-          delimiter: params.source.options.delimiter,
-        })
-      : await DuckDbClient.loadXlsx({
-          tableName: datasetId,
-          file: params.source.file,
-          sheet: params.source.options.sheet,
-          hasHeader: params.source.options.hasHeader,
-        });
+      params.source.kind === "csv"
+        ? await DuckDbClient.loadCsv({
+            tableName: datasetId,
+            file: params.source.file,
+            numRowsToSkip: params.source.options.numRowsToSkip,
+            delimiter: params.source.options.delimiter,
+          })
+        : await DuckDbClient.loadXlsx({
+            tableName: datasetId,
+            file: params.source.file,
+            sheet: params.source.options.sheet,
+            hasHeader: params.source.options.hasHeader,
+            rowsToSkip: params.source.options.rowsToSkip,
+          });
 
-    await AvaDexie.DB.LocalDataset.update(datasetId, {
-      parquetData: result.parquetData,
-      parseStatus: "ready",
-      parseFailedReason: undefined,
-      // Drop the cached source bytes now that the parquet has landed;
-      // we no longer need them for resume.
-      sourceBytes: undefined,
-      lastSourceAccessedAt: undefined,
-    });
+    const currentRow = await AvaDexie.DB.LocalDataset.get(datasetId);
+    await AvaDexie.DB.LocalDataset.update(
+      datasetId,
+      makeTranscodeCompletionUpdateFromParquet({
+        parquetData: result.parquetData,
+        isSourcePinned: currentRow?.isSourcePinned,
+      }),
+    );
 
     const { changedCount } = await _reconcileColumns({
       datasetId,
@@ -168,13 +204,13 @@ export async function runBackgroundParquetTranscoding(params: {
       notifyWarning({
         title: i18n._(msg`Column types updated`),
         message:
-          changedCount === 1 ?
-            i18n._(
-              msg`Detected column types for 1 column in "${sourceFileName}" differed from the import preview and have been overwritten with the actual values.`,
-            )
-          : i18n._(
-              msg`Detected column types for ${changedCount} columns in "${sourceFileName}" differed from the import preview and have been overwritten with the actual values.`,
-            ),
+          changedCount === 1
+            ? i18n._(
+                msg`Detected column types for 1 column in "${sourceFileName}" differed from the import preview and have been overwritten with the actual values.`,
+              )
+            : i18n._(
+                msg`Detected column types for ${changedCount} columns in "${sourceFileName}" differed from the import preview and have been overwritten with the actual values.`,
+              ),
       });
     }
 

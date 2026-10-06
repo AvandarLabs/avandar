@@ -1,8 +1,13 @@
 import { uuid } from "$/lib/uuid";
+import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import type {
   VizConfig,
   VizType,
 } from "$/models/vizs/VizConfig/VizConfig.types";
+import type {
+  GlobalFilterSubscription,
+  LocalFilter,
+} from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 
 /**
  * Fallback prompt used when the Data Explorer's `state.nlPrompt` is empty
@@ -34,6 +39,8 @@ export type DataVizDashboardBlock = {
     };
     vizType: VizType;
     vizConfig: VizConfig;
+    globalFilterSubscription: GlobalFilterSubscription;
+    localFilters: readonly LocalFilter[];
   };
 };
 
@@ -71,6 +78,8 @@ export function createDataVizBlock(args: {
       },
       vizType: args.vizType,
       vizConfig: args.vizConfig,
+      globalFilterSubscription: DataVizFilters.defaultGlobalFilterSubscription,
+      localFilters: DataVizFilters.defaultDataVizFilterProps.localFilters,
     },
   };
 }

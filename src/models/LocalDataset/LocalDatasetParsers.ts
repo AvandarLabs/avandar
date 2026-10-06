@@ -1,13 +1,13 @@
 import { makeParserRegistry } from "@avandar/clients";
 import { identity } from "@avandar/utils";
-import { uuidType } from "$/lib/zodHelpers";
 import { z } from "zod";
-import type { LocalDatasetModel } from "@/models/LocalDataset/LocalDataset.types";
-import type { Expect } from "@avandar/utils";
-import type { ZodSchemaEqualsTypes } from "@avandar/utils/zod";
+import { uuidType } from "$/lib/zodHelpers";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { UserId } from "$/models/User/User.types";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
+import type { LocalDatasetModel } from "@/models/LocalDataset/LocalDataset.types";
+import type { Expect } from "@avandar/utils";
+import type { ZodSchemaEqualsTypes } from "@avandar/utils/zod";
 
 const CsvParseOptionsSchema = z.object({
   type: z.literal("csv"),
@@ -19,6 +19,12 @@ const XlsxParseOptionsSchema = z.object({
   type: z.literal("xlsx"),
   sheet: z.string().optional(),
   hasHeader: z.boolean().optional(),
+  rowsToSkip: z.number().optional(),
+});
+
+const PdfParseOptionsSchema = z.object({
+  type: z.literal("pdf"),
+  pageRange: z.tuple([z.number(), z.number()]).readonly().optional(),
 });
 
 const DBReadSchema = z.object({
@@ -31,12 +37,14 @@ const DBReadSchema = z.object({
   parseFailedReason: z.union([z.string(), z.undefined()]),
   sourceBytes: z.union([z.instanceof(Blob), z.undefined()]),
   sourceFileName: z.union([z.string(), z.undefined()]),
-  sourceFileType: z.union([z.enum(["csv", "xlsx"]), z.undefined()]),
+  sourceFileType: z.union([z.enum(["csv", "xlsx", "pdf"]), z.undefined()]),
   sourceFileSize: z.union([z.number(), z.undefined()]),
   lastSourceAccessedAt: z.union([z.number(), z.undefined()]),
+  isSourcePinned: z.union([z.boolean(), z.undefined()]),
   parseOptions: z.union([
     CsvParseOptionsSchema,
     XlsxParseOptionsSchema,
+    PdfParseOptionsSchema,
     z.undefined(),
   ]),
 });

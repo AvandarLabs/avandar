@@ -14,12 +14,13 @@ ENV_FILE_NAME=".env.development"
 # Declare env dictionar
 declare -A _development_env=(
   # Public environment variables.
-  [VITE_APP_URL]="http://127.0.0.1:5173/"
+  [VITE_APP_URL]="http://localhost:5173/"
   [VITE_SUPABASE_API_URL]="$(get_supabase_env_var API_URL)"
   [VITE_SUPABASE_ANON_KEY]="$(get_supabase_env_var PUBLISHABLE_KEY)"
   [VITE_HIDE_DEV_TOOLS]="true"
   [VITE_FEATURE_FLAGS]=""
   [VITE_GOOGLE_PICKER_API_KEY]="$VITE_GOOGLE_PICKER_API_KEY"
+  [VITE_GOOGLE_PICKER_APP_ID]="$VITE_GOOGLE_PICKER_APP_ID"
 
   # Environment variables for scripts
   [SUPABASE_POSTGRES_URL]="$(get_supabase_env_var DB_URL)"
@@ -35,7 +36,8 @@ declare -A _development_env=(
   [UPSTASH_REDIS_REST_API_TOKEN]="$UPSTASH_REDIS_REST_API_TOKEN"
 
   # Email
-  [RESEND_API_KEY]="$RESEND_API_KEY"
+  [RESEND_SENDING_API_KEY]="$RESEND_SENDING_API_KEY"
+  [RESEND_FULL_ACCESS_API_KEY]="$RESEND_FULL_ACCESS_API_KEY"
   [RESEND_SITE_IMG_URL]="https://avandarlabs.com"
 
   # Email local testing

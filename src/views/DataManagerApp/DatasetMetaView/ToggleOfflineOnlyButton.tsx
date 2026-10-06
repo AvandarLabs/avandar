@@ -5,8 +5,9 @@ import { Loader, Progress, Stack, Text, ThemeIcon } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { IconWorld, IconWorldOff } from "@tabler/icons-react";
 import { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
-import { DatasetClient } from "@/clients/datasets/DatasetClient";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { SourceDatasetClient } from "@/clients/datasets/SourceDatasetClient";
+import { deleteRetainedOriginalFromCloud } from "@/clients/storage/DatasetOriginalFileStorageClient/deleteRetainedOriginalFromCloud/deleteRetainedOriginalFromCloud";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { useIsDatasetUploadInProgress } from "@/clients/storage/DatasetParquetStorageClient/useIsDatasetUploadInProgress";
 import { useUploadPercent } from "@/clients/storage/DatasetParquetStorageClient/useUploadPercent";
@@ -16,11 +17,12 @@ import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGat
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import type { CsvFileDataset } from "$/models/datasets/CsvFileDataset/CsvFileDataset";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDataset";
 import type { XlsxFileDataset } from "$/models/datasets/XlsxFileDataset/XlsxFileDataset";
 
 type Props = {
   isInCloudStorage: boolean;
-  dataSource: CsvFileDataset.T | XlsxFileDataset.T;
+  dataSource: CsvFileDataset.T | PdfFileDataset.T | XlsxFileDataset.T;
 };
 
 /**
@@ -37,6 +39,21 @@ export function ToggleOfflineOnlyButton({
 
   const [makeOfflineOnly, isMakeOfflinePending] = useMutation({
     mutationFn: async (datasetIdToDelete: DatasetId) => {
+      // The retained original goes first, and a failure here aborts the whole
+      // operation. Deleting the parquet while `<datasetId>.original.pdf` sat
+      // in the workspaces bucket would leave the original readable by anyone
+      // with `viewer` on the dataset, which is precisely what the user just
+      // asked us to prevent. Doing it first also means a failure leaves the
+      // dataset fully cloud-synced and self-consistent instead of
+      // half-migrated. This throws (rather than logging and continuing like
+      // `fullDelete` does) because the user's request has not been honoured,
+      // and `onError` must be the one to tell them.
+      await deleteRetainedOriginalFromCloud({
+        workspaceId: workspace.id,
+        datasetId: datasetIdToDelete,
+        sourceType,
+      });
+
       await DatasetParquetStorageClient.deleteDataset({
         workspaceId: workspace.id,
         datasetId: datasetIdToDelete,
@@ -58,9 +75,9 @@ export function ToggleOfflineOnlyButton({
     onSuccess: (dataset) => {
       if (DatasetSource.canBeOfflineOnly(dataset)) {
         notifySuccess(
-          dataset.isInCloudStorage ?
-            t`Dataset is now synced online`
-          : t`Dataset is now offline-only`,
+          dataset.isInCloudStorage
+            ? t`Dataset is now synced online`
+            : t`Dataset is now offline-only`,
         );
       }
     },
@@ -95,22 +112,23 @@ export function ToggleOfflineOnlyButton({
         color: isInCloudStorage ? "danger" : undefined,
         loading: isPending,
       },
-      children:
-        isInCloudStorage ?
-          <Text c="red.8">
-            <Trans>
-              This dataset will no longer be stored online and can only be
-              accessed as long as it is on your personal computer. Nobody on
-              your team will be able to access this data. This is recommended
-              only for very sensitive data.
-            </Trans>
-          </Text>
-        : <Text>
-            <Trans>
-              This will allow the dataset to be stored online so it can be
-              accessed in other devices.
-            </Trans>
-          </Text>,
+      children: isInCloudStorage ? (
+        <Text c="red.8">
+          <Trans>
+            This dataset will no longer be stored online and can only be
+            accessed as long as it is on your personal computer. Nobody on your
+            team will be able to access this data. This is recommended only for
+            very sensitive data.
+          </Trans>
+        </Text>
+      ) : (
+        <Text>
+          <Trans>
+            This will allow the dataset to be stored online so it can be
+            accessed in other devices.
+          </Trans>
+        </Text>
+      ),
       onConfirm: () => {
         if (isInCloudStorage) {
           return makeOfflineOnly(dataSource.datasetId);
@@ -132,10 +150,11 @@ export function ToggleOfflineOnlyButton({
       <OfflineGated isBlocked={offline.isBlocked}>
         <ActionIcon
           tooltip={
-            isUploadPending ? t`Syncing dataset online...`
-            : isInCloudStorage ?
-              t`This dataset is synced online. Click to make offline-only.`
-            : t`This dataset is offline-only. Click to allow online syncing.`
+            isUploadPending
+              ? t`Syncing dataset online...`
+              : isInCloudStorage
+                ? t`This dataset is synced online. Click to make offline-only.`
+                : t`This dataset is offline-only. Click to allow online syncing.`
           }
           variant="default"
           color="neutral"
@@ -146,22 +165,23 @@ export function ToggleOfflineOnlyButton({
           aria-disabled={isPending || offline.isBlocked}
           onClick={onClick}
         >
-          {isUploadPending ?
+          {isUploadPending ? (
             <Loader size={20} />
-          : isInCloudStorage ?
+          ) : isInCloudStorage ? (
             <ThemeIcon variant="transparent" c="blue">
               <IconWorld size={20} />
             </ThemeIcon>
-          : <ThemeIcon variant="transparent" c="neutral.4">
+          ) : (
+            <ThemeIcon variant="transparent" c="neutral.4">
               <IconWorldOff size={20} />
             </ThemeIcon>
-          }
+          )}
         </ActionIcon>
       </OfflineGated>
 
-      {isUploadPending && uploadPercent !== undefined ?
+      {isUploadPending && uploadPercent !== undefined ? (
         <Progress value={uploadPercent} w={80} size={4} />
-      : null}
+      ) : null}
     </Stack>
   );
 }

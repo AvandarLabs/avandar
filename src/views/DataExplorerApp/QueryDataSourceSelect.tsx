@@ -5,21 +5,21 @@ import { Badge, Group, Text } from "@mantine/core";
 import { useUncontrolled } from "@mantine/hooks";
 import { useMemo } from "react";
 import { match } from "ts-pattern";
-import { DatasetClient } from "@/clients/datasets/DatasetClient";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { EntityConfigClient } from "@/clients/entity-configs/EntityConfigClient";
+import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { OfflineUnavailableTooltipLabel } from "@/components/offline/OfflineUnavailableTooltipLabel";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import { useOnBecomesDefined } from "@/lib/hooks/useOnBecomesDefined";
-import type { SelectData, SelectOptionGroup, SelectProps } from "@avandar/ui";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   QueryDataSource,
   QueryDataSourceId,
 } from "$/models/queries/QueryDataSource/QueryDataSource.types";
 import type { UserId } from "$/models/User/User.types";
+import type { SelectData, SelectOptionGroup, SelectProps } from "@avandar/ui";
 
 type Props = {
   value?: QueryDataSource | null;
@@ -29,9 +29,9 @@ type Props = {
 
 /**
  * A select component for selecting a data source, which can be
- * a dataset or an entity config.
+ * a dataset or a concept.
  *
- * This component loads the list of datasets and entity configs on its own.
+ * This component loads the list of datasets and concepts on its own.
  * This component supports controlled and uncontrolled behavior and can be used
  * with `useForm`.
  */
@@ -69,12 +69,12 @@ export function QueryDataSourceSelect({
   const [datasets] = DatasetClient.useGetAll(
     where("workspace_id", "eq", workspace.id),
   );
-  const [entityConfigs] = EntityConfigClient.useGetAll(
+  const [concepts] = ConceptClient.useGetAll(
     where("workspace_id", "eq", workspace.id),
   );
   const dataSources: QueryDataSource[] = useMemo(() => {
-    return [...(datasets ?? []), ...(entityConfigs ?? [])];
-  }, [datasets, entityConfigs]);
+    return [...(datasets ?? []), ...(concepts ?? [])];
+  }, [datasets, concepts]);
 
   useOnBecomesDefined(dataSources, (dsources) => {
     if (isControlled) {
@@ -128,7 +128,7 @@ export function QueryDataSourceSelect({
 
     if (
       datasetBucketsByType.size === 1 &&
-      (!entityConfigs || entityConfigs.length === 0)
+      (!concepts || concepts.length === 0)
     ) {
       return buildDatasetOptions(
         (datasets ?? []).map((dataset) => {
@@ -155,6 +155,9 @@ export function QueryDataSourceSelect({
         .with("xlsx_file", () => {
           return t`Excel files`;
         })
+        .with("pdf_file", () => {
+          return t`PDF files`;
+        })
         .exhaustive(() => {
           return undefined;
         });
@@ -176,13 +179,13 @@ export function QueryDataSourceSelect({
       ...groups,
       {
         group: t`Profiles`,
-        items: makeSelectOptions(entityConfigs ?? [], {
+        items: makeSelectOptions(concepts ?? [], {
           valueKey: "id",
           labelKey: "name",
         }),
       },
     ];
-  }, [datasets, entityConfigs, unqueryableOfflineIds, t]);
+  }, [datasets, concepts, unqueryableOfflineIds, t]);
 
   const onDataSourceChange = (newDataSourceId: QueryDataSourceId | null) => {
     const newDataSource =
@@ -207,13 +210,13 @@ export function QueryDataSourceSelect({
         return (
           <Group justify="space-between" wrap="nowrap">
             <Text size="sm">{option.label}</Text>
-            {unqueryableOfflineIds.has(option.value as QueryDataSourceId) ?
+            {unqueryableOfflineIds.has(option.value as QueryDataSourceId) ? (
               <Tooltip label={<OfflineUnavailableTooltipLabel />}>
                 <Badge size="xs" color="red" variant="light">
                   <Trans>Not offline</Trans>
                 </Badge>
               </Tooltip>
-            : null}
+            ) : null}
           </Group>
         );
       }}

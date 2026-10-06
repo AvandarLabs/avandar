@@ -3,9 +3,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Anchor, Stack, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useNavigate } from "@tanstack/react-router";
-import { DashboardConfigs } from "$/models/Dashboard/DashboardConfig/DashboardConfigs";
 import { useMemo, useState } from "react";
-import { DashboardClient } from "@/clients/dashboards/DashboardClient";
+import { DashboardConfigs } from "$/models/Dashboard/DashboardConfig/DashboardConfigs";
+import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { getNuxWorkspaceArtifactsQueryKey } from "@/clients/NuxProgressClient/NuxProgressClient";
+import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
+import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError } from "@/utils/notifications/notify";
@@ -26,6 +29,12 @@ type Props = {
   vizConfig: VizConfig;
   workspaceSlug: string;
   onClose: () => void;
+  /**
+   * Skip list mode even when dashboards already exist. The first-dashboard
+   * tour's last tooltip is the create button, which is not mounted in list
+   * mode.
+   */
+  forceCreateMode?: boolean;
 };
 
 type Mode = "list" | "create";
@@ -50,6 +59,7 @@ export function SaveToDashboardModal({
   vizConfig,
   workspaceSlug,
   onClose,
+  forceCreateMode = false,
 }: Props): JSX.Element {
   const { t } = useLingui();
   const defaultNewDashboardName = t`Untitled dashboard`;
@@ -57,9 +67,8 @@ export function SaveToDashboardModal({
   const [userProfile, isLoadingUserProfile] = useCurrentUserProfile();
   const navigate = useNavigate();
 
-  const dashboardsWhere =
-    userProfile ?
-      {
+  const dashboardsWhere = userProfile
+    ? {
         workspace_id: { eq: workspace.id },
         owner_id: { eq: userProfile.userId },
       }
@@ -80,7 +89,9 @@ export function SaveToDashboardModal({
 
   // Default mode: "create" when the user has zero dashboards (or while we
   // are still loading and assume empty), otherwise show the list first.
-  const initialMode: Mode = hasDashboards ? "list" : "create";
+  // `forceCreateMode` wins: the onboarding tour always needs create mode.
+  const initialMode: Mode =
+    forceCreateMode || !hasDashboards ? "create" : "list";
   const [mode, setMode] = useState<Mode>(initialMode);
 
   // Track whether the user navigated into create mode from the list so we
@@ -90,9 +101,14 @@ export function SaveToDashboardModal({
 
   // Auto-switch to list mode the first render after dashboards finish
   // loading, in case we initialised assuming "empty" while the query was
-  // still in-flight. Only do this if the user has not interacted yet.
+  // still in-flight. Only do this if the user has not interacted yet, and
+  // never during the tour's forced create path.
   const shouldAutoSwitchToList =
-    !isInitialLoading && hasDashboards && mode === "create" && !enteredFromList;
+    !forceCreateMode &&
+    !isInitialLoading &&
+    hasDashboards &&
+    mode === "create" &&
+    !enteredFromList;
   if (shouldAutoSwitchToList) {
     setMode("list");
   }
@@ -103,9 +119,9 @@ export function SaveToDashboardModal({
     action: "added" | "created",
   ): void => {
     const title =
-      action === "added" ?
-        t`Added to "${dashboardName}"`
-      : t`Created "${dashboardName}"`;
+      action === "added"
+        ? t`Added to "${dashboardName}"`
+        : t`Created "${dashboardName}"`;
     notifications.show({
       color: "green",
       title,
@@ -129,13 +145,21 @@ export function SaveToDashboardModal({
   };
 
   const [insertDashboard, isInsertingDashboard] = DashboardClient.useInsert({
-    queryToInvalidate: DashboardClient.QueryKeys.getAll(),
+    queriesToInvalidate: [
+      DashboardClient.QueryKeys.getAll(),
+      getNuxWorkspaceArtifactsQueryKey(),
+    ],
     onSuccess: (createdDashboard) => {
       showOpenDashboardToast(
         createdDashboard.id,
         createdDashboard.name,
         "created",
       );
+      // Advances the onboarding tutorial's `build_dashboard` milestone, and
+      // hands it the id `share_dashboard` needs to route to the editor. This
+      // modal deliberately does not navigate on create, so without the id the
+      // tutorial would have no way to find the dashboard the user just made.
+      NuxEvents.emit("dashboard.created", { dashboardId: createdDashboard.id });
       onClose();
     },
     onError: (error) => {
@@ -221,7 +245,6 @@ export function SaveToDashboardModal({
         name: trimmedName,
         description: undefined,
         slug: undefined,
-        isPublic: false,
         config: seededConfig,
         createdAt: now.toISOString(),
         updatedAt: now.toISOString(),
@@ -230,12 +253,15 @@ export function SaveToDashboardModal({
   };
 
   const subtitle =
-    mode === "list" ?
-      t`Pick a dashboard, or create a new one.`
-    : t`We'll add this visualization to your new dashboard.`;
+    mode === "list"
+      ? t`Pick a dashboard, or create a new one.`
+      : t`We'll add this visualization to your new dashboard.`;
 
   return (
-    <Stack gap="md">
+    <Stack
+      gap="md"
+      {...NuxAnchors.props(NuxAnchors.ids.explorerSaveToDashboardModal)}
+    >
       <Stack gap={2}>
         <Title order={4}>
           <Trans>Save to dashboard</Trans>
@@ -245,7 +271,7 @@ export function SaveToDashboardModal({
         </Text>
       </Stack>
 
-      {mode === "list" ?
+      {mode === "list" ? (
         <SaveToDashboardListMode
           dashboards={dashboardList}
           isLoading={isInitialLoading}
@@ -258,23 +284,24 @@ export function SaveToDashboardModal({
           onCancel={onClose}
           onSelectAndSave={onSaveToExisting}
         />
-      : <SaveToDashboardCreateMode
+      ) : (
+        <SaveToDashboardCreateMode
           defaultName={defaultNewDashboardName}
           isCreating={isInsertingDashboard}
           isDisabled={isMutating}
           showEmptyStateBanner={!enteredFromList && !hasDashboards}
           onBack={
-            enteredFromList ?
-              () => {
-                setEnteredFromList(false);
-                setMode("list");
-              }
-            : undefined
+            !forceCreateMode && enteredFromList
+              ? () => {
+                  setEnteredFromList(false);
+                  setMode("list");
+                }
+              : undefined
           }
           onCancel={onClose}
           onSubmit={onCreateAndSave}
         />
-      }
+      )}
     </Stack>
   );
 }

@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
-import { AppLinks } from "@/config/AppLinks";
+import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { isValidRedirectPath } from "@/utils/isValidRedirectPath/isValidRedirectPath";
 
 export const Route = createFileRoute("/_auth")({
@@ -39,16 +39,16 @@ export const Route = createFileRoute("/_auth")({
       throw redirect({
         to: AppLinks.signin.to,
 
-        ...(shouldRedirect ?
-          {
-            search: {
-              // Use the current location to power a redirect after login
-              // (Do not use `router.state.resolvedLocation` as it can
-              // potentially lag behind the actual current location.
-              redirect: location.href,
-            },
-          }
-        : {}),
+        ...(shouldRedirect
+          ? {
+              search: {
+                // Use the current location to power a redirect after login
+                // (Do not use `router.state.resolvedLocation` as it can
+                // potentially lag behind the actual current location.
+                redirect: location.href,
+              },
+            }
+          : {}),
       });
     }
   },

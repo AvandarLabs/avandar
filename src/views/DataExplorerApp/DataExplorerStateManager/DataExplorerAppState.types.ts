@@ -1,10 +1,15 @@
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
+import type { UserQueryAnalyticsTrigger } from "$/analytics/AnalyticsEvents/AnalyticsEvents.types";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import type { VirtualDatasetId } from "$/models/datasets/VirtualDataset/VirtualDataset.types";
 import type { QueryResultColumn } from "$/models/queries/QueryResult/QueryResult.types";
+import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
-import type { VizConfig } from "$/models/vizs/VizConfig/VizConfig.types";
+import type {
+  VizConfig,
+  VizConfigRegistry,
+} from "$/models/vizs/VizConfig/VizConfig.types";
 
 /**
  * Identifies the currently open saved dataset in the Data Explorer, if any.
@@ -43,6 +48,28 @@ export type DataExplorerAppState = {
 
   vizConfig: VizConfig;
 
+  /**
+   * The last config the user actually saw for each viz type, so switching
+   * away from a chart and back restores what they had rather than a fresh
+   * projection of the current config.
+   *
+   * `convertVizConfig` is deliberately lossy: a pie chart has no axes or
+   * grid, so a hop through it would otherwise discard the bar chart's
+   * styling for good. This map is what makes that round trip survive, and
+   * it is why the converters stay a pure projection.
+   *
+   * Written on the way out of a type, keyed by that type. Entries can go
+   * stale when the query changes; they are reconciled against the current
+   * result columns on restore rather than being invalidated up front.
+   *
+   * `Partial<VizConfigRegistry>` correlates each entry with the viz type it
+   * is filed under, so a bar config cannot be stored under `"pie"`.
+   *
+   * In-memory only: this state manager is never persisted, so a reload
+   * starts empty.
+   */
+  vizConfigMemory: Partial<VizConfigRegistry>;
+
   /** The currently open saved dataset, or `undefined` if none is open. */
   openDataset: OpenDatasetInfo | undefined;
 
@@ -68,7 +95,7 @@ export type DataExplorerAppState = {
    * Human-readable reasons describing what part of `rawSql` could not be
    * represented in the manual form. Empty when the two are in sync.
    */
-  sqlSyncWarnings: readonly string[];
+  sqlSyncWarnings: readonly SqlFailedMappingReason[];
 
   /**
    * Columns from the most recent successful query result. Stored in state
@@ -77,6 +104,24 @@ export type DataExplorerAppState = {
    * cache. `undefined` while no query has succeeded.
    */
   lastResultColumns: readonly QueryResultColumn[] | undefined;
+
+  /**
+   * What caused the query that is about to run, recorded on `query.ran` and
+   * `query.failed`. The explorer re-runs on every pill and limit change, so
+   * this is what separates a deliberate run from an incidental one in
+   * reporting.
+   *
+   * Manual-form actions stamp `structured_change` themselves. Every other
+   * origin dispatches `setQueryTrigger` so that it holds its final value by
+   * the end of the synchronous block that changes the query.
+   *
+   * The initial value of `structured_change` is never itself observed as a
+   * stale trigger: no query key exists until a dispatch changes the query,
+   * and by then something has stamped this field. It is also the correct
+   * value for the first thing that happens on an untouched form, which is
+   * always a manual-form action.
+   */
+  queryTrigger: UserQueryAnalyticsTrigger;
 };
 
 export const INITIAL_DATA_EXPLORER_STATE: DataExplorerAppState = {
@@ -84,6 +129,7 @@ export const INITIAL_DATA_EXPLORER_STATE: DataExplorerAppState = {
   vizConfig: {
     vizType: "table",
   },
+  vizConfigMemory: {},
   rawSql: undefined,
   nlPrompt: undefined,
   openDataset: undefined,
@@ -91,4 +137,5 @@ export const INITIAL_DATA_EXPLORER_STATE: DataExplorerAppState = {
   isStructuredQueryInSync: true,
   sqlSyncWarnings: [],
   lastResultColumns: undefined,
+  queryTrigger: "structured_change",
 };

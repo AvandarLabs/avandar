@@ -1,14 +1,14 @@
-import { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { describe, expect, it } from "vitest";
+import { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { renderHook } from "@/test-utils";
 import { useImportedColumns } from "./useImportedColumns";
+import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type {
   CsvFileLoadResult,
   XlsxFileLoadResult,
 } from "../../ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
-import type { DataSourceMetadata } from "../DatasetImportForm";
+import type { DataSourceMetadata } from "../DatasetImportForm.types";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
-import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 
 const DATASET_ID = "11111111-1111-1111-1111-111111111111" as Dataset.Id;
 
@@ -94,38 +94,41 @@ function _googleSheetsMetadata(
     sourceType: "google_sheets",
     googleAccountId: "google-account",
     googleDocumentId: "google-doc",
-    parseOptions: { type: "google_sheets" },
+    parseOptions: { type: "google_sheets", sheetName: "Kenya" },
     datasetLoadResult: {
       datasetId: DATASET_ID,
       numRows: 1,
-      rawText: "a,b\n1,2",
-      spreadsheetName: "sheet-name",
-      sheetLoadMetadata: {
-        type: "csv",
-        id: "00000000-0000-4000-8000-000000000003" as CsvFileLoadResult["id"],
-        csvName: "google-sheet.csv",
-        numRows: 1,
-        numRejectedRows: 0,
-        columns,
-        errors: { rejectedScans: [], rejectedRows: [] },
-        tableName: "temp_google_sheet_table",
-        csvSniff: {
-          Delimiter: ",",
-          Quote: '"',
-          Escape: '"',
-          NewLineDelimiter: "\n",
-          Comment: "#",
-          SkipRows: 0,
-          HasHeader: true,
-          Columns: [],
-          DateFormat: null,
-          TimestampFormat: null,
-          UserArguments: "",
-          Prompt: "",
-          table_name: "temp_google_sheet_table",
-        },
-        parquetData: new Blob(),
+      type: "csv",
+      id: "00000000-0000-4000-8000-000000000003" as CsvFileLoadResult["id"],
+      csvName: "google-sheet - Kenya.csv",
+      tableName: "temp_google_sheet_table",
+      numRejectedRows: 0,
+      errors: { rejectedScans: [], rejectedRows: [] },
+      columns,
+      csvSniff: {
+        Delimiter: ",",
+        Quote: '"',
+        Escape: '"',
+        NewLineDelimiter: "\n",
+        Comment: "#",
+        SkipRows: 0,
+        HasHeader: true,
+        Columns: [],
+        DateFormat: null,
+        TimestampFormat: null,
+        UserArguments: "",
+        Prompt: "",
+        table_name: "temp_google_sheet_table",
       },
+      parquetData: new Blob(),
+      spreadsheetName: "sheet-name",
+      availableTabs: [
+        { sheetId: 1, title: "Colombia", index: 0 },
+        { sheetId: 2, title: "Kenya", index: 1 },
+      ],
+      sheetId: 2,
+      sheetName: "Kenya",
+      previewRows: [],
     },
   };
 }
@@ -182,7 +185,7 @@ describe("useImportedColumns", () => {
     ]);
   });
 
-  it("maps google_sheets DuckDB columns using the CSV load shape", () => {
+  it("maps google_sheets DuckDB columns using the XLSX load shape", () => {
     const columns = [_duckDbColumn("flag", "BOOLEAN")];
     const metadata = _googleSheetsMetadata(columns);
 

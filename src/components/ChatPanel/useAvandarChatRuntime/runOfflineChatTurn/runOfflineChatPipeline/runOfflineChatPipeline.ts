@@ -1,6 +1,6 @@
 import { devLogOfflineChat } from "@/components/ChatPanel/offlineChatHelpers/devLogOfflineChat";
+import { getOfflineDatasetFromPrompt } from "@/components/ChatPanel/offlineChatHelpers/getOfflineDatasetFromPrompt/getOfflineDatasetFromPrompt";
 import { repairOfflineGeneratedSql } from "@/components/ChatPanel/offlineChatHelpers/repairOfflineGeneratedSql/repairOfflineGeneratedSql";
-import { resolveOfflineDataset } from "@/components/ChatPanel/offlineChatHelpers/resolveOfflineDataset/resolveOfflineDataset";
 import {
   buildOfflineAnalyzePrompt,
   buildOfflineFixSqlPrompt,
@@ -113,16 +113,16 @@ export async function runOfflineChatPipeline(
       clarification: {
         question: analyze.clarifyQuestion,
         responseShape:
-          options && options.length >= 2 ?
-            { kind: "fixed_options", options, multi: false }
-          : { kind: "free_text" },
+          options && options.length >= 2
+            ? { kind: "fixed_options", options, multi: false }
+            : { kind: "free_text" },
         turnNumber: 1,
       },
       phaseLabels,
     };
   }
 
-  const resolvedDataset = resolveOfflineDataset({
+  const resolvedDataset = getOfflineDatasetFromPrompt({
     schema: args.schema,
     lastUserPrompt: args.lastUserPrompt,
     openDatasetId: args.pageContext.openDatasetId,
@@ -136,9 +136,8 @@ export async function runOfflineChatPipeline(
     lastUserPrompt: args.lastUserPrompt,
   });
 
-  const sqlPromptSchema =
-    resolvedDataset ?
-      narrowOfflineSchema(args.schema, resolvedDataset.id)
+  const sqlPromptSchema = resolvedDataset
+    ? narrowOfflineSchema(args.schema, resolvedDataset.id)
     : args.schema;
 
   appendPhase(phaseLabels, args.copy.writingQuery, args.onPhase);
@@ -159,9 +158,8 @@ export async function runOfflineChatPipeline(
       { role: "user", content: args.lastUserPrompt },
     ],
     maxTokens: SQL_MAX_TOKENS,
-    onToken:
-      args.onPhase ?
-        (delta) => {
+    onToken: args.onPhase
+      ? (delta) => {
           if (
             delta.length > 0 &&
             !phaseLabels.includes(args.copy.generatingSql)

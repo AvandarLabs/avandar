@@ -1,3 +1,7 @@
+import {
+  MAX_DISCOVERY_CANDIDATE_CHARS,
+  MAX_DISCOVERY_CANDIDATE_VALUES,
+} from "@sbfn/chat/PostChatMessages/parsing/makeDiscoveryCandidateValuesFromModelOutput.ts";
 import { MAX_DISCOVERY_QUERY_CHARS } from "$/utils/privacy/isReadOnlyDiscoveryQuery.ts";
 
 type DataExplorerToolDefinition = {
@@ -21,7 +25,7 @@ const GENERATE_SQL_TOOL = {
         sql: {
           type: "string",
           description:
-            "Valid DuckDB SELECT. Wrap all table IDs and column names in double quotes.",
+            "Valid DuckDB SELECT. Use the short table aliases from the schema (t0, t1, …). Wrap aliases and column names in double quotes.",
         },
       },
       required: ["sql"],
@@ -93,8 +97,18 @@ const CLARIFY_TOOL = {
                   maxLength: 80,
                 },
                 multi: { type: "boolean" },
+                candidateValues: {
+                  type: "array",
+                  maxItems: MAX_DISCOVERY_CANDIDATE_VALUES,
+                  items: {
+                    type: "string",
+                    maxLength: MAX_DISCOVERY_CANDIDATE_CHARS,
+                  },
+                  description:
+                    "Possible stored representations inferred only from the user's prompt and general knowledge, never from dataset values. Include the user's exact wording plus plausible codes or abbreviations.",
+                },
               },
-              required: ["kind", "query", "column", "multi"],
+              required: ["kind", "query", "column", "multi", "candidateValues"],
               additionalProperties: false,
             },
           ],
@@ -110,7 +124,7 @@ const CLARIFY_TOOL = {
 export function buildDataExplorerToolDefinitions(
   clarificationCapReached = false,
 ): DataExplorerToolDefinition[] {
-  return clarificationCapReached ?
-      [GENERATE_SQL_TOOL]
+  return clarificationCapReached
+    ? [GENERATE_SQL_TOOL]
     : [GENERATE_SQL_TOOL, CLARIFY_TOOL];
 }

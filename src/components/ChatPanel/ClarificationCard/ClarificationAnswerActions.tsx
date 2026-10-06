@@ -18,8 +18,15 @@ export function ClarificationAnswerActions({
   onNoneOfAbove,
 }: Readonly<Props>): React.ReactNode {
   return (
-    <Group justify="flex-end" gap="xs">
-      {noneOfAboveLabel && onNoneOfAbove ?
+    <Group
+      justify="flex-end"
+      gap="xs"
+      bg="blue.0"
+      bottom={0}
+      pos="sticky"
+      pt="xs"
+    >
+      {noneOfAboveLabel && onNoneOfAbove ? (
         <Button
           variant="subtle"
           color="neutral"
@@ -29,7 +36,7 @@ export function ClarificationAnswerActions({
         >
           {noneOfAboveLabel}
         </Button>
-      : null}
+      ) : null}
       <Button size="xs" onClick={onConfirm} disabled={!canSubmit}>
         <Trans>Confirm</Trans>
       </Button>

@@ -1,5 +1,5 @@
-import { VizConfigs } from "$/models/vizs/VizConfig/VizConfigs";
 import { describe, expect, it } from "vitest";
+import { VizConfigs } from "$/models/vizs/VizConfig/VizConfigs";
 import {
   createDataVizBlock,
   DATA_EXPLORER_FALLBACK_PROMPT,
@@ -23,6 +23,11 @@ describe("createDataVizBlock", () => {
     ]);
     expect(block.props.vizType).toBe("table");
     expect(block.props.vizConfig).toEqual(vizConfig);
+    expect(block.props.globalFilterSubscription).toEqual({
+      mode: "all",
+      subscribedFilterIds: [],
+    });
+    expect(block.props.localFilters).toEqual([]);
   });
 
   it("stamps a unique UUID into props.id for every call", () => {

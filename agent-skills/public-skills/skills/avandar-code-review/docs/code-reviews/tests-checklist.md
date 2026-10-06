@@ -5,6 +5,44 @@ actually protects behavior. A test that cannot fail for a real, behavioral
 reason is worse than no test: it reports coverage that does not exist. Apply
 these rules only to test lines in the diff.
 
+This file is the core of the `tests` focused review. That pack applies
+this checklist only; it does not apply comment, naming, or file-layout
+rules from other phases.
+
+## Test names must state what the test asserts
+
+Flag a test name that describes activity rather than a claim. A name is read
+far more often than the body, almost always by someone triaging a failure, so
+it has one job: say what is true when the test passes.
+
+The tell is a process verb with no outcome attached: "parses", "handles",
+"processes", "works with", "supports", "checks". These survive any change to
+what is actually asserted, including the change that removes the assertion.
+
+```ts
+// Flag this. Passing tells you something was parsed, not what was required
+// of the result.
+test("imports a picked sheet, parsing a column that turns into prose", ...)
+
+// Recommend this. The name is the claim the assertions make.
+test("imports every row when a numeric column ends in prose", ...)
+```
+
+When recommending a rewrite:
+
+- Take the name from the assertions. If the name describes steps, restate it
+  as the outcome those steps have to produce.
+- Never let the name promise more than the body checks. A name claiming a
+  type, a count or an error the test does not assert is worse than a vague
+  one: it reports coverage that does not exist, so nobody adds it.
+- Keep the condition that made the test worth writing ("when the column ends
+  in prose"), so a failure reads as a specific regression.
+- A name needing "and" is usually two tests, unless the second half is a
+  precondition of the first.
+
+Apply the same test to `describe` blocks: the block plus the name is what the
+runner prints, so judge them together.
+
 ## Tautological and assertion-free tests
 
 Flag any test whose assertion can only fail if a symbol is deleted or renamed,
@@ -92,3 +130,55 @@ Recommend driving the action through the UI. If a mutation is only needed to
 reach a precondition, move it into setup before the page loads; if a distinct
 label is only needed to disambiguate, make the entity the only one of its kind
 and select it by position/id instead of renaming it mid-test.
+
+- Always move a module's test files into a `__tests__/` directory once two or
+  more of them share a module name in the same directory. A module keeps its
+  test beside it while there is one file; a split suite scattered across the
+  module directory buries the production files among its own tests. The module
+  name is the filename up to the first dot, so `DuckDbClient.test.ts` and
+  `DuckDbClient.leasing.test.ts` are two files for `DuckDbClient`.
+
+  Anything used **exclusively** by those tests moves in with them: fixtures,
+  stubs, scenario builders, custom assertions. Exceptions: 1) a helper with
+  even one non-test importer stays outside, because it is production code; 2) a single test file stays colocated with its module.
+
+  **Find candidates** (a directory with 2+ split tests for one module):
+
+  ```bash
+  find . -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) \
+    -not -path '*/node_modules/*' -not -path '*/__tests__/*' \
+  | awk -F/ '{ dir=""; for(i=1;i<NF;i++) dir=dir $i "/";
+               split($NF, p, "."); print dir "\t" p[1] }' \
+  | sort | uniq -c | awk '$1 > 1'
+  ```
+
+  Every row this prints is a violation. A directory holding one test file each
+  for two different modules is not a match, since the module names differ.
+
+- Never put test files for two different modules in one `__tests__/`
+  directory. `__tests__/` groups the split suite of a single module; two module
+  names inside it means the second module wants its own directory, pairing it
+  with its own test the way a component directory pairs with its children.
+
+  This is bad:
+
+  ```txt
+  clients/__tests__/DuckDbClient.test.ts
+  clients/__tests__/QetlClient.test.ts
+  ```
+
+  This is good:
+
+  ```txt
+  clients/DuckDbClient/DuckDbClient.ts
+  clients/DuckDbClient/DuckDbClient.test.ts
+  clients/QetlClient/QetlClient.ts
+  clients/QetlClient/QetlClient.test.ts
+  ```
+
+- Place an integration test at the lowest directory containing every module it
+  exercises. It covers several modules by definition, so it cannot belong to
+  any one module's `__tests__/`, and putting it under one of them implies an
+  ownership that is not real. If that lowest common directory is the
+  application root, the test is too broad to be an integration test: recommend
+  an e2e test instead.

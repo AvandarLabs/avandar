@@ -41,39 +41,78 @@ import type {
 } from "@mantine/core";
 
 /**
- * AppShell main z-index.
- * This effectively sets our "base" z-index to be 200. This ensures the app
- * shell shows up above the sidebar on the left.
+ * Slate z-index: the raised view that floats on the app shell.
  *
- * This means any other content that must show up above the main app content
- * should be at a higher z-index than 200.
+ * Applied to the `AppSlate` paper, not to `AppShell.Main`. Mantine paints
+ * the navbar and the aside at `getDefaultZIndex("app") + 1`, so a slate left
+ * in normal flow sits under them and its drop shadow is chopped off at the
+ * sidebar edge. Lifting the paper puts the shadow on top of the shell without
+ * lifting `AppShell.Main`, whose box bleeds over the navbar and would swallow
+ * sidebar clicks.
+ *
+ * This value must stay below `getDefaultZIndex("modal")` (200), the tier
+ * Mantine gives `Drawer` and `Spotlight` and that we do not override. The
+ * slate z-index makes the slate a stacking context, so every surface meant to
+ * cover it has to outrank the slate rather than one of its descendants.
  */
-export const APP_SHELL_MAIN_Z_INDEX = 200;
+export const APP_SLATE_Z_INDEX = 150;
 
 /**
- * App chrome z-index. Floating toolbars and the mobile navbar live here:
- * above the main content area but always below modals, drawers, and any
- * overlay layer. Anchoring chrome to this token (instead of ad-hoc magic
- * numbers like `1000`) is what keeps things like the Send Feedback button
- * from punching through modal overlays.
+ * App chrome z-index. Floating toolbars, the mobile navbar, and the chat
+ * composer overlay live here: above the slate but always below modals,
+ * drawers, and any overlay layer. Anchoring chrome to this token (instead of
+ * ad-hoc magic numbers like `1000`) is what keeps things like the Send
+ * Feedback button from punching through modal overlays.
  */
 export const APP_CHROME_Z_INDEX = 250;
 
 /**
  * Modal z-index above all app chrome.
  *
- * Mantine's `getDefaultZIndex("modal")` is hardcoded to 201 and ignores
+ * Mantine's `getDefaultZIndex("modal")` is hardcoded to 200 and ignores
  * `theme.zIndex`, so defaults are set on `Modal` and `ModalsProvider`. The
  * value is intentionally well above `APP_CHROME_Z_INDEX` so future floating
  * UI added in the chrome tier cannot accidentally land above modals.
  */
 export const MODAL_ROOT_Z_INDEX = 400;
 
+/**
+ * Onboarding tour overlay. Same layer as modals so share-modal controls can
+ * be spotlighted. Joyride paints the tooltip at this value plus one.
+ */
+export const NUX_TOUR_Z_INDEX = MODAL_ROOT_Z_INDEX;
+
+/**
+ * Onboarding checklist. Above the tour overlay but below the tooltip so
+ * step copy stays readable when it overlaps the "Get started" card.
+ */
+export const NUX_CHECKLIST_Z_INDEX = NUX_TOUR_Z_INDEX + 1;
+
+/**
+ * Product modals that interrupt the tour (drop-to-import confirm, hide-
+ * tutorial confirm) and are not themselves a spotlight target. Must clear
+ * the checklist and Joyride's tooltip, which sits at
+ * `NUX_CHECKLIST_Z_INDEX + 1`.
+ */
+export const MODAL_ABOVE_NUX_TOUR_Z_INDEX = NUX_TOUR_Z_INDEX + 3;
+
+/**
+ * Marks every Mantine `Modal` root so the onboarding checklist can tell a
+ * product modal (share, confirm) apart from Joyride's overlay.
+ */
+export const PRODUCT_MODAL_ROOT_CLASSNAME = "ava-product-modal";
+
+/** Selector for a mounted product modal root. */
+export const PRODUCT_MODAL_ROOT_SELECTOR = `.${PRODUCT_MODAL_ROOT_CLASSNAME}`;
+
 /** Default props for `<Modal>` and `@mantine/modals` ModalsProvider. */
 export const DEFAULT_MODAL_PROPS = {
   zIndex: MODAL_ROOT_Z_INDEX,
   centered: true,
   radius: OverlayTheme.panel.radius,
+  classNames: {
+    root: PRODUCT_MODAL_ROOT_CLASSNAME,
+  },
   overlayProps: {
     backgroundOpacity: 0,
     color: "transparent",
@@ -87,11 +126,11 @@ export const DEFAULT_MODAL_PROPS = {
 } as const;
 
 /**
- * Floating panel z-index. Sits above the app shell (200) but below
- * Mantine's default popover/combobox z-index (300) so that dropdowns
- * opened inside a floating panel render on top of it.
+ * Floating panel z-index. Sits above app chrome so a floating surface
+ * stays reachable over a toolbar, but below `MODAL_ROOT_Z_INDEX` so a
+ * modal always covers it.
  */
-export const FLOATING_PANEL_Z_INDEX = 250;
+export const FLOATING_PANEL_Z_INDEX = 300;
 
 /**
  * Overlay dropdown z-index for popovers, comboboxes, menus, and tooltips.
@@ -186,12 +225,12 @@ export const Theme = createTheme({
           root: {
             transition: interactiveTransition,
             fontWeight: 500,
-            ...(props.variant === "default" ?
-              {
-                borderColor: cssAvaVar("border-default"),
-                boxShadow: theme.shadows.xs,
-              }
-            : {}),
+            ...(props.variant === "default"
+              ? {
+                  borderColor: cssAvaVar("border-default"),
+                  boxShadow: theme.shadows.xs,
+                }
+              : {}),
           },
         };
       },
@@ -469,8 +508,9 @@ export const Theme = createTheme({
   other: {
     primaryColor: AVANDAR_BLUE_SHADES[PRIMARY_COLOR_LIGHT_SHADE],
     zIndex: {
-      appShellMain: APP_SHELL_MAIN_Z_INDEX,
+      appSlate: APP_SLATE_Z_INDEX,
       appChrome: APP_CHROME_Z_INDEX,
+      floatingPanel: FLOATING_PANEL_Z_INDEX,
       modal: MODAL_ROOT_Z_INDEX,
       popover: POPOVER_Z_INDEX,
       notifications: NOTIFICATIONS_Z_INDEX,
@@ -500,6 +540,16 @@ export const cssVariablesResolver: CSSVariablesResolver = (
   const { elevation, borders: borderTheme } = theme.other;
 
   const sharedVariables = {
+    /*
+     * Narrowest a settings column may get before its grid drops to fewer
+     * columns, and so the width every column is guaranteed at any count. With
+     * the grid's 1px gaps, N columns appear once the container reaches
+     * `N * this + (N - 1)` pixels. The floor is what the widest control in a
+     * column needs to stay readable: a filter row (column + operator + value +
+     * remove), not a lone Select. `SettingsColumns` reads this unless a caller
+     * passes its own floor.
+     */
+    "--settings-columns-min-width": "280px",
     "--mantine-navbar-background": theme.other.navbar.backgroundColor,
     "--mantine-navbar-color": theme.other.navbar.textColor,
     "--mantine-navbar-hover-background":
@@ -510,8 +560,11 @@ export const cssVariablesResolver: CSSVariablesResolver = (
       theme.other.navbar.activeHoverBackgroundColor,
     "--navbar-transition-duration": AnimationTheme.duration.fast,
 
-    "--mantine-z-index-app-shell-main": String(theme.other.zIndex.appShellMain),
+    "--mantine-z-index-app-slate": String(theme.other.zIndex.appSlate),
     "--mantine-z-index-app-chrome": String(theme.other.zIndex.appChrome),
+    "--mantine-z-index-floating-panel": String(
+      theme.other.zIndex.floatingPanel,
+    ),
     "--mantine-z-index-modal": String(theme.other.zIndex.modal),
     "--mantine-z-index-popover": String(theme.other.zIndex.popover),
     "--mantine-z-index-notifications": String(theme.other.zIndex.notifications),
@@ -532,10 +585,15 @@ export const cssVariablesResolver: CSSVariablesResolver = (
 
     "--ava-animation-duration-ooze-in": `${AnimationTheme.preset.oozeIn.durationMs}ms`,
     "--ava-animation-duration-swipe-out": `${AnimationTheme.preset.swipeOut.durationMs}ms`,
+    "--ava-animation-duration-pop-in": `${AnimationTheme.preset.popIn.durationMs}ms`,
     "--ava-animation-duration-reduced": `${AnimationTheme.preset.reducedMotionDurationMs}ms`,
     "--ava-animation-easing-spring": AnimationTheme.preset.oozeIn.easing,
     "--ava-animation-easing-swipe-out": AnimationTheme.preset.swipeOut.easing,
+    "--ava-animation-easing-pop": AnimationTheme.easing.pop,
     "--ava-animate-swipe-translate-y": `${AnimationTheme.preset.swipeOut.translateYPx}px`,
+    "--ava-animate-pop-in-from-transform":
+      AnimationTheme.preset.popIn.from.transform,
+    "--ava-animate-pop-in-from-filter": AnimationTheme.preset.popIn.from.filter,
 
     "--ava-overlay-background": OverlayTheme.backdrop.backgroundColor,
     "--ava-overlay-backdrop-filter": OverlayTheme.backdrop.backdropFilter,

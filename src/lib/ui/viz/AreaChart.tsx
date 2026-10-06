@@ -29,12 +29,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { applyChartStyle } from "@/lib/ui/viz/applyChartStyle";
+import { getAreaStackingFromLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/getAreaStackingFromLayout";
+import { useAreaChartStyleProps } from "@/lib/ui/viz/axis/useAreaChartStyleProps";
 import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
 import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
-import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
 import type { AreaSeries } from "$/models/vizs/SeriesConfig";
+import type { AreaLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/getAreaStackingFromLayout";
+import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
 
 const DEFAULT_AREA_COLOR = "var(--mantine-color-blue-6)";
 const DEFAULT_AREA_FILL_OPACITY = 0.6;
@@ -48,7 +50,7 @@ type Props = XYChartProps & {
    * them; "percent" 100% stacks; "split" stacks positive and negative
    * values separately.
    */
-  layout?: "default" | "stacked" | "percent" | "split";
+  layout?: AreaLayout;
 };
 
 const STACK_OFFSET_FOR_LAYOUT: Record<
@@ -80,17 +82,6 @@ export function AreaChart({
     return { padding: X_AXIS_PADDING };
   }, []);
 
-  const styleProps = useMemo(() => {
-    return applyChartStyle(chartStyle, baseXAxisProps);
-  }, [chartStyle, baseXAxisProps]);
-
-  const xLabelText = chartStyle?.xAxis?.label;
-  const yLabelText = chartStyle?.yAxis?.label;
-  const hasXLabel = xLabelText !== undefined && xLabelText !== "";
-  const hasYLabel = yLabelText !== undefined && yLabelText !== "";
-
-  const allAreas = series.every(propEq("renderAs", "area"));
-
   const tickFormatter = useMemo(() => {
     if (!isDateAxis) {
       return undefined;
@@ -99,6 +90,24 @@ export function AreaChart({
       return formatDate(value, { format: dateFormat, zone: timezone });
     };
   }, [isDateAxis, dateFormat, timezone]);
+
+  const allAreas = series.every(propEq("renderAs", "area"));
+
+  const styleProps = useAreaChartStyleProps({
+    data,
+    series,
+    chartStyle,
+    xAxisKey,
+    tickFormatter,
+    baseXAxisProps,
+    layout,
+    allAreas,
+  });
+
+  const xLabelText = chartStyle?.xAxis?.label;
+  const yLabelText = chartStyle?.yAxis?.label;
+  const hasXLabel = xLabelText !== undefined && xLabelText !== "";
+  const hasYLabel = yLabelText !== undefined && yLabelText !== "";
 
   const labelFormatter = useMemo(() => {
     if (!isDateAxis) {
@@ -119,11 +128,14 @@ export function AreaChart({
       tooltipProps: { labelFormatter },
       styleProps,
       valueFormatter: formatChartNumber,
+      chartStyle,
     });
   }
 
   const areaSeries = series as readonly AreaSeries[];
-  const isStacked = layout !== "default";
+  // Same value the extent calculation bucketed by, so the drawn stacks
+  // and the resolved domain can never disagree.
+  const { sharedStackId } = getAreaStackingFromLayout(layout);
   const stackOffset = STACK_OFFSET_FOR_LAYOUT[layout];
 
   return (
@@ -160,10 +172,10 @@ export function AreaChart({
               );
             })}
           </defs>
-          {styleProps.gridProps !== undefined ?
+          {styleProps.gridProps !== undefined ? (
             <CartesianGrid {...styleProps.gridProps} />
-          : null}
-          {styleProps.withXAxis !== false ?
+          ) : null}
+          {styleProps.withXAxis !== false ? (
             <XAxis
               dataKey={xAxisKey}
               padding={X_AXIS_PADDING}
@@ -175,38 +187,36 @@ export function AreaChart({
               minTickGap={5}
               {...styleProps.xAxisProps}
               label={
-                hasXLabel ?
-                  {
-                    value: xLabelText,
-                    position: "insideBottom",
-                    offset: -10,
-                    fill: chartStyle?.xAxis?.labelColor,
-                  }
-                : undefined
+                hasXLabel
+                  ? {
+                      value: xLabelText,
+                      position: "insideBottom",
+                      offset: -10,
+                      fill: chartStyle?.xAxis?.labelColor,
+                    }
+                  : undefined
               }
             />
-          : null}
-          {styleProps.withYAxis !== false ?
+          ) : null}
+          {styleProps.withYAxis !== false ? (
             <YAxis
               tick={{ fontSize: 12, fill: "currentColor" }}
               stroke=""
               tickLine={false}
               {...styleProps.yAxisProps}
               label={
-                hasYLabel ?
-                  {
-                    value: yLabelText,
-                    angle: -90,
-                    position: "insideLeft",
-                    fill: chartStyle?.yAxis?.labelColor,
-                  }
-                : undefined
+                hasYLabel
+                  ? {
+                      value: yLabelText,
+                      angle: -90,
+                      position: "insideLeft",
+                      fill: chartStyle?.yAxis?.labelColor,
+                    }
+                  : undefined
               }
             />
-          : null}
-          {withLegend ?
-            <Legend {...styleProps.legendProps} verticalAlign="top" />
-          : null}
+          ) : null}
+          {withLegend ? <Legend {...styleProps.legendProps} /> : null}
           <Tooltip
             labelFormatter={labelFormatter}
             formatter={(value: unknown) => {
@@ -228,15 +238,15 @@ export function AreaChart({
                   stroke={color}
                   strokeWidth={strokeWidth}
                   fill={`url(#${id})`}
-                  stackId={isStacked ? "1" : undefined}
+                  stackId={sharedStackId}
                   dot={
-                    showDots ?
-                      {
-                        r: DEFAULT_AREA_DOT_RADIUS,
-                        fill: color,
-                        strokeWidth: 0,
-                      }
-                    : false
+                    showDots
+                      ? {
+                          r: DEFAULT_AREA_DOT_RADIUS,
+                          fill: color,
+                          strokeWidth: 0,
+                        }
+                      : false
                   }
                   activeDot={{
                     r: 5,

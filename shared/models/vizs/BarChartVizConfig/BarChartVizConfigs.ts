@@ -1,7 +1,11 @@
+import { match } from "ts-pattern";
+import { ChartLayout } from "$/models/vizs/ChartLayout.ts";
 import { hydrateXYSeriesFromQuery } from "$/models/vizs/hydrateXYSeriesFromQuery.ts";
 import { hydrateXYSeriesFromQueryResult } from "$/models/vizs/hydrateXYSeriesFromQueryResult.ts";
+import { makeAxisDescriptors } from "$/models/vizs/makeAxisDescriptors/makeAxisDescriptors.ts";
+import { makeGridDescriptors } from "$/models/vizs/makeGridDescriptors/makeGridDescriptors.ts";
+import { makeLegendPositionDescriptor } from "$/models/vizs/makeLegendPositionDescriptor/makeLegendPositionDescriptor.ts";
 import { convertSeriesRenderAs } from "$/models/vizs/SeriesConfig.ts";
-import { match } from "ts-pattern";
 import type { QueryResultColumn } from "$/models/queries/QueryResult/QueryResult.types.ts";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types.ts";
 import type { AreaChartVizConfig } from "$/models/vizs/AreaChartVizConfig/AreaChartVizConfig.types.ts";
@@ -17,10 +21,7 @@ import type {
   RadarSeries,
   XYSeries,
 } from "$/models/vizs/SeriesConfig.ts";
-import type {
-  AnyVizSettingDescriptors,
-  VizSettingDescriptors,
-} from "$/models/vizs/SettingDescriptor.ts";
+import type { VizSettingDescriptors } from "$/models/vizs/SettingDescriptor.ts";
 import type { TableVizConfig } from "$/models/vizs/TableVizConfig/TableVizConfig.types.ts";
 import type { IVizConfigModule } from "$/models/vizs/VizConfig/IVizConfigModule.ts";
 import type {
@@ -32,13 +33,6 @@ const BAR_LAYOUT_OPTIONS = [
   { value: "group", label: "Grouped" },
   { value: "stack", label: "Stacked" },
   { value: "percent", label: "100% stacked" },
-] as const;
-
-const LEGEND_POSITION_OPTIONS = [
-  { value: "top", label: "Top" },
-  { value: "bottom", label: "Bottom" },
-  { value: "left", label: "Left" },
-  { value: "right", label: "Right" },
 ] as const;
 
 const descriptors: VizSettingDescriptors<BarChartVizConfig, BarSeries> = {
@@ -55,78 +49,17 @@ const descriptors: VizSettingDescriptors<BarChartVizConfig, BarSeries> = {
       group: "Legend",
       control: { kind: "switch" },
     },
-    {
-      key: "chartStyle.legend.position",
-      label: "Legend position",
-      group: "Legend",
-      control: { kind: "segmented", options: LEGEND_POSITION_OPTIONS },
-    },
-    {
-      key: "chartStyle.xAxis.label",
-      label: "X axis label",
-      group: "X axis",
-      control: { kind: "text" },
-    },
-    {
-      key: "chartStyle.xAxis.labelColor",
-      label: "X axis label color",
-      group: "X axis",
-      control: { kind: "color" },
-    },
-    {
-      key: "chartStyle.xAxis.tickColor",
-      label: "X axis tick color",
-      group: "X axis",
-      control: { kind: "color" },
-    },
-    {
-      key: "chartStyle.xAxis.hide",
-      label: "Hide X axis",
-      group: "X axis",
-      control: { kind: "switch" },
-    },
-    {
-      key: "chartStyle.yAxis.label",
-      label: "Y axis label",
-      group: "Y axis",
-      control: { kind: "text" },
-    },
-    {
-      key: "chartStyle.yAxis.labelColor",
-      label: "Y axis label color",
-      group: "Y axis",
-      control: { kind: "color" },
-    },
-    {
-      key: "chartStyle.yAxis.tickColor",
-      label: "Y axis tick color",
-      group: "Y axis",
-      control: { kind: "color" },
-    },
-    {
-      key: "chartStyle.yAxis.hide",
-      label: "Hide Y axis",
-      group: "Y axis",
-      control: { kind: "switch" },
-    },
-    {
-      key: "chartStyle.grid.color",
-      label: "Gridline color",
-      group: "Grid",
-      control: { kind: "color" },
-    },
-    {
-      key: "chartStyle.grid.horizontal",
-      label: "Horizontal gridlines",
-      group: "Grid",
-      control: { kind: "switch" },
-    },
-    {
-      key: "chartStyle.grid.vertical",
-      label: "Vertical gridlines",
-      group: "Grid",
-      control: { kind: "switch" },
-    },
+    makeLegendPositionDescriptor<BarChartVizConfig>(),
+    ...makeAxisDescriptors<BarChartVizConfig>({
+      axis: "xAxis",
+      role: "category",
+      rotation: true,
+    }),
+    ...makeAxisDescriptors<BarChartVizConfig>({
+      axis: "yAxis",
+      role: "value",
+    }),
+    ...makeGridDescriptors<BarChartVizConfig>(),
   ],
   series: [
     {
@@ -167,7 +100,7 @@ const descriptors: VizSettingDescriptors<BarChartVizConfig, BarSeries> = {
 export const BarChartVizConfigs = {
   vizType: "bar",
   displayName: "Bar Chart",
-  descriptors: descriptors as unknown as AnyVizSettingDescriptors,
+  descriptors,
 
   makeEmptyConfig: (): BarChartVizConfig => {
     return {
@@ -197,7 +130,7 @@ export const BarChartVizConfigs = {
     vizConfig: BarChartVizConfig,
     newVizType: K,
   ): VizConfigType<K> => {
-    const { xAxisKey, series, withLegend, chartStyle } = vizConfig;
+    const { xAxisKey, series, layout, withLegend, chartStyle } = vizConfig;
     const firstSeries = series[0];
     const pieAxes = { nameKey: xAxisKey, valueKey: firstSeries?.key };
     return match<VizType>(newVizType)
@@ -225,17 +158,17 @@ export const BarChartVizConfigs = {
           series: series.map((s) => {
             return convertSeriesRenderAs(s, "area");
           }) as XYSeries[],
-          layout: "default",
+          layout: ChartLayout.getAreaLayoutFromBarLayout(layout),
           withLegend,
           chartStyle,
         };
       })
       .with("scatter", (vizType): ScatterPlotVizConfig => {
         const scatterSeries =
-          xAxisKey !== undefined && firstSeries !== undefined ?
-            [{ xKey: xAxisKey, key: firstSeries.key }]
-          : [];
-        return { vizType, series: scatterSeries };
+          xAxisKey !== undefined && firstSeries !== undefined
+            ? [{ xKey: xAxisKey, key: firstSeries.key }]
+            : [];
+        return { vizType, series: scatterSeries, chartStyle };
       })
       .with("pie", (vizType): PieChartVizConfig => {
         return {
@@ -250,9 +183,8 @@ export const BarChartVizConfigs = {
         return { vizType, ...pieAxes };
       })
       .with("radar", (vizType): RadarChartVizConfig => {
-        const radarSeries: RadarSeries[] =
-          firstSeries ?
-            [
+        const radarSeries: RadarSeries[] = firstSeries
+          ? [
               {
                 key: firstSeries.key,
                 label: firstSeries.label,
@@ -260,14 +192,26 @@ export const BarChartVizConfigs = {
               },
             ]
           : [];
-        return { vizType, nameKey: xAxisKey, series: radarSeries };
+        return {
+          vizType,
+          nameKey: xAxisKey,
+          series: radarSeries,
+          withLegend,
+          chartStyle,
+        };
       })
       .with("bubble", (vizType): BubbleChartVizConfig => {
         const bubbleSeries =
-          xAxisKey !== undefined && firstSeries !== undefined ?
-            [{ xKey: xAxisKey, key: firstSeries.key, sizeKey: firstSeries.key }]
-          : [];
-        return { vizType, series: bubbleSeries };
+          xAxisKey !== undefined && firstSeries !== undefined
+            ? [
+                {
+                  xKey: xAxisKey,
+                  key: firstSeries.key,
+                  sizeKey: firstSeries.key,
+                },
+              ]
+            : [];
+        return { vizType, series: bubbleSeries, chartStyle };
       })
       .exhaustive(() => {
         throw new Error(`Invalid viz type: ${newVizType}`);

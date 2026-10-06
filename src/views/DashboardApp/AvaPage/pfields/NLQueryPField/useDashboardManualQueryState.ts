@@ -1,19 +1,18 @@
 import { makeObject, prop } from "@avandar/utils";
+import { useCallback, useMemo } from "react";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
-import { useCallback, useMemo } from "react";
 import { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
-import type { ManualQueryFormHandlers } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
 import type { QueryAggregationType } from "$/models/queries/QueryAggregationType/QueryAggregationType";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
-import type { QueryFilterGroup } from "$/models/queries/StructuredQuery/QueryFilter.types";
-import type { OrderByDirection } from "$/models/queries/StructuredQuery/StructuredQuery.types";
+import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
+import type { ManualQueryFormHandlers } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
 
 export type DashboardManualQueryState = {
   query: StructuredQuery.Partial;
   isStructuredQueryInSync: boolean;
-  sqlSyncWarnings: readonly string[];
+  sqlSyncWarnings: readonly SqlFailedMappingReason[];
   /** Whether the SQL parser is ready (dataset metadata loaded). */
   isParserReady: boolean;
   handlers: ManualQueryFormHandlers;
@@ -40,7 +39,7 @@ export function useDashboardManualQueryState(
       return {
         query: StructuredQuery.makeEmpty(),
         isFullyMapped: true,
-        unmappedReasons: [] as readonly string[],
+        unmappedReasons: [] as readonly SqlFailedMappingReason[],
       };
     }
     return parseSql(rawSql);
@@ -73,9 +72,9 @@ export function useDashboardManualQueryState(
       applyQueryChange({
         ...query,
         dataSource,
-        ...(changeOptions?.limit !== undefined ?
-          { limit: changeOptions.limit }
-        : {}),
+        ...(changeOptions?.limit !== undefined
+          ? { limit: changeOptions.limit }
+          : {}),
       } as StructuredQuery.Partial);
     },
     onSetColumns: (columns: readonly QueryColumn.T[]) => {
@@ -114,13 +113,15 @@ export function useDashboardManualQueryState(
         orderByColumn: columnId,
       } as StructuredQuery.Partial);
     },
-    onSetOrderByDirection: (direction: OrderByDirection | undefined) => {
+    onSetOrderByDirection: (
+      direction: StructuredQuery.OrderByDirection | undefined,
+    ) => {
       applyQueryChange({
         ...query,
         orderByDirection: direction,
       } as StructuredQuery.Partial);
     },
-    onSetFilters: (filters: QueryFilterGroup) => {
+    onSetFilters: (filters: StructuredQuery.FilterGroup) => {
       applyQueryChange({ ...query, filters } as StructuredQuery.Partial);
     },
     onSetLimit: (limit: number | undefined) => {

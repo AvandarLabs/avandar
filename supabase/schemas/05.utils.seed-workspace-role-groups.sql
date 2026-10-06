@@ -2,11 +2,9 @@
  * Ensures built-in role groups and their per-app matrices exist for one
  * workspace. Idempotent (safe on every workspace create).
  */
-create or replace function public.util__seed_builtin_role_groups_for_workspace (
-  p_workspace_id uuid
-) returns void language plpgsql security definer
+create or replace function public.util__seed_builtin_role_groups_for_workspace (p_workspace_id uuid) returns void language plpgsql security definer
 set
-  search_path = public as $$
+  search_path = '' as $$
 begin
   insert into
     public.role_groups (
@@ -57,6 +55,10 @@ begin
           'admin'::public.role_level
         ),
         (
+          'gis'::public.app_type,
+          'admin'::public.role_level
+        ),
+        (
           'settings'::public.app_type,
           'admin'::public.role_level
         )
@@ -98,6 +100,10 @@ begin
         (
           'dashboards'::public.app_type,
           'editor'::public.role_level
+        ),
+        (
+          'gis'::public.app_type,
+          'editor'::public.role_level
         )
     ) as a (
       app,
@@ -137,6 +143,10 @@ begin
         (
           'dashboards'::public.app_type,
           'viewer'::public.role_level
+        ),
+        (
+          'gis'::public.app_type,
+          'viewer'::public.role_level
         )
     ) as a (
       app,
@@ -153,9 +163,17 @@ begin
 end;
 $$;
 
-/**
- * After each workspace row is created, seed built-in role groups for it.
- */
+revoke
+execute on function public.util__seed_builtin_role_groups_for_workspace (uuid)
+from
+  public,
+  anon,
+  authenticated;
+
+grant
+execute on function public.util__seed_builtin_role_groups_for_workspace (uuid) to service_role;
+
+/** After each workspace row is created, seeds its built-in role groups. */
 create or replace function public.tr_workspaces__seed_builtin_role_groups () returns trigger language plpgsql security definer
 set
   search_path = public as $$
@@ -164,6 +182,16 @@ begin
   return new;
 end;
 $$;
+
+-- Trigger-only. The trigger machinery does not consult EXECUTE, so no
+-- Data API role needs a grant for the trigger to fire.
+revoke
+execute on function public.tr_workspaces__seed_builtin_role_groups ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
 
 create trigger tr_workspaces__seed_builtin_role_groups
 after insert on public.workspaces for each row

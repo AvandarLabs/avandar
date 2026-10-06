@@ -80,9 +80,9 @@ export async function main(): Promise<void> {
     options.locales.length > 0 ? options.locales : allLocales;
 
   const scopeNote =
-    options.scopes.length > 0 ?
-      ` scoped to [${options.scopes.join(", ")}]`
-    : "";
+    options.scopes.length > 0
+      ? ` scoped to [${options.scopes.join(", ")}]`
+      : "";
   console.log(
     `Translating into: ${targetLocales.join(", ")} via model ${model}${scopeNote}` +
       (options.dryRun ? " (dry-run)" : ""),
@@ -102,6 +102,6 @@ export async function main(): Promise<void> {
     }
   }
   console.log(
-    "\nDone. Run `pnpm exec lingui compile --typescript` to regenerate runtime catalogs (or use `pnpm i18n:update-translations` for the full extract → translate → compile pipeline).",
+    "\nDone. Run `pnpm exec lingui compile --typescript` to regenerate runtime catalogs (or use `pnpm translations` for the full extract → translate → compile pipeline).",
   );
 }

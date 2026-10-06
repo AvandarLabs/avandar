@@ -7,7 +7,7 @@ import {
   notFound,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { DatasetClient } from "@/clients/datasets/DatasetClient";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { Logger } from "@/utils/Logger";
 import { DatasetMetaView } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaView";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -40,8 +40,9 @@ function DatasetMetaErrorView({ error }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <Center h="50%">
+    <Center flex={1} p="lg">
       <Callout
+        maw={520}
         title={t`Dataset failed to load`}
         message={t`The dataset failed to load. Please try again later or reach out to support.`}
       />

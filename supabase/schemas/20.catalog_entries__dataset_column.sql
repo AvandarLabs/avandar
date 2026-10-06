@@ -1,5 +1,6 @@
--- Table: catalog_entries__dataset_column
--- Represents the link between catalog_entries (open data sources) and their dataset columns
+/**
+ * Links a catalog entry (an open data source) to one of its dataset columns.
+ */
 create table if not exists catalog_entries__dataset_column (
   id uuid primary key default gen_random_uuid(),
   catalog_entry_id uuid not null references catalog_entries__open_data (id) on delete cascade,
@@ -27,14 +28,31 @@ create table if not exists catalog_entries__dataset_column (
 -- RLS Policies
 alter table catalog_entries__dataset_column enable row level security;
 
--- Allow everyone to select (read) associations
+-- Data API privileges.
+--
+-- Read-only: the column catalog is populated by the backend.
+grant
+select
+  on table public.catalog_entries__dataset_column to authenticated;
+
+grant
+select
+,
+  insert,
+update,
+delete on table public.catalog_entries__dataset_column to service_role;
+
+-- Any signed-in user may read the catalog's column associations.
+--
+-- Scoped `to authenticated` rather than left unscoped. An unscoped policy
+-- defaults to role `public`, which includes `anon`, so this table was readable
+-- by an unauthenticated visitor. Nothing anonymous browses the open data
+-- catalog, and the sibling table `catalog_entries__open_data` is already
+-- authenticated-only, so the two now agree.
 create policy "User can select catalog dataset columns" on catalog_entries__dataset_column for
 select
-  using (true);
+  to authenticated using (true);
 
-/**
- * Trigger the `updated_at` update.
- */
 create trigger tr_catalog_entries__dataset_column__set_updated_at before
 update on catalog_entries__dataset_column for each row
 execute function public.util__set_updated_at ();

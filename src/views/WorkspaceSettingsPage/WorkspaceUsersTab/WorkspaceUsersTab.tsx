@@ -8,13 +8,15 @@ import {
   Flex,
   Group,
   LoadingOverlay,
+  Stack,
   Table,
   Text,
 } from "@mantine/core";
 import { modals } from "@mantine/modals";
-import { IconEdit, IconTrash } from "@tabler/icons-react";
-import { SubscriptionModule } from "$/models/Subscription/SubscriptionModule/SubscriptionModule";
+import { IconEdit, IconLock, IconTrash } from "@tabler/icons-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { SubscriptionModule } from "$/models/Subscription/SubscriptionModule/SubscriptionModule";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { WorkspaceInviteClient } from "@/clients/WorkspaceInviteClient";
@@ -26,6 +28,7 @@ import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGat
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { WorkspaceUserPermissionsDrawer } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceUserPermissionsDrawer";
 import { useWorkspaceInviteModal } from "@/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspaceInviteModal";
+import { usePrivateResourceRemovalState } from "./usePrivateResourceRemovalState/usePrivateResourceRemovalState";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
 
 /**
@@ -35,6 +38,7 @@ export function WorkspaceUsersTab(): JSX.Element | null {
   const { t } = useLingui();
   const isAdmin = useIsGlobalAdmin();
   const workspace = useCurrentWorkspace();
+  const navigate = useNavigate();
   const [drawerMember, setDrawerMember] =
     useState<WorkspaceMemberProfile | null>(null);
 
@@ -51,6 +55,8 @@ export function WorkspaceUsersTab(): JSX.Element | null {
     PermissionsClient.useGetRoleGroupsWithMatrices({
       workspaceId: workspace.id,
     });
+  const { isFetchingPrivateCounts, privateResourceTotalByUserId } =
+    usePrivateResourceRemovalState(workspace.id);
 
   const [removeMember, isRemovingMember] = WorkspaceClient.useRemoveMember({
     onSuccess: () => {
@@ -72,8 +78,9 @@ export function WorkspaceUsersTab(): JSX.Element | null {
   const loadingSeats = pendingInvitesLoading || workspaceUsersLoading;
   const offline = useOfflineGate();
   const openInviteModal = useWorkspaceInviteModal({
-    numberOfSeats:
-      loadingSeats ? undefined : pendingInvites.length + workspaceUsers.length,
+    numberOfSeats: loadingSeats
+      ? undefined
+      : pendingInvites.length + workspaceUsers.length,
     roleGroups,
   });
 
@@ -95,26 +102,26 @@ export function WorkspaceUsersTab(): JSX.Element | null {
         <Table.Td>
           <Group gap="xs">
             <Text size="sm">{roleLabel}</Text>
-            {user.tags.length > 0 ?
-              user.tags.map((tag) => {
-                return (
-                  <Badge
-                    key={tag.id}
-                    size="sm"
-                    color={tag.color}
-                    variant="light"
-                  >
-                    {tag.name}
-                  </Badge>
-                );
-              })
-            : null}
+            {user.tags.length > 0
+              ? user.tags.map((tag) => {
+                  return (
+                    <Badge
+                      key={tag.id}
+                      size="sm"
+                      color={tag.color}
+                      variant="light"
+                    >
+                      {tag.name}
+                    </Badge>
+                  );
+                })
+              : null}
           </Group>
         </Table.Td>
-        {isAdmin ?
+        {isAdmin ? (
           <Table.Td>
             <Group gap="xs">
-              {!isWorkspaceOwner(user.userId) ?
+              {!isWorkspaceOwner(user.userId) ? (
                 <>
                   <IconEdit
                     size={18}
@@ -129,6 +136,48 @@ export function WorkspaceUsersTab(): JSX.Element | null {
                     style={{ cursor: "pointer" }}
                     aria-label={t`Remove member`}
                     onClick={() => {
+                      const privateTotal =
+                        privateResourceTotalByUserId[user.userId] ?? 0;
+
+                      // A member who still owns resources cannot be removed:
+                      // owner_id is ON DELETE NO ACTION. Admins cannot see
+                      // private ones, so explain it and point at the fix
+                      // rather than surfacing a foreign-key error.
+                      if (privateTotal > 0) {
+                        modals.open({
+                          title: t`Reassign private resources first`,
+                          children: (
+                            <Stack gap="sm">
+                              <Text size="sm">
+                                <Trans>
+                                  This member owns {privateTotal} private
+                                  resources. They cannot be removed until
+                                  someone else owns them. Private content is not
+                                  visible to workspace admins, so reassign
+                                  ownership from the Privacy log.
+                                </Trans>
+                              </Text>
+                              <Button
+                                leftSection={<IconLock size={16} />}
+                                onClick={() => {
+                                  modals.closeAll();
+                                  navigate({
+                                    to: "/$workspaceSlug/settings/$tabName",
+                                    params: {
+                                      workspaceSlug: workspace.slug,
+                                      tabName: "privacy",
+                                    },
+                                  });
+                                }}
+                              >
+                                <Trans>Go to Privacy log</Trans>
+                              </Button>
+                            </Stack>
+                          ),
+                        });
+                        return;
+                      }
+
                       modals.openConfirmModal({
                         title: t`Remove User`,
                         children: t`Are you sure you want to remove this user from the workspace?`,
@@ -144,13 +193,14 @@ export function WorkspaceUsersTab(): JSX.Element | null {
                     }}
                   />
                 </>
-              : <Text size="xs" c="dimmed">
+              ) : (
+                <Text size="xs" c="dimmed">
                   <Trans>Owner</Trans>
                 </Text>
-              }
+              )}
             </Group>
           </Table.Td>
-        : null}
+        ) : null}
       </Table.Tr>
     );
   });
@@ -163,13 +213,13 @@ export function WorkspaceUsersTab(): JSX.Element | null {
         <Table.Td>
           <Text size="sm">{roleLabel}</Text>
         </Table.Td>
-        {isAdmin ?
+        {isAdmin ? (
           <Table.Td>
             <Text size="sm" c="dimmed">
               {invite.inviteStatus}
             </Text>
           </Table.Td>
-        : null}
+        ) : null}
       </Table.Tr>
     );
   });
@@ -187,6 +237,7 @@ export function WorkspaceUsersTab(): JSX.Element | null {
       <LoadingOverlay
         visible={
           workspaceUsersLoading ||
+          isFetchingPrivateCounts ||
           isRemovingMember ||
           pendingInvitesLoading ||
           roleGroupsLoading
@@ -195,21 +246,24 @@ export function WorkspaceUsersTab(): JSX.Element | null {
       />
       <Card withBorder p="lg" w="100%" maw="1000px">
         <Flex justify="space-between" align="center" mb="md">
-          {!loadingSeats && maxSeats != null ?
+          {!loadingSeats && maxSeats != null ? (
             <Text size="sm" c="dimmed">
-              {maxSeats === 1 ?
+              {maxSeats === 1 ? (
                 <Trans>
                   {usedSeats} of {maxSeats} seat used · {remainingSeats}{" "}
                   remaining
                 </Trans>
-              : <Trans>
+              ) : (
+                <Trans>
                   {usedSeats} of {maxSeats} seats used · {remainingSeats}{" "}
                   remaining
                 </Trans>
-              }
+              )}
             </Text>
-          : <Box />}
-          {isAdmin ?
+          ) : (
+            <Box />
+          )}
+          {isAdmin ? (
             <OfflineGated isBlocked={offline.isBlocked}>
               <Button
                 data-disabled={loadingSeats || offline.isBlocked || undefined}
@@ -220,7 +274,7 @@ export function WorkspaceUsersTab(): JSX.Element | null {
                 <Trans>Invite member</Trans>
               </Button>
             </OfflineGated>
-          : null}
+          ) : null}
         </Flex>
         <Table>
           <Table.Thead>
@@ -231,9 +285,7 @@ export function WorkspaceUsersTab(): JSX.Element | null {
               <Table.Th>
                 <Trans>Role & user groups</Trans>
               </Table.Th>
-              {isAdmin ?
-                <Table.Th w="120px" />
-              : null}
+              {isAdmin ? <Table.Th w="120px" /> : null}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

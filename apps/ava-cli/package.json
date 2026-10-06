@@ -23,8 +23,10 @@
     "@avandar/clients": "workspace:*",
     "@avandar/models": "workspace:*",
     "@avandar/utils": "workspace:*",
+    "oxfmt": "^0.64.0",
     "pg": "^8.18.0",
-    "prettier": "^3.5.3"
+    "prettier": "^3.5.3",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/pg": "^8.16.0",

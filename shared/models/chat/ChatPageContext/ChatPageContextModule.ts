@@ -23,9 +23,9 @@ export const ChatPageContextModule = {
     const { openDatasetId, lastSql, lastResultColumns, lastError } =
       options ?? {};
     const resultColumns =
-      lastResultColumns && lastResultColumns.length > 0 ?
-        lastResultColumns
-      : undefined;
+      lastResultColumns && lastResultColumns.length > 0
+        ? lastResultColumns
+        : undefined;
     return Model.make("ChatPageContext", {
       app: "data-explorer",
       ...(openDatasetId ? { openDatasetId } : {}),
@@ -55,6 +55,11 @@ export const ChatPageContextModule = {
       app: "dashboards",
       ...(dashboardId ? { dashboardId } : {}),
     });
+  },
+
+  /** Builds the chat context for Case Manager (ontology designer). */
+  createCaseManagerViewContext: (): ChatPageContext.T => {
+    return Model.make("ChatPageContext", { app: "case-manager" });
   },
 
   /** Builds the chat context for any surface without dedicated tools. */

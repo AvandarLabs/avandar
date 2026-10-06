@@ -1,8 +1,8 @@
 ---
 name: nodejs-core
-description: Debugs native module crashes, optimizes V8 performance, configures node-gyp builds, writes N-API/node-addon-api bindings, and diagnoses libuv event loop issues in Node.js. Use when working with C++ addons, native modules, binding.gyp, node-gyp errors, segfaults, memory leaks in native code, V8 optimization/deoptimization, libuv thread pool tuning, N-API or NAN bindings, build system failures, or any Node.js internals below the JavaScript layer.
+description: Contributes to and debugs Node.js core, including nodejs/node commit and PR tone, contribution workflows, native crashes, V8 performance, node-gyp builds, N-API bindings, and libuv issues. Use when drafting or reviewing a Node.js core commit or pull request, working in nodejs/node, or diagnosing C++ addons, binding.gyp failures, segfaults, native leaks, V8 deoptimizations, and event-loop internals.
 metadata:
-  tags: nodejs, v8, libuv, cpp, native-addons, performance, debugging, internals
+  tags: nodejs, nodejs-core, contributing, commit-message, pull-request, v8, libuv, cpp, native-addons, performance, debugging, internals
 ---
 
 ## When to use
@@ -15,6 +15,7 @@ Use this skill when you need deep Node.js internals expertise, including:
 - Compilation failures
 - Performance optimization at the engine level
 - Understanding Node.js core architecture
+- Writing or reviewing `nodejs/node` commits and pull request descriptions
 
 ## How to use
 
@@ -54,12 +55,13 @@ Read individual rule files for detailed explanations and code examples:
 ### Build & Contributing
 
 - [rules/build-and-test-workflow.md](rules/build-and-test-workflow.md) - **The edit-build-lint-test cycle (start here)**
+- [rules/pre-commit-lint.md](rules/pre-commit-lint.md) - **Mandatory lint, format, and `core-validate-commit` gate for every commit so CI passes first time**
 - [rules/configure.md](rules/configure.md) - `./configure` flags for debug builds, ASan, Ninja, etc.
 - [rules/build-system.md](rules/build-system.md) - gyp, ninja, make, cross-platform compilation
 - [rules/cli-options.md](rules/cli-options.md) - Adding CLI options and gating experimental modules
 - [rules/contributing.md](rules/contributing.md) - How to contribute to Node.js core, the process
-- [rules/commit-messages.md](rules/commit-messages.md) - Node.js-style commit message formatting and validation
-- [rules/reviewing-prs.md](rules/reviewing-prs.md) - Reviewing PRs, quality signals, and spotting low-quality AI-generated contributions
+- [rules/commit-and-pr-guideline.md](rules/commit-and-pr-guideline.md) - Commit message and PR description style, trailers, DCO sign-off, and validation
+- [rules/reviewing-prs.md](rules/reviewing-prs.md) - Reviewing PRs for correctness, clarity, and contribution quality
 
 ### Documentation
 
@@ -72,6 +74,18 @@ Read individual rule files for detailed explanations and code examples:
 - [rules/memory-debugging.md](rules/memory-debugging.md) - Heap snapshots, memory leak detection
 
 ## Instructions
+
+### Node.js contribution writing
+
+When drafting a `nodejs/node` commit or pull request, read
+[rules/commit-and-pr-guideline.md](rules/commit-and-pr-guideline.md).
+Use terse subsystem-prefixed titles and plain, matter-of-fact prose. Lead with
+concrete behavior, explain the reason for the change, and omit hype, canned
+headings, file-by-file narration, and unsupported claims. Include the
+contributor's DCO sign-off, and never add `PR-URL:` or `Reviewed-By:` — those
+are added when the change lands. Validate the result with
+`npx core-validate-commit --no-validate-metadata <sha>` in the `nodejs/node`
+checkout.
 
 ### MANDATORY: Rebuild before testing
 
@@ -91,6 +105,52 @@ Before starting work, **ask the user** about their build configuration
 (Make vs Ninja, debug vs release, what configure flags they use). Do not
 assume a specific setup. Most of the time, `./configure` has already been
 run and only `make -j$(nproc)` is needed to rebuild.
+
+### MANDATORY: Lint and format before every commit
+
+Node.js runs a `Linters` CI workflow on every non-draft pull request, and on
+Unix `make test` runs **no** linters. Run `make lint` before each `git
+commit` — plus `make format-cpp` for C++ changes — so the lint jobs pass on
+the first CI run instead of costing a force-push and another full cycle.
+
+```bash
+make -j$(nproc)                                        # rebuild first
+make lint                                              # JS, C++, MD, docs, YAML
+
+# C++ changes only — use the merge-base form, which is what CI checks:
+CLANG_FORMAT_START="$(git merge-base HEAD upstream/main)" make format-cpp
+git --no-pager diff --exit-code                        # must be empty
+
+git add -A && git commit -s                            # -s is mandatory
+npx core-validate-commit --no-validate-metadata HEAD
+```
+
+Never skip a step because the change looks trivial, and never commit with
+"will fix lint in a follow-up".
+
+**Bare `make format-cpp` is not enough.** It defaults to
+`CLANG_FORMAT_START=HEAD` and formats only *staged* changes, while the
+`format-cpp` CI job formats everything from the merge base and fails on any
+resulting diff — so unformatted code committed earlier in the branch passes
+locally and fails in CI. Always pass the merge-base form shown above.
+
+**Every commit must be created with `git commit -s`.** The `-s` flag adds the
+`Signed-off-by:` trailer certifying the Developer Certificate of Origin.
+Without it the `signed-off-by` rule of `core-validate-commit` fails and the PR
+cannot land. The sign-off must be the human contributor's name and email —
+never sign off with a tool or AI identity, and never fabricate someone else's.
+If you forget it, amend with `git commit --amend --signoff`.
+
+`make lint` runs `lint-js`, `lint-cpp`, `lint-addon-docs`, `lint-md`, and
+`lint-yaml` — it does not cover every CI lint job. Python (`make lint-py`),
+shell (`tools/lint-sh.mjs .`), C++ formatting, and commit-message validation
+are separate jobs. See [rules/pre-commit-lint.md](rules/pre-commit-lint.md)
+for the full gate and the CI-job-to-command mapping.
+
+Validate every commit message with `core-validate-commit`, always with
+`--no-validate-metadata` — metadata validation is on by default and enforces
+trailers that only exist after landing. **Never add `PR-URL:` or
+`Reviewed-By:` to a commit you author**; the landing process adds them.
 
 See [rules/build-and-test-workflow.md](rules/build-and-test-workflow.md)
 for the full workflow including configure flags, lint targets, and test

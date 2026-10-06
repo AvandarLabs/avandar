@@ -5,16 +5,16 @@ import {
   pipe,
   snakeCaseKeysDeep,
 } from "@avandar/utils";
-import { supabaseJSONSchema } from "$/lib/zodHelpers.ts";
 import { z } from "zod";
-import type { Expect } from "@avandar/utils";
-import type { ZodSchemaEqualsTypes } from "@avandar/utils/zod";
+import { supabaseJSONSchema } from "$/lib/zodHelpers.ts";
 import type {
   OpenDataCatalogEntryId,
   OpenDataCatalogEntryModel,
   OpenDataCatalogEntryRead,
 } from "$/models/catalog-entries/OpenDataCatalogEntry/OpenDataCatalogEntry.types.ts";
 import type { Json } from "$/types/database.types.ts";
+import type { Expect } from "@avandar/utils";
+import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 
 const DBReadSchema = z.object({
   id: z.uuid(),
@@ -24,10 +24,10 @@ const DBReadSchema = z.object({
   date_of_last_update: z.iso.datetime({ offset: true }).nullable(),
   coverage_start_date: z.iso.datetime({ offset: true }).nullable(),
   coverage_end_date: z.iso.datetime({ offset: true }).nullable(),
-  parquet_file_name: z.string(),
+  parquet_file_name: z.string().nullable(),
   display_name: z.string(),
-  pipeline_name: z.string(),
-  pipeline_run_id: z.string(),
+  pipeline_name: z.string().nullable(),
+  pipeline_run_id: z.string().nullable(),
   external_organization_name: z.string(),
   external_service_name: z.string().nullable(),
   external_dataset_id: z.string().nullable(),
@@ -38,6 +38,11 @@ const DBReadSchema = z.object({
   description: z.string().nullable(),
   notes: z.string().nullable(),
   metadata: supabaseJSONSchema.nullable(),
+  access_kind: z.enum(["pipeline_parquet", "api_resource"]),
+  api_service: z.enum(["ckan"]).nullable(),
+  api_base_url: z.string().nullable(),
+  api_resource_id: z.string().nullable(),
+  api_resource_format: z.string().nullable(),
 });
 
 export const OpenDataCatalogEntryParsers =

@@ -1,7 +1,6 @@
 /**
- * This table is used to track the versions and metadata of dexie dbs users have
- * on the frontend. This gives us an idea of which schemas have upgraded and
- * which dbs may now be stale.
+ * Versions and metadata of the Dexie databases users hold in the browser, so
+ * we can tell which schemas have upgraded and which databases are now stale.
  */
 create table public.dexie_dbs (
   -- Primary key
@@ -20,14 +19,20 @@ create table public.dexie_dbs (
   created_at timestamptz not null default now(),
   -- Timestamp of the last time this dexie db was sync'd
   last_seen_at timestamptz not null default now(),
-  constraint dexie_dbs_unique_user_db_id unique (
-    db_id,
-    user_id
-  )
+  constraint dexie_dbs_unique_user_db_id unique (db_id, user_id)
 );
 
 -- Enable row level security
 alter table public.dexie_dbs enable row level security;
+
+-- Data API privileges.
+grant
+select
+,
+  insert,
+update,
+delete on table public.dexie_dbs to authenticated,
+service_role;
 
 -- Policies
 create policy "

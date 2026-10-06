@@ -13,15 +13,24 @@ import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { BarChart } from "@/lib/ui/viz/BarChart";
 import { LineChart } from "@/lib/ui/viz/LineChart";
 import { RadarChart } from "@/lib/ui/viz/RadarChart";
+import { ScatterChart } from "@/lib/ui/viz/ScatterChart";
 import { render } from "@/test-utils";
 import type { BarChartVizConfig } from "$/models/vizs/BarChartVizConfig/BarChartVizConfig.types";
+import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { LineChartVizConfig } from "$/models/vizs/LineChartVizConfig/LineChartVizConfig.types";
 import type { RadarChartVizConfig } from "$/models/vizs/RadarChartVizConfig/RadarChartVizConfig.types";
+import type { ScatterSeries } from "$/models/vizs/SeriesConfig";
+import type { ReactNode } from "react";
 
 const mantineBarChartMock = vi.fn();
 const mantineLineChartMock = vi.fn();
 const mantineRadarChartMock = vi.fn();
 const mantineCompositeChartMock = vi.fn();
+
+const rechartsXAxisMock = vi.fn();
+const rechartsYAxisMock = vi.fn();
+const rechartsScatterMock = vi.fn();
+const rechartsLegendMock = vi.fn();
 
 vi.mock("@mantine/charts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mantine/charts")>();
@@ -46,11 +55,57 @@ vi.mock("@mantine/charts", async (importOriginal) => {
   };
 });
 
+// ScatterChart renders Recharts primitives directly (not Mantine's
+// ScatterChart), so intercept the Recharts elements it emits.
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children?: ReactNode }) => {
+      return <div>{children}</div>;
+    },
+    ScatterChart: ({ children }: { children?: ReactNode }) => {
+      return <div data-testid="recharts-scatter">{children}</div>;
+    },
+    CartesianGrid: () => {
+      return null;
+    },
+    Tooltip: () => {
+      return null;
+    },
+    XAxis: (props: unknown) => {
+      rechartsXAxisMock(props);
+      return null;
+    },
+    YAxis: (props: unknown) => {
+      rechartsYAxisMock(props);
+      return null;
+    },
+    Legend: (props: unknown) => {
+      rechartsLegendMock(props);
+      return null;
+    },
+    Scatter: (props: unknown) => {
+      rechartsScatterMock(props);
+      return null;
+    },
+  };
+});
+
 const DATA = [
   { x: "a", v: 1, w: 5 },
   { x: "b", v: 2, w: 4 },
   { x: "c", v: 3, w: 3 },
 ];
+
+type LegendPropsHolder = {
+  legendProps?: {
+    verticalAlign?: string;
+    align?: string;
+    layout?: string;
+    width?: number;
+  };
+};
 
 function lastProps<T>(mock: ReturnType<typeof vi.fn>): T {
   const call = mock.mock.lastCall;
@@ -65,6 +120,10 @@ beforeEach(() => {
   mantineLineChartMock.mockClear();
   mantineRadarChartMock.mockClear();
   mantineCompositeChartMock.mockClear();
+  rechartsXAxisMock.mockClear();
+  rechartsYAxisMock.mockClear();
+  rechartsScatterMock.mockClear();
+  rechartsLegendMock.mockClear();
 });
 
 function renderBar(config: BarChartVizConfig): void {
@@ -175,17 +234,26 @@ describe("BarChart — chart-level settings reach Mantine", () => {
     expect(props.withYAxis).toBe(false);
   });
 
-  it("applies axis label via xAxisLabel and color via styles.axisLabel.fill", () => {
+  it("renders per-axis labels with independent colors via <Label> children", () => {
     renderBar({
       ...BAR_BASELINE,
-      chartStyle: { xAxis: { label: "Month", labelColor: "#ff0000" } },
+      chartStyle: {
+        xAxis: { label: "Month", labelColor: "#ff0000" },
+        yAxis: { label: "Revenue", labelColor: "#0000ff" },
+      },
     });
     const props = lastProps<{
       xAxisLabel?: string;
       styles?: { axisLabel?: { fill?: string } };
+      xAxisProps?: { children?: { props?: { value?: string; fill?: string } } };
+      yAxisProps?: { children?: { props?: { value?: string; fill?: string } } };
     }>(mantineBarChartMock);
-    expect(props.xAxisLabel).toBe("Month");
-    expect(props.styles?.axisLabel?.fill).toBe("#ff0000");
+    expect(props.xAxisLabel).toBeUndefined();
+    expect(props.styles?.axisLabel?.fill).toBeUndefined();
+    expect(props.xAxisProps?.children?.props?.value).toBe("Month");
+    expect(props.xAxisProps?.children?.props?.fill).toBe("#ff0000");
+    expect(props.yAxisProps?.children?.props?.value).toBe("Revenue");
+    expect(props.yAxisProps?.children?.props?.fill).toBe("#0000ff");
   });
 
   it("applies tick color via xAxisProps.tick.fill", () => {
@@ -227,10 +295,51 @@ describe("BarChart — chart-level settings reach Mantine", () => {
       ...BAR_BASELINE,
       chartStyle: { legend: { position: "bottom" } },
     });
-    const props = lastProps<{
-      legendProps?: { verticalAlign?: string; align?: string };
-    }>(mantineBarChartMock);
+    const props = lastProps<LegendPropsHolder>(mantineBarChartMock);
     expect(props.legendProps?.verticalAlign).toBe("bottom");
+    expect(props.legendProps?.align).toBe("center");
+  });
+
+  // A side legend also needs `layout` and `width`. Recharts sizes a
+  // horizontal legend to the full chart width and reserves that much
+  // plot space, which would collapse the plot to zero width for
+  // left/right.
+  it("gives a left legend a vertical layout and its own width", () => {
+    renderBar({
+      ...BAR_BASELINE,
+      chartStyle: { legend: { position: "left" } },
+    });
+    const props = lastProps<LegendPropsHolder>(mantineBarChartMock);
+    expect(props.legendProps).toEqual({
+      verticalAlign: "middle",
+      align: "left",
+      layout: "vertical",
+      width: 120,
+    });
+  });
+
+  it("gives a right legend a vertical layout and its own width", () => {
+    renderBar({
+      ...BAR_BASELINE,
+      chartStyle: { legend: { position: "right" } },
+    });
+    const props = lastProps<LegendPropsHolder>(mantineBarChartMock);
+    expect(props.legendProps).toEqual({
+      verticalAlign: "middle",
+      align: "right",
+      layout: "vertical",
+      width: 120,
+    });
+  });
+
+  it("leaves a horizontal legend without a width, so it keeps the full plot width", () => {
+    renderBar({
+      ...BAR_BASELINE,
+      chartStyle: { legend: { position: "top" } },
+    });
+    const props = lastProps<LegendPropsHolder>(mantineBarChartMock);
+    expect(props.legendProps?.layout).toBeUndefined();
+    expect(props.legendProps?.width).toBeUndefined();
   });
 });
 
@@ -383,6 +492,281 @@ describe("RadarChart — series settings reach Mantine", () => {
     expect(
       lastProps<{ withLegend: boolean }>(mantineRadarChartMock).withLegend,
     ).toBe(false);
+  });
+
+  // Radar has no cartesian axes, so it cannot use `applyChartStyle`, but
+  // it shares the legend mapping and must place a side legend identically.
+  it("gives a side legend the same vertical layout as the cartesian charts", () => {
+    renderRadar({
+      ...RADAR_BASELINE,
+      chartStyle: { legend: { position: "left" } },
+    });
+    expect(
+      lastProps<LegendPropsHolder>(mantineRadarChartMock).legendProps,
+    ).toEqual({
+      verticalAlign: "middle",
+      align: "left",
+      layout: "vertical",
+      width: 120,
+    });
+  });
+
+  it("maps legend.position bottom without reserving a width", () => {
+    renderRadar({
+      ...RADAR_BASELINE,
+      chartStyle: { legend: { position: "bottom" } },
+    });
+    const props = lastProps<LegendPropsHolder>(mantineRadarChartMock);
+    expect(props.legendProps?.verticalAlign).toBe("bottom");
+    expect(props.legendProps?.width).toBeUndefined();
+  });
+});
+
+describe("BarChart: axis scale and rotation", () => {
+  it("passes an explicit Y domain and generated ticks", () => {
+    renderBar({
+      ...BAR_BASELINE,
+      chartStyle: { yAxis: { min: 0, max: 120000, tickInterval: 24000 } },
+    });
+    const props = lastProps<{
+      yAxisProps?: { domain?: unknown; ticks?: number[] };
+    }>(mantineBarChartMock);
+    expect(props.yAxisProps?.domain).toEqual([0, 120000]);
+    expect(props.yAxisProps?.ticks).toEqual([
+      0, 24000, 48000, 72000, 96000, 120000,
+    ]);
+  });
+
+  it("derives the Y domain from the data when only an interval is set", () => {
+    renderBar({
+      ...BAR_BASELINE,
+      chartStyle: { yAxis: { tickInterval: 1 } },
+    });
+    const props = lastProps<{ yAxisProps?: { ticks?: number[] } }>(
+      mantineBarChartMock,
+    );
+    expect(props.yAxisProps?.ticks).toEqual([0, 1, 2, 3]);
+  });
+
+  it("sums stacked series when deriving the Y extent", () => {
+    renderBar({
+      ...BAR_BASELINE,
+      layout: "stack",
+      series: [
+        { renderAs: "bar", key: "v" },
+        { renderAs: "bar", key: "w" },
+      ],
+      chartStyle: { yAxis: { tickInterval: 6 } },
+    });
+    // Row sums are 6, 6, 6, so the derived high lands on the first tick
+    // past the data rather than on the largest single value (3).
+    const props = lastProps<{ yAxisProps?: { domain?: unknown } }>(
+      mantineBarChartMock,
+    );
+    expect(props.yAxisProps?.domain).toEqual([0, 6]);
+  });
+
+  it("ignores value settings on the category X axis", () => {
+    renderBar({
+      ...BAR_BASELINE,
+      chartStyle: { xAxis: { min: 0, max: 10 } },
+    });
+    const props = lastProps<{ xAxisProps?: { domain?: unknown } }>(
+      mantineBarChartMock,
+    );
+    expect(props.xAxisProps?.domain).toBeUndefined();
+  });
+
+  it("rotates X tick labels and grows the axis to fit them", () => {
+    // Axis height is estimated from the longest tick label, and the
+    // one-character categories in `DATA` stay under Recharts' 30px
+    // floor however they are rotated. These labels are long enough
+    // that a correctly sized axis has to grow past it.
+    render(
+      <AvandarAppProvider>
+        <BarChart
+          data={[
+            { x: "September 2024", v: 1 },
+            { x: "October 2024", v: 2 },
+          ]}
+          height={400}
+          xAxisKey="x"
+          series={BAR_BASELINE.series}
+          chartStyle={{ xAxis: { tickAngle: -90 } }}
+        />
+      </AvandarAppProvider>,
+    );
+    const props = lastProps<{
+      xAxisProps?: {
+        tick?: { angle?: number; textAnchor?: string };
+        interval?: number;
+        height?: number;
+      };
+    }>(mantineBarChartMock);
+    expect(props.xAxisProps?.tick?.angle).toBe(-90);
+    expect(props.xAxisProps?.tick?.textAnchor).toBe("end");
+    expect(props.xAxisProps?.interval).toBe(0);
+    expect(props.xAxisProps?.height).toBeGreaterThan(30);
+  });
+
+  it("adds no domain or ticks when no axis settings are configured", () => {
+    renderBar(BAR_BASELINE);
+    const props = lastProps<{
+      xAxisProps?: { domain?: unknown; height?: unknown };
+      yAxisProps?: { domain?: unknown; ticks?: unknown };
+    }>(mantineBarChartMock);
+    expect(props.yAxisProps?.domain).toBeUndefined();
+    expect(props.yAxisProps?.ticks).toBeUndefined();
+    expect(props.xAxisProps?.height).toBeUndefined();
+  });
+});
+
+describe("LineChart: axis scale and rotation", () => {
+  it("passes an explicit Y domain and generated ticks", () => {
+    renderLine({
+      ...LINE_BASELINE,
+      chartStyle: { yAxis: { min: 0, max: 10, tickInterval: 5 } },
+    });
+    const props = lastProps<{
+      yAxisProps?: { domain?: unknown; ticks?: number[] };
+    }>(mantineLineChartMock);
+    expect(props.yAxisProps?.domain).toEqual([0, 10]);
+    expect(props.yAxisProps?.ticks).toEqual([0, 5, 10]);
+  });
+
+  it("never stacks when deriving the Y extent", () => {
+    renderLine({
+      ...LINE_BASELINE,
+      series: [
+        { renderAs: "line", key: "v" },
+        { renderAs: "line", key: "w" },
+      ],
+      chartStyle: { yAxis: { tickInterval: 1 } },
+    });
+    // Largest single value is 5, not the row sum of 6.
+    const props = lastProps<{ yAxisProps?: { domain?: unknown } }>(
+      mantineLineChartMock,
+    );
+    expect(props.yAxisProps?.domain).toEqual([0, 5]);
+  });
+
+  it("rotates X tick labels", () => {
+    renderLine({
+      ...LINE_BASELINE,
+      chartStyle: { xAxis: { tickAngle: 45 } },
+    });
+    const props = lastProps<{
+      xAxisProps?: { tick?: { angle?: number; textAnchor?: string } };
+    }>(mantineLineChartMock);
+    expect(props.xAxisProps?.tick?.angle).toBe(45);
+    expect(props.xAxisProps?.tick?.textAnchor).toBe("start");
+  });
+});
+
+function _renderScatter(
+  chartStyle?: ChartStyle,
+  series: ScatterSeries[] = [{ key: "w", xKey: "v" }],
+): void {
+  render(
+    <AvandarAppProvider>
+      <ScatterChart data={DATA} series={series} chartStyle={chartStyle} />
+    </AvandarAppProvider>,
+  );
+}
+
+// ScatterChart is rendered with Recharts primitives, so these assert the
+// props on the intercepted <XAxis> / <YAxis> / <Scatter> / <Legend> rather
+// than on a Mantine wrapper.
+describe("ScatterChart: both axes are value axes", () => {
+  it("bounds the X axis", () => {
+    _renderScatter({ xAxis: { min: 0, max: 4, tickInterval: 1 } });
+    const props = lastProps<{ domain?: unknown; ticks?: number[] }>(
+      rechartsXAxisMock,
+    );
+    expect(props.domain).toEqual([0, 4]);
+    expect(props.ticks).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("bounds the Y axis", () => {
+    _renderScatter({ yAxis: { min: 0, max: 40, tickInterval: 20 } });
+    const props = lastProps<{ ticks?: number[] }>(rechartsYAxisMock);
+    expect(props.ticks).toEqual([0, 20, 40]);
+  });
+
+  it("derives the X extent from the xKey column, not the Y column", () => {
+    _renderScatter({ xAxis: { tickInterval: 1 } });
+    const props = lastProps<{ domain?: unknown }>(rechartsXAxisMock);
+    // `v` runs 1 to 3, so the derived domain is 0 to 3. Reading `w`
+    // instead would give 0 to 5, which is what this case rules out.
+    expect(props.domain).toEqual([0, 3]);
+  });
+
+  it("prefers a configured axis label over the derived column name", () => {
+    _renderScatter({ xAxis: { label: "Spend" } });
+    const props = lastProps<{ label?: { value?: string } }>(rechartsXAxisMock);
+    expect(props.label?.value).toBe("Spend");
+  });
+
+  it("derives the axis label from the column when unset", () => {
+    _renderScatter(undefined);
+    const props = lastProps<{ label?: { value?: string } }>(rechartsXAxisMock);
+    expect(props.label?.value).toBe("v");
+  });
+
+  it("gives each axis label its own color", () => {
+    _renderScatter({
+      xAxis: { label: "Spend", labelColor: "#ff0000" },
+      yAxis: { label: "Revenue", labelColor: "#0000ff" },
+    });
+    const x = lastProps<{ label?: { value?: string; fill?: string } }>(
+      rechartsXAxisMock,
+    );
+    const y = lastProps<{ label?: { value?: string; fill?: string } }>(
+      rechartsYAxisMock,
+    );
+    // X and Y label colors must stay independent; the old Mantine path
+    // collapsed both into a single shared styles.axisLabel fill.
+    expect(x.label?.value).toBe("Spend");
+    expect(x.label?.fill).toBe("#ff0000");
+    expect(y.label?.value).toBe("Revenue");
+    expect(y.label?.fill).toBe("#0000ff");
+  });
+
+  it("renders each series with its own color and label", () => {
+    _renderScatter(undefined, [
+      { key: "w", xKey: "v", label: "Alpha", color: "#123456" },
+      { key: "v", xKey: "w", label: "Beta", color: "#abcdef" },
+    ]);
+    expect(rechartsScatterMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Alpha", fill: "#123456" }),
+    );
+    expect(rechartsScatterMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Beta", fill: "#abcdef" }),
+    );
+  });
+
+  it("renders the legend even for a single series", () => {
+    _renderScatter(undefined, [{ key: "w", xKey: "v" }]);
+    expect(rechartsLegendMock).toHaveBeenCalled();
+  });
+
+  it("rotates X tick labels", () => {
+    _renderScatter({ xAxis: { tickAngle: -90 } });
+    const props = lastProps<{
+      tick?: { angle?: number };
+      interval?: number;
+    }>(rechartsXAxisMock);
+    expect(props.tick?.angle).toBe(-90);
+    expect(props.interval).toBe(0);
+  });
+
+  it("adds no domain or ticks when nothing is configured", () => {
+    _renderScatter(undefined);
+    const props = lastProps<{ domain?: unknown; ticks?: unknown }>(
+      rechartsXAxisMock,
+    );
+    expect(props.domain).toBeUndefined();
+    expect(props.ticks).toBeUndefined();
   });
 });
 

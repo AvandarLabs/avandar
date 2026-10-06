@@ -11,18 +11,24 @@ import {
 import { IconTag, IconUser, IconX } from "@tabler/icons-react";
 import { appLabel } from "$/copy/appLabel";
 import { resourceTypeLabel } from "$/copy/resourceTypeLabel";
-import { appForResource, useShareCopy } from "../shareCopy";
+import { roleSelectTooltip } from "../copy/roleSelectTooltip";
+import { getAppTypeFromResourceType } from "../getAppTypeFromResourceType/getAppTypeFromResourceType";
+import type { RoleLevel } from "$/models/Permissions/Permissions.types";
 import type {
   ResourceShareRow,
   ResourceType,
 } from "@/clients/permissions/ResourceShareClient";
-import type { RoleLevel } from "$/models/Permissions/Permissions.types";
 
 type Props = {
   share: ResourceShareRow;
   displayName: string;
   resourceType: ResourceType;
   isOwnerRow?: boolean;
+  /**
+   * Renders the row without any way to change it. Set for a viewer of the
+   * modal who may publish but may not hand out access.
+   */
+  isReadOnly?: boolean;
   onRoleChange: (role: RoleLevel) => void;
   onToggleRequiresAppAccess?: (next: boolean) => void;
   onRemove: () => void;
@@ -38,14 +44,17 @@ export function SharePrincipalRow({
   displayName,
   resourceType,
   isOwnerRow = false,
+  isReadOnly = false,
   onRoleChange,
   onToggleRequiresAppAccess,
   onRemove,
 }: Props): JSX.Element {
   const { t } = useLingui();
-  const shareCopy = useShareCopy();
+  // Aliased so the Lingui placeholder stays `{name}`, matching the msgid
+  // these tooltips already had before the copy moved inline.
+  const name = displayName;
   const isGroup = share.principalType === "user_group";
-  const app = appLabel(appForResource(resourceType));
+  const app = appLabel(getAppTypeFromResourceType(resourceType));
   const resource = resourceTypeLabel(resourceType);
 
   const roleOptions: Array<{ value: RoleLevel; label: string }> = [
@@ -56,22 +65,28 @@ export function SharePrincipalRow({
 
   return (
     <Group wrap="nowrap" align="center" gap="sm">
-      {isGroup ?
+      {isGroup ? (
         <IconTag size={16} aria-hidden />
-      : <IconUser size={16} aria-hidden />}
+      ) : (
+        <IconUser size={16} aria-hidden />
+      )}
       <Text size="sm" flex={1}>
         {displayName}
       </Text>
 
-      {isOwnerRow ?
-        <Tooltip label={shareCopy.ownerBadgeTooltip(resource)}>
-          <Badge variant="light" color="gray" tabIndex={0}>
+      {isOwnerRow ? (
+        <Tooltip
+          label={t`The owner always has admin access. To change owner, use the ${resource} settings.`}
+        >
+          <Badge variant="light" color="neutral" tabIndex={0}>
             <Trans>Owner</Trans>
           </Badge>
         </Tooltip>
-      : <Tooltip label={shareCopy.roleSelectTooltip}>
+      ) : (
+        <Tooltip label={roleSelectTooltip()}>
           <Select
             w={120}
+            disabled={isReadOnly}
             data={roleOptions}
             value={share.role}
             allowDeselect={false}
@@ -83,15 +98,16 @@ export function SharePrincipalRow({
             aria-label={t`Role for ${displayName}`}
           />
         </Tooltip>
-      }
+      )}
 
-      {isGroup && !isOwnerRow && onToggleRequiresAppAccess ?
+      {isGroup && !isOwnerRow && onToggleRequiresAppAccess ? (
         <Tooltip
-          label={shareCopy.limitToAppAccessTooltip(app)}
+          label={t`When on, members of this group only get access if they already have ${app} access in the workspace. When off, every member of the group gets access here, even if they normally can't open ${app}.`}
           multiline
           w={320}
         >
           <Checkbox
+            disabled={isReadOnly}
             checked={share.requiresAppAccess}
             onChange={(event) => {
               onToggleRequiresAppAccess(event.currentTarget.checked);
@@ -101,20 +117,21 @@ export function SharePrincipalRow({
             aria-label={t`Limit ${displayName} to app access`}
           />
         </Tooltip>
-      : null}
+      ) : null}
 
-      {!isOwnerRow ?
-        <Tooltip label={shareCopy.removeTooltip(displayName)}>
+      {!isOwnerRow ? (
+        <Tooltip label={t`Remove access for ${name}.`}>
           <ActionIcon
             variant="subtle"
-            color="gray"
+            color="neutral"
+            disabled={isReadOnly}
             onClick={onRemove}
             aria-label={t`Remove access for ${displayName}`}
           >
             <IconX size={16} />
           </ActionIcon>
         </Tooltip>
-      : null}
+      ) : null}
     </Group>
   );
 }

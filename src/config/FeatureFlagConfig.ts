@@ -21,18 +21,9 @@ export enum FeatureFlag {
   DisableSelfRegistration = "disable-self-registration",
 
   /**
-   * Require a sign up code to register. A user's signup code and email
-   * combination must match an email/signup-code combination in the
-   * waitlist_signups table.
-   *
-   * This flag takes precedence over the DisableSelfRegistration flag.
-   */
-  RequireSignUpCode = "require-sign-up-code",
-
-  /**
-   * Disable manual entity fields. Users are not allowed to manually change
-   * the values of entity fields. This will be removed once the feature is
-   * ready.
+   * Disable manually entered attributes. Users are not allowed to manually
+   * change the values of concept attributes. This will be removed once the
+   * feature is ready.
    */
   DisableManualData = "disable-manual-data",
 
@@ -67,18 +58,25 @@ export enum FeatureFlag {
    * spatial functions.
    */
   DisableDuckDbSpatial = "disable-duckdb-spatial",
+
+  /**
+   * Show the Isochrone map tool in the GIS cluster.
+   *
+   * The control stays a later-release disabled slot until the isochrone
+   * feature is implemented. Off by default so the toolbar only shows tools
+   * that work.
+   */
+  EnableGisIsochrone = "enable-gis-isochrone",
 }
 
 export const FeatureFlagConfig = {
-  [FeatureFlag.DisableSelfRegistration]: {
-    waitlistURL: "https://avandarlabs.com/waitlist",
-  },
-  [FeatureFlag.RequireSignUpCode]: undefined,
+  [FeatureFlag.DisableSelfRegistration]: undefined,
   [FeatureFlag.DisableManualData]: undefined,
   [FeatureFlag.DisableGeoExplorer]: undefined,
   [FeatureFlag.DisableProfileManager]: undefined,
   [FeatureFlag.EnableUserFeedback]: undefined,
   [FeatureFlag.DisableDuckDbSpatial]: undefined,
+  [FeatureFlag.EnableGisIsochrone]: undefined,
 } as const satisfies Registry<FeatureFlag>;
 
 export function isFlagEnabled(featureFlag: FeatureFlag): boolean {

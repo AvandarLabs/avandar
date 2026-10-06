@@ -1,7 +1,12 @@
-import { ActionBarPrimitive, MessagePrimitive } from "@assistant-ui/react";
+import {
+  ActionBarPrimitive,
+  MessagePrimitive,
+  useMessage,
+} from "@assistant-ui/react";
 import { useLingui } from "@lingui/react/macro";
 import { Loader } from "@mantine/core";
 import { IconRefresh } from "@tabler/icons-react";
+import { isHiddenChatThreadMessage } from "@/components/ChatPanel/ChatThread/isHiddenChatThreadMessage";
 import { MarkdownTextPart } from "@/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart";
 import css from "./AssistantMessage.module.css";
 
@@ -13,7 +18,8 @@ import css from "./AssistantMessage.module.css";
  */
 export function AssistantMessage(): React.ReactNode {
   const { t } = useLingui();
-  return (
+  const isHidden = useMessage(isHiddenChatThreadMessage);
+  return isHidden ? null : (
     <MessagePrimitive.Root className={css.assistantMessageRow}>
       <div className={css.assistantMessageStack}>
         <div className={css.assistantMessageBubble}>

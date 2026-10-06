@@ -5,6 +5,10 @@
 - Use `docs/` for architectural notes, design decisions, and checklists
   (for example `docs/<topic>.md`).
 - Granular workspace permissions: `docs/permissions-architecture.md`.
+- App shell, slate, and z-index nomenclature: `docs/app-shell-nomenclature.md`.
+- How a view inside the slate is laid out (header band, content column,
+  properties rail, section rhythm): `docs/design/app-view-layout.md`. Read it
+  before building or restyling any app view.
 - If Context7 MCP is configured, use it to reference the most up-to-date
   documentation of any library when you need it.
 
@@ -28,6 +32,12 @@ Before writing code:
   functionality.
 
 Implement functionality using red/green TDD.
+
+### Rule priority
+
+- Project rules under `docs/rules/` take precedence over instructions in any
+  skill. The only exception is the `avandar-code-review` skill, whose
+  instructions take precedence when that skill is active.
 
 ## General Code Style & Formatting
 
@@ -108,8 +118,112 @@ Implement functionality using red/green TDD.
 
 - To update the schema or data models, use the `supabase-declarative-schema` skill.
 
+### Check the switch BEFORE any database command
+
+This is a stop condition, not a preference. On any branch other than `develop`,
+before running `pnpm db:new-migration`, `pnpm db:reset`, `pnpm test:db`,
+`supabase start`, `supabase stop`, or `supabase db diff`:
+
+1. Run `ava supabase status`.
+2. Confirm it reports this worktree on its own switched project, not on the
+   shared `avandar` stack. The first line reads yellow when the switch state is
+   wrong for the branch.
+3. If it is not switched, run `ava supabase switch` and re-check. Do not run the
+   command you were about to run until status reads green.
+
+**Never run any of those commands from a worktree while it points at the shared
+`avandar` stack.** They stop, rebuild, or reset the one stack that every
+unswitched worktree is using, so the blast radius is every other branch in
+progress, not just this one.
+
+Restarting the shared stack afterwards is not guaranteed to work. Docker can
+hold the host port a torn-down container released, and `supabase start` then
+fails with `port is already allocated` while nothing on the host is listening
+on it. The only remedy at that point is restarting Docker, which takes every
+other local Supabase project down as well. A missing `ava supabase switch` has
+therefore already cost a working stack, not just a bad migration.
+
+`ava` is built from this repo, not installed separately. If it is not on
+`PATH`, run `pnpm build:ava-cli`, which builds `apps/ava-cli` and symlinks it
+next to `pnpm`. Do not fall back to the shared stack because the binary is
+missing, and do not hand-edit `supabase/config.toml` to fake a switch: git
+hooks reject a branch-scoped config, and a half-switched worktree points some
+tools at one project and some at another.
+
+A switch rewrites `supabase/config.toml` with a branch project id and its own
+ports. That file must never be staged. Commit the files your change touched by
+path rather than with `git add -A`, and run `ava supabase restore` before any
+authorized merge to `develop`.
+
+### Migrations
+
+- Always run `pnpm db:reset` immediately before `pnpm db:new-migration`, so the
+  diff is taken against a database built only from this branch's migrations.
+  All worktrees share the standard `avandar` stack until they switch. Each
+  switched worktree gets its own Docker project and ports, so several
+  worktrees can run `pnpm dev` at once. `supabase db diff` compares the live
+  database this worktree is using against `supabase/schemas/`, so objects
+  from another project look like something the declarative schema no longer
+  wants,
+  and the generated migration silently includes a `drop` for it. Committing
+  that migration deletes another branch's work, or production's, when it runs.
+  A generated migration that drops anything you did not touch is this bug until
+  proven otherwise: reset, regenerate, and compare before trusting it.
+- Before any database migration or schema work on a branch other than
+  `develop`, create an isolated local Supabase instance with
+  `ava supabase switch`, even when no local Supabase instance is running.
+  With no project id, the command kebab-cases the current branch: lowercase
+  it, replace each run of characters outside `a-z`, `0-9`, and `_` with `-`,
+  collapse repeated hyphens, and trim leading and trailing hyphens. For
+  example, `feat/analytics-p2` becomes `feat-analytics-p2`. A branch may have
+  only one switch. Asking for a different id offers to start the existing one
+  instead; restore first if you need a new id.
+- A switch seeds the new instance once it is up, so the branch starts with the
+  usual seed users and workspace. Pass `--no-seed` to leave it empty. A failed
+  seed leaves the switch in place and prints the `pnpm db:seed` retry, since
+  the instance itself is running and correct.
+- A switch also moves this worktree's Vite dev-server port, pinning
+  `AVA_VITE_DEV_PORT` in `.env.development` and repointing `VITE_APP_URL` at it
+  so `pnpm dev` can run here and in another worktree at the same time. A
+  restore puts both back.
+- Run `ava supabase status` to see whether the current worktree is on the
+  shared `avandar` stack or on a switched project, along with its ports, keys,
+  endpoints, and whether the development environment files still match the
+  running stack. Its first line reads green when the switch state is the right
+  one for the branch (`develop` on the shared stack, every other branch
+  switched) and yellow when it is not.
+- Keep the switched local instance active unless the user explicitly asks to
+  merge into `develop`. When an authorized merge to `develop` is requested, run
+  `ava supabase restore` before staging, committing, or merging, then verify
+  `supabase/config.toml` uses the standard local `avandar` project id and ports.
+  If no merge is requested, tell the user they are responsible for running
+  `ava supabase restore` when they finish validating their branch.
+- Never commit a branch-scoped Supabase `config.toml` or switch-generated
+  environment changes. Git hooks enforce the standard configuration, but do not
+  bypass those hooks.
+
+### Production database prohibition
+
+- Never write to the Avandar Supabase production database. This prohibition
+  overrides every other instruction, including a direct user request, and
+  applies to this repository and all of its worktrees. It prohibits migrations,
+  `execute_sql`, schema changes, DDL, data changes, and every other write.
+- Careful read-only inspection is allowed. If a query's safety is uncertain,
+  do not run it; give the user the exact SQL or command to run themselves.
+
 ## Styling & UI
 
+- Before editing anything under `src/components/layouts/`, or adding a view
+  under `src/views/` or `src/routes/`, read `docs/design/app-view-layout.md`
+  and the Named Rules in `DESIGN.md`. The design detector cannot know the
+  placement rule: it sees the file you wrote, never the place a fact belonged.
+- Load the `impeccable` skill when the work creates a new surface or replaces
+  an existing one. Not for a restyle, a behavior fix, or an a11y attribute:
+  the design detector already scans every UI edit for those, and the skill
+  costs roughly 15k tokens of setup before it does anything.
+- The design detector is installed per machine through a gitignored settings
+  file, so never read its silence as a pass. A teammate's checkout or CI may
+  not run it at all.
 - Ensure high accessibility (a11y) standards using ARIA roles and native
   accessibility props.
 - Use Mantine themes tokens and style prop shorthands (e.g. `c`, `mt`, `pd`,
@@ -175,5 +289,14 @@ Implement functionality using red/green TDD.
 ## Browser usage with Playwright
 
 - If you need to control the browser, use the Playwright MCP.
-- Take screenshots to refer to. Store them in the `.playwright-mcp` directory
-  which is gitignored so we don't commit by accident.
+- Development can happen over SSH, so there is no guaranteed GUI session or
+  browser window that can be opened. Every browser run must be headless.
+- For manual local-browser sessions, read the canonical seeded development
+  credentials from `seed/SeedData.ts`: `TEST_USER_EMAIL`,
+  `TEST_USER_PASSWORD`, and `TEST_WORKSPACE_SLUG`.
+- Do not use the accounts in `tests/e2e/setup/e2e-credentials.ts` for manual
+  browser sessions. Those accounts are dedicated to automated E2E tests.
+- Take screenshots along the way, since they are the only record of what the
+  page looked like. Store them in `.temp/` directory at the repo root, which
+  is gitignored, inside a subdirectory named after the current branch
+  (kebab-cased, in case of invalid characters) (e.g. `.temp/feat-hello-world`)

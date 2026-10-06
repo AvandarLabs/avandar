@@ -4,11 +4,11 @@ import type { GoogleAuthCallbackAPI } from "@sbfn/google-auth-callback/GoogleAut
 import type { GoogleAuthAPI } from "@sbfn/google-auth/GoogleAuthRoutes.types";
 import type { GoogleSheetsAPI } from "@sbfn/google-sheets/GoogleSheetsRoutes.types";
 import type { HealthzAPI } from "@sbfn/healthz/HealthzRoutes.types";
+import type { OpenDataAPI } from "@sbfn/open-data/OpenDataRoutes.types";
 import type { PolarPublicAPI } from "@sbfn/polar-public/PolarPublicRoutes.types";
 import type { QueriesAPI } from "@sbfn/queries/QueriesRoutes.types";
 import type { SubscriptionsAPI } from "@sbfn/subscriptions/SubscriptionsRoutes.types";
 import type { SupportAPI } from "@sbfn/support/SupportRoutes.types";
-import type { WaitlistAPI } from "@sbfn/waitlist/WaitlistRoutes.types";
 import type { WorkspacesAPI } from "@sbfn/workspaces/WorkspacesRoutes.types";
 import type { Simplify } from "type-fest";
 
@@ -27,30 +27,35 @@ type FullAPI = SupportAPI &
   GoogleAuthAPI &
   GoogleAuthCallbackAPI &
   GoogleSheetsAPI &
+  OpenDataAPI &
   PolarPublicAPI &
-  SubscriptionsAPI &
-  WaitlistAPI;
+  SubscriptionsAPI;
 
 type FlattenedAPI = {
   [FnName in Extract<keyof FullAPI, string>]: {
-    [RouteName in Extract<
-      keyof FullAPI[FnName],
-      string
-    > as `${FnName}${RouteName}`]: FullAPI[FnName][RouteName];
+    [
+      RouteName in Extract<
+        keyof FullAPI[FnName],
+        string
+      > as `${FnName}${RouteName}`
+    ]: FullAPI[FnName][RouteName];
   };
 }[Extract<keyof FullAPI, string>];
 
 type UnionToIntersection<U> =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (U extends any ? (k: U) => void : never) extends (k: infer I) => void ? I
-  : never;
+  (U extends any ? (k: U) => void : never) extends (k: infer I) => void
+    ? I
+    : never;
 
 export type API = Simplify<UnionToIntersection<FlattenedAPI>>;
 
-export type APIReturnType<Route extends keyof API, Method extends HTTPMethod> =
-  Method extends keyof API[Route] ?
-    "returnType" extends keyof API[Route][Method] ?
-      API[Route][Method]["returnType"]
+export type APIReturnType<
+  Route extends keyof API,
+  Method extends HTTPMethod,
+> = Method extends keyof API[Route]
+  ? "returnType" extends keyof API[Route][Method]
+    ? API[Route][Method]["returnType"]
     : never
   : never;
 
@@ -59,23 +64,29 @@ export type APIRoute<Route extends keyof API, Method extends HTTPMethod> = {
   method: Method;
 };
 
-export type APIQueryParams<Route extends keyof API, Method extends HTTPMethod> =
-  Method extends keyof API[Route] ?
-    "queryParams" extends keyof API[Route][Method] ?
-      API[Route][Method]["queryParams"]
+export type APIQueryParams<
+  Route extends keyof API,
+  Method extends HTTPMethod,
+> = Method extends keyof API[Route]
+  ? "queryParams" extends keyof API[Route][Method]
+    ? API[Route][Method]["queryParams"]
     : undefined
   : undefined;
 
-export type APIPathParams<Route extends keyof API, Method extends HTTPMethod> =
-  Method extends keyof API[Route] ?
-    "pathParams" extends keyof API[Route][Method] ?
-      API[Route][Method]["pathParams"]
+export type APIPathParams<
+  Route extends keyof API,
+  Method extends HTTPMethod,
+> = Method extends keyof API[Route]
+  ? "pathParams" extends keyof API[Route][Method]
+    ? API[Route][Method]["pathParams"]
     : undefined
   : undefined;
 
-export type APIBody<Route extends keyof API, Method extends HTTPMethod> =
-  Method extends keyof API[Route] ?
-    "body" extends keyof API[Route][Method] ?
-      API[Route][Method]["body"]
+export type APIBody<
+  Route extends keyof API,
+  Method extends HTTPMethod,
+> = Method extends keyof API[Route]
+  ? "body" extends keyof API[Route][Method]
+    ? API[Route][Method]["body"]
     : undefined
   : undefined;

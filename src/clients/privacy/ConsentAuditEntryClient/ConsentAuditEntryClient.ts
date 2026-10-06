@@ -1,6 +1,6 @@
 import { isDefined } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
-import { createDexieCrudClient } from "@/clients/dexie/createDexieCrudClient";
+import { createDexieCrudClient } from "@/clients/dexie/createDexieCrudClient/createDexieCrudClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { ConsentAuditEntryParsers } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntryParsers";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
@@ -102,9 +102,11 @@ const consentAuditEntryClient = createDexieCrudClient({
             warningDismissed:
               input.decision === "cancelled" ? warningShown : [],
             suggestionUsed:
-              input.decision === "used_suggestion" ? true
-              : warningShown.includes("bias") ? false
-              : null,
+              input.decision === "used_suggestion"
+                ? true
+                : warningShown.includes("bias")
+                  ? false
+                  : null,
             patternLocale: "en",
             detectorVersion: "1.0.0",
             medicalTierTriggeredBy: input.isMedical ? "column" : null,

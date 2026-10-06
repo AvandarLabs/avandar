@@ -39,6 +39,15 @@ create table public.datasets__csv_file (
 -- Enable row level security
 alter table public.datasets__csv_file enable row level security;
 
+-- Data API privileges.
+grant
+select
+,
+  insert,
+update,
+delete on table public.datasets__csv_file to authenticated,
+service_role;
+
 -- Policies
 create policy "User can select datasets__csv_file in their workspace" on public.datasets__csv_file for
 select
@@ -86,9 +95,6 @@ create policy "User can delete datasets__csv_file in their workspace" on public.
   )
 );
 
-/**
- * Trigger the `updated_at` update
- */
 create trigger tr_datasets__csv_file__set_updated_at before
 update on public.datasets__csv_file for each row
 execute function public.util__set_updated_at ();

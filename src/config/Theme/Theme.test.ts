@@ -1,21 +1,54 @@
-import { defaultVariantColorsResolver } from "@mantine/core";
+import { defaultVariantColorsResolver, getDefaultZIndex } from "@mantine/core";
 import { describe, expect, it } from "vitest";
 import {
+  ANIMATION_PRESET,
+  AnimationTheme,
   APP_CHROME_Z_INDEX,
-  APP_SHELL_MAIN_Z_INDEX,
+  APP_SLATE_Z_INDEX,
+  cssVariablesResolver,
+  MODAL_ABOVE_NUX_TOUR_Z_INDEX,
   MODAL_ROOT_Z_INDEX,
   NOTIFICATIONS_Z_INDEX,
+  NUX_CHECKLIST_Z_INDEX,
+  NUX_TOUR_Z_INDEX,
   POPOVER_Z_INDEX,
+  PRODUCT_MODAL_ROOT_CLASSNAME,
   Theme,
 } from "@/config/Theme";
 import { NEUTRAL_SHADES } from "../../../shared/config/Theme";
 
 describe("Theme modal stacking", () => {
-  it("orders app shell → chrome → modal → popover → notifications", () => {
-    expect(APP_CHROME_Z_INDEX).toBeGreaterThan(APP_SHELL_MAIN_Z_INDEX);
+  it("orders slate → chrome → modal → popover → notifications", () => {
+    expect(APP_CHROME_Z_INDEX).toBeGreaterThan(APP_SLATE_Z_INDEX);
     expect(MODAL_ROOT_Z_INDEX).toBeGreaterThan(APP_CHROME_Z_INDEX);
     expect(POPOVER_Z_INDEX).toBeGreaterThan(MODAL_ROOT_Z_INDEX);
     expect(NOTIFICATIONS_Z_INDEX).toBeGreaterThan(POPOVER_Z_INDEX);
+  });
+
+  it("lifts the slate over the shell so its drop shadow is not clipped", () => {
+    // Mantine paints the navbar and aside one above the AppShell tier.
+    expect(APP_SLATE_Z_INDEX).toBeGreaterThan(getDefaultZIndex("app") + 1);
+  });
+
+  it("keeps the slate under every Mantine overlay default", () => {
+    // The slate z-index makes the slate a stacking context, so anything
+    // meant to cover it (Drawer, Spotlight, and the rest of Mantine's
+    // untouched "modal" tier) has to outrank it.
+    expect(APP_SLATE_Z_INDEX).toBeLessThan(getDefaultZIndex("modal"));
+  });
+
+  it("clears the onboarding tour tooltip, not only its overlay", () => {
+    expect(NUX_TOUR_Z_INDEX).toBe(MODAL_ROOT_Z_INDEX);
+    expect(MODAL_ABOVE_NUX_TOUR_Z_INDEX).toBeGreaterThan(NUX_TOUR_Z_INDEX + 1);
+    expect(POPOVER_Z_INDEX).toBeGreaterThan(MODAL_ABOVE_NUX_TOUR_Z_INDEX);
+  });
+
+  it("stacks the tour tooltip above the checklist, and the checklist above the overlay", () => {
+    expect(NUX_CHECKLIST_Z_INDEX).toBe(NUX_TOUR_Z_INDEX + 1);
+    expect(MODAL_ABOVE_NUX_TOUR_Z_INDEX).toBeGreaterThan(
+      NUX_CHECKLIST_Z_INDEX + 1,
+    );
+    expect(POPOVER_Z_INDEX).toBeGreaterThan(MODAL_ABOVE_NUX_TOUR_Z_INDEX);
   });
 
   it("registers Modal defaults on the theme", () => {
@@ -25,11 +58,22 @@ describe("Theme modal stacking", () => {
       throw new Error("Expected Theme.components.Modal");
     }
     expect(modal.defaultProps?.zIndex).toBe(MODAL_ROOT_Z_INDEX);
+    expect(modal.defaultProps?.classNames?.root).toBe(
+      PRODUCT_MODAL_ROOT_CLASSNAME,
+    );
   });
 
-  it("exposes the chrome tier on theme.other.zIndex", () => {
+  it("exposes the slate and chrome tiers on theme.other.zIndex", () => {
+    expect(Theme.other.zIndex.appSlate).toBe(APP_SLATE_Z_INDEX);
     expect(Theme.other.zIndex.appChrome).toBe(APP_CHROME_Z_INDEX);
     expect(Theme.other.zIndex.modal).toBe(MODAL_ROOT_Z_INDEX);
+  });
+
+  it("publishes the slate tier as a CSS variable for AppSlate", () => {
+    const resolved = cssVariablesResolver(Theme);
+    expect(resolved.variables["--mantine-z-index-app-slate"]).toBe(
+      String(APP_SLATE_Z_INDEX),
+    );
   });
 });
 
@@ -44,7 +88,23 @@ describe("Theme design tokens", () => {
     ).toBe("var(--ava-overlay-backdrop-filter)");
     expect(
       Theme.components?.Modal?.defaultProps?.transitionProps?.duration,
-    ).toBe(380);
+    ).toBe(ANIMATION_PRESET.popIn.durationMs);
+  });
+
+  it("exposes overlay pop-in motion as CSS variables", () => {
+    const resolved = cssVariablesResolver(Theme);
+    expect(resolved.variables["--ava-animation-duration-pop-in"]).toBe(
+      `${ANIMATION_PRESET.popIn.durationMs}ms`,
+    );
+    expect(resolved.variables["--ava-animation-easing-pop"]).toBe(
+      AnimationTheme.easing.pop,
+    );
+    expect(resolved.variables["--ava-animate-pop-in-from-transform"]).toBe(
+      ANIMATION_PRESET.popIn.from.transform,
+    );
+    expect(resolved.variables["--ava-animate-pop-in-from-filter"]).toBe(
+      ANIMATION_PRESET.popIn.from.filter,
+    );
   });
 
   it("uses a visible palette border for outline buttons", () => {

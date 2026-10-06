@@ -1,16 +1,17 @@
 import { Tabs } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Container, Text, Title } from "@mantine/core";
+import { Container, Stack, Text, Title } from "@mantine/core";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaForm } from "@/components/forms/AvaForm/AvaForm";
-import { AppLayout } from "@/components/layouts/AppLayout/AppLayout";
+import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { useIsGlobalAdmin } from "@/hooks/permissions/useIsGlobalAdmin/useIsGlobalAdmin";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { WorkspaceBillingView } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/WorkspaceBillingView";
 import { PrivacyLogTab } from "./PrivacyLogTab/PrivacyLogTab";
+import { WorkspaceDangerZone } from "./WorkspaceDangerZone";
 import { WorkspaceLanguageTab } from "./WorkspaceLanguageTab/WorkspaceLanguageTab";
 import { WorkspaceRolesTab } from "./WorkspaceRolesTab/WorkspaceRolesTab";
 import { WorkspaceTagsTab } from "./WorkspaceTagsTab/WorkspaceTagsTab";
@@ -88,7 +89,7 @@ export function WorkspaceSettingsPage(): JSX.Element {
 
   if (!isSettingsAdmin) {
     return (
-      <AppLayout title={t`Settings`}>
+      <AppSlate title={t`Settings`}>
         <Container py="xxxl" size="xl">
           <Title order={3}>
             <Trans>Access denied</Trans>
@@ -100,39 +101,44 @@ export function WorkspaceSettingsPage(): JSX.Element {
             </Trans>
           </Text>
         </Container>
-      </AppLayout>
+      </AppSlate>
     );
   }
 
   const generalTabPanel = () => {
     return (
-      <AvaForm
-        fields={{
-          workspaceName: {
-            key: "workspaceName",
-            type: "text",
-            initialValue: workspace.name,
-            label: t`Workspace Name`,
-            validateFn: (value: string) => {
-              return value.trim() === "" ?
-                  t`Workspace name is required`
-                : undefined;
+      <Stack gap="xl">
+        <AvaForm
+          fields={{
+            workspaceName: {
+              key: "workspaceName",
+              type: "text",
+              initialValue: workspace.name,
+              label: t`Workspace Name`,
+              validateFn: (value: string) => {
+                return value.trim() === ""
+                  ? t`Workspace name is required`
+                  : undefined;
+              },
             },
-          },
-        }}
-        formElements={["workspaceName"]}
-        disableSubmitWhileUnchanged
-        buttonAlignment="right"
-        submitIsLoading={isWorkspaceSaving}
-        onSubmit={(values) => {
-          saveWorkspace({
-            id: workspace.id,
-            data: {
-              name: values.workspaceName,
-            },
-          });
-        }}
-      />
+          }}
+          formElements={["workspaceName"]}
+          disableSubmitWhileUnchanged
+          buttonAlignment="right"
+          submitIsLoading={isWorkspaceSaving}
+          onSubmit={(values) => {
+            saveWorkspace({
+              id: workspace.id,
+              data: {
+                name: values.workspaceName,
+              },
+            });
+          }}
+        />
+        {isCurrentUserTheWorkspaceOwner ? (
+          <WorkspaceDangerZone workspace={workspace} />
+        ) : null}
+      </Stack>
     );
   };
 
@@ -158,9 +164,9 @@ export function WorkspaceSettingsPage(): JSX.Element {
   };
 
   return (
-    <AppLayout title={t`Settings`}>
+    <AppSlate title={t`Settings`}>
       <Container py="xxxl" size="xl">
-        {isCurrentUserTheWorkspaceOwner ?
+        {isCurrentUserTheWorkspaceOwner ? (
           <Tabs
             tabIds={OWNER_TAB_IDS}
             value={isOwnerTabId(tabName) ? tabName : "general"}
@@ -196,7 +202,8 @@ export function WorkspaceSettingsPage(): JSX.Element {
               },
             }}
           />
-        : <Tabs
+        ) : (
+          <Tabs
             tabIds={NON_OWNER_TAB_IDS}
             value={isNonOwnerTabId(tabName) ? tabName : "general"}
             onTabChange={navigateToTab}
@@ -227,8 +234,8 @@ export function WorkspaceSettingsPage(): JSX.Element {
               },
             }}
           />
-        }
+        )}
       </Container>
-    </AppLayout>
+    </AppSlate>
   );
 }

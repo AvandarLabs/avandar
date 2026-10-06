@@ -1,19 +1,27 @@
 import { makeSelectOptions, Select } from "@avandar/ui";
-import { propPasses } from "@avandar/utils";
+import { isDefined, propPasses } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { ColorInput, Fieldset, Stack } from "@mantine/core";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { Stack } from "@mantine/core";
 import { useMemo } from "react";
-import { CHART_COLOR_SWATCHES } from "@/lib/ui/viz/ChartConstants";
-import type { UnknownDataFrame } from "@avandar/utils";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { SettingsColumns } from "@/components/SettingsColumns/SettingsColumns";
+import { SliceColorFields } from "@/components/VisualizationContainer/VizSettingsForm/SliceColorFields";
 import type { QueryResultColumn } from "$/models/queries/QueryResult/QueryResult.types";
 import type { FunnelChartVizConfig } from "$/models/vizs/FunnelChartVizConfig/FunnelChartVizConfig.types";
+import type {
+  SettingsColumnGroup,
+  SettingsColumnsLayout,
+} from "@/components/SettingsColumns/SettingsColumns";
+import type { UnknownDataFrame } from "@avandar/utils";
 
 type Props = {
   fields: readonly QueryResultColumn[];
   config: FunnelChartVizConfig;
   data: UnknownDataFrame;
   onConfigChange: (newConfig: FunnelChartVizConfig) => void;
+
+  /** How the setting groups are arranged. Defaults to a vertical stack. */
+  layout?: SettingsColumnsLayout;
 };
 
 /**
@@ -26,6 +34,7 @@ export function FunnelChartForm({
   config,
   data,
   onConfigChange,
+  layout = "stacked",
 }: Props): JSX.Element {
   const { t } = useLingui();
   const fieldOptions = useMemo(() => {
@@ -55,9 +64,11 @@ export function FunnelChartForm({
 
   const { nameKey, valueKey } = config;
 
-  return (
-    <Stack gap="md">
-      <Fieldset legend={t`Series`}>
+  const groups: SettingsColumnGroup[] = [
+    {
+      id: "series",
+      title: t`Series`,
+      content: (
         <Stack gap="sm">
           <Select
             allowDeselect
@@ -66,9 +77,9 @@ export function FunnelChartForm({
             value={nameKey}
             disabled={fieldOptions.length === 0}
             placeholder={
-              fieldOptions.length === 0 ?
-                t`No columns are available`
-              : t`Select a column`
+              fieldOptions.length === 0
+                ? t`No columns are available`
+                : t`Select a column`
             }
             onChange={(field) => {
               onConfigChange({ ...config, nameKey: field ?? undefined });
@@ -82,45 +93,35 @@ export function FunnelChartForm({
             value={valueKey}
             disabled={numericFieldOptions.length === 0}
             placeholder={
-              numericFieldOptions.length === 0 ?
-                t`There are no numeric columns`
-              : t`Select a column`
+              numericFieldOptions.length === 0
+                ? t`There are no numeric columns`
+                : t`Select a column`
             }
             onChange={(field) => {
               onConfigChange({ ...config, valueKey: field ?? undefined });
             }}
           />
         </Stack>
-      </Fieldset>
+      ),
+    },
+    sliceNames.length > 0
+      ? {
+          id: "slice-colors",
+          title: t`Slice colors`,
+          content: (
+            <SliceColorFields
+              sliceNames={sliceNames}
+              seriesColors={config.seriesColors}
+              onSeriesColorsChange={(
+                nextSeriesColors: Record<string, string>,
+              ) => {
+                onConfigChange({ ...config, seriesColors: nextSeriesColors });
+              }}
+            />
+          ),
+        }
+      : undefined,
+  ].filter(isDefined);
 
-      {sliceNames.length > 0 ?
-        <Fieldset legend={t`Slice colors`}>
-          <Stack gap="xs">
-            {sliceNames.map((name) => {
-              return (
-                <ColorInput
-                  key={name}
-                  label={name}
-                  value={config.seriesColors?.[name] ?? ""}
-                  swatches={CHART_COLOR_SWATCHES}
-                  withEyeDropper={false}
-                  format="hex"
-                  popoverProps={{ withinPortal: false }}
-                  onChange={(value) => {
-                    onConfigChange({
-                      ...config,
-                      seriesColors: {
-                        ...config.seriesColors,
-                        [name]: value || undefined,
-                      } as Record<string, string>,
-                    });
-                  }}
-                />
-              );
-            })}
-          </Stack>
-        </Fieldset>
-      : null}
-    </Stack>
-  );
+  return <SettingsColumns groups={groups} layout={layout} />;
 }

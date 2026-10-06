@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { lingui } from "@lingui/vite-plugin";
 import eslintPlugin from "@nabla/vite-plugin-eslint";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
@@ -6,6 +7,14 @@ import { loadEnv } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { VitePWA } from "vite-plugin-pwa";
 import { defaultExclude, defineConfig } from "vitest/config";
+
+// Read rather than import package.json so this does not depend on
+// `resolveJsonModule` being enabled in the Node-side tsconfig. Exposed to the
+// app as `import.meta.env.VITE_APP_VERSION` and recorded on every analytics
+// event, so a regression can be correlated with the release that shipped it.
+const { version: appVersion } = JSON.parse(
+  readFileSync("./package.json", "utf-8"),
+) as { version: string };
 
 // Wraps `react()` with the Lingui macro babel plugin. This is required:
 // Lingui macros (<Trans>, t``, msg``, plural()) are compile-time transforms
@@ -36,12 +45,14 @@ export default defineConfig(({ mode }) => {
   const escapeRegExp = (s: string) => {
     return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   };
-  const supabaseRestUrlPattern =
-    supabaseApiUrl ?
-      new RegExp(`^${escapeRegExp(supabaseApiUrl)}/rest/`)
+  const supabaseRestUrlPattern = supabaseApiUrl
+    ? new RegExp(`^${escapeRegExp(supabaseApiUrl)}/rest/`)
     : undefined;
 
   return {
+    define: {
+      "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
+    },
     worker: {
       format: "es",
     },
@@ -62,117 +73,118 @@ export default defineConfig(({ mode }) => {
       include: ["xlsx"],
     },
     plugins:
-      mode === "test" ?
-        [reactWithLinguiMacro(), lingui()]
-      : [
-          TanStackRouterVite({
-            target: "react",
-            autoCodeSplitting: true,
-            quoteStyle: "double",
-            semicolons: true,
-            routesDirectory: "src/routes",
-            generatedRouteTree: "src/routeTree.gen.ts",
-          }),
-          reactWithLinguiMacro(),
-          lingui(),
-          eslintPlugin(),
-          nodePolyfills(),
-          VitePWA({
-            registerType: "autoUpdate",
-            injectRegister: false,
-            workbox: {
-              globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-              maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-              navigateFallback: "/index.html",
-              navigateFallbackDenylist: [/^\/functions\//, /^\/auth\//],
-              runtimeCaching: [
-                ...(supabaseRestUrlPattern ?
-                  [
-                    {
-                      urlPattern: supabaseRestUrlPattern,
-                      handler: "NetworkFirst" as const,
-                      options: {
-                        cacheName: "supabase-rest",
-                        networkTimeoutSeconds: 4,
-                        expiration: {
-                          maxEntries: 500,
-                          maxAgeSeconds: 7 * 24 * 60 * 60,
+      mode === "test"
+        ? [reactWithLinguiMacro(), lingui()]
+        : [
+            TanStackRouterVite({
+              target: "react",
+              autoCodeSplitting: true,
+              quoteStyle: "double",
+              semicolons: true,
+              routesDirectory: "src/routes",
+              generatedRouteTree: "src/routeTree.gen.ts",
+            }),
+            reactWithLinguiMacro(),
+            lingui(),
+            eslintPlugin(),
+            nodePolyfills(),
+            VitePWA({
+              registerType: "autoUpdate",
+              injectRegister: false,
+              workbox: {
+                globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+                maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+                navigateFallback: "/index.html",
+                navigateFallbackDenylist: [/^\/functions\//, /^\/auth\//],
+                runtimeCaching: [
+                  ...(supabaseRestUrlPattern
+                    ? [
+                        {
+                          urlPattern: supabaseRestUrlPattern,
+                          handler: "NetworkFirst" as const,
+                          options: {
+                            cacheName: "supabase-rest",
+                            networkTimeoutSeconds: 4,
+                            expiration: {
+                              maxEntries: 500,
+                              maxAgeSeconds: 7 * 24 * 60 * 60,
+                            },
+                          },
                         },
+                      ]
+                    : []),
+                  {
+                    urlPattern: ({ url }: { url: URL }) => {
+                      return url.pathname.startsWith("/storage/v1/object");
+                    },
+                    handler: "NetworkOnly" as const,
+                  },
+                  {
+                    // DuckDb fetches spatial / excel extension WASM
+                    // from this CDN on every fresh init; CacheFirst lets
+                    // prod (PWA) keep serving them when the user goes
+                    // offline.
+                    urlPattern: ({ url }: { url: URL }) => {
+                      return url.origin === "https://extensions.duckdb.org";
+                    },
+                    handler: "CacheFirst" as const,
+                    options: {
+                      cacheName: "duckdb-extensions",
+                      expiration: {
+                        maxEntries: 30,
+                        maxAgeSeconds: 30 * 24 * 60 * 60,
                       },
+                      cacheableResponse: { statuses: [0, 200] },
                     },
-                  ]
-                : []),
-                {
-                  urlPattern: ({ url }: { url: URL }) => {
-                    return url.pathname.startsWith("/storage/v1/object");
                   },
-                  handler: "NetworkOnly" as const,
-                },
-                {
-                  // DuckDb fetches spatial / excel extension WASM from this CDN
-                  // on every fresh init; CacheFirst lets prod (PWA) keep
-                  // serving them when the user goes offline.
-                  urlPattern: ({ url }: { url: URL }) => {
-                    return url.origin === "https://extensions.duckdb.org";
-                  },
-                  handler: "CacheFirst" as const,
-                  options: {
-                    cacheName: "duckdb-extensions",
-                    expiration: {
-                      maxEntries: 30,
-                      maxAgeSeconds: 30 * 24 * 60 * 60,
+                  {
+                    // Self-hosted DuckDB core WASM (mvp + eh variants, ~35 MB
+                    // each). Excluded from precache to keep first-load egress
+                    // small; CacheFirst means the first user who triggers
+                    // DuckDB pays the download once, then it's served from
+                    // cache and works offline thereafter.
+                    urlPattern: ({
+                      url,
+                      sameOrigin,
+                    }: {
+                      url: URL;
+                      sameOrigin: boolean;
+                    }) => {
+                      return sameOrigin && url.pathname.endsWith(".wasm");
                     },
-                    cacheableResponse: { statuses: [0, 200] },
-                  },
-                },
-                {
-                  // Self-hosted DuckDB core WASM (mvp + eh variants, ~35 MB
-                  // each). Excluded from precache to keep first-load egress
-                  // small; CacheFirst means the first user who triggers
-                  // DuckDB pays the download once, then it's served from
-                  // cache and works offline thereafter.
-                  urlPattern: ({
-                    url,
-                    sameOrigin,
-                  }: {
-                    url: URL;
-                    sameOrigin: boolean;
-                  }) => {
-                    return sameOrigin && url.pathname.endsWith(".wasm");
-                  },
-                  handler: "CacheFirst" as const,
-                  options: {
-                    cacheName: "app-wasm",
-                    expiration: {
-                      maxEntries: 10,
-                      maxAgeSeconds: 90 * 24 * 60 * 60,
+                    handler: "CacheFirst" as const,
+                    options: {
+                      cacheName: "app-wasm",
+                      expiration: {
+                        maxEntries: 10,
+                        maxAgeSeconds: 90 * 24 * 60 * 60,
+                      },
+                      cacheableResponse: { statuses: [0, 200] },
                     },
-                    cacheableResponse: { statuses: [0, 200] },
                   },
-                },
-              ],
-            },
-            manifest: {
-              name: "Avandar",
-              short_name: "Avandar",
-              theme_color: "#0e8a76",
-              background_color: "#ffffff",
-              display: "standalone",
-              icons: [
-                {
-                  src: "/logo.png",
-                  sizes: "192x192",
-                  type: "image/png",
-                },
-                {
-                  src: "/logo.png",
-                  sizes: "512x512",
-                  type: "image/png",
-                },
-              ],
-            },
-          }),
-        ],
+                ],
+              },
+              manifest: {
+                name: "Avandar",
+                short_name: "Avandar",
+                theme_color: "#0e8a76",
+                background_color: "#ffffff",
+                display: "standalone",
+                icons: [
+                  {
+                    src: "/logo.png",
+                    sizes: "192x192",
+                    type: "image/png",
+                  },
+                  {
+                    src: "/logo.png",
+                    sizes: "512x512",
+                    type: "image/png",
+                  },
+                ],
+              },
+            }),
+          ],
     resolve: {
       alias: {
         "@": "/src",
@@ -196,11 +208,12 @@ export default defineConfig(({ mode }) => {
       setupFiles: "./tests/vitest.setup.ts",
       exclude: [
         ...defaultExclude,
-        "tests/e2e/**",
+        "tests/e2e/**/*.spec.ts",
         ".agents/**",
         ".claude/**",
         "apps/**",
         "packages/**",
+        "**/*.executed.test.ts",
       ],
     },
   };

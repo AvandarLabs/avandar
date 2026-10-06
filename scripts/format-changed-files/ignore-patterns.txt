@@ -14,12 +14,15 @@
 # Agent skill bundles
 (^|/)\.agents/
 ^agent-skills/
+^\.claude/
+^\.cursor/
+^\.opencode/
 
 # Generated Supabase types
 ^shared/types/database\.types\.ts$
 
 # Raw SQL migrations
-^supabase/migrations/.*\.sql$
+^supabase/migrations/
 
 # Any *.gen.* generated file
 \.gen\.[^/]+$

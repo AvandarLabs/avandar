@@ -1,19 +1,27 @@
 import { makeSelectOptions, Select } from "@avandar/ui";
-import { propPasses } from "@avandar/utils";
+import { isDefined, propPasses } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { ColorInput, Fieldset, Stack, Switch } from "@mantine/core";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { Stack, Switch } from "@mantine/core";
 import { useMemo } from "react";
-import { CHART_COLOR_SWATCHES } from "@/lib/ui/viz/ChartConstants";
-import type { UnknownDataFrame } from "@avandar/utils";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { SettingsColumns } from "@/components/SettingsColumns/SettingsColumns";
+import { SliceColorFields } from "@/components/VisualizationContainer/VizSettingsForm/SliceColorFields";
 import type { QueryResultColumn } from "$/models/queries/QueryResult/QueryResult.types";
 import type { PieChartVizConfig } from "$/models/vizs/PieChartVizConfig/PieChartVizConfig.types";
+import type {
+  SettingsColumnGroup,
+  SettingsColumnsLayout,
+} from "@/components/SettingsColumns/SettingsColumns";
+import type { UnknownDataFrame } from "@avandar/utils";
 
 type Props = {
   fields: readonly QueryResultColumn[];
   config: PieChartVizConfig;
   data: UnknownDataFrame;
   onConfigChange: (newConfig: PieChartVizConfig) => void;
+
+  /** How the setting groups are arranged. Defaults to a vertical stack. */
+  layout?: SettingsColumnsLayout;
 };
 
 /**
@@ -27,6 +35,7 @@ export function PieChartForm({
   config,
   data,
   onConfigChange,
+  layout = "stacked",
 }: Props): JSX.Element {
   const { t } = useLingui();
   const fieldOptions = useMemo(() => {
@@ -61,9 +70,11 @@ export function PieChartForm({
 
   const { nameKey, valueKey, isDonut, withLabels, labelsType } = config;
 
-  return (
-    <Stack gap="md">
-      <Fieldset legend={t`Series`}>
+  const groups: SettingsColumnGroup[] = [
+    {
+      id: "series",
+      title: t`Series`,
+      content: (
         <Stack gap="sm">
           <Select
             allowDeselect
@@ -72,9 +83,9 @@ export function PieChartForm({
             value={nameKey}
             disabled={fieldOptions.length === 0}
             placeholder={
-              fieldOptions.length === 0 ?
-                t`No columns are available`
-              : t`Select a column`
+              fieldOptions.length === 0
+                ? t`No columns are available`
+                : t`Select a column`
             }
             onChange={(field) => {
               onConfigChange({ ...config, nameKey: field ?? undefined });
@@ -88,18 +99,21 @@ export function PieChartForm({
             value={valueKey}
             disabled={numericFieldOptions.length === 0}
             placeholder={
-              numericFieldOptions.length === 0 ?
-                t`There are no numeric columns`
-              : t`Select a column`
+              numericFieldOptions.length === 0
+                ? t`There are no numeric columns`
+                : t`Select a column`
             }
             onChange={(field) => {
               onConfigChange({ ...config, valueKey: field ?? undefined });
             }}
           />
         </Stack>
-      </Fieldset>
-
-      <Fieldset legend={t`Chart settings`}>
+      ),
+    },
+    {
+      id: "chart-settings",
+      title: t`Chart settings`,
+      content: (
         <Stack gap="xs">
           <Switch
             label={t`Donut style`}
@@ -123,7 +137,7 @@ export function PieChartForm({
             }}
           />
 
-          {withLabels ?
+          {withLabels ? (
             <Select
               allowDeselect={false}
               data={labelsTypeOptions}
@@ -135,38 +149,28 @@ export function PieChartForm({
                 }
               }}
             />
-          : null}
+          ) : null}
         </Stack>
-      </Fieldset>
+      ),
+    },
+    sliceNames.length > 0
+      ? {
+          id: "slice-colors",
+          title: t`Slice colors`,
+          content: (
+            <SliceColorFields
+              sliceNames={sliceNames}
+              seriesColors={config.seriesColors}
+              onSeriesColorsChange={(
+                nextSeriesColors: Record<string, string>,
+              ) => {
+                onConfigChange({ ...config, seriesColors: nextSeriesColors });
+              }}
+            />
+          ),
+        }
+      : undefined,
+  ].filter(isDefined);
 
-      {sliceNames.length > 0 ?
-        <Fieldset legend={t`Slice colors`}>
-          <Stack gap="xs">
-            {sliceNames.map((name) => {
-              return (
-                <ColorInput
-                  key={name}
-                  label={name}
-                  value={config.seriesColors?.[name] ?? ""}
-                  swatches={CHART_COLOR_SWATCHES}
-                  withEyeDropper={false}
-                  format="hex"
-                  popoverProps={{ withinPortal: false }}
-                  onChange={(value) => {
-                    onConfigChange({
-                      ...config,
-                      seriesColors: {
-                        ...config.seriesColors,
-                        [name]: value || undefined,
-                      } as Record<string, string>,
-                    });
-                  }}
-                />
-              );
-            })}
-          </Stack>
-        </Fieldset>
-      : null}
-    </Stack>
-  );
+  return <SettingsColumns groups={groups} layout={layout} />;
 }
