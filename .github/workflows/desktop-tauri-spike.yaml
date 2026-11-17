@@ -1,0 +1,124 @@
+name: Desktop Tauri Spike
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/desktop-tauri-spike.yaml"
+      - "apps/desktop/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24.15.0
+
+jobs:
+  compile-and-test:
+    name: Compile and test (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    env:
+      LOG_DIRECTORY: ${{ runner.temp }}/desktop-tauri-spike-logs
+    steps:
+      - uses: actions/checkout@v5
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          package-manager-cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust target
+        run: rustup target add ${{ matrix.target }}
+      - name: Cache Rust build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+          key: ${{ matrix.target }}
+          cache-on-failure: true
+      - name: Run Rust checks and spike tests
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$LOG_DIRECTORY"
+          pnpm --filter @avandar/desktop cargo:fmt 2>&1 | tee "$LOG_DIRECTORY/cargo-fmt.log"
+          pnpm --filter @avandar/desktop exec cargo clippy --manifest-path src-tauri/Cargo.toml --target "$TARGET" --all-targets -- -D warnings 2>&1 | tee "$LOG_DIRECTORY/cargo-clippy.log"
+          pnpm --filter @avandar/desktop exec cargo test --manifest-path src-tauri/Cargo.toml --target "$TARGET" --test cross_platform_spike 2>&1 | tee "$LOG_DIRECTORY/cross-platform-spike.log"
+      - name: Run Rust checks and spike tests on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:LOG_DIRECTORY | Out-Null
+
+          pnpm --filter @avandar/desktop cargo:fmt 2>&1 | Tee-Object -FilePath (Join-Path $env:LOG_DIRECTORY "cargo-fmt.log")
+          $commandExitCode = $LASTEXITCODE
+          if ($commandExitCode -ne 0) {
+            exit $commandExitCode
+          }
+
+          pnpm --filter @avandar/desktop exec cargo clippy --manifest-path src-tauri/Cargo.toml --target $env:TARGET --all-targets -- -D warnings 2>&1 | Tee-Object -FilePath (Join-Path $env:LOG_DIRECTORY "cargo-clippy.log")
+          $commandExitCode = $LASTEXITCODE
+          if ($commandExitCode -ne 0) {
+            exit $commandExitCode
+          }
+
+          pnpm --filter @avandar/desktop exec cargo test --manifest-path src-tauri/Cargo.toml --target $env:TARGET --test cross_platform_spike 2>&1 | Tee-Object -FilePath (Join-Path $env:LOG_DIRECTORY "cross-platform-spike.log")
+          $commandExitCode = $LASTEXITCODE
+          if ($commandExitCode -ne 0) {
+            exit $commandExitCode
+          }
+      - name: Build unsigned bundle
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @avandar/desktop exec tauri build --target "$TARGET" 2>&1 | tee "$LOG_DIRECTORY/tauri-build.log"
+      - name: Build unsigned bundle on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          pnpm --filter @avandar/desktop exec tauri build --target $env:TARGET 2>&1 | Tee-Object -FilePath (Join-Path $env:LOG_DIRECTORY "tauri-build.log")
+          $commandExitCode = $LASTEXITCODE
+          if ($commandExitCode -ne 0) {
+            exit $commandExitCode
+          }
+      - name: Upload spike logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-tauri-spike-logs-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop-tauri-spike-logs
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Upload unsigned bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-tauri-spike-bundle-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle
+          retention-days: 30
+          if-no-files-found: error

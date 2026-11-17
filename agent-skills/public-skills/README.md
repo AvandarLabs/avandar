@@ -46,9 +46,9 @@ Dexie-backed browser models, parsers, schema migrations, and client wiring.
 
 ### avandar-code-review
 
-Provides an Avandar-specific code review checklist for general, TypeScript, and
-SQL conventions, including the most common review mistakes around functional
-programming, readonly placement, naming, typecheck, and linting.
+Provides an Avandar-specific code review checklist for general, TypeScript,
+Rust, and SQL conventions, including the most common review mistakes around
+functional programming, readonly placement, naming, typecheck, and linting.
 
 ## Adding Skills
 

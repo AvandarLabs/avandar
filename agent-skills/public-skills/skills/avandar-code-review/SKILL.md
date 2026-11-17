@@ -1,10 +1,10 @@
 ---
 name: avandar-code-review
-description: Use when reviewing code changes, pull requests, or local diffs against Avandar's TypeScript, React, SQL, naming, documentation, and immutability conventions. Also use for focused Auto reviews when the user says avandar-code-review followed by comments, files, naming, and/or tests (any subset, concatenatable).
+description: Use when reviewing code changes, pull requests, or local diffs against Avandar's TypeScript, Rust, React, SQL, naming, documentation, and immutability conventions. Also use for focused Auto reviews when the user says avandar-code-review followed by comments, files, naming, and/or tests (any subset, concatenatable).
 metadata:
   author: jpsyx
   version: "2.4.0"
-  tags: avandar, code-review, typescript, react, sql, conventions, style, comments, files, naming, tests
+  tags: avandar, code-review, typescript, rust, react, sql, conventions, style, comments, files, naming, tests
 ---
 
 # Avandar Code Review
@@ -264,7 +264,7 @@ or any other TypeScript / React / SQL / library rule.
 ### Focused-review find lanes
 
 Each selected pack is one phase and one find lane. Do not load
-`common-and-general`, `comments-and-module`, `typescript`, or any other
+`common-and-general`, `comments`, `module`, `typescript`, or any other
 full-review lane.
 
 | Lane | Pack | Gate |
@@ -424,7 +424,7 @@ entirely. Do not load their contents, do not run any phase against them,
 and do not report findings for them:
 
 - Files matched by the repo's `.gitignore` (check with `git
-  check-ignore -v <path>` when in doubt).
+check-ignore -v <path>` when in doubt).
 - Auto-generated files, typically identified by `*.gen.*` in the
   filename (e.g. `schema.gen.ts`, `routes.gen.tsx`).
 - `messages.ts` files when a sibling `messages.po` file exists in the
@@ -494,7 +494,7 @@ modified by the author under review). Do not flag issues on context lines
 
 In pair review mode, announce the phase explicitly as you move through the
 review, for example: "Phase: comments", "Phase: TypeScript",
-"Phase: functional style", "Phase: `@avandar/utils`",
+"Phase: functional style", "Phase: Rust", "Phase: `@avandar/utils`",
 "Phase: repo-local extra checklist".
 
 **Skipping phases is the rule, not the exception.** A diff that only
@@ -560,12 +560,14 @@ same file at once. This is how the model avoids simultaneous edits.
 Spawn one find sub-agent per lane below whose gate matches the diff.
 **Focused review:** spawn only the `focused-*` lanes for the selected
 packs (see **Focused Reviews**). Do not spawn `common-and-general`,
-`comments-and-module`, `typescript`, or any other full-review lane.
+`comments`, `module`, `typescript`, or any other full-review lane.
 
 Give each agent only:
 
 - the diff slice for the files its gate covers (not the whole diff, except
   the `common-and-general` lane, which covers all reviewable files),
+- for the `rust` lane, only changed Rust source and the relevant `Cargo.toml`
+  or `build.rs` diff slices,
 - the shared review constraints it must respect (Review Scope: flag only
   `+` lines; Files To Skip),
 - its own checklist.
@@ -583,10 +585,12 @@ below for a focused review.
 | Lane | Checklist(s) | Gate |
 |------|--------------|------|
 | `common-and-general` | Most Common Mistakes + General Checks (this file) | full review (always) |
-| `comments-and-module` | comments + module hierarchy | full review; diff has `.ts`/`.tsx` |
+| `comments` | comments-checklist | full review; diff has a source file supported by the comments phase |
+| `module` | module-checklist | full review; diff has `.ts`/`.tsx` |
 | `typescript` | typescript-checklist | full review; diff has `.ts`/`.tsx` |
 | `types` | types-checklist | full review; diff has `.ts`/`.tsx` |
 | `functional-style` | functional-style-checklist | full review; diff has `.ts`/`.tsx` |
+| `rust` | rust-checklist | diff has `.rs`, `Cargo.toml`, or `build.rs` |
 | `react` | react-checklist (plus `react-doctor` if available) | full review; diff has a `.tsx` component |
 | `react-hooks` | react-hooks-checklist | full review; diff uses hooks |
 | `css-modules` | css-modules-checklist | full review; diff touches `*.module.css` |
@@ -607,20 +611,20 @@ treatment as the built-ins, and they count toward the fan-out threshold
 in "When To Fan Out". On a focused review they do not run.
 
 On a **full review**, the TypeScript rule family is deliberately split
-across four lanes (`typescript`, `types`, `functional-style`,
-`comments-and-module`) rather than run as one agent. `typescript`,
-`types`, and `functional-style` are each large enough to saturate a
-single agent's attention, so keeping them apart is the highest-value
-accuracy split in the review. **Do not merge those three into one
-agent.** `types` carries a distinct lens from `typescript`: the type
-system itself (declarations, assertions and escape hatches, absence,
-literal unions, readonly contracts) rather than naming, module and file
-structure, function shape, and import/export form. `comments` and
-`module` are small and mechanical, so they share one lane on a full
-review. A focused `comments` / `files` / `naming` review splits them
-into the `focused-*` lanes instead, because the point of those packs is
-to apply one subset in isolation. Each lane reads its full file slice as
-context but applies only its own rule lens.
+across `typescript`, `types`, `functional-style`, and `module` rather
+than run as one agent. `typescript`, `types`, and `functional-style`
+are each large enough to saturate a single agent's attention, so
+keeping them apart is the highest-value accuracy split in the review.
+**Do not merge those three into one agent.** `types` carries a distinct
+lens from `typescript`: the type system itself (declarations, assertions
+and escape hatches, absence, literal unions, readonly contracts) rather
+than naming, module and file structure, function shape, and import/export
+form. `comments` and `module` are small and mechanical, but comments
+apply beyond TypeScript while module hierarchy does not. A focused
+`comments` / `files` / `naming` review uses the `focused-*` lanes
+instead, because the point of those packs is to apply one subset in
+isolation. Each lane reads its full file slice as context but applies
+only its own rule lens.
 
 #### Stage 2: Verify (parallel, adversarial)
 
@@ -971,6 +975,16 @@ SKILL file.
   computations, and not gating `.message` access on `instanceof Error`
   for already-typed errors.
 
+### Phase: Rust
+
+- **Gate:** the diff adds or modifies at least one `.rs`, `Cargo.toml`, or
+  `build.rs` file. Do not fire for `Cargo.lock` alone.
+- **Reference:**
+  [`docs/code-reviews/rust-checklist.md`](docs/code-reviews/rust-checklist.md)
+- **Covers:** safe Rust, ownership and borrowing, typed errors, checked
+  conversions, async and concurrency safety, pure decision boundaries, module
+  cohesion, Cargo hygiene, documentation, secrets, and Rust tests.
+
 ### Phase: module hierarchy
 
 - **Gate:** the diff includes at least one `.ts` or `.tsx` file.
@@ -1040,7 +1054,7 @@ SKILL file.
   or renamed and stays green through any behavioral break), tests that assert
   implementation structure instead of observable behavior, placeholder tests,
   runtime assertions that only restate what the type system already
-  guarantees, and — for **e2e tests only** — direct database writes that
+  guarantees, and, for **e2e tests only**, direct database writes that
   perform the behavior under test instead of driving it through the UI (direct
   writes are for seeding preconditions before page load, teardown, bypassing
   slow/external systems, or read-only oracles).

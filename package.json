@@ -147,6 +147,7 @@
     "@tanstack/react-query-persist-client": "^5.101.0",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-virtual": "^3.13.8",
+    "@tauri-apps/api": "2.11.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@tiptap/core": "^3.23.4",
     "@tiptap/extension-highlight": "^3.23.4",
