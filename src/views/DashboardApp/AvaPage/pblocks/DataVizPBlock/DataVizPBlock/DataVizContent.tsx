@@ -5,7 +5,7 @@ import { VisualizationContainer } from "@/components/VisualizationContainer/Visu
 import { DataVizLocalFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters";
 import { QueryResultsError } from "@/views/DataExplorerApp/QueryResultsError/QueryResultsError";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import type { VizConfig } from "$/models/vizs/VizConfig/VizConfig";
+import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type {
   DataVizFilterProps,
   useLocalFilterState,
@@ -14,13 +14,19 @@ import type { UnknownDataFrame } from "@avandar/utils";
 import type { ReactElement } from "react";
 
 type Props = {
+  /**
+   * The block's Puck id, rendered as `data-tile-id` so a link to the tile can
+   * scroll to it. Absent when the chart is rendered outside a dashboard.
+   */
+  tileId?: string;
   prompt: string;
   rawSql: string;
   isLoading: boolean;
-  columns: QueryResult.Column[];
+  columns: readonly QueryResult.ColumnWithId[];
+  rawColumns?: readonly QueryResult.Column[];
   data: UnknownDataFrame;
   dateColumns: ReadonlySet<string>;
-  displayVizConfig: VizConfig.T;
+  displayVizConfig: AvaVizConfig.T;
   filterProps: DataVizFilterProps;
   localFilterState: ReturnType<typeof useLocalFilterState>;
   /** Set when the block's query failed, so the block says so rather than
@@ -35,10 +41,12 @@ type Props = {
  * copy, because the fix differs: write a prompt, or run what you wrote.
  */
 export function DataVizContent({
+  tileId,
   prompt,
   rawSql,
   isLoading,
   columns,
+  rawColumns,
   data,
   dateColumns,
   displayVizConfig,
@@ -57,7 +65,7 @@ export function DataVizContent({
 
   if (emptyMessage !== undefined) {
     return (
-      <Paper withBorder p="md">
+      <Paper withBorder p="md" data-tile-id={tileId}>
         <Text c="dimmed" fz="sm">
           {emptyMessage}
         </Text>
@@ -67,6 +75,7 @@ export function DataVizContent({
 
   return (
     <Paper
+      data-tile-id={tileId}
       withBorder
       p="lg"
       radius="md"
@@ -84,6 +93,7 @@ export function DataVizContent({
         <Box pos="relative" w="100%" h={420}>
           <LoadingOverlay visible={isLoading} zIndex={10} />
           <VisualizationContainer
+            rawColumns={rawColumns}
             columns={columns}
             data={data}
             dateColumns={dateColumns}

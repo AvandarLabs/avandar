@@ -2,7 +2,7 @@ import { propEq } from "@avandar/utils";
 import { CompositeChart as MantineCompositeChart } from "@mantine/charts";
 import { Label } from "recharts";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
-import type { XYSeries } from "$/models/vizs/SeriesConfig";
+import type { XYSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { CompositeChartSeries } from "@mantine/charts";
@@ -18,6 +18,9 @@ type Props = {
   styleProps: ReturnType<typeof applyChartStyle>;
   valueFormatter?: (value: number) => string;
   chartStyle?: ChartStyle;
+
+  /** `"none"` draws neighboring bar categories touching. */
+  barGap?: "default" | "none";
 };
 
 /**
@@ -37,6 +40,7 @@ export function renderXYComposite({
   styleProps,
   valueFormatter,
   chartStyle,
+  barGap,
 }: Props): JSX.Element {
   const compositeSeries: CompositeChartSeries[] = series.map((s) => {
     return { name: s.key, label: s.label, color: s.color, type: s.renderAs };
@@ -114,6 +118,7 @@ export function renderXYComposite({
           left: hasYLabel ? 10 : undefined,
           right: hasYLabel ? 5 : undefined,
         },
+        ...(barGap === "none" ? { barCategoryGap: 0 } : {}),
       }}
       xAxisProps={{
         ...xAxisProps,

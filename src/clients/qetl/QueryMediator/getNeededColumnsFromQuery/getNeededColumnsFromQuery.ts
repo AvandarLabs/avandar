@@ -12,7 +12,7 @@ import {
   isKeywordToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql";
+import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
 
@@ -86,6 +86,11 @@ function _getConceptColumnsByDatasetId(
         nextColumnsByDatasetId[column.datasetId] = unionColumnSets(prior, [
           column.selectColumnName,
           column.primaryKeyColumnName,
+          // A per-period field also reads its date column, so a projected
+          // load must keep it or the view fails to bind.
+          ...(column.valueShape === "bucketed_list"
+            ? [column.bucketColumnName]
+            : []),
         ]);
         return nextColumnsByDatasetId;
       }, columnsByDatasetId);

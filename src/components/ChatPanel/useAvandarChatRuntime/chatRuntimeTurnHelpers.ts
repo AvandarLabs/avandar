@@ -12,10 +12,28 @@ export type ChatRuntimeCopy = OfflineChatPipelineCopy & {
   offlineModelRequired: string;
   sqlApprovalRequired: string;
   sqlSignInRequired: string;
+  /** The applied SQL's query returned rows. */
   sqlResultsReady: string;
+  /** The applied SQL's query succeeded with no rows. */
+  sqlResultsEmpty: string;
+  /** The applied SQL's query failed. */
+  sqlQueryFailed: string;
+  /** The SQL was applied but no query outcome was observed. */
+  sqlQueryApplied: string;
+  /**
+   * The model offered a block, such as a heading, that only a dashboard can
+   * hold, while the user is in the Data Explorer.
+   */
+  dashboardOnlyBlock: string;
   fallbackTitle: string;
   fallbackMessage: string;
+  /** The button that answers the failed message offline. */
+  fallbackAction: string;
   contextWindowExceeded: string;
+  /** The agent's reply when the proxy refuses the user's role. */
+  agentAccessDenied: string;
+  /** The agent's reply when a turn fails and cannot be answered offline. */
+  agentUnavailable: string;
 };
 
 /**

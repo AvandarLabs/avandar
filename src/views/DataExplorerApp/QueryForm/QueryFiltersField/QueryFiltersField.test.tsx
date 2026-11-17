@@ -6,6 +6,7 @@ import { Model } from "@avandar/models";
 import { describe, expect, it, vi } from "vitest";
 import { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { createConceptAttributeQueryColumn } from "$/models/queries/QueryColumn/QueryColumn.fixtures";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
@@ -40,7 +41,7 @@ const ONE_TEXT_RULE: StructuredQuery.FilterGroup = {
     {
       type: "rule",
       id: "r1",
-      columnName: "Admin2",
+      columnId: "qc_Admin2" as QueryColumn.Id,
       columnDataType: "varchar",
       operator: "contains",
       value: "",
@@ -61,6 +62,50 @@ function _renderField(
 }
 
 describe("QueryFiltersField", () => {
+  it("keeps the selected filter column after that source column is renamed", async () => {
+    const onChange = vi.fn<(filter: StructuredQuery.FilterGroup) => void>();
+    const { rerender } = render(
+      <QueryFiltersField
+        columns={COLUMNS}
+        value={ONE_TEXT_RULE}
+        onChange={onChange}
+      />,
+      { wrapper: AvandarAppProvider },
+    );
+    fireEvent.change(screen.getByTestId("filter-value-scalar"), {
+      target: { value: "Butte" },
+    });
+    fireEvent.blur(screen.getByTestId("filter-value-scalar"));
+    await waitFor(() => {
+      return expect(onChange).toHaveBeenCalled();
+    });
+    const committedFilter = onChange.mock.calls.at(-1)![0];
+    const originalColumn = COLUMNS[0]!;
+    const renamedColumn = {
+      ...originalColumn,
+      baseColumn: {
+        ...(originalColumn.baseColumn as DatasetColumn.T),
+        name: "County",
+      },
+    };
+
+    rerender(
+      <QueryFiltersField
+        columns={[COLUMNS[1]!, renamedColumn, COLUMNS[2]!]}
+        value={committedFilter}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByLabelText("Column", { selector: "input" })).toHaveValue(
+      "County",
+    );
+    expect(screen.getByTestId("filter-value-scalar")).toHaveValue("Butte");
+    expect(
+      screen.getByLabelText("Condition", { selector: "input" }),
+    ).toHaveValue("contains");
+  });
+
   it("keeps focus in the value input across several keystrokes", () => {
     _renderField(ONE_TEXT_RULE);
     const input = screen.getByTestId("filter-value-scalar");
@@ -94,7 +139,7 @@ describe("QueryFiltersField", () => {
         {
           type: "rule",
           id: "r2",
-          columnName: "Admin2",
+          columnId: "qc_Admin2" as QueryColumn.Id,
           columnDataType: "varchar",
           operator: "=",
           value: "Butte",
@@ -126,7 +171,7 @@ describe("QueryFiltersField", () => {
         {
           type: "rule",
           id: "r1",
-          columnName: "daily_new_cases",
+          columnId: "qc_daily_new_cases" as QueryColumn.Id,
           columnDataType: "bigint",
           operator: ">",
           value: 5,
@@ -173,7 +218,7 @@ describe("QueryFiltersField", () => {
         {
           type: "rule",
           id: "r1",
-          columnName: "daily_new_cases",
+          columnId: "qc_daily_new_cases" as QueryColumn.Id,
           columnDataType: "bigint",
           operator: ">",
           value: "abc",
@@ -181,5 +226,55 @@ describe("QueryFiltersField", () => {
       ],
     });
     expect(screen.getByText(/"abc" is not a number/)).toBeInTheDocument();
+  });
+
+  // Most filter operators fail on a list in DuckDB, so a field that keeps
+  // every value is not offered.
+  it("leaves a field that keeps every value out of the column dropdown", async () => {
+    render(
+      <AvandarAppProvider>
+        <QueryFiltersField
+          columns={[
+            ...COLUMNS,
+            createConceptAttributeQueryColumn({
+              name: "Symptoms",
+              isArray: true,
+            }),
+          ]}
+          value={ONE_TEXT_RULE}
+          onChange={vi.fn()}
+        />
+      </AvandarAppProvider>,
+    );
+    fireEvent.click(screen.getByLabelText("Column", { selector: "input" }));
+
+    expect(
+      await screen.findByRole("option", { name: "Admin2", hidden: true }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Symptoms", hidden: true }),
+    ).toBeNull();
+  });
+
+  it("says so when every column keeps every value and none can be filtered on", () => {
+    render(
+      <AvandarAppProvider>
+        <QueryFiltersField
+          columns={[
+            createConceptAttributeQueryColumn({
+              name: "Symptoms",
+              isArray: true,
+            }),
+          ]}
+          value={StructuredQuery.makeEmpty().filters}
+          onChange={vi.fn()}
+        />
+      </AvandarAppProvider>,
+    );
+
+    expect(
+      screen.getByText("Fields that keep every value cannot be filtered on."),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("query-filters-field")).toBeNull();
   });
 });

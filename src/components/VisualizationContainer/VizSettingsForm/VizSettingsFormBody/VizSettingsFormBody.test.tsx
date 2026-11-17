@@ -6,14 +6,46 @@ import {
   getMantineSelectDropdown,
   pickMantineSelectOption,
 } from "@/test-utils/pickMantineSelectOption";
-import type { QueryResultColumn } from "$/models/queries/QueryResult/QueryResult.types";
-import type { VizConfig } from "$/models/vizs/VizConfig/VizConfig.types";
+import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.types";
 import type { UnknownDataFrame } from "@avandar/utils";
 
-const COLUMNS: readonly QueryResultColumn[] = [
-  { name: "category", dataType: "varchar" },
-  { name: "value", dataType: "double" },
-  { name: "score", dataType: "bigint" },
+vi.mock(
+  "@/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm",
+  () => {
+    return {
+      PluginVizSettingsForm: (props: {
+        config: { pluginVizId: string };
+        onConfigChange: (nextConfig: unknown) => void;
+      }) => {
+        return (
+          <div
+            data-testid="plugin-viz-settings-form"
+            data-viz-id={props.config.pluginVizId}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                props.onConfigChange({
+                  ...props.config,
+                  settings: { interval: "month" },
+                });
+              }}
+            >
+              Change interval
+            </button>
+          </div>
+        );
+      },
+    };
+  },
+);
+
+const COLUMNS: readonly QueryResult.ColumnWithId[] = [
+  { id: "category" as QueryColumn.Id, name: "category", dataType: "varchar" },
+  { id: "value" as QueryColumn.Id, name: "value", dataType: "double" },
+  { id: "score" as QueryColumn.Id, name: "score", dataType: "bigint" },
 ];
 
 const DATA: UnknownDataFrame = [
@@ -23,13 +55,13 @@ const DATA: UnknownDataFrame = [
 ];
 
 type RenderProps = {
-  vizConfig: VizConfig;
-  onVizConfigChange?: (nextVizConfig: VizConfig) => void;
+  vizConfig: AvaVizConfig;
+  onVizConfigChange?: (nextVizConfig: AvaVizConfig) => void;
 };
 
 function renderForm({ vizConfig, onVizConfigChange = vi.fn() }: RenderProps): {
   onVizConfigChange: ReturnType<typeof vi.fn>;
-  rerenderWith: (nextConfig: VizConfig) => void;
+  rerenderWith: (nextConfig: AvaVizConfig) => void;
 } {
   const vizConfigChangeMock = onVizConfigChange as ReturnType<typeof vi.fn>;
   const result = render(
@@ -68,7 +100,7 @@ describe("VizSettingsFormBody: table viz type", () => {
 });
 
 describe("VizSettingsFormBody: bar chart smoke test", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "bar",
     xAxisKey: undefined,
     series: [],
@@ -81,7 +113,7 @@ describe("VizSettingsFormBody: bar chart smoke test", () => {
     pickMantineSelectOption(/X axis/i, "category");
     expect(onVizConfigChange).toHaveBeenCalledWith({
       ...baseConfig,
-      xAxisKey: "category",
+      xAxisKey: "category" as QueryColumn.Id,
     });
   });
 
@@ -96,10 +128,19 @@ describe("VizSettingsFormBody: bar chart smoke test", () => {
     renderForm({ vizConfig: baseConfig });
     expect(screen.getByText(/Grouped/i)).toBeInTheDocument();
   });
+
+  it("sets barGap to none when the None bar gap option is picked", () => {
+    const { onVizConfigChange } = renderForm({ vizConfig: baseConfig });
+    fireEvent.click(screen.getByRole("radio", { name: "None" }));
+    expect(onVizConfigChange).toHaveBeenCalledWith({
+      ...baseConfig,
+      barGap: "none",
+    });
+  });
 });
 
 describe("VizSettingsFormBody: line chart smoke test", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "line",
     xAxisKey: undefined,
     series: [],
@@ -111,13 +152,13 @@ describe("VizSettingsFormBody: line chart smoke test", () => {
     pickMantineSelectOption(/X axis/i, "category");
     expect(onVizConfigChange).toHaveBeenLastCalledWith({
       ...baseConfig,
-      xAxisKey: "category",
+      xAxisKey: "category" as QueryColumn.Id,
     });
   });
 });
 
 describe("VizSettingsFormBody: area chart smoke test", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "area",
     xAxisKey: undefined,
     series: [],
@@ -130,15 +171,17 @@ describe("VizSettingsFormBody: area chart smoke test", () => {
     pickMantineSelectOption(/X axis/i, "category");
     expect(onVizConfigChange).toHaveBeenLastCalledWith({
       ...baseConfig,
-      xAxisKey: "category",
+      xAxisKey: "category" as QueryColumn.Id,
     });
   });
 });
 
 describe("VizSettingsFormBody: scatter chart controls", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "scatter",
-    series: [{ xKey: "value", key: "score" }],
+    series: [
+      { xKey: "value" as QueryColumn.Id, key: "score" as QueryColumn.Id },
+    ],
   };
 
   it("only offers numeric columns for X and Y axis pickers", () => {
@@ -166,7 +209,7 @@ describe("VizSettingsFormBody: scatter chart controls", () => {
 });
 
 describe("VizSettingsFormBody: pie chart controls", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "pie",
     nameKey: undefined,
     valueKey: undefined,
@@ -181,7 +224,7 @@ describe("VizSettingsFormBody: pie chart controls", () => {
     pickMantineSelectOption(/Value column/i, "value");
     expect(onVizConfigChange).toHaveBeenLastCalledWith({
       ...baseConfig,
-      valueKey: "value",
+      valueKey: "value" as QueryColumn.Id,
     });
   });
 
@@ -210,7 +253,7 @@ describe("VizSettingsFormBody: pie chart controls", () => {
 
   it("renders per-slice color inputs when a name column is chosen", () => {
     renderForm({
-      vizConfig: { ...baseConfig, nameKey: "category" },
+      vizConfig: { ...baseConfig, nameKey: "category" as QueryColumn.Id },
     });
     expect(screen.getByText("Slice colors")).toBeInTheDocument();
     expect(screen.getByLabelText("Alpha")).toBeInTheDocument();
@@ -220,7 +263,7 @@ describe("VizSettingsFormBody: pie chart controls", () => {
 });
 
 describe("VizSettingsFormBody: funnel chart controls", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "funnel",
     nameKey: undefined,
     valueKey: undefined,
@@ -232,13 +275,13 @@ describe("VizSettingsFormBody: funnel chart controls", () => {
     pickMantineSelectOption(/Value column/i, "value");
     expect(onVizConfigChange).toHaveBeenLastCalledWith({
       ...baseConfig,
-      valueKey: "value",
+      valueKey: "value" as QueryColumn.Id,
     });
   });
 
   it("renders per-step color inputs when a name column is chosen", () => {
     renderForm({
-      vizConfig: { ...baseConfig, nameKey: "category" },
+      vizConfig: { ...baseConfig, nameKey: "category" as QueryColumn.Id },
     });
     expect(screen.getByText("Slice colors")).toBeInTheDocument();
     expect(screen.getByLabelText("Alpha")).toBeInTheDocument();
@@ -248,7 +291,7 @@ describe("VizSettingsFormBody: funnel chart controls", () => {
 });
 
 describe("VizSettingsFormBody: radar chart smoke test", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "radar",
     nameKey: undefined,
     series: [],
@@ -260,15 +303,21 @@ describe("VizSettingsFormBody: radar chart smoke test", () => {
     pickMantineSelectOption(/Category axis/i, "category");
     expect(onVizConfigChange).toHaveBeenLastCalledWith({
       ...baseConfig,
-      nameKey: "category",
+      nameKey: "category" as QueryColumn.Id,
     });
   });
 });
 
 describe("VizSettingsFormBody: bubble chart controls", () => {
-  const baseConfig: VizConfig = {
+  const baseConfig: AvaVizConfig = {
     vizType: "bubble",
-    series: [{ xKey: "value", key: "score", sizeKey: "value" }],
+    series: [
+      {
+        xKey: "value" as QueryColumn.Id,
+        key: "score" as QueryColumn.Id,
+        sizeKey: "value" as QueryColumn.Id,
+      },
+    ],
   };
 
   it("renders X, Y, and Size column pickers for each series", () => {
@@ -285,5 +334,35 @@ describe("VizSettingsFormBody: bubble chart controls", () => {
     expect(
       screen.getByRole("combobox", { name: /Size column/i }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("VizSettingsFormBody: plugin chart", () => {
+  const baseConfig: AvaVizConfig = {
+    vizType: "plugin",
+    pluginId: "avandar.epidemiology",
+    pluginVizId: "epicurve",
+    columnSettings: {},
+    settings: {},
+  };
+
+  it("renders the plugin settings form for a plugin chart", () => {
+    renderForm({ vizConfig: baseConfig });
+
+    expect(screen.getByTestId("plugin-viz-settings-form")).toHaveAttribute(
+      "data-viz-id",
+      "epicurve",
+    );
+  });
+
+  it("passes plugin settings edits to onVizConfigChange", () => {
+    const { onVizConfigChange } = renderForm({ vizConfig: baseConfig });
+
+    fireEvent.click(screen.getByRole("button", { name: "Change interval" }));
+
+    expect(onVizConfigChange).toHaveBeenCalledWith({
+      ...baseConfig,
+      settings: { interval: "month" },
+    });
   });
 });

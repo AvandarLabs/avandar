@@ -85,7 +85,7 @@ vi.mock(
           rules: [
             {
               type: "rule",
-              columnName: "Name",
+              columnId: "Name" as QueryColumn.Id,
               operator: "=",
               value: "Ada",
             },
@@ -137,7 +137,7 @@ describe("FilterSection", () => {
     const layer = _makeLayerWithFilters([
       {
         type: "rule",
-        columnName: "Name",
+        columnId: "Name" as QueryColumn.Id,
         operator: "=",
         value: "Ada",
       },
@@ -201,6 +201,8 @@ describe("FilterSection", () => {
         type: "bufferOfLayer",
         layerId: source.id,
         distanceMeters: 1000,
+        distanceUnit: "m",
+        labelColumn: undefined,
         dissolve: false,
       },
     };
@@ -226,7 +228,7 @@ describe("FilterSection", () => {
     expect(updatedLayer.source.filters.rules).toEqual([
       {
         type: "rule",
-        columnName: "Name",
+        columnId: "Name" as QueryColumn.Id,
         operator: "=",
         value: "Ada",
       },

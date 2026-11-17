@@ -24,10 +24,16 @@ const DRAWER_REGION_ID = "data-explorer-drawer-region";
 
 type Props = {
   /** Columns of the current query result, used by the chart settings. */
-  columns: readonly QueryResult.Column[];
+  columns: readonly QueryResult.ColumnWithId[];
 
   /** Rows of the current query result, used by per-slice color controls. */
   data: UnknownDataFrame;
+
+  /**
+   * The column the canvas splits the chart by, drawing one series per value,
+   * so the chart settings can say so. Undefined when nothing is split.
+   */
+  splitColumnName: string | undefined;
 
   /**
    * The chart area the drawer is docked beneath. Its height plus the drawer's
@@ -48,6 +54,7 @@ type Props = {
 export function DataExplorerDrawer({
   columns,
   data,
+  splitColumnName,
   chartRef,
 }: Props): ReactNode {
   const { t } = useLingui();
@@ -75,7 +82,8 @@ export function DataExplorerDrawer({
             isCollapsed={isCollapsed}
             regionId={DRAWER_REGION_ID}
             queryEditorMode={queryEditorMode}
-            vizType={vizConfig.vizType}
+            vizConfig={vizConfig}
+            columns={columns}
             isStructuredQueryInSync={isStructuredQueryInSync}
             onQueryEditorModeChange={setQueryEditorMode}
             onVizTypeChange={dispatch.setActiveVizType}
@@ -114,6 +122,7 @@ export function DataExplorerDrawer({
                   columns={columns}
                   data={data}
                   vizConfig={vizConfig}
+                  splitColumnName={splitColumnName}
                   onVizConfigChange={dispatch.setVizConfig}
                 />
               </div>

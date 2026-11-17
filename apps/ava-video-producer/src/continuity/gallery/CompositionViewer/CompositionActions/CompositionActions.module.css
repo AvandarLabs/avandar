@@ -1,0 +1,38 @@
+.compositionActionsLinks {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+/* The caption download posts the export's theme, so it is a button styled as its sibling links. */
+.compositionActionsLink {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.compositionActionsLink:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.compositionActionsStatus {
+  margin-top: 12px;
+  min-height: 24px;
+}
+
+:global(dialog:modal) .compositionActionsLinks {
+  font-size: 12px;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+:global(dialog:modal) .compositionActionsStatus:empty {
+  display: none;
+}

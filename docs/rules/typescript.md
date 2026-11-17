@@ -25,6 +25,66 @@
   function works. Exception: a function JSDoc may mention complex or
   unconventional architectural/design decisions only when understanding those
   decisions is crucial to developers using the function.
+- Every docstring says what the documented thing is for, not only what it
+  is: who calls or reads it, in what situation, and what they get from it. A
+  reader deciding whether and how to use it should not have to search for its
+  callers. This applies to functions, types, module objects, hooks,
+  components, and constants alike.
+  - **Tightly coupled code** exists for a fixed set of callers, so a new
+    caller would be a design change. An example is a module that shares
+    state between two specific parts of one feature. Name every caller by
+    identifier, never by file path, as a complete list.
+  - **Loosely coupled code** is meant for reuse: utilities, hooks, clients,
+    models, components. Give one or two use cases, marked as examples ("for
+    example", "such as"). Never name a file or a specific caller, so the
+    docstring does not suggest tight coupling.
+  - To decide, code that lives in a shared location or already has callers
+    in more than one feature is loosely coupled. When unsure, treat it as
+    loosely coupled: a use case stays true as callers change, and a caller
+    list does not.
+  - Aim for 2 to 6 lines of text. One line is enough only when it already
+    says what the thing is for. Past 8 lines, a docstring is usually
+    narrating the implementation, which belongs in `//` comments in the body.
+  - Exceptions, which need no use: 1) a type that restates its fields or
+    aliases another type; 2) a constant whose name and value already say
+    what it is for; 3) a member of a module object whose use the module's
+    own docstring already gives.
+
+  This is bad (says what it is, not what it is for):
+
+  ```ts
+  /** Session-only target ownership shared by rendering and explicit edits. */
+  export const DataVizRuntimeTargets = {
+  ```
+
+  This is good (tightly coupled, so it names its callers):
+
+  ```ts
+  /**
+   * Remembers, for this browser session, which column each dashboard filter
+   * applies to in each chart, so a filter that bound to a column ID keeps it
+   * when the chart's SQL is edited. Nothing here is saved to the dashboard.
+   *
+   * Read and written by `useDataVizRuntimeColumnBindings` on render and by
+   * `DashboardColumnBindingPreparation` at save, so a saved chart keeps the
+   * filter targets the editor was already seeing.
+   */
+  export const DataVizRuntimeTargets = {
+  ```
+
+  This is good (loosely coupled, so it gives a use case):
+
+  ```ts
+  /**
+   * Gets the query column ID of the one `QueryResult` column with this name,
+   * matching exactly first and then case-insensitively. Undefined when none
+   * or several match.
+   *
+   * Use it wherever something names a column but needs its ID, for example a
+   * chart setting or a filter that was written against a column name.
+   */
+  export function getQueryColumnIdFromQueryResultColumnName(
+  ```
 - Do not use file-level comments in a file that has a main export. A file-level
   comment is a detached block comment that describes the file as a whole rather
   than a specific member; it counts as file-level whether it sits at the very
@@ -102,7 +162,9 @@
   - Avoid `for` and `while` loops.
 - Use named exports instead of default exports.
 - Limit comments to 80 characters per line.
-- If a docstring fits in 80 characters, then single-line it. Example:
+- If a docstring fits in 80 characters, then single-line it. This is a
+  formatting rule only: never cut a docstring's content to make it fit.
+  Example:
 
   ```ts
   /** My single-line comment less than 80 characters*/.
@@ -444,6 +506,49 @@
 - Use string literal unions instead of enums.
 - Encapsulate data in composite types when a type, or parts of a type, need to
   be re-used.
+
+### Widening a string literal union: let the compiler build the checklist
+
+- This is the payoff of the string-literal-union rule above, not a separate
+  habit: branch on the union exhaustively, with an exhaustive
+  `Record<TUnion, X>` or `ts-pattern`'s `match(value).exhaustive()`, never a
+  plain `switch`/`if` chain with no exhaustiveness check and never TypeScript's
+  own `enum`. Only the exhaustive forms turn adding a variant into something
+  the compiler verifies, rather than something a human has to audit by eye.
+- When a new variant needs to reach every one of those call sites, **widen the
+  union first, before writing a single new arm by hand.** The moment the union
+  changes, every exhaustive `Record` and `match(...).exhaustive()` over it
+  fails to compile. Run the type-checker and treat that list of errors as the
+  complete, authoritative checklist of every place needing a new arm - not a
+  hand-assembled one.
+- Never substitute a grep across the repo for this. A search can miss a file
+  that branches on the union through a re-exported alias, and it cannot tell
+  you when you are *done* - only the type-checker reporting zero errors means
+  every arm actually exists. Work through the compiler's error list one file
+  at a time until it is clean; that is the whole verification, with no
+  separate step to double-check you found everything.
+
+  ```ts
+  // Step 1: widen the union. Do this before touching any call site.
+  type DatasetSourceType = "csv_file" | "google_sheets" | "postgres_table";
+
+  // Step 2: run the type-checker, not a grep. It now reports every one of
+  // these as a compile error, because each was exhaustive over the old union:
+  const SOURCE_TYPE_ICONS: Record<DatasetSourceType, Icon> = {
+    csv_file: IconFileSpreadsheet,
+    google_sheets: IconTable,
+    // missing `postgres_table` - a compiler error, not a silent gap
+  };
+
+  match(sourceType)
+    .with("csv_file", () => {})
+    .with("google_sheets", () => {})
+    // missing `.with("postgres_table", ...)` - `.exhaustive()` fails to compile
+    .exhaustive();
+
+  // Step 3: work the compiler's error list file by file. Zero errors means
+  // zero missing arms - that fact is proven, not merely believed.
+  ```
 - Do not create a new type if the type is never re-used. Reduce indirection.
   Example:
 
@@ -828,6 +933,24 @@
    * @returns void
    */
   export function foo(options: { name: string; age: number }): void {}
+  ```
+
+- Type docstrings must say what the type is and what it is for: where its
+  values come from, and what consumes them. Replace jargon with a plain
+  explanation. If a term is official Avandar nomenclature, link to the doc
+  that defines it. Explain each member of a union and any field whose meaning
+  is not obvious from its name.
+
+  ```ts
+  // Bad: undefined terms, no purpose.
+  /** A supported projection with authoritative identity. */
+
+  // Good: says what it is, what it is for, and when it exists.
+  /**
+   * The query's prediction, made before it runs, of one column its `SELECT`
+   * will output. Binding matches it to the real result column to decide
+   * which column ID that column gets.
+   */
   ```
 
 - If an object is exported, its top-level methods should also have docstrings.

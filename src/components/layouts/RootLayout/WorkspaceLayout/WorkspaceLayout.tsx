@@ -3,7 +3,7 @@ import { Outlet } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { makeMainNavbarLinksFromPermissions } from "@/components/layouts/RootLayout/makeMainNavbarLinksFromPermissions";
-import { useSpotlightActions } from "@/components/layouts/RootLayout/useSpotlightActions";
+import { useSpotlightActions } from "@/components/layouts/RootLayout/useSpotlightActions/useSpotlightActions";
 import { WorkspaceLayoutContents } from "@/components/layouts/RootLayout/WorkspaceLayoutContents";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { NavbarLinks } from "@/config/NavbarLinks/NavbarLinks";
@@ -39,6 +39,10 @@ export function WorkspaceLayout({ children = <Outlet /> }: Props): JSX.Element {
     "dashboards__can_view_dashboard",
   );
   const canAccessMaps = useHasPermission("gis__can_view_map");
+  const canAccessCaseTypes = useHasPermission("case_types__can_view_case_type");
+  const canAccessCaseRecords = useHasPermission(
+    "case_records__can_view_record",
+  );
   const canAccessSettings = useIsGlobalAdmin();
   const [concepts] = ConceptClient.useGetAll(
     where("workspace_id", "eq", workspace.id),
@@ -62,6 +66,8 @@ export function WorkspaceLayout({ children = <Outlet /> }: Props): JSX.Element {
     canAccessDataExplorer,
     canAccessDashboards,
     canAccessMaps,
+    canAccessCaseTypes,
+    canAccessCaseRecords,
     individualManagerLinks,
   });
 
@@ -77,9 +83,16 @@ export function WorkspaceLayout({ children = <Outlet /> }: Props): JSX.Element {
     return AppLinks.profile(workspace.slug);
   }, [workspace.slug]);
 
+  // The contents are keyed by workspace so a switch remounts every
+  // workspace-scoped store below them. Do not remove the key: the workspace
+  // switcher only changes `$workspaceSlug`, which the router does not remount
+  // on, so the Data Explorer query, the chat thread and its persisted copy,
+  // the dashboard editor and the tutorial would carry one workspace's state
+  // into the next.
   return (
     <WorkspaceI18nProvider locale={locale}>
       <WorkspaceLayoutContents
+        key={workspace.id}
         workspace={workspace}
         profileLink={profileLink}
         mainNavBarLinks={mainNavBarLinks}
