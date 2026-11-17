@@ -35,7 +35,7 @@ Create:
 - `apps/desktop/src-tauri/src/spike/duckdb.rs`
 - `apps/desktop/src-tauri/src/spike/keychain.rs`
 - `apps/desktop/src-tauri/tests/cross_platform_spike.rs`
-- `apps/desktop/scripts/validate-tauri-scaffold/main.test.ts`
+- `apps/desktop/scripts/validate-tauri-scaffold/__tests__/tauriScaffold.test.ts`
 - `.github/workflows/desktop-tauri-spike.yaml`
 
 Modify:
@@ -96,8 +96,8 @@ If Cargo reports a feature-name mismatch, verify the pinned crate metadata and a
 
 ## Task 1: Scaffold the Final Tauri Crate
 
-- [x] Add `apps/desktop/scripts/validate-tauri-scaffold/main.test.ts`. It must assert that `src-tauri/tauri.conf.json` and `Cargo.toml` exist and that the desktop package exposes the exact Tauri CLI scripts listed below.
-- [x] Run `pnpm exec vitest run apps/desktop/scripts/validate-tauri-scaffold/main.test.ts` from the repository root.
+- [x] Add `apps/desktop/scripts/validate-tauri-scaffold/__tests__/tauriScaffold.test.ts`. It must assert that `src-tauri/tauri.conf.json` and `Cargo.toml` exist and that the desktop package exposes the exact Tauri CLI scripts listed below.
+- [x] Run `pnpm exec vitest run apps/desktop/scripts/validate-tauri-scaffold/__tests__/tauriScaffold.test.ts` from the repository root.
 - [x] Run the focused test and confirm it fails because the scaffold does not exist.
 - [x] Add `@tauri-apps/api = 2.11.1` to the root package because renderer source under `shared/` resolves dependencies from the root workspace. Add `@tauri-apps/cli = 2.11.4` to the desktop package's development dependencies. Add desktop scripts:
 
