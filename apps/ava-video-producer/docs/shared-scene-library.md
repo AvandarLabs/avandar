@@ -364,6 +364,24 @@ Classic rough paint is unchanged. Curated integration fixtures explicitly use
 lineHeight1.5. JetBrains at the unchanged classic1.3 line height fails with
 `line-overlap` rather than silently changing the authored theme.
 
+The legacy code presets declare every painted string through
+[`getCodeFocusTextSlots`](../src/stock/presets/CodeFocus/getCodeFocusTextSlots.ts),
+[`getTerminalTypeTextSlots`](../src/stock/presets/TerminalType/getTerminalTypeTextSlots.ts), and
+[`getScanLinesTextSlots`](../src/stock/presets/ScanLines/getScanLinesTextSlots.ts).
+They retain all nine standalone classic budgets and use paired structural
+schemas for themed validation. Code lines retain the joined 54 UTF16 limit.
+
+| Preset | Declared slots and shared drawing geometry |
+| --- | --- |
+| CodeFocus | Static eyebrow/badge, window title, `lines.<index>.gutter`, joined `lines.<index>`, footer. Pure line layout shares token source ranges and highlight rectangles. Generic colored spans use one complete run, including NFC groups crossing token boundaries. |
+| TerminalType | Static eyebrow, window title, prompt symbol, full command, `steps.<index>.text`, `steps.<index>.detail`, response. The prompt layout reveals complete original-source groups and measures the visible prefix for its caret. Classic keeps its original reveal and caret positions. |
+| ScanLines | Static eyebrow/badge, `fields.<index>`, inspect/verify labels. Row origins are shared. Field clearance uses the current panel outline, actual preceding/following separators and the first placeholder's round stroke cap. Shape switches remove no text. |
+
+Generic text adjacent to rough code-window or scan geometry fails explicitly
+until a verified clearance envelope exists. Generic type roles, tracking,
+case expansion, figures and fallback sources stay identical in report and SVG.
+Curated fixtures explicitly set lineHeight1.5. JetBrains with1.3 is rejected.
+
 [`createStockTextLayoutContract`](../src/stock/contracts/stockTextLayout/createStockTextLayoutContract.ts)
 keeps the typed producer paired with its structural schema. The public
 `getSlots({input,theme,canvas})` accepts unknown input and structurally validates

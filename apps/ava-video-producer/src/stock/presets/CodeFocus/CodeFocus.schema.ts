@@ -63,5 +63,55 @@ export const codeFocusInputSchema = z
     });
   }) satisfies z.ZodType;
 
+/** Shape, joined UTF16 limit and highlight references without a width gate. */
+export const codeFocusStructuralInputSchema = z
+  .strictObject({
+    lines: z
+      .array(
+        z
+          .array(
+            z.strictObject({
+              text: z
+                .string()
+                .max(54)
+                .regex(/^[^\r\n\t]*$/),
+              color: contentColorSchema,
+            }),
+          )
+          .min(1)
+          .max(8),
+      )
+      .min(1)
+      .max(6),
+    highlight: z.array(z.number().int().min(0).max(5)).min(1).max(4),
+    title: createLabelSchema({
+      maxLength: 40,
+    }),
+    footer: createLabelSchema({
+      maxLength: 60,
+    }),
+    showHighlight: z.boolean(),
+  })
+  .superRefine((input, context) => {
+    input.lines.forEach((tokens, index) => {
+      if (tokens.map(prop("text")).join("").length > 54) {
+        context.addIssue({
+          code: "custom",
+          path: ["lines", index],
+          message: "A code line supports at most 54 characters.",
+        });
+      }
+    });
+    input.highlight.forEach((line, index) => {
+      if (line >= input.lines.length) {
+        context.addIssue({
+          code: "custom",
+          path: ["highlight", index],
+          message: "Highlight must reference an authored line.",
+        });
+      }
+    });
+  }) satisfies z.ZodType;
+
 /** Schema-inferred content supplied to the renderer. */
 export type CodeFocusInput = z.output<typeof codeFocusInputSchema>;

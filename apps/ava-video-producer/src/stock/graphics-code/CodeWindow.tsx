@@ -2,10 +2,12 @@ import { Panel } from "../graphics-common/Panel";
 import { Text } from "../graphics-common/Text";
 import { SketchedShape } from "../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
   title: string;
+  titleSlot?: SingleLineTextSlot;
   children: ReactNode;
 };
 const DOT_COUNT = 3;
@@ -14,7 +16,11 @@ const DOT_SPACING = 20;
  * Shared terminal/editor frame. Exclusive to this directory's preset
  * components.
  */
-export function CodeWindow({ title, children }: Readonly<Props>): ReactNode {
+export function CodeWindow({
+  title,
+  children,
+  titleSlot,
+}: Readonly<Props>): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "CodeWindow",
     props: {},
@@ -41,7 +47,13 @@ export function CodeWindow({ title, children }: Readonly<Props>): ReactNode {
           />
         );
       })}
-      <Text role="footnote" x={480} y={144} anchor="middle">
+      <Text
+        slotContext={titleSlot}
+        role="footnote"
+        x={titleSlot?.x ?? 480}
+        y={titleSlot?.y ?? 144}
+        anchor="middle"
+      >
         {title}
       </Text>
       {children}

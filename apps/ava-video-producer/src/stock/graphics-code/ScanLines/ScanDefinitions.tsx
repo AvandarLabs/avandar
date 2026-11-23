@@ -1,6 +1,8 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getScanLinesStaticSlots } from "../../presets/ScanLines/getScanLinesTextSlots";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ScanDefinitionsData } from "./ScanLines.types";
 import type { ReactNode } from "react";
 
@@ -8,6 +10,7 @@ type Props = ScanDefinitionsData;
 
 /** Renders the scan definitions layer for ScanLines. */
 export function ScanDefinitions(options: Readonly<Props>): ReactNode {
+  const slots = getScanLinesStaticSlots(GraphicThemeHooks.useGraphicTheme());
   return (
     <>
       <defs>
@@ -29,7 +32,7 @@ export function ScanDefinitions(options: Readonly<Props>): ReactNode {
           />
         </clipPath>
       </defs>
-      <Eyebrow>
+      <Eyebrow slotContext={slots.heading}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["scan-lines"].scanningPass,
         })}

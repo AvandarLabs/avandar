@@ -187,19 +187,19 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["title"],
       description:
-        "getLegacyWidthFromText uses Courier at 14px and must be <= 700px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 14px with a width limit of 700px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-2",
       paths: ["footer"],
       description:
-        "getLegacyWidthFromText uses Courier at 13px and must be <= 738px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 13px with a width limit of 738px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-3",
       paths: ["lines.*.*.text"],
       description:
-        "getLegacyWidthFromText uses Courier at 21px and must be <= 718px. Concatenate each line’s token text without separators. The joined line also has at most 54 UTF-16 code units. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 21px with a width limit of 718px. Concatenate each line’s token text without separators. The joined line also has at most 54 UTF-16 code units. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
   ],
   "terminal-type": [
@@ -207,31 +207,31 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["command"],
       description:
-        "getLegacyWidthFromText uses Courier at 22px and must be <= 730px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 22px with a width limit of 730px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-2",
       paths: ["steps.*.text"],
       description:
-        "getLegacyWidthFromText uses Courier at 21px and must be <= 621px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 21px with a width limit of 621px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-3",
       paths: ["steps.*.detail"],
       description:
-        "getLegacyWidthFromText uses Courier at 16px and must be <= 45px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 16px with a width limit of 45px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-4",
       paths: ["response"],
       description:
-        "getLegacyWidthFromText uses Courier at 20px and must be <= 732px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 20px with a width limit of 732px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
     {
       id: "fixed-text-slot-5",
       paths: ["title"],
       description:
-        "getLegacyWidthFromText uses Courier at 14px and must be <= 700px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 14px with a width limit of 700px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
   ],
   "scan-lines": [
@@ -239,7 +239,7 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["fields.*"],
       description:
-        "getLegacyWidthFromText uses Courier at 18px and must be <= 220px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
+        "The effective scoped theme must fit the actual painted role and size within its declared local bounds. The historical classic reference uses Courier at 18px with a width limit of 220px. Sum ceil(fontSize * advance) per Unicode code point. Courier ASCII and right-arrow advances are 0.601em, all others 1.1em.",
     },
   ],
   "bar-race": [
