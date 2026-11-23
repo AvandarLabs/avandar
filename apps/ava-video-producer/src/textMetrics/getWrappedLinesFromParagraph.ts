@@ -1,5 +1,6 @@
 import { getTextLayoutFromLines } from "./getTextLayoutFromLines";
 import { getTextRunFromSegments } from "./getTextRunFromSegments";
+import { isFiniteTextBounds } from "./isFiniteTextBounds";
 import type { TextParagraph } from "./getParagraphsFromText";
 import type { TextSegment } from "./getSegmentsFromText";
 import type {
@@ -65,14 +66,23 @@ function _appendLine(
   }
 }
 
+type OverflowGeometry = {
+  invalid: boolean;
+  requirements: Pick<
+    TextIssue,
+    "knownBounds" | "requiredWidth" | "requiredHeight" | "requiredLines"
+  >;
+};
+
+function _getFiniteMaximum(values: readonly number[]): number {
+  return Math.max(0, ...values.filter(Number.isFinite));
+}
+
 function _getOverflowGeometry(
   state: Readonly<WrapState>,
   segments: readonly TextSegment[],
   run: Readonly<TextRun>,
-): Pick<
-  TextIssue,
-  "knownBounds" | "requiredWidth" | "requiredHeight" | "requiredLines"
-> {
+): OverflowGeometry {
   const layout = getTextLayoutFromLines({
     text: state.text,
     style: state.style,
@@ -81,11 +91,27 @@ function _getOverflowGeometry(
       { run, start: segments[0].start, end: segments.at(-1)!.end },
     ],
   });
+  const isFinite =
+    isFiniteTextBounds(layout.bounds) &&
+    [
+      layout.width,
+      layout.height,
+      ...layout.lines.map(({ baseline }) => {
+        return baseline;
+      }),
+    ].every(Number.isFinite);
   return {
-    knownBounds: layout.bounds,
-    requiredWidth: layout.width,
-    requiredHeight: layout.height,
-    requiredLines: layout.lines.length,
+    invalid: !isFinite,
+    requirements: {
+      knownBounds: isFinite ? layout.bounds : undefined,
+      requiredWidth: _getFiniteMaximum([layout.width, run.bounds.width]),
+      requiredHeight: _getFiniteMaximum([
+        layout.height,
+        layout.lines.length * state.style.lineHeight,
+        state.style.lineHeight,
+      ]),
+      requiredLines: layout.lines.length,
+    },
   };
 }
 
@@ -94,6 +120,7 @@ function _addOverflow(
   segments: readonly TextSegment[],
   run: Readonly<TextRun>,
 ): void {
+  const geometry = _getOverflowGeometry(state, segments, run);
   state.issues.push({
     reason: "word-overflow",
     word: segments
@@ -105,10 +132,13 @@ function _addOverflow(
     end: segments.at(-1)?.end,
     available: state.constraints.width,
     required: run.bounds.width,
-    ..._getOverflowGeometry(state, segments, run),
+    ...geometry.requirements,
     fontId: state.style.font.fontId,
     instanceId: state.style.font.instanceId,
   });
+  if (geometry.invalid) {
+    state.issues.push({ reason: "invalid-input", field: "geometry" });
+  }
 }
 
 function _appendSplitSegment(

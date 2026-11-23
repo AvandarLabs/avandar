@@ -541,3 +541,85 @@ test("fitting rejects jointly negative original dimensions before size replaceme
     );
   }
 });
+
+function assertFiniteNumbers(value: unknown): void {
+  if (typeof value === "number") {
+    assert.equal(Number.isFinite(value), true, String(value));
+  } else if (value !== null && typeof value === "object") {
+    Object.values(value).forEach(assertFiniteNumbers);
+  }
+}
+
+test("nonfinite overflow-local geometry retains finite requirements and input issues", () => {
+  ["AA", "A\nAA"].forEach((text) => {
+    const result = getTextEnvelopeFromStyles({
+      text,
+      styles: [{ ...style, lineHeight: 1e308 }],
+      constraints: { width: 12, maxLines: 1 },
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.value.complete, false);
+      assert.equal(result.value.width, 24);
+      assert.ok(result.value.height > 0);
+      assert.equal(result.value.maxLines, text === "AA" ? 1 : 2);
+      assert.ok(
+        result.value.failures[0].issues.some(({ reason, field }) => {
+          return reason === "invalid-input" && field === "geometry";
+        }),
+      );
+      assertFiniteNumbers(result.value);
+    }
+  });
+});
+
+test("nonfinite accumulated paragraph geometry retains earlier finite bounds", () => {
+  const paragraphs = [
+    ...Array.from({ length: 180 }, () => {
+      return "A";
+    }),
+    "AA",
+  ];
+  const result = getTextEnvelopeFromStyles({
+    text: paragraphs.join("\n"),
+    styles: [{ ...style, lineHeight: 1e306 }],
+    constraints: { width: 12, maxLines: 1 },
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.complete, false);
+    assert.equal(result.value.width, 24);
+    assert.ok(result.value.bounds.height > 1e308);
+    assert.equal(result.value.maxLines, paragraphs.length);
+    assert.ok(
+      result.value.failures[0].issues.some(({ reason, field }) => {
+        return reason === "invalid-input" && field === "geometry";
+      }),
+    );
+    assertFiniteNumbers(result.value);
+  }
+});
+
+test("unrepresentable unions of finite style bounds return finite geometry issues", () => {
+  const paragraphs = [
+    ...Array.from({ length: 180 }, () => {
+      return "A";
+    }),
+    "AA",
+  ];
+  const result = getTextEnvelopeFromStyles({
+    text: paragraphs.join("\n"),
+    styles: [
+      { ...style, lineHeight: 1e306 },
+      { ...style, fontSize: 2.8e306, lineHeight: 1 },
+    ],
+    constraints: { width: 12, maxLines: 1 },
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.issues[0].reason, "invalid-input");
+    assert.equal(result.issues[0].field, "geometry");
+    assert.ok((result.issues[0].requiredHeight ?? 0) > 1e308);
+    assertFiniteNumbers(result.issues);
+  }
+});

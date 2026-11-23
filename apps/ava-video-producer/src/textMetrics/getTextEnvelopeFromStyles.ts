@@ -1,11 +1,13 @@
 import { getBoundsFromEdges } from "./getBoundsFromEdges";
 import { getTextLayoutFromText } from "./getTextLayoutFromText";
 import { getUnionFromBounds } from "./getUnionFromBounds";
+import { isFiniteTextBounds } from "./isFiniteTextBounds";
 import { TEXT_METRICS_LIMITS } from "./textMetrics.constants";
 import type {
   Result,
   TextEnvelope,
   TextIssue,
+  TextBounds,
   TextLayoutConstraints,
   TextStyle,
 } from "./textMetrics.types";
@@ -23,10 +25,50 @@ function _getMaximum(
   );
 }
 
+function _getAggregateIssue(
+  issues: readonly TextIssue[],
+  candidates: readonly TextBounds[],
+  lineCount: number,
+): TextIssue {
+  const finite = candidates.filter(isFiniteTextBounds);
+  const knownBounds = finite.reduce(
+    (largest, bound) => {
+      return bound.height > largest.height ? bound : largest;
+    },
+    getBoundsFromEdges({ xMin: 0, yMin: 0, xMax: 0, yMax: 0 }),
+  );
+  return {
+    reason: "invalid-input",
+    field: "geometry",
+    knownBounds,
+    requiredWidth: _getMaximum(
+      issues,
+      "requiredWidth",
+      Math.max(
+        0,
+        ...finite.map((bound) => {
+          return bound.width;
+        }),
+      ),
+    ),
+    requiredHeight: _getMaximum(
+      issues,
+      "requiredHeight",
+      Math.max(
+        0,
+        ...finite.map((bound) => {
+          return bound.height;
+        }),
+      ),
+    ),
+    requiredLines: _getMaximum(issues, "requiredLines", lineCount),
+  };
+}
+
 function _getEnvelope(
   layouts: TextEnvelope["layouts"],
   failures: TextEnvelope["failures"],
-): TextEnvelope {
+): Result<TextEnvelope> {
   const issues = failures.flatMap((failure) => {
     return failure.issues;
   });
@@ -37,8 +79,9 @@ function _getEnvelope(
     const bounds = issue.requiredBounds ?? issue.knownBounds;
     return bounds ? [bounds] : [];
   });
+  const candidates = [...measuredBounds, ...failedBounds];
   const bounds =
-    getUnionFromBounds([...measuredBounds, ...failedBounds]) ??
+    getUnionFromBounds(candidates) ??
     getBoundsFromEdges({ xMin: 0, yMin: 0, xMax: 0, yMax: 0 });
   const measuredLines = Math.max(
     0,
@@ -46,16 +89,25 @@ function _getEnvelope(
       return layout.lines.length;
     }),
   );
+  if (!isFiniteTextBounds(bounds)) {
+    return {
+      ok: false,
+      issues: [_getAggregateIssue(issues, candidates, measuredLines)],
+    };
+  }
   return {
-    complete: issues.every((issue) => {
-      return issue.requiredBounds !== undefined;
-    }),
-    bounds,
-    width: _getMaximum(issues, "requiredWidth", bounds.width),
-    height: _getMaximum(issues, "requiredHeight", bounds.height),
-    maxLines: _getMaximum(issues, "requiredLines", measuredLines),
-    layouts,
-    failures,
+    ok: true,
+    value: {
+      complete: issues.every((issue) => {
+        return issue.requiredBounds !== undefined;
+      }),
+      bounds,
+      width: _getMaximum(issues, "requiredWidth", bounds.width),
+      height: _getMaximum(issues, "requiredHeight", bounds.height),
+      maxLines: _getMaximum(issues, "requiredLines", measuredLines),
+      layouts,
+      failures,
+    },
   };
 }
 
@@ -87,5 +139,5 @@ export function getTextEnvelopeFromStyles({
       failures.push({ styleIndex, issues: result.issues });
     }
   });
-  return { ok: true, value: _getEnvelope(layouts, failures) };
+  return _getEnvelope(layouts, failures);
 }

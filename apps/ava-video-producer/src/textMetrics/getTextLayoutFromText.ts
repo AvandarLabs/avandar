@@ -13,6 +13,7 @@ import {
   getWrappedLinesFromParagraph,
   type WrappedTextLine,
 } from "./getWrappedLinesFromParagraph";
+import { isFiniteTextBounds } from "./isFiniteTextBounds";
 import { TEXT_METRICS_LIMITS } from "./textMetrics.constants";
 import type {
   Result,
@@ -53,33 +54,72 @@ type LayoutState = {
   knownBounds: TextBounds | null;
 };
 
+function _getFiniteMaximum(values: readonly number[]): number {
+  return Math.max(0, ...values.filter(Number.isFinite));
+}
+
+function _getKnownCandidates(
+  state: Readonly<LayoutState>,
+  bounds: Readonly<TextBounds> | null,
+  lineCount: number,
+  lineHeight: number,
+): TextBounds[] {
+  const offset = state.knownLineCount * lineHeight;
+  return [
+    ...(state.knownBounds ? [state.knownBounds] : []),
+    ...(bounds
+      ? [
+          getBoundsFromEdges({
+            xMin: bounds.xMin,
+            xMax: bounds.xMax,
+            yMin: bounds.yMin + offset,
+            yMax: bounds.yMax + offset,
+          }),
+        ]
+      : []),
+    getBoundsFromEdges({
+      xMin: 0,
+      xMax: 0,
+      yMin: 0,
+      yMax: (state.knownLineCount + lineCount) * lineHeight,
+    }),
+  ];
+}
+
 function _appendKnownGeometry(
   state: LayoutState,
   bounds: Readonly<TextBounds> | null,
   lineCount: number,
   lineHeight: number,
 ): void {
-  const offset = state.knownLineCount * lineHeight;
-  const shifted = bounds
-    ? getBoundsFromEdges({
-        xMin: bounds.xMin,
-        xMax: bounds.xMax,
-        yMin: bounds.yMin + offset,
-        yMax: bounds.yMax + offset,
-      })
-    : null;
+  const candidates = _getKnownCandidates(state, bounds, lineCount, lineHeight);
+  const finite = candidates.filter(isFiniteTextBounds);
+  const combined = getUnionFromBounds(finite);
   state.knownLineCount += lineCount;
-  const lineBoxes = getBoundsFromEdges({
-    xMin: 0,
-    xMax: 0,
-    yMin: 0,
-    yMax: state.knownLineCount * lineHeight,
-  });
-  state.knownBounds = getUnionFromBounds([
-    ...(state.knownBounds ? [state.knownBounds] : []),
-    ...(shifted ? [shifted] : []),
-    lineBoxes,
-  ]);
+  if (
+    finite.length !== candidates.length ||
+    (combined && !isFiniteTextBounds(combined))
+  ) {
+    state.issues.push({
+      reason: "invalid-input",
+      field: "geometry",
+      requiredWidth: _getFiniteMaximum(
+        candidates.map((candidate) => {
+          return candidate.width;
+        }),
+      ),
+      requiredHeight: _getFiniteMaximum([
+        lineHeight,
+        ...candidates.map((candidate) => {
+          return candidate.height;
+        }),
+      ]),
+      requiredLines: state.knownLineCount,
+    });
+  }
+  if (combined && isFiniteTextBounds(combined)) {
+    state.knownBounds = combined;
+  }
 }
 
 function _appendParagraph(
