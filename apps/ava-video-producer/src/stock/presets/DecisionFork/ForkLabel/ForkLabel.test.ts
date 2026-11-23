@@ -25,7 +25,7 @@ function _lines({
       size,
     }),
   );
-  return [...markup.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map((match) => {
+  return [...markup.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)].map((match) => {
     return match[1].replace(/&amp;/g, "&").replace(/&#x27;/g, "'");
   });
 }
@@ -165,4 +165,19 @@ test("two and four branches keep complete labels under deterministic out-of-orde
       }),
     );
   });
+});
+
+test("authored leading and trailing whitespace stays attached in fragment order", () => {
+  assert.deepEqual(_lines({ text: "  A  B  ", width: 40 }), ["  A  ", "B  "]);
+  assert.deepEqual(_lines({ text: "A\nB\t C", width: 168 }), ["A\nB\t C"]);
+  assert.deepEqual(_lines({ text: "   ", width: 1 }), ["   "]);
+  assert.deepEqual(_lines({ text: "", width: 1 }), [""]);
+});
+
+test("Classic token boundaries retain combining marks following authored whitespace", () => {
+  assert.deepEqual(_lines({ text: " \u0301X", width: 1 }), [
+    " ",
+    "\u0301",
+    "X",
+  ]);
 });

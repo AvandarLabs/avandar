@@ -141,6 +141,10 @@ export type TextLayoutConstraints = {
   maxLines: number;
   normalizeWhitespace?: boolean;
   breakLongWords?: boolean;
+  /**
+   * Preserve word-plus-whitespace tokens and fixed alphabetic baseline steps.
+   */
+  preserveTokens?: boolean;
 };
 
 /** A wrapped line retains authored offsets even after NFC and normalization. */

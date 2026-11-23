@@ -50,7 +50,14 @@ type TextSlotGeometry = TextSlotIdentity &
     /** Generic anchored ink clearance. Classic ignores this rectangle. */
     availableBounds?: StockTextRectangle;
     /** No verified generic interior or neighboring clearance for this shape. */
-    unsupportedGeometry?: "rough-pill" | "rough-shape" | "legacy-neighbor";
+    unsupportedGeometry?:
+      | "rough-pill"
+      | "rough-shape"
+      | "rough-box"
+      | "rough-edge"
+      | "legacy-neighbor"
+      | "scale-arrive"
+      | "text-effect";
     /** Adjacent legacy paint whose ink has no deterministic generic record. */
     unsupportedNeighbors?: readonly TextSlotIdentity[];
   }>;
@@ -62,6 +69,11 @@ export type WrappedTextSlot = TextSlotGeometry &
     maxLines: number;
     normalizeWhitespace?: boolean;
     breakLongWords?: boolean;
+    /**
+     * Literal-spacing labels keep their authored gap and unbounded Classic
+     * admission.
+     */
+    preserveTokens?: Readonly<{ lineGap: number }>;
   }>;
 
 /**
@@ -86,7 +98,11 @@ export type SingleLineTextSlot = TextSlotGeometry &
      */
     classicValidation?:
       | Readonly<{ policy: "target"; text: string }>
-      | Readonly<{ policy: "unbounded" }>;
+      | Readonly<{
+          policy: "unbounded";
+          /** Preserve raw SVG source whitespace in Classic only. */
+          allowParagraphs?: true;
+        }>;
   }>;
 
 /**

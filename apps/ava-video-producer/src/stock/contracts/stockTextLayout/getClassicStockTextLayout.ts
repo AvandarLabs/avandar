@@ -1,4 +1,5 @@
 import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { getPreservedTokenLines } from "../../../textMetrics/getPreservedTokenLines";
 import { getLiteralSegmentsFromText } from "../../../textMetrics/literalDataText/getLiteralSegmentsFromText";
 import { getTextSlotIssue } from "./getTextSlotIssue";
 import type { TextIssue } from "../../../textMetrics/textMetrics.types";
@@ -74,6 +75,66 @@ export function getClassicStockTextFailure(
   };
 }
 
+function _getPreservedLines(slot: WrappedTextSlot): readonly string[] {
+  const wrapped = getPreservedTokenLines({
+    tokens: Array.from(slot.text.matchAll(/\S+\s*|\s+/g), (token) => {
+      return Array.from(GRAPHEMES.segment(token[0]), ({ segment, index }) => {
+        return {
+          text: segment,
+          start: token.index + index,
+          end: token.index + index + segment.length,
+        };
+      });
+    }),
+    width: slot.width,
+    measure: (segments) => {
+      return {
+        ok: true,
+        value: ClassicTextMetrics.width({
+          text: segments
+            .map(({ text }) => {
+              return text;
+            })
+            .join(""),
+          fontSize: slot.fontSize,
+        }),
+      };
+    },
+  });
+  if (!wrapped.ok) {
+    throw new Error("Invalid Classic literal-spacing measurement.");
+  }
+  return wrapped.value.map((segments) => {
+    return segments
+      .map(({ text }) => {
+        return text;
+      })
+      .join("");
+  });
+}
+function _getPreservedLayout(
+  slot: WrappedTextSlot,
+  style: Readonly<ClassicThemeTextStyle>,
+): StockTextLayoutResult {
+  const lines = _getPreservedLines(slot);
+  return {
+    ok: true,
+    value: {
+      profile: "classic",
+      slot,
+      style,
+      lines,
+      width: Math.max(
+        0,
+        ...lines.map((text) => {
+          return ClassicTextMetrics.width({ text, fontSize: slot.fontSize });
+        }),
+      ),
+      height: lines.length * style.lineHeight,
+    },
+  };
+}
+
 /**
  * Resolves frozen classic admission for stock preflight and drawing, including
  * target-only counter budgets and numbers without an authored width gate.
@@ -82,6 +143,9 @@ export function getClassicStockTextLayout(
   slot: TextSlot,
   style: Readonly<ClassicThemeTextStyle>,
 ): StockTextLayoutResult {
+  if (slot.policy !== "single-line" && slot.preserveTokens) {
+    return _getPreservedLayout(slot, style);
+  }
   if (slot.policy !== "single-line") {
     try {
       const lines = ClassicTextMetrics.wrapStockText(slot);

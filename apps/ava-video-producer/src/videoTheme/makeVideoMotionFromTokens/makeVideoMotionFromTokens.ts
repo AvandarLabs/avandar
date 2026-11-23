@@ -7,6 +7,7 @@ import type {
 
 export type { VideoMotion } from "./makeVideoMotionFromTokens.types.ts";
 import { makeEasingFromToken } from "../makeEasingFromToken/makeEasingFromToken";
+import { createVideoMotionScalesFromTokens } from "./createVideoMotionScalesFromTokens";
 import { makeThemedMotionHelpersFromDefaults } from "./makeThemedMotionHelpersFromDefaults";
 import type { EasingValue } from "../videoTheme.types";
 
@@ -236,12 +237,8 @@ function _cycles(motion: MotionTokens): MotionCycleValues {
  * `useGraphicMotion` in stock shapes and `useVideoMotion` on the stage.
  */
 export function makeVideoMotionFromTokens(motion: MotionTokens): VideoMotion {
-  const scale = (frames: number) => {
-    return frames / motion.tempo;
-  };
-  const staggerScale = (frames: number) => {
-    return scale(frames * motion.staggerScale);
-  };
+  const { scale, scaleStagger: staggerScale } =
+    createVideoMotionScalesFromTokens(motion);
   const values = {
     tempo: motion.tempo,
     scale,

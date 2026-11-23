@@ -14,6 +14,7 @@ function _getLine(
   { run, start, end }: Readonly<WrappedTextLine>,
   index: number,
   style: Readonly<TextStyle>,
+  baselineOrigin?: number,
 ): TextLayoutLine {
   const scale = style.fontSize / style.font.unitsPerEm;
   const ascender = run.graphemes.length
@@ -24,8 +25,8 @@ function _getLine(
     : style.font.descender * scale;
   const baseline =
     index * style.lineHeight +
-    (style.lineHeight - ascender - descender) / 2 +
-    ascender;
+    (baselineOrigin ??
+      (style.lineHeight - ascender - descender) / 2 + ascender);
   return {
     text: run.text,
     start,
@@ -88,13 +89,19 @@ export function getTextLayoutFromLines({
   text,
   style,
   wrapped,
+  fixedBaselines = false,
 }: Readonly<{
   text: string;
   style: Readonly<TextStyle>;
   wrapped: readonly WrappedTextLine[];
+  fixedBaselines?: boolean;
 }>): TextLayout {
+  const baselineOrigin =
+    fixedBaselines && wrapped[0]
+      ? _getLine(wrapped[0], 0, style).baseline
+      : undefined;
   const lines = wrapped.map((line, index) => {
-    return _getLine(line, index, style);
+    return _getLine(line, index, style, baselineOrigin);
   });
   const inkBounds = _getInkBounds(lines);
   const bounds = _getBlockBounds({

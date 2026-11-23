@@ -25,11 +25,17 @@ export function getSingleLineTextLayout(
         {
           reason: "unsupported-geometry",
           field:
-            slot.unsupportedGeometry === "legacy-neighbor"
-              ? "legacy-neighbor"
-              : slot.unsupportedGeometry === "rough-shape"
-                ? "sketch.shape"
-                : "sketch.box",
+            slot.unsupportedGeometry === "rough-edge"
+              ? "components.Edge.sketch"
+              : slot.unsupportedGeometry === "text-effect"
+                ? "text-effect"
+                : slot.unsupportedGeometry === "scale-arrive"
+                  ? "motion.entranceStyle"
+                  : slot.unsupportedGeometry === "legacy-neighbor"
+                    ? "legacy-neighbor"
+                    : slot.unsupportedGeometry === "rough-shape"
+                      ? "sketch.shape"
+                      : "sketch.box",
         },
       ],
     };

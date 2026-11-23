@@ -7,6 +7,7 @@ import {
   getParagraphsFromText,
   type TextParagraph,
 } from "./getParagraphsFromText";
+import { getPreservedTextLayout } from "./getPreservedTextLayout";
 import { getTextLayoutFromLines } from "./getTextLayoutFromLines";
 import { getUnionFromBounds } from "./getUnionFromBounds";
 import {
@@ -182,6 +183,9 @@ function _getLayout({
   style,
   constraints,
 }: Readonly<LayoutOptions>): Result<TextLayout> {
+  if (constraints.preserveTokens) {
+    return getPreservedTextLayout({ text, style, constraints });
+  }
   const paragraphs = getParagraphsFromText({
     textTransform: style.textTransform,
     text,

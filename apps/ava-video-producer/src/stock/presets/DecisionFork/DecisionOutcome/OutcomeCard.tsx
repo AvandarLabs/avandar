@@ -1,5 +1,6 @@
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DECISION_GEOMETRY } from "../decisionGeometry";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -22,10 +23,10 @@ export function OutcomeCard({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <StockRect
-      x={x - 104}
-      y={424}
-      width={208}
-      height={94}
+      x={x - DECISION_GEOMETRY.outcome.halfWidth}
+      y={DECISION_GEOMETRY.outcome.top}
+      width={DECISION_GEOMETRY.outcome.width}
+      height={DECISION_GEOMETRY.outcome.height}
       rx={scales.corner(style.outcomeRadius)}
       fill={fill}
       stroke={stroke}
