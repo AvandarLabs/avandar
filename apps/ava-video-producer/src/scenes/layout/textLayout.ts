@@ -1,3 +1,4 @@
+import { ClassicTextMetrics } from "../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { SceneGeometry } from "./SceneGeometry";
 import type { MetricSceneProps } from "../scenes.types";
 
@@ -29,55 +30,19 @@ function _formatMetric({
     maximumFractionDigits: precision,
   }).format(Object.is(rounded, -0) ? 0 : rounded);
 }
-/**
- * Conservative width estimate, used for a stable font size before rendering.
- */
+/** Estimates classic stage text width before rendering. */
 function _textUnits(text: string): number {
-  return Array.from(text).reduce((sum, character) => {
-    return (
-      sum +
-      (/[\s.,:;!'|ilI]/.test(character)
-        ? 0.3
-        : /[MW@%]/.test(character)
-          ? 0.95
-          : character.codePointAt(0)! > 0x2ff
-            ? 1
-            : 0.62)
-    );
-  }, 0);
+  return ClassicTextMetrics.stageTextUnits(text);
 }
 /** Wraps text into estimated-width lines for scene layout. */
-function _wrapText({
-  text,
-  maxWidth,
-  fontSize,
-}: Readonly<{
-  text: string;
-  maxWidth: number;
-  fontSize: number;
-}>): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) {
-    return [];
-  }
-  const result: string[] = [];
-  let line = "";
-  for (const word of words) {
-    if (_textUnits(word) * fontSize > maxWidth) {
-      throw new Error(`Word is too long for the available text width: ${word}`);
-    }
-    const candidateLine = line ? `${line} ${word}` : word;
-    if (line && _textUnits(candidateLine) * fontSize > maxWidth) {
-      result.push(line);
-      line = word;
-    } else {
-      line = candidateLine;
-    }
-  }
-  if (line) {
-    result.push(line);
-  }
-  return result;
+function _wrapText(
+  options: Readonly<{
+    text: string;
+    maxWidth: number;
+    fontSize: number;
+  }>,
+): string[] {
+  return ClassicTextMetrics.wrapStageText(options);
 }
 /** Wrapped lines and the font size they fit at. */
 type FittedTextLines = {
@@ -99,39 +64,10 @@ type MetricContentFit = {
   requiredHeight: number;
 };
 /** Returns wrapped lines and a font size that fit the scene text box. */
-function _fitTextLines({
-  lines,
-  width,
-  height,
-  requested = 92,
-  minimum = 40,
-}: Readonly<FitTextLinesParameters>): FittedTextLines {
-  SceneGeometry.assertFinite({
-    value: requested,
-    name: "fontSize",
-  });
-  if (requested < minimum || requested > 160) {
-    throw new Error(`fontSize must be from ${minimum} to 160`);
-  }
-  for (let size = requested; size >= minimum; size -= 1) {
-    try {
-      const wrapped = lines.flatMap((line) => {
-        return _wrapText({
-          text: line,
-          maxWidth: width,
-          fontSize: size,
-        });
-      });
-      if (wrapped.length && wrapped.length * size * 1.22 <= height) {
-        return { fontSize: size, lines: wrapped };
-      }
-    } catch {
-      // Retry at a smaller fixed size.
-    }
-  }
-  throw new Error(
-    "Text cannot fit legibly; shorten the copy or split it across scenes",
-  );
+function _fitTextLines(
+  options: Readonly<FitTextLinesParameters>,
+): FittedTextLines {
+  return ClassicTextMetrics.fitStageTextLines(options);
 }
 type FitMetricContentOptions = Pick<
   MetricSceneProps,

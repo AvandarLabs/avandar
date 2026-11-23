@@ -277,3 +277,58 @@ test("releasing one reference twice preserves another active generation owner", 
     await assert.rejects(fs.access(original.filename), { code: "ENOENT" });
   });
 });
+
+async function _writeMetricDependency(root: string): Promise<string> {
+  const directory = path.join(
+    root,
+    "src/textMetrics/compatibility/ClassicTextMetrics",
+  );
+  await fs.mkdir(directory, { recursive: true });
+  await fs.writeFile(
+    path.join(root, "src/stock/nested.ts"),
+    'export { value } from "../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";',
+  );
+  return path.join(directory, "ClassicTextMetrics.ts");
+}
+
+test("renderer-free metric edits change contract defaults and their generation hash", async () => {
+  await _withContracts(async (root) => {
+    const metricFile = await _writeMetricDependency(root);
+    await fs.writeFile(metricFile, "export const value = 180;");
+    const original = await buildStockContracts(root);
+    await fs.writeFile(metricFile, "export const value = 240;");
+    const changed = await buildStockContracts(root);
+    assert.equal(original.stockRequestSchema.parse({}).input, 180);
+    assert.equal(changed.stockRequestSchema.parse({}).input, 240);
+    assert.notEqual(changed.hash, original.hash);
+    assert.notEqual(changed.sourceHash, original.sourceHash);
+  });
+});
+
+test("metric dependencies cannot transitively import a TSX renderer", async () => {
+  await _withContracts(async (root) => {
+    const metricFile = await _writeMetricDependency(root);
+    await fs.writeFile(metricFile, 'export { value } from "./Picture";');
+    await fs.writeFile(
+      path.join(path.dirname(metricFile), "Picture.tsx"),
+      "export const value = <svg />;",
+    );
+    await assert.rejects(buildStockContracts(root), /renderer|tsx/i);
+  });
+});
+
+test("metric dependencies cannot transitively import outside contract sources", async () => {
+  await _withContracts(async (root) => {
+    const metricFile = await _writeMetricDependency(root);
+    await fs.mkdir(path.join(root, "src/scenes"), { recursive: true });
+    await fs.writeFile(
+      path.join(root, "src/scenes/value.ts"),
+      "export const value = 180;",
+    );
+    await fs.writeFile(
+      metricFile,
+      'export { value } from "../../../scenes/value";',
+    );
+    await assert.rejects(buildStockContracts(root), /renderer-free/);
+  });
+});

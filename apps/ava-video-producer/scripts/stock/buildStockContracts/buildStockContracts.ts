@@ -153,7 +153,11 @@ async function _loadGeneration(
  * Directories a stock contract may import from. Content colour fields read
  * the semantic colour roles from the video theme's token catalog.
  */
-const CONTRACT_SOURCE_DIRECTORIES = ["src/stock", "src/videoTheme"] as const;
+const CONTRACT_SOURCE_DIRECTORIES = [
+  "src/stock",
+  "src/videoTheme",
+  "src/textMetrics",
+] as const;
 async function _dependencyHash(
   options: Readonly<{
     root: string;
@@ -183,7 +187,7 @@ async function _dependencyHash(
       );
       if (!isInsideContractSources || filename.endsWith(".tsx")) {
         throw new Error(
-          "Stock contract dependencies must be renderer-free files inside src/stock or src/videoTheme",
+          "Stock contract dependencies must be renderer-free files inside src/stock, src/videoTheme or src/textMetrics",
         );
       }
       const bytes = await fs.readFile(filename);
