@@ -112,25 +112,23 @@ function _getBounds({
   x,
   y,
   field,
-}: Readonly<{
-  theme: ResolvedVideoTheme;
-  x: number;
-  y: number;
-  field: "name" | "kind";
-}>): NonNullable<SingleLineTextSlot["availableBounds"]> {
+}: GetBoundsOptions): NonNullable<SingleLineTextSlot["availableBounds"]> {
   const isName = field === "name";
   const geometry = getSourceMergeChipGeometry(x, y);
   const chip = theme.components.SourceMerge;
-  const stroke =
-    (isName
-      ? theme.components.Panel.strokeWidth
-      : chip.chipStrokeAlpha > 0
-        ? chip.chipStrokeWidth
-        : 0) * theme.semantic.stroke.scale;
-  const left = Math.max(
-    x + (isName ? 79 : 20),
-    (isName ? x : geometry.x) + stroke / 2,
-  );
+  const chipStroke =
+    chip.chipStrokeAlpha > 0
+      ? chip.chipStrokeWidth * theme.semantic.stroke.scale
+      : 0;
+  const stroke = isName
+    ? theme.components.Panel.strokeWidth * theme.semantic.stroke.scale
+    : chipStroke;
+  const ownLeft = (isName ? x : geometry.x) + stroke / 2;
+  // The chip's outward outline can enter the neighboring name's region.
+  const neighborLeft = isName
+    ? geometry.x + geometry.width + chipStroke / 2
+    : ownLeft;
+  const left = Math.max(x + (isName ? 79 : 20), ownLeft, neighborLeft);
   const right = Math.min(
     x + (isName ? 206 : 60),
     (isName ? x + 226 : geometry.x + geometry.width) - stroke / 2,
@@ -150,3 +148,10 @@ export function getSourceMergeChipGeometry(
 ): StockTextRectangle {
   return { x: x + 17, y: y + 20, width: 46, height: 46 };
 }
+
+type GetBoundsOptions = Readonly<{
+  theme: ResolvedVideoTheme;
+  x: number;
+  y: number;
+  field: "name" | "kind";
+}>;
