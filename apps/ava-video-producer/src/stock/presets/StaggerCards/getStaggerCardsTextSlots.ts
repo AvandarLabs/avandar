@@ -4,11 +4,14 @@ import {
   CARD_LABEL_SIZE,
   HEADING_SIZE,
 } from "../../graphics-interface/StaggerCards/StaggerCards.constants";
+import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import {
   getInterfaceHeaderSlots,
   getInterfaceTextSlot,
 } from "../legacy/getInterfaceTextSlot";
 import { getInterfaceTextSlotsWithClearance } from "../legacy/getInterfaceTextSlotsWithClearance";
+import { hasVisibleInterfaceColor } from "../legacy/hasVisibleInterfaceColor";
+import { LEGACY_ACCENT_HEX } from "../legacy/legacyAccentHex";
 import { LEGACY_DISPLAY_COPY } from "../legacy/legacyDisplayCopy";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -51,7 +54,18 @@ function _getAuthoredSlots({
       return [
         _getNumberSlot(theme, index, inset, unsupportedGeometry, x, y),
         _getLabelSlot(theme, index, card, inset, unsupportedGeometry, x, y),
-        _getDetailSlot(theme, index, card, inset, unsupportedGeometry, x, y),
+        _getDetailSlot(
+          theme,
+          index,
+          card,
+          inset,
+          unsupportedGeometry ??
+            (_hasVisibleRoughCompletion(input, card, theme)
+              ? "rough-shape"
+              : undefined),
+          x,
+          y,
+        ),
       ];
     }),
     _getConceptualCardsSlot(theme, copy),
@@ -236,4 +250,24 @@ function _getClearances(
       left: ["displayCopy.conceptualCards"],
     },
   ];
+}
+
+function _hasVisibleRoughCompletion(
+  input: StaggerCardsInput,
+  card: StaggerCardsInput["cards"][number],
+  theme: ResolvedVideoTheme,
+): boolean {
+  if (theme.semantic.sketch.shape.roughness === 0) {
+    return false;
+  }
+  const { alpha, stroke } = theme.semantic;
+  const color = getContentColorFromValue({
+    value: card.color === LEGACY_ACCENT_HEX ? "accent" : card.color,
+    options: { tokens: theme.semantic, accent: theme.semantic.color.accent },
+  });
+  const hasFill = Math.min(1, alpha.wash * alpha.washScale) > 0;
+  const hasOutline = alpha.dimmed > 0 && stroke.hairline * stroke.scale > 0;
+  const hasCheck =
+    input.showChecks && theme.components.Check.strokeWidth * stroke.scale > 0;
+  return hasVisibleInterfaceColor(color) && (hasFill || hasOutline || hasCheck);
 }
