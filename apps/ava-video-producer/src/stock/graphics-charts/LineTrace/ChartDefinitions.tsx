@@ -1,3 +1,4 @@
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
@@ -34,7 +35,9 @@ export function ChartDefinitions(props: Readonly<Props>): ReactNode {
           />
         </clipPath>
       </defs>
-      <Eyebrow>
+      <Eyebrow
+        slotContext={getChartSlot(props.textSlots, "displayCopy.lineTrace")}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["line-trace"].lineTrace,
         })}

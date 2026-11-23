@@ -1,6 +1,6 @@
-import { Text } from "../../graphics-common/Text";
+import { ChartText } from "../ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { HEADING_SIZE } from "./LineTrace.constants";
 import type { Drawing } from "./LineTrace.types";
 import type { ReactNode } from "react";
 
@@ -10,9 +10,9 @@ type Props = Drawing;
 export function ChartGrid(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="title" x={64} y={111} size={HEADING_SIZE}>
+      <ChartText role="title" slot={getChartSlot(props.textSlots, "heading")}>
         {props.input.heading}
-      </Text>
+      </ChartText>
       {[0, 25, 50, 75, 100].map((value) => {
         return (
           <g key={value}>
@@ -23,9 +23,12 @@ export function ChartGrid(props: Readonly<Props>): ReactNode {
               strokeOpacity={props.atomic.opacity["60"]}
               strokeWidth={props.shapes.stroke(props.stroke.hairline)}
             />
-            <Text role="pill" x={99} y={463 - value * 3.1} anchor="end">
+            <ChartText
+              role="pill"
+              slot={getChartSlot(props.textSlots, `ticks.${value}`)}
+            >
               {value}
-            </Text>
+            </ChartText>
           </g>
         );
       })}

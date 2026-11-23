@@ -6,6 +6,7 @@ import {
   getClassicStockTextFailure,
   getClassicStockTextLayout,
 } from "./getClassicStockTextLayout";
+import { getSingleLineTextEnvelope } from "./getSingleLineTextEnvelope";
 import { getSingleLineTextLayout } from "./getSingleLineTextLayout";
 import { getTextSlotIssue } from "./getTextSlotIssue";
 import type {
@@ -116,22 +117,26 @@ function _getGenericLayout(
             breakLongWords: slot.breakLongWords,
           },
         });
-  return measured.ok
-    ? {
-        ok: true,
-        value: {
-          profile: "generic",
-          slot,
-          style,
-          layout: measured.value,
-          width: measured.value.width,
-          height: measured.value.height,
-        },
-      }
-    : {
-        ok: false,
-        issues: measured.issues.map((issue) => {
-          return getTextSlotIssue(slot, issue);
-        }),
-      };
+  if (!measured.ok) {
+    return _getFailure(slot, measured.issues);
+  }
+  const envelope =
+    slot.policy === "single-line"
+      ? getSingleLineTextEnvelope(slot, style, measured.value)
+      : { ok: true as const, value: undefined };
+  if (!envelope.ok) {
+    return _getFailure(slot, envelope.issues);
+  }
+  return {
+    ok: true,
+    value: {
+      profile: "generic",
+      slot,
+      style,
+      layout: measured.value,
+      ...(envelope.value ? { envelope: envelope.value } : {}),
+      width: measured.value.width,
+      height: measured.value.height,
+    },
+  };
 }

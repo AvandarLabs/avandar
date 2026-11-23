@@ -1,7 +1,9 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { getMetricCounterTextSlots } from "../../presets/MetricCounter/getMetricCounterTextSlots";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { ChartText } from "../ChartText";
+import { useChartTextSlots } from "../useChartTextSlots";
 import { Panel } from "../../graphics-common/Panel";
-import { Text } from "../../graphics-common/Text";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMetricCountFromFrame } from "./getMetricCountFromFrame";
 import { MetricBars } from "./MetricBars";
@@ -16,7 +18,10 @@ export function MetricCounter({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const { atomic, textSlots } = useChartTextSlots(
+    input,
+    getMetricCounterTextSlots,
+  );
   const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -27,9 +32,11 @@ export function MetricCounter({
   });
   return (
     <g>
-      <MetricHeading {...{ accent }} />
+      <MetricHeading {...{ accent, textSlots }} />
       <Panel x={126} y={135} width={708} height={356}>
-        <MetricFigure {...{ input, frame, accent, color, motion, value }} />
+        <MetricFigure
+          {...{ input, frame, accent, color, motion, value, textSlots }}
+        />
         <MetricBars
           {...{
             input,
@@ -43,13 +50,21 @@ export function MetricCounter({
           }}
         />
       </Panel>
-      <Text role="secondary" x={480} y={550} anchor="middle">
-        {getStockDisplayCopyFromDescriptor({
-          descriptor:
-            LEGACY_DISPLAY_COPY["metric-counter"]
-              .aMeasuredArrivalFollowedByAReadingHold,
-        })}
-      </Text>
+      <_MetricCaption textSlots={textSlots} />
     </g>
+  );
+}
+
+function _MetricCaption({
+  textSlots,
+}: Readonly<{ textSlots: readonly SingleLineTextSlot[] }>): ReactNode {
+  return (
+    <ChartText
+      role="secondary"
+      slot={getChartSlot(
+        textSlots,
+        "displayCopy.aMeasuredArrivalFollowedByAReadingHold",
+      )}
+    />
   );
 }

@@ -1,4 +1,5 @@
 import type {
+  TextBounds,
   TextIssue,
   TextLayout,
   TextStyle,
@@ -56,6 +57,11 @@ export type SingleLineTextSlot = TextSlotGeometry &
     normalizeWhitespace?: never;
     breakLongWords?: never;
     classicReference?: ClassicTextSlotReference;
+    /**
+     * At most 64 legal animation witnesses. Generic checks retain this
+     * slot identity.
+     */
+    envelopeTexts?: readonly string[];
     /** Generic anchored ink clearance. Classic ignores this rectangle. */
     availableBounds?: StockTextRectangle;
     /** No verified generic interior or neighboring clearance for this shape. */
@@ -90,6 +96,15 @@ export type StockTextLayout = Readonly<{
         profile: "generic";
         style: Readonly<TextStyle>;
         layout: Readonly<TextLayout>;
+        /**
+         * Union of primary and legal witnesses in line-box coordinates.
+         */
+        envelope?: Readonly<{
+          bounds: TextBounds;
+          inkBounds: TextBounds | null;
+          width: number;
+          height: number;
+        }>;
       }>
   );
 

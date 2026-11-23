@@ -1,10 +1,15 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getBarRaceTextSlots } from "./getBarRaceTextSlots";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
 import { barRaceDefaultInput, barRaceFixtures } from "./BarRace.fixtures";
 import {
   barRaceMetadata,
   BAR_RACE_DEFAULT_TEXT_PATHS,
 } from "./BarRace.metadata";
-import { barRaceInputSchema } from "./BarRace.schema";
+import {
+  barRaceInputSchema,
+  barRaceStructuralInputSchema,
+} from "./BarRace.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
@@ -12,6 +17,10 @@ export const barRaceContract: StockContract<typeof barRaceDefaultInput> =
   makeLegacyContractFromDefinition({
     id: "bar-race",
     inputSchema: barRaceInputSchema,
+    textLayout: createStockTextLayoutContract({
+      structuralSchema: barRaceStructuralInputSchema,
+      getSlots: getBarRaceTextSlots,
+    }),
     defaultInput: barRaceDefaultInput,
     fixtures: barRaceFixtures,
     metadata: barRaceMetadata,

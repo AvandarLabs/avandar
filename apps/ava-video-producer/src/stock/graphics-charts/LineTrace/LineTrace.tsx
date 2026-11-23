@@ -1,13 +1,14 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import { getLineTraceTextSlots } from "../../presets/LineTrace/getLineTraceTextSlots";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { ChartText } from "../ChartText";
+import { useChartTextSlots } from "../useChartTextSlots";
 import { Pill } from "../../graphics-common/Pill";
-import { Text } from "../../graphics-common/Text";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartDefinitions } from "./ChartDefinitions";
 import { ChartGrid } from "./ChartGrid";
 import { ChartLegend } from "./ChartLegend";
 import { getTraceGeometryFromFrame } from "./getTraceGeometryFromFrame";
-import { SAMPLE_NOTE_SIZE } from "./LineTrace.constants";
 import { ReferenceSeries } from "./ReferenceSeries";
 import { RevealedTrace } from "./RevealedTrace";
 import { TraceHead } from "./TraceHead";
@@ -16,7 +17,10 @@ import type { ReactNode } from "react";
 
 /** Renders the authored chart study for StockGraphic at an explicit frame. */
 export function LineTrace(props: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const { atomic, textSlots } = useChartTextSlots(
+    props.input,
+    getLineTraceTextSlots,
+  );
   const { color, stroke, dash, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -27,6 +31,7 @@ export function LineTrace(props: Readonly<Props>): ReactNode {
   });
   const drawing = {
     ...props,
+    textSlots,
     atomic,
     color,
     stroke,
@@ -38,25 +43,35 @@ export function LineTrace(props: Readonly<Props>): ReactNode {
   return (
     <g>
       <ChartDefinitions {...drawing} />
-      <Pill
-        x={748}
-        y={44}
-        width={148}
-        text={getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["line-trace"].fictionalData,
-        })}
-        color={props.accent}
-      />
+      <_ChartBadge textSlots={textSlots} accent={props.accent} />
       <ChartGrid {...drawing} />
       <ReferenceSeries {...drawing} />
       <RevealedTrace {...drawing} />
       <TraceHead {...drawing} />
       <ChartLegend {...drawing} />
-      <Text role="note" x={896} y={548} size={SAMPLE_NOTE_SIZE} anchor="end">
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["line-trace"].samplePeriods,
-        })}
-      </Text>
+      <ChartText
+        role="note"
+        slot={getChartSlot(textSlots, "displayCopy.samplePeriods")}
+      />
     </g>
+  );
+}
+
+function _ChartBadge({
+  textSlots,
+  accent,
+}: Readonly<{
+  textSlots: readonly SingleLineTextSlot[];
+  accent: Props["accent"];
+}>): ReactNode {
+  return (
+    <Pill
+      slotContext={getChartSlot(textSlots, "displayCopy.fictionalData")}
+      x={748}
+      y={44}
+      width={148}
+      text={getChartSlot(textSlots, "displayCopy.fictionalData").text}
+      color={accent}
+    />
   );
 }
