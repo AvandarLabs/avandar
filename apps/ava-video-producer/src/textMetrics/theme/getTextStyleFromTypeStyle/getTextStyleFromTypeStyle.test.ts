@@ -398,3 +398,88 @@ test("presentation rejects runs with a different numeric figure mode", () => {
     });
   }, /run.*style/i);
 });
+
+test("classic roles reject nonfinite and nonpositive computed dimensions", () => {
+  const cases = [
+    { sizePx: NaN, role: _role(), field: "fontSize" },
+    { sizePx: 0, role: _role(), field: "fontSize" },
+    { sizePx: -1, role: _role(), field: "fontSize" },
+    { sizePx: Infinity, role: _role(), field: "fontSize" },
+    { sizePx: 40, role: _role({ lineHeight: NaN }), field: "lineHeight" },
+    { sizePx: 40, role: _role({ lineHeight: Infinity }), field: "lineHeight" },
+    { sizePx: 40, role: _role({ lineHeight: 0 }), field: "lineHeight" },
+    { sizePx: 40, role: _role({ lineHeight: -1 }), field: "lineHeight" },
+    { sizePx: 40, role: _role({ letterSpacing: NaN }), field: "tracking" },
+    { sizePx: 40, role: _role({ letterSpacing: Infinity }), field: "tracking" },
+    {
+      sizePx: 40,
+      role: _role({ letterSpacing: -Infinity }),
+      field: "tracking",
+    },
+  ];
+  cases.forEach(({ role, sizePx, field }) => {
+    const result = getTextStyleFromTypeStyle({
+      role,
+      sizePx,
+      defaultLineHeight: 1.22,
+    });
+    assert.equal(result.ok, false, `${field}: ${String(sizePx)}`);
+    assert.ok(
+      !result.ok &&
+        result.issues.some((issue) => {
+          return issue.reason === "invalid-input" && issue.field === field;
+        }),
+    );
+  });
+});
+
+test("classic roles validate a nonfinite default line height and computed overflow", () => {
+  const role = _role({ lineHeight: undefined });
+  [NaN, Infinity, -Infinity, 0, -1].forEach((defaultLineHeight) => {
+    const result = getTextStyleFromTypeStyle({
+      role,
+      sizePx: 40,
+      defaultLineHeight,
+    });
+    assert.ok(
+      !result.ok &&
+        result.issues.some((issue) => {
+          return (
+            issue.reason === "invalid-input" && issue.field === "lineHeight"
+          );
+        }),
+    );
+  });
+  const result = getTextStyleFromTypeStyle({
+    role: _role({ lineHeight: 2, letterSpacing: 2 }),
+    sizePx: Number.MAX_VALUE,
+    defaultLineHeight: 1.22,
+  });
+  assert.ok(!result.ok);
+  assert.deepEqual(
+    result.issues.map(({ field }) => {
+      return field;
+    }),
+    ["lineHeight", "tracking"],
+  );
+});
+
+test("valid classic dimensions and finite negative tracking preserve the exact result", () => {
+  const role = _role({ letterSpacing: -0.02, lineHeight: 1.25 });
+  const result = getTextStyleFromTypeStyle({
+    role,
+    sizePx: 40,
+    defaultLineHeight: 1.22,
+  });
+  assert.deepEqual(result, {
+    ok: true,
+    value: {
+      profile: "classic",
+      role,
+      fontSize: 40,
+      lineHeight: 50,
+      tracking: -0.8,
+      metrics: ClassicTextMetrics,
+    },
+  });
+});

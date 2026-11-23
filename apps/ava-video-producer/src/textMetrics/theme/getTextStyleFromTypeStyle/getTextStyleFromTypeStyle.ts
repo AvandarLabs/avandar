@@ -35,6 +35,10 @@ export function getTextStyleFromTypeStyle({
     lineHeight: (role.lineHeight ?? defaultLineHeight) * sizePx,
     tracking: (role.letterSpacing ?? 0) * sizePx,
   };
+  const dimensionIssues = _getDimensionIssues(dimensions);
+  if (dimensionIssues.length) {
+    return { ok: false, issues: dimensionIssues };
+  }
   if (font.source !== "curated") {
     return {
       ok: true,
@@ -132,4 +136,19 @@ function _getInstanceIssue(role: Readonly<ResolvedTypeStyle>): TextIssue {
     fontId: role.fontId,
     instanceId: String(role.fontWeight),
   };
+}
+
+function _getDimensionIssues(
+  dimensions: Readonly<Pick<TextStyle, "fontSize" | "lineHeight" | "tracking">>,
+): TextIssue[] {
+  return (["fontSize", "lineHeight", "tracking"] as const)
+    .filter((field) => {
+      return (
+        !Number.isFinite(dimensions[field]) ||
+        (field !== "tracking" && dimensions[field] <= 0)
+      );
+    })
+    .map((field) => {
+      return { reason: "invalid-input", field };
+    });
 }
