@@ -1,0 +1,118 @@
+import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { getIssuesFromLayoutConstraints } from "../../../textMetrics/getIssuesFromLayoutConstraints";
+import { getTextLayoutFromText } from "../../../textMetrics/getTextLayoutFromText";
+import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
+import {
+  getClassicStockTextFailure,
+  getClassicStockTextLayout,
+} from "./getClassicStockTextLayout";
+import { getSingleLineTextLayout } from "./getSingleLineTextLayout";
+import { getTextSlotIssue } from "./getTextSlotIssue";
+import type {
+  TextIssue,
+  TextStyle,
+} from "../../../textMetrics/textMetrics.types";
+import type { StockTextLayoutResult, TextSlot } from "./stockTextLayout.types";
+
+function _getInputIssues(slot: TextSlot): TextIssue[] {
+  const coordinates = (["x", "y"] as const)
+    .filter((field) => {
+      return !Number.isFinite(slot[field]);
+    })
+    .map((field) => {
+      return { reason: "invalid-input" as const, field };
+    });
+  const paragraphs: TextIssue[] =
+    slot.policy === "single-line" && /[\r\n]/u.test(slot.text)
+      ? [{ reason: "invalid-input", field: "single-line" }]
+      : [];
+  const constraints = getIssuesFromLayoutConstraints({
+    ...slot,
+    maxLines: slot.policy === "single-line" ? 1 : slot.maxLines,
+  });
+  return [...coordinates, ...paragraphs, ...constraints];
+}
+
+function _getFailure(
+  slot: TextSlot,
+  issues: readonly TextIssue[],
+): StockTextLayoutResult {
+  return {
+    ok: false,
+    issues: issues.map((issue) => {
+      return getTextSlotIssue(slot, issue);
+    }),
+  };
+}
+
+/**
+ * Resolves declared wrapping or literal single-line slots for preflight and
+ * drawing. Generic line-box baselines translate by slot.y minus the first
+ * baseline. Anchors shift each complete line by its measured run advance.
+ */
+export function getStockTextLayoutFromSlot(
+  slot: TextSlot,
+): StockTextLayoutResult {
+  const inputIssues = _getInputIssues(slot);
+  if (inputIssues.length) {
+    return _getFailure(slot, inputIssues);
+  }
+  if (slot.policy !== "single-line") {
+    try {
+      ClassicTextMetrics.wrapStockText({ ...slot, text: "" });
+    } catch (error) {
+      return getClassicStockTextFailure(slot, error);
+    }
+  }
+  const resolved = getTextStyleFromTypeStyle({
+    role: slot.role,
+    sizePx: slot.fontSize,
+    defaultLineHeight: 1.3,
+  });
+  if (!resolved.ok) {
+    return _getFailure(slot, resolved.issues);
+  }
+  const style = resolved.value;
+  if (style.profile === "classic") {
+    return getClassicStockTextLayout(slot, style);
+  }
+  return _getGenericLayout(slot, style);
+}
+
+function _getGenericLayout(
+  slot: TextSlot,
+  style: Readonly<TextStyle>,
+): StockTextLayoutResult {
+  const measured =
+    slot.policy === "single-line"
+      ? getSingleLineTextLayout(slot, style)
+      : getTextLayoutFromText({
+          text: slot.text,
+          style,
+          constraints: {
+            width: slot.width,
+            height: slot.height,
+            maxLines: slot.maxLines,
+            normalizeWhitespace: slot.normalizeWhitespace,
+            breakLongWords: slot.breakLongWords,
+          },
+        });
+  return measured.ok
+    ? {
+        ok: true,
+        value: {
+          profile: "generic",
+          slot,
+          style,
+          layout: measured.value,
+          width: measured.value.width,
+          height: measured.value.height,
+        },
+      }
+    : {
+        ok: false,
+        issues: measured.issues.map((issue) => {
+          return getTextSlotIssue(slot, issue);
+        }),
+      };
+}

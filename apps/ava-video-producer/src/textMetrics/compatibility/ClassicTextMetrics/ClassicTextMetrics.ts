@@ -303,16 +303,41 @@ function _wrapStockText({
       "Text bounds need a positive finite width and one to eight lines.",
     );
   }
+  const lines = _getStockLines({
+    text,
+    width,
+    fontSize,
+    breakLongWords,
+    normalizeWhitespace,
+  });
+  if (lines.length > maxLines) {
+    throw new Error("Text cannot fit within the declared line count.");
+  }
+  return lines;
+}
+/** Wraps stock paragraphs without imposing a line-capacity limit. */
+function _getStockLines({
+  text,
+  width,
+  fontSize,
+  breakLongWords = false,
+  normalizeWhitespace = false,
+}: Readonly<Omit<StockWrapOptions, "maxLines">>): string[] {
   const layoutText = normalizeWhitespace
     ? text.replace(/\s+/gu, " ").trim()
     : text;
   const lines = layoutText.split("\n").flatMap((paragraph) => {
     return _wrapParagraph({ paragraph, width, fontSize, breakLongWords });
   });
-  if (lines.length > maxLines) {
-    throw new Error("Text cannot fit within the declared line count.");
-  }
   return lines;
+}
+
+/** Returns full classic lines for overflow diagnostics without shrinking. */
+function _wrapStockTextWithoutLineLimit(
+  options: Readonly<Omit<StockWrapOptions, "maxLines">>,
+): string[] {
+  _wrapStockText({ ...options, text: "", maxLines: 1 });
+  return _getStockLines(options);
 }
 /**
  * Conservative width estimate, used for a stable font size before rendering.
@@ -411,6 +436,10 @@ export const ClassicTextMetrics = {
   width: _width,
   /** Wraps stock labels with the classic size steps and grapheme floors. */
   wrapStockText: _wrapStockText,
+  /** Bounds stock labels using their frozen whole-grapheme floors. */
+  stockWidth: _estimateWidth,
+  /** Returns complete stock lines for numeric overflow diagnostics. */
+  wrapStockTextWithoutLineLimit: _wrapStockTextWithoutLineLimit,
   /** Estimates stage text width using the separate classic stage policy. */
   stageTextUnits: _stageTextUnits,
   /** Wraps stage words using classic estimated units. */

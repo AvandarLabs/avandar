@@ -1,0 +1,146 @@
+import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { getTextSlotIssue } from "./getTextSlotIssue";
+import type { TextIssue } from "../../../textMetrics/textMetrics.types";
+import type { ClassicThemeTextStyle } from "../../../textMetrics/theme/theme.types";
+import type {
+  StockTextLayoutResult,
+  TextSlot,
+  WrappedTextSlot,
+} from "./stockTextLayout.types";
+
+/** Whole graphemes for known classic overflow requirements. */
+const GRAPHEMES = new Intl.Segmenter("und", { granularity: "grapheme" });
+
+function _getClassicRequirements(
+  slot: WrappedTextSlot,
+  reason: TextIssue["reason"],
+): Partial<TextIssue> {
+  if (reason === "line-overflow") {
+    const lines = ClassicTextMetrics.wrapStockTextWithoutLineLimit(slot);
+    return {
+      requiredWidth: Math.max(
+        0,
+        ...lines.map((text) => {
+          return ClassicTextMetrics.stockWidth({
+            text,
+            fontSize: slot.fontSize,
+          });
+        }),
+      ),
+      requiredLines: lines.length,
+      requiredHeight:
+        lines.length * slot.fontSize * (slot.role.lineHeight ?? 1.3),
+    };
+  }
+  if (reason !== "word-overflow") {
+    return {};
+  }
+  const tokens = slot.breakLongWords
+    ? Array.from(GRAPHEMES.segment(slot.text), ({ segment }) => {
+        return segment;
+      })
+    : slot.text.split(/\s+/u);
+  return {
+    requiredWidth: Math.max(
+      0,
+      ...tokens.map((text) => {
+        return ClassicTextMetrics.stockWidth({ text, fontSize: slot.fontSize });
+      }),
+    ),
+  };
+}
+
+/** Keeps frozen wrapping errors and known numeric requirements for callers. */
+export function getClassicStockTextFailure(
+  slot: WrappedTextSlot,
+  error: unknown,
+): StockTextLayoutResult {
+  const message = error instanceof Error ? error.message : String(error);
+  const reason = message.includes("line count")
+    ? "line-overflow"
+    : message.includes("cannot fit")
+      ? "word-overflow"
+      : "invalid-input";
+  return {
+    ok: false,
+    issues: [
+      getTextSlotIssue(
+        slot,
+        { reason, ..._getClassicRequirements(slot, reason) },
+        message,
+      ),
+    ],
+  };
+}
+
+/** Resolves classic fitted floors or literal single-line width budgets. */
+export function getClassicStockTextLayout(
+  slot: TextSlot,
+  style: Readonly<ClassicThemeTextStyle>,
+): StockTextLayoutResult {
+  if (slot.policy !== "single-line") {
+    try {
+      const lines = ClassicTextMetrics.wrapStockText(slot);
+      const width = Math.max(
+        0,
+        ...lines.map((text) => {
+          return ClassicTextMetrics.stockWidth({
+            text,
+            fontSize: slot.fontSize,
+          });
+        }),
+      );
+      return _getLayout(slot, style, lines, width);
+    } catch (error) {
+      return getClassicStockTextFailure(slot, error);
+    }
+  }
+  const width = ClassicTextMetrics.width({
+    text: slot.text,
+    fontSize: slot.fontSize,
+    mono: slot.role.fontId === "courier",
+  });
+  return _getLayout(slot, style, slot.text ? [slot.text] : [], width);
+}
+
+function _getLayout(
+  slot: TextSlot,
+  style: Readonly<ClassicThemeTextStyle>,
+  lines: readonly string[],
+  width: number,
+): StockTextLayoutResult {
+  const height = lines.length * style.lineHeight;
+  const requirements = {
+    requiredWidth: width,
+    requiredHeight: height,
+    requiredLines: lines.length,
+  };
+  const issues: TextIssue[] = [];
+  if (width > slot.width) {
+    issues.push({
+      reason: "word-overflow",
+      available: slot.width,
+      required: width,
+      ...requirements,
+    });
+  }
+  if (slot.height !== undefined && height > slot.height) {
+    issues.push({
+      reason: "height-overflow",
+      available: slot.height,
+      required: height,
+      ...requirements,
+    });
+  }
+  return issues.length
+    ? {
+        ok: false,
+        issues: issues.map((issue) => {
+          return getTextSlotIssue(slot, issue);
+        }),
+      }
+    : {
+        ok: true,
+        value: { profile: "classic", slot, style, lines, width, height },
+      };
+}

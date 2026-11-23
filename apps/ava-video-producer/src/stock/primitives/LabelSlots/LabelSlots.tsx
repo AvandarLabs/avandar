@@ -1,5 +1,6 @@
 import { FitText } from "../FitText/FitText";
 import { type FitTextSize } from "../FitText/wrapTextToLines";
+import type { TextSlotIdentity } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Label = [
@@ -11,10 +12,16 @@ type Label = [
   maxLines: number,
 ];
 /** Inputs for LabelSlots. */
-type Props = { labels: readonly Label[] };
+type Props = {
+  labels: readonly Label[];
+  slotContexts?: readonly TextSlotIdentity[];
+};
 
 /** Fixed label slots retain original authored copy and whole graphemes. */
-export function LabelSlots({ labels }: Readonly<Props>): ReactNode {
+export function LabelSlots({
+  labels,
+  slotContexts,
+}: Readonly<Props>): ReactNode {
   return (
     <g>
       {labels.map(([text, x, y, width, fontSize, maxLines], index) => {
@@ -25,6 +32,7 @@ export function LabelSlots({ labels }: Readonly<Props>): ReactNode {
           // slot identity remains fixed.
           // react-doctor-disable-next-line no-array-index-as-key
           <FitText key={index}
+            slotContext={slotContexts?.[index]}
             text={text}
             x={x}
             y={y}

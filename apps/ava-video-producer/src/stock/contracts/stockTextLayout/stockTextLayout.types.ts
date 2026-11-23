@@ -1,0 +1,102 @@
+import type {
+  TextIssue,
+  TextLayout,
+  TextStyle,
+} from "../../../textMetrics/textMetrics.types";
+import type { ClassicThemeTextStyle } from "../../../textMetrics/theme/theme.types";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
+
+/** Authored identity retained by diagnostics and optional SVG annotations. */
+export type TextSlotIdentity = Readonly<{
+  item: string;
+  slotId: string;
+  fieldPath: ReadonlyArray<string | number>;
+  tokenPath: string;
+}>;
+
+/**
+ * A declared fixed stock slot, for example a repeated row label. Dimensions
+ * are unscaled authored viewBox units. x/y locate the first alphabetic
+ * baseline. Later lines keep their measured line-box baseline offsets.
+ */
+type TextSlotGeometry = TextSlotIdentity &
+  Readonly<{
+    text: string;
+    role: Readonly<ResolvedTypeStyle>;
+    fontSize: number;
+    x: number;
+    y: number;
+    width: number;
+    height?: number;
+    anchor?: "start" | "middle" | "end";
+  }>;
+
+/** Authored fixed-size wrapping, for example a fitted stock label. */
+export type WrappedTextSlot = TextSlotGeometry &
+  Readonly<{
+    policy?: "wrap";
+    maxLines: number;
+    normalizeWhitespace?: boolean;
+    breakLongWords?: boolean;
+  }>;
+
+/** One literal authored line at any positive size, without wrapping. */
+export type SingleLineTextSlot = TextSlotGeometry &
+  Readonly<{
+    policy: "single-line";
+    maxLines?: never;
+    normalizeWhitespace?: never;
+    breakLongWords?: never;
+  }>;
+
+/** Explicit wrapping or literal single-line geometry in authored units. */
+export type TextSlot = WrappedTextSlot | SingleLineTextSlot;
+
+/** Shared slot result, with classic paint kept separate from generic runs. */
+export type StockTextLayout = Readonly<{
+  slot: TextSlot;
+  width: number;
+  height: number;
+}> &
+  (
+    | Readonly<{
+        profile: "classic";
+        style: Readonly<ClassicThemeTextStyle>;
+        lines: readonly string[];
+      }>
+    | Readonly<{
+        profile: "generic";
+        style: Readonly<TextStyle>;
+        layout: Readonly<TextLayout>;
+      }>
+  );
+
+/** A contextual measurement failure usable by editors without a renderer. */
+export type TextSlotIssue = TextSlotIdentity &
+  Readonly<TextIssue> &
+  Readonly<{
+    fontId: string;
+    instanceId: string;
+    availableWidth: number;
+    availableHeight?: number;
+    availableLines: number;
+    /** Classic failures preserve their public error text verbatim. */
+    message?: string;
+  }>;
+
+/** Complete geometry or contextual failures for one declared slot. */
+export type StockTextLayoutResult =
+  | Readonly<{ ok: true; value: StockTextLayout }>
+  | Readonly<{ ok: false; issues: readonly TextSlotIssue[] }>;
+
+/**
+ * Content revision and declared-slot results for Node preflight. An empty
+ * slot list explicitly represents text-free content, not catalog coverage.
+ */
+export type TextFitReport = Readonly<{
+  item: string;
+  revision: string | number;
+  ok: boolean;
+  layouts: Readonly<Record<string, StockTextLayout>>;
+  issues: readonly TextSlotIssue[];
+}>;
