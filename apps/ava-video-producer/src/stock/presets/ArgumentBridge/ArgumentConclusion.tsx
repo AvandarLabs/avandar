@@ -2,15 +2,16 @@ import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CONCLUSION_GEOMETRY } from "./argumentShape";
+import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Props } from "./ArgumentBridge";
 import type { ReactNode } from "react";
 /** Frames the conclusion takes to rise into place. */
 const RISE_FRAMES = 24;
 /** The authored conclusion rises above the completed support deck. */
-export function ArgumentConclusion({
-  frame,
-  input,
-}: Readonly<Props>): ReactNode {
+export function ArgumentConclusion({ frame }: Readonly<Props>): ReactNode {
+  const slot = useArgumentTextSlot("conclusion");
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const conclusion = Motion.ramp({
@@ -26,23 +27,17 @@ export function ArgumentConclusion({
         opacity={conclusion}
         transform={`translate(0 ${Motion.mix({
           t: conclusion,
-          from: 18,
+          from: CONCLUSION_GEOMETRY.rise,
           to: 0,
         })})`}
       >
         <FitText
-          text={input.conclusion}
-          x={480}
-          y={162}
-          width={800}
-          fontSize={24}
-          maxLines={4}
-          anchor="middle"
-          breakLongWords
-          normalizeWhitespace
+          {...slot}
+          slotContext={slot}
+          fontSize={slot.fontSize as FitTextSize}
         />
         <SketchedShape
-          shape={{ kind: "path", d: "M400 266 H560 M480 266 V278" }}
+          shape={{ kind: "path", d: CONCLUSION_GEOMETRY.path }}
           profile={tokens.sketch.shape}
           stroke={tokens.color.line}
           fill="none"

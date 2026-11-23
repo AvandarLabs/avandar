@@ -1,7 +1,9 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AttributionGeometry } from "./AttributionGeometry";
+import { useAttributionTextSlots } from "./AttributionTextSlotsContext";
 import { RecordedStamp } from "./RecordedStamp";
 import { StampHandling } from "./StampHandling";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -76,8 +78,8 @@ function _getEventStamp({
   const x = Motion.mix({ t: travel, from: 300, to: 590 }),
     y = Motion.mix({
       t: travel,
-      from: event.phase === "shared" ? 275 : 170 + personIndex * 160,
-      to: 170 + index * 82,
+      from: AttributionGeometry.eventSourceY(event.phase, personIndex),
+      to: AttributionGeometry.eventStampY(index),
     });
   const visible = Motion.ramp({
     frame,
@@ -105,6 +107,7 @@ export function AttributionEvent({
   index,
   accent,
 }: Readonly<Props>): ReactNode {
+  const slots = useAttributionTextSlots();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const stamp = _getEventStamp({ frame, input, event, index, motion });
@@ -115,9 +118,7 @@ export function AttributionEvent({
       opacity={stamp.visible}
     >
       <g opacity={stamp.travel}>
-        <LabelSlots
-          labels={[[event.label, 575, 135 + index * 82, 320, 12, 3]]}
-        />
+        <CheckedLabels slots={slots} ids={[`events.${index}.label`]} />
       </g>
       {frame >= stamp.onset && frame < stamp.onset + stamp.travelFrames ? (
         <StampHandling
@@ -130,6 +131,7 @@ export function AttributionEvent({
         />
       ) : undefined}
       <RecordedStamp
+        index={index}
         eventId={event.id}
         accountLabel={stamp.account.label}
         x={stamp.x}

@@ -1,10 +1,13 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./ArgumentBridge.schema";
 import type { ReactNode } from "react";
 /** Inputs for PremiseStrip. */
 type Props = {
+  index: number;
   premise: Input["premises"][number];
   x: number;
   center: number;
@@ -13,10 +16,11 @@ type Props = {
 /** A fixed-size strip keeps the complete premise readable below the deck. */
 export function PremiseStrip({
   premise,
+  index,
   x,
-  center,
   slotWidth,
 }: Readonly<Props>): ReactNode {
+  const slot = useArgumentTextSlot(`premises.${index}.text`);
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
@@ -31,12 +35,13 @@ export function PremiseStrip({
         stroke={tokens.color.line}
       />
       <FitText
+        slotContext={slot}
         text={premise.text}
-        x={center}
-        y={446}
-        width={slotWidth - 16}
-        fontSize={14}
-        maxLines={4}
+        x={slot.x}
+        y={slot.y}
+        width={slot.width}
+        fontSize={slot.fontSize as FitTextSize}
+        maxLines={slot.maxLines}
         anchor="middle"
         breakLongWords
         normalizeWhitespace

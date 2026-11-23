@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getArgumentGeometry } from "./getArgumentGeometry";
 import { PremiseStrip } from "./PremiseStrip";
 import { PremiseSupport } from "./PremiseSupport/PremiseSupport";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -32,9 +33,7 @@ export function ArgumentPremise({
   relationship,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const slotWidth = 900 / numPremises;
-  const x = 30 + index * slotWidth;
-  const center = x + slotWidth / 2;
+  const { slotWidth, x, center } = getArgumentGeometry(index, numPremises);
   const { arrival, joining } = _getPremiseProgress({ frame, index, motion });
   return (
     <g
@@ -46,7 +45,7 @@ export function ArgumentPremise({
         to: 0,
       })})`}
     >
-      <PremiseStrip {...{ premise, x, center, slotWidth }} />
+      <PremiseStrip {...{ premise, x, center, slotWidth, index }} />
       <PremiseSupport
         {...{
           joining,

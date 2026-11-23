@@ -1,7 +1,9 @@
 import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
 import { StockRect } from "../../../primitives/StockRect";
+import { AttributionGeometry } from "../AttributionGeometry";
 import { STAMP_CORNER } from "../attributionShape";
+import { useAttributionTextSlots } from "../AttributionTextSlotsContext";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
@@ -23,6 +25,7 @@ type Props = {
 export function AttributionActorsSharedStamp(
   options: Readonly<Props>,
 ): ReactNode {
+  const slots = useAttributionTextSlots();
   return (
     <g
       data-shared-stamp="true"
@@ -33,13 +36,13 @@ export function AttributionActorsSharedStamp(
       })})`}
     >
       <StockRect
-        width={215}
-        height={60}
+        width={AttributionGeometry.stamp.width}
+        height={AttributionGeometry.stamp.height}
         rx={options.scales.corner(STAMP_CORNER)}
         fill={options.tokens.color.surface}
         stroke={options.tokens.color.inactive}
       />
-      <LabelSlots labels={[[options.shared.label, 12, 22, 190, 12, 3]]} />
+      <CheckedLabels slots={slots} ids={["accounts.shared.label"]} />
     </g>
   );
 }

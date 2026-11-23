@@ -1,9 +1,10 @@
-import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AttributionGeometry } from "./AttributionGeometry";
 import { STAMP_CORNER } from "./attributionShape";
+import { useAttributionTextSlots } from "./AttributionTextSlotsContext";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 
@@ -18,20 +19,17 @@ type Props = {
 export function AttributionCollaborator({
   person,
   index,
-  input,
   separation,
   accent,
 }: Readonly<Props>): ReactNode {
+  const slots = useAttributionTextSlots();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const y = 170 + index * 160;
-  const account = input.accounts.find(
-    propEq("id", person.individualAccountId),
-  )!;
+  const y = AttributionGeometry.collaboratorY(index);
   return (
     <g data-collaborator={person.id}>
       <SketchedShape
-        shape={{ kind: "circle", cx: 85, cy: y, r: 18 }}
+        shape={{ ...AttributionGeometry.actorCircle, kind: "circle", cy: y }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={accent}
@@ -46,16 +44,16 @@ export function AttributionCollaborator({
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
       />
-      <LabelSlots labels={[[person.label, 45, y + 67, 225, 12, 3]]} />
+      <CheckedLabels slots={slots} ids={[`collaborators.${index}.label`]} />
       <g opacity={separation} transform={`translate(300 ${y - 30})`}>
         <StockRect
-          width={215}
-          height={60}
+          width={AttributionGeometry.stamp.width}
+          height={AttributionGeometry.stamp.height}
           rx={scales.corner(STAMP_CORNER)}
           fill={tokens.color.surface}
           stroke={accent}
         />
-        <LabelSlots labels={[[account.label, 12, 22, 190, 12, 3]]} />
+        <CheckedLabels slots={slots} ids={[`collaborators.${index}.account`]} />
       </g>
     </g>
   );

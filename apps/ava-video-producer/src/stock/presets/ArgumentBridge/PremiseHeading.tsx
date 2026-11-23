@@ -1,6 +1,8 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
+import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./ArgumentBridge.schema";
 import type { ReactNode } from "react";
@@ -18,6 +20,7 @@ type Props = {
 
 /** Renders the premise heading in authored paint order. */
 export function PremiseHeading(options: Readonly<Props>): ReactNode {
+  const slot = useArgumentTextSlot("premiseHeading");
   return (
     <g
       opacity={Motion.ramp({
@@ -28,12 +31,13 @@ export function PremiseHeading(options: Readonly<Props>): ReactNode {
       })}
     >
       <FitText
+        slotContext={slot}
         text={options.input.premiseHeading}
-        x={480}
-        y={54}
-        width={840}
-        fontSize={18}
-        maxLines={3}
+        x={slot.x}
+        y={slot.y}
+        width={slot.width}
+        fontSize={slot.fontSize as FitTextSize}
+        maxLines={slot.maxLines}
         anchor="middle"
         breakLongWords
         normalizeWhitespace
