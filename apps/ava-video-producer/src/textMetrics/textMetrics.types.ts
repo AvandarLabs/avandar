@@ -28,6 +28,8 @@ export type TextIssue = {
   required?: number;
   field?: string;
   requiredBounds?: TextBounds;
+  /** Measured lower bounds when the complete layout cannot be resolved. */
+  knownBounds?: TextBounds;
   requiredWidth?: number;
   requiredHeight?: number;
   requiredLines?: number;

@@ -1,3 +1,4 @@
+import { getIssuesFromTextStyle } from "./getIssuesFromTextStyle";
 import { getTextLayoutFromText } from "./getTextLayoutFromText";
 import { TEXT_METRICS_LIMITS } from "./textMetrics.constants";
 import type {
@@ -7,6 +8,19 @@ import type {
   TextLayoutConstraints,
   TextStyle,
 } from "./textMetrics.types";
+
+function _getSizeIssues(sizes: readonly number[]): TextIssue[] {
+  if (
+    !sizes.length ||
+    sizes.length > TEXT_METRICS_LIMITS.sizes ||
+    sizes.some((size) => {
+      return !Number.isFinite(size) || size <= 0;
+    })
+  ) {
+    return [{ reason: "invalid-input", field: "sizes" }];
+  }
+  return [];
+}
 
 /**
  * Selects the largest passing allowed size, scaling the supplied line height.
@@ -22,14 +36,12 @@ export function getFittedTextLayoutFromText({
   constraints: Readonly<TextLayoutConstraints>;
   sizes: readonly number[];
 }>): Result<TextLayout> {
-  if (
-    !sizes.length ||
-    sizes.length > TEXT_METRICS_LIMITS.sizes ||
-    sizes.some((size) => {
-      return !Number.isFinite(size) || size <= 0;
-    })
-  ) {
-    return { ok: false, issues: [{ reason: "invalid-input", field: "sizes" }] };
+  const inputIssues = [
+    ...getIssuesFromTextStyle(style),
+    ..._getSizeIssues(sizes),
+  ];
+  if (inputIssues.length) {
+    return { ok: false, issues: inputIssues };
   }
   const ordered = [...new Set(sizes)].sort((first, second) => {
     return second - first;

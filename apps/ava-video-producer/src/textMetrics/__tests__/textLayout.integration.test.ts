@@ -334,7 +334,7 @@ test("an explicit style envelope reports only supplied styles and their failures
   assert.equal(result.ok, true);
   if (result.ok) {
     assert.equal(result.value.width, 24);
-    assert.equal(result.value.height, 24);
+    assert.equal(result.value.height, 48);
     assert.deepEqual(
       result.value.layouts.map(({ styleIndex }) => {
         return styleIndex;
@@ -486,4 +486,58 @@ test("oversized tokens use remaining line space before whole-grapheme splitting"
       ["AA", 3, 5],
     ],
   );
+});
+
+test("overflow envelopes preserve known token line boxes and prior paragraphs", () => {
+  [
+    { text: "AA", height: 24, lines: 1 },
+    { text: "A\nAA", height: 48, lines: 2 },
+    { text: "A A\nAA", height: 72, lines: 3 },
+  ].forEach(({ text, height, lines }) => {
+    const result = getTextEnvelopeFromStyles({
+      text,
+      styles: [style],
+      constraints: { width: 12, maxLines: 1 },
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.value.complete, false);
+      assert.equal(result.value.width, 24);
+      assert.equal(result.value.height, height);
+      assert.equal(result.value.maxLines, lines);
+      assert.deepEqual(result.value.bounds, {
+        xMin: 0,
+        xMax: 24,
+        yMin: 0,
+        yMax: height,
+        width: 24,
+        height,
+      });
+      const issue = result.value.failures[0].issues[0];
+      assert.equal(issue.requiredHeight, height);
+      assert.equal(issue.requiredLines, lines);
+      assert.equal(issue.requiredBounds, undefined);
+    }
+  });
+});
+
+test("fitting rejects jointly negative original dimensions before size replacement", () => {
+  const result = getFittedTextLayoutFromText({
+    text: "A",
+    style: { ...style, fontSize: -20, lineHeight: -24 },
+    constraints: { width: 12, maxLines: 1 },
+    sizes: [20],
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.deepEqual(
+      result.issues.map(({ reason, field }) => {
+        return [reason, field];
+      }),
+      [
+        ["invalid-input", "fontSize"],
+        ["invalid-input", "lineHeight"],
+      ],
+    );
+  }
 });

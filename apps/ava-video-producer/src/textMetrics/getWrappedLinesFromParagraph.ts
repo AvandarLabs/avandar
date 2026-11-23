@@ -1,3 +1,4 @@
+import { getTextLayoutFromLines } from "./getTextLayoutFromLines";
 import { getTextRunFromSegments } from "./getTextRunFromSegments";
 import type { TextParagraph } from "./getParagraphsFromText";
 import type { TextSegment } from "./getSegmentsFromText";
@@ -64,10 +65,34 @@ function _appendLine(
   }
 }
 
+function _getOverflowGeometry(
+  state: Readonly<WrapState>,
+  segments: readonly TextSegment[],
+  run: Readonly<TextRun>,
+): Pick<
+  TextIssue,
+  "knownBounds" | "requiredWidth" | "requiredHeight" | "requiredLines"
+> {
+  const layout = getTextLayoutFromLines({
+    text: state.text,
+    style: state.style,
+    wrapped: [
+      ...state.lines,
+      { run, start: segments[0].start, end: segments.at(-1)!.end },
+    ],
+  });
+  return {
+    knownBounds: layout.bounds,
+    requiredWidth: layout.width,
+    requiredHeight: layout.height,
+    requiredLines: layout.lines.length,
+  };
+}
+
 function _addOverflow(
   state: WrapState,
   segments: readonly TextSegment[],
-  required: number,
+  run: Readonly<TextRun>,
 ): void {
   state.issues.push({
     reason: "word-overflow",
@@ -79,8 +104,8 @@ function _addOverflow(
     start: segments[0]?.start,
     end: segments.at(-1)?.end,
     available: state.constraints.width,
-    required,
-    requiredWidth: required,
+    required: run.bounds.width,
+    ..._getOverflowGeometry(state, segments, run),
     fontId: state.style.font.fontId,
     instanceId: state.style.font.instanceId,
   });
@@ -102,7 +127,10 @@ function _appendSplitSegment(
     if (!single.ok) {
       state.issues.push(...single.issues);
     } else if (single.value.bounds.width > state.constraints.width) {
-      _addOverflow(state, [segment], single.value.bounds.width);
+      if (state.current.length) {
+        _appendLine(state, state.current, segment.start);
+      }
+      _addOverflow(state, [segment], single.value);
     } else {
       _appendLine(state, state.current, segment.start);
       state.current = [segment];
@@ -125,8 +153,9 @@ function _appendSplitToken(
 function _appendOverflowingWord(
   state: WrapState,
   token: readonly TextSegment[],
-  width: number,
+  run: Readonly<TextRun>,
 ): void {
+  const width = run.bounds.width;
   if (width > state.constraints.width && state.constraints.breakLongWords) {
     _appendSplitToken(state, token);
     return;
@@ -137,7 +166,7 @@ function _appendOverflowingWord(
   state.current = [];
   state.pending = [];
   if (width > state.constraints.width) {
-    _addOverflow(state, token, width);
+    _addOverflow(state, token, run);
   } else {
     state.current = [...token];
   }
@@ -159,7 +188,7 @@ function _appendWord(state: WrapState, token: readonly TextSegment[]): void {
   if (!standalone.ok) {
     state.issues.push(...standalone.issues);
   } else {
-    _appendOverflowingWord(state, token, standalone.value.bounds.width);
+    _appendOverflowingWord(state, token, standalone.value);
   }
 }
 
@@ -167,7 +196,7 @@ function _appendFinalLine(state: WrapState, emptyOffset: number): void {
   const finalSegments = [...state.current, ...state.pending];
   const final = _getRun(state, finalSegments);
   if (final.ok && final.value.bounds.width > state.constraints.width) {
-    _addOverflow(state, finalSegments, final.value.bounds.width);
+    _addOverflow(state, finalSegments, final.value);
   } else {
     _appendLine(state, finalSegments, emptyOffset);
   }

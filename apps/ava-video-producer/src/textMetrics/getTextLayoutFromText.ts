@@ -1,3 +1,4 @@
+import { getBoundsFromEdges } from "./getBoundsFromEdges";
 import { getCachedTextCalculation } from "./getCachedTextCalculation";
 import { getIssuesFromLayoutConstraints } from "./getIssuesFromLayoutConstraints";
 import { getIssuesFromTextLayout } from "./getIssuesFromTextLayout";
@@ -7,6 +8,7 @@ import {
   type TextParagraph,
 } from "./getParagraphsFromText";
 import { getTextLayoutFromLines } from "./getTextLayoutFromLines";
+import { getUnionFromBounds } from "./getUnionFromBounds";
 import {
   getWrappedLinesFromParagraph,
   type WrappedTextLine,
@@ -15,6 +17,7 @@ import { TEXT_METRICS_LIMITS } from "./textMetrics.constants";
 import type {
   Result,
   TextIssue,
+  TextBounds,
   TextLayout,
   TextLayoutConstraints,
   TextStyle,
@@ -43,6 +46,97 @@ function _getCountIssue(paragraphs: readonly TextParagraph[]): TextIssue[] {
   return [];
 }
 
+type LayoutState = {
+  wrapped: WrappedTextLine[];
+  issues: TextIssue[];
+  knownLineCount: number;
+  knownBounds: TextBounds | null;
+};
+
+function _appendKnownGeometry(
+  state: LayoutState,
+  bounds: Readonly<TextBounds> | null,
+  lineCount: number,
+  lineHeight: number,
+): void {
+  const offset = state.knownLineCount * lineHeight;
+  const shifted = bounds
+    ? getBoundsFromEdges({
+        xMin: bounds.xMin,
+        xMax: bounds.xMax,
+        yMin: bounds.yMin + offset,
+        yMax: bounds.yMax + offset,
+      })
+    : null;
+  state.knownLineCount += lineCount;
+  const lineBoxes = getBoundsFromEdges({
+    xMin: 0,
+    xMax: 0,
+    yMin: 0,
+    yMax: state.knownLineCount * lineHeight,
+  });
+  state.knownBounds = getUnionFromBounds([
+    ...(state.knownBounds ? [state.knownBounds] : []),
+    ...(shifted ? [shifted] : []),
+    lineBoxes,
+  ]);
+}
+
+function _appendParagraph(
+  state: LayoutState,
+  paragraph: Readonly<TextParagraph>,
+  options: Readonly<LayoutOptions>,
+): void {
+  const result = getWrappedLinesFromParagraph({ ...options, paragraph });
+  if (result.ok) {
+    const layout = getTextLayoutFromLines({
+      text: options.text,
+      style: options.style,
+      wrapped: result.value,
+    });
+    _appendKnownGeometry(
+      state,
+      layout.bounds,
+      layout.lines.length,
+      options.style.lineHeight,
+    );
+    state.wrapped.push(...result.value);
+  } else {
+    const bounds = getUnionFromBounds(
+      result.issues.flatMap((issue) => {
+        const known = issue.requiredBounds ?? issue.knownBounds;
+        return known ? [known] : [];
+      }),
+    );
+    const count = Math.max(
+      1,
+      ...result.issues.map((issue) => {
+        return issue.requiredLines ?? 0;
+      }),
+    );
+    _appendKnownGeometry(state, bounds, count, options.style.lineHeight);
+    state.issues.push(...result.issues);
+  }
+}
+
+function _getKnownIssues(state: Readonly<LayoutState>): TextIssue[] {
+  return state.issues.map((issue) => {
+    return {
+      ...issue,
+      knownBounds: state.knownBounds ?? undefined,
+      requiredWidth: Math.max(
+        issue.requiredWidth ?? 0,
+        state.knownBounds?.width ?? 0,
+      ),
+      requiredHeight: Math.max(
+        issue.requiredHeight ?? 0,
+        state.knownBounds?.height ?? 0,
+      ),
+      requiredLines: state.knownLineCount,
+    };
+  });
+}
+
 function _getLayout({
   text,
   style,
@@ -56,25 +150,23 @@ function _getLayout({
   if (countIssues.length) {
     return { ok: false, issues: countIssues };
   }
-  const wrapped: WrappedTextLine[] = [];
-  const issues: TextIssue[] = [];
+  const state: LayoutState = {
+    wrapped: [],
+    issues: [],
+    knownLineCount: 0,
+    knownBounds: null,
+  };
   paragraphs.forEach((paragraph) => {
-    const result = getWrappedLinesFromParagraph({
-      paragraph,
-      text,
-      style,
-      constraints,
-    });
-    if (result.ok) {
-      wrapped.push(...result.value);
-    } else {
-      issues.push(...result.issues);
-    }
+    _appendParagraph(state, paragraph, { text, style, constraints });
   });
-  if (issues.length) {
-    return { ok: false, issues };
+  if (state.issues.length) {
+    return { ok: false, issues: _getKnownIssues(state) };
   }
-  const layout = getTextLayoutFromLines({ text, style, wrapped });
+  const layout = getTextLayoutFromLines({
+    text,
+    style,
+    wrapped: state.wrapped,
+  });
   const layoutIssues = getIssuesFromTextLayout({ layout, style, constraints });
   return layoutIssues.length
     ? { ok: false, issues: layoutIssues }

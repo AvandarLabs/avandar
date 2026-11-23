@@ -34,7 +34,8 @@ function _getEnvelope(
     return layout.bounds;
   });
   const failedBounds = issues.flatMap((issue) => {
-    return issue.requiredBounds ? [issue.requiredBounds] : [];
+    const bounds = issue.requiredBounds ?? issue.knownBounds;
+    return bounds ? [bounds] : [];
   });
   const bounds =
     getUnionFromBounds([...measuredBounds, ...failedBounds]) ??
