@@ -1,8 +1,14 @@
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
+import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicText } from "./ClassicText";
 import { GenericText } from "./GenericText";
 import { getEffectiveStockTextStyle } from "./getEffectiveStockTextStyle";
+import { getScalarTextFromChildren } from "./getScalarTextFromChildren";
+import type {
+  SingleLineTextSlot,
+  StockTextLayout,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicTextRole } from "./graphicCommon.types";
 import type { ReactNode } from "react";
 
@@ -16,7 +22,55 @@ type Props = {
   fill?: string;
   anchor?: "start" | "middle" | "end";
   mono?: boolean;
+  slotContext?: SingleLineTextSlot;
 };
+
+function _getCheckedLayout(
+  props: Readonly<Props>,
+  effective: ReturnType<typeof getEffectiveStockTextStyle>,
+): StockTextLayout | undefined {
+  if (!props.slotContext) {
+    return undefined;
+  }
+  const measured = getStockTextLayoutFromSlot({
+    ...props.slotContext,
+    ...effective,
+    text: getScalarTextFromChildren(props.children),
+    x: props.x,
+    y: props.y,
+    anchor: props.anchor,
+  });
+  if (!measured.ok) {
+    throw new Error(
+      measured.issues
+        .map((issue) => {
+          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
+        })
+        .join("\n"),
+    );
+  }
+  return measured.value;
+}
+
+function _getMetricStyle(
+  effective: ReturnType<typeof getEffectiveStockTextStyle>,
+  checkedLayout?: StockTextLayout,
+) {
+  if (checkedLayout) {
+    return checkedLayout.style;
+  }
+  const metricStyle = getTextStyleFromTypeStyle({
+    role: effective.role,
+    sizePx: effective.fontSize,
+    defaultLineHeight: 1,
+  });
+  if (!metricStyle.ok) {
+    throw new Error(
+      `Invalid raw stock text style: ${JSON.stringify(metricStyle.issues)}`,
+    );
+  }
+  return metricStyle.value;
+}
 /**
  * SVG text in a graphic type role (`body` unless named), for headings,
  * labels, and figures inside a stock graphic. `size` sets the text at
@@ -40,19 +94,21 @@ export function Text(props: Readonly<Props>): ReactNode {
     fittedSize,
     mono,
   });
-  const metricStyle = getTextStyleFromTypeStyle({
-    role: effective.role,
-    sizePx: effective.fontSize,
-    defaultLineHeight: 1,
-  });
-  if (!metricStyle.ok) {
-    throw new Error(
-      `Invalid raw stock text style: ${JSON.stringify(metricStyle.issues)}`,
-    );
-  }
-  if (metricStyle.value.profile === "generic") {
+  const checkedLayout = _getCheckedLayout(props, effective);
+  const metricStyle = _getMetricStyle(effective, checkedLayout);
+  if (metricStyle.profile === "generic") {
     return (
-      <GenericText {...paintProps} role={style} style={metricStyle.value} />
+      <GenericText
+        {...paintProps}
+        role={style}
+        style={metricStyle}
+        run={
+          checkedLayout?.profile === "generic"
+            ? checkedLayout.layout.lines[0]?.run
+            : undefined
+        }
+        slotId={props.slotContext?.slotId}
+      />
     );
   }
   return (

@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { NetworkEdge } from "./NetworkEdge";
 import { NetworkHeading } from "./NetworkHeading";
-import { NetworkNode } from "./NetworkNode";
+import { NetworkNodes } from "./NetworkNodes";
 import type { Props } from "./NetworkGraph.types";
 import type { ReactNode } from "react";
 
@@ -40,14 +40,7 @@ export function NetworkGraph({
           />
         );
       })}
-      {nodes.map((node, i) => {
-        return (
-          <NetworkNode
-            key={node.label}
-            {...{ frame, accent, style, node, i }}
-          />
-        );
-      })}
+      <NetworkNodes {...{ input, frame, accent, style }} />
     </g>
   );
 }

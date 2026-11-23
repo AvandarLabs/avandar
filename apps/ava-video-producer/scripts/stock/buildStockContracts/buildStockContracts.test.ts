@@ -8,6 +8,23 @@ import {
   type StockContractGeneration,
 } from "./buildStockContracts";
 
+test("migrated NetworkGraph slots keep the real stock contract generation renderer-free", async () => {
+  const generation = await buildStockContracts(
+    path.resolve(import.meta.dirname, "../../.."),
+  );
+  const parsed = generation.stockRequestSchema.parse({
+    preset: "network-graph",
+  });
+  assert.equal(parsed.preset, "network-graph");
+  assert.equal("nodes" in parsed.input && parsed.input.nodes.length, 7);
+  assert.throws(() => {
+    return generation.stockRequestSchema.parse({
+      preset: "network-graph",
+      input: {},
+    });
+  });
+});
+
 async function _withContracts(action: (root: string) => Promise<void>) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "stock-contracts-"));
   try {

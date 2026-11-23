@@ -1,4 +1,5 @@
 import type { stockContracts } from "../registry/stockContracts";
+import type { StockTextLayoutContract } from "./stockTextLayout/StockTextLayoutContract.types";
 import type { z } from "zod";
 
 /**
@@ -142,6 +143,8 @@ export type StockContract<Input> = {
   loopFrames: number;
   metadata: StockMetadata;
   inputSchema: z.ZodType<Input>;
+  /** Paired structural and theme-aware geometry capability when migrated. */
+  textLayout?: StockTextLayoutContract<Input>;
   /**
    * Structural constraints only. Runtime schemas enforce machine-checkable
    * relationships. Authors remain responsible for prose meaning.

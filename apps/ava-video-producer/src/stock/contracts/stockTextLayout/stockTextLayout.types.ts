@@ -47,7 +47,17 @@ export type SingleLineTextSlot = TextSlotGeometry &
     maxLines?: never;
     normalizeWhitespace?: never;
     breakLongWords?: never;
+    classicReference?: ClassicTextSlotReference;
   }>;
+
+/**
+ * Frozen schema width policy for a legacy slot whose paint role differs.
+ * Generic measurement always uses the actual effective role and size.
+ */
+export type ClassicTextSlotReference = Readonly<{
+  fontId: "arial" | "courier";
+  fontSize: number;
+}>;
 
 /** Explicit wrapping or literal single-line geometry in authored units. */
 export type TextSlot = WrappedTextSlot | SingleLineTextSlot;

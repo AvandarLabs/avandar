@@ -1,4 +1,5 @@
 import type { ResolvedVideoComponents } from "../../../videoTheme/videoTheme.types";
+import type { NodeLabelTextSlots } from "../../graphics-common/CircleNode/CircleNode.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { NetworkGraphInput } from "../../presets/NetworkGraph/NetworkGraph.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -22,6 +23,7 @@ export type NetworkEdgeData = {
 };
 /** Rendering data shared within NetworkGraph. */
 export type NetworkNodeData = {
+  textSlots?: NodeLabelTextSlots;
   frame: Props["frame"];
   accent: Props["accent"];
   style: ResolvedVideoComponents["NetworkGraph"];

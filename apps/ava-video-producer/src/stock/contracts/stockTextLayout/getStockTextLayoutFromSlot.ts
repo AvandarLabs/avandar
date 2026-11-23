@@ -30,7 +30,26 @@ function _getInputIssues(slot: TextSlot): TextIssue[] {
     ...slot,
     maxLines: slot.policy === "single-line" ? 1 : slot.maxLines,
   });
-  return [...coordinates, ...paragraphs, ...constraints];
+  return [
+    ...coordinates,
+    ...paragraphs,
+    ...constraints,
+    ..._getReferenceIssues(slot),
+  ];
+}
+
+function _getReferenceIssues(slot: TextSlot): TextIssue[] {
+  if (slot.policy !== "single-line" || slot.classicReference === undefined) {
+    return [];
+  }
+  const reference = slot.classicReference;
+  return reference !== null &&
+    typeof reference === "object" &&
+    ["arial", "courier"].includes(reference.fontId) &&
+    Number.isFinite(reference.fontSize) &&
+    reference.fontSize > 0
+    ? []
+    : [{ reason: "invalid-input", field: "classicReference" }];
 }
 
 function _getFailure(

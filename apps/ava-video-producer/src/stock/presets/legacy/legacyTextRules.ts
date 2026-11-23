@@ -11,13 +11,13 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["nodes.*.label"],
       description:
-        "getLegacyWidthFromText uses Arial at 18px and must be <= 150px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit each label within 150px at its actual label role and size. The classic reference is Arial at 18px, using sum ceil(fontSize * advance) per Unicode code point and 1.1em for unmapped code points. This frozen width estimate is independent of the paint role.",
     },
     {
       id: "fixed-text-slot-2",
       paths: ["nodes.*.detail"],
       description:
-        "getLegacyWidthFromText uses Arial at 12px and must be <= 170px. An omitted optional detail has no text to measure. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit each present detail within 170px at its actual detail role and size. An omitted optional detail has no slot. The classic reference is Arial at 12px, using sum ceil(fontSize * advance) per Unicode code point and 1.1em for unmapped code points. This frozen width estimate differs from actual Courier ink.",
     },
   ],
   "node-traversal": [

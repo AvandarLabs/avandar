@@ -97,8 +97,8 @@ export function getClassicStockTextLayout(
   }
   const width = ClassicTextMetrics.width({
     text: slot.text,
-    fontSize: slot.fontSize,
-    mono: slot.role.fontId === "courier",
+    fontSize: slot.classicReference?.fontSize ?? slot.fontSize,
+    mono: (slot.classicReference?.fontId ?? slot.role.fontId) === "courier",
   });
   return _getLayout(slot, style, slot.text ? [slot.text] : [], width);
 }

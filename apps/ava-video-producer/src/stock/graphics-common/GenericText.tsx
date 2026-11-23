@@ -1,7 +1,7 @@
 import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
 import { getScalarTextFromChildren } from "./getScalarTextFromChildren";
-import type { TextStyle } from "../../textMetrics/textMetrics.types";
+import type { TextRun, TextStyle } from "../../textMetrics/textMetrics.types";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 import type { ReactNode } from "react";
 
@@ -14,15 +14,20 @@ type Props = {
   children: ReactNode;
   filter?: string;
   fill?: string;
+  run?: Readonly<TextRun>;
+  slotId?: string;
 };
 
 function _getPresentation({
   style,
   children,
   anchor,
-}: Readonly<Pick<Props, "style" | "children" | "anchor">>) {
+  run,
+}: Readonly<Pick<Props, "style" | "children" | "anchor" | "run">>) {
   const text = getScalarTextFromChildren(children);
-  const measured = getTextRunFromText({ text, style });
+  const measured = run
+    ? { ok: true as const, value: run }
+    : getTextRunFromText({ text, style });
   if (!measured.ok) {
     throw new Error(
       `Invalid raw stock text: ${JSON.stringify(measured.issues)}`,
@@ -49,6 +54,7 @@ export function GenericText(props: Readonly<Props>): ReactNode {
     <text
       style={presentation.attributes}
       aria-label={text}
+      data-text-slot={props.slotId}
       textAnchor="start"
       filter={filter}
       fill={fill ?? role.color}

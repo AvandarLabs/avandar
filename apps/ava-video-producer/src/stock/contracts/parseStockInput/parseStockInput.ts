@@ -1,7 +1,22 @@
 import { stockContracts } from "../../registry/stockContracts";
 import { makeStockDataFromContract } from "../makeStockDataFromContract/makeStockDataFromContract";
-import type { StockInputByPreset, StockPresetId } from "../StockContract.types";
+import { getTextFitReportFromContent } from "../stockTextLayout/getTextFitReportFromContent";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
+import type {
+  StockContract,
+  StockInputByPreset,
+  StockPresetId,
+} from "../StockContract.types";
+import type { StockTextCanvas } from "../stockTextLayout/StockTextLayoutContract.types";
 import type { z } from "zod";
+
+/** Complete input plus the effective resolved theme for migrated geometry. */
+export type ParseStockInputOptions<Id extends StockPresetId> = Readonly<{
+  preset: Id;
+  rawInput?: unknown;
+  theme?: ResolvedVideoTheme;
+  canvas?: StockTextCanvas;
+}>;
 
 function _formatStockInputIssues(
   options: Readonly<{
@@ -25,20 +40,25 @@ function _formatStockInputIssues(
 export function parseStockInput<Id extends StockPresetId>({
   preset,
   rawInput,
-}: Readonly<{ preset: Id; rawInput?: unknown }>): StockInputByPreset[Id];
+  theme,
+  canvas,
+}: ParseStockInputOptions<Id>): StockInputByPreset[Id];
 export function parseStockInput({
   preset,
   rawInput,
-}: Readonly<{
-  preset: StockPresetId;
-  rawInput?: unknown;
-}>): StockInputByPreset[StockPresetId] {
-  const contract = stockContracts[preset];
+  theme,
+  canvas = { width: 960, height: 600 },
+}: ParseStockInputOptions<StockPresetId>): StockInputByPreset[StockPresetId] {
+  const contract: StockContract<StockInputByPreset[StockPresetId]> =
+    stockContracts[preset];
   const candidate =
     rawInput === undefined
       ? makeStockDataFromContract(contract).defaultInput
       : rawInput;
-  const parsed = contract.inputSchema.safeParse(candidate);
+  const capability = theme ? contract.textLayout : undefined;
+  const parsed = (
+    capability?.structuralSchema ?? contract.inputSchema
+  ).safeParse(candidate);
   if (!parsed.success) {
     throw new Error(
       _formatStockInputIssues({
@@ -46,6 +66,22 @@ export function parseStockInput({
         issues: parsed.error.issues,
       }),
     );
+  }
+  if (capability && theme) {
+    const report = getTextFitReportFromContent({
+      item: preset,
+      revision: 0,
+      slots: capability.getSlots({ input: parsed.data, theme, canvas }),
+    });
+    if (!report.ok) {
+      throw new Error(
+        report.issues
+          .map((issue) => {
+            return `${preset}: ${issue.fieldPath.join(".")}: ${issue.slotId}: ${issue.reason} (${issue.fontId}/${issue.instanceId}, width ${issue.requiredWidth ?? "unknown"}/${issue.availableWidth})`;
+          })
+          .join("\n"),
+      );
+    }
   }
   return parsed.data;
 }
