@@ -1,8 +1,9 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Text } from "../../graphics-common/Text";
+import { getDataPipelineHeaderLayout } from "../../presets/DataPipeline/getDataPipelineHeaderLayout";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { HEADING_Y } from "./DataPipeline.constants";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Drawing } from "./DataPipeline.types";
 import type { ReactNode } from "react";
 
@@ -10,14 +11,18 @@ type Props = Drawing;
 
 /** Renders the pipeline heading layer for DataPipeline. */
 export function PipelineHeading(props: Readonly<Props>): ReactNode {
+  const { eyebrow, heading } = getDataPipelineHeaderLayout({
+    heading: props.input.heading,
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  });
   return (
     <>
-      <Eyebrow>
+      <Eyebrow slotContext={eyebrow}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["data-pipeline"].dataPipeline,
         })}
       </Eyebrow>
-      <Text role="display" x={props.margin} y={HEADING_Y}>
+      <Text role="display" x={heading.x} y={heading.y} slotContext={heading}>
         {props.input.heading}
       </Text>
     </>

@@ -1,7 +1,9 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getPacketStreamFooterSlots } from "../../presets/PacketStream/getPacketStreamFooterSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Drawing } from "./PacketStream.types";
 import type { ReactNode } from "react";
 
@@ -9,6 +11,9 @@ type Props = Drawing;
 
 /** Renders the stream footer layer for PacketStream. */
 export function StreamFooter(props: Readonly<Props>): ReactNode {
+  const [produce, transport, receive] = getPacketStreamFooterSlots(
+    GraphicThemeHooks.useGraphicTheme(),
+  );
   return (
     <>
       <SketchedShape
@@ -17,17 +22,29 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         stroke={props.color.line}
         strokeWidth={props.hairline}
       />
-      <Text role="meta" x={64} y={538}>
+      <Text role="meta" x={produce.x} y={produce.y} slotContext={produce}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].produce,
         })}
       </Text>
-      <Text role="meta" x={480} y={538} anchor="middle">
+      <Text
+        role="meta"
+        x={transport.x}
+        y={transport.y}
+        anchor="middle"
+        slotContext={transport}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].transport,
         })}
       </Text>
-      <Text role="meta" x={896} y={538} anchor="end">
+      <Text
+        role="meta"
+        x={receive.x}
+        y={receive.y}
+        anchor="end"
+        slotContext={receive}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].receive,
         })}

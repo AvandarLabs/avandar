@@ -334,6 +334,36 @@ time. Orbital rotation and translation, plus existing Arrive transforms, remain
 frame-driven after text layout. Preflight does not claim whole-loop canvas or
 collision clearance from one sampled world position.
 
+The legacy data flow presets also expose complete pure producers:
+[`getSourceMergeTextSlots`](../src/stock/presets/SourceMerge/getSourceMergeTextSlots.ts),
+[`getDataPipelineTextSlots`](../src/stock/presets/DataPipeline/getDataPipelineTextSlots.ts),
+[`getSchemaMappingTextSlots`](../src/stock/presets/SchemaMapping/getSchemaMappingTextSlots.ts),
+[`getPacketStreamTextSlots`](../src/stock/presets/PacketStream/getPacketStreamTextSlots.ts), and
+[`getEventBusTextSlots`](../src/stock/presets/EventBus/getEventBusTextSlots.ts).
+Their exported structural schemas keep character limits, strict objects,
+collection bounds and booleans. The public standalone schemas retain all seventeen
+historical Arial/Courier estimates. Theme-aware parsing enters the structural
+schema directly and measures actual roles, named size steps, source faces,
+transforms, tracking and numeric features.
+
+| Preset | Declared text slots | Shared geometry and roles |
+| --- | --- | --- |
+| SourceMerge | `header.unifyTheInputs`, `sources.<index>.kind`, `sources.<index>.name`, `displayCopy.merge`, `destination.label`, `destination.detail`, `displayCopy.conceptualDataFlow` | Pure source/destination layouts share card positions with drawing. Kinds use pill, names itemLabel, destination title/secondary, junction note, footer pill. Chip/panel outline clearance and junction neighbor bounds use current shape tokens. Historical widths40/127/194/194 remain independent of paint roles. |
+| DataPipeline | `header.dataPipeline`, `heading`, `stages.<index>.ordinal`, `stages.<index>.label`, `stages.<index>.detail`, `footer.input`, `footer.output` | Stage x positions and pill/cardTitle/note baselines are shared with rendering. Panel and maximum visible active outline constrain each local stage region. Historical label/detail/heading widths152/152/832 remain at Arial22/15/32. |
+| SchemaMapping | `header.schemaMapping`, `sourceLabel`, `targetLabel`, `mappings.<index>.source`, `mappings.<index>.target`, `mappings.<index>.type`, `caption.differentNamesExplicitConnections` | Panel origins, row spacing and panelTitle/field/detail/note baselines are shared. Source, target and type keep distinct240/152/60 regions. Titles keep246px and respect the actual panel outline and divider. |
+| PacketStream | `header.packetStream`, `heading`, `lanes.<index>.label`, `footer.produce`, `footer.transport`, `footer.receive` | Heading uses title at named29 and lanes use field at namedmd, independent of historical Arial29/Courier16 references. Lane positions are shared. Footer regions stop at the midpoint to their neighbors. |
+| EventBus | `heading`, `producers.<index>`, `producers.<index>.ordinal`, `subscribers.<index>`, `subscribers.<index>.ordinal` | Pure endpoint positioning supplies panel centers and itemLabel baselines. Detail ordinals use their authored named size outside the arriving card group. Heading keeps the650px Arial14 reference, names the100px Arial21 reference. |
+
+Packet, receipt, progress and check switches add paths/shapes rather than text.
+All present strings remain declared across their opacity reveals and Arrive
+transforms. Slots and available rectangles stay local to those unchanged groups;
+preflight does not infer whole-loop canvas or collision clearance from a sampled
+frame. SourceMerge, DataPipeline, SchemaMapping and EventBus reject generic text
+whose relevant box geometry is rough until a verified shape envelope exists.
+Classic rough paint is unchanged. Curated integration fixtures explicitly use
+lineHeight1.5. JetBrains at the unchanged classic1.3 line height fails with
+`line-overlap` rather than silently changing the authored theme.
+
 [`createStockTextLayoutContract`](../src/stock/contracts/stockTextLayout/createStockTextLayoutContract.ts)
 keeps the typed producer paired with its structural schema. The public
 `getSlots({input,theme,canvas})` accepts unknown input and structurally validates

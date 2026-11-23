@@ -3,6 +3,8 @@ import { DrawPath } from "../../graphics-common/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
+import { getEventBusEndpointLayout } from "../../presets/EventBus/getEventBusEndpointLayout";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { SubscriberConnectionData } from "./EventBus.types";
 import type { ReactNode } from "react";
 
@@ -10,6 +12,12 @@ type Props = SubscriberConnectionData;
 
 /** Renders the subscriber connection layer for EventBus. */
 export function SubscriberConnection(options: Readonly<Props>): ReactNode {
+  const { slot } = getEventBusEndpointLayout({
+    name: options.name,
+    index: options.i,
+    kind: "subscribers",
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  });
   return (
     <>
       <DrawPath
@@ -31,7 +39,13 @@ export function SubscriberConnection(options: Readonly<Props>): ReactNode {
       ) : null}
       <Arrive frame={options.frame} index={options.i} at={26}>
         <Panel x={options.x} y={418} width={120} height={72}>
-          <Text role="itemLabel" x={options.center} y={460} anchor="middle">
+          <Text
+            role="itemLabel"
+            x={slot.x}
+            y={slot.y}
+            anchor="middle"
+            slotContext={slot}
+          >
             {options.name}
           </Text>
         </Panel>

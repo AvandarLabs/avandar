@@ -1,7 +1,7 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getSourceMergeStaticTextSlots } from "../../presets/SourceMerge/getSourceMergeStaticTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { Destination } from "./Destination";
 import { MergeNode } from "./MergeNode";
@@ -17,6 +17,9 @@ export function SourceMerge({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { footer } = getSourceMergeStaticTextSlots(
+    GraphicThemeHooks.useGraphicTheme(),
+  );
   return (
     <g>
       <SourceMergeHeading {...{ input, frame, accent, tokens }} />
@@ -29,8 +32,9 @@ export function SourceMerge({
       <Destination input={input} frame={frame} accent={accent} />
       <Text
         role="pill"
-        x={GRAPHIC_WIDTH - tokens.layout.graphic.margin}
-        y={552}
+        x={footer.x}
+        y={footer.y}
+        slotContext={footer}
         anchor="end"
       >
         {getStockDisplayCopyFromDescriptor({

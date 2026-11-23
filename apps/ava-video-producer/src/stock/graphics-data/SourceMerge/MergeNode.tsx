@@ -1,7 +1,6 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Text } from "../../graphics-common/Text";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getSourceMergeStaticTextSlots } from "../../presets/SourceMerge/getSourceMergeStaticTextSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MERGE, MERGE_GLYPH } from "./SourceMerge.constants";
@@ -13,12 +12,7 @@ type Props = Readonly<{
 }>;
 /** The node where every source edge meets, with its glyph and label. */
 export function MergeNode({ frame, accent }: Props): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "SourceMerge",
-    props: {},
-  });
-  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { style, color, sketch, shapes, merge } = useMergeNodeDrawing();
   return (
     <Arrive frame={frame} at={24}>
       <SketchedShape
@@ -43,11 +37,28 @@ export function MergeNode({ frame, accent }: Props): ReactNode {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Text role="note" x={MERGE.x} y={394} anchor="middle">
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["source-merge"].merge,
-        })}
+      <Text
+        role="note"
+        x={merge.x}
+        y={merge.y}
+        anchor="middle"
+        slotContext={merge}
+      >
+        {merge.text}
       </Text>
     </Arrive>
   );
+}
+
+function useMergeNodeDrawing() {
+  const style = GraphicThemeHooks.useGraphicProps({
+    name: "SourceMerge",
+    props: {},
+  });
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { merge } = getSourceMergeStaticTextSlots(
+    GraphicThemeHooks.useGraphicTheme(),
+  );
+  return { style, color, sketch, shapes, merge };
 }

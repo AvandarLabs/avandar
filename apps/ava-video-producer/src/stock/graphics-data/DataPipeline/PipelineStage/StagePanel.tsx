@@ -1,6 +1,8 @@
 import { Panel } from "../../../graphics-common/Panel";
 import { Text } from "../../../graphics-common/Text";
+import { getDataPipelineStageLayout } from "../../../presets/DataPipeline/getDataPipelineStageLayout";
 import { StockRect } from "../../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   STAGE_HEIGHT,
   STAGE_TOP,
@@ -15,6 +17,11 @@ type Props = StagePanelData;
 
 /** Renders the stage panel layer for PipelineStage. */
 export function StagePanel(options: Readonly<Props>): ReactNode {
+  const text = getDataPipelineStageLayout({
+    stage: options.stage,
+    index: options.index,
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  });
   return (
     <Panel
       x={options.stage.x}
@@ -36,7 +43,12 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
         strokeOpacity={options.active * options.style.activeStrokeAlpha}
         strokeWidth={options.shapes.stroke(options.style.activeStrokeWidth)}
       />
-      <Text role="pill" x={options.stage.x + 22} y={239}>
+      <Text
+        role="pill"
+        x={text.ordinal.x}
+        y={text.ordinal.y}
+        slotContext={text.ordinal}
+      >
         0{options.index + 1}
       </Text>
       <StageIcon
@@ -44,11 +56,7 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
         accent={options.accent}
         active={options.active}
       />
-      <StageLabel
-        x={options.iconX}
-        label={options.stage.label}
-        detail={options.stage.detail}
-      />
+      <StageLabel label={text.label} detail={text.detail} />
     </Panel>
   );
 }

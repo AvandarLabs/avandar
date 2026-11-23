@@ -1,3 +1,4 @@
+import { getEventBusEndpointPosition } from "../../presets/EventBus/getEventBusEndpointLayout";
 import { SubscriberConnection } from "./SubscriberConnection";
 import { SubscriberOrdinal } from "./SubscriberOrdinal";
 import type { BusSubscriberData } from "./EventBus.types";
@@ -14,8 +15,7 @@ export function BusSubscriber({
   name,
   i,
 }: Readonly<Props>): ReactNode {
-  const x = 160 + i * 260;
-  const center = x + 60;
+  const { x, center } = getEventBusEndpointPosition(i);
   const from = { x: center, y: 335 };
   const to = { x: center, y: 418 };
   return (

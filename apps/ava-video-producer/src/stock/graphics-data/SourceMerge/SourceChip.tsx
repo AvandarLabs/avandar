@@ -1,18 +1,27 @@
 import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type {
+  StockTextRectangle,
+  SingleLineTextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
 
 type Source = SourceMergeInput["sources"][number];
 type Props = Readonly<{
   source: Source;
-  x: number;
-  y: number;
+  chip: StockTextRectangle;
   color: string;
+  textSlot: SingleLineTextSlot;
 }>;
 /** The source's kind badge inside its row panel. */
-export function SourceChip({ source, x, y, color }: Props): ReactNode {
+export function SourceChip({
+  source,
+  chip,
+  color,
+  textSlot,
+}: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
@@ -21,10 +30,10 @@ export function SourceChip({ source, x, y, color }: Props): ReactNode {
   return (
     <>
       <StockRect
-        x={x + 17}
-        y={y + 20}
-        width={46}
-        height={46}
+        x={chip.x}
+        y={chip.y}
+        width={chip.width}
+        height={chip.height}
         rx={shapes.corner(style.chipRadius)}
         fill={color}
         fillOpacity={shapes.wash(style.chipFillAlpha)}
@@ -32,7 +41,14 @@ export function SourceChip({ source, x, y, color }: Props): ReactNode {
         strokeOpacity={style.chipStrokeAlpha}
         strokeWidth={shapes.stroke(style.chipStrokeWidth)}
       />
-      <Text role="pill" x={x + 40} y={y + 49} fill={color} anchor="middle">
+      <Text
+        role="pill"
+        x={textSlot.x}
+        y={textSlot.y}
+        fill={color}
+        anchor="middle"
+        slotContext={textSlot}
+      >
         {source.kind}
       </Text>
     </>

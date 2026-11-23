@@ -1,4 +1,6 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
+import { getPacketStreamTextSlots } from "./getPacketStreamTextSlots";
 import {
   packetStreamDefaultInput,
   packetStreamFixtures,
@@ -7,7 +9,10 @@ import {
   packetStreamMetadata,
   PACKET_STREAM_DEFAULT_TEXT_PATHS,
 } from "./PacketStream.metadata";
-import { packetStreamInputSchema } from "./PacketStream.schema";
+import {
+  packetStreamInputSchema,
+  packetStreamStructuralInputSchema,
+} from "./PacketStream.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
@@ -16,6 +21,10 @@ export const packetStreamContract: StockContract<
 > = makeLegacyContractFromDefinition({
   id: "packet-stream",
   inputSchema: packetStreamInputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: packetStreamStructuralInputSchema,
+    getSlots: getPacketStreamTextSlots,
+  }),
   defaultInput: packetStreamDefaultInput,
   fixtures: packetStreamFixtures,
   metadata: packetStreamMetadata,

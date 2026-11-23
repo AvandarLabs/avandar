@@ -1,7 +1,7 @@
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
-import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
+import { getSourceMergeDestinationLayout } from "../../presets/SourceMerge/getSourceMergeDestinationLayout";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DestinationSlots } from "./DestinationSlots";
@@ -16,14 +16,8 @@ type Props = Readonly<{
 }>;
 /** The destination panel the merged output lands in. */
 export function Destination({ input, frame, accent }: Props): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "SourceMerge",
-    props: {},
-  });
-  const { layout } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const x = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
-  const center = x + DESTINATION.width / 2;
+  const { style, shapes, x, center, bar, label, detail } =
+    useDestinationDrawing(input);
   return (
     <Arrive frame={frame} at={34}>
       <Panel
@@ -34,22 +28,48 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
         stroke={accent}
       >
         <StockRect
-          x={x + 20}
-          y={252}
-          width={194}
-          height={style.barHeight}
+          x={bar.x}
+          y={bar.y}
+          width={bar.width}
+          height={bar.height}
           rx={shapes.corner(style.barHeight / 2)}
           fill={accent}
           fillOpacity={style.barAlpha}
         />
-        <Text role="title" x={center} y={305} anchor="middle">
+        <Text
+          role="title"
+          x={center}
+          y={label.y}
+          anchor="middle"
+          slotContext={label}
+        >
           {input.destination.label}
         </Text>
-        <Text role="secondary" x={center} y={336} anchor="middle">
+        <Text
+          role="secondary"
+          x={center}
+          y={detail.y}
+          anchor="middle"
+          slotContext={detail}
+        >
           {input.destination.detail}
         </Text>
         <DestinationSlots x={x} accent={accent} />
       </Panel>
     </Arrive>
   );
+}
+
+function useDestinationDrawing(input: SourceMergeInput) {
+  const style = GraphicThemeHooks.useGraphicProps({
+    name: "SourceMerge",
+    props: {},
+  });
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const layout = getSourceMergeDestinationLayout({
+    destination: input.destination,
+    theme,
+  });
+  return { style, shapes, ...layout };
 }

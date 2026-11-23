@@ -1,17 +1,33 @@
 import { Text } from "../../../graphics-common/Text";
+import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ x: number; label: string; detail: string }>;
+type Props = Readonly<{
+  label: SingleLineTextSlot;
+  detail: SingleLineTextSlot;
+}>;
 
 /** The stage's title and note, centred under its icon. */
-export function StageLabel({ x, label, detail }: Props): ReactNode {
+export function StageLabel({ label, detail }: Props): ReactNode {
   return (
     <>
-      <Text role="cardTitle" x={x} y={341} anchor="middle">
-        {label}
+      <Text
+        role="cardTitle"
+        x={label.x}
+        y={label.y}
+        anchor="middle"
+        slotContext={label}
+      >
+        {label.text}
       </Text>
-      <Text role="note" x={x} y={371} anchor="middle">
-        {detail}
+      <Text
+        role="note"
+        x={detail.x}
+        y={detail.y}
+        anchor="middle"
+        slotContext={detail}
+      >
+        {detail.text}
       </Text>
     </>
   );
