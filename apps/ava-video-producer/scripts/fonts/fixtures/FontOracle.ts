@@ -38,7 +38,18 @@ export type RasterBounds = Pick<
   "xMin" | "xMax" | "yMin" | "yMax"
 >;
 
+/** Native observations of actual literal consumer markup. */
+type LiteralMarkupMeasurement = {
+  widths: number[];
+  rectangles: Array<{ x: number; y: number; width: number; height: number }>;
+  raster: RasterBounds;
+};
+
 type OracleWindow = typeof window & {
+  measureLiteralMarkup(
+    markup: string,
+    css: string,
+  ): Promise<LiteralMarkupMeasurement>;
   measureNative(samples: OracleSample[]): NativeMeasurement[];
   rasterize(
     sample: OracleSample,
@@ -117,6 +128,20 @@ async function _loadFonts(): Promise<void> {
 
 /** Independent native browser oracle used by font admission tests. */
 export const FontOracle = {
+  /** Observes actual consumer markup, including non-glyph underline paint. */
+  async literal(
+    markup: string,
+    destination?: string,
+  ): Promise<LiteralMarkupMeasurement> {
+    const result = await page.evaluate(
+      ({ body, css }) => {
+        return (window as OracleWindow).measureLiteralMarkup(body, css);
+      },
+      { body: markup, css: fontCss },
+    );
+    if (destination) await page.screenshot({ path: destination });
+    return result;
+  },
   async start(): Promise<void> {
     const executablePath = await FontOracleReference.requireExecutable(
       process.cwd(),

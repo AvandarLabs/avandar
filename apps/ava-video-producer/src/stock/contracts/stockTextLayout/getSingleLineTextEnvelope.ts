@@ -28,7 +28,10 @@ export function getSingleLineTextEnvelope(
     !Array.isArray(slot.envelopeTexts) ||
     slot.envelopeTexts.length > 64 ||
     slot.envelopeTexts.some((text) => {
-      return typeof text !== "string" || /[\r\n]/u.test(text);
+      return (
+        typeof text !== "string" ||
+        (slot.displayPolicy !== "literal-data" && /[\r\n]/u.test(text))
+      );
     })
   ) {
     return {

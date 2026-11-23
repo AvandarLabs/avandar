@@ -55,6 +55,8 @@ export type WrappedTextSlot = TextSlotGeometry &
 export type SingleLineTextSlot = TextSlotGeometry &
   Readonly<{
     policy: "single-line";
+    /** Exact data preserves case and paints whitespace as measured markers. */
+    displayPolicy?: "literal-data";
     maxLines?: never;
     normalizeWhitespace?: never;
     breakLongWords?: never;

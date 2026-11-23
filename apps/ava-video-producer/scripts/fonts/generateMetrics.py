@@ -199,6 +199,10 @@ def create_record(font, family, weight, asset_bytes, source):
         weight=weight,
         style="normal",
         axes=dict(wght=weight, **family["fixedAxes"]),
+        underline=dict(
+            position=font["post"].underlinePosition,
+            thickness=font["post"].underlineThickness,
+        ),
         features=dict(
             kerning=False,
             ligatures=False,
@@ -220,6 +224,7 @@ def create_record(font, family, weight, asset_bytes, source):
         and record["xHeight"] > 0,
         "Invalid vertical metrics",
     )
+    require(record["underline"]["thickness"] > 0, "Invalid underline thickness")
     return record
 
 

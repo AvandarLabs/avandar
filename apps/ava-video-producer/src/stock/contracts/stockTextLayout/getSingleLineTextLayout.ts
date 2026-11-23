@@ -1,6 +1,7 @@
 import { getIssuesFromTextLayout } from "../../../textMetrics/getIssuesFromTextLayout";
 import { getTextLayoutFromLines } from "../../../textMetrics/getTextLayoutFromLines";
 import { getTextRunFromText } from "../../../textMetrics/getTextRunFromText";
+import { getLiteralTextRunFromText } from "../../../textMetrics/literalDataText/getLiteralTextRunFromText";
 import {
   getSingleLineBoundsInputIssues,
   getSingleLineBoundsIssues,
@@ -37,7 +38,10 @@ export function getSingleLineTextLayout(
   if (inputIssues.length) {
     return { ok: false, issues: inputIssues };
   }
-  const run = getTextRunFromText({ text: slot.text, style });
+  const run =
+    slot.displayPolicy === "literal-data"
+      ? getLiteralTextRunFromText({ text: slot.text, style })
+      : getTextRunFromText({ text: slot.text, style });
   if (!run.ok) {
     return run;
   }

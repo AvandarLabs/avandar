@@ -58,7 +58,7 @@ builder.setupNameTable(
         "psName": "Fixture",
     }
 )
-builder.setupPost()
+builder.setupPost(underlinePosition=-100, underlineThickness=50)
 builder.setupMaxp()
 addOpenTypeFeaturesFromString(builder.font, """
     feature tnum {

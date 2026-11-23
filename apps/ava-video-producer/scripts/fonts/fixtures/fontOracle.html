@@ -16,6 +16,27 @@
 </style>
 <div id="samples"></div>
 <script>
+  /** Native glyph advances and actual consumer rectangles, without metrics. */
+  async function measureLiteralMarkup(markup, css) {
+    const host = document.querySelector("#samples");
+    host.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="600"><g transform="translate(200 350)">${markup}</g></svg>`;
+    const widths = Array.from(host.querySelectorAll("tspan"), (span) => span.getComputedTextLength());
+    const rectangles = Array.from(host.querySelectorAll("rect"), (rect) => ({
+      x: rect.x.baseVal.value, y: rect.y.baseVal.value,
+      width: rect.width.baseVal.value, height: rect.height.baseVal.value,
+    }));
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 600;
+    const image = new Image();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="600"><style>${css}</style><g transform="translate(200 350)">${markup}</g></svg>`;
+    image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+    await image.decode();
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    return { widths, rectangles, raster: _getInkFromPixels(context.getImageData(0, 0, canvas.width, canvas.height)) };
+  }
+
   function _applyAttributes(element, attributes) {
     Object.entries(attributes).forEach(([key, value]) => {
       element.style[key] =

@@ -151,6 +151,21 @@ No pixel-space rounding is applied. Empty outlines, such as spaces, have null
 bounds. Raster admission separately checks that actual ink stays inside the
 outward-rounded prediction, allowing one device pixel for antialiasing.
 
+Every emitted instance also carries `underline: {position, thickness}` from its
+reopened static WOFF2 `post` table. Thickness must be positive. Position denotes
+the top of the underline, with font y positive upwards, as specified by the
+[OpenType post contract](https://learn.microsoft.com/en-us/typography/opentype/spec/post).
+`LiteralDataText` draws generic underlines as rectangles from `-position` to
+`-position + thickness`, scaled by actual size/UPEM, across each marker's advance.
+A fallback marker uses its own selected source's underline metrics and weight.
+These rectangles join the run ink before stock bounds validation. Native classic
+SVG decoration is unchanged. Synthetic non-decorated metric fixtures may omit
+`underline`; admitted literal markers require the exact registered metadata.
+Adding this decoration geometry updates the canonical metric SHA-256 for all 14
+instances, both generated manifests, and the fallback metric digest bindings.
+The emitted WOFF2, upstream source pins, and bundled license bytes stay unchanged;
+current metric digests live in the manifests rather than a second manual list.
+
 Selected ascent/descent/line gap come from OS/2 typographic values when
 USE_TYPO_METRICS is set, otherwise hhea. Top-level descent is positive. Original
 signed OS/2/hhea values are retained in `verticalTables`. Cap/x heights use OS/2

@@ -167,6 +167,7 @@ test("emitted metrics retain integer bounds, selected vertical metrics and tabul
     assert.equal(metrics.descender, 200);
     assert.equal(metrics.capHeight, 700);
     assert.equal(metrics.xHeight, 500);
+    assert.deepEqual(metrics.underline, { position: -100, thickness: 50 });
     assert.equal(metrics.numericVariants.tabular.mode, "tnum");
     assert.equal(metrics.numericVariants.tabular.glyphs["48"].advance, 600);
     assert.deepEqual(metrics.glyphs["8594"].bounds, {

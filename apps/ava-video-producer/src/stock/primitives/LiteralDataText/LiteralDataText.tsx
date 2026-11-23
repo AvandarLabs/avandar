@@ -1,57 +1,68 @@
+import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClassicLiteralDataText } from "./ClassicLiteralDataText";
+import { GenericLiteralDataText } from "./GenericLiteralDataText";
+import { getCheckedLiteralDataTextLayout } from "./getCheckedLiteralDataTextLayout";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
+import type {
+  SingleLineTextSlot,
+  StockTextLayout,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type Props = { value: string; x: number; y: number; color?: string };
-const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
-  granularity: "grapheme",
-});
-const WHITESPACE_MARKS: Readonly<Record<string, string>> = {
-  " ": "·",
-  "\t": "⇥",
-  "\n": "↵",
-  "\r": "␍",
+type Props = {
+  value: string;
+  x: number;
+  y: number;
+  color?: string;
+  slotContext?: SingleLineTextSlot;
 };
+
+function _getStyle(role: ResolvedTypeStyle, checked?: StockTextLayout) {
+  if (checked) return checked.style;
+  const resolved = getTextStyleFromTypeStyle({
+    role,
+    sizePx: role.fontSize,
+    defaultLineHeight: 1.3,
+  });
+  if (!resolved.ok)
+    throw new Error(
+      `Invalid literal data style: ${JSON.stringify(resolved.issues)}`,
+    );
+  return resolved.value;
+}
 /**
- * Exact data at the data role's size (12 px in classic). Callers own the full
- * single-line width. Amber underlined whitespace marks preserve whole graphemes
- * and raw aria.
+ * Exact data retains raw aria and case. Generic draws measured marker sources
+ * and post-table underlines. Optional producer context checks authored bounds.
+ * Classic retains its original native text, whole graphemes and decoration.
  */
-export function LiteralDataText({
-  value,
-  x,
-  y,
-  color,
-}: Readonly<Props>): ReactNode {
+export function LiteralDataText(props: Readonly<Props>): ReactNode {
+  const { value, x, y, color, slotContext } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const data = tokens.text.graphic.data;
-  return (
-    <text
-      aria-label={value}
-      data-literal-value={value}
-      x={x}
-      y={y}
-      fontSize={data.fontSize}
-      fontFamily={data.fontFamily}
-      fontWeight={data.fontWeight}
-      xmlSpace="preserve"
-      fill={color ?? data.color}
-    >
-      {Array.from(GRAPHEMES.segment(value)).map(({ segment, index }) => {
-        const isWhitespace = /\s/u.test(segment);
-        return (
-          <tspan
-            key={index}
-            fill={isWhitespace ? tokens.color.highlight : undefined}
-            textDecoration={isWhitespace ? "underline" : undefined}
-          >
-            {isWhitespace
-              ? segment.replace(/\s/gu, (character) => {
-                  return WHITESPACE_MARKS[character] ?? "␣";
-                })
-              : segment}
-          </tspan>
-        );
-      })}
-    </text>
-  );
+  const checked = slotContext
+    ? getCheckedLiteralDataTextLayout({
+        value,
+        x,
+        y,
+        role: data,
+        slot: slotContext,
+      })
+    : undefined;
+  const style = _getStyle(data, checked);
+  if (style.profile === "classic")
+    return <ClassicLiteralDataText value={value} x={x} y={y} color={color} />;
+  const genericProps = {
+    value,
+    x,
+    y,
+    color,
+    role: data,
+    highlight: tokens.color.highlight,
+    style: { ...style, textTransform: "none" as const },
+    run:
+      checked?.profile === "generic" ? checked.layout.lines[0]?.run : undefined,
+    slotId: slotContext?.slotId,
+  };
+  return <GenericLiteralDataText {...genericProps} />;
 }

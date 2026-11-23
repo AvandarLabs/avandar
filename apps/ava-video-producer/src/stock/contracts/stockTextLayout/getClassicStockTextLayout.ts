@@ -1,4 +1,5 @@
 import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { getLiteralSegmentsFromText } from "../../../textMetrics/literalDataText/getLiteralSegmentsFromText";
 import { getTextSlotIssue } from "./getTextSlotIssue";
 import type { TextIssue } from "../../../textMetrics/textMetrics.types";
 import type { ClassicThemeTextStyle } from "../../../textMetrics/theme/theme.types";
@@ -98,15 +99,23 @@ export function getClassicStockTextLayout(
       return getClassicStockTextFailure(slot, error);
     }
   }
+  const displayText =
+    slot.displayPolicy === "literal-data"
+      ? getLiteralSegmentsFromText(slot.text)
+          .map(({ text }) => {
+            return text;
+          })
+          .join("")
+      : slot.text;
   const width = ClassicTextMetrics.width({
     text:
       slot.classicValidation?.policy === "target"
         ? slot.classicValidation.text
-        : slot.text,
+        : displayText,
     fontSize: slot.classicReference?.fontSize ?? slot.fontSize,
     mono: (slot.classicReference?.fontId ?? slot.role.fontId) === "courier",
   });
-  return _getLayout(slot, style, slot.text ? [slot.text] : [], width);
+  return _getLayout(slot, style, displayText ? [displayText] : [], width);
 }
 
 function _getLayout(
@@ -137,7 +146,15 @@ function _getLayout(
       ...requirements,
     });
   }
-  if (slot.height !== undefined && height > slot.height) {
+  if (
+    slot.height !== undefined &&
+    height > slot.height &&
+    !(
+      isUnbounded &&
+      slot.policy === "single-line" &&
+      slot.displayPolicy === "literal-data"
+    )
+  ) {
     issues.push({
       reason: "height-overflow",
       available: slot.height,

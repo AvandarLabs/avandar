@@ -24,7 +24,9 @@ function _getInputIssues(slot: TextSlot): TextIssue[] {
       return { reason: "invalid-input" as const, field };
     });
   const paragraphs: TextIssue[] =
-    slot.policy === "single-line" && /[\r\n]/u.test(slot.text)
+    slot.policy === "single-line" &&
+    slot.displayPolicy !== "literal-data" &&
+    /[\r\n]/u.test(slot.text)
       ? [{ reason: "invalid-input", field: "single-line" }]
       : [];
   const constraints = getIssuesFromLayoutConstraints({
@@ -94,7 +96,12 @@ export function getStockTextLayoutFromSlot(
   if (!resolved.ok) {
     return _getFailure(slot, resolved.issues);
   }
-  const style = resolved.value;
+  const style =
+    resolved.value.profile === "generic" &&
+    slot.policy === "single-line" &&
+    slot.displayPolicy === "literal-data"
+      ? { ...resolved.value, textTransform: "none" as const }
+      : resolved.value;
   if (style.profile === "classic") {
     return getClassicStockTextLayout(slot, style);
   }

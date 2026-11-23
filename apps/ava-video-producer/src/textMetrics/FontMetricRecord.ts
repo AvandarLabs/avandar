@@ -44,6 +44,8 @@ export type FontMetricRecord = {
   lineGap: number;
   capHeight: number;
   xHeight: number;
+  /** OpenType post top coordinate (positive up) and positive thickness. */
+  underline?: { position: number; thickness: number };
   verticalMetricSource: "OS/2" | "hhea";
   verticalTables: {
     os2: VerticalTableMetrics & {

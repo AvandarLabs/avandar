@@ -17,6 +17,7 @@ import {
   CURATED_FONT_INSTANCES,
   getFallbacksFromFontInstance,
 } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { verifyLiteralDataText } from "./verifyLiteralDataText";
 import { verifyTextTransforms } from "./verifyTextTransforms";
 import type {
   TextRun,
@@ -847,4 +848,9 @@ test(
   "transformed native CSS and positioned spans share geometry",
   { timeout: 45000 },
   verifyTextTransforms,
+);
+
+test(
+  "literal marker native advances and rasterized underline paint stay in measured bounds for all admitted faces (72 combinations)",
+  verifyLiteralDataText,
 );

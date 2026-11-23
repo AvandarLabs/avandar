@@ -316,7 +316,7 @@ privacy guarantees or factual outcomes. Their precise limits remain preset-local
 Exact-match data can use amber underlined whitespace marks: space `·`, tab `⇥`,
 line break `↵`, carriage return `␍` and fallback `␣`. Literal marker glyphs remain
 ordinary text. Raw input, accessible text, data attributes and equality stay
-unchanged. `LiteralDataText` remains fixed 12px single-line text. The cache-cell
+unchanged. `LiteralDataText` remains single-line text at the data role size (12px in classic). Its generic profile measures visible markers and explicit source-font underlines through the shared literal slot policy. The cache-cell
 wrapper alone may split <=16-character raw cells after eight whole graphemes
 into two lines, preserving exact concatenated raw values and cell identities.
 
