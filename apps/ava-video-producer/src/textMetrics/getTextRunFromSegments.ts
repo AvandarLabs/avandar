@@ -1,0 +1,144 @@
+import { getBoundsFromEdges } from "./getBoundsFromEdges";
+import { getSourceFromStyle } from "./getGlyphFromStyle";
+import {
+  getMeasuredGraphemeFromSegment,
+  type MeasuredGrapheme,
+} from "./getMeasuredGraphemeFromSegment";
+import { getUnionFromBounds } from "./getUnionFromBounds";
+import { TEXT_METRICS_ALGORITHM_VERSION } from "./textMetrics.constants";
+import type { TextSegment } from "./getSegmentsFromText";
+import type {
+  Result,
+  TextGrapheme,
+  TextIssue,
+  TextRun,
+  TextStyle,
+} from "./textMetrics.types";
+
+type RunOptions = {
+  text: string;
+  style: Readonly<TextStyle>;
+  segments: readonly TextSegment[];
+};
+
+function _getMaximum(
+  measured: readonly MeasuredGrapheme[],
+  field: "ascender" | "descender" | "capHeight",
+): number {
+  return Math.max(
+    0,
+    ...measured.map((entry) => {
+      return entry[field];
+    }),
+  );
+}
+
+function _getGeometry(
+  graphemes: readonly TextGrapheme[],
+): Pick<TextRun, "advance" | "inkBounds" | "bounds"> {
+  const last = graphemes.at(-1);
+  const advance = last ? last.x + last.advance : 0;
+  const inkBounds = getUnionFromBounds(
+    graphemes.flatMap((grapheme) => {
+      return grapheme.inkBounds ? [grapheme.inkBounds] : [];
+    }),
+  );
+  return {
+    advance,
+    inkBounds,
+    bounds: getBoundsFromEdges({
+      xMin: Math.min(0, advance, inkBounds?.xMin ?? 0),
+      xMax: Math.max(0, advance, inkBounds?.xMax ?? 0),
+      yMin: inkBounds?.yMin ?? 0,
+      yMax: inkBounds?.yMax ?? 0,
+      round: true,
+    }),
+  };
+}
+
+function _getRun(
+  { text, style }: Readonly<RunOptions>,
+  measured: readonly MeasuredGrapheme[],
+): TextRun {
+  const graphemes = measured.map(({ grapheme }) => {
+    return grapheme;
+  });
+  return {
+    originalText: text,
+    text: graphemes
+      .map((grapheme) => {
+        return grapheme.text;
+      })
+      .join(""),
+    graphemes,
+    fontSize: style.fontSize,
+    lineHeight: style.lineHeight,
+    tracking: style.tracking,
+    ..._getGeometry(graphemes),
+    ascender: _getMaximum(measured, "ascender"),
+    descender: _getMaximum(measured, "descender"),
+    capHeight: _getMaximum(measured, "capHeight"),
+    source: getSourceFromStyle(style),
+    algorithmVersion: TEXT_METRICS_ALGORITHM_VERSION,
+  };
+}
+
+function _getMeasurements({
+  segments,
+  style,
+}: Readonly<RunOptions>): Result<MeasuredGrapheme[]> {
+  const measured: MeasuredGrapheme[] = [];
+  const issues: TextIssue[] = [];
+  segments.forEach((segment, index) => {
+    const last = measured.at(-1)?.grapheme;
+    const x = last ? last.x + last.advance + style.tracking : 0;
+    const result = getMeasuredGraphemeFromSegment({
+      segment,
+      style,
+      x,
+      hasFollowing: index < segments.length - 1,
+    });
+    if (result.ok) {
+      measured.push(result.value);
+    } else {
+      issues.push(
+        ...result.issues.map((issue) => {
+          return {
+            ...issue,
+            fontId: style.font.fontId,
+            instanceId: style.font.instanceId,
+            start: segment.start,
+            end: segment.end,
+          };
+        }),
+      );
+    }
+  });
+  return issues.length ? { ok: false, issues } : { ok: true, value: measured };
+}
+
+/** Measures mapped graphemes without re-segmenting authored source ranges. */
+export function getTextRunFromSegments(
+  options: Readonly<RunOptions>,
+): Result<TextRun> {
+  const measured = _getMeasurements(options);
+  if (!measured.ok) {
+    return measured;
+  }
+  const run = _getRun(options, measured.value);
+  if (
+    ![
+      run.advance,
+      run.bounds.width,
+      run.bounds.height,
+      run.ascender,
+      run.descender,
+    ].every(Number.isFinite)
+  ) {
+    return {
+      ok: false,
+      issues: [{ reason: "invalid-input", field: "geometry" }],
+    };
+  }
+  return { ok: true, value: run };
+}
