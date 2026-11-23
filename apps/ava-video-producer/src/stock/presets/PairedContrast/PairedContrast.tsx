@@ -1,6 +1,9 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ContrastAlternative } from "./ContrastAlternative/ContrastAlternative";
 import { ContrastHeading } from "./ContrastHeading";
 import { ContrastRow } from "./ContrastRow/ContrastRow";
+import { getContrastTextSlots } from "./getContrastTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PairedContrast.schema";
 import type { ReactNode } from "react";
@@ -12,27 +15,35 @@ export function PairedContrast({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getContrastTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   return (
-    <g>
-      <ContrastHeading frame={frame} input={input} />
-      {input.alternatives.map((alternative, index) => {
-        return (
-          <ContrastAlternative
-            key={alternative.id}
-            {...{ alternative, index, frame, accent }}
-          />
-        );
-      })}
-      {input.criteria.map((row, index) => {
-        return (
-          <ContrastRow
-            key={row.id}
-            {...{ row, index, frame, accent }}
-            isFocused={row.id === input.focusCriterionId}
-            showBrackets={input.showPairBrackets}
-          />
-        );
-      })}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <ContrastHeading frame={frame} input={input} />
+        {input.alternatives.map((alternative, index) => {
+          return (
+            <ContrastAlternative
+              key={alternative.id}
+              {...{ alternative, index, frame, accent }}
+            />
+          );
+        })}
+        {input.criteria.map((row, index) => {
+          return (
+            <ContrastRow
+              key={row.id}
+              {...{ row, index, frame, accent }}
+              isFocused={row.id === input.focusCriterionId}
+              showBrackets={input.showPairBrackets}
+            />
+          );
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

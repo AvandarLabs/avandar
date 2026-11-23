@@ -1,6 +1,8 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { StockRect } from "../../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ContrastGeometry } from "../ContrastGeometry";
 import { type Props as ContrastAlternativeSharedProps } from "./ContrastAlternativeShared.types";
 import type { ReactNode } from "react";
 
@@ -15,19 +17,13 @@ export function AlternativePanel({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const panel = {
-    x: 48 + index * 512,
-    y: 146,
-    width: 352,
-    height: 408,
+    ...ContrastGeometry.panel(index),
     rx: scales.corner(tokens.corner.panel),
   };
   const label = {
     text: alternative.label,
-    x: 224 + index * 512,
-    y: 178,
-    width: 312,
-    fontSize: 20 as const,
-    maxLines: 3,
+    ...ContrastGeometry.alternative(index),
+    slotContext: useStockWrappedTextSlot(`alternatives.${index}.label`),
   };
   return (
     <>

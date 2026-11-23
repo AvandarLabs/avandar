@@ -41,10 +41,10 @@ export function getChartCounterRange({
     hasNegativeZero: minimum < 0,
   };
 }
-/** Conservative output hull of the effective themed reveal or travel curve. */
+/** Conservative output hull of an effective themed motion curve. */
 export function getChartMotionProgressBounds(
   theme: ResolvedVideoTheme,
-  kind: "reveal" | "travel",
+  kind: "reveal" | "travel" | "entrance",
 ): Interval {
   const motion = theme.semantic.motion;
   const easing =

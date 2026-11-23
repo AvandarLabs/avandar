@@ -2,6 +2,7 @@ import { Motion } from "../../../../motion";
 import { DrawPath } from "../../../graphics-common/DrawPath";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { ContrastBand } from "../ContrastBand";
+import { ContrastGeometry } from "../ContrastGeometry";
 import { useContrastRowPresentation } from "./useContrastRowPresentation";
 import type { Input } from "../PairedContrast.schema.ts";
 import type { ReactNode } from "react";
@@ -24,7 +25,7 @@ export function ContrastRow(props: Readonly<Props>): ReactNode {
     <g
       data-criterion={props.row.id}
       opacity={presentation.entrance}
-      transform={`translate(0 ${Motion.mix({ t: presentation.entrance, from: 10, to: 0 })})`}
+      transform={`translate(0 ${Motion.mix({ t: presentation.entrance, from: ContrastGeometry.rowRise, to: 0 })})`}
     >
       {props.isFocused ? (
         <ContrastBand
