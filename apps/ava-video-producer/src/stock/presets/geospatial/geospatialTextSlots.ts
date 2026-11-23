@@ -129,16 +129,13 @@ export function getGeospatialRawTextSlot(
 }
 /** Measures every anchored paint state for declared local neighbors. */
 export function getGeospatialTextPaint(slot: TextSlot): TextBounds | null {
-  const texts =
-    slot.policy === "single-line"
-      ? [slot.text, ...(slot.envelopeTexts ?? [])]
-      : [slot.text];
+  const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
   return getUnionFromBounds(
     texts.flatMap((text) => {
       const paint = _getPaint({
         ...slot,
         text,
-        ...(slot.policy === "single-line" ? { envelopeTexts: undefined } : {}),
+        envelopeTexts: undefined,
       });
       return paint ? [paint] : [];
     }),

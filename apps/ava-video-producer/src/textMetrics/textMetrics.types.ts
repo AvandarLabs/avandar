@@ -12,6 +12,7 @@ export type TextIssue = {
     | "unsupported-instance"
     | "unsupported-feature"
     | "unsupported-geometry"
+    | "unsupported-numeric-domain"
     | "unsupported-sequence"
     | "missing-glyph"
     | "word-overflow"

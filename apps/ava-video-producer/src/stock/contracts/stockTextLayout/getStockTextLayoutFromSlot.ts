@@ -116,6 +116,11 @@ function _getGenericLayout(
   slot: TextSlot,
   style: Readonly<TextStyle>,
 ): StockTextLayoutResult {
+  if (slot.unsupportedNumericDomain) {
+    return _getFailure(slot, [
+      { reason: "unsupported-numeric-domain", field: "numeric-domain" },
+    ]);
+  }
   if (slot.policy !== "single-line" && slot.unsupportedGeometry) {
     return _getFailure(slot, [
       {
@@ -154,10 +159,7 @@ function _getGenericLayout(
       ? []
       : getSingleLineBoundsIssues(slot, measured.value);
   if (boundsIssues.length) return _getFailure(slot, boundsIssues);
-  const envelope =
-    slot.policy === "single-line"
-      ? getSingleLineTextEnvelope(slot, style, measured.value)
-      : { ok: true as const, value: undefined };
+  const envelope = getSingleLineTextEnvelope(slot, style, measured.value);
   if (!envelope.ok) {
     return _getFailure(slot, envelope.issues);
   }

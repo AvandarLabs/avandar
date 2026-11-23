@@ -40,6 +40,13 @@ type TextSlotGeometry = TextSlotIdentity &
     width: number;
     height?: number;
     anchor?: "start" | "middle" | "end";
+    /**
+     * At most 64 legal animation witnesses. Generic checks retain this
+     * slot identity.
+     */
+    envelopeTexts?: readonly string[];
+    /** A consumer cannot certify this complete formatted numeric domain. */
+    unsupportedNumericDomain?: Readonly<{ minimum: number; maximum: number }>;
     /** Generic anchored ink clearance. Classic ignores this rectangle. */
     availableBounds?: StockTextRectangle;
     /** No verified generic interior or neighboring clearance for this shape. */
@@ -80,11 +87,6 @@ export type SingleLineTextSlot = TextSlotGeometry &
     classicValidation?:
       | Readonly<{ policy: "target"; text: string }>
       | Readonly<{ policy: "unbounded" }>;
-    /**
-     * At most 64 legal animation witnesses. Generic checks retain this
-     * slot identity.
-     */
-    envelopeTexts?: readonly string[];
   }>;
 
 /**

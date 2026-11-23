@@ -1,4 +1,6 @@
+import { getTextLayoutFromText } from "../../../textMetrics/getTextLayoutFromText";
 import { getUnionFromBounds } from "../../../textMetrics/getUnionFromBounds";
+import { getSingleLineBoundsIssues } from "./getSingleLineBoundsIssues";
 import { getSingleLineTextLayout } from "./getSingleLineTextLayout";
 import type {
   Result,
@@ -6,7 +8,7 @@ import type {
   TextLayout,
   TextStyle,
 } from "../../../textMetrics/textMetrics.types";
-import type { SingleLineTextSlot } from "./stockTextLayout.types";
+import type { TextSlot } from "./stockTextLayout.types";
 
 type Envelope = Readonly<{
   bounds: TextBounds;
@@ -19,7 +21,7 @@ type Envelope = Readonly<{
  * run.
  */
 export function getSingleLineTextEnvelope(
-  slot: SingleLineTextSlot,
+  slot: TextSlot,
   style: Readonly<TextStyle>,
   primary: TextLayout,
 ): Result<Envelope | undefined> {
@@ -30,7 +32,9 @@ export function getSingleLineTextEnvelope(
     slot.envelopeTexts.some((text) => {
       return (
         typeof text !== "string" ||
-        (slot.displayPolicy !== "literal-data" && /[\r\n]/u.test(text))
+        (slot.policy === "single-line" &&
+          slot.displayPolicy !== "literal-data" &&
+          /[\r\n]/u.test(text))
       );
     })
   ) {
@@ -40,10 +44,7 @@ export function getSingleLineTextEnvelope(
     };
   }
   const results = slot.envelopeTexts.map((text) => {
-    return getSingleLineTextLayout(
-      { ...slot, text, envelopeTexts: undefined },
-      style,
-    );
+    return _getWitness({ ...slot, text, envelopeTexts: undefined }, style);
   });
   const issues = results.flatMap((result) => {
     return result.ok ? [] : result.issues;
@@ -80,7 +81,11 @@ export function getSingleLineTextEnvelope(
           field: "envelopeTexts",
           requiredWidth: bounds.width,
           requiredHeight: bounds.height,
-          requiredLines: 1,
+          requiredLines: Math.max(
+            ...layouts.map((layout) => {
+              return layout.lines.length;
+            }),
+          ),
         },
       ],
     };
@@ -89,4 +94,29 @@ export function getSingleLineTextEnvelope(
     ok: true,
     value: { bounds, inkBounds, width: bounds.width, height: bounds.height },
   };
+}
+
+function _getWitness(
+  slot: TextSlot,
+  style: Readonly<TextStyle>,
+): Result<TextLayout> {
+  if (slot.policy === "single-line") {
+    return getSingleLineTextLayout(slot, style);
+  }
+  const measured = getTextLayoutFromText({
+    text: slot.text,
+    style,
+    constraints: {
+      width: slot.width,
+      height: slot.height,
+      maxLines: slot.maxLines,
+      normalizeWhitespace: slot.normalizeWhitespace,
+      breakLongWords: slot.breakLongWords,
+    },
+  });
+  if (!measured.ok) {
+    return measured;
+  }
+  const issues = getSingleLineBoundsIssues(slot, measured.value);
+  return issues.length ? { ok: false, issues } : measured;
 }
