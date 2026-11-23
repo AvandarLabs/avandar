@@ -65,7 +65,7 @@ export function getGeospatialRawSlot(
     "role" | "fontSize" | "policy" | "tokenPath" | "classicValidation"
   > &
     Readonly<{
-      roleName?: "body" | "data";
+      roleName?: "body" | "data" | "question";
       inheritedFamily?: boolean;
       nativeAttributes?: boolean;
     }>,

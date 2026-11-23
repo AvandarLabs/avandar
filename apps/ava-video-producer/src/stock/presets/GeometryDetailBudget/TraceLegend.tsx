@@ -1,17 +1,19 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { useDetailTextSlots } from "./DetailTextSlotsContext";
 import type { Input } from "./GeometryDetailBudget.schema";
 import type { ReactNode } from "react";
 
 type Props = { labels: Input["labels"]; accent: string };
 /** Paired line samples identify the two styles overlaid in the source plane. */
 export function TraceLegend({ labels, accent }: Readonly<Props>): ReactNode {
+  const slots = useDetailTextSlots();
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
-      {[labels.original, labels.simplified].map((label, index) => {
+      {[labels.original, labels.simplified].map((_label, index) => {
         const x = index ? 480 : 40;
         return (
           <g
@@ -35,8 +37,9 @@ export function TraceLegend({ labels, accent }: Readonly<Props>): ReactNode {
                 index ? stroke.emphasis : stroke.default,
               )}
             />
-            <LabelSlots
-              labels={[[label, x + 60, 142, index ? 380 : 340, 12, 2]]}
+            <GeospatialLabels
+              slots={slots}
+              ids={[index ? "labels.simplified" : "labels.original"]}
             />
           </g>
         );
