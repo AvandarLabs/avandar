@@ -58,7 +58,9 @@ type TextSlotGeometry = TextSlotIdentity &
       | "legacy-neighbor"
       | "scale-arrive"
       | "text-effect";
-    /** Adjacent legacy paint whose ink has no deterministic generic record. */
+    /** Actual token responsible for an explicitly unsupported geometry. */
+    unsupportedGeometryField?: string;
+    /** Related paint whose local clearance cannot be certified. */
     unsupportedNeighbors?: readonly TextSlotIdentity[];
   }>;
 

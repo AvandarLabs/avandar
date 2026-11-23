@@ -1,4 +1,6 @@
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { TradeoffGeometry } from "../TradeoffGeometry";
 import type { Input } from "../TradeoffPivot.schema.ts";
 
 /** Values needed to derive this visual's layout and appearance. */
@@ -28,6 +30,7 @@ type Presentation = {
     width: number;
     fontSize: 18;
     maxLines: number;
+    slotContext: ReturnType<typeof useStockWrappedTextSlot>;
   };
 };
 
@@ -53,17 +56,11 @@ export function useTradeoffLeafPresentation({
     motion.travel.easing,
   );
   const angle = (isGain ? -7 : 7) * (1 - entrance);
-  const x = isGain ? 54 : 498;
+  const geometry = TradeoffGeometry.panel(side);
+  const x = geometry.x;
   const color = isGain ? accent : tokens.color.highlight;
-  const panel = { x, y: 170, width: 408, height: 328, rx: scales.corner(16) };
-  const label = {
-    text: input.sideLabels[side],
-    x: x + 204,
-    y: 206,
-    width: 344,
-    fontSize: 18 as const,
-    maxLines: 2,
-  };
+  const panel = { ...geometry, rx: scales.corner(16) };
+  const slotContext = useStockWrappedTextSlot(`sideLabels.${side}`);
   return {
     input,
     side,
@@ -75,6 +72,14 @@ export function useTradeoffLeafPresentation({
     x,
     color,
     panel,
-    label,
+    label: {
+      text: input.sideLabels[side],
+      slotContext,
+      x: slotContext.x,
+      y: slotContext.y,
+      width: slotContext.width,
+      fontSize: 18 as const,
+      maxLines: slotContext.maxLines,
+    },
   };
 }

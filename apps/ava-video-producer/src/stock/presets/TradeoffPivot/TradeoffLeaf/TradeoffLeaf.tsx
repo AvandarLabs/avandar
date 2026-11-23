@@ -47,6 +47,7 @@ export function TradeoffLeaf(props: Readonly<Props>): ReactNode {
         />
       </g>
       <TradeoffPoints
+        side={props.side}
         points={
           presentation.isGain ? props.input.gains : props.input.concessions
         }

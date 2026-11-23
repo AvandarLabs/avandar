@@ -16,9 +16,10 @@ export function TradeoffCopy(props: Readonly<Props>): ReactNode {
           <g key={index} opacity={opacity} aria-label={label.text}>
             <FitText
               {...label}
-              x={480}
-              width={840}
-              maxLines={2}
+              x={label.slotContext.x}
+              y={label.slotContext.y}
+              width={label.slotContext.width}
+              maxLines={label.slotContext.maxLines}
               breakLongWords
               normalizeWhitespace
               anchor="middle"

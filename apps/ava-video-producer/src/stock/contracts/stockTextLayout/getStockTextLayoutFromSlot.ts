@@ -161,7 +161,8 @@ function _getGenericLayout(
       {
         reason: "unsupported-geometry",
         field:
-          slot.unsupportedGeometry === "rough-edge"
+          slot.unsupportedGeometryField ??
+          (slot.unsupportedGeometry === "rough-edge"
             ? "components.Edge.sketch"
             : slot.unsupportedGeometry === "text-effect"
               ? "text-effect"
@@ -171,7 +172,7 @@ function _getGenericLayout(
                   ? "legacy-neighbor"
                   : slot.unsupportedGeometry === "rough-shape"
                     ? "sketch.shape"
-                    : "sketch.box",
+                    : "sketch.box"),
       },
     ]);
   }
