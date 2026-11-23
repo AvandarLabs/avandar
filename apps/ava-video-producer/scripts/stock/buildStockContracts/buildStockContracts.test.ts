@@ -349,3 +349,60 @@ test("metric dependencies cannot transitively import outside contract sources", 
     await assert.rejects(buildStockContracts(root), /renderer-free/);
   });
 });
+
+async function _writeThemeDependency(
+  root: string,
+  filename = "classic.theme.json",
+): Promise<string> {
+  await fs.mkdir(path.join(root, "themes"), { recursive: true });
+  const themeFile = path.join(root, "themes", filename);
+  await fs.writeFile(themeFile, JSON.stringify({ value: 180 }));
+  await fs.writeFile(
+    path.join(root, "src/stock/nested.ts"),
+    `import theme from "../../themes/${filename}";export const value=theme.value;`,
+  );
+  return themeFile;
+}
+
+test("the exact classic theme data remains a hashed renderer-free contract dependency", async () => {
+  await _withContracts(async (root) => {
+    const themeFile = await _writeThemeDependency(root);
+    const original = await buildStockContracts(root);
+    await fs.writeFile(themeFile, JSON.stringify({ value: 240 }));
+    const changed = await buildStockContracts(root);
+    assert.equal(original.stockRequestSchema.parse({}).input, 180);
+    assert.equal(changed.stockRequestSchema.parse({}).input, 240);
+    assert.notEqual(changed.hash, original.hash);
+    assert.notEqual(changed.sourceHash, original.sourceHash);
+    await fs.writeFile(
+      themeFile,
+      JSON.stringify({ value: 240, unused: "exact bytes" }),
+    );
+    const byteChanged = await buildStockContracts(root);
+    assert.equal(byteChanged.stockRequestSchema.parse({}).input, 240);
+    assert.notEqual(byteChanged.hash, changed.hash);
+    assert.notEqual(byteChanged.sourceHash, changed.sourceHash);
+  });
+});
+
+test("other theme data files remain outside the allowed contract dependency boundary", async () => {
+  await _withContracts(async (root) => {
+    await _writeThemeDependency(root, "other.theme.json");
+    await assert.rejects(buildStockContracts(root), /renderer-free/);
+  });
+});
+
+test("the exact classic theme path cannot admit an outside file through a symlink", async () => {
+  await _withContracts(async (root) => {
+    const themeFile = await _writeThemeDependency(root);
+    await fs.mkdir(path.join(root, "src/scenes"), { recursive: true });
+    const outside = path.join(root, "src/scenes/value.json");
+    await fs.writeFile(outside, JSON.stringify({ value: 180 }));
+    await fs.rm(themeFile);
+    await fs.symlink(outside, themeFile);
+    await assert.rejects(
+      buildStockContracts(root),
+      /renderer-free|symlink cannot escape/,
+    );
+  });
+});

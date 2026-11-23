@@ -185,9 +185,16 @@ async function _dependencyHash(
           );
         },
       );
-      if (!isInsideContractSources || filename.endsWith(".tsx")) {
+      // Legacy accent values read this one public data file. Resolve the
+      // dependency first so a symlink cannot expand the admitted boundary.
+      const isClassicThemeData =
+        filename === path.resolve(root, "themes/classic.theme.json");
+      if (
+        (!isInsideContractSources && !isClassicThemeData) ||
+        filename.endsWith(".tsx")
+      ) {
         throw new Error(
-          "Stock contract dependencies must be renderer-free files inside src/stock, src/videoTheme or src/textMetrics",
+          "Stock contract dependencies must be renderer-free files inside src/stock, src/videoTheme or src/textMetrics, or the exact themes/classic.theme.json data file",
         );
       }
       const bytes = await fs.readFile(filename);
