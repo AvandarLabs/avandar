@@ -16,7 +16,7 @@ export function TokenKey({ index }: Readonly<Props>): ReactNode {
   );
   const { color, text } = GraphicThemeHooks.useGraphicTokens();
   return (
-    <GeospatialRawText slot={slot}>
+    <GeospatialRawText slot={slot} fill={color.ground}>
       <text
         x={slot.x}
         y={slot.y}

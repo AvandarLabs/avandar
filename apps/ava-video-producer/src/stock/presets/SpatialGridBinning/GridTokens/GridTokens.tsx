@@ -1,12 +1,9 @@
-import { Text } from "../../../graphics-common/Text";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
-import { getGridTokenSlotAtPoint } from "../getGridTextSlots";
 import { useGridTextSlots } from "../GridTextSlotsContext";
 import { makeGridSceneFromInputAndFrame } from "../makeGridSceneFromInputAndFrame";
+import { GridTokenText } from "./GridTokenText";
 import { SourceGhosts } from "./SourceGhosts";
-import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
@@ -44,23 +41,5 @@ export function GridTokens({
         );
       })}
     </g>
-  );
-}
-
-function GridTokenText({
-  slots,
-  point,
-}: Readonly<{
-  slots: readonly TextSlot[];
-  point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number];
-}>): ReactNode {
-  const slot = getGridTokenSlotAtPoint(
-    getGeospatialRawTextSlot(slots, `points.${point.index}.token`),
-    point,
-  );
-  return (
-    <Text role="data" x={slot.x} y={slot.y} anchor="middle" slotContext={slot}>
-      {point.index + 1}
-    </Text>
   );
 }

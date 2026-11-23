@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getFontSizeFromStep } from "../../theme/getFontSizeFromStep";
 import {
   getGeospatialLabelSlot,
@@ -5,6 +6,7 @@ import {
   withGeospatialTextClearance,
 } from "../geospatial/geospatialTextSlots";
 import { getChartCounterRange } from "../legacy/getChartCounterRange";
+import { getDetailPaintBounds } from "./getDetailPaintBounds";
 import { makeDetailSimplificationFromInput } from "./makeDetailSimplificationFromInput";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
@@ -27,7 +29,7 @@ export function getDetailTextSlots({
     label(["copy", "context"], input.copy.context, 40, 34, 880, 16, 2),
     label(["copy", "before"], input.copy.before, 40, 78, 400, 14, 3),
     label(["copy", "after"], input.copy.after, 480, 78, 440, 14, 3),
-    ..._legends(input, theme),
+    ..._legends(input, theme, result.events.some(prop("split"))),
     {
       ...label(["labels", "kept"], input.labels.kept, 480, 206, 340, 16, 3),
       availableBounds: { x: 480, y: 0, width: 440, height: 600 },
@@ -52,17 +54,20 @@ export function getDetailTextSlots({
   ];
   return withGeospatialTextClearance(slots, _relations(result.events.length));
 }
-function _legends(input: Input, theme: ResolvedVideoTheme): TextSlot[] {
-  const stroke = theme.semantic.stroke.scale;
-  const top = _getTraceTop(input, theme);
+function _legends(
+  input: Input,
+  theme: ResolvedVideoTheme,
+  hasRecursiveSplit: boolean,
+): TextSlot[] {
+  const paint = getDetailPaintBounds({ input, theme, hasRecursiveSplit });
   return (["original", "simplified"] as const).map((field, index) => {
     const x = index ? 480 : 40;
-    const halfStroke =
-      ((index
-        ? theme.semantic.stroke.emphasis
-        : theme.semantic.stroke.default) *
-        stroke) /
-      2;
+    const outset = index
+      ? paint.simplifiedSampleOutset
+      : paint.originalSampleOutset;
+    const isUnsupported = index
+      ? paint.isSimplifiedUnsupported
+      : paint.isOriginalUnsupported;
     return {
       ...getGeospatialLabelSlot(
         theme,
@@ -76,34 +81,14 @@ function _legends(input: Input, theme: ResolvedVideoTheme): TextSlot[] {
         2,
       ),
       availableBounds: {
-        x: x + 46 + halfStroke,
+        x: x + 46 + outset,
         y: 0,
-        width: 960 - x - 46 - halfStroke,
-        height: index ? 180 : top,
+        width: 960 - x - 46 - outset,
+        height: index ? 180 : paint.traceTop,
       },
-      unsupportedGeometry: theme.semantic.sketch.shape.roughness
-        ? "rough-shape"
-        : undefined,
+      unsupportedGeometry: isUnsupported ? "rough-shape" : undefined,
     };
   });
-}
-function _getTraceTop(input: Input, theme: ResolvedVideoTheme): number {
-  const stroke = theme.semantic.stroke.scale;
-  return (
-    160 +
-    Math.min(
-      ...input.vertices.map((point) => {
-        return point[1];
-      }),
-    ) *
-      3.6 -
-    Math.max(
-      5,
-      (theme.semantic.stroke.emphasis * stroke) / 2,
-      (theme.semantic.stroke.default * stroke) / 2,
-      (theme.semantic.stroke.hairline * stroke) / 2,
-    )
-  );
 }
 function _countSlot(
   theme: ResolvedVideoTheme,

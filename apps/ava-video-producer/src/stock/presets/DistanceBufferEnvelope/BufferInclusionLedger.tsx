@@ -1,7 +1,7 @@
 import { GeospatialLabels } from "../geospatial/GeospatialLabels";
 import { BufferClassificationToken } from "./BufferClassificationToken/BufferClassificationToken";
 import { useBufferTextSlots } from "./BufferTextSlotsContext";
-import { getBufferIncludedLocations } from "./getBufferTextSlots";
+import { getBufferIncludedLocations } from "./getBufferIncludedLocations";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 

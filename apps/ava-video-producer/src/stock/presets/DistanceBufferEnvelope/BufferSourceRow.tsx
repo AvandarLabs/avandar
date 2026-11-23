@@ -6,7 +6,7 @@ import {
   getGeospatialTextSlot,
 } from "../geospatial/geospatialTextSlots";
 import { useBufferTextSlots } from "./BufferTextSlotsContext";
-import { getBufferDistance } from "./getBufferTextSlots";
+import { getBufferDistance } from "./getBufferDistance";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 

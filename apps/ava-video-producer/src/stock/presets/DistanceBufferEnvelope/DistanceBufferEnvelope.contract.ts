@@ -12,7 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./DistanceBufferEnvelope.schema";
-import { getBufferTextSlots } from "./getBufferTextSlots";
+import { getBufferTextSlots } from "./getBufferTextSlots/getBufferTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
 export const distanceBufferEnvelopeContract = {

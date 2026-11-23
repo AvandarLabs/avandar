@@ -6,7 +6,12 @@ import type { ReactNode } from "react";
 export function GeospatialRawText({
   slot,
   children,
-}: Readonly<{ slot: SingleLineTextSlot; children: ReactNode }>): ReactNode {
+  fill,
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  children: ReactNode;
+  fill?: string;
+}>): ReactNode {
   const measured = getStockTextLayoutFromSlot(slot);
   if (!measured.ok) {
     throw new Error(
@@ -22,6 +27,7 @@ export function GeospatialRawText({
   }
   return (
     <GenericText
+      fill={fill}
       x={slot.x}
       y={slot.y}
       anchor={slot.anchor ?? "start"}

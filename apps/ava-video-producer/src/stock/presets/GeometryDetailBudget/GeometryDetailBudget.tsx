@@ -1,8 +1,7 @@
-import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { DetailHeadings } from "./DetailHeadings";
 import { DetailLedger } from "./DetailLedger/DetailLedger";
 import { DetailRecursion } from "./DetailRecursion";
 import { DetailTextSlots } from "./DetailTextSlots";
-import { useDetailTextSlots } from "./DetailTextSlotsContext";
 import { DetailTrace } from "./DetailTrace";
 import { TraceLegend } from "./TraceLegend";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -28,14 +27,5 @@ export function GeometryDetailBudget({
         <DetailLedger input={input} frame={frame} />
       </g>
     </DetailTextSlots>
-  );
-}
-
-function DetailHeadings(): ReactNode {
-  return (
-    <GeospatialLabels
-      slots={useDetailTextSlots()}
-      ids={["copy.context", "copy.before", "copy.after"]}
-    />
   );
 }

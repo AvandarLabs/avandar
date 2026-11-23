@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BufferTextSlotsContext } from "./BufferTextSlotsContext";
-import { getBufferTextSlots } from "./getBufferTextSlots";
+import { getBufferTextSlots } from "./getBufferTextSlots/getBufferTextSlots";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";

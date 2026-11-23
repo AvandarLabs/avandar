@@ -1,11 +1,9 @@
-import { Text } from "../../graphics-common/Text";
-import { GeospatialLabels } from "../geospatial/GeospatialLabels";
-import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
 import { BinnedPointIdentity } from "./BinnedPointIdentity";
 import { GridCells } from "./GridCells/GridCells";
+import { GridHeadings } from "./GridHeadings";
 import { GridTextSlots } from "./GridTextSlots";
-import { useGridTextSlots } from "./GridTextSlotsContext";
 import { GridTokens } from "./GridTokens/GridTokens";
+import { GridTotal } from "./GridTotal";
 import { ZeroCountLegend } from "./ZeroCountLegend";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SpatialGridBinning.schema";
@@ -34,28 +32,5 @@ export function SpatialGridBinning({
         })}
       </g>
     </GridTextSlots>
-  );
-}
-
-function GridHeadings(): ReactNode {
-  return (
-    <GeospatialLabels
-      slots={useGridTextSlots()}
-      ids={[
-        "copy.context",
-        "copy.before",
-        "copy.after",
-        "labels.unit",
-        "labels.total",
-      ]}
-    />
-  );
-}
-function GridTotal({ count }: Readonly<{ count: number }>): ReactNode {
-  const slot = getGeospatialRawTextSlot(useGridTextSlots(), "points.total");
-  return (
-    <Text x={slot.x} y={slot.y} anchor="end" slotContext={slot}>
-      {count}
-    </Text>
   );
 }

@@ -3,7 +3,7 @@ import { GeospatialLabels } from "../geospatial/GeospatialLabels";
 import { GeospatialRawText } from "../geospatial/GeospatialRawText";
 import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
 import { useBufferTextSlots } from "./BufferTextSlotsContext";
-import { getBufferIncludedLocations } from "./getBufferTextSlots";
+import { getBufferIncludedLocations } from "./getBufferIncludedLocations";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -33,7 +33,7 @@ export function BufferHeadings({ input, accent }: Readonly<Props>): ReactNode {
         ]}
       />
       <circle cx={40} cy={576} r={5} fill={color.highlight} />
-      <GeospatialRawText slot={ratio}>
+      <GeospatialRawText slot={ratio} fill={accent}>
         <text
           data-buffer-count={`${numIncluded}/${input.locations.length}`}
           x={ratio.x}

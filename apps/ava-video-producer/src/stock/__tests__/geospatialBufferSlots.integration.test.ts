@@ -356,3 +356,24 @@ test("buffer local map clearance includes the actual scaled compass outline", as
     return _render(input, source);
   }, /radiusUnits/);
 });
+
+test("buffer generic paint preserves the explicit ratio accent and landed key ground fill", () => {
+  const source = getChartSource("figtreeStudio");
+  const theme = makeResolvedVideoThemeFromSource(source);
+  const markup = _render(DEFAULT_INPUT, source);
+  const ratio = markup.match(
+    /<text\b[^>]*data-text-slot="locations\.ratio"[^>]*>/,
+  )?.[0];
+  const key = markup.match(
+    /<text\b[^>]*data-text-slot="locations\.0\.key"[^>]*>/,
+  )?.[0];
+  assert.ok(ratio);
+  assert.ok(key);
+  assert.notEqual(theme.semantic.text.graphic.data.color, "#3caeff");
+  assert.notEqual(
+    theme.semantic.text.graphic.data.color,
+    theme.semantic.color.ground,
+  );
+  assert.match(ratio, /fill="#3caeff"/);
+  assert.ok(key.includes(`fill="${theme.semantic.color.ground}"`), key);
+});
