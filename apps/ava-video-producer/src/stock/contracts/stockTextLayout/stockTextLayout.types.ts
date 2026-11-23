@@ -58,6 +58,13 @@ export type SingleLineTextSlot = TextSlotGeometry &
     breakLongWords?: never;
     classicReference?: ClassicTextSlotReference;
     /**
+     * Animated counters retain their frozen classic admission policy.
+     * Generic always measures current text and the full optional envelope.
+     */
+    classicValidation?:
+      | Readonly<{ policy: "target"; text: string }>
+      | Readonly<{ policy: "unbounded" }>;
+    /**
      * At most 64 legal animation witnesses. Generic checks retain this
      * slot identity.
      */

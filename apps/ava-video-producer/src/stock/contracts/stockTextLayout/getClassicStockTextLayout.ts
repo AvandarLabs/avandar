@@ -73,7 +73,10 @@ export function getClassicStockTextFailure(
   };
 }
 
-/** Resolves classic fitted floors or literal single-line width budgets. */
+/**
+ * Resolves frozen classic admission for stock preflight and drawing, including
+ * target-only counter budgets and numbers without an authored width gate.
+ */
 export function getClassicStockTextLayout(
   slot: TextSlot,
   style: Readonly<ClassicThemeTextStyle>,
@@ -96,7 +99,10 @@ export function getClassicStockTextLayout(
     }
   }
   const width = ClassicTextMetrics.width({
-    text: slot.text,
+    text:
+      slot.classicValidation?.policy === "target"
+        ? slot.classicValidation.text
+        : slot.text,
     fontSize: slot.classicReference?.fontSize ?? slot.fontSize,
     mono: (slot.classicReference?.fontId ?? slot.role.fontId) === "courier",
   });
@@ -116,7 +122,10 @@ function _getLayout(
     requiredLines: lines.length,
   };
   const issues: TextIssue[] = [];
-  if (width > slot.width) {
+  const isUnbounded =
+    slot.policy === "single-line" &&
+    slot.classicValidation?.policy === "unbounded";
+  if (width > slot.width && !isUnbounded) {
     issues.push({
       reason: "word-overflow",
       available: slot.width,

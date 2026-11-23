@@ -44,6 +44,7 @@ export function getBarRaceRowSlots({
     y: 29,
     width: 960 - 220 - 600,
     availableBounds: { x: 0, y: 0, width: 140, height: 43 },
+    classicValidation: { policy: "unbounded" },
   });
   return [
     _getRowLabelSlot({ bar, index, theme }),

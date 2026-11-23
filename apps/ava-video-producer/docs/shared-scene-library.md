@@ -427,7 +427,13 @@ witnesses, returns the primary run for drawing, and exposes `envelope` containin
 the union's line-box-coordinate bounds, ink bounds, width and height. The union
 width is a static reservation across states, and may exceed any individual run's
 width. Witness failures keep the primary field/role/slot identity. Classic ignores
-this optional envelope and retains its historical target-string policy. Callers
+this optional envelope. Animated single-line counters declare `classicValidation`:
+`{policy: "target", text}` measures the frozen target string with the existing
+`classicReference`, while `{policy: "unbounded"}` keeps an unbudgeted classic
+number free of a new width gate. MetricCounter uses its historical Arial103/624
+target policy; BarRace numbers have no historical width budget. Neither policy
+changes current `slot.text`, paint, finite local geometry or generic checks.
+Callers
 using middle/end anchors must derive anchored witnesses separately; this chart
 witness builder explicitly rejects those anchors.
 

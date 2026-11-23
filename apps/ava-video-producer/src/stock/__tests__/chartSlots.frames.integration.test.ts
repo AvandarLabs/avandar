@@ -9,11 +9,96 @@ import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCou
 import { getBarRaceRowSlots } from "../presets/BarRace/getBarRaceTextSlots";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { stockContracts } from "../registry/stockContracts";
+import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import {
   getChartSource,
   renderChart,
   getChartReport,
 } from "./chartSlots.fixtures";
+
+function _classicOvershootSource(codeSize?: string) {
+  return getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({
+      snapshot: undefined,
+      overrideIds: [],
+    }),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                motion: {
+                  reveal: { easing: [0.3, 2, 0.6, 2] },
+                  travel: { easing: [0.3, 2, 0.6, 2] },
+                },
+                ...(codeSize
+                  ? { text: { graphic: { code: { size: codeSize } } } }
+                  : {}),
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+
+test("classic metric overshoot paints the original animated value after frozen target validation", () => {
+  const source = _classicOvershootSource();
+  const input = {
+    ...stockContracts["metric-counter"].defaultInput,
+    value: 999999,
+    unit: "WW",
+  };
+  assert.deepEqual(
+    parseStockInput({ preset: "metric-counter", rawInput: input }),
+    input,
+  );
+  const report = getChartReport("metric-counter", input, source);
+  assert.ok(report.ok);
+  assert.equal(report.layouts.value.width, 573);
+  const markup = renderChart("metric-counter", input, source, 40);
+  const value = markup.match(/<text\b[^>]*>1,287,077WW<\/text>/)?.[0];
+  assert.ok(value);
+  assert.match(value, /x="165" y="301"/);
+  assert.match(value, /font-size="103"/);
+  assert.doesNotMatch(value, /aria-label|data-text-slot/);
+  assert.throws(() => {
+    return renderChart("metric-counter", { ...input, unit: "WWWW" }, source, 0);
+  }, /unit|word-overflow/);
+});
+
+test("classic bar values keep unbudgeted raw paint under large code roles and overshoot", () => {
+  const source = _classicOvershootSource("200");
+  const input = {
+    ...stockContracts["bar-race"].defaultInput,
+    bars: [
+      {
+        ...stockContracts["bar-race"].defaultInput.bars[0],
+        start: 100,
+        end: 100,
+        from: 0,
+        to: 0,
+      },
+    ],
+    showLegend: false,
+  };
+  assert.deepEqual(
+    parseStockInput({ preset: "bar-race", rawInput: input }),
+    input,
+  );
+  assert.ok(getChartReport("bar-race", input, source).ok);
+  const markup = renderChart("bar-race", input, source, 24);
+  const value = markup.match(
+    /<text\b[^>]*font-size="200"[^>]*>\d+<\/text>/,
+  )?.[0];
+  assert.ok(value);
+  assert.ok(Number(value.replace(/<[^>]+>/g, "")) > 100);
+  assert.doesNotMatch(value, /aria-label|data-text-slot/);
+});
 
 function _textMarkup(markup: string, slotId: string): string {
   const element = [
@@ -81,7 +166,6 @@ test("bar frames pose the same intrinsic label and value slots after layout", ()
   }
 });
 
-import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getPillTextSlot } from "../graphics-common/getSharedGraphicTextSlots";
 
 test("scoped actual figure roles preserve transformed units fallback glyphs and cap-aligned badges", () => {

@@ -32,6 +32,45 @@ test("counter witnesses fail under the canonical slot while primary text fits", 
     );
 });
 
+test("generic counters ignore classic admission policies for current text and witnesses", () => {
+  const theme = makeResolvedVideoThemeFromSource(getChartSource());
+  const slot = getChartTextSlot({
+    item: "metric-counter",
+    slotId: "value",
+    fieldPath: ["value"],
+    theme,
+    text: "1",
+    roleName: "figure",
+    x: 0,
+    y: 100,
+    width: 100,
+  });
+  const policies = [
+    { policy: "target", text: "1" },
+    { policy: "unbounded" },
+  ] as const;
+  policies.forEach((classicValidation) => {
+    [
+      { text: "999999" },
+      { text: "1", envelopeTexts: ["999999"] },
+    ].forEach((state) => {
+      const result = getStockTextLayoutFromSlot({
+        ...slot,
+        ...state,
+        classicValidation,
+      });
+      assert.equal(result.ok, false);
+      if (!result.ok) {
+        assert.ok(
+          result.issues.every((issue) => {
+            return issue.item === "metric-counter" && issue.slotId === "value";
+          }),
+        );
+      }
+    });
+  });
+});
+
 import {
   getCounterEnvelopeTexts,
   buildChartCounterText,

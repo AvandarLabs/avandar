@@ -43,6 +43,10 @@ export function getMetricCounterValueSlot({
     width: 624,
     availableBounds: { x: 165, y: 200, width: 624, height: 126 },
     classicReference: { fontId: "arial", fontSize: 103 },
+    classicValidation: {
+      policy: "target",
+      text: buildMetricCounterText(input.value, input.unit),
+    },
     unsupportedGeometry: theme.semantic.sketch.box.roughness
       ? "rough-pill"
       : undefined,
