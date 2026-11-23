@@ -248,9 +248,37 @@ algorithms.
 | [SVG attribute reader](../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup.ts)      | Test-only `getSvgAttributeMatchesFromMarkup({markup,attribute})` -> ordered `{tags,values}`. Exact quoted opening-tag attributes and one entity decode; not a browser/XML validator                                                                                                                                                                                                                                                                                                                                                                                          |
 | [text-bounds oracle](../tests/helpers/SvgPaintAssertions/SvgPaintAssertions.ts)  | Text-only bounded SVG subset and paint-envelope approximation. Text-relevance traversal excludes geometry-only unsupported transforms/clips/masks while retaining strict relevant-subtree guards and markup balance. Uses production font metrics, so it is not independent font, clipping, browser or complete occlusion evidence                                                                                                                                                                                                                                 |
 
-NetworkGraph declares label/detail slots through
+Shared header geometry is renderer-free in
+[`getSharedGraphicTextSlots`](../src/stock/graphics-common/getSharedGraphicTextSlots.ts).
+`getPillTextSlot({theme,text,x,y,width,alignment?,identity?})` derives its generic
+baseline from cap height, or actual transformed ink with explicit `alignment:
+"ink"`. Empty and space-only ink runs use cap alignment. Classic always retains
+`components.Pill.textBaseline`. Its available rectangle uses the pill's actual
+height and the inner edge of its default one-pixel outline, with no extra padding.
+`getEyebrowTextSlot({theme,text,x?,y?,availableBounds?,identity?})` and
+`getCaptionTextSlot({theme,text,x?,anchor?,availableBounds?,identity?})` use
+shared authored positions and caller rectangles, defaulting to the 960 × 600
+canvas. `getEyebrowTextPosition({origin,x?,y?})` and
+`getCaptionTextPosition({baseline,x?})` also serve drawing without scalarizing
+classic rich children.
+
+Single-line `availableBounds: {x,y,width,height}` uses authored viewBox units.
+Generic preflight validates dimensions and checks anchored advance/ink and text
+stroke against this rectangle. Classic deliberately ignores the new rectangle.
+Raw `Text` rejects a slot whose source copy, effective geometry style, size,
+anchor or baseline differs from its actual paint props before using its run.
+
+NetworkGraph declares every painted string through
 [`getNetworkGraphTextSlots`](../src/stock/presets/NetworkGraph/getNetworkGraphTextSlots.ts).
-Each slot keeps a stable `nodes.<index>.<field>` id, original field path, actual
+Its `header.relationshipNetwork` uses the fixed display-copy path
+`["displayCopy","relationshipNetwork"]`; `header.nodeCount` uses source path
+`["nodes"]` and the descriptor's two-digit padded count. Their role paths are
+`text.graphic.eyebrow` and `text.graphic.pill`.
+[`getNetworkGraphHeaderLayout`](../src/stock/presets/NetworkGraph/getNetworkGraphHeaderLayout.ts)
+shares copy, origins, pill rectangle and text slots with NetworkHeading. Heading
+clearance stops at the pill's left painted outline, including its half-pixel
+stroke extent, without an invented gap.
+Each node slot keeps a stable `nodes.<index>.<field>` id, original field path, actual
 resolved role/size and first alphabetic baseline in the fixed 960 × 600 viewBox.
 [`getCircleNodeLabelPositions`](../src/stock/graphics-common/CircleNode/getCircleNodeLabelPositions.ts)
 shares node-radius and label-offset geometry between drawing and preflight.

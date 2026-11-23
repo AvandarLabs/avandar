@@ -25,12 +25,48 @@ type Props = {
   slotContext?: SingleLineTextSlot;
 };
 
+function _doesContextMatch(
+  props: Readonly<Props>,
+  effective: ReturnType<typeof getEffectiveStockTextStyle>,
+): boolean {
+  const slot = props.slotContext;
+  if (!slot) {
+    return true;
+  }
+  const fields = [
+    "fontId",
+    "fontFamily",
+    "fontWeight",
+    "fontStyle",
+    "letterSpacing",
+    "lineHeight",
+    "textTransform",
+    "fontVariantNumeric",
+    "strokeWidth",
+  ] as const;
+  return (
+    slot.text === getScalarTextFromChildren(props.children) &&
+    slot.x === props.x &&
+    slot.y === props.y &&
+    (slot.anchor ?? "start") === (props.anchor ?? "start") &&
+    slot.fontSize === effective.fontSize &&
+    fields.every((field) => {
+      return slot.role[field] === effective.role[field];
+    })
+  );
+}
+
 function _getCheckedLayout(
   props: Readonly<Props>,
   effective: ReturnType<typeof getEffectiveStockTextStyle>,
 ): StockTextLayout | undefined {
   if (!props.slotContext) {
     return undefined;
+  }
+  if (!_doesContextMatch(props, effective)) {
+    throw new Error(
+      `${props.slotContext.item}/${props.slotContext.slotId}: invalid-input slotContext`,
+    );
   }
   const measured = getStockTextLayoutFromSlot({
     ...props.slotContext,

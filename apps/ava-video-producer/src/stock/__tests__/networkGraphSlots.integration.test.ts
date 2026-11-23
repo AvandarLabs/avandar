@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -137,49 +138,61 @@ test("report and SVG share stable slot ids and actual baseline geometry", () => 
   const report = _report();
   assert.equal(report.ok, true);
   assert.deepEqual(Object.keys(report.layouts), [
+    "header.relationshipNetwork",
+    "header.nodeCount",
     "nodes.0.label",
     "nodes.0.detail",
     "nodes.1.label",
   ]);
   const markup = _render();
-  Object.entries(report.layouts).forEach(([slotId, measured]) => {
-    assert.equal(measured.profile, "generic");
-    assert.ok(measured.profile === "generic");
-    assert.equal(measured.layout.lines.length, 1);
-    assert.deepEqual(
-      measured.slot.fieldPath,
-      slotId.split(".").map((part) => {
-        return /^\d+$/.test(part) ? Number(part) : part;
-      }),
-    );
-    const slotPattern = slotId.replaceAll(".", "\\.");
-    const match = markup.match(
-      new RegExp(`<text[^>]*data-text-slot="${slotPattern}"[^>]*>(.*?)</text>`),
-    );
-    assert.ok(match, slotId);
-    const spans = [
-      ...match[1].matchAll(
-        /<tspan x="([^"]+)" y="([^"]+)"[^>]*>(.*?)<\/tspan>/g,
-      ),
-    ];
-    const line = measured.layout.lines[0];
-    assert.deepEqual(
-      spans.map((span) => {
-        return [Number(span[1]), Number(span[2]), span[3]];
-      }),
-      line.run.graphemes.map((glyph) => {
-        return [
-          measured.slot.x - line.run.advance / 2 + glyph.x,
-          measured.slot.y,
-          glyph.text,
-        ];
-      }),
-    );
-  });
+  Object.entries(report.layouts)
+    .filter(([slotId]) => {
+      return slotId.startsWith("nodes.");
+    })
+    .forEach(([slotId, measured]) => {
+      assert.equal(measured.profile, "generic");
+      assert.ok(measured.profile === "generic");
+      assert.equal(measured.layout.lines.length, 1);
+      assert.deepEqual(
+        measured.slot.fieldPath,
+        slotId.split(".").map((part) => {
+          return /^\d+$/.test(part) ? Number(part) : part;
+        }),
+      );
+      const slotPattern = slotId.replaceAll(".", "\\.");
+      const match = markup.match(
+        new RegExp(
+          `<text[^>]*data-text-slot="${slotPattern}"[^>]*>(.*?)</text>`,
+        ),
+      );
+      assert.ok(match, slotId);
+      const spans = [
+        ...match[1].matchAll(
+          /<tspan x="([^"]+)" y="([^"]+)"[^>]*>(.*?)<\/tspan>/g,
+        ),
+      ];
+      const line = measured.layout.lines[0];
+      assert.deepEqual(
+        spans.map((span) => {
+          return [Number(span[1]), Number(span[2]), span[3]];
+        }),
+        line.run.graphemes.map((glyph) => {
+          return [
+            measured.slot.x - line.run.advance / 2 + glyph.x,
+            measured.slot.y,
+            glyph.text,
+          ];
+        }),
+      );
+    });
   assert.deepEqual(
-    Object.values(report.layouts).map(({ slot }) => {
-      return [slot.x, slot.y, slot.fontSize, slot.width, slot.anchor];
-    }),
+    Object.values(report.layouts)
+      .filter(({ slot }) => {
+        return slot.slotId.startsWith("nodes.");
+      })
+      .map(({ slot }) => {
+        return [slot.x, slot.y, slot.fontSize, slot.width, slot.anchor];
+      }),
     [
       [200, 267, 18, 150, "middle"],
       [200, 288, 12, 170, "middle"],
@@ -274,7 +287,7 @@ test("registered slot producers reject structurally invalid raw input before geo
   });
   assert.equal(
     capability.getSlots({ input: INPUT, theme, canvas: CANVAS }).length,
-    3,
+    5,
   );
 });
 
@@ -339,9 +352,13 @@ test("component radius and label offset overrides reach both report and SVG", ()
   const report = _report(INPUT, source);
   assert.equal(report.ok, true);
   assert.deepEqual(
-    Object.values(report.layouts).map(({ slot }) => {
-      return slot.y;
-    }),
+    Object.values(report.layouts)
+      .filter(({ slot }) => {
+        return slot.slotId.startsWith("nodes.");
+      })
+      .map(({ slot }) => {
+        return slot.y;
+      }),
     [277, 300, 366],
   );
   const markup = _render(INPUT, source);
@@ -386,4 +403,182 @@ test("generic geometry ignores a valid frozen measurement reference", () => {
   assert.equal(measured.value.slot.role.fontWeight, 700);
   assert.equal(measured.value.style.fontSize, 18);
   assert.equal(measured.value.width, _report().layouts["nodes.0.label"].width);
+});
+
+function _headerSource() {
+  return getScopedVideoThemeSource({
+    outer: _source(),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: {
+                    eyebrow: {
+                      family: "$atomic.fontFamily.primary",
+                      lineHeight: 1.5,
+                    },
+                    pill: {
+                      family: "$atomic.fontFamily.primary",
+                      lineHeight: 1.5,
+                      numeric: "tabular-nums",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+test("every painted NetworkGraph text has a declared report slot including its fixed header and formatted count", () => {
+  const source = _headerSource();
+  const report = _report(INPUT, source);
+  assert.equal(report.ok, true);
+  assert.deepEqual(Object.keys(report.layouts), [
+    "header.relationshipNetwork",
+    "header.nodeCount",
+    "nodes.0.label",
+    "nodes.0.detail",
+    "nodes.1.label",
+  ]);
+  assert.equal(
+    report.layouts["header.relationshipNetwork"].slot.text,
+    "RELATIONSHIP NETWORK",
+  );
+  assert.equal(report.layouts["header.nodeCount"].slot.text, "02 NODES");
+  const markup = _render(INPUT, source);
+  assert.equal([...markup.matchAll(/<text\b/g)].length, 5);
+  assert.deepEqual(
+    [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
+      return match[1];
+    }),
+    Object.keys(report.layouts),
+  );
+});
+
+test("generic anchored ink must stay in the actual authored rectangle with stable identity", () => {
+  const slot = _report().layouts["nodes.0.label"].slot;
+  assert.ok(slot.policy === "single-line");
+  const result = getStockTextLayoutFromSlot({
+    ...slot,
+    availableBounds: { x: 200, y: 200, width: 150, height: 100 },
+  });
+  assert.equal(result.ok, false);
+  assert.ok(!result.ok);
+  assert.equal(result.issues[0].slotId, "nodes.0.label");
+  assert.equal(result.issues[0].reason, "word-overflow");
+  assert.equal(result.issues[0].field, "availableBounds");
+});
+
+test("NetworkGraph header clearance ends at the pill's painted outline, not its centerline", () => {
+  const report = _report(INPUT, _headerSource());
+  const heading = report.layouts["header.relationshipNetwork"].slot;
+  const count = report.layouts["header.nodeCount"].slot;
+  assert.equal(heading.policy, "single-line");
+  assert.equal(count.policy, "single-line");
+  assert.ok(heading.policy === "single-line" && count.policy === "single-line");
+  assert.ok(heading.availableBounds && count.availableBounds);
+  assert.equal(
+    heading.availableBounds.x + heading.availableBounds.width,
+    count.availableBounds.x - 1,
+  );
+  assert.deepEqual(heading.fieldPath, ["displayCopy", "relationshipNetwork"]);
+  assert.deepEqual(count.fieldPath, ["nodes"]);
+  assert.equal(count.role.fontVariantNumeric, "tabular-nums");
+  assert.equal(report.layouts["header.nodeCount"].profile, "generic");
+  const layout = report.layouts["header.nodeCount"];
+  assert.ok(layout.profile === "generic");
+  assert.equal(layout.layout.lines[0].run.figures, "tabular");
+});
+
+for (const role of ["eyebrow", "pill"] as const) {
+  test(`NetworkGraph ${role} overflow fails preflight and SVG with its own header identity`, () => {
+    const source = getScopedVideoThemeSource({
+      outer: _headerSource(),
+      inner: {
+        patches: [
+          {
+            fontSizes: { hugeHeader: "12.5rem" },
+            other: {
+              video: {
+                semantic: {
+                  text: {
+                    graphic: { [role]: { size: "$fontSizes.hugeHeader" } },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const report = _report(INPUT, source);
+    assert.equal(report.ok, false);
+    const slotId =
+      role === "pill" ? "header.nodeCount" : "header.relationshipNetwork";
+    assert.ok(
+      report.issues.some((issue) => {
+        return issue.slotId === slotId && issue.reason === "word-overflow";
+      }),
+    );
+    const pattern = new RegExp(
+      `${slotId.replaceAll(".", "\\.")}.*word-overflow`,
+    );
+    assert.throws(() => {
+      return parseStockInput({
+        preset: "network-graph",
+        rawInput: INPUT,
+        theme: makeResolvedVideoThemeFromSource(source),
+      });
+    }, pattern);
+    assert.throws(() => {
+      return _render(INPUT, source);
+    }, pattern);
+  });
+}
+
+test("all shipped NetworkGraph fixtures report every painted header/node string and share SVG positions", () => {
+  const source = _headerSource();
+  for (const fixture of stockContracts["network-graph"].fixtures) {
+    const report = _report(fixture.input, source);
+    assert.equal(report.ok, true, fixture.id);
+    const markup = _render(fixture.input, source);
+    assert.equal(
+      Object.keys(report.layouts).length,
+      [...markup.matchAll(/<text\b/g)].length,
+    );
+    for (const [slotId, measured] of Object.entries(report.layouts)) {
+      assert.ok(measured.profile === "generic");
+      const match = markup.match(
+        new RegExp(
+          `<text[^>]*data-text-slot="${slotId.replaceAll(".", "\\.")}"[^>]*>(.*?)</text>`,
+        ),
+      );
+      assert.ok(match, slotId);
+      const run = measured.layout.lines[0].run;
+      const offset = measured.slot.anchor === "middle" ? run.advance / 2 : 0;
+      const spans = [
+        ...match[1].matchAll(
+          /<tspan x="([^"]+)" y="([^"]+)"[^>]*>(.*?)<\/tspan>/g,
+        ),
+      ];
+      assert.deepEqual(
+        spans.map((span) => {
+          return [Number(span[1]), Number(span[2]), span[3]];
+        }),
+        run.graphemes.map((glyph) => {
+          return [
+            measured.slot.x - offset + glyph.x,
+            measured.slot.y,
+            glyph.text,
+          ];
+        }),
+      );
+    }
+  }
 });

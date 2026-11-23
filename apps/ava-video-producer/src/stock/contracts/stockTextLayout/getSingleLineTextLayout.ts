@@ -1,6 +1,10 @@
 import { getIssuesFromTextLayout } from "../../../textMetrics/getIssuesFromTextLayout";
 import { getTextLayoutFromLines } from "../../../textMetrics/getTextLayoutFromLines";
 import { getTextRunFromText } from "../../../textMetrics/getTextRunFromText";
+import {
+  getSingleLineBoundsInputIssues,
+  getSingleLineBoundsIssues,
+} from "./getSingleLineBoundsIssues";
 import type {
   Result,
   TextLayout,
@@ -13,6 +17,10 @@ export function getSingleLineTextLayout(
   slot: SingleLineTextSlot,
   style: Readonly<TextStyle>,
 ): Result<TextLayout> {
+  const inputIssues = getSingleLineBoundsInputIssues(slot);
+  if (inputIssues.length) {
+    return { ok: false, issues: inputIssues };
+  }
   const run = getTextRunFromText({ text: slot.text, style });
   if (!run.ok) {
     return run;
@@ -24,10 +32,13 @@ export function getSingleLineTextLayout(
       ? [{ run: run.value, start: 0, end: slot.text.length }]
       : [],
   });
-  const issues = getIssuesFromTextLayout({
-    layout,
-    style,
-    constraints: { ...slot, maxLines: 1 },
-  });
+  const issues = [
+    ...getIssuesFromTextLayout({
+      layout,
+      style,
+      constraints: { ...slot, maxLines: 1 },
+    }),
+    ...getSingleLineBoundsIssues(slot, layout),
+  ];
   return issues.length ? { ok: false, issues } : { ok: true, value: layout };
 }

@@ -6,6 +6,14 @@ import type {
 import type { ClassicThemeTextStyle } from "../../../textMetrics/theme/theme.types";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 
+/** An available rectangle in authored viewBox units, before output scaling. */
+export type StockTextRectangle = Readonly<{
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}>;
+
 /** Authored identity retained by diagnostics and optional SVG annotations. */
 export type TextSlotIdentity = Readonly<{
   item: string;
@@ -48,6 +56,8 @@ export type SingleLineTextSlot = TextSlotGeometry &
     normalizeWhitespace?: never;
     breakLongWords?: never;
     classicReference?: ClassicTextSlotReference;
+    /** Generic anchored ink clearance. Classic ignores this rectangle. */
+    availableBounds?: StockTextRectangle;
   }>;
 
 /**
