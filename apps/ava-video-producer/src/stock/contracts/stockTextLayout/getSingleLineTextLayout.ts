@@ -20,7 +20,17 @@ export function getSingleLineTextLayout(
   if (slot.unsupportedGeometry) {
     return {
       ok: false,
-      issues: [{ reason: "unsupported-geometry", field: "sketch.box" }],
+      issues: [
+        {
+          reason: "unsupported-geometry",
+          field:
+            slot.unsupportedGeometry === "legacy-neighbor"
+              ? "legacy-neighbor"
+              : slot.unsupportedGeometry === "rough-shape"
+                ? "sketch.shape"
+                : "sketch.box",
+        },
+      ],
     };
   }
   const inputIssues = getSingleLineBoundsInputIssues(slot);

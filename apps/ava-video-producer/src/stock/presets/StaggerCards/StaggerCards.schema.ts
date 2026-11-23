@@ -3,45 +3,36 @@ import { contentColorSchema } from "../../theme/getContentColorFromValue/getCont
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
 /** Strict authored content within the fixed StaggerCards layout. */
-export const staggerCardsInputSchema: z.ZodObject<
-  {
-    cards: z.ZodArray<
-      z.ZodObject<
-        {
-          label: z.ZodString;
-          detail: z.ZodString;
-          color: typeof contentColorSchema;
-        },
-        z.core.$strict
-      >
-    >;
-    heading: z.ZodString;
-    showChecks: z.ZodBoolean;
-  },
-  z.core.$strict
-> = z.strictObject({
-  cards: z
-    .array(
-      z.strictObject({
-        label: createLabelSchema({
-          maxLength: 14,
-          bounds: { fontSize: 26, width: 214 },
+export const staggerCardsInputSchema = _createSchema(true);
+
+/** Strict content without historical geometric admission checks. */
+export const staggerCardsStructuralInputSchema = _createSchema(false);
+
+function _createSchema(withBounds: boolean) {
+  return z.strictObject({
+    cards: z
+      .array(
+        z.strictObject({
+          label: createLabelSchema({
+            maxLength: 14,
+            bounds: withBounds ? { fontSize: 26, width: 214 } : undefined,
+          }),
+          detail: createLabelSchema({
+            maxLength: 24,
+            bounds: withBounds ? { fontSize: 16, width: 190 } : undefined,
+          }),
+          color: contentColorSchema,
         }),
-        detail: createLabelSchema({
-          maxLength: 24,
-          bounds: { fontSize: 16, width: 190 },
-        }),
-        color: contentColorSchema,
-      }),
-    )
-    .min(1)
-    .max(6),
-  heading: createLabelSchema({
-    maxLength: 52,
-    bounds: { fontSize: 31, width: 832 },
-  }),
-  showChecks: z.boolean(),
-});
+      )
+      .min(1)
+      .max(6),
+    heading: createLabelSchema({
+      maxLength: 52,
+      bounds: withBounds ? { fontSize: 31, width: 832 } : undefined,
+    }),
+    showChecks: z.boolean(),
+  });
+}
 
 /** Schema-inferred content supplied to the renderer. */
 export type StaggerCardsInput = z.output<typeof staggerCardsInputSchema>;

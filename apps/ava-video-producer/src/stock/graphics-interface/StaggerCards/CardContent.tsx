@@ -1,5 +1,5 @@
-import { Text } from "../../graphics-common/Text";
-import { CARD_LABEL_SIZE } from "./StaggerCards.constants";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import type { CardCompletionData } from "./StaggerCards.types";
 import type { ReactNode } from "react";
 
@@ -9,20 +9,24 @@ type Props = CardCompletionData;
 export function CardContent(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="pill" x={props.x + 239} y={props.y + 43} anchor="end">
+      <ChartText
+        slot={getChartSlot(props.textSlots, `cards.${props.cardIndex}.number`)}
+        role="pill"
+      >
         0{props.cardIndex + 1}
-      </Text>
-      <Text
+      </ChartText>
+      <ChartText
+        slot={getChartSlot(props.textSlots, `cards.${props.cardIndex}.label`)}
         role="title"
-        x={props.x + 22}
-        y={props.y + 99}
-        size={CARD_LABEL_SIZE}
       >
         {props.card.label}
-      </Text>
-      <Text role="secondary" x={props.x + 22} y={props.y + 130}>
+      </ChartText>
+      <ChartText
+        slot={getChartSlot(props.textSlots, `cards.${props.cardIndex}.detail`)}
+        role="secondary"
+      >
         {props.card.detail}
-      </Text>
+      </ChartText>
     </>
   );
 }

@@ -30,6 +30,8 @@ export type TextSlotIdentity = Readonly<{
  */
 type TextSlotGeometry = TextSlotIdentity &
   Readonly<{
+    /** Historical admission only. Excluded from paint/dependency audits. */
+    purpose?: "classic-validation";
     text: string;
     role: Readonly<ResolvedTypeStyle>;
     fontSize: number;
@@ -72,7 +74,9 @@ export type SingleLineTextSlot = TextSlotGeometry &
     /** Generic anchored ink clearance. Classic ignores this rectangle. */
     availableBounds?: StockTextRectangle;
     /** No verified generic interior or neighboring clearance for this shape. */
-    unsupportedGeometry?: "rough-pill";
+    unsupportedGeometry?: "rough-pill" | "rough-shape" | "legacy-neighbor";
+    /** Adjacent legacy paint whose ink has no deterministic generic record. */
+    unsupportedNeighbors?: readonly TextSlotIdentity[];
   }>;
 
 /**
@@ -82,6 +86,8 @@ export type SingleLineTextSlot = TextSlotGeometry &
 export type ClassicTextSlotReference = Readonly<{
   fontId: "arial" | "courier";
   fontSize: number;
+  /** Frozen admission width when the painted run has different clearance. */
+  width?: number;
 }>;
 
 /** Explicit wrapping or literal single-line geometry in authored units. */
@@ -126,6 +132,8 @@ export type TextSlotIssue = TextSlotIdentity &
     availableLines: number;
     /** Classic failures preserve their public error text verbatim. */
     message?: string;
+    /** Related paint that prevents certification of the target geometry. */
+    relatedSlots?: readonly TextSlotIdentity[];
   }>;
 
 /** Complete geometry or contextual failures for one declared slot. */

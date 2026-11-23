@@ -19,5 +19,8 @@ export function getTextSlotIssue(
     availableHeight: slot.height,
     availableLines: slot.policy === "single-line" ? 1 : slot.maxLines,
     ...(message ? { message } : {}),
+    ...(slot.policy === "single-line" && slot.unsupportedNeighbors
+      ? { relatedSlots: slot.unsupportedNeighbors }
+      : {}),
   };
 }

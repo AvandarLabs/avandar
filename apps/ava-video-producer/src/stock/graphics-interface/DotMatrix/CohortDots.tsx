@@ -1,5 +1,6 @@
-import { Text } from "../../graphics-common/Text";
-import { FILL_AT, HEADING_SIZE } from "./DotMatrix.constants";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { FILL_AT } from "./DotMatrix.constants";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";
 
@@ -9,9 +10,9 @@ type Props = Drawing;
 export function CohortDots(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="title" x={64} y={118} size={HEADING_SIZE}>
+      <ChartText slot={getChartSlot(props.textSlots, "heading")} role="title">
         {props.input.heading}
-      </Text>
+      </ChartText>
       {props.cohort.dots.map((dot, index) => {
         const t = dot.selected
           ? props.motion.ramp(props.frame, FILL_AT + index, props.motion.chip)

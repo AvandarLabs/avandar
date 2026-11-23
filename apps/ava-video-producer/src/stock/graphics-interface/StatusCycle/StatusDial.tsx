@@ -1,5 +1,6 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { Text } from "../../graphics-common/Text";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { DIAL_FILL_ALPHA } from "./StatusCycle.constants";
@@ -12,11 +13,14 @@ type Props = Drawing;
 export function StatusDial(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="footnote" x={212} y={201}>
+      <ChartText
+        slot={getChartSlot(props.textSlots, "displayCopy.runStatus")}
+        role="footnote"
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["status-cycle"].runStatus,
         })}
-      </Text>
+      </ChartText>
       <SketchedShape
         shape={{ kind: "circle", cx: 267, cy: 281, r: 42 }}
         profile={props.sketch.shape}

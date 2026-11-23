@@ -1,4 +1,6 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
+import { getStatusCycleTextSlots } from "./getStatusCycleTextSlots";
 import {
   STATUS_CYCLE_DEFAULT_INPUT,
   statusCycleFixtures,
@@ -7,7 +9,10 @@ import {
   statusCycleMetadata,
   STATUS_CYCLE_DEFAULT_TEXT_PATHS,
 } from "./StatusCycle.metadata";
-import { statusCycleInputSchema } from "./StatusCycle.schema";
+import {
+  statusCycleInputSchema,
+  statusCycleStructuralInputSchema,
+} from "./StatusCycle.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
@@ -16,6 +21,10 @@ export const statusCycleContract: StockContract<
 > = makeLegacyContractFromDefinition({
   id: "status-cycle",
   inputSchema: statusCycleInputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: statusCycleStructuralInputSchema,
+    getSlots: getStatusCycleTextSlots,
+  }),
   defaultInput: STATUS_CYCLE_DEFAULT_INPUT,
   fixtures: statusCycleFixtures,
   metadata: statusCycleMetadata,

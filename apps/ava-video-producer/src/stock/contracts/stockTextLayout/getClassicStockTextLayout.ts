@@ -125,10 +125,14 @@ function _getLayout(
   const isUnbounded =
     slot.policy === "single-line" &&
     slot.classicValidation?.policy === "unbounded";
-  if (width > slot.width && !isUnbounded) {
+  const availableWidth =
+    slot.policy === "single-line"
+      ? (slot.classicReference?.width ?? slot.width)
+      : slot.width;
+  if (width > availableWidth && !isUnbounded) {
     issues.push({
       reason: "word-overflow",
-      available: slot.width,
+      available: availableWidth,
       required: width,
       ...requirements,
     });
@@ -145,7 +149,7 @@ function _getLayout(
     ? {
         ok: false,
         issues: issues.map((issue) => {
-          return getTextSlotIssue(slot, issue);
+          return { ...getTextSlotIssue(slot, issue), availableWidth };
         }),
       }
     : {

@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
-import { Text } from "../../graphics-common/Text";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { WORD_DROP } from "./WordReveal.constants";
 import type { PositionedWord, Drawing } from "./WordReveal.types";
 import type { ReactNode } from "react";
@@ -25,15 +26,13 @@ export function RevealingWord(props: Readonly<Props>): ReactNode {
           to: 0,
         })})`}
       >
-        <Text
+        <ChartText
+          slot={getChartSlot(props.textSlots, `words.${props.wordIndex}.word`)}
           role="title"
-          x={props.word.x}
-          y={props.word.y}
-          fittedSize={props.word.size}
           fill={props.word.accented ? props.accent : props.color.text}
         >
           {props.word.word}
-        </Text>
+        </ChartText>
       </g>
     </g>
   );

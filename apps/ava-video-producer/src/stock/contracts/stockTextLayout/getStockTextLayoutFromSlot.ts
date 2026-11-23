@@ -48,7 +48,9 @@ function _getReferenceIssues(slot: TextSlot): TextIssue[] {
     typeof reference === "object" &&
     ["arial", "courier"].includes(reference.fontId) &&
     Number.isFinite(reference.fontSize) &&
-    reference.fontSize > 0
+    reference.fontSize > 0 &&
+    (reference.width === undefined ||
+      (Number.isFinite(reference.width) && reference.width > 0))
     ? []
     : [{ reason: "invalid-input", field: "classicReference" }];
 }

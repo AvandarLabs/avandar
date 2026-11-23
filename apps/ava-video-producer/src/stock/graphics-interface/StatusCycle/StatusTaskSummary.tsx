@@ -1,5 +1,6 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { Text } from "../../graphics-common/Text";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import type { Drawing } from "./StatusCycle.types";
 import type { ReactNode } from "react";
@@ -10,14 +11,24 @@ type Props = Drawing;
 export function StatusTaskSummary(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="footnote" x={212} y={408}>
+      <ChartText
+        slot={getChartSlot(props.textSlots, "displayCopy.sampleTask")}
+        role="footnote"
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["status-cycle"].sampleTask,
         })}
-      </Text>
-      <Text role="footnote" x={748} y={408} anchor="end" fill={props.accent}>
+      </ChartText>
+      <ChartText
+        slot={{
+          ...getChartSlot(props.textSlots, "progress"),
+          text: `${Math.round(props.progress * 100)}%`,
+        }}
+        role="footnote"
+        fill={props.accent}
+      >
         {Math.round(props.progress * 100)}%
-      </Text>
+      </ChartText>
     </>
   );
 }
