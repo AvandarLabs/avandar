@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -307,4 +308,199 @@ test("raw text refuses stale single-line context instead of painting a different
       );
     }, /graphic\/pill.*slotContext/);
   }
+});
+
+function _renderPill(
+  source: ReturnType<typeof _source>,
+  props: Readonly<{
+    x: number;
+    y: number;
+    width: number;
+    text: string;
+    slotContext?: SingleLineTextSlot;
+  }>,
+) {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(Pill, { ...props, color: "red" }),
+    }),
+  );
+}
+
+test("Pill rechecks same-center narrower rectangles with the supplied stable identity", () => {
+  const context = {
+    ..._slot(_theme(), "Longish"),
+    item: "fixture",
+    slotId: "tag.count",
+    fieldPath: ["count"],
+  };
+  assert.throws(() => {
+    return _renderPill(_source(), {
+      x: 170,
+      y: 45,
+      width: 10,
+      text: "Longish",
+      slotContext: context,
+    });
+  }, /fixture\/tag.count: word-overflow/);
+});
+
+test("Pill rechecks changed component height even when center and baseline stay identical", () => {
+  const source = getScopedVideoThemeSource({
+    outer: _source(),
+    inner: {
+      patches: [{ components: { Pill: { defaultProps: { height: 12 } } } }],
+    },
+  });
+  const context = {
+    ..._slot(_theme(), "Ag"),
+    item: "fixture",
+    slotId: "tag.count",
+    fieldPath: ["count"],
+  };
+  assert.throws(() => {
+    return _renderPill(source, {
+      x: 100,
+      y: 54,
+      width: 150,
+      text: "Ag",
+      slotContext: context,
+    });
+  }, /fixture\/tag.count: height-overflow/);
+});
+
+test("generic Pill explicitly rejects unverified rough inner geometry with stable context", () => {
+  const theme = _theme();
+  theme.semantic = {
+    ...theme.semantic,
+    sketch: {
+      ...theme.semantic.sketch,
+      box: { roughness: 2, randomness: 2, bowing: 1, seed: 1 },
+    },
+  };
+  const slot = {
+    ..._slot(theme, "Ag"),
+    item: "fixture",
+    slotId: "tag.count",
+    fieldPath: ["count"],
+  };
+  const result = getStockTextLayoutFromSlot(slot);
+  assert.ok(!result.ok);
+  assert.equal(result.issues[0].reason, "unsupported-geometry");
+  assert.equal(result.issues[0].field, "sketch.box");
+  assert.equal(result.issues[0].item, "fixture");
+  assert.equal(result.issues[0].slotId, "tag.count");
+  assert.deepEqual(result.issues[0].fieldPath, ["count"]);
+});
+
+test("acute-corner text uses a measured round stroke join instead of default miters", () => {
+  const source = getScopedVideoThemeSource({
+    outer: _source(),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              atomic: { strokeWidth: { counterexample: 2 } },
+              semantic: {
+                text: {
+                  graphic: {
+                    pill: { stroke: "$atomic.strokeWidth.counterexample" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+  const theme = makeResolvedVideoThemeFromSource(source);
+  const slot: SingleLineTextSlot = {
+    ..._slot(theme, "#"),
+    x: 0,
+    y: 100,
+    anchor: "start",
+    width: 100,
+    height: 200,
+    availableBounds: { x: -1, y: 0, width: 100, height: 200 },
+  };
+  const result = getStockTextLayoutFromSlot(slot);
+  assert.ok(result.ok);
+  const markup = renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(Text, {
+        role: "pill",
+        x: 0,
+        y: 100,
+        children: "#",
+        slotContext: slot,
+      }),
+    }),
+  );
+  // Figtree's default miter crosses x=-1.0230096874093535.
+  // Round joins stay within x=-1.
+  assert.match(markup, /stroke-linejoin:round/);
+  const tooNarrow = getStockTextLayoutFromSlot({
+    ...slot,
+    availableBounds: { x: -0.99, y: 0, width: 100, height: 200 },
+  });
+  assert.ok(!tooNarrow.ok);
+  assert.equal(tooNarrow.issues[0].reason, "word-overflow");
+  assert.equal(tooNarrow.issues[0].field, "availableBounds");
+});
+
+test("a stale smooth Pill context cannot bypass the current rough-geometry rejection", () => {
+  const source = getScopedVideoThemeSource({
+    outer: _source(),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
+          },
+        },
+      ],
+    },
+  });
+  const context = {
+    ..._slot(_theme(), "Ag"),
+    item: "fixture",
+    slotId: "tag.count",
+    fieldPath: ["count"],
+  };
+  assert.throws(() => {
+    return _renderPill(source, {
+      x: 100,
+      y: 45,
+      width: 150,
+      text: "Ag",
+      slotContext: context,
+    });
+  }, /fixture\/tag.count: unsupported-geometry/);
+});
+
+test("classic rough Pill preserves its exact pre-fix serialized markup", () => {
+  const source = getScopedVideoThemeSource({
+    outer: DEFAULT_VIDEO_THEME_SOURCE,
+    inner: {
+      patches: [
+        {
+          other: {
+            video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
+          },
+        },
+      ],
+    },
+  });
+  const markup = _renderPill(source, { x: 100, y: 45, width: 150, text: "Ag" });
+  assert.equal(markup.length, 1688);
+  assert.equal(
+    createHash("sha256").update(markup).digest("hex"),
+    "5c1b5cd78d069daca2c02c7a29b9ab1e82431e5bef7ca34181d8014a52c8d918",
+  );
 });

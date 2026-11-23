@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { getSketchPathsFromShape } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -9,6 +10,7 @@ import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoT
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getNetworkGraphHeaderLayout } from "../presets/NetworkGraph/getNetworkGraphHeaderLayout";
 import { networkGraphInputSchema } from "../presets/NetworkGraph/NetworkGraph.schema";
 import { stockContracts } from "../registry/stockContracts";
 import { stockRenderers } from "../registry/stockRenderers/stockRenderers";
@@ -581,4 +583,155 @@ test("all shipped NetworkGraph fixtures report every painted header/node string 
       );
     }
   }
+});
+
+function _roughHeaderSource(source = _headerSource()) {
+  return getScopedVideoThemeSource({
+    outer: source,
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              atomic: {
+                roughness: { rough: 2 },
+                randomness: { md: 2 },
+                bowing: { md: 1 },
+                seed: { md: 1 },
+              },
+              semantic: { sketch: { box: "$sketch.profile.rough" } },
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+
+test("rough count-box paint near the heading boundary fails with both stable header identities", () => {
+  const source = _roughHeaderSource();
+  const report = _report(INPUT, source);
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return [issue.slotId, issue.reason, issue.field];
+    }),
+    [
+      ["header.relationshipNetwork", "unsupported-geometry", "sketch.box"],
+      ["header.nodeCount", "unsupported-geometry", "sketch.box"],
+    ],
+  );
+  assert.throws(() => {
+    return _render(INPUT, source);
+  }, /header.relationshipNetwork: unsupported-geometry/);
+});
+
+test("near-boundary heading accepted by a smooth box cannot be certified against actual rough paths", () => {
+  const base = makeResolvedVideoThemeFromSource(_roughHeaderSource());
+  const theme = {
+    ...base,
+    semantic: {
+      ...base.semantic,
+      layout: {
+        ...base.semantic.layout,
+        graphic: {
+          ...base.semantic.layout.graphic,
+          eyebrowOrigin: { x: 790.4, y: 48 },
+          margin: 44,
+        },
+      },
+      text: {
+        ...base.semantic.text,
+        graphic: {
+          ...base.semantic.text.graphic,
+          eyebrow: {
+            ...base.semantic.text.graphic.eyebrow,
+            fontSize: 1,
+            letterSpacing: 0,
+          },
+        },
+      },
+    },
+  };
+  const header = getNetworkGraphHeaderLayout({
+    input: INPUT,
+    theme,
+    canvas: CANVAS,
+  });
+  const paths = getSketchPathsFromShape({
+    shape: {
+      kind: "rect",
+      ...header.pill,
+      height: theme.components.Pill.height,
+    },
+    profile: theme.semantic.sketch.box,
+    paint: { stroke: "red", strokeWidth: 1, fill: "red" },
+  });
+  const firstMove = /^M\s*(-?[\d.]+)/.exec(paths[0].d);
+  assert.ok(firstMove);
+  assert.equal(Number(firstMove[1]), 799.7993794046342);
+  // The heading ends at802.4, inside the smooth802.5 boundary.
+  // The actual rough fill enters that heading region.
+  assert.ok(Number(firstMove[1]) < 802.4 && 802.4 < header.pill.x - 0.5);
+  const smoothTheme = {
+    ...theme,
+    semantic: {
+      ...theme.semantic,
+      sketch: {
+        ...theme.semantic.sketch,
+        box: { ...theme.semantic.sketch.box, roughness: 0 },
+      },
+    },
+  };
+  const smoothSlot = getNetworkGraphHeaderLayout({
+    input: INPUT,
+    theme: smoothTheme,
+    canvas: CANVAS,
+  }).headingSlot;
+  assert.equal(getStockTextLayoutFromSlot(smoothSlot).ok, true);
+  const roughSlot = getStockTextLayoutFromSlot(header.headingSlot);
+  assert.ok(!roughSlot.ok);
+  assert.equal(roughSlot.issues[0].reason, "unsupported-geometry");
+  assert.equal(roughSlot.issues[0].slotId, "header.relationshipNetwork");
+});
+
+test("rough NetworkGraph rejects only generic header roles and retains classic sketch paint", () => {
+  const classic = VideoThemeSnapshots.toSource({
+    snapshot: undefined,
+    overrideIds: [],
+  });
+  const source = _roughHeaderSource(classic);
+  const input = {
+    ...INPUT,
+    nodes: [{ ...INPUT.nodes[0], label: "West" }, INPUT.nodes[1]],
+  };
+  assert.equal(_report(input, source).ok, true);
+  const markup = _render(input, source);
+  assert.match(markup, /data-rough-box="2"/);
+  assert.doesNotMatch(markup, /stroke-linejoin:round|data-text-slot=/);
+  const mixed = getScopedVideoThemeSource({
+    outer: _roughHeaderSource(),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: { pill: { family: "$atomic.fontFamily.courier" } },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+  const report = _report(INPUT, mixed);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["header.relationshipNetwork"],
+  );
 });

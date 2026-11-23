@@ -48,24 +48,29 @@ export function getNetworkGraphHeaderLayout({
   });
   // StockRect's omitted strokeWidth is the SVG default of one authored pixel.
   const strokeInset = theme.components.Pill.strokeAlpha > 0 ? 0.5 : 0;
-  const headingSlot = getEyebrowTextSlot({
-    theme,
-    text: getStockDisplayCopyFromDescriptor({
-      descriptor: copy.relationshipNetwork,
+  const headingSlot: SingleLineTextSlot = {
+    ...getEyebrowTextSlot({
+      theme,
+      text: getStockDisplayCopyFromDescriptor({
+        descriptor: copy.relationshipNetwork,
+      }),
+      identity: {
+        item: "network-graph",
+        slotId: "header.relationshipNetwork",
+        fieldPath: ["displayCopy", "relationshipNetwork"],
+        tokenPath: "text.graphic.eyebrow",
+      },
+      availableBounds: {
+        x: origin.x,
+        y: 0,
+        width: pill.x - strokeInset - origin.x,
+        height: pill.y + theme.components.Pill.height + strokeInset,
+      },
     }),
-    identity: {
-      item: "network-graph",
-      slotId: "header.relationshipNetwork",
-      fieldPath: ["displayCopy", "relationshipNetwork"],
-      tokenPath: "text.graphic.eyebrow",
-    },
-    availableBounds: {
-      x: origin.x,
-      y: 0,
-      width: pill.x - strokeInset - origin.x,
-      height: pill.y + theme.components.Pill.height + strokeInset,
-    },
-  });
+    unsupportedGeometry: theme.semantic.sketch.box.roughness
+      ? "rough-pill"
+      : undefined,
+  };
   const countSlot = getPillTextSlot({
     theme,
     ...pill,

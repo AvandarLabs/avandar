@@ -27,6 +27,7 @@ export function Pill({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const slot = getPillTextSlot({ theme, x, y, text, width, alignment });
+  const checkedSlot = _getCheckedPillSlot(slot, slotContext);
   const pill = GraphicThemeHooks.useGraphicProps({
     name: "Pill",
     props: {},
@@ -45,37 +46,34 @@ export function Pill({
         stroke={color}
         strokeOpacity={pill.strokeAlpha}
       />
-      <PillText {...{ text, color, slot, slotContext }} />
+      <Text
+        role="pill"
+        x={slot.x}
+        y={slot.y}
+        fill={color}
+        anchor="middle"
+        slotContext={checkedSlot}
+      >
+        {text}
+      </Text>
     </g>
   );
 }
 
-function PillText({
-  text,
-  color,
-  slot,
-  slotContext,
-}: Readonly<{
-  text: string;
-  color: string;
-  slot: SingleLineTextSlot;
-  slotContext?: SingleLineTextSlot;
-}>): ReactNode {
-  const checkedSlot =
-    slotContext ??
-    (VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated"
-      ? slot
-      : undefined);
-  return (
-    <Text
-      role="pill"
-      x={slot.x}
-      y={slot.y}
-      fill={color}
-      anchor="middle"
-      slotContext={checkedSlot}
-    >
-      {text}
-    </Text>
-  );
+function _getCheckedPillSlot(
+  slot: SingleLineTextSlot,
+  context?: SingleLineTextSlot,
+): SingleLineTextSlot | undefined {
+  if (context) {
+    return {
+      ...context,
+      width: slot.width,
+      height: slot.height,
+      availableBounds: slot.availableBounds,
+      unsupportedGeometry: slot.unsupportedGeometry,
+    };
+  }
+  return VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated"
+    ? slot
+    : undefined;
 }

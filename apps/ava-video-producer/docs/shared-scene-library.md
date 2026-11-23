@@ -265,6 +265,18 @@ classic rich children.
 Single-line `availableBounds: {x,y,width,height}` uses authored viewBox units.
 Generic preflight validates dimensions and checks anchored advance/ink and text
 stroke against this rectangle. Classic deliberately ignores the new rectangle.
+Generic text presentation fixes round stroke joins, so the measured half-stroke
+ink expansion also bounds sharp glyph corners. Callers have no unmeasured join
+override. Supplied Pill contexts retain their identity and source/style checks,
+while width, height, available rectangle and geometry capability are always
+recomputed from the current Pill and resolved component dimensions.
+
+Rough box profiles lack a verified Pill interior/neighbor clearance envelope.
+Generic Pill slots and adjacent generic NetworkGraph heading slots therefore
+fail with structured `unsupported-geometry`, field `sketch.box`, and their stable
+identities. Classic sketch paint remains unchanged. Supporting these combinations
+requires shape-derived clearance before theme admission can claim them.
+
 Raw `Text` rejects a slot whose source copy, effective geometry style, size,
 anchor or baseline differs from its actual paint props before using its run.
 

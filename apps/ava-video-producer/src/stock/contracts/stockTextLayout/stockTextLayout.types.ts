@@ -58,6 +58,8 @@ export type SingleLineTextSlot = TextSlotGeometry &
     classicReference?: ClassicTextSlotReference;
     /** Generic anchored ink clearance. Classic ignores this rectangle. */
     availableBounds?: StockTextRectangle;
+    /** No verified generic interior or neighboring clearance for this shape. */
+    unsupportedGeometry?: "rough-pill";
   }>;
 
 /**

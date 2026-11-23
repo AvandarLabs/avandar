@@ -136,6 +136,9 @@ export function getPillTextSlot(
   const inset = pill.strokeAlpha > 0 ? 0.5 : 0;
   return {
     ...slot,
+    unsupportedGeometry: theme.semantic.sketch.box.roughness
+      ? "rough-pill"
+      : undefined,
     x: x + width / 2,
     y: y + _getPillBaseline(slot, pill, options.alignment ?? "cap"),
     anchor: "middle",

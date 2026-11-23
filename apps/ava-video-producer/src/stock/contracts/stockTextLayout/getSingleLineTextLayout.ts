@@ -17,6 +17,12 @@ export function getSingleLineTextLayout(
   slot: SingleLineTextSlot,
   style: Readonly<TextStyle>,
 ): Result<TextLayout> {
+  if (slot.unsupportedGeometry) {
+    return {
+      ok: false,
+      issues: [{ reason: "unsupported-geometry", field: "sketch.box" }],
+    };
+  }
   const inputIssues = getSingleLineBoundsInputIssues(slot);
   if (inputIssues.length) {
     return { ok: false, issues: inputIssues };

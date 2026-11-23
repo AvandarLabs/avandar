@@ -19,6 +19,7 @@ export type TextPresentationAttributes = {
   textTransform: "none";
   textBoxTrim: "trim-end";
   textBoxEdge: "text alphabetic";
+  strokeLinejoin: "round";
 };
 
 /** A positioned glyph span shared by HTML spans and SVG tspans. */
@@ -49,6 +50,8 @@ export type TextPresentation =
  * end trimming. Positioned spans suppress inherited letter spacing because
  * their x positions already include tracking. SVG consumers translate the
  * complete span group for anchors instead of anchoring individual tspans.
+ * Generic round stroke joins keep every corner inside the half-stroke ink
+ * envelope used by slot bounds. Callers cannot substitute unmeasured joins.
  * Classic consumers keep their existing attributes and markup unchanged.
  */
 export function getTextPresentationFromRun({
@@ -108,6 +111,7 @@ function _getAttributes(
     textTransform: "none",
     textBoxTrim: "trim-end",
     textBoxEdge: "text alphabetic",
+    strokeLinejoin: "round",
   };
 }
 

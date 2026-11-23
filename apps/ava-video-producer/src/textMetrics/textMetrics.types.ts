@@ -11,6 +11,7 @@ export type TextIssue = {
     | "invalid-input"
     | "unsupported-instance"
     | "unsupported-feature"
+    | "unsupported-geometry"
     | "unsupported-sequence"
     | "missing-glyph"
     | "word-overflow"
