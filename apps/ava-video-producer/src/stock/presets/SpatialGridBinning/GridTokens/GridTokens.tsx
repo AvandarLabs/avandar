@@ -1,8 +1,12 @@
 import { Text } from "../../../graphics-common/Text";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
+import { getGridTokenSlotAtPoint } from "../getGridTextSlots";
+import { useGridTextSlots } from "../GridTextSlotsContext";
 import { makeGridSceneFromInputAndFrame } from "../makeGridSceneFromInputAndFrame";
 import { SourceGhosts } from "./SourceGhosts";
+import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
@@ -13,6 +17,7 @@ export function GridTokens({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const slots = useGridTextSlots();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -34,12 +39,28 @@ export function GridTokens({
               stroke={accent}
               strokeWidth={shapes.stroke(stroke.hairline)}
             />
-            <Text role="data" x={point.x} y={point.y + 4} anchor="middle">
-              {point.index + 1}
-            </Text>
+            <GridTokenText slots={slots} point={point} />
           </g>
         );
       })}
     </g>
+  );
+}
+
+function GridTokenText({
+  slots,
+  point,
+}: Readonly<{
+  slots: readonly TextSlot[];
+  point: ReturnType<typeof makeGridSceneFromInputAndFrame>["points"][number];
+}>): ReactNode {
+  const slot = getGridTokenSlotAtPoint(
+    getGeospatialRawTextSlot(slots, `points.${point.index}.token`),
+    point,
+  );
+  return (
+    <Text role="data" x={slot.x} y={slot.y} anchor="middle" slotContext={slot}>
+      {point.index + 1}
+    </Text>
   );
 }

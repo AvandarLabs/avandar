@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getGridTextSlots } from "./getGridTextSlots";
 import { controls } from "./SpatialGridBinning.controls";
 import { DEFAULT_INPUT, fixtures } from "./SpatialGridBinning.fixtures";
 import {
@@ -20,6 +22,10 @@ export const spatialGridBinningContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getGridTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
