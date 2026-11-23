@@ -13,7 +13,9 @@ import type {
 /** Test-only browser inputs contain presentation, never analytical metrics. */
 export type OracleSample = {
   text: string;
-  attributes: TextPresentationAttributes;
+  attributes: Omit<TextPresentationAttributes, "textTransform"> & {
+    textTransform: "none" | "uppercase" | "lowercase" | "capitalize";
+  };
   spans: TextPresentationSpan[];
   advance: number;
 };
@@ -148,6 +150,19 @@ export const FontOracle = {
       await browser?.close();
       throw error;
     }
+  },
+  async transform(sample: OracleSample): Promise<string> {
+    return page.evaluate((input) => {
+      const element = document.createElement("div");
+      element.lang = "en";
+      element.style.textTransform = input.attributes.textTransform;
+      element.style.whiteSpace = "pre";
+      element.textContent = input.text;
+      document.body.append(element);
+      const display = element.innerText;
+      element.remove();
+      return display;
+    }, sample);
   },
   async close(): Promise<void> {
     await browser?.close();

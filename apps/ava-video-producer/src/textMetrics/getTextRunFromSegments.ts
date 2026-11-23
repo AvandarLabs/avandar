@@ -4,9 +4,9 @@ import {
   getMeasuredGraphemeFromSegment,
   type MeasuredGrapheme,
 } from "./getMeasuredGraphemeFromSegment";
+import { getSegmentsFromText, type TextSegment } from "./getSegmentsFromText";
 import { getUnionFromBounds } from "./getUnionFromBounds";
 import { TEXT_METRICS_ALGORITHM_VERSION } from "./textMetrics.constants";
-import type { TextSegment } from "./getSegmentsFromText";
 import type {
   Result,
   TextGrapheme,
@@ -75,6 +75,7 @@ function _getRun(
     lineHeight: style.lineHeight,
     tracking: style.tracking,
     figures: style.figures ?? "normal",
+    textTransform: style.textTransform ?? "none",
     ..._getGeometry(graphemes),
     ascender: _getMaximum(measured, "ascender"),
     descender: _getMaximum(measured, "descender"),
@@ -90,14 +91,19 @@ function _getMeasurements({
 }: Readonly<RunOptions>): Result<MeasuredGrapheme[]> {
   const measured: MeasuredGrapheme[] = [];
   const issues: TextIssue[] = [];
-  segments.forEach((segment, index) => {
+  const glyphSegments = segments.flatMap((segment) => {
+    return getSegmentsFromText(segment.text).map((glyph) => {
+      return { ...segment, text: glyph.text };
+    });
+  });
+  glyphSegments.forEach((segment, index) => {
     const last = measured.at(-1)?.grapheme;
     const x = last ? last.x + last.advance + style.tracking : 0;
     const result = getMeasuredGraphemeFromSegment({
       segment,
       style,
       x,
-      hasFollowing: index < segments.length - 1,
+      hasFollowing: index < glyphSegments.length - 1,
     });
     if (result.ok) {
       measured.push(result.value);

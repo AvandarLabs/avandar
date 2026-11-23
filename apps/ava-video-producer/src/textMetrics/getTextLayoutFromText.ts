@@ -183,6 +183,7 @@ function _getLayout({
   constraints,
 }: Readonly<LayoutOptions>): Result<TextLayout> {
   const paragraphs = getParagraphsFromText({
+    textTransform: style.textTransform,
     text,
     normalizeWhitespace: constraints.normalizeWhitespace ?? false,
   });

@@ -29,7 +29,7 @@ export function getTextRunFromText(
       ],
     };
   }
-  const segments = getSegmentsFromText(text);
+  const segments = getSegmentsFromText(text, style.textTransform);
   if (segments.length > TEXT_METRICS_LIMITS.graphemes) {
     return {
       ok: false,

@@ -17,6 +17,7 @@ import {
   CURATED_FONT_INSTANCES,
   getFallbacksFromFontInstance,
 } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { verifyTextTransforms } from "./verifyTextTransforms";
 import type {
   TextRun,
   TextStyle,
@@ -840,4 +841,10 @@ test(
       );
     }, /wrong test-only ascender/);
   },
+);
+
+test(
+  "transformed native CSS and positioned spans share geometry",
+  { timeout: 45000 },
+  verifyTextTransforms,
 );

@@ -24,10 +24,10 @@ export function GenericFitTextLine({
         ? line.run.advance
         : 0;
   return presentation.profile === "generic"
-    ? presentation.spans.map((span) => {
+    ? presentation.spans.map((span, index) => {
         return (
           <tspan
-            key={span.start}
+            key={`${span.start}:${index}`}
             x={slot.x - anchorOffset + span.x}
             y={slot.y + line.baseline - firstBaseline + span.y}
             fontFamily={span.fontFamily}

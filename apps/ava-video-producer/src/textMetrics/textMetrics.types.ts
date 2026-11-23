@@ -60,6 +60,9 @@ export type TextFontSource = {
   algorithmVersion: string;
 };
 
+/** Deterministic default Unicode casing for English and und text. */
+export type TextTransform = "none" | "uppercase" | "lowercase" | "capitalize";
+
 /**
  * The registry supplies resolved records. The calculation never loads assets.
  */
@@ -77,6 +80,7 @@ export type TextStyle = {
   lineHeight: number;
   tracking: number;
   figures?: "normal" | "tabular";
+  textTransform?: TextTransform;
   features?: Readonly<
     Partial<{
       kerning: boolean;
@@ -88,7 +92,10 @@ export type TextStyle = {
   >;
 };
 
-/** One NFC grapheme and its original half-open UTF16 source range. */
+/**
+ * One display grapheme and its original half-open UTF16 source range.
+ * Glyphs expanded from one authored grapheme share that complete range.
+ */
 export type TextGrapheme = {
   text: string;
   start: number;
@@ -112,6 +119,7 @@ export type TextRun = {
   tracking: number;
   /** Normalized numeric mode used to select the run's actual glyphs. */
   figures: "normal" | "tabular";
+  textTransform: TextTransform;
   advance: number;
   ascender: number;
   descender: number;

@@ -43,7 +43,10 @@ export function getIssuesFromTextStyle(
   }
   if (
     Object.values(style.features ?? {}).some(Boolean) ||
-    ![undefined, "normal", "tabular"].includes(style.figures)
+    ![undefined, "normal", "tabular"].includes(style.figures) ||
+    ![undefined, "none", "uppercase", "lowercase", "capitalize"].includes(
+      style.textTransform,
+    )
   ) {
     issues.push({ reason: "unsupported-feature" });
   }

@@ -1,4 +1,5 @@
 import { getSegmentsFromText, type TextSegment } from "./getSegmentsFromText";
+import type { TextTransform } from "./textMetrics.types";
 
 /** Paragraph offsets preserve blank hard-break lines for block layout. */
 export type TextParagraph = {
@@ -36,11 +37,13 @@ function _getNormalizedSegments(
 export function getParagraphsFromText({
   text,
   normalizeWhitespace,
+  textTransform,
 }: Readonly<{
   text: string;
   normalizeWhitespace: boolean;
+  textTransform?: TextTransform;
 }>): TextParagraph[] {
-  const segments = getSegmentsFromText(text);
+  const segments = getSegmentsFromText(text, textTransform);
   const layoutSegments = normalizeWhitespace
     ? _getNormalizedSegments(segments)
     : segments;

@@ -1,8 +1,10 @@
+import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getLetterSpacingFromTypeStyle } from "./getLetterSpacingFromTypeStyle";
-import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
+import { ClassicText } from "./ClassicText";
+import { GenericText } from "./GenericText";
+import { getEffectiveStockTextStyle } from "./getEffectiveStockTextStyle";
 import type { GraphicTextRole } from "./graphicCommon.types";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 type Props = {
   x: number;
@@ -15,14 +17,6 @@ type Props = {
   anchor?: "start" | "middle" | "end";
   mono?: boolean;
 };
-function _textStyle(style: ResolvedTypeStyle): CSSProperties | undefined {
-  return !style.textTransform && !style.fontVariantNumeric
-    ? undefined
-    : {
-        textTransform: style.textTransform,
-        fontVariantNumeric: style.fontVariantNumeric,
-      };
-}
 /**
  * SVG text in a graphic type role (`body` unless named), for headings,
  * labels, and figures inside a stock graphic. `size` sets the text at
@@ -31,44 +25,42 @@ function _textStyle(style: ResolvedTypeStyle): CSSProperties | undefined {
  * fitted to its mask, and stays put when the type scale changes. `fill` is
  * a content colour, and `mono` draws in the code role's face.
  */
-export function Text({
-  x,
-  y,
-  children,
-  role = "body",
-  size,
-  fittedSize,
-  fill,
-  anchor = "start",
-  mono = false,
-}: Readonly<Props>): ReactNode {
+export function Text(props: Readonly<Props>): ReactNode {
+  const { role = "body", anchor = "start", size, fittedSize, mono } = props;
   const text = GraphicThemeHooks.useGraphicTokens().text.graphic;
   const theme = GraphicThemeHooks.useGraphicTheme();
   const filter = GraphicThemeHooks.useGraphicFilter(`text.graphic.${role}`);
+  const paintProps = { ...props, anchor, filter };
   const style = text[role];
-  const fontSize =
-    fittedSize ??
-    (size === undefined
-      ? style.fontSize
-      : GraphicThemeHooks.getFontSizeFromStep({ theme, step: size }));
+  const effective = getEffectiveStockTextStyle({
+    role: style,
+    codeRole: text.code,
+    fontSizes: theme.mantine.fontSizes,
+    size,
+    fittedSize,
+    mono,
+  });
+  const metricStyle = getTextStyleFromTypeStyle({
+    role: effective.role,
+    sizePx: effective.fontSize,
+    defaultLineHeight: 1,
+  });
+  if (!metricStyle.ok) {
+    throw new Error(
+      `Invalid raw stock text style: ${JSON.stringify(metricStyle.issues)}`,
+    );
+  }
+  if (metricStyle.value.profile === "generic") {
+    return (
+      <GenericText {...paintProps} role={style} style={metricStyle.value} />
+    );
+  }
   return (
-    <text
-      x={x}
-      y={y}
-      filter={filter}
-      fill={fill ?? style.color}
-      fillOpacity={style.alpha < 1 ? style.alpha : undefined}
-      fontSize={fontSize}
-      fontWeight={style.fontWeight}
-      textAnchor={anchor}
-      fontFamily={mono ? text.code.fontFamily : style.fontFamily}
-      letterSpacing={getLetterSpacingFromTypeStyle({ style, fontSize })}
-      stroke={style.strokeWidth ? (fill ?? style.color) : undefined}
-      strokeWidth={style.strokeWidth}
-      paintOrder={style.strokeWidth ? "stroke" : undefined}
-      style={_textStyle(style)}
-    >
-      {children}
-    </text>
+    <ClassicText
+      {...paintProps}
+      style={style}
+      fontSize={effective.fontSize}
+      fontFamily={effective.role.fontFamily}
+    />
   );
 }

@@ -90,6 +90,7 @@ function _getGenericStyle({
     metricsSha256: instance.metricsSha256,
     fallbacks: getFallbacksFromFontInstance(instance),
     ...dimensions,
+    textTransform: role.textTransform ?? "none",
     figures: role.fontVariantNumeric === "tabular-nums" ? "tabular" : "normal",
     features: DISABLED_FEATURES,
   };

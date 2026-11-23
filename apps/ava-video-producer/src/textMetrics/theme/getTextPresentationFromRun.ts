@@ -16,6 +16,7 @@ export type TextPresentationAttributes = {
   fontOpticalSizing: "none";
   fontFeatureSettings: string;
   fontVariantNumeric: "normal" | "tabular-nums";
+  textTransform: "none";
   textBoxTrim: "trim-end";
   textBoxEdge: "text alphabetic";
 };
@@ -104,6 +105,7 @@ function _getAttributes(
     fontOpticalSizing: "none",
     fontFeatureSettings: '"kern" 0, "liga" 0, "clig" 0, "dlig" 0, "calt" 0',
     fontVariantNumeric: style.figures === "tabular" ? "tabular-nums" : "normal",
+    textTransform: "none",
     textBoxTrim: "trim-end",
     textBoxEdge: "text alphabetic",
   };
@@ -114,6 +116,7 @@ function _hasMatchingStyle({
   run,
 }: Readonly<{ style: Readonly<TextStyle>; run: Readonly<TextRun> }>): boolean {
   return (
+    run.textTransform === (style.textTransform ?? "none") &&
     run.fontSize === style.fontSize &&
     run.lineHeight === style.lineHeight &&
     run.tracking === style.tracking &&
