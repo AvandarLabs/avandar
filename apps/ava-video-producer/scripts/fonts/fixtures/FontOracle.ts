@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { CURATED_FONT_INSTANCES } from "../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { FontOracleReference } from "../FontOracleReference";
 import type {
   TextPresentationAttributes,
   TextPresentationSpan,
@@ -115,14 +116,8 @@ async function _loadFonts(): Promise<void> {
 /** Independent native browser oracle used by font admission tests. */
 export const FontOracle = {
   async start(): Promise<void> {
-    const executablePath = path.resolve(
-      "node_modules/.remotion/chrome-headless-shell/mac-arm64/chrome-headless-shell-mac-arm64/chrome-headless-shell",
-    );
-    assert.equal(
-      createHash("sha256")
-        .update(await fs.readFile(executablePath))
-        .digest("hex"),
-      "b469d05c698ccf9f4ae3dc43fb194fbdcf56f9da1fc46dcc19f2bf9fe2aa20b8",
+    const executablePath = await FontOracleReference.requireExecutable(
+      process.cwd(),
     );
     try {
       browser = await chromium.launch({

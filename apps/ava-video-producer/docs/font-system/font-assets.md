@@ -193,15 +193,41 @@ a translated composite prove that the conservative rectangle includes the
 emitted control bounds rather than only the tighter curve extrema. CLI checks prove help bypasses missing
 license/input dependencies and actual work retains the license guard.
 
-The independent browser gate is `scripts/fonts/fontOracle.integration.test.ts`.
-It requires the reference environment's Remotion Chrome Headless Shell
-149.0.7790.0 for macOS arm64 and asserts its exact digest before loading fonts.
-It never downloads a browser or font implicitly. It compares all admitted
-repertoire and stock fixture strings, numeric features, signed tracking,
-positioned HTML/SVG anchors and baselines, and raster ink. Run it serially:
+The independent browser gate is explicit too: `pnpm fonts:oracle` runs
+`tests/font-oracle/fontOracle.integration.test.ts`, outside ordinary producer
+Node test discovery. Ordinary tests require neither a browser download nor a
+macOS host. Final font-system admission must explicitly run `pnpm fonts:oracle`,
+`pnpm fonts:test` and `pnpm fonts:verify`; a passing ordinary suite does not
+certify native browser geometry.
+
+The supported reference environment is macOS arm64 with the workspace-pinned
+Remotion 4.0.516 and Chrome Headless Shell 149.0.7790.0. The reference executable is
+`node_modules/.remotion/chrome-headless-shell/mac-arm64/chrome-headless-shell-mac-arm64/chrome-headless-shell`
+relative to the producer directory. Its SHA-256 must be
+`b469d05c698ccf9f4ae3dc43fb194fbdcf56f9da1fc46dcc19f2bf9fe2aa20b8`.
+Linux and x64 hosts can run ordinary producer tests, but cannot certify this
+reference gate. Use the supported reference host for admission; there is no
+alternate-platform binary selection or conditional skip.
+
+After installing workspace dependencies, provision the browser explicitly from
+`apps/ava-video-producer` on that host. This uses the installed Remotion CLI's
+existing `browser ensure` command, which checks/downloads its pinned host browser.
+The license guard runs first. Provisioning may download browser bytes; the oracle
+itself never downloads or repairs anything.
 
 ```sh
 node --import tsx scripts/requireLicense.ts &&
-node --import tsx --import ./scripts/yaml/registerYaml.ts --test \
-  --test-concurrency=1 scripts/fonts/fontOracle.integration.test.ts
+pnpm exec remotion browser ensure
+pnpm fonts:oracle
+pnpm fonts:oracle --test-name-pattern 'rejects a wrong|rejects substituted'
+pnpm fonts:oracle --help
 ```
+
+Missing browser bytes, unsupported hosts and digest/version mismatches fail
+nonzero with setup guidance, before accepting any geometry. Help bypasses license
+and browser reads. `--test-name-pattern` forwards a Node test-name regular
+expression for focused diagnosis; omit it for complete admission. Concurrency is
+fixed at one. The gate compares all admitted repertoire and stock fixture strings,
+numeric features, signed tracking, positioned HTML/SVG anchors and baselines,
+and raster ink. It preserves the exact binary digest/version, headless ANGLE,
+font-hinting, sRGB and device-scale settings and all numeric/raster tolerances.

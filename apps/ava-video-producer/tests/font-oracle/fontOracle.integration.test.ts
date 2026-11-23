@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import {
+  FontOracle,
+  type NativeMeasurement,
+  type OracleSample,
+} from "../../scripts/fonts/fixtures/FontOracle";
 import { stockContracts } from "../../src/stock/registry/stockContracts";
 import { getTextBoundsFromRun } from "../../src/textMetrics/getTextBoundsFromRun";
 import { getTextLayoutFromText } from "../../src/textMetrics/getTextLayoutFromText";
@@ -12,11 +17,6 @@ import {
   CURATED_FONT_INSTANCES,
   getFallbacksFromFontInstance,
 } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
-import {
-  FontOracle,
-  type NativeMeasurement,
-  type OracleSample,
-} from "./fixtures/FontOracle";
 import type {
   TextRun,
   TextStyle,

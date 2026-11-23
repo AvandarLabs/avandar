@@ -43,3 +43,15 @@ test("discovery includes colocated producer tests and excludes unrelated or gene
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+test("ordinary checkout discovery excludes the explicit reference browser oracle", async () => {
+  await fs.access("tests/font-oracle/fontOracle.integration.test.ts");
+  const files = await enumerateProducerTests(process.cwd());
+  assert.equal(
+    files.some((filename) => {
+      return filename.includes("fontOracle.integration.test");
+    }),
+    false,
+    "The environment-specific Chrome oracle belongs only to pnpm fonts:oracle.",
+  );
+});

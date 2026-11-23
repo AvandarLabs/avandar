@@ -71,6 +71,13 @@ const renderFlags = {
  * entrypoints.
  */
 export const CommandSchemas = {
+  "fonts:oracle": {
+    flags: {
+      "--test-name-pattern": flag(
+        "Node test-name regular expression (empty runs all cases)",
+      ),
+    },
+  },
   "fonts:test": { flags: {} },
   "fonts:generate": {
     flags: {

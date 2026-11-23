@@ -1,5 +1,21 @@
 /** Offline font maintenance commands. Rendering never downloads font inputs. */
 export const FONT_COMMANDS = {
+  "fonts:oracle": {
+    purpose: "Certify local font geometry against the pinned reference Chrome.",
+    synopsis: "[--test-name-pattern <regex>]",
+    details: [
+      "Requires macOS arm64, Chrome Headless Shell 149.0.7790.0 and its pinned SHA-256.",
+      "--test-name-pattern: Node test-name regular expression. Default: all oracle cases.",
+      "Runs serially with the Remotion license guard. Never downloads or conditionally skips the reference gate.",
+      "See docs/font-system/font-assets.md for the exact browser provisioning command.",
+    ],
+    examples: [
+      "pnpm fonts:oracle",
+      "pnpm fonts:oracle --test-name-pattern 'rejects a wrong|rejects substituted'",
+    ],
+    command:
+      "node --import tsx scripts/fonts/runFontOracleCommand/runFontOracleCommand.ts",
+  },
   "fonts:test": {
     purpose: "Verify reproducible font generation with real TrueType fixtures.",
     synopsis: "",
