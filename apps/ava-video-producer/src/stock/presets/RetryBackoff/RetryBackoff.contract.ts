@@ -1,3 +1,5 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getBackoffTextSlots } from "./getBackoffTextSlots";
 import { CONTROLS } from "./RetryBackoff.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./RetryBackoff.fixtures";
 import { METADATA } from "./RetryBackoff.metadata";
@@ -16,6 +18,10 @@ export const retryBackoffContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getBackoffTextSlots,
+  }),
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,
