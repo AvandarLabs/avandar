@@ -5,11 +5,64 @@ import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getS
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { stockContracts } from "../registry/stockContracts";
 import {
+  barRaceInputSchema,
+  barRaceStructuralInputSchema,
+} from "../presets/BarRace/BarRace.schema";
+import {
   CHART_PRESETS,
   getChartReport,
   getChartSource,
   renderChart,
 } from "./chartSlots.fixtures";
+
+(["from", "to"] as const).forEach((field) => {
+  [
+    { name: "duplicate", ranks: [0, 0] },
+    { name: "outside the authored collection", ranks: [0, 2] },
+  ].forEach(({ name, ranks }) => {
+    test(`both BarRace schemas report exact ${name} ${field} rank issues`, () => {
+      const input = {
+        ...stockContracts["bar-race"].defaultInput,
+        bars: stockContracts["bar-race"].defaultInput.bars
+          .slice(0, 2)
+          .map((bar, index) => {
+            return {
+              ...bar,
+              from: index,
+              to: 1 - index,
+              [field]: ranks[index],
+            };
+          }),
+      };
+      [barRaceInputSchema, barRaceStructuralInputSchema].forEach((schema) => {
+        const result = schema.safeParse(input);
+        assert.equal(result.success, false);
+        if (!result.success) {
+          assert.deepEqual(result.error.issues, [
+            {
+              code: "custom",
+              path: ["bars"],
+              message: "Each period needs one distinct rank per authored bar.",
+            },
+          ]);
+        }
+      });
+    });
+  });
+});
+
+test("both BarRace schemas accept complete two-bar rank permutations", () => {
+  const input = {
+    ...stockContracts["bar-race"].defaultInput,
+    bars: stockContracts["bar-race"].defaultInput.bars
+      .slice(0, 2)
+      .map((bar, index) => {
+        return { ...bar, from: index, to: 1 - index };
+      }),
+  };
+  assert.deepEqual(barRaceInputSchema.parse(input), input);
+  assert.deepEqual(barRaceStructuralInputSchema.parse(input), input);
+});
 
 for (const preset of CHART_PRESETS) {
   test(`${preset} preserves defaults and rejects partial malformed and unsupported copy`, () => {
