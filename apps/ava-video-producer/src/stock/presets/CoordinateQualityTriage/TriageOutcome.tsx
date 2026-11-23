@@ -1,6 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { GeospatialRawText } from "../geospatial/GeospatialRawText";
+import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
+import { useTriageTextSlots } from "./TriageTextSlotsContext";
 import type { Input } from "./CoordinateQualityTriage.schema";
 import type { makeCoordinateTriageFromInputAndFrame } from "./makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
@@ -13,11 +16,12 @@ type Props = {
   labels: Input["labels"];
 };
 /** A tray owns its reason caption, key space and reconciled count. */
-export function TriageOutcome({
-  outcome,
-  index,
-  labels,
-}: Readonly<Props>): ReactNode {
+export function TriageOutcome({ outcome, index }: Readonly<Props>): ReactNode {
+  const slots = useTriageTextSlots();
+  const slot = {
+    ...getGeospatialRawTextSlot(slots, `outcomes.${outcome.reason}.count`),
+    text: String(outcome.count),
+  };
   const { color, stroke, corner, text } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
@@ -35,23 +39,21 @@ export function TriageOutcome({
           strokeWidth={shapes.stroke(stroke.hairline)}
         />
       ) : undefined}
-      <text
-        data-outcome-count={outcome.count}
-        x={index ? 145 + (index - 1) * 135 : 370}
-        y={index ? 422 : 132}
-        fontSize={text.graphic.body.fontSize}
-        fontWeight={text.graphic.body.fontWeight}
-        fill={text.graphic.body.color}
-        textAnchor="end"
-      >
-        {outcome.count}
-      </text>
+      <GeospatialRawText slot={slot}>
+        <text
+          data-outcome-count={outcome.count}
+          x={slot.x}
+          y={slot.y}
+          fontSize={text.graphic.body.fontSize}
+          fontWeight={text.graphic.body.fontWeight}
+          fill={text.graphic.body.color}
+          textAnchor="end"
+        >
+          {outcome.count}
+        </text>
+      </GeospatialRawText>
       {index ? (
-        <LabelSlots
-          labels={[
-            [labels[outcome.reason], 40 + (index - 1) * 135, 516, 120, 12, 6],
-          ]}
-        />
+        <GeospatialLabels slots={slots} ids={[`labels.${outcome.reason}`]} />
       ) : undefined}
     </g>
   );

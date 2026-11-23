@@ -1,3 +1,4 @@
+import { getMapClusterLocationSlotId } from "../getMapClusterLocationSlots";
 import { LocationBadge } from "./LocationBadge";
 import { LocationCountsShared } from "./LocationCountsShared/LocationCountsShared";
 import { type Props } from "./LocationCountsShared/LocationCountsShared.types";
@@ -23,6 +24,7 @@ export function LocationCounts({
             <LocationBadge
               key={location.id}
               location={location}
+              slotId={getMapClusterLocationSlotId(input, location, grouping)}
               accent={accent}
             />
           );

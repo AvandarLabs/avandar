@@ -1,6 +1,9 @@
 import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
+import { getPosedChartTextSlot } from "../legacy/getChartTextSlot";
+import { useTriageTextSlots } from "./TriageTextSlotsContext";
 import type { makeCoordinateTriageFromInputAndFrame } from "./makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -15,6 +18,12 @@ export function TriageRowToken({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const slots = useTriageTextSlots();
+  const slot = getPosedChartTextSlot(
+    getGeospatialRawTextSlot(slots, `rows.${row.index}.token`),
+    row.x,
+    row.y,
+  );
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -32,8 +41,14 @@ export function TriageRowToken({
         stroke={row.reason === "plotted" ? accent : color.highlight}
         strokeWidth={shapes.stroke(stroke.hairline)}
       />
-      <Text role="data" x={row.x} y={row.y + 4} anchor="middle">
-        {row.index + 1}
+      <Text
+        slotContext={slot}
+        role="data"
+        x={slot.x}
+        y={slot.y}
+        anchor="middle"
+      >
+        {slot.text}
       </Text>
     </g>
   );

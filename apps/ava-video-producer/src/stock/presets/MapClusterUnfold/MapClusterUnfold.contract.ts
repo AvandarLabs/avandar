@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getMapClusterUnfoldTextSlots } from "./getMapClusterUnfoldTextSlots";
 import { controls } from "./MapClusterUnfold.controls";
 import { DEFAULT_INPUT, fixtures } from "./MapClusterUnfold.fixtures";
 import {
@@ -20,6 +22,10 @@ export const mapClusterUnfoldContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getMapClusterUnfoldTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

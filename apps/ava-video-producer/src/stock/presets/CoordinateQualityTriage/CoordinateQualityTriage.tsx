@@ -1,6 +1,8 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
 import { CoordinateRows } from "./CoordinateRows";
 import { TriagePlane } from "./TriagePlane";
+import { TriageTextSlots } from "./TriageTextSlots";
+import { useTriageTextSlots } from "./TriageTextSlotsContext";
 import { TriageTokens } from "./TriageTokens/TriageTokens";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./CoordinateQualityTriage.schema";
@@ -14,13 +16,22 @@ export function CoordinateQualityTriage({
   accent,
 }: Readonly<Props>): ReactNode {
   return (
+    <TriageTextSlots input={input}>
+      <TriageDrawing input={input} frame={frame} accent={accent} />
+    </TriageTextSlots>
+  );
+}
+function TriageDrawing({
+  input,
+  frame,
+  accent,
+}: Readonly<Omit<Props, "id">>): ReactNode {
+  const slots = useTriageTextSlots();
+  return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 34, 880, 16, 2],
-          [input.copy.before, 480, 78, 440, 14, 3],
-          [input.copy.after, 40, 78, 390, 14, 3],
-        ]}
+      <GeospatialLabels
+        slots={slots}
+        ids={["copy.context", "copy.before", "copy.after"]}
       />
       <TriagePlane input={input} frame={frame} />
       <CoordinateRows input={input} frame={frame} />

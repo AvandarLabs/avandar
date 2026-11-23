@@ -438,6 +438,39 @@ Callers
 using middle/end anchors must derive anchored witnesses separately; this chart
 witness builder explicitly rejects those anchors.
 
+CoordinateQualityTriage and MapClusterUnfold also expose checked pure
+`getCoordinateQualityTriageTextSlots` and `getMapClusterUnfoldTextSlots` producers.
+Their drawing consumers use the same fixed-size normalized label slots and
+actual local bounds. Triage declares every grid tick, source key, optional JSON
+coordinate literal, plotted reference, moving key, outcome caption and complete
+finite count range. Moving keys retain intrinsic layout and translate their
+available bounds with their pose. Map clusters declare both heading states,
+roster labels, optional exact LiteralDataText IDs, cluster captions/subtotals,
+total and endpoint count badges. Literal IDs preserve raw source, casing,
+whitespace markers and generated underline bounds.
+
+Map stationary conditional badge slots use stable source indices. Exact endpoint
+groups use the existing pure location aggregation. A stationary anchor reserves
+counts from max(2, stationary members) through stationary members plus moving
+candidates whose endpoint axis intervals contain that anchor. The bounded
+interpolator cannot leave those intervals. Independent axis intervals can retain
+unreachable correlated coincidences. These are conservative potential states,
+not a claim that every reserved count paints. Impossible singleton anchors are
+omitted. No frame sampling is used for this certificate.
+
+The shared geospatial helpers reserve declared text neighbors using anchored
+measured runs, complete finite envelopes and actual text/shape stroke outsets.
+Smooth circle interiors use sufficient inscribed squares. Rough neighboring
+shapes and uncertifiable mixed legacy text fail explicitly in generic profiles.
+Native raw SVG counts keep their actual attribute policy: triage outcomes and
+total inherit the body family/size/weight, while map badges inherit the body
+family and use data size/weight. Neither paints role tracking, casing, numeric
+features or text stroke. Their assembled slot role is authoritative for font
+bindings; one tokenPath alone does not describe composite provenance. Fixed
+source keys/references use the explicit data family/size/weight. Text primitive
+keys/ticks retain their complete data role. Classic raw slots remain unbounded
+and native markup is preserved.
+
 CoordinateFrameRegistration declares all painted text through the pure
 [`getCoordinateFrameRegistrationTextSlots`](../src/stock/presets/CoordinateFrameRegistration/getCoordinateFrameRegistrationTextSlots.ts).
 Its inventory includes context/before/after copy, both frame names and units,

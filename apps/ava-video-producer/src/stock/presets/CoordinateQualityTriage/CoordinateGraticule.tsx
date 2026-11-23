@@ -2,9 +2,12 @@ import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
+import { useTriageTextSlots } from "./TriageTextSlotsContext";
 import type { ReactNode } from "react";
 /** Inclusive latitude and longitude ruler extents remain schematic. */
 export function CoordinateGraticule(): ReactNode {
+  const slots = useTriageTextSlots();
   const { color, stroke, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const hairline = shapes.stroke(stroke.hairline);
@@ -34,18 +37,25 @@ export function CoordinateGraticule(): ReactNode {
           />
         );
       })}
-      <Text x={50} y={410} role="data">
-        −180
-      </Text>
-      <Text x={390} y={410} role="data" anchor="end">
-        180
-      </Text>
-      <Text x={30} y={184} role="data">
-        90
-      </Text>
-      <Text x={22} y={390} role="data">
-        −90
-      </Text>
+      {_rulers(slots)}
     </g>
   );
+}
+
+function _rulers(slots: ReturnType<typeof useTriageTextSlots>): ReactNode {
+  return (["west", "east", "north", "south"] as const).map((name) => {
+    const slot = getGeospatialRawTextSlot(slots, `ticks.${name}`);
+    return (
+      <Text
+        key={name}
+        slotContext={slot}
+        x={slot.x}
+        y={slot.y}
+        role="data"
+        anchor={slot.anchor}
+      >
+        {slot.text}
+      </Text>
+    );
+  });
 }

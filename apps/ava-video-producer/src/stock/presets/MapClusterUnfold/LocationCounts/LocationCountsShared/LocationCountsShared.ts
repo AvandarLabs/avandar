@@ -3,11 +3,12 @@ import { getClusterPointPositionFromPoint } from "../../getClusterPointPositionF
 import { type Props } from "./LocationCountsShared.types";
 
 function _getLocations({ input, grouping }: Readonly<Omit<Props, "accent">>) {
-  const positions = input.points.map((point) => {
+  const positions = input.points.map((point, pointIndex) => {
     const cluster = input.clusters.find(propEq("id", point.clusterId))!;
     return {
       ...getClusterPointPositionFromPoint({ point, cluster, grouping }),
       pointId: point.id,
+      pointIndex,
     };
   });
   return positions
@@ -28,6 +29,7 @@ function _getLocations({ input, grouping }: Readonly<Omit<Props, "accent">>) {
         y: position.y,
         numMembers: members.length,
         hasStationaryMember: members.some(prop("isStationary")),
+        stationaryIndex: members.find(prop("isStationary"))?.pointIndex,
       };
     });
 }

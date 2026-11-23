@@ -523,3 +523,23 @@ in preflight and drawing, with fixed authored sizes and unchanged line limits.
 Curated fixtures explicitly use lineHeight1.5. Nearby rough grid/reference
 geometry returns structured unsupported-geometry issues instead of a guessed
 margin. The quality-triage and cluster-unfold presets are separate migrations.
+
+### Coordinate triage and cluster text validation
+
+`coordinate-quality-triage` and `map-cluster-unfold` declare complete Node-only
+text contracts and share their authored geometry with drawing. Themed parsing
+checks every fixed label, raw key/count, conditional heading and optional value
+or ID. Triage JSON coordinate strings retain normalized LabelSlots behavior;
+map member IDs retain the exact LiteralDataText marker/underline policy. All
+stock sizes remain authored and fixed. Classic raw text keeps its unbounded
+admission policy and existing markup.
+
+Local generic clearance includes measured neighboring text, shape outlines,
+circle interiors and complete finite counter states. Triage reserves the full
+conservative themed travel envelope for moving numbered keys. Map stationary
+badge reservations use bounded endpoint intervals and may overreserve uncertain
+correlated coincidences, while omitting provably unreachable singletons. Rough
+or mixed legacy neighboring geometry returns structured unsupported diagnostics.
+These local certificates do not claim global collision freedom. The source and
+font style remain explicit: unsupported source sequences and insufficient line
+height still fail without changing authored copy or shrinking text.
