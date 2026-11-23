@@ -1,0 +1,267 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { chromium, type Browser, type Page } from "@playwright/test";
+import { CURATED_FONT_INSTANCES } from "../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import type {
+  TextPresentationAttributes,
+  TextPresentationSpan,
+} from "../../../src/textMetrics/theme/getTextPresentationFromRun";
+
+/** Test-only browser inputs contain presentation, never analytical metrics. */
+export type OracleSample = {
+  text: string;
+  attributes: TextPresentationAttributes;
+  spans: TextPresentationSpan[];
+  advance: number;
+};
+/** Native fractional ink and advances returned by Canvas and SVG. */
+export type NativeMeasurement = {
+  width: number;
+  svgWidth: number;
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  ascent: number;
+  descent: number;
+  start: number;
+  end: number;
+};
+/** Independent browser pixel extent, relative to the alphabetic baseline. */
+export type RasterBounds = Pick<
+  NativeMeasurement,
+  "xMin" | "xMax" | "yMin" | "yMax"
+>;
+
+type OracleWindow = typeof window & {
+  measureNative(samples: OracleSample[]): NativeMeasurement[];
+  rasterize(
+    sample: OracleSample,
+    css: string,
+    positioned: boolean,
+  ): Promise<RasterBounds>;
+  measurePositioned(
+    sample: OracleSample,
+    baseline: number,
+    anchor: string,
+  ): {
+    html: Array<{ baseline: number; start: number; end: number }>;
+    svg: {
+      start: number;
+      end: number;
+      baseline: number;
+      spans: number[];
+      caret: number;
+    };
+    supported: boolean;
+  };
+  measureLiteralTabs(sample: OracleSample): {
+    width: number;
+    positions: number[];
+  };
+  measurePlacement(sample: OracleSample): {
+    baseline: number;
+    width: number;
+    endpoints: Array<{
+      anchor: string;
+      start: number;
+      end: number;
+      baseline: number;
+    }>;
+  };
+};
+
+let browser: Browser | undefined;
+let page: Page;
+let fontCss: string;
+
+async function _loadFonts(): Promise<void> {
+  const assets = await Promise.all(
+    CURATED_FONT_INSTANCES.map(async (instance) => {
+      const bytes = await fs.readFile(instance.assetPath);
+      assert.equal(
+        createHash("sha256").update(bytes).digest("hex"),
+        instance.assetSha256,
+      );
+      return {
+        family: instance.font.provenance.familyName,
+        weight: instance.font.weight,
+        data: bytes.toString("base64"),
+      };
+    }),
+  );
+  fontCss = assets
+    .map((font) => {
+      return `@font-face{font-family:'${font.family}';font-weight:${font.weight};src:url(data:font/woff2;base64,${font.data})}`;
+    })
+    .join("\n");
+  await page.evaluate(async (fonts) => {
+    await Promise.all(
+      fonts.map(async (font) => {
+        const face = new FontFace(
+          font.family,
+          `url(data:font/woff2;base64,${font.data})`,
+          { weight: String(font.weight) },
+        );
+        document.fonts.add(await face.load());
+      }),
+    );
+    await document.fonts.ready;
+  }, assets);
+}
+
+/** Independent native browser oracle used by font admission tests. */
+export const FontOracle = {
+  async start(): Promise<void> {
+    const executablePath = path.resolve(
+      "node_modules/.remotion/chrome-headless-shell/mac-arm64/chrome-headless-shell-mac-arm64/chrome-headless-shell",
+    );
+    assert.equal(
+      createHash("sha256")
+        .update(await fs.readFile(executablePath))
+        .digest("hex"),
+      "b469d05c698ccf9f4ae3dc43fb194fbdcf56f9da1fc46dcc19f2bf9fe2aa20b8",
+    );
+    try {
+      browser = await chromium.launch({
+        executablePath,
+        headless: true,
+        args: [
+          "--font-render-hinting=none",
+          "--use-gl=angle",
+          "--headless=old",
+          "--force-color-profile=srgb",
+          "--force-device-scale-factor=1",
+        ],
+      });
+      assert.equal(browser.version(), "149.0.7790.0");
+      page = await browser.newPage({ deviceScaleFactor: 1 });
+      page.setDefaultTimeout(45000);
+      await page.route("**/*", (route) => {
+        return route.abort();
+      });
+      await page.setContent(
+        await fs.readFile(
+          new URL("./fontOracle.html", import.meta.url),
+          "utf8",
+        ),
+      );
+      await _loadFonts();
+    } catch (error) {
+      await browser?.close();
+      throw error;
+    }
+  },
+  async close(): Promise<void> {
+    await browser?.close();
+  },
+  async measure(samples: OracleSample[]): Promise<NativeMeasurement[]> {
+    return page.evaluate((input) => {
+      return (window as OracleWindow).measureNative(input);
+    }, samples);
+  },
+  async tabs(
+    sample: OracleSample,
+  ): Promise<ReturnType<OracleWindow["measureLiteralTabs"]>> {
+    return page.evaluate((input) => {
+      return (window as OracleWindow).measureLiteralTabs(input);
+    }, sample);
+  },
+  async placement(
+    sample: OracleSample,
+  ): Promise<ReturnType<OracleWindow["measurePlacement"]>> {
+    return page.evaluate((input) => {
+      return (window as OracleWindow).measurePlacement(input);
+    }, sample);
+  },
+  async positioned(
+    sample: OracleSample,
+    baseline: number,
+    anchor: string,
+  ): Promise<ReturnType<OracleWindow["measurePositioned"]>> {
+    return page.evaluate(
+      ({ input, y, alignment }) => {
+        return (window as OracleWindow).measurePositioned(input, y, alignment);
+      },
+      { input: sample, y: baseline, alignment: anchor },
+    );
+  },
+  async raster(
+    sample: OracleSample,
+    positioned: boolean,
+  ): Promise<RasterBounds> {
+    return page.evaluate(
+      ({ input, css, useSpans }) => {
+        return (window as OracleWindow).rasterize(input, css, useSpans);
+      },
+      { input: sample, css: fontCss, useSpans: positioned },
+    );
+  },
+  async capture(samples: OracleSample[], destination: string): Promise<void> {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.evaluate((input) => {
+      const host = document.querySelector("#samples")!;
+      host.replaceChildren();
+      Object.assign((host as HTMLElement).style, {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "22px",
+        padding: "24px",
+        width: "1000px",
+      });
+      input.forEach((sample) => {
+        const row = document.createElement("section");
+        const label = document.createElement("div");
+        label.textContent = `${sample.attributes.fontFamily} ${sample.attributes.fontWeight}`;
+        Object.assign(label.style, {
+          font: "14px sans-serif",
+          marginBottom: "8px",
+        });
+        const text = document.createElement("div");
+        Object.entries(sample.attributes).forEach(([key, value]) => {
+          text.style.setProperty(
+            key.replace(/[A-Z]/g, (letter) => {
+              return `-${letter.toLowerCase()}`;
+            }),
+            typeof value === "number" &&
+              ["fontSize", "letterSpacing"].includes(key)
+              ? `${value}px`
+              : String(value),
+          );
+        });
+        text.textContent = sample.text;
+        row.append(label, text);
+        host.append(row);
+      });
+    }, samples);
+    await fs.mkdir(path.dirname(destination), { recursive: true });
+    await page.screenshot({ path: destination });
+  },
+  async fonts(index: number): Promise<
+    Array<{
+      familyName: string;
+      postScriptName: string;
+      isCustomFont: boolean;
+      glyphCount: number;
+    }>
+  > {
+    const session = await page.context().newCDPSession(page);
+    try {
+      await session.send("DOM.enable");
+      await session.send("CSS.enable");
+      const { root } = await session.send("DOM.getDocument");
+      const { nodeId } = await session.send("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector: `#sample-${index}`,
+      });
+      const result = await session.send("CSS.getPlatformFontsForNode", {
+        nodeId,
+      });
+      return result.fonts;
+    } finally {
+      await session.detach();
+    }
+  },
+};

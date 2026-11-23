@@ -54,6 +54,7 @@ export type FontMetricRecord = {
     hhea: VerticalTableMetrics;
   };
   glyphs: Record<string, FontGlyphMetrics>;
+  /** Numeric feature maps also retain substituted punctuation and spaces. */
   numericVariants: {
     normal: { glyphs: Record<string, FontGlyphMetrics> };
     tabular: {

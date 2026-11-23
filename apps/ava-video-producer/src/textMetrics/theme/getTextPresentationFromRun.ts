@@ -16,6 +16,8 @@ export type TextPresentationAttributes = {
   fontOpticalSizing: "none";
   fontFeatureSettings: string;
   fontVariantNumeric: "normal" | "tabular-nums";
+  textBoxTrim: "trim-end";
+  textBoxEdge: "text alphabetic";
 };
 
 /** A positioned glyph span shared by HTML spans and SVG tspans. */
@@ -27,6 +29,7 @@ export type TextPresentationSpan = {
   y: number;
   fontFamily: string;
   fontWeight: number;
+  letterSpacing: 0;
 };
 
 /** Classic adds no markup. Generic spans paint exact measured sources. */
@@ -40,8 +43,12 @@ export type TextPresentation =
 
 /**
  * Supplies identical shaping settings and positioned source spans for HTML
- * and SVG. Generic consumers paint these spans at the run's baseline;
- * classic consumers keep their existing attributes and markup unchanged.
+ * and SVG. Generic consumers paint these spans at the run's baseline.
+ * HTML spans use bottom positioning at that baseline, with alphabetic
+ * end trimming. Positioned spans suppress inherited letter spacing because
+ * their x positions already include tracking. SVG consumers translate the
+ * complete span group for anchors instead of anchoring individual tspans.
+ * Classic consumers keep their existing attributes and markup unchanged.
  */
 export function getTextPresentationFromRun({
   style,
@@ -68,6 +75,7 @@ export function getTextPresentationFromRun({
         y: 0,
         fontFamily: getFontFamilyFromTextSource(grapheme.source),
         fontWeight: grapheme.source.weight,
+        letterSpacing: 0,
       };
     }),
   };
@@ -96,6 +104,8 @@ function _getAttributes(
     fontOpticalSizing: "none",
     fontFeatureSettings: '"kern" 0, "liga" 0, "clig" 0, "dlig" 0, "calt" 0',
     fontVariantNumeric: style.figures === "tabular" ? "tabular-nums" : "normal",
+    textBoxTrim: "trim-end",
+    textBoxEdge: "text alphabetic",
   };
 }
 

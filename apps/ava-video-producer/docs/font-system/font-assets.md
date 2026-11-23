@@ -12,13 +12,13 @@ explicit code points for each family. `scripts/fonts/manifest.json` separately
 binds each emitted WOFF2 and canonical metric JSON digest. Neither file hashes
 itself. No generation, verification or rendering command downloads inputs.
 
-| Font ID | Google Fonts revision | Fixed non-weight axes |
-| --- | --- | --- |
-| `figtreeStudio` | `a60a77e14f28abd4ef243a1b5dfc48df0cec5205` | None |
-| `inter` | `0b58fb370093f9a9f4ff785d94405710b79de67c` | `opsz=14` |
-| `jetbrainsMono` | `6e4b84c976cadb3c49a40fd9a1c203e4f7fcf2da` | None |
-| `symbols` (DejaVu Sans 2.37) | `0eda8a319c08835009849583cd090bb5b141ce25` | Static 400 |
-| `controlSymbols` (Noto Sans Symbols 2) | `8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5` | Static 400 |
+| Font ID                                | Google Fonts revision                      | Fixed non-weight axes |
+| -------------------------------------- | ------------------------------------------ | --------------------- |
+| `figtreeStudio`                        | `a60a77e14f28abd4ef243a1b5dfc48df0cec5205` | None                  |
+| `inter`                                | `0b58fb370093f9a9f4ff785d94405710b79de67c` | `opsz=14`             |
+| `jetbrainsMono`                        | `6e4b84c976cadb3c49a40fd9a1c203e4f7fcf2da` | None                  |
+| `symbols` (DejaVu Sans 2.37)           | `0eda8a319c08835009849583cd090bb5b141ce25` | Static 400            |
+| `controlSymbols` (Noto Sans Symbols 2) | `8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5` | Static 400            |
 
 The fonts and licenses come from `ofl/figtree`, `ofl/inter` and
 `ofl/jetbrainsmono` in the upstream Google Fonts repository. The control-symbol face comes from `ofl/notosanssymbols2`; DejaVu comes from
@@ -121,6 +121,8 @@ candidates; `paintedCodepointSources` in the source manifest names the renderer 
 visible use that makes each extra code point required. Comments, regexes, logs,
 filenames, UI-only decoration and unsupported-script stress fixtures are excluded.
 U+2194 in `PredictionDifference` is ARIA-only: its visible arrow is a drawn path.
+The painted check mark U+2713 is required and resolves through `symbols/400`.
+It is not part of the excluded UI-only decoration.
 
 The primary cmap is never expanded by guessing or copying another face's outlines.
 Every missing required primary point has an explicit per-primary-instance binding
@@ -140,15 +142,23 @@ rendering without embedding a record's own hash into it.
 Each JSON record follows `src/textMetrics/FontMetricRecord.ts`.
 Keys in `glyphs` and numeric digit maps are decimal Unicode code points. Each
 entry has the emitted glyph ID, integer advance and nullable integer ink bounds.
-Bounds are exact outline extrema rounded outward to font units; no pixel-space
-rounding is applied. Empty outlines, such as spaces, have null bounds.
+Bounds conservatively enclose emitted outline control points, rounded outward
+to font units. They match Chrome's fractional glyph rectangles, which can be wider
+than the quadratic curve's exact extrema. Composite outlines are decomposed with
+their emitted transforms; the same control-bound extraction supports cubic glyph
+sets, although the current admitted assets all use TrueType `glyf` outlines.
+No pixel-space rounding is applied. Empty outlines, such as spaces, have null
+bounds. Raster admission separately checks that actual ink stays inside the
+outward-rounded prediction, allowing one device pixel for antialiasing.
 
 Selected ascent/descent/line gap come from OS/2 typographic values when
 USE_TYPO_METRICS is set, otherwise hhea. Top-level descent is positive. Original
 signed OS/2/hhea values are retained in `verticalTables`. Cap/x heights use OS/2
 values when present and H/x outlines otherwise. Numeric maps describe default
-digits and actual `tnum` substitutions, or an inherently fixed digit advance.
-Tabular mapping is rejected unless all ten emitted advances are equal. Browser
+digits and all actual `tnum` substitutions for supported cmap entries, including
+punctuation, operators and spaces. Unsubstituted code points retain their normal
+glyphs. Tabular mapping is rejected unless all ten emitted digit advances are
+equal; non-digit substitutions may have their own advances. Browser
 admission of these feature mappings remains a separate gate.
 
 The generator fixes every variable axis, emits stable source glyph order, retains
@@ -178,5 +188,20 @@ pnpm fonts:test
 The small real TrueType fixture proves two fresh builds have identical asset and
 metric digests, a changed emitted byte fails verification without repair, a missing
 required right arrow names the failing asset/code point, and vertical/numeric
-metrics are extracted from decoded output. CLI checks prove help bypasses missing
+metrics are extracted from decoded output. A quadratic off-curve extreme and
+a translated composite prove that the conservative rectangle includes the
+emitted control bounds rather than only the tighter curve extrema. CLI checks prove help bypasses missing
 license/input dependencies and actual work retains the license guard.
+
+The independent browser gate is `scripts/fonts/fontOracle.integration.test.ts`.
+It requires the reference environment's Remotion Chrome Headless Shell
+149.0.7790.0 for macOS arm64 and asserts its exact digest before loading fonts.
+It never downloads a browser or font implicitly. It compares all admitted
+repertoire and stock fixture strings, numeric features, signed tracking,
+positioned HTML/SVG anchors and baselines, and raster ink. Run it serially:
+
+```sh
+node --import tsx scripts/requireLicense.ts &&
+node --import tsx --import ./scripts/yaml/registerYaml.ts --test \
+  --test-concurrency=1 scripts/fonts/fontOracle.integration.test.ts
+```

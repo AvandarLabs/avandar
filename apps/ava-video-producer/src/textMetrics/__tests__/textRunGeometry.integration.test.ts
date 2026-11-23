@@ -489,3 +489,54 @@ test("runs retain the normalized figure mode used to select glyphs", () => {
   assert.equal(normalRun.figures, "normal");
   assert.equal(tabularRun.figures, "tabular");
 });
+
+test("tabular substitutions apply to punctuation, operators and spaces with signed tracking", () => {
+  const punctuationFont: FontMetricRecord = {
+    ...font,
+    glyphs: {
+      ...font.glyphs,
+      "44": { glyphId: 8, advance: 600, bounds: null },
+      "43": { glyphId: 9, advance: 600, bounds: null },
+      "61": { glyphId: 10, advance: 600, bounds: null },
+    },
+    numericVariants: {
+      ...font.numericVariants,
+      tabular: {
+        ...font.numericVariants.tabular,
+        glyphs: {
+          ...font.numericVariants.tabular.glyphs,
+          "44": { glyphId: 11, advance: 400, bounds: null },
+          "32": { glyphId: 12, advance: 400, bounds: null },
+          "43": { glyphId: 13, advance: 800, bounds: null },
+          "61": { glyphId: 14, advance: 800, bounds: null },
+        },
+      },
+    },
+  };
+  [-1.25, 2.5].forEach((tracking) => {
+    const run = getValue(
+      getTextRunFromText({
+        text: ", +=A",
+        style: {
+          ...style,
+          font: punctuationFont,
+          tracking,
+          figures: "tabular",
+        },
+      }),
+    );
+    assert.equal(run.advance, 60 + 4 * tracking);
+    assert.deepEqual(
+      run.graphemes.map((grapheme) => {
+        return grapheme.advance;
+      }),
+      [8, 8, 16, 16, 12],
+    );
+    assert.deepEqual(
+      run.graphemes.map((grapheme) => {
+        return grapheme.glyphId;
+      }),
+      [11, 12, 13, 14, 1],
+    );
+  });
+});

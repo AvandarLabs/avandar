@@ -45,11 +45,11 @@ def write(root, relative, content):
 
 
 def glyph_record(font, name):
-    """Read advance and outward integer outline bounds from the emitted font."""
-    from fontTools.pens.boundsPen import BoundsPen
+    """Read advances and conservative control bounds from the emitted font."""
+    from fontTools.pens.boundsPen import ControlBoundsPen
 
     glyphs = font.getGlyphSet()
-    pen = BoundsPen(glyphs)
+    pen = ControlBoundsPen(glyphs)
     glyphs[name].draw(pen)
     bounds = None
     if pen.bounds:
@@ -71,7 +71,7 @@ def glyph_record(font, name):
 
 
 def numeric_variants(font, cmap):
-    """Resolve actual default digits and tnum single substitutions, or fixed digits."""
+    """Resolve digits and every emitted cmap tnum substitution."""
     normal = {
         str(point): glyph_record(font, cmap[point]) for point in range(48, 58)
     }
@@ -96,10 +96,11 @@ def numeric_variants(font, cmap):
                     )
                     mapping.update(subtable.mapping)
     tabular = {
-        str(point): glyph_record(font, mapping.get(cmap[point], cmap[point]))
-        for point in range(48, 58)
+        str(point): glyph_record(font, mapping.get(name, name))
+        for point, name in cmap.items()
+        if 48 <= point <= 57 or name in mapping
     }
-    widths = {glyph["advance"] for glyph in tabular.values()}
+    widths = {tabular[str(point)]["advance"] for point in range(48, 58)}
     require(len(widths) == 1, "tabular digits do not have a single advance")
     return (
         dict(

@@ -26,8 +26,9 @@ function _getGlyph(
   codepoint: number,
   figures: TextStyle["figures"],
 ): FontGlyphMetrics | undefined {
-  if (codepoint >= 48 && codepoint <= 57) {
-    return font.numericVariants[figures ?? "normal"]?.glyphs[codepoint];
+  const variant = font.numericVariants[figures ?? "normal"]?.glyphs[codepoint];
+  if (variant || (codepoint >= 48 && codepoint <= 57)) {
+    return variant;
   }
   return font.glyphs[codepoint];
 }

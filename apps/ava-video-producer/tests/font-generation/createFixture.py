@@ -5,18 +5,27 @@ import json
 import sys
 from pathlib import Path
 from fontTools.fontBuilder import FontBuilder
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 root = Path(sys.argv[1])
-points = [32, *range(48, 58), 72, 120, 0x2192]
-names = [".notdef", *["u%04X" % point for point in points]]
+points = [32, 43, 44, 45, 46, *range(48, 58), 61, 65, 72, 120, 0x2192]
+names = [".notdef", *["u%04X" % point for point in points], "u0020.tabular", "u002B.tabular", "u002C.tabular"]
 builder = FontBuilder(1000, isTTF=True)
 builder.setupGlyphOrder(names)
 builder.setupCharacterMap(dict(zip(points, names[1:])))
 glyphs = {}
 for name in names:
-    pen = TTGlyphPen(None)
-    if name != "u0020":
+    pen = TTGlyphPen(glyphs)
+    if name == "u0039":
+        pen.moveTo((0, 0))
+        pen.lineTo((500, 0))
+        pen.qCurveTo((700, 1000), (500, 500))
+        pen.lineTo((0, 500))
+        pen.closePath()
+    elif name == "u0041":
+        pen.addComponent("u0039", (1, 0, 0, 1, -50, -80))
+    elif name not in ("u0020", "u0020.tabular"):
         height = 700 if name == "u0048" else 500
         pen.moveTo((0, 0))
         pen.lineTo((500, 0))
@@ -25,7 +34,11 @@ for name in names:
         pen.closePath()
     glyphs[name] = pen.glyph()
 builder.setupGlyf(glyphs)
-builder.setupHorizontalMetrics({name: (600, 0) for name in names})
+builder.setupHorizontalMetrics({
+    name: (400 if name in ("u0020.tabular", "u002C.tabular") else
+           800 if name == "u002B.tabular" else 600, 0)
+    for name in names
+})
 builder.setupHorizontalHeader(ascent=900, descent=-250)
 builder.setupOS2(
     version=4,
@@ -47,6 +60,13 @@ builder.setupNameTable(
 )
 builder.setupPost()
 builder.setupMaxp()
+addOpenTypeFeaturesFromString(builder.font, """
+    feature tnum {
+        sub u0020 by u0020.tabular;
+        sub u002B by u002B.tabular;
+        sub u002C by u002C.tabular;
+    } tnum;
+""")
 builder.font["head"].created = builder.font["head"].modified = 3406620153
 builder.save(root / "fixture.ttf")
 (root / "OFL.txt").write_text("Fixture license notice\n")

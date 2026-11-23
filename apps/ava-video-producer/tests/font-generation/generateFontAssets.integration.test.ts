@@ -167,7 +167,7 @@ test("emitted metrics retain integer bounds, selected vertical metrics and tabul
     assert.equal(metrics.descender, 200);
     assert.equal(metrics.capHeight, 700);
     assert.equal(metrics.xHeight, 500);
-    assert.equal(metrics.numericVariants.tabular.mode, "inherent");
+    assert.equal(metrics.numericVariants.tabular.mode, "tnum");
     assert.equal(metrics.numericVariants.tabular.glyphs["48"].advance, 600);
     assert.deepEqual(metrics.glyphs["8594"].bounds, {
       xMin: 0,
@@ -265,6 +265,81 @@ test("fresh generation mirrors the runtime manifest and verification rejects mir
     );
     await generateFontAssets({ ...fixture, outputRoot, verify: false });
     assert.deepEqual(await fs.readFile(mirrorPath), mirror);
+  } finally {
+    await fs.rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("quadratic off-curve and composite bounds retain emitted conservative glyph rectangles", async () => {
+  const fixture = await _createFixture();
+  try {
+    const outputRoot = path.join(fixture.root, "output");
+    const manifest = await generateFontAssets({
+      ...fixture,
+      outputRoot,
+      verify: false,
+    });
+    const metrics: FontMetricRecord = JSON.parse(
+      await fs.readFile(
+        path.join(outputRoot, manifest.instances[0]!.metricsPath),
+        "utf8",
+      ),
+    );
+    assert.deepEqual(metrics.glyphs["57"].bounds, {
+      xMin: 0,
+      yMin: 0,
+      xMax: 700,
+      yMax: 1000,
+    });
+    assert.deepEqual(metrics.glyphs["65"].bounds, {
+      xMin: -50,
+      yMin: -80,
+      xMax: 650,
+      yMax: 920,
+    });
+    assert.deepEqual(
+      metrics.numericVariants.normal.glyphs["57"].bounds,
+      metrics.glyphs["57"].bounds,
+    );
+    assert.deepEqual(
+      metrics.numericVariants.tabular.glyphs["57"].bounds,
+      metrics.glyphs["57"].bounds,
+    );
+  } finally {
+    await fs.rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("tabular metrics retain punctuation, operators and spaces affected by the emitted feature", async () => {
+  const fixture = await _createFixture();
+  try {
+    const outputRoot = path.join(fixture.root, "output");
+    const manifest = await generateFontAssets({
+      ...fixture,
+      outputRoot,
+      verify: false,
+    });
+    const metrics: FontMetricRecord = JSON.parse(
+      await fs.readFile(
+        path.join(outputRoot, manifest.instances[0]!.metricsPath),
+        "utf8",
+      ),
+    );
+    assert.equal(metrics.numericVariants.tabular.glyphs["44"]?.advance, 400);
+    assert.equal(metrics.numericVariants.tabular.glyphs["43"]?.advance, 800);
+    assert.equal(metrics.numericVariants.tabular.glyphs["32"]?.advance, 400);
+    assert.equal(metrics.glyphs["44"].advance, 600);
+    assert.equal(metrics.glyphs["43"].advance, 600);
+    assert.equal(metrics.glyphs["32"].advance, 600);
+    assert.deepEqual(
+      new Set(
+        Array.from({ length: 10 }, (_, index) => {
+          return metrics.numericVariants.tabular.glyphs[String(index + 48)]
+            .advance;
+        }),
+      ),
+      new Set([600]),
+    );
   } finally {
     await fs.rm(fixture.root, { recursive: true, force: true });
   }
