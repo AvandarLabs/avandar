@@ -1,5 +1,12 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { GeospatialRawText } from "../geospatial/GeospatialRawText";
+import {
+  getGeospatialRawTextSlot,
+  getGeospatialTextSlot,
+} from "../geospatial/geospatialTextSlots";
+import { useBufferTextSlots } from "./BufferTextSlotsContext";
+import { getBufferDistance } from "./getBufferTextSlots";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -14,37 +21,41 @@ export function BufferSourceRow({
   location,
   index,
 }: Readonly<Props>): ReactNode {
+  const slots = useBufferTextSlots();
+  const label = getGeospatialTextSlot(slots, `locations.${index}.label`);
+  const number = getGeospatialRawTextSlot(slots, `locations.${index}.number`);
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const distance = Math.hypot(
-    location.x - input.origin.x,
-    location.y - input.origin.y,
-  );
+  const distance = getBufferDistance(input, location);
   return (
     <g data-distance={distance}>
-      <text
-        x={440}
-        y={282 + index * 48}
-        fontSize={data.fontSize}
-        fontWeight={data.fontWeight}
-        fill={data.color}
-      >
-        {index + 1}
-      </text>
-      <LabelSlots
-        labels={[[location.label, 466, 282 + index * 48, 140, 12, 3]]}
-      />
-      {input.showDistances ? (
+      <GeospatialRawText slot={number}>
         <text
-          data-distance-label={location.id}
-          x={670}
-          y={282 + index * 48}
+          x={number.x}
+          y={number.y}
           fontSize={data.fontSize}
           fontWeight={data.fontWeight}
-          textAnchor="end"
           fill={data.color}
         >
-          {Number(distance.toPrecision(4))}
+          {index + 1}
         </text>
+      </GeospatialRawText>
+      <GeospatialLabels slots={slots} ids={[label.slotId]} />
+      {input.showDistances ? (
+        <GeospatialRawText
+          slot={getGeospatialRawTextSlot(slots, `locations.${index}.distance`)}
+        >
+          <text
+            data-distance-label={location.id}
+            x={getGeospatialRawTextSlot(slots, `locations.${index}.distance`).x}
+            y={label.y}
+            fontSize={data.fontSize}
+            fontWeight={data.fontWeight}
+            textAnchor="end"
+            fill={data.color}
+          >
+            {Number(distance.toPrecision(4))}
+          </text>
+        </GeospatialRawText>
       ) : undefined}
     </g>
   );

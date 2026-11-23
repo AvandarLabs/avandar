@@ -3,6 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { BufferCompass } from "./BufferCompass/BufferCompass";
 import { BufferHeadings } from "./BufferHeadings";
 import { BufferLocations } from "./BufferLocations";
+import { BufferTextSlots } from "./BufferTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
@@ -19,19 +20,21 @@ export function DistanceBufferEnvelope({
   const { color, stroke } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <g>
-      <StockRect
-        x={40}
-        y={182}
-        width={376}
-        height={376}
-        fill="none"
-        stroke={color.line}
-        strokeWidth={shapes.stroke(stroke.hairline)}
-      />
-      <BufferCompass input={input} frame={frame} accent={accent} />
-      <BufferLocations input={input} frame={frame} accent={accent} />
-      <BufferHeadings input={input} accent={accent} />
-    </g>
+    <BufferTextSlots input={input}>
+      <g>
+        <StockRect
+          x={40}
+          y={182}
+          width={376}
+          height={376}
+          fill="none"
+          stroke={color.line}
+          strokeWidth={shapes.stroke(stroke.hairline)}
+        />
+        <BufferCompass input={input} frame={frame} accent={accent} />
+        <BufferLocations input={input} frame={frame} accent={accent} />
+        <BufferHeadings input={input} accent={accent} />
+      </g>
+    </BufferTextSlots>
   );
 }

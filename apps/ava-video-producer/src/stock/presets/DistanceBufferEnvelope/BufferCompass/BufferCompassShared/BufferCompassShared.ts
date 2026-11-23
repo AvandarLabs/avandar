@@ -1,3 +1,4 @@
+import { getBufferMapCircle } from "../../getBufferMapGeometry";
 import { type Props } from "./BufferCompassShared.types";
 import type { VideoMotion } from "../../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
@@ -17,10 +18,8 @@ function _getCompassGeometry({
     motion.scale(SWEEP_FRAMES),
     motion.travel.easing,
   );
-  const x = 48 + input.origin.x * 3.6,
-    y = 190 + input.origin.y * 3.6;
-  const radius = input.radiusUnits * 3.6;
-  const center = { cx: x, cy: y };
+  const { center, radius } = getBufferMapCircle(input);
+  const { cx: x, cy: y } = center;
   const ruler = {
     x1: x,
     y1: y,
