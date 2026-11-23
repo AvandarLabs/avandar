@@ -2,11 +2,13 @@ import { Motion } from "../../../../motion";
 import { CENTER } from "../OrbitalSystem.constants";
 import { BodyMarker } from "./BodyMarker";
 import { BodyOrbit } from "./BodyOrbit";
+import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { OrbitalSystemInput } from "../../../presets/OrbitalSystem/OrbitalSystem.schema";
 import type { ReactNode } from "react";
 
 const LOOP_FRAMES = 180;
 type Props = Readonly<{
+  textSlot: SingleLineTextSlot;
   orbit: OrbitalSystemInput["bodies"][number];
   frame: number;
   color: string;
@@ -17,6 +19,7 @@ type Props = Readonly<{
  */
 export function OrbitingBody({
   orbit,
+  textSlot,
   frame,
   color,
   showOrbit,
@@ -44,7 +47,13 @@ export function OrbitingBody({
           color={color}
         />
       ) : null}
-      <BodyMarker x={px} y={py} label={orbit.label} color={color} />
+      <BodyMarker
+        textSlot={textSlot}
+        x={px}
+        y={py}
+        label={orbit.label}
+        color={color}
+      />
     </g>
   );
 }

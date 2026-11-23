@@ -46,7 +46,13 @@ export function FitText({
     normalizeWhitespace,
   });
   if (fitted.profile === "generic") {
-    return <GenericFitText fitted={fitted} color={color ?? data.color} />;
+    return (
+      <GenericFitText
+        fitted={fitted}
+        color={color ?? data.color}
+        slotId={slotContext?.slotId}
+      />
+    );
   }
   return <ClassicFitText fitted={fitted} color={color ?? data.color} />;
 }

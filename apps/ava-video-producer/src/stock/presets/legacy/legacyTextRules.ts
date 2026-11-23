@@ -25,13 +25,13 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["nodes.*.label"],
       description:
-        "getLegacyWidthFromText uses Arial at 18px and must be <= 150px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Arial at 18px with a width limit of 150px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
     },
     {
       id: "fixed-text-slot-2",
       paths: ["nodes.*.detail"],
       description:
-        "getLegacyWidthFromText uses Arial at 12px and must be <= 170px. An omitted optional detail has no text to measure. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Arial at 12px with a width limit of 170px. An omitted optional detail has no text to measure. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
     },
   ],
   "radial-network": [
@@ -39,19 +39,19 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["hub.label"],
       description:
-        "getLegacyWidthFromText uses Arial at 25px and must be <= 116px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Arial at 25px with a width limit of 116px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
     },
     {
       id: "fixed-text-slot-2",
       paths: ["hub.detail"],
       description:
-        "getLegacyWidthFromText uses Arial at 12px and must be <= 116px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Arial at 12px with a width limit of 116px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
     },
     {
       id: "fixed-text-slot-3",
       paths: ["spokes.*"],
       description:
-        "getLegacyWidthFromText uses Arial at 18px and must be <= 140px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Arial at 18px with a width limit of 140px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
     },
   ],
   "plexus-field": [
@@ -59,7 +59,7 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["heading"],
       description:
-        "getLegacyWidthFromText uses Arial at 22px and must be <= 832px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Arial at 22px with a width limit of 832px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
     },
   ],
   "orbital-system": [
@@ -67,7 +67,7 @@ export const LEGACY_TEXT_RULES: Record<
       id: "fixed-text-slot-1",
       paths: ["bodies.*.label"],
       description:
-        "getLegacyWidthFromText uses Arial at 12px and must be <= 100px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
+        "The effective scoped theme must fit the actual painted role and size. The historical classic reference uses Arial at 12px with a width limit of 100px. Sum ceil(fontSize * advance) per Unicode code point. Use the conservative Arial regular/600-weight advance table, with 1.1em for unmapped code points.",
     },
   ],
   "source-merge": [

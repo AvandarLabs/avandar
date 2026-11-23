@@ -298,6 +298,42 @@ The label clearance is 150px; optional detail clearance is 170px. Its frozen
 classic references remain Arial18/12, including details painted in Courier12.
 That historical width estimate is not an actual Courier ink guarantee.
 
+The other legacy network presets also declare complete paint-order inventories:
+[`getNodeTraversalTextSlots`](../src/stock/presets/NodeTraversal/getNodeTraversalTextSlots.ts),
+[`getRadialNetworkTextSlots`](../src/stock/presets/RadialNetwork/getRadialNetworkTextSlots.ts),
+[`getPlexusFieldTextSlots`](../src/stock/presets/PlexusField/getPlexusFieldTextSlots.ts), and
+[`getOrbitalSystemTextSlots`](../src/stock/presets/OrbitalSystem/getOrbitalSystemTextSlots.ts).
+Each uses the paired structural schema capability. Standalone classic schemas
+keep their original checks. Generic reports measure actual resolved role values.
+
+| Preset | Declared text slots | Geometry and classic reference |
+| --- | --- | --- |
+| NodeTraversal | `header.directedTraversal`, conditional `header.route`, `nodes.<index>.label`, present `nodes.<index>.detail`, `caption.aSelectedPathThroughAConnectedSystem` | Node radiusLg and shared CircleNode baselines, widths150/170, historical Arial18/12. Caption remains declared before its opacity reveal. |
+| RadialNetwork | `header.hubSpoke`, `spokes.<index>`, `hub.label`, `hub.detail`, `caption.manyEndpointsOneSharedCenter` | Shared radial endpoints and CircleNode radiusXs baseline. Widths140/116/116, historical Arial18/25/12. Hub paint uses title/detail roles. |
+| PlexusField | `header.ambientConnections`, `heading`, `footer.particleCount`, `footer.deterministicField` | Heading baseline101 and width832, historical Arial22. Footer baseline560, themed margins, separate left/right half-canvas clearances. Particle count keeps its descriptor formatting. |
+| OrbitalSystem | `header.orbitalSystem`, `bodies.<index>.label`, `caption.independentMotionSharedGravity` | Intrinsic body label at x0/y minus themed bodyLabelOffset, width100, historical Arial12. Paint uses the data role. |
+
+[`getTraversalRouteSummaryLayout`](../src/stock/presets/NodeTraversal/getTraversalRouteSummaryLayout.ts)
+shares route copy, selected badge/card geometry and its slot with both preflight
+and drawing. Classic retains the historical mono badge estimate and frozen
+Arial wrapping policy. Generic badge measurement uses its Pill face; Card text
+uses the actual data role at the authored12px size and four-line limit. Both
+paths preserve complete arrow-separated route copy. Generic fitted text exposes
+its stable slot id on the outer SVG text element. Disabled route labels have no
+slot. Eyebrow clearance stops before the selected summary's painted outline;
+rough Pill text and generic headings adjacent to either rough summary shape
+retain the existing unsupported-geometry guard.
+
+[`getRadialNodes`](../src/stock/presets/RadialNetwork/getRadialNodes.ts)
+shares endpoint coordinates with drawing.
+[`getOrbitalBodyLabelSlot`](../src/stock/presets/OrbitalSystem/getOrbitalBodyLabelSlot.ts)
+keeps intrinsic orbital text independent of frames.
+[`getPosedOrbitalBodyLabelSlot`](../src/stock/presets/OrbitalSystem/getPosedOrbitalBodyLabelSlot.ts)
+translates its baseline and optional available rectangle together at drawing
+time. Orbital rotation and translation, plus existing Arrive transforms, remain
+frame-driven after text layout. Preflight does not claim whole-loop canvas or
+collision clearance from one sampled world position.
+
 [`createStockTextLayoutContract`](../src/stock/contracts/stockTextLayout/createStockTextLayoutContract.ts)
 keeps the typed producer paired with its structural schema. The public
 `getSlots({input,theme,canvas})` accepts unknown input and structurally validates

@@ -17,17 +17,19 @@ export function HubLabels(options: Readonly<Props>): ReactNode {
         fillOpacity={options.shapes.wash(options.style.hubGlowAlpha)}
       />
       <Text
+        slotContext={options.textSlots[options.textSlots.length - 3]}
         role="title"
-        x={CENTER.x}
-        y={CENTER.y + options.style.hubLabelOffset}
+        x={options.textSlots[options.textSlots.length - 3].x}
+        y={options.textSlots[options.textSlots.length - 3].y}
         anchor="middle"
       >
         {options.input.hub.label}
       </Text>
       <Text
+        slotContext={options.textSlots[options.textSlots.length - 2]}
         role="detail"
-        x={CENTER.x}
-        y={CENTER.y + options.style.hubDetailOffset}
+        x={options.textSlots[options.textSlots.length - 2].x}
+        y={options.textSlots[options.textSlots.length - 2].y}
         anchor="middle"
       >
         {options.input.hub.detail}

@@ -250,18 +250,16 @@ test("the themed structural boundary preserves length, single-line, partial and 
 });
 
 test("unmigrated presets keep classic validation and do not claim declared slot coverage", () => {
-  assert.equal(stockContracts["node-traversal"].textLayout, undefined);
-  const rawInput = structuredClone(
-    stockContracts["node-traversal"].defaultInput,
-  );
-  rawInput.nodes[0].label = "WWWWWWWWW";
+  assert.equal(stockContracts["bar-race"].textLayout, undefined);
+  const rawInput = structuredClone(stockContracts["bar-race"].defaultInput);
+  rawInput.bars[0].label = "W".repeat(12);
   assert.throws(() => {
     return parseStockInput({
-      preset: "node-traversal",
+      preset: "bar-race",
       rawInput,
       theme: makeResolvedVideoThemeFromSource(_source()),
     });
-  }, /nodes.0.label/);
+  }, /bars.0.label/);
 });
 
 test("two-argument renderer calls retain classic rejection", () => {

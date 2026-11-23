@@ -6,15 +6,21 @@ import type { ReactNode } from "react";
 type Props = {
   fitted: StockTextLayout & { profile: "generic" };
   color: string;
+  slotId?: string;
 };
 
 /** Paints measured stock lines at authored baselines and whole-run anchors. */
-export function GenericFitText({ fitted, color }: Readonly<Props>): ReactNode {
+export function GenericFitText({
+  fitted,
+  color,
+  slotId,
+}: Readonly<Props>): ReactNode {
   const { slot, layout, style } = fitted;
   const firstBaseline = layout.lines[0]?.baseline ?? 0;
   const attributes = getTextPresentationFromRun({ style });
   return (
     <text
+      data-text-slot={slotId}
       style={attributes.attributes}
       aria-label={slot.text}
       fill={color}

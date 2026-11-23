@@ -1,4 +1,6 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
+import { getPlexusFieldTextSlots } from "./getPlexusFieldTextSlots";
 import {
   PLEXUS_FIELD_DEFAULT_INPUT,
   plexusFieldFixtures,
@@ -7,7 +9,10 @@ import {
   plexusFieldMetadata,
   PLEXUS_FIELD_DEFAULT_TEXT_PATHS,
 } from "./PlexusField.metadata";
-import { plexusFieldInputSchema } from "./PlexusField.schema";
+import {
+  plexusFieldInputSchema,
+  plexusFieldStructuralInputSchema,
+} from "./PlexusField.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
@@ -16,6 +21,10 @@ export const plexusFieldContract: StockContract<
 > = makeLegacyContractFromDefinition({
   id: "plexus-field",
   inputSchema: plexusFieldInputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: plexusFieldStructuralInputSchema,
+    getSlots: getPlexusFieldTextSlots,
+  }),
   defaultInput: PLEXUS_FIELD_DEFAULT_INPUT,
   fixtures: plexusFieldFixtures,
   metadata: plexusFieldMetadata,

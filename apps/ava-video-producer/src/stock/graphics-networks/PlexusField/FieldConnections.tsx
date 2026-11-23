@@ -1,6 +1,5 @@
 import { Text } from "../../graphics-common/Text";
 import { FieldConnection } from "./FieldConnection";
-import { HEADING_Y } from "./PlexusField.constants";
 import type { Drawing } from "./PlexusField.types";
 import type { ReactNode } from "react";
 
@@ -10,7 +9,12 @@ type Props = Drawing;
 export function FieldConnections(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="heading" x={props.margin} y={HEADING_Y}>
+      <Text
+        role="heading"
+        x={props.textSlots[1].x}
+        y={props.textSlots[1].y}
+        slotContext={props.textSlots[1]}
+      >
         {props.input.heading}
       </Text>
       {props.input.showConnections

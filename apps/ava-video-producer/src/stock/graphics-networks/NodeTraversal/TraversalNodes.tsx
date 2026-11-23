@@ -1,7 +1,6 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Caption } from "../../graphics-common/Caption";
 import { CircleNode } from "../../graphics-common/CircleNode/CircleNode";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
 import { getClampedUnitFromValue } from "./getClampedUnitFromValue";
 import { CAPTION_CUE } from "./NodeTraversal.constants";
 import type { TraversalNodesData } from "./NodeTraversal.types";
@@ -18,6 +17,19 @@ export function TraversalNodes(options: Readonly<Props>): ReactNode {
         return (
           <CircleNode
             key={node.label}
+            textSlots={{
+              label: getNodeTraversalSingleLineSlot(
+                options.textSlots,
+                `nodes.${i}.label`,
+              ),
+              detail:
+                node.detail === undefined
+                  ? undefined
+                  : getNodeTraversalSingleLineSlot(
+                      options.textSlots,
+                      `nodes.${i}.detail`,
+                    ),
+            }}
             {...node}
             frame={options.frame}
             index={i}
@@ -31,21 +43,33 @@ export function TraversalNodes(options: Readonly<Props>): ReactNode {
           />
         );
       })}
-      <g
-        opacity={options.motion.ramp(
-          options.frame,
-          CAPTION_CUE,
-          options.motion.sheet,
+      {_renderCaption(options)}
+    </>
+  );
+}
+
+function _renderCaption(options: Readonly<Props>): ReactNode {
+  return (
+    <g
+      opacity={options.motion.ramp(
+        options.frame,
+        CAPTION_CUE,
+        options.motion.sheet,
+      )}
+    >
+      <Caption
+        slotContext={getNodeTraversalSingleLineSlot(
+          options.textSlots,
+          "caption.aSelectedPathThroughAConnectedSystem",
         )}
       >
-        <Caption>
-          {getStockDisplayCopyFromDescriptor({
-            descriptor:
-              LEGACY_DISPLAY_COPY["node-traversal"]
-                .aSelectedPathThroughAConnectedSystem,
-          })}
-        </Caption>
-      </g>
-    </>
+        {
+          getNodeTraversalSingleLineSlot(
+            options.textSlots,
+            "caption.aSelectedPathThroughAConnectedSystem",
+          ).text
+        }
+      </Caption>
+    </g>
   );
 }

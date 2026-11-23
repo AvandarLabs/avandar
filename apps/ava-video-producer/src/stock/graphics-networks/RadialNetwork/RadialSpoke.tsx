@@ -4,12 +4,15 @@ import { DrawPath } from "../../graphics-common/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER } from "./RadialNetwork.constants";
+import type { ResolvedVideoComponents } from "../../../videoTheme/videoTheme.types";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 const SPOKE_CUE = 20;
 const PACKET_PHASE_STEP = 12;
 const NODE_PHASE_STEP = 10;
 type Props = Readonly<{
+  textSlot: SingleLineTextSlot;
   node: {
     label: string;
     x: number;
@@ -20,7 +23,13 @@ type Props = Readonly<{
   accent: string;
 }>;
 /** One spoke: its edge, the packet travelling it, and the node at its end. */
-export function RadialSpoke({ node, index, frame, accent }: Props): ReactNode {
+export function RadialSpoke({
+  node,
+  index,
+  frame,
+  accent,
+  textSlot,
+}: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "RadialNetwork",
     props: {},
@@ -46,18 +55,27 @@ export function RadialSpoke({ node, index, frame, accent }: Props): ReactNode {
       />
       <CircleNode
         {...node}
+        textSlots={{ label: textSlot }}
         frame={frame}
         index={index}
         accent={nodeAccent}
         size="xs"
-        active={
-          Motion.wave({
-            frame,
-            period: style.spokePulsePeriod,
-            offset: index * NODE_PHASE_STEP,
-          }) * style.spokePulseSwing
-        }
+        active={_getActive(frame, index, style)}
       />
     </g>
+  );
+}
+
+function _getActive(
+  frame: number,
+  index: number,
+  style: ResolvedVideoComponents["RadialNetwork"],
+): number {
+  return (
+    Motion.wave({
+      frame,
+      period: style.spokePulsePeriod,
+      offset: index * NODE_PHASE_STEP,
+    }) * style.spokePulseSwing
   );
 }
