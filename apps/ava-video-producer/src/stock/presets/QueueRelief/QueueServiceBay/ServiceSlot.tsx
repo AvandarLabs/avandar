@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
+import { QueueGeometry } from "../QueueGeometry";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../QueueRelief.schema";
 import type { ReactNode } from "react";
@@ -22,22 +23,23 @@ type Props = {
 
 /** Renders the service slot in authored paint order. */
 export function ServiceSlot(options: Readonly<Props>): ReactNode {
+  const geometry = QueueGeometry.bay(options.index);
   return (
     <StockRect
       data-slot-id={options.slot.id}
       data-open={options.slot.initiallyOpen || options.expansion === 1}
-      x={344}
-      y={154 + options.index * 100}
+      x={geometry.x}
+      y={geometry.y}
       width={
         options.slot.initiallyOpen
-          ? 272
+          ? geometry.width
           : Motion.mix({
               t: options.expansion,
               from: 48,
-              to: 272,
+              to: geometry.width,
             })
       }
-      height={90}
+      height={geometry.height}
       rx={options.scales.corner(6)}
       fill={options.tokens.color.surface}
       stroke={

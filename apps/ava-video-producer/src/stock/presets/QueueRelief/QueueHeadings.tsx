@@ -1,4 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./QueueRelief.schema";
 import type { ReactNode } from "react";
@@ -6,38 +7,44 @@ import type { ReactNode } from "react";
 type Props = { frame: number; input: Input };
 /** Queue, completion and expansion captions label their respective regions. */
 export function QueueHeadings({ frame, input }: Readonly<Props>): ReactNode {
+  const capacity = useStockWrappedTextSlot("capacityChangeLabel");
+  const queue = useStockWrappedTextSlot("queueLabel");
+  const completion = useStockWrappedTextSlot("completionLabel");
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
       <g opacity={motion.ramp(frame, 54, motion.hero)}>
         <FitText
+          slotContext={capacity}
           text={input.capacityChangeLabel}
-          x={44}
-          y={50}
-          width={872}
+          x={capacity.x}
+          y={capacity.y}
+          width={capacity.width}
           fontSize={24}
-          maxLines={2}
+          maxLines={capacity.maxLines}
           breakLongWords
           normalizeWhitespace
         />
       </g>
       <FitText
+        slotContext={queue}
         text={input.queueLabel}
-        x={44}
-        y={105}
-        width={276}
+        x={queue.x}
+        y={queue.y}
+        width={queue.width}
         fontSize={14}
-        maxLines={3}
+        maxLines={queue.maxLines}
         breakLongWords
         normalizeWhitespace
       />
       <FitText
+        slotContext={completion}
         text={input.completionLabel}
-        x={648}
-        y={105}
-        width={276}
+        x={completion.x}
+        y={completion.y}
+        width={completion.width}
         fontSize={14}
-        maxLines={3}
+        maxLines={completion.maxLines}
         breakLongWords
         normalizeWhitespace
       />
