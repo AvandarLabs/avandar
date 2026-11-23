@@ -108,6 +108,7 @@ export async function generateFontAssets(
     const files = [
       ...Object.keys(manifest.files),
       "scripts/fonts/manifest.json",
+      "src/textMetrics/data/manifest.json",
     ];
     await files.reduce(async (previousWrite, relative) => {
       await previousWrite;

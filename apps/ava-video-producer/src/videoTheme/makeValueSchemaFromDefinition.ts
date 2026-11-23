@@ -1,7 +1,7 @@
 import { match, P } from "ts-pattern";
 import { z } from "zod";
 import {
-  VIDEO_FONT_IDS,
+  VIDEO_FONT_SCHEMA_IDS,
   VIDEO_FONT_STACKS,
 } from "./videoFontRegistry/VideoFonts";
 import type { FieldSpec } from "./tokenCatalog/TokenDefinitions";
@@ -172,7 +172,7 @@ function _createFixedSchemaFromKind(
       return z.enum(VIDEO_FONT_STACKS);
     })
     .with("fontFamily", () => {
-      return z.enum(VIDEO_FONT_IDS);
+      return z.enum(VIDEO_FONT_SCHEMA_IDS);
     })
     .with("boolean", () => {
       return z.boolean();

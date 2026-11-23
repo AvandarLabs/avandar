@@ -470,3 +470,22 @@ test("bounded calculation caches evict the oldest input while retaining recent r
     { ok: true, value: TEXT_METRICS_LIMITS.cacheEntries },
   );
 });
+
+test("runs retain the normalized figure mode used to select glyphs", () => {
+  const defaultRun = getValue(
+    getTextRunFromText({
+      text: "11",
+      style: { ...style, figures: undefined },
+    }),
+  );
+  const normalRun = getValue(getTextRunFromText({ text: "11", style }));
+  const tabularRun = getValue(
+    getTextRunFromText({
+      text: "11",
+      style: { ...style, figures: "tabular" },
+    }),
+  );
+  assert.equal(defaultRun.figures, "normal");
+  assert.equal(normalRun.figures, "normal");
+  assert.equal(tabularRun.figures, "tabular");
+});

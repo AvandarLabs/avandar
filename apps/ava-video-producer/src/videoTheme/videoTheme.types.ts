@@ -73,6 +73,7 @@ export type ResolvedTypeStyle = Readonly<{
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
+  fontStyle?: "normal" | "italic";
   lineHeight?: number;
   /** In em. */
   letterSpacing?: number;

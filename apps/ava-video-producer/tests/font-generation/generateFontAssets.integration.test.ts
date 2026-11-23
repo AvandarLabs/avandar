@@ -234,3 +234,38 @@ test("a fallback binding without the required target glyph names that target ass
     await fs.rm(fixture.root, { recursive: true, force: true });
   }
 });
+
+test("fresh generation mirrors the runtime manifest and verification rejects mirror drift without repair", async () => {
+  const fixture = await _createFixture();
+  try {
+    const outputRoot = path.join(fixture.root, "output");
+    const manifest = await generateFontAssets({
+      ...fixture,
+      outputRoot,
+      verify: false,
+    });
+    const mirrorPath = path.join(
+      outputRoot,
+      "src/textMetrics/data/manifest.json",
+    );
+    const mirror = await fs.readFile(mirrorPath);
+    assert.deepEqual(JSON.parse(mirror.toString()), manifest);
+    assert.deepEqual(
+      mirror,
+      await fs.readFile(path.join(outputRoot, "scripts/fonts/manifest.json")),
+    );
+    await fs.writeFile(mirrorPath, "changed runtime manifest");
+    await assert.rejects(
+      generateFontAssets({ ...fixture, outputRoot, verify: true }),
+      /src\/textMetrics\/data\/manifest.json.*drift/,
+    );
+    assert.equal(
+      await fs.readFile(mirrorPath, "utf8"),
+      "changed runtime manifest",
+    );
+    await generateFontAssets({ ...fixture, outputRoot, verify: false });
+    assert.deepEqual(await fs.readFile(mirrorPath), mirror);
+  } finally {
+    await fs.rm(fixture.root, { recursive: true, force: true });
+  }
+});

@@ -493,6 +493,7 @@ def generate(args):
         },
     )
     write(args.output_root, "scripts/fonts/manifest.json", canonical(manifest))
+    write(args.output_root, "src/textMetrics/data/manifest.json", canonical(manifest))
 
 
 def main():

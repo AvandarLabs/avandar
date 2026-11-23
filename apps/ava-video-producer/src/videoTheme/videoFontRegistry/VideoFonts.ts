@@ -23,33 +23,54 @@ export type SystemVideoFont = Readonly<{
 }>;
 
 /** One family a video theme may name. */
-export type VideoFont = BundledVideoFont | SystemVideoFont;
+export type VideoFont = BundledVideoFont | SystemVideoFont | CuratedVideoFont;
+
+/** Exact measured families held internally until their browser admission. */
+export type CuratedVideoFont = Readonly<{
+  label: string;
+  source: "curated";
+  face: string;
+  stack: string;
+  measured: true;
+  admitted: boolean;
+}>;
 
 /**
  * Every font family a video theme can name. Themes pick fonts from here,
  * never as free text, so a render can always load what a theme asks for.
- * Graphic text accepts only `measured` faces, whose glyph widths the stock
- * text-fit checks know. For example, the resolver rejects Figtree for a
- * graphic label, and the editor lists only these families.
+ * Curated geometry is validated against exact generated instances. Legacy
+ * `measured` flags retain the graphic eligibility of compatibility faces.
+ * Internal families stay out of picker and legacy loading helpers.
  */
 export const VIDEO_FONT_REGISTRY = registry as Readonly<
   Record<VideoFontId, VideoFont>
 >;
 
-/** Registered font ids in registry order, for schemas and pickers. */
-export const VIDEO_FONT_IDS = Object.keys(registry) as readonly VideoFontId[];
+/** Authored schema ids, including internal measured faces. */
+export const VIDEO_FONT_SCHEMA_IDS = Object.keys(
+  registry,
+) as readonly VideoFontId[];
+
+/** Admitted picker choices. Internal measured families are not advertised. */
+export const VIDEO_FONT_IDS: readonly VideoFontId[] =
+  VIDEO_FONT_SCHEMA_IDS.filter((id) => {
+    const font = VIDEO_FONT_REGISTRY[id];
+    return font.source !== "curated" || font.admitted;
+  });
 
 /** CSS stacks of every registered font, for Mantine's font keys. */
-export const VIDEO_FONT_STACKS: readonly string[] = VIDEO_FONT_IDS.map((id) => {
-  return VIDEO_FONT_REGISTRY[id].stack;
-});
+export const VIDEO_FONT_STACKS: readonly string[] = VIDEO_FONT_SCHEMA_IDS.map(
+  (id) => {
+    return VIDEO_FONT_REGISTRY[id].stack;
+  },
+);
 
 /**
  * The registered font whose CSS stack this is, or undefined. Use it to map a
  * Mantine `fontFamily` value back to a registry entry.
  */
 function _getVideoFontIdFromStack(stack: string): VideoFontId | undefined {
-  return VIDEO_FONT_IDS.find((id) => {
+  return VIDEO_FONT_SCHEMA_IDS.find((id) => {
     return VIDEO_FONT_REGISTRY[id].stack === stack;
   });
 }

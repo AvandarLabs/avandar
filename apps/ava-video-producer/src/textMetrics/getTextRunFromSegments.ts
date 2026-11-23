@@ -74,6 +74,7 @@ function _getRun(
     fontSize: style.fontSize,
     lineHeight: style.lineHeight,
     tracking: style.tracking,
+    figures: style.figures ?? "normal",
     ..._getGeometry(graphemes),
     ascender: _getMaximum(measured, "ascender"),
     descender: _getMaximum(measured, "descender"),

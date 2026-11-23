@@ -110,6 +110,8 @@ export type TextRun = {
   fontSize: number;
   lineHeight: number;
   tracking: number;
+  /** Normalized numeric mode used to select the run's actual glyphs. */
+  figures: "normal" | "tabular";
   advance: number;
   ascender: number;
   descender: number;
