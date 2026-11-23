@@ -543,3 +543,35 @@ or mixed legacy neighboring geometry returns structured unsupported diagnostics.
 These local certificates do not claim global collision freedom. The source and
 font style remain explicit: unsupported source sequences and insufficient line
 height still fail without changing authored copy or shrinking text.
+
+### Classification, kernel and area-symbol text validation
+
+`choropleth-class-breaks`, `kernel-density-spread` and
+`proportional-symbol-area` expose checked Node-only text inventories. Their
+renderers consume those same normalized fixed-size slots. The schemas keep
+all existing structural and cross-field validation, without duplicated paired
+refinements. No LiteralDataText is painted by these presets.
+
+Choropleth includes every tile label/value and all five fields in both legends.
+Tile arrival translates its intrinsic slots and local bounds together. Kernel
+includes the six wrapped labels, native legend endpoints and body count, with
+full precision-three radius formatting coverage under one slot identity. Area
+symbols include every site ledger field and center number, the unit reference,
+and the optional complete-precision ratio string even before its reveal.
+
+Curated fixtures explicitly use lineHeight1.5. Every supplied fixture passes
+classic. The area minimum fixture is rejected for Inter and JetBrains Mono
+because its unchanged smallest circle cannot certify the complete measured
+ink/advance rectangle after stroke clearance. Figtree passes that boundary.
+Raw native labels retain their actual inherited body family and data or body
+size/weight, with no introduced casing, tracking or figure features. Classic
+raw-role edits stay unbudgeted and native markup is preserved.
+
+Wrapped animation envelopes use the same pure fixed-size layout and anchored
+bounds as their primary strings. Kernel's finite numeric certificate supports
+positive finite travel hulls in `[1e-6, 1e21)`. It enumerates complete intersected
+decimal magnitude bins and retains actual styled geometric extrema; those bins
+may overreserve unreachable values. A hull outside the domain yields
+`unsupported-numeric-domain`, distinct from font coverage. Positive overshoot
+inside the domain is supported. The local text certificates do not validate
+whole-scene intro travel or claim global collision freedom.

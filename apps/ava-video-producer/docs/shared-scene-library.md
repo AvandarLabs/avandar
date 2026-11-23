@@ -422,13 +422,13 @@ the actual formatter on an integer in the conservative interval. Unreachable
 combinations of correlated motion phases may reserve extra space. Unsupported
 source/style requests still fail measurement.
 
-Single-line slots may declare `envelopeTexts`, a maximum of 64 legal strings under
+Single-line and fixed-size wrapped slots may declare `envelopeTexts`, a maximum of 64 legal strings under
 one canonical slot identity. Generic layout validates the primary string and all
 witnesses, returns the primary run for drawing, and exposes `envelope` containing
 the union's line-box-coordinate bounds, ink bounds, width and height. The union
 width is a static reservation across states, and may exceed any individual run's
 width. Witness failures keep the primary field/role/slot identity. Classic ignores
-this optional envelope. Animated single-line counters declare `classicValidation`:
+this optional envelope. Wrapped witnesses retain the same size, wrapping, normalization, splitting and complete anchored rectangle checks as the primary run. Animated single-line counters declare `classicValidation`:
 `{policy: "target", text}` measures the frozen target string with the existing
 `classicReference`, while `{policy: "unbounded"}` keeps an unbudgeted classic
 number free of a new width gate. MetricCounter uses its historical Arial103/624
@@ -470,6 +470,38 @@ bindings; one tokenPath alone does not describe composite provenance. Fixed
 source keys/references use the explicit data family/size/weight. Text primitive
 keys/ticks retain their complete data role. Classic raw slots remain unbounded
 and native markup is preserved.
+
+ChoroplethClassBreaks, KernelDensitySpread and ProportionalSymbolArea also
+expose checked pure producers. Choropleth declares comparison copy, every tile
+label/value and both complete legends. Its intrinsic tile slots and available
+rectangles translate together with the existing arrival pose. Area symbols
+declare every ledger label/value, native site number, unit reference and optional
+ratio. Native center numbers use the inherited body family with data size and
+weight. A measured ink/advance rectangle must fit inside the circle's stroked
+interior. The sufficient corner certificate can reject a style even if the
+individual glyph outlines would fit. In the minimum fixture Figtree fits, while
+Inter and JetBrains Mono fail that unchanged circle geometry.
+
+Kernel declares all six fixed-size label slots, both native legend endpoints and
+the body count. The radius primary string keeps `String(Number(value.toPrecision(3)))`.
+Its certificate covers every precision-three rounded coefficient in every decimal
+magnitude intersecting the actual conservative travel-easing hull. Each magnitude
+has at most 901 coefficients, including its carry. Number performs the same
+trailing-zero removal and decimal/exponent formatting as drawing. The bounded
+candidate set is reduced with actual styled runs to minimum/maximum advance and signed bounds
+extrema, plus any coverage failure, under the single `radii` identity. Full
+magnitude bins can reserve unreachable formatted states. No frame sampling,
+font resizing, new assets or private cache is involved.
+
+The kernel consumer certificate admits only finite positive radius hulls in
+`[1e-6, 1e21)`. A hull outside it, including a zero crossing, yields structured
+`unsupported-numeric-domain` / `numeric-domain` diagnostics. This is a consumer
+certificate limit, not missing glyph coverage. Positive overshoot inside that
+domain remains supported. The Bezier control-point hull can conservatively
+reject an actual curve whose radius would stay positive. Existing signed integer
+counter envelopes are unchanged. Classic ignores both optional envelopes and
+this domain limit and retains its original fixed-size wrapping and raw SVG
+admission policy.
 
 CoordinateFrameRegistration declares all painted text through the pure
 [`getCoordinateFrameRegistrationTextSlots`](../src/stock/presets/CoordinateFrameRegistration/getCoordinateFrameRegistrationTextSlots.ts).

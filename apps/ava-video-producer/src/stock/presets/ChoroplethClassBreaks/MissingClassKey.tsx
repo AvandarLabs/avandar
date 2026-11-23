@@ -1,13 +1,17 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { getGeospatialTextSlot } from "../geospatial/geospatialTextSlots";
+import { useClassTextSlots } from "./ClassTextSlotsContext";
 import type { ReactNode } from "react";
 
-type Props = { text: string; y: number };
+type Props = { slotId: string };
 /**
  * The missing key uses the same muted fill and dashed stroke as a null tile.
  */
-export function MissingClassKey({ text, y }: Readonly<Props>): ReactNode {
+export function MissingClassKey({ slotId }: Readonly<Props>): ReactNode {
+  const slots = useClassTextSlots();
+  const slot = getGeospatialTextSlot(slots, slotId);
   const { color, stroke } = GraphicThemeHooks.useGraphicTokens();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -15,8 +19,8 @@ export function MissingClassKey({ text, y }: Readonly<Props>): ReactNode {
     <g>
       <StockRect
         data-missing-class-key="true"
-        x={554}
-        y={y - 11}
+        x={slot.x - 24}
+        y={slot.y - 11}
         width={14}
         height={14}
         fill={color.inactive}
@@ -25,7 +29,7 @@ export function MissingClassKey({ text, y }: Readonly<Props>): ReactNode {
         strokeDasharray={atomic.dash.medium.join(" ")}
         strokeWidth={shapes.stroke(stroke.hairline)}
       />
-      <LabelSlots labels={[[text, 578, y, 322, 12, 2]]} />
+      <GeospatialLabels slots={slots} ids={[slotId]} />
     </g>
   );
 }

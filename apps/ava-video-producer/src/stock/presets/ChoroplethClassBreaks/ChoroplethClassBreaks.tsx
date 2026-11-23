@@ -1,8 +1,10 @@
 import { interpolateFiniteRange } from "../../numeric/interpolateFiniteRange/interpolateFiniteRange";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
 import { ClassLegends } from "./ClassLegends";
 import { ClassRuler } from "./ClassRuler";
+import { ClassTextSlots } from "./ClassTextSlots";
+import { useClassTextSlots } from "./ClassTextSlotsContext";
 import { ClassZone } from "./ClassZone/ClassZone";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ChoroplethClassBreaks.schema";
@@ -22,6 +24,18 @@ export function ChoroplethClassBreaks({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  return (
+    <ClassTextSlots input={input}>
+      <ClassDrawing frame={frame} input={input} accent={accent} />
+    </ClassTextSlots>
+  );
+}
+function ClassDrawing({
+  frame,
+  input,
+  accent,
+}: Readonly<Omit<Props, "id">>): ReactNode {
+  const slots = useClassTextSlots();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const threshold = interpolateFiniteRange({
     from: input.schemes[0].breaks[1],
@@ -35,12 +49,9 @@ export function ChoroplethClassBreaks({
   });
   return (
     <g opacity={motion.reveal(frame, SCENE_FADE_AT)}>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 48, 28, 864, 14, 1],
-          [input.copy.before, 48, 72, 440, 14, 3],
-          [input.copy.after, 542, 72, 370, 14, 3],
-        ]}
+      <GeospatialLabels
+        slots={slots}
+        ids={["copy.context", "copy.before", "copy.after"]}
       />
       {input.zones.map((zone, index) => {
         return (

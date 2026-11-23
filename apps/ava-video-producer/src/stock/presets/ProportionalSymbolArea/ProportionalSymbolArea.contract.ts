@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getProportionalSymbolAreaTextSlots } from "./getProportionalSymbolAreaTextSlots";
 import { controls } from "./ProportionalSymbolArea.controls";
 import { DEFAULT_INPUT, fixtures } from "./ProportionalSymbolArea.fixtures";
 import {
@@ -20,6 +22,10 @@ export const proportionalSymbolAreaContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getProportionalSymbolAreaTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

@@ -1,8 +1,10 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
 import { AreaLegend } from "./AreaLegend/AreaLegend";
 import { AreaSite } from "./AreaSite/AreaSite";
+import { AreaTextSlots } from "./AreaTextSlots";
+import { useAreaTextSlots } from "./AreaTextSlotsContext";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ProportionalSymbolArea.schema";
 import type { ReactNode } from "react";
@@ -15,17 +17,26 @@ export function ProportionalSymbolArea({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  return (
+    <AreaTextSlots input={input}>
+      <AreaDrawing frame={frame} input={input} accent={accent} />
+    </AreaTextSlots>
+  );
+}
+function AreaDrawing({
+  frame,
+  input,
+  accent,
+}: Readonly<Omit<Props, "id">>): ReactNode {
+  const slots = useAreaTextSlots();
   const { color, stroke } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g opacity={motion.reveal(frame, SCENE_FADE_AT)}>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 48, 28, 864, 14, 1],
-          [input.copy.before, 48, 76, 400, 14, 3],
-          [input.copy.after, 516, 76, 396, 14, 3],
-        ]}
+      <GeospatialLabels
+        slots={slots}
+        ids={["copy.context", "copy.before", "copy.after"]}
       />
       <StockRect
         x={48}
