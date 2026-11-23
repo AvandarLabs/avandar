@@ -1,6 +1,9 @@
 import { FitText } from "../FitText/FitText";
 import { type FitTextSize } from "../FitText/wrapTextToLines";
-import type { TextSlotIdentity } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  TextSlotIdentity,
+  CheckedWrappedTextSlotContext,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Label = [
@@ -14,7 +17,9 @@ type Label = [
 /** Inputs for LabelSlots. */
 type Props = {
   labels: readonly Label[];
-  slotContexts?: readonly TextSlotIdentity[];
+  slotContexts?: ReadonlyArray<
+    TextSlotIdentity | CheckedWrappedTextSlotContext
+  >;
 };
 
 /** Fixed label slots retain original authored copy and whole graphemes. */

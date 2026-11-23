@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getRegistrationReferenceGeometry } from "./getRegistrationReferenceGeometry";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./CoordinateFrameRegistration.schema";
 /** Data for RegisteredLandmark. */
@@ -33,6 +34,12 @@ export function makeRegisteredLandmarksFromInputAndFrame({
   return input.landmarks.map((point, index) => {
     const targetX = point.x * input.transform.scaleX + input.transform.offsetX;
     const targetY = point.y * input.transform.scaleY + input.transform.offsetY;
+    const geometry = getRegistrationReferenceGeometry({
+      ...point,
+      index,
+      targetX,
+      targetY,
+    });
     return {
       ...point,
       index,
@@ -40,13 +47,13 @@ export function makeRegisteredLandmarksFromInputAndFrame({
       targetY,
       canvasX: Motion.mix({
         t: progress,
-        from: 65 + point.x * 2.4,
-        to: 555 + targetX * 2.4,
+        from: geometry.source.x,
+        to: geometry.target.x,
       }),
       canvasY: Motion.mix({
         t: progress,
-        from: 185 + point.y * 2.4,
-        to: 185 + targetY * 2.4,
+        from: geometry.source.y,
+        to: geometry.target.y,
       }),
     };
   });

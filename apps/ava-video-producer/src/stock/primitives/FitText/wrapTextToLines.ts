@@ -4,6 +4,7 @@ import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type {
   StockTextLayout,
   TextSlotIdentity,
+  CheckedWrappedTextSlotContext,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 /** Fixed supported font sizes keep typography stable at every frame. */
@@ -21,7 +22,7 @@ type TextBounds = {
   /** Explicit effective role. Omission retains classic direct-call behavior. */
   role?: Readonly<ResolvedTypeStyle>;
   /** Stable producer identity for diagnostics and consumer annotations. */
-  slotContext?: TextSlotIdentity;
+  slotContext?: TextSlotIdentity | CheckedWrappedTextSlotContext;
 };
 
 /**
@@ -39,20 +40,61 @@ export function wrapTextToLines(options: Readonly<TextBounds>): string[] {
       });
 }
 
+type FittedOptions = Readonly<
+  TextBounds & {
+    role: Readonly<ResolvedTypeStyle>;
+    x?: number;
+    y?: number;
+    anchor?: "start" | "middle" | "end";
+  }
+>;
+function _assertContext(options: FittedOptions): void {
+  const context = options.slotContext;
+  if (!context || !("checked" in context) || context.checked !== true) return;
+  const fields = [
+    "fontId",
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "fontStyle",
+    "letterSpacing",
+    "lineHeight",
+    "textTransform",
+    "fontVariantNumeric",
+    "strokeWidth",
+  ] as const;
+  if (
+    context.text !== options.text ||
+    context.x !== (options.x ?? 0) ||
+    context.y !== (options.y ?? 0) ||
+    context.width !== options.width ||
+    context.fontSize !== options.fontSize ||
+    context.maxLines !== options.maxLines ||
+    (context.anchor ?? "start") !== (options.anchor ?? "start") ||
+    (context.normalizeWhitespace ?? false) !==
+      (options.normalizeWhitespace ?? false) ||
+    (context.breakLongWords ?? false) !== (options.breakLongWords ?? false) ||
+    fields.some((field) => {
+      return context.role[field] !== options.role[field];
+    })
+  ) {
+    throw new Error(
+      `${context.item}/${context.slotId}: invalid-input slotContext`,
+    );
+  }
+}
 /** Resolves fitted drawing and wrapping with identical authored constraints. */
 export function getFittedStockTextLayout(
-  options: Readonly<
-    TextBounds & {
-      role: Readonly<ResolvedTypeStyle>;
-      x?: number;
-      y?: number;
-      anchor?: "start" | "middle" | "end";
-    }
-  >,
+  options: FittedOptions,
 ): StockTextLayout {
+  _assertContext(options);
+  const context = options.slotContext;
   // Validate the fixed size and line limits without applying classic widths.
   ClassicTextMetrics.wrapStockText({ ...options, text: "" });
   const result = getStockTextLayoutFromSlot({
+    ...(context && "checked" in context && context.checked === true
+      ? context
+      : {}),
     item: options.slotContext?.item ?? "stock-graphic",
     slotId: options.slotContext?.slotId ?? "fitted-text",
     fieldPath: options.slotContext?.fieldPath ?? [],

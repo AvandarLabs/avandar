@@ -40,6 +40,12 @@ type TextSlotGeometry = TextSlotIdentity &
     width: number;
     height?: number;
     anchor?: "start" | "middle" | "end";
+    /** Generic anchored ink clearance. Classic ignores this rectangle. */
+    availableBounds?: StockTextRectangle;
+    /** No verified generic interior or neighboring clearance for this shape. */
+    unsupportedGeometry?: "rough-pill" | "rough-shape" | "legacy-neighbor";
+    /** Adjacent legacy paint whose ink has no deterministic generic record. */
+    unsupportedNeighbors?: readonly TextSlotIdentity[];
   }>;
 
 /** Authored fixed-size wrapping, for example a fitted stock label. */
@@ -50,6 +56,12 @@ export type WrappedTextSlot = TextSlotGeometry &
     normalizeWhitespace?: boolean;
     breakLongWords?: boolean;
   }>;
+
+/**
+ * Explicit checked drawing context. Unmarked contexts retain identity-only use.
+ */
+export type CheckedWrappedTextSlotContext = WrappedTextSlot &
+  Readonly<{ checked: true }>;
 
 /** One literal authored line at any positive size, without wrapping. */
 export type SingleLineTextSlot = TextSlotGeometry &
@@ -73,12 +85,6 @@ export type SingleLineTextSlot = TextSlotGeometry &
      * slot identity.
      */
     envelopeTexts?: readonly string[];
-    /** Generic anchored ink clearance. Classic ignores this rectangle. */
-    availableBounds?: StockTextRectangle;
-    /** No verified generic interior or neighboring clearance for this shape. */
-    unsupportedGeometry?: "rough-pill" | "rough-shape" | "legacy-neighbor";
-    /** Adjacent legacy paint whose ink has no deterministic generic record. */
-    unsupportedNeighbors?: readonly TextSlotIdentity[];
   }>;
 
 /**

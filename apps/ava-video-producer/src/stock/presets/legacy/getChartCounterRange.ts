@@ -20,8 +20,10 @@ export function getChartCounterRange({
   to: number;
   isBar?: boolean;
 }>): Interval & Readonly<{ hasNegativeZero: boolean }> {
-  const reveal = _getProgressBounds(theme, "reveal");
-  const progress = isBar ? _getProgressBounds(theme, "travel") : reveal;
+  const reveal = getChartMotionProgressBounds(theme, "reveal");
+  const progress = isBar
+    ? getChartMotionProgressBounds(theme, "travel")
+    : reveal;
   const endpoints = [
     from + (to - from) * progress.minimum,
     from + (to - from) * progress.maximum,
@@ -39,7 +41,8 @@ export function getChartCounterRange({
     hasNegativeZero: minimum < 0,
   };
 }
-function _getProgressBounds(
+/** Conservative output hull of the effective themed reveal or travel curve. */
+export function getChartMotionProgressBounds(
   theme: ResolvedVideoTheme,
   kind: "reveal" | "travel",
 ): Interval {

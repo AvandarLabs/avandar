@@ -1,14 +1,13 @@
 import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
+import { getUnionFromBounds } from "../../../textMetrics/getUnionFromBounds";
 import type {
   TextIssue,
   TextLayout,
 } from "../../../textMetrics/textMetrics.types";
-import type { SingleLineTextSlot } from "./stockTextLayout.types";
+import type { TextSlot } from "./stockTextLayout.types";
 
 /** Validates the explicit authored rectangle before generic measurement. */
-export function getSingleLineBoundsInputIssues(
-  slot: SingleLineTextSlot,
-): TextIssue[] {
+export function getSingleLineBoundsInputIssues(slot: TextSlot): TextIssue[] {
   const bounds = slot.availableBounds;
   if (bounds === undefined) {
     return [];
@@ -31,19 +30,28 @@ export function getSingleLineBoundsInputIssues(
 
 /** Reports anchored advance and actual ink that escape caller geometry. */
 export function getSingleLineBoundsIssues(
-  slot: SingleLineTextSlot,
+  slot: TextSlot,
   layout: Readonly<TextLayout>,
 ): TextIssue[] {
   const available = slot.availableBounds;
-  const line = layout.lines[0];
-  if (!available || !line?.run.graphemes.length) {
+  if (!available) {
     return [];
   }
-  const bounds = getTextBoundsFromRun({
-    run: line.run,
-    anchor: slot.anchor ?? "start",
-    baseline: slot.y,
-  });
+  const firstBaseline = layout.lines[0]?.baseline ?? 0;
+  const bounds = getUnionFromBounds(
+    layout.lines.flatMap((line) => {
+      return line.run.graphemes.length
+        ? [
+            getTextBoundsFromRun({
+              run: line.run,
+              anchor: slot.anchor ?? "start",
+              baseline: slot.y + line.baseline - firstBaseline,
+            }),
+          ]
+        : [];
+    }),
+  );
+  if (!bounds) return [];
   // Generic presentation fixes round joins, whose ink outset is half a stroke.
   const stroke = (slot.role.strokeWidth ?? 0) / 2;
   const requiredBounds = {
@@ -74,7 +82,7 @@ export function getSingleLineBoundsIssues(
       requiredBounds,
       requiredWidth: requiredBounds.width,
       requiredHeight: requiredBounds.height,
-      requiredLines: 1,
+      requiredLines: layout.lines.length,
     };
   });
 }

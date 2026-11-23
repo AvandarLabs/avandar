@@ -510,3 +510,16 @@ R68 is satisfied: the strict three-file local diff and the complete 169-preset c
 R69 keeps exact raw reports, callback/clock traces, session/capture material and full original-report envelopes ignored and in Downloads mirrors. Durable records retain compact per-preset/candidate outcomes, all findings/dispositions/narrative limits and source/configuration/media/report hashes with local evidence pointers. A fresh clone cannot inspect local pixels/session files directly. No original local evidence was deleted.
 
 See [current scoped verification](motion-atlas/implementation-sampling-correction-controller-verification.json) and its linked compact continuity/delivery records.
+
+### Coordinate registration text validation
+
+`coordinate-frame-registration` exposes a checked renderer-free text inventory.
+The themed parser measures all captions, frame names/units, axes, indexed ledger
+rows and optional full-precision coordinate pairs using the effective data role.
+The standalone schema keeps its original structural and affine-domain rules.
+Classic retains historical FitText wrapping and unbudgeted raw axis/row numbers.
+Generic labels use the same pure geometry and all-line anchored ink clearance
+in preflight and drawing, with fixed authored sizes and unchanged line limits.
+Curated fixtures explicitly use lineHeight1.5. Nearby rough grid/reference
+geometry returns structured unsupported-geometry issues instead of a guessed
+margin. The quality-triage and cluster-unfold presets are separate migrations.

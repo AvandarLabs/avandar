@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getRegistrationReferenceGeometry } from "../getRegistrationReferenceGeometry";
 import { makeRegisteredLandmarksFromInputAndFrame } from "../makeRegisteredLandmarksFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -12,13 +13,14 @@ export function RegistrationReference({ point }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const geometry = getRegistrationReferenceGeometry(point);
   const hairline = shapes.stroke(stroke.hairline);
   return (
     <g>
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M${555 + point.targetX * 2.4} ${185 + point.targetY * 2.4} L${54 + point.index * 220} 432`,
+          d: `M${geometry.target.x} ${geometry.target.y} L${geometry.leader.x} ${geometry.leader.y}`,
         }}
         profile={sketch.shape}
         stroke={color.line}
@@ -30,9 +32,9 @@ export function RegistrationReference({ point }: Readonly<Props>): ReactNode {
         data-stationary-target={point.id}
         shape={{
           kind: "circle",
-          cx: 555 + point.targetX * 2.4,
-          cy: 185 + point.targetY * 2.4,
-          r: 10 + point.index * 2,
+          cx: geometry.target.x,
+          cy: geometry.target.y,
+          r: geometry.target.radius,
         }}
         profile={sketch.shape}
         fill="none"
@@ -40,9 +42,9 @@ export function RegistrationReference({ point }: Readonly<Props>): ReactNode {
         strokeWidth={hairline}
       />
       <circle
-        cx={65 + point.x * 2.4}
-        cy={185 + point.y * 2.4}
-        r={5}
+        cx={geometry.source.x}
+        cy={geometry.source.y}
+        r={geometry.source.radius}
         fill={color.inactive}
         fillOpacity={atomic.opacity["30"]}
       />

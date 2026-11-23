@@ -6,6 +6,10 @@ import {
   getClassicStockTextFailure,
   getClassicStockTextLayout,
 } from "./getClassicStockTextLayout";
+import {
+  getSingleLineBoundsInputIssues,
+  getSingleLineBoundsIssues,
+} from "./getSingleLineBoundsIssues";
 import { getSingleLineTextEnvelope } from "./getSingleLineTextEnvelope";
 import { getSingleLineTextLayout } from "./getSingleLineTextLayout";
 import { getTextSlotIssue } from "./getTextSlotIssue";
@@ -112,6 +116,22 @@ function _getGenericLayout(
   slot: TextSlot,
   style: Readonly<TextStyle>,
 ): StockTextLayoutResult {
+  if (slot.policy !== "single-line" && slot.unsupportedGeometry) {
+    return _getFailure(slot, [
+      {
+        reason: "unsupported-geometry",
+        field:
+          slot.unsupportedGeometry === "legacy-neighbor"
+            ? "legacy-neighbor"
+            : slot.unsupportedGeometry === "rough-shape"
+              ? "sketch.shape"
+              : "sketch.box",
+      },
+    ]);
+  }
+  const boundsInputIssues =
+    slot.policy === "single-line" ? [] : getSingleLineBoundsInputIssues(slot);
+  if (boundsInputIssues.length) return _getFailure(slot, boundsInputIssues);
   const measured =
     slot.policy === "single-line"
       ? getSingleLineTextLayout(slot, style)
@@ -129,6 +149,11 @@ function _getGenericLayout(
   if (!measured.ok) {
     return _getFailure(slot, measured.issues);
   }
+  const boundsIssues =
+    slot.policy === "single-line"
+      ? []
+      : getSingleLineBoundsIssues(slot, measured.value);
+  if (boundsIssues.length) return _getFailure(slot, boundsIssues);
   const envelope =
     slot.policy === "single-line"
       ? getSingleLineTextEnvelope(slot, style, measured.value)

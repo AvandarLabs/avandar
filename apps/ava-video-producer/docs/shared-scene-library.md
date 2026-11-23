@@ -438,6 +438,31 @@ Callers
 using middle/end anchors must derive anchored witnesses separately; this chart
 witness builder explicitly rejects those anchors.
 
+CoordinateFrameRegistration declares all painted text through the pure
+[`getCoordinateFrameRegistrationTextSlots`](../src/stock/presets/CoordinateFrameRegistration/getCoordinateFrameRegistrationTextSlots.ts).
+Its inventory includes context/before/after copy, both frame names and units,
+source/target minimum/maximum/symbol axes, each landmark number/label/ID, and
+conditional full-precision source/target coordinate pairs. Label tuples and raw
+text consumers use the same declared origins, widths, fixed sizes and line
+limits. Animation moves only the landmarks, so text layout is frame independent.
+
+Wrapped slots may declare `availableBounds`, `unsupportedGeometry`, and
+`unsupportedNeighbors`, like single-line slots. Generic checking positions every
+line by its anchor and its baseline relative to the first line, unions actual
+ink and advance bounds, and includes round-stroke clearance. Full wrapped
+`slotContext` values explicitly opt in with `checked: true` and are checked against source, geometry, wrap flags, and
+measurement-relevant role fields before drawing. Existing identity-only contexts
+retain their behavior. These checks never shrink the authored size, and classic
+wrapping ignores the additional generic rectangle and rough-geometry policy.
+Registration intersects actual neighboring text ink with the canvas and grid
+boundary. Shared ring/leader endpoints and circle radii also bound the ledger.
+The effective travel easing control-point hull reserves the complete moving-dot
+path, including stroke. This conservative swept rectangle does not assume that
+x and y extremes occur together. `getChartMotionProgressBounds(theme, kind)`
+exposes the existing reveal/travel hull policy without sampling or retiming.
+Nearby rough grid/reference geometry fails explicitly. Raw axis and
+landmark numbers retain their historically unbounded classic admission.
+
 [`createStockTextLayoutContract`](../src/stock/contracts/stockTextLayout/createStockTextLayoutContract.ts)
 keeps the typed producer paired with its structural schema. The public
 `getSlots({input,theme,canvas})` accepts unknown input and structurally validates
