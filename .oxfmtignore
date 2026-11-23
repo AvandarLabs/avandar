@@ -49,3 +49,9 @@ supabase/.temp/**
 
 # Vendored map geometry has a recorded source checksum. Preserve its bytes.
 apps/ava-video-producer/src/stock/geography/naturalEarthLand.json
+
+# Canonical font JSON is hash-bound. Regenerate it instead of reformatting.
+apps/ava-video-producer/src/textMetrics/data/**/*.json
+apps/ava-video-producer/scripts/fonts/manifest.json
+apps/ava-video-producer/scripts/fonts/sources.json
+apps/ava-video-producer/public/fonts/*/SOURCE.json
