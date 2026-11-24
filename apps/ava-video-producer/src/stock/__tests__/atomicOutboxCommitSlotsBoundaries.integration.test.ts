@@ -257,3 +257,87 @@ test("atomic outbox commit keeps transitive vertical clearance across empty reco
     JSON.stringify(report.issues),
   );
 });
+
+test("atomic outbox commit rejects progress-bar stroke collisions with proposal.journal.id and withdrawn outcome labels", () => {
+  const base = stockContracts[preset].defaultInput;
+  const journalIdInput = {
+    ...base,
+    change: { ...base.change, id: "EDIT", after: "" },
+  };
+  const thickBar = _patchSemantic({
+    stroke: { default: 12, scale: 3 },
+    text: { graphic: { data: { size: 18 } } },
+  });
+  const journalReport = fixtures.report(preset, journalIdInput, thickBar);
+  assert.equal(journalReport.ok, false);
+  assert.ok(
+    _hasIssue(journalReport, "proposal.journal.id", "height-overflow"),
+    JSON.stringify(journalReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, journalIdInput, thickBar, 80);
+  }, /proposal\.journal\.id/);
+
+  const withdrawnOutcomeInput = {
+    ...base,
+    outcome: "abort" as const,
+    showIdentifier: false,
+    change: { id: "edit-a", recordLabel: "", before: " ", after: "" },
+    labels: {
+      local: " ",
+      outbox: " ",
+      pending: " ",
+      committed: "Both committed",
+      aborted: "\u00C5",
+    },
+    copy: { context: " ", before: " ", after: " " },
+  };
+  const thickWithdrawnBar = _patchSemantic({
+    stroke: { default: 12, scale: 3 },
+    text: { graphic: { data: { stroke: 36 } } },
+  });
+  const outcomeReport = fixtures.report(
+    preset,
+    withdrawnOutcomeInput,
+    thickWithdrawnBar,
+  );
+  assert.equal(outcomeReport.ok, false);
+  assert.ok(
+    _hasIssue(outcomeReport, "labels.aborted", "height-overflow"),
+    JSON.stringify(outcomeReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(
+      preset,
+      withdrawnOutcomeInput,
+      thickWithdrawnBar,
+      138,
+    );
+  }, /labels\.aborted/);
+});
+
+test("atomic outbox commit rejects OutboxEnclosure rounded corners slicing through proposal text", () => {
+  const base = stockContracts[preset].defaultInput;
+  const roundedEnclosureInput = {
+    ...base,
+    outcome: "abort" as const,
+    showIdentifier: false,
+    change: { ...base.change, before: "", after: "Count 3" },
+    labels: { ...base.labels, local: " ", outbox: " " },
+    copy: { ...base.copy, before: " " },
+  };
+  const roundedEnclosure = _patchSemantic({ corner: { cell: 180, scale: 1 } });
+  const report = fixtures.report(
+    preset,
+    roundedEnclosureInput,
+    roundedEnclosure,
+  );
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "proposal.local.after", "word-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, roundedEnclosureInput, roundedEnclosure, 80);
+  }, /proposal\.local\.after/);
+});

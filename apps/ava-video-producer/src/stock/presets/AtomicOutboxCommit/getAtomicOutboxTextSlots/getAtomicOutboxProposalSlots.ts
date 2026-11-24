@@ -39,12 +39,27 @@ type ProposalSlotsOptions = {
   theme: ResolvedVideoTheme;
 };
 
+function _getEnclosureCornerInset(
+  slot: TextSlot,
+  theme: ResolvedVideoTheme,
+): number {
+  return getRoundedRectInsetFromTextSlot({
+    slot,
+    width: ENCLOSURE_WIDTH,
+    height: ENCLOSURE_HEIGHT,
+    radius: theme.semantic.corner.cell * theme.semantic.corner.scale,
+    stroke: BOX_HALF_STROKE,
+    top: ENCLOSURE_Y,
+  });
+}
+
 function _getProposalSheetBounds(
   slot: TextSlot,
   theme: ResolvedVideoTheme,
+  side: "local" | "journal",
   sheetX: number,
 ) {
-  const inset = getRoundedRectInsetFromTextSlot({
+  const sheetInset = getRoundedRectInsetFromTextSlot({
     slot,
     width: PROPOSAL_SHEET_WIDTH,
     height: PROPOSAL_SHEET_HEIGHT,
@@ -52,9 +67,22 @@ function _getProposalSheetBounds(
     stroke: BOX_HALF_STROKE,
     top: PROPOSAL_SHEET_Y,
   });
-  const edgeInset = BOX_HALF_STROKE + inset;
-  const left = sheetX + edgeInset;
-  const right = sheetX + PROPOSAL_SHEET_WIDTH - edgeInset;
+  const enclosureInset = _getEnclosureCornerInset(slot, theme);
+  const edgeInset = BOX_HALF_STROKE + sheetInset;
+  const left =
+    side === "local"
+      ? Math.max(
+          sheetX + edgeInset,
+          ENCLOSURE_X + BOX_HALF_STROKE + enclosureInset,
+        )
+      : sheetX + edgeInset;
+  const right =
+    side === "journal"
+      ? Math.min(
+          sheetX + PROPOSAL_SHEET_WIDTH - edgeInset,
+          ENCLOSURE_X + ENCLOSURE_WIDTH - BOX_HALF_STROKE - enclosureInset,
+        )
+      : sheetX + PROPOSAL_SHEET_WIDTH - edgeInset;
   const top = PROPOSAL_SHEET_Y + BOX_HALF_STROKE;
   const bottom = Math.min(
     PROPOSAL_SHEET_Y + PROPOSAL_SHEET_HEIGHT - BOX_HALF_STROKE,
@@ -73,14 +101,7 @@ function _getJournalIdBounds(
   isCommit: boolean,
   theme: ResolvedVideoTheme,
 ) {
-  const enclosureInset = getRoundedRectInsetFromTextSlot({
-    slot: base,
-    width: ENCLOSURE_WIDTH,
-    height: ENCLOSURE_HEIGHT,
-    radius: theme.semantic.corner.cell * theme.semantic.corner.scale,
-    stroke: BOX_HALF_STROKE,
-    top: ENCLOSURE_Y,
-  });
+  const enclosureInset = _getEnclosureCornerInset(base, theme);
   const paint = getStockTextPaint(base);
   const overlapsStampY =
     isCommit &&
@@ -95,7 +116,10 @@ function _getJournalIdBounds(
       ? COMMIT_STAMP_RIGHT_X - COMMIT_STAMP_RADIUS
       : ENCLOSURE_X + ENCLOSURE_WIDTH,
   );
-  const top = PROPOSAL_SHEET_Y + PROPOSAL_SHEET_HEIGHT + BOX_HALF_STROKE;
+  const top = Math.max(
+    PROPOSAL_SHEET_Y + PROPOSAL_SHEET_HEIGHT + BOX_HALF_STROKE,
+    PROPOSAL_BAR_Y + getOutboxStrokeHalf(theme, "default"),
+  );
   const bottom = ENCLOSURE_Y + ENCLOSURE_HEIGHT - BOX_HALF_STROKE;
   return {
     x: left,
@@ -126,6 +150,10 @@ function _buildJournalIdSlot(
     ...getOutboxSlotDiagnostic({
       theme,
       boxNeighbor: createOutboxNeighbor("outbox.enclosure", "sketch.box"),
+      shapeNeighbor: createOutboxNeighbor(
+        "proposal.journal.progressBar",
+        "sketch.shape",
+      ),
       motionNeighbor: createOutboxNeighbor(
         "proposal.journal.sheet",
         "motion.travel",
@@ -171,7 +199,7 @@ function _buildProposalPendingSlot(
   };
   return {
     ...base,
-    availableBounds: _getProposalSheetBounds(base, theme, sheetX),
+    availableBounds: _getProposalSheetBounds(base, theme, side, sheetX),
   };
 }
 
@@ -193,7 +221,7 @@ function _buildProposalAfterSlot(
   });
   return {
     ...base,
-    availableBounds: _getProposalSheetBounds(base, theme, sheetX),
+    availableBounds: _getProposalSheetBounds(base, theme, side, sheetX),
     ...getOutboxSlotDiagnostic({
       theme,
       boxNeighbor: createOutboxNeighbor(`proposal.${side}.sheet`, "sketch.box"),

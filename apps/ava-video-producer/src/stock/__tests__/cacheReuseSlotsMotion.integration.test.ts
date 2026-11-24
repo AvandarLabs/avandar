@@ -33,8 +33,31 @@ function _hasUnsupportedGeometry(
   });
 }
 
-test("cache reuse rejects reveal overshoot and undershoot on authored and profile curves", () => {
+test("cache reuse rejects travel and reveal overshoot and undershoot on authored and profile curves", () => {
   const input = stockContracts[preset].defaultInput;
+  const travelUndershoot = _patchSemantic({
+    motion: {
+      easingProfile: "authored",
+      travel: { easing: [0, -1, 1, -1] },
+    },
+  });
+  const travelReport = fixtures.report(preset, input, travelUndershoot);
+  assert.equal(travelReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      travelReport,
+      "request.label",
+      "motion.travel.easing",
+    ),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      travelReport,
+      "result.value.response",
+      "motion.travel.easing",
+    ),
+  );
+
   const overshoot = _patchSemantic({
     motion: {
       easingProfile: "authored",
@@ -61,7 +84,7 @@ test("cache reuse rejects reveal overshoot and undershoot on authored and profil
   const undershootProfile = _patchSemantic({
     motion: {
       easingProfile: "snappy",
-      easingProfiles: { snappy: [0.3, -1, 0.7, 1] },
+      easingProfiles: { snappy: [0, -1, 1, -1] },
     },
   });
   const profileReport = fixtures.report(preset, input, undershootProfile);

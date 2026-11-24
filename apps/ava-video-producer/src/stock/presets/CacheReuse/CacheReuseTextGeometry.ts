@@ -140,7 +140,7 @@ export function getCachePanelBounds({
 }
 
 /**
- * Returns rough-box, rough-shape, and reveal-easing diagnostics for one
+ * Returns rough-box, rough-shape, and travel/reveal easing diagnostics for one
  * `CacheReuse` slot producer.
  */
 export function getCacheSlotDiagnostic({
@@ -168,7 +168,7 @@ export function getCacheSlotDiagnostic({
   }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["reveal"],
+    kinds: ["travel", "reveal"],
     neighbors: [targetNeighbor],
   });
 }

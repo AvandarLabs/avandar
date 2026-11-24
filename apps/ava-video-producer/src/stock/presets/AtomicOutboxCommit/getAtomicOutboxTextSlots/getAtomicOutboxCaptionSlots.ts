@@ -24,6 +24,7 @@ import {
   LATCH_LEFT_X,
   LATCH_OPEN_Y,
   LATCH_RIGHT_X,
+  PROPOSAL_BAR_Y,
   PROPOSAL_SHEET_HEIGHT,
   PROPOSAL_SHEET_Y,
   PROPOSAL_WITHDRAWAL_DY,
@@ -199,22 +200,31 @@ function _buildColumnHeaderSlot(
   };
 }
 
+function _getOutcomeTopY(isCommit: boolean, theme: ResolvedVideoTheme): number {
+  const sheetWithdrawnBottom =
+    PROPOSAL_SHEET_Y +
+    PROPOSAL_SHEET_HEIGHT +
+    BOX_HALF_STROKE +
+    PROPOSAL_WITHDRAWAL_DY;
+  const barWithdrawnBottom =
+    PROPOSAL_BAR_Y +
+    PROPOSAL_WITHDRAWAL_DY +
+    getOutboxStrokeHalf(theme, "default");
+  return Math.max(
+    ENCLOSURE_Y + ENCLOSURE_HEIGHT + BOX_HALF_STROKE,
+    sheetWithdrawnBottom,
+    barWithdrawnBottom,
+    isCommit ? COMMIT_STAMP_Y + COMMIT_STAMP_RADIUS : 0,
+  );
+}
+
 function _buildOutcomeSlot(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): WrappedTextSlot {
   const isCommit = input.outcome === "commit";
   const key = isCommit ? "committed" : "aborted";
-  const sheetWithdrawnBottom =
-    PROPOSAL_SHEET_Y +
-    PROPOSAL_SHEET_HEIGHT +
-    BOX_HALF_STROKE +
-    PROPOSAL_WITHDRAWAL_DY;
-  const top = Math.max(
-    ENCLOSURE_Y + ENCLOSURE_HEIGHT + BOX_HALF_STROKE,
-    sheetWithdrawnBottom,
-    isCommit ? COMMIT_STAMP_Y + COMMIT_STAMP_RADIUS : 0,
-  );
+  const top = _getOutcomeTopY(isCommit, theme);
   return {
     ...getStockLabelSlot(
       theme,
@@ -236,6 +246,10 @@ function _buildOutcomeSlot(
     ...getOutboxSlotDiagnostic({
       theme,
       boxNeighbor: createOutboxNeighbor("proposal.sheet", "sketch.box"),
+      shapeNeighbor: createOutboxNeighbor(
+        "proposal.local.progressBar",
+        "sketch.shape",
+      ),
       motionNeighbor: createOutboxNeighbor("outbox.outcome", "motion.reveal"),
       includeTravel: true,
       includeReveal: true,

@@ -162,6 +162,20 @@ test("atomic outbox commit enforces rough box and rough shape while preserving C
       "sketch.shape",
     ),
   );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      roughShapeReport,
+      "proposal.journal.id",
+      "sketch.shape",
+    ),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      roughShapeReport,
+      "labels.committed",
+      "sketch.shape",
+    ),
+  );
   assert.equal(
     roughShapeReport.issues.some((issue) => {
       return issue.slotId === "change.after.ticket";
