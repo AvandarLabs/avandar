@@ -135,6 +135,45 @@ test("capability matrix column focus reserves top stroke for caption, focused he
   );
 });
 
+test("capability matrix focused column corner retains full inset at vertical stroke rounding boundary", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    focus: { kind: "column" as const, id: "pocket" },
+    options: [
+      { id: "pocket", label: "WWWWWWWWWWWWWWWW" },
+      { id: "desk", label: "Desk" },
+    ],
+  };
+  const source = (scale: number) => {
+    return _patchSource(
+      {
+        corner: { scale: 3 },
+        stroke: { default: 1.3, scale },
+        text: { graphic: { data: { stroke: 0.1 } } },
+      },
+      "figtreeStudio",
+      1.5,
+    );
+  };
+  const boundaryReport = fixtures.report(preset, input, source(2.05));
+  assert.equal(boundaryReport.ok, false);
+  assert.deepEqual(
+    boundaryReport.issues.map((issue) => {
+      return [issue.slotId, issue.reason];
+    }),
+    [["options.pocket.label", "word-overflow"]],
+  );
+  const thinnerReport = fixtures.report(preset, input, source(2.0));
+  assert.equal(thinnerReport.ok, false);
+  assert.deepEqual(
+    thinnerReport.issues.map((issue) => {
+      return [issue.slotId, issue.reason];
+    }),
+    [["options.pocket.label", "word-overflow"]],
+  );
+});
+
 test("capability matrix row focus reserves stroke for focused row, adjacent rows, and column headers", () => {
   const base = stockContracts[preset].defaultInput;
   const firstRowFocused = {
@@ -179,19 +218,27 @@ test("capability matrix row focus reserves stroke for focused row, adjacent rows
 
 test("capability matrix panel StockRect reserves rounded corners and rough-box geometry", () => {
   const base = stockContracts[preset].defaultInput;
-  const noFocus = {
+  const twoRow = {
     ...base,
     focus: { kind: "none" as const, id: "" },
-    capabilities: base.capabilities.map((row) => {
-      return { ...row, label: "A" };
-    }),
+    capabilities: [
+      { ...base.capabilities[0], label: "A" },
+      { ...base.capabilities[1], label: "WWWWWW WWWWWW WWWWW gg" },
+    ],
   };
-  const hugePanelCorner = _patchSource({ corner: { scale: 12 } });
-  const cornerReport = fixtures.report(preset, noFocus, hugePanelCorner);
+  const maxPanelCorner = _patchSource(
+    {
+      corner: { scale: 3 },
+      text: { graphic: { data: { letterSpacing: 0.4 } } },
+    },
+    "figtreeStudio",
+    1.45,
+  );
+  const cornerReport = fixtures.report(preset, twoRow, maxPanelCorner);
   assert.ok(
     cornerReport.issues.some((issue) => {
       return (
-        issue.slotId === "capabilities.pencil.label" &&
+        issue.slotId === "capabilities.ruler.label" &&
         issue.reason === "word-overflow"
       );
     }),
@@ -199,7 +246,7 @@ test("capability matrix panel StockRect reserves rounded corners and rough-box g
   );
   assert.equal(
     cornerReport.issues.some((issue) => {
-      return issue.slotId === "capabilities.ruler.label";
+      return issue.slotId === "capabilities.pencil.label";
     }),
     false,
     JSON.stringify(cornerReport.issues),
@@ -222,7 +269,7 @@ test("capability matrix panel StockRect reserves rounded corners and rough-box g
   });
 });
 
-test("capability matrix legend stops before the next glyph stroke and distinguishes per-state glyph bounds", () => {
+test("capability matrix legend and cell right limits clear adjacent glyph strokes", () => {
   const base = stockContracts[preset].defaultInput;
   const input = {
     ...base,
@@ -277,6 +324,21 @@ test("capability matrix legend stops before the next glyph stroke and distinguis
       ["stateLabels.included", "word-overflow"],
       ["stateLabels.conditional", "word-overflow"],
     ],
+  );
+  // At max valid half-stroke 18, a conditional glyph at colX+24 protrudes 2px
+  // left of the divider (colX + 24 - 8 - 18 = colX - 2).
+  const maxStroke = _patchSource({ stroke: { default: 12, scale: 3 } });
+  const conditionalRowSlots = fixtures.slots(
+    preset,
+    { ...base, focus: { kind: "none" as const, id: "" } },
+    maxStroke,
+  );
+  const refillLabel = conditionalRowSlots.find((slot) => {
+    return slot.slotId === "capabilities.refill.label";
+  })!;
+  assert.equal(
+    refillLabel.availableBounds!.x + refillLabel.availableBounds!.width,
+    302 + 24 - 8 - 18,
   );
 });
 

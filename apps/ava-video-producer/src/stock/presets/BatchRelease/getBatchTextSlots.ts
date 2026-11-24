@@ -58,13 +58,12 @@ function _getRoundedInset(
   const radiusY = Math.min(radius, height / 2);
   const minimum = paint ? paint.yMin - stroke : 0;
   const maximum = paint ? paint.yMax + stroke : height;
-  const distance =
-    paint && minimum >= 0 && maximum <= height
-      ? Math.min(
-          radiusY,
-          Math.max(0, radiusY - minimum, radiusY - (height - maximum)),
-        )
-      : 0;
+  const distance = paint
+    ? Math.min(
+        radiusY,
+        Math.max(0, radiusY - minimum, radiusY - (height - maximum)),
+      )
+    : 0;
   return radiusY > 0
     ? Math.ceil(radiusX * (1 - Math.sqrt(1 - (distance / radiusY) ** 2)) * 64) /
         64

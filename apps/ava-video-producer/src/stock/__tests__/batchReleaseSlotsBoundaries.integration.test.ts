@@ -74,13 +74,13 @@ test("batch release rejects missing glyphs in preflight and checked drawing whil
 test("batch release same-input face boundary passes Mono and rejects Figtree in preflight and drawing", () => {
   const input = {
     ...stockContracts[preset].defaultInput,
-    intakeLabel: "W".repeat(24),
+    boundaryLabel: "W".repeat(20),
   };
   const source = (font: string) => {
     return _patchSource(
-      { text: { graphic: { data: { letterSpacing: 0.8 } } } },
+      { text: { graphic: { data: { letterSpacing: 0.35 } } } },
       font,
-      1.5,
+      2.1,
     );
   };
   assert.equal(
@@ -92,7 +92,7 @@ test("batch release same-input face boundary passes Mono and rejects Figtree in 
     report.issues.map((issue) => {
       return [issue.slotId, issue.reason];
     }),
-    [["intakeLabel", "line-overflow"]],
+    [["boundaryLabel", "height-overflow"]],
   );
   assert.throws(() => {
     return renderToStaticMarkup(
@@ -107,22 +107,22 @@ test("batch release same-input face boundary passes Mono and rejects Figtree in 
         }),
       }),
     );
-  }, /intakeLabel/);
+  }, /boundaryLabel/);
 });
 
 test("batch release envelope label reserves member outline stroke and rough-box clearance", () => {
   const base = stockContracts[preset].defaultInput;
   const twoLineInput = {
     ...base,
-    batches: [{ ...base.batches[0], label: "Bundle A Group gpg" }],
+    batches: [{ ...base.batches[0], label: "WWWWWWWWWWWWWWWWWW" }],
   };
   const thickOutline = _patchSource(
     {
       stroke: { default: 2, outline: 12, scale: 3 },
-      text: { graphic: { data: { letterSpacing: 0.9 } } },
+      text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } },
     },
     "figtreeStudio",
-    1.5,
+    1.7,
   );
   const outlineReport = fixtures.report(preset, twoLineInput, thickOutline);
   assert.ok(
@@ -158,7 +158,7 @@ test("batch release caption clears second envelope top stroke and rough-shape bo
     intakeLabel: "Intake",
     destinationLabel: "Dest",
     boundaryLabel: "Edge",
-    releaseLabel: "Group complete going ready",
+    releaseLabel: "WWWWWWWWWWWWWWWWWW going g",
     batches: dense.batches.map((batch, index) => {
       return {
         ...batch,
@@ -172,7 +172,7 @@ test("batch release caption clears second envelope top stroke and rough-shape bo
   const thickDefault = _patchSource(
     {
       stroke: { default: 8, scale: 3 },
-      text: { graphic: { data: { letterSpacing: 0.6 } } },
+      text: { graphic: { data: { letterSpacing: 0.35 } } },
     },
     "figtreeStudio",
     2.4,
@@ -269,6 +269,57 @@ test("batch release boundary label clears thick envelope seal stroke and member 
       );
     }),
     JSON.stringify(cornerReport.issues),
+  );
+});
+
+test("batch release member rounded corner retains full inset at vertical stroke rounding boundary", () => {
+  const input = {
+    ...stockContracts[preset].defaultInput,
+    intakeLabel: "In",
+    destinationLabel: "Out",
+    boundaryLabel: "Go",
+    releaseLabel: "Done",
+    batches: [
+      {
+        id: "batch-a",
+        label: "A",
+        items: [
+          { id: "a", label: "WWWW WWW WWW" },
+          { id: "b", label: "" },
+        ],
+      },
+    ],
+  };
+  const source = (outline: number) => {
+    return _patchSource(
+      {
+        corner: { cell: 45, scale: 1 },
+        stroke: { outline, scale: 1.95 },
+        text: {
+          graphic: { data: { stroke: 0.1, letterSpacing: 0.35 } },
+        },
+      },
+      "figtreeStudio",
+      1.4,
+    );
+  };
+  const boundaryReport = fixtures.report(preset, input, source(6.5));
+  assert.equal(boundaryReport.ok, false);
+  // Clamping distance to radiusY collapses the 100px interior
+  // (2 * (45 + 6.3375) > 100), so availableBounds rejects the slot.
+  assert.deepEqual(
+    boundaryReport.issues.map((issue) => {
+      return [issue.slotId, issue.field, issue.reason];
+    }),
+    [["batches.0.items.0.label", "availableBounds", "invalid-input"]],
+  );
+  const thinnerReport = fixtures.report(preset, input, source(6.4));
+  assert.equal(thinnerReport.ok, false);
+  assert.deepEqual(
+    thinnerReport.issues.map((issue) => {
+      return [issue.slotId, issue.reason];
+    }),
+    [["batches.0.items.0.label", "word-overflow"]],
   );
 });
 

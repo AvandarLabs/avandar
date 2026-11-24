@@ -65,13 +65,12 @@ function _getRoundedInset(
   const radiusY = Math.min(radius, height / 2);
   const minimum = paint ? paint.yMin - top - stroke : 0;
   const maximum = paint ? paint.yMax - top + stroke : height;
-  const distance =
-    paint && minimum >= 0 && maximum <= height
-      ? Math.min(
-          radiusY,
-          Math.max(0, radiusY - minimum, radiusY - (height - maximum)),
-        )
-      : 0;
+  const distance = paint
+    ? Math.min(
+        radiusY,
+        Math.max(0, radiusY - minimum, radiusY - (height - maximum)),
+      )
+    : 0;
   return radiusY > 0
     ? Math.ceil(radiusX * (1 - Math.sqrt(1 - (distance / radiusY) ** 2)) * 64) /
         64
@@ -273,9 +272,27 @@ function _getRowVerticalStrokes(
   return { top, bottom: Math.max(rowBottom, colBottom) };
 }
 
+function _getRowLabelRightLimit(
+  firstCellState: CellState,
+  metrics: MatrixMetrics,
+): number {
+  const dividerRight =
+    geometry.columns.x -
+    (metrics.focusKind === "column" && metrics.focusIndex === 0
+      ? Math.max(geometry.panel.halfStroke, metrics.defaultHalfStroke)
+      : geometry.panel.halfStroke);
+  const firstGlyphLeft =
+    geometry.columns.x +
+    24 +
+    geometry.glyphBounds[firstCellState].left -
+    metrics.defaultHalfStroke;
+  return Math.min(dividerRight, firstGlyphLeft);
+}
+
 function _getRowLabelBounds(
   base: WrappedTextSlot,
   rowIndex: number,
+  firstCellState: CellState,
   metrics: MatrixMetrics,
 ) {
   const rowY = geometry.panel.y + rowIndex * geometry.panel.rowHeight;
@@ -305,11 +322,7 @@ function _getRowLabelBounds(
         )
       : panelLeft;
   const left = Math.max(panelLeft, focusLeft);
-  const right =
-    geometry.columns.x -
-    (metrics.focusKind === "column" && metrics.focusIndex === 0
-      ? Math.max(geometry.panel.halfStroke, metrics.defaultHalfStroke)
-      : geometry.panel.halfStroke);
+  const right = _getRowLabelRightLimit(firstCellState, metrics);
   return {
     x: left,
     y: rowY + vertical.top,
@@ -333,11 +346,20 @@ function _getRowLabelSlot(
     ),
     slotId: `capabilities.${row.id}.label`,
   };
+  const firstOptionId = context.input.options[0].id;
+  const firstCell = row.cells.find((candidate) => {
+    return candidate.optionId === firstOptionId;
+  })!;
   const isFocused =
     metrics.focusKind === "row" && rowIndex === metrics.focusIndex;
   return {
     ...base,
-    availableBounds: _getRowLabelBounds(base, rowIndex, metrics),
+    availableBounds: _getRowLabelBounds(
+      base,
+      rowIndex,
+      firstCell.state,
+      metrics,
+    ),
     ..._getRoughGeometry(context, {
       box: {
         item: "capability-matrix",
@@ -391,6 +413,7 @@ function _getCellRightLimit(
   optionIndex: number,
   colX: number,
   colFocusInset: number,
+  nextCellState: CellState | undefined,
   metrics: MatrixMetrics,
 ): number {
   const half = geometry.panel.halfStroke;
@@ -405,6 +428,14 @@ function _getCellRightLimit(
   const rightEdge = colX + metrics.columnWidth;
   return Math.min(
     rightEdge - sharedColStroke,
+    ...(nextCellState
+      ? [
+          rightEdge +
+            24 +
+            geometry.glyphBounds[nextCellState].left -
+            metrics.defaultHalfStroke,
+        ]
+      : []),
     ...(isColFocused
       ? [rightEdge - metrics.defaultHalfStroke - colFocusInset]
       : []),
@@ -439,7 +470,7 @@ function _getCellLeftLimit(
 
 function _getCellBounds(
   base: WrappedTextSlot,
-  state: CellState,
+  states: Readonly<{ current: CellState; next: CellState | undefined }>,
   rowIndex: number,
   optionIndex: number,
   metrics: MatrixMetrics,
@@ -459,7 +490,7 @@ function _getCellBounds(
       )
     : 0;
   const left = _getCellLeftLimit(
-    state,
+    states.current,
     optionIndex,
     colX,
     colFocusInset,
@@ -471,6 +502,7 @@ function _getCellBounds(
     optionIndex,
     colX,
     colFocusInset,
+    states.next,
     metrics,
   );
   const vertical = _getRowVerticalStrokes(rowIndex, optionIndex, metrics);
@@ -508,6 +540,17 @@ function _getCellRoughGeometry(
   });
 }
 
+function _getCellStateForOption(
+  row: Input["capabilities"][number],
+  option: Input["options"][number] | undefined,
+): CellState | undefined {
+  return option
+    ? row.cells.find((candidate) => {
+        return candidate.optionId === option.id;
+      })?.state
+    : undefined;
+}
+
 function _getCellNoteSlot(
   context: Readonly<Context>,
   row: Input["capabilities"][number],
@@ -530,11 +573,15 @@ function _getCellNoteSlot(
     ),
     slotId: `cells.${row.id}.${option.id}`,
   };
+  const next = _getCellStateForOption(
+    row,
+    context.input.options[optionIndex + 1],
+  );
   return {
     ...base,
     availableBounds: _getCellBounds(
       base,
-      cell.state,
+      { current: cell.state, next },
       rowIndex,
       optionIndex,
       metrics,
