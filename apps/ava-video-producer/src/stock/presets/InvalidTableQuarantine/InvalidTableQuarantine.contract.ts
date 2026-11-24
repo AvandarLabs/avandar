@@ -1,3 +1,5 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getQuarantineTextSlots } from "./getQuarantineTextSlots";
 import { controls } from "./InvalidTableQuarantine.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./InvalidTableQuarantine.fixtures";
 import { METADATA } from "./InvalidTableQuarantine.metadata";
@@ -16,6 +18,10 @@ export const invalidTableQuarantineContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getQuarantineTextSlots,
+  }),
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

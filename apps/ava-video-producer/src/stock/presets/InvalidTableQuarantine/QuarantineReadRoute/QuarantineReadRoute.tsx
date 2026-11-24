@@ -1,4 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { buildQuarantineReadRoutePath } from "../QuarantineGeometry";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
 import type { ReactNode } from "react";
@@ -22,7 +23,7 @@ export function QuarantineReadRoute({
     <>
       <g data-read-path="true">
         <SketchedShape
-          shape={{ kind: "path", d: "M640 485 H940 V180 H922" }}
+          shape={{ kind: "path", d: buildQuarantineReadRoutePath() }}
           profile={tokens.sketch.shape}
           fill="none"
           stroke={readable ? accent : tokens.color.highlight}
