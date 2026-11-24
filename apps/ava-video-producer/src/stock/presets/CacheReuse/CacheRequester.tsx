@@ -1,8 +1,12 @@
+import { useContext } from "react";
 import { FitText } from "../../primitives/FitText/FitText";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PANEL_CORNER } from "./cacheReuseShape";
+import { getCheckedCacheWrappedSlot } from "./CacheReuseTextGeometry";
 import type { Input } from "./CacheReuse.schema";
 import type { ReactNode } from "react";
 
@@ -11,6 +15,11 @@ type Props = { input: Input; accent: string };
 export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const requesterSlot = getCheckedCacheWrappedSlot(
+    useContext(StockTextSlotsContext),
+    "systemLabels.requester",
+  );
+  const keySlot = useStockRawTextSlot("request.key.requester");
   return (
     <g>
       <StockRect
@@ -31,12 +40,14 @@ export function CacheRequester({ input, accent }: Readonly<Props>): ReactNode {
         maxLines={3}
         normalizeWhitespace
         breakLongWords
+        slotContext={requesterSlot}
       />
       <LiteralDataText
         value={input.request.key}
         x={60}
         y={320}
         color={accent}
+        slotContext={keySlot}
       />
     </g>
   );
