@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   methodMessages,
@@ -11,10 +12,18 @@ type Props = { input: Input; frame: number };
 /** Method and authored review status retain separate captions. */
 export function ProseHeadings({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const resultSlot = useStockWrappedTextSlot("copy.result");
+  const contextSlot = useStockWrappedTextSlot("copy.context");
+  const sourceSlot = useStockWrappedTextSlot("copy.source");
+  const methodSlot = useStockWrappedTextSlot("method");
+  const reviewSlot = useStockWrappedTextSlot("reviewState");
   return (
     <g>
       <g opacity={motion.ramp(frame, 110, motion.press.duration)}>
-        <LabelSlots labels={[[input.copy.result, 52, 280, 856, 14, 2]]} />
+        <LabelSlots
+          labels={[[input.copy.result, 52, 280, 856, 14, 2]]}
+          slotContexts={[resultSlot]}
+        />
       </g>
       <LabelSlots
         labels={[
@@ -23,6 +32,7 @@ export function ProseHeadings({ input, frame }: Readonly<Props>): ReactNode {
           [methodMessages[input.method].message, 52, 552, 400, 14, 2],
           [reviewMessages[input.reviewState].message, 508, 552, 400, 14, 2],
         ]}
+        slotContexts={[contextSlot, sourceSlot, methodSlot, reviewSlot]}
       />
     </g>
   );

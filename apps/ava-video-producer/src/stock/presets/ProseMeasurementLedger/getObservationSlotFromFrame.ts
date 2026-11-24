@@ -2,10 +2,19 @@ import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getSentenceGlyphsFromInput } from "./getSentenceGlyphsFromInput";
 import {
+  OBSERVATION_TEXT_INSET_X,
+  OBSERVATION_VALUE_OFFSET_Y,
+  SENTENCE_X,
+  TRAVEL_ORIGIN_MAX_X,
+  TRAVEL_ORIGIN_Y,
+  getProseObservationBoxOrigin,
+} from "./ProseLedgerTextGeometry";
+import {
   ProseSemanticRoles,
   type ProseSemanticRole,
 } from "./ProseSemanticRoles";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { Input } from "./ProseMeasurementLedger.schema";
 
 /** Data for getObservationSlotFromFrame. */
@@ -27,6 +36,7 @@ type ObservationSlotArgs = Readonly<{
   frame: number;
   index: number;
   motion: VideoMotion;
+  theme?: ResolvedVideoTheme;
 }>;
 /**
  * Exact derived text travels through a clear rail before its destination
@@ -37,18 +47,21 @@ export function getObservationSlotFromFrame({
   frame,
   index,
   motion,
+  theme,
 }: ObservationSlotArgs): GetObservationSlotFromFrameResult {
-  const role = ProseSemanticRoles.values[index],
-    fragment = input.fragments.find(propEq("role", role))!;
-  const origin = _findFragmentOrigin({ input, fragment });
+  const role = ProseSemanticRoles.values[index];
+  const fragment = input.fragments.find(propEq("role", role));
+  if (!fragment) {
+    throw new Error(`Missing semantic role fragment: ${role}`);
+  }
+  const originX = _findFragmentOriginX({ input, fragment, theme });
   const departure = 56 + ((index + 3) % 6) * 8.5;
   const { progress, alignment, descent } = _getTravelPhases({
     frame,
     departure,
     motion,
   });
-  const slotX = 52 + (index % 3) * 294,
-    slotY = 315 + Math.floor(index / 3) * 110;
+  const { x: slotX, y: slotY } = getProseObservationBoxOrigin(index);
   return {
     role,
     progress,
@@ -61,35 +74,38 @@ export function getObservationSlotFromFrame({
       1 - motion.ramp(frame, departure + 7, motion.scale(1)),
     x: Motion.mix({
       t: alignment,
-      from: Math.min(origin.x, 664),
-      to: slotX + 12,
+      from: Math.min(originX, TRAVEL_ORIGIN_MAX_X),
+      to: slotX + OBSERVATION_TEXT_INSET_X,
     }),
     y: Motion.mix({
       t: descent,
-      from: 238,
-      to: slotY + 49,
+      from: TRAVEL_ORIGIN_Y,
+      to: slotY + OBSERVATION_VALUE_OFFSET_Y,
     }),
     value: fragment.text
       .slice(fragment.contentStart, fragment.contentEnd)
       .trim(),
   };
 }
-/** The sentence glyph where a fragment's content starts. */
-function _findFragmentOrigin({
+/** The sentence glyph x where a fragment's content starts. */
+function _findFragmentOriginX({
   input,
   fragment,
+  theme,
 }: Readonly<{
   input: Input;
   fragment: Input["fragments"][number];
-}>) {
-  const fragmentIndex = input.fragments.indexOf(fragment),
-    start =
-      input.fragments.slice(0, fragmentIndex).reduce((total, item) => {
-        return total + item.text.length;
-      }, 0) + fragment.contentStart;
-  return getSentenceGlyphsFromInput(input).find((glyph) => {
+  theme?: ResolvedVideoTheme;
+}>): number {
+  const fragmentIndex = input.fragments.indexOf(fragment);
+  const start =
+    input.fragments.slice(0, fragmentIndex).reduce((total, item) => {
+      return total + item.text.length;
+    }, 0) + fragment.contentStart;
+  const origin = getSentenceGlyphsFromInput(input, theme).find((glyph) => {
     return glyph.end > start;
-  })!;
+  });
+  return origin ? origin.x : SENTENCE_X;
 }
 /** The fragment's overall travel, its alignment, and its descent, 0 to 1. */
 function _getTravelPhases({

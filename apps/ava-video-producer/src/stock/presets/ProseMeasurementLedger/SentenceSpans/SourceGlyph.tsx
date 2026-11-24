@@ -1,7 +1,9 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { SentenceGlyphText } from "./SentenceGlyphText";
+import { SENTENCE_SPAN_PATTERNS } from "./SentenceSpanPatterns";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getSentenceGlyphsFromInput } from "../getSentenceGlyphsFromInput";
+import type { ProseFragmentSpan } from "../ProseLedgerTextGeometry";
 import type { Input } from "../ProseMeasurementLedger.schema";
 import type { ReactNode } from "react";
 
@@ -14,21 +16,8 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  spans: Array<Input["fragments"][number] & { start: number; end: number }>;
+  spans: ProseFragmentSpan[];
   glyph: ReturnType<typeof getSentenceGlyphsFromInput>[number];
-};
-
-/**
- * Each span role keeps its own guide dash. The qualifier reads the theme's
- * dotted step; the other patterns encode their role and have no step.
- */
-const PATTERNS: Record<string, string | undefined> = {
-  subject: "1 0",
-  metric: "5 2",
-  value: "1 2",
-  unit: "8 3",
-  period: "3 2 1 2",
-  qualifier: undefined,
 };
 
 /** Renders the source glyph in authored paint order. */
@@ -62,7 +51,8 @@ export function SourceGlyph({
           data-source-span={spans[spanIndex].role}
           stroke={accent}
           strokeDasharray={
-            PATTERNS[spans[spanIndex].role] ?? atomic.dash.dotted.join(" ")
+            SENTENCE_SPAN_PATTERNS[spans[spanIndex].role] ??
+            atomic.dash.dotted.join(" ")
           }
           opacity={motion.ramp(
             frame,

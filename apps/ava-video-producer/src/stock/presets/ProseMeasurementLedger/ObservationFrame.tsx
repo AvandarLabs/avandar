@@ -1,5 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { roleMessages } from "./ProseMeasurementLedger.controls";
 import type { getObservationSlotFromFrame } from "./getObservationSlotFromFrame";
@@ -19,6 +20,7 @@ export function ObservationFrame({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const labelSlot = useStockWrappedTextSlot(`observations.${scene.role}.label`);
   return (
     <g opacity={motion.ramp(frame, 56, motion.scale(20))}>
       <StockRect
@@ -43,6 +45,7 @@ export function ObservationFrame({
               1,
             ],
           ]}
+          slotContexts={[labelSlot]}
         />
       </g>
     </g>

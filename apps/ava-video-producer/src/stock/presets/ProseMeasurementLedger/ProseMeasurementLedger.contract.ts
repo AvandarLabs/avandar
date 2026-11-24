@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getProseLedgerTextSlots } from "./getProseLedgerTextSlots/getProseLedgerTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ProseMeasurementLedger.fixtures";
 import {
   METADATA,
@@ -15,6 +17,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free versioned authored-content contract. */
 export const proseMeasurementLedgerContract = {
   id: "prose-measurement-ledger",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getProseLedgerTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
