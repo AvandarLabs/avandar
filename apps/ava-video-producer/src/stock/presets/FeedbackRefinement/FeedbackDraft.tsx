@@ -3,6 +3,7 @@ import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FeedbackDraftDefinitions } from "./FeedbackDraftDefinitions/FeedbackDraftDefinitions";
 import { FeedbackDraftDraftLabel } from "./FeedbackDraftDraftLabel/FeedbackDraftDraftLabel";
+import { useFeedbackTextSlot } from "./useFeedbackTextSlot";
 import type { getFeedbackStateFromInputAndFrame } from "./getFeedbackStateFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -19,7 +20,8 @@ export function FeedbackDraft({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, round, revision } = state;
+  const { x, round, roundIndex, revision } = state;
+  const revisedSlot = useFeedbackTextSlot(`rounds.${roundIndex}.revised`, x);
   const clipId = `feedback-${encodeURIComponent(id)}`;
   return (
     <g>
@@ -34,9 +36,10 @@ export function FeedbackDraft({
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <FeedbackDraftDraftLabel {...{ clipId, round, x }} />
+      <FeedbackDraftDraftLabel {...{ clipId, round, roundIndex, x }} />
       <g clipPath={`url(#${clipId}-revision)`}>
         <FitText
+          slotContext={revisedSlot}
           text={round.revised}
           x={x + 16}
           y={247}

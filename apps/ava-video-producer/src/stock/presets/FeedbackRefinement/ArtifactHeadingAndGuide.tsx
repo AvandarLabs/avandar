@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useFeedbackTextSlot } from "./useFeedbackTextSlot";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./FeedbackRefinement.schema";
@@ -17,9 +18,11 @@ type Props = {
 
 /** Renders the artifact heading and guide in authored paint order. */
 export function ArtifactHeadingAndGuide(options: Readonly<Props>): ReactNode {
+  const slotContext = useFeedbackTextSlot("artifactLabel");
   return (
     <>
       <FitText
+        slotContext={slotContext}
         text={options.input.artifactLabel}
         x={80}
         y={76}

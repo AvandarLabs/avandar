@@ -3,6 +3,7 @@ import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FeedbackNoteFeedbackRound } from "./FeedbackNoteFeedbackRound/FeedbackNoteFeedbackRound";
 import { FeedbackNoteTether } from "./FeedbackNoteTether/FeedbackNoteTether";
+import { useFeedbackTextSlot } from "./useFeedbackTextSlot";
 import type { Input } from "./FeedbackRefinement.schema";
 import type { ReactNode } from "react";
 
@@ -94,6 +95,7 @@ export function FeedbackNote({
     showReviewTrail,
     motion,
   });
+  const slotContext = useFeedbackTextSlot(`rounds.${index}.feedback`, x, y);
   return (
     <g opacity={opacity}>
       <FeedbackNoteTether {...{ index, tokens, detach, draftX, x, y }} />
@@ -104,6 +106,7 @@ export function FeedbackNote({
         atomic={atomic}
       />
       <FitText
+        slotContext={slotContext}
         text={round.feedback}
         x={x + 16}
         y={y + 27}

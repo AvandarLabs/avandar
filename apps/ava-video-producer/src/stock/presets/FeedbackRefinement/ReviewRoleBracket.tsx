@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useFeedbackTextSlot } from "./useFeedbackTextSlot";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./FeedbackRefinement.schema";
@@ -20,6 +21,9 @@ type Props = {
 
 /** Renders the review role bracket in authored paint order. */
 export function ReviewRoleBracket(options: Readonly<Props>): ReactNode {
+  const slotContext = useFeedbackTextSlot(
+    options.index === 0 ? "roleLabels.author" : "roleLabels.reviewer",
+  );
   return (
     <g key={options.index}>
       <SketchedShape
@@ -32,6 +36,7 @@ export function ReviewRoleBracket(options: Readonly<Props>): ReactNode {
         stroke={options.tokens.color.line}
       />
       <FitText
+        slotContext={slotContext}
         text={options.label}
         x={250 + 460 * options.index}
         y={140}

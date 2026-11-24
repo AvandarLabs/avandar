@@ -1,9 +1,11 @@
 import { Motion } from "../../../motion";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ArtifactHeadingAndGuide } from "./ArtifactHeadingAndGuide";
-import { CurrentReviewRound } from "./CurrentReviewRound";
+import { CurrentReviewRound } from "./CurrentReviewRound/CurrentReviewRound";
 import { FinalArtifactCaption } from "./FinalArtifactCaption";
 import { getFeedbackStateFromInputAndFrame } from "./getFeedbackStateFromInputAndFrame";
+import { getFeedbackTextSlots } from "./getFeedbackTextSlots/getFeedbackTextSlots";
 import { ReviewNotes } from "./ReviewNotes";
 import { ReviewRoleBrackets } from "./ReviewRoleBrackets";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -26,39 +28,33 @@ export function FeedbackRefinement({
   accent,
   id,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getFeedbackTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const state = getFeedbackStateFromInputAndFrame({ frame, input, motion });
+  const opacity = Motion.ramp({
+    frame,
+    at: 12,
+    dur: motion.scale(INTRO_FRAMES),
+    easing: motion.reveal.easing,
+  });
   return (
-    <g
-      opacity={Motion.ramp({
-        frame,
-        at: 12,
-        dur: motion.scale(INTRO_FRAMES),
-        easing: motion.reveal.easing,
-      })}
-    >
-      <ArtifactHeadingAndGuide input={input} atomic={atomic} tokens={tokens} />
-      <ReviewRoleBrackets
-        labels={[input.roleLabels.author, input.roleLabels.reviewer]}
-        tokens={tokens}
-      />
-      <CurrentReviewRound
-        input={input}
-        accent={accent}
-        id={id}
-        tokens={tokens}
-        state={state}
-      />
-      <FinalArtifactCaption
-        frame={frame}
-        input={input}
-        accent={accent}
-        motion={motion}
-        state={state}
-      />
-      <ReviewNotes input={input} frame={frame} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g opacity={opacity}>
+        <ArtifactHeadingAndGuide {...{ input, atomic: theme.atomic, tokens }} />
+        <ReviewRoleBrackets
+          labels={[input.roleLabels.author, input.roleLabels.reviewer]}
+          tokens={tokens}
+        />
+        <CurrentReviewRound {...{ input, accent, id, tokens, state }} />
+        <FinalArtifactCaption {...{ frame, input, accent, motion, state }} />
+        <ReviewNotes input={input} frame={frame} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

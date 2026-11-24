@@ -1,9 +1,9 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { FeedbackDraft } from "./FeedbackDraft";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./FeedbackRefinement.schema";
-import type { getFeedbackStateFromInputAndFrame } from "./getFeedbackStateFromInputAndFrame";
+import { FeedbackDraft } from "../FeedbackDraft";
+import { CurrentReviewRoundLabel } from "./CurrentReviewRoundLabel";
+import type { GraphicProps } from "../../../graphics-common/graphicCommon.types";
+import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { Input } from "../FeedbackRefinement.schema";
+import type { getFeedbackStateFromInputAndFrame } from "../getFeedbackStateFromInputAndFrame";
 import type { ReactNode } from "react";
 
 type ParentProps = GraphicProps & {
@@ -23,16 +23,10 @@ export function CurrentReviewRound(options: Readonly<Props>): ReactNode {
   return (
     <>
       {options.input.showRoundLabels ? (
-        <FitText
-          text={options.state.round.label}
-          x={options.state.x + 150}
-          y={208}
-          width={300}
-          fontSize={14}
-          maxLines={1}
-          anchor="middle"
-          breakLongWords
-          normalizeWhitespace
+        <CurrentReviewRoundLabel
+          label={options.state.round.label}
+          roundIndex={options.state.roundIndex}
+          x={options.state.x}
           color={options.tokens.color.textMuted}
         />
       ) : undefined}
