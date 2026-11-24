@@ -1,5 +1,5 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
-import { getChartMotionProgressBounds } from "../../legacy/getChartCounterRange";
+import { getUncertifiedMotionEasingFromTheme } from "../../../primitives/getUncertifiedMotionEasingFromTheme";
 import { WorkspaceCapacityTextGeometry as geometry } from "../WorkspaceCapacityTextGeometry";
 import { getWorkspaceCapacityFooterSlots } from "./getWorkspaceCapacityFooterSlots";
 import { getWorkspaceCapacityHeadingSlots } from "./getWorkspaceCapacityHeadingSlots";
@@ -19,27 +19,21 @@ function _withUncertifiedTravel(
   slots: readonly TextSlot[],
   context: Readonly<WorkspaceCapacitySlotContext>,
 ): readonly TextSlot[] {
-  const travel = getChartMotionProgressBounds(context.theme, "travel");
-  const isOutsideUnit =
-    !Number.isFinite(travel.minimum) ||
-    !Number.isFinite(travel.maximum) ||
-    travel.minimum < 0 ||
-    travel.maximum > 1;
-  if (!isOutsideUnit) {
-    return slots;
-  }
-  const profile = context.theme.semantic.motion.easingProfile;
-  const field =
-    profile === "authored"
-      ? "motion.travel.easing"
-      : `motion.easingProfiles.${profile}`;
-  const isExpand = context.input.choice.decision === "expand";
   const trayNeighbor = {
     item: "workspace-capacity-extension",
     slotId: "capacityTray",
     fieldPath: ["choice", "decision"],
     tokenPath: "sketch.shape",
   };
+  const diagnostic = getUncertifiedMotionEasingFromTheme({
+    theme: context.theme,
+    kinds: ["travel"],
+    neighbors: [trayNeighbor],
+  });
+  if (!diagnostic) {
+    return slots;
+  }
+  const isExpand = context.input.choice.decision === "expand";
   const pendingNeighbor = {
     item: "workspace-capacity-extension",
     slotId: "requestedResources.0.tab",
@@ -53,8 +47,7 @@ function _withUncertifiedTravel(
     }
     return {
       ...slot,
-      unsupportedGeometry: "scale-arrive",
-      unsupportedGeometryField: field,
+      ...diagnostic,
       unsupportedNeighbors: [isPending ? pendingNeighbor : trayNeighbor],
     };
   });

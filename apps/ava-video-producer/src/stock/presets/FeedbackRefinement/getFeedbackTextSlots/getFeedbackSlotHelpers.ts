@@ -1,5 +1,5 @@
+import { getUncertifiedMotionEasingFromTheme } from "../../../primitives/getUncertifiedMotionEasingFromTheme";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
-import { getChartMotionProgressBounds } from "../../legacy/getChartCounterRange";
 import type {
   TextSlotIdentity,
   WrappedTextSlot,
@@ -83,25 +83,11 @@ export function getFeedbackMotionGeometry(
   kinds: ReadonlyArray<"travel" | "entrance">,
   neighbor: TextSlotIdentity,
 ): Partial<WrappedTextSlot> {
-  const violatedKind = kinds.find((kind) => {
-    const bounds = getChartMotionProgressBounds(context.theme, kind);
-    return (
-      !Number.isFinite(bounds.minimum) ||
-      !Number.isFinite(bounds.maximum) ||
-      bounds.minimum < 0 ||
-      bounds.maximum > 1
-    );
-  });
-  if (!violatedKind) {
-    return {};
-  }
-  const profile = context.theme.semantic.motion.easingProfile;
-  return {
-    unsupportedGeometry: "scale-arrive",
-    unsupportedGeometryField:
-      profile === "authored"
-        ? `motion.${violatedKind}.easing`
-        : `motion.easingProfiles.${profile}`,
-    unsupportedNeighbors: [neighbor],
-  };
+  return (
+    getUncertifiedMotionEasingFromTheme({
+      theme: context.theme,
+      kinds,
+      neighbors: [neighbor],
+    }) ?? {}
+  );
 }

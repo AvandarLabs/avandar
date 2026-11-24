@@ -156,6 +156,11 @@ test("workspace capacity extension top headings clear each other, tray top, and 
       );
     },
   );
+  const retainedBounds = fixtures.slots(preset, base).find((candidate) => {
+    return candidate.slotId === "copy.retained";
+  })!.availableBounds!;
+  assert.ok(retainedBounds.y > 158);
+  assert.equal(retainedBounds.y + retainedBounds.height, 219.5);
   const roughReport = fixtures.report(
     preset,
     base,
