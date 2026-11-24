@@ -1,4 +1,3 @@
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CitationUnderline } from "../CitationUnderline";
 import { getSourceSheetGeometryFromSelectionAndFrame } from "../getSourceSheetGeometryFromSelectionAndFrame";
@@ -16,14 +15,8 @@ type Props = {
   accent: string;
 };
 /** A source sheet opens physically while its passage remains upright. */
-export function ProvenanceSource({
-  source,
-  index,
-  otherIndex,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function ProvenanceSource(props: Readonly<Props>): ReactNode {
+  const { source, index, otherIndex, input, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const selected = source.id === input.selectedSourceId;
@@ -48,13 +41,19 @@ export function ProvenanceSource({
       />
       <SourcePassageCopy
         source={source}
+        sourceIndex={index}
         selected={selected}
         showLocators={input.showLocators}
         height={height}
         accent={accent}
       />
       {selected ? (
-        <CitationUnderline source={source} frame={frame} accent={accent} />
+        <CitationUnderline
+          source={source}
+          sourceIndex={index}
+          frame={frame}
+          accent={accent}
+        />
       ) : undefined}
     </g>
   );

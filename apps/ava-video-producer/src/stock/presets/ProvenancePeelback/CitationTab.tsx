@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -12,6 +13,7 @@ export function CitationTab({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slot = useStockWrappedTextSlot("citationLabel");
   return (
     <g opacity={motion.ramp(frame, 82, motion.scale(22))}>
       <StockRect
@@ -33,6 +35,7 @@ export function CitationTab({
         breakLongWords
         normalizeWhitespace
         color={accent}
+        slotContext={slot}
       />
     </g>
   );
