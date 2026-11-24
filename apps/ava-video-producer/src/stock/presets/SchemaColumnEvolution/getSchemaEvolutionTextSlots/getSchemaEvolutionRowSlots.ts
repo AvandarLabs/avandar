@@ -66,15 +66,9 @@ function _getRowBoxBounds({
     stroke: BOX_HALF_STROKE,
     top: rowY,
   });
-  const left = Math.max(
-    TABLE_SETTLED_X + BOX_HALF_STROKE,
-    TABLE_SETTLED_X + inset,
-    minLeftX,
-  );
-  const right = Math.min(
-    TABLE_SETTLED_X + boxWidth - BOX_HALF_STROKE,
-    TABLE_SETTLED_X + boxWidth - inset,
-  );
+  const edgeInset = BOX_HALF_STROKE + inset;
+  const left = Math.max(TABLE_SETTLED_X + edgeInset, minLeftX);
+  const right = TABLE_SETTLED_X + boxWidth - edgeInset;
   return {
     x: left,
     y: rowY + BOX_HALF_STROKE,

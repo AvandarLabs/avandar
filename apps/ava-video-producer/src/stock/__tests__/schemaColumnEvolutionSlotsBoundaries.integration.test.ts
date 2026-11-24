@@ -213,3 +213,34 @@ test("schema column evolution enforces opening-frame right canvas clearance on f
     JSON.stringify(report.issues),
   );
 });
+
+test("schema column evolution rejects row text penetrating the inner rounded-corner stroke arc", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    earlierRecords: [{ id: "g", label: "a", recordedValue: "a" }],
+    laterRecord: {
+      id: "h",
+      label: "a",
+      recordedValue: "a",
+      addedValue: "a",
+    },
+  };
+  const roundedChip = _patchSemantic(
+    {
+      corner: { chip: 30 },
+      text: { graphic: { data: { weight: "700", stroke: 0.3 } } },
+    },
+    "inter",
+    1.5,
+  );
+  const report = fixtures.report(preset, input, roundedChip);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "earlierRecords.0.id", "word-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, input, roundedChip, 150);
+  }, /earlierRecords\.0\.id/);
+});

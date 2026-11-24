@@ -176,3 +176,163 @@ test("release repair obligations keeps transitive vertical clearance when interm
     JSON.stringify(report.issues),
   );
 });
+
+test("release repair obligations rejects artifact header text penetrating the inner rounded-corner stroke arc", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    artifact: { label: "a", kind: "prototype" as const },
+    issues: [
+      {
+        ...base.issues[0],
+        state: "open" as const,
+        releaseRole: "blocking" as const,
+      },
+    ],
+    issueMarks: "tabs" as const,
+  };
+  const roundedBorder = _patchSemantic(
+    {
+      stroke: { default: 12 },
+      corner: { panel: 36 },
+      text: { graphic: { data: { weight: "500" } } },
+    },
+    "figtreeStudio",
+    1.5,
+  );
+  const report = fixtures.report(preset, input, roundedBorder);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "artifact.label", "word-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, input, roundedBorder, 150);
+  }, /artifact\.label/);
+});
+
+test("release repair obligations rejects artifact labels overlapping row tabs, whitespace-row marks, and resolved checkmark miter tips", () => {
+  const base = stockContracts[preset].defaultInput;
+  const tabOverlapInput = {
+    ...base,
+    artifact: { label: "a", kind: "guide" as const },
+    labels: {
+      limitations: `${"W".repeat(13)} ${"W".repeat(14)}`,
+      ready: "a",
+      held: "a",
+      register: "a",
+      resolved: "a",
+      open: "a",
+      example: "a",
+    },
+    recipientLabel: "a",
+    issues: [
+      {
+        id: "i1",
+        label: "a",
+        state: "open" as const,
+        releaseRole: "blocking" as const,
+        owner: "",
+        dueLabel: "",
+      },
+    ],
+    issueMarks: "tabs" as const,
+  };
+  const tabOverlapTheme = _patchSemantic(
+    {
+      text: {
+        graphic: {
+          data: { size: 6, weight: "700", stroke: 6, letterSpacing: 0.4 },
+        },
+      },
+    },
+    "inter",
+    2.9,
+  );
+  const tabOverlapReport = fixtures.report(
+    preset,
+    tabOverlapInput,
+    tabOverlapTheme,
+  );
+  assert.equal(tabOverlapReport.ok, false);
+  assert.ok(
+    _hasIssue(tabOverlapReport, "labels.limitations", "word-overflow"),
+    JSON.stringify(tabOverlapReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, tabOverlapInput, tabOverlapTheme, 150);
+  }, /labels\.limitations/);
+
+  const whitespaceRowCheckInput = {
+    ...tabOverlapInput,
+    labels: {
+      ...tabOverlapInput.labels,
+      limitations: `${"W".repeat(12)} ${"W".repeat(15)}`,
+    },
+    issues: [
+      {
+        id: "i1",
+        label: " ",
+        state: "resolved" as const,
+        releaseRole: "blocking" as const,
+        owner: "",
+        dueLabel: "",
+      },
+    ],
+  };
+  const checkMiterTheme = _patchSemantic(
+    {
+      stroke: { default: 12, scale: 3 },
+      text: {
+        graphic: {
+          data: { weight: "700", letterSpacing: 0.4 },
+        },
+      },
+    },
+    "inter",
+    2.8,
+  );
+  const whitespaceCheckReport = fixtures.report(
+    preset,
+    whitespaceRowCheckInput,
+    checkMiterTheme,
+  );
+  assert.equal(whitespaceCheckReport.ok, false);
+  assert.ok(
+    _hasIssue(whitespaceCheckReport, "labels.limitations", "word-overflow"),
+    JSON.stringify(whitespaceCheckReport.issues),
+  );
+
+  const miterLineTwoInput = {
+    ...tabOverlapInput,
+    labels: { ...tabOverlapInput.labels, limitations: "a" },
+    issues: [
+      {
+        id: "i1",
+        label: `a ${"W".repeat(16)}`,
+        state: "resolved" as const,
+        releaseRole: "blocking" as const,
+        owner: "",
+        dueLabel: "",
+      },
+    ],
+  };
+  const miterLineTwoTheme = _patchSemantic(
+    {
+      stroke: { default: 12, scale: 3 },
+      text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } },
+    },
+    "inter",
+    2.5,
+  );
+  const miterReport = fixtures.report(
+    preset,
+    miterLineTwoInput,
+    miterLineTwoTheme,
+  );
+  assert.equal(miterReport.ok, false);
+  assert.ok(
+    _hasIssue(miterReport, "artifact.issues.0.label", "word-overflow"),
+    JSON.stringify(miterReport.issues),
+  );
+});

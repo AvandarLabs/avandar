@@ -36,14 +36,9 @@ function _getExistingHeaderBounds(
     stroke: BOX_HALF_STROKE,
     top: HEADER_Y,
   });
-  const left = Math.max(
-    TABLE_SETTLED_X + BOX_HALF_STROKE,
-    TABLE_SETTLED_X + inset,
-  );
-  const right = Math.min(
-    TABLE_SETTLED_X + TABLE_ORIGINAL_WIDTH - BOX_HALF_STROKE,
-    TABLE_SETTLED_X + TABLE_ORIGINAL_WIDTH - inset,
-  );
+  const edgeInset = BOX_HALF_STROKE + inset;
+  const left = TABLE_SETTLED_X + edgeInset;
+  const right = TABLE_SETTLED_X + TABLE_ORIGINAL_WIDTH - edgeInset;
   return {
     x: left,
     y: HEADER_Y + BOX_HALF_STROKE,

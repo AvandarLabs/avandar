@@ -1,5 +1,3 @@
-import { getTextBoundsFromRun } from "../../../../textMetrics/getTextBoundsFromRun";
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
   getStockLabelSlot,
@@ -21,13 +19,11 @@ import {
   MARK_HALF_HEIGHT,
   NOTCH_TIP_X,
   RELEASE_REPAIR_ITEM,
-  RESOLVED_CHECK_BOTTOM_OFFSET_Y,
-  RESOLVED_CHECK_OFFSET_X,
-  RESOLVED_CHECK_TOP_OFFSET_Y,
   TAB_CORNER,
   TAB_OFFSET_X,
   TAB_WIDTH,
 } from "../ReleaseRepairTextGeometry";
+import { getReleaseArtifactMarkClearance } from "./getReleaseArtifactMarkClearance";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -45,6 +41,18 @@ type ArtifactSlotsOptions = {
 type VisibleIssueRow = ReturnType<
   typeof getVisibleReleaseIssueRowsFromInput
 >[number];
+
+type ArtifactBoundedLabelOptions = Readonly<{
+  base: WrappedTextSlot;
+  visibleRows: readonly VisibleIssueRow[];
+  ordinalSlots: readonly SingleLineTextSlot[];
+  ownIssueIndex: number | undefined;
+  requireShape: boolean;
+  shapeNeighborId: string;
+  input: Readonly<Input>;
+  theme: ResolvedVideoTheme;
+  isHeld: boolean;
+}>;
 
 function _getArtifactSurfaceBounds({
   slot,
@@ -72,14 +80,10 @@ function _getArtifactSurfaceBounds({
     stroke: strokeHalf,
     top: ARTIFACT_Y,
   });
-  const left = Math.max(
-    ARTIFACT_START_X + strokeHalf,
-    ARTIFACT_START_X + inset,
-    minLeftX,
-  );
+  const edgeInset = strokeHalf + inset;
+  const left = Math.max(ARTIFACT_START_X + edgeInset, minLeftX);
   const right = Math.min(
-    ARTIFACT_START_X + ARTIFACT_WIDTH - strokeHalf,
-    ARTIFACT_START_X + ARTIFACT_WIDTH - inset,
+    ARTIFACT_START_X + ARTIFACT_WIDTH - edgeInset,
     maxRightX,
   );
   return {
@@ -90,47 +94,75 @@ function _getArtifactSurfaceBounds({
   };
 }
 
+function _applyArtifactLabelBounds(
+  options: ArtifactBoundedLabelOptions,
+): WrappedTextSlot {
+  const clearance = getReleaseArtifactMarkClearance({
+    slot: options.base,
+    visibleRows: options.visibleRows,
+    ordinalSlots: options.ordinalSlots,
+    ownIssueIndex: options.ownIssueIndex,
+    input: options.input,
+    theme: options.theme,
+  });
+  const hasShape = options.requireShape || clearance.overlapsShapeMark;
+  return {
+    ...options.base,
+    ...getReleaseSlotDiagnostic({
+      theme: options.theme,
+      neighbor: createReleaseNeighbor(
+        hasShape ? options.shapeNeighborId : "artifact.frame",
+        hasShape ? "sketch.shape" : "sketch.box",
+      ),
+      includeBox: true,
+      includeShape: hasShape,
+      includeReveal: true,
+      includeTravel: !options.isHeld,
+    }),
+    availableBounds: _getArtifactSurfaceBounds({
+      slot: options.base,
+      input: options.input,
+      theme: options.theme,
+      minLeftX: clearance.minLeftX,
+      maxRightX: clearance.maxRightX,
+    }),
+  };
+}
+
 function _buildArtifactHeaderSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   isHeld: boolean,
+  visibleRows: readonly VisibleIssueRow[],
+  ordinalSlots: readonly SingleLineTextSlot[],
 ): WrappedTextSlot[] {
-  const diagnostic = getReleaseSlotDiagnostic({
-    theme,
-    neighbor: createReleaseNeighbor("artifact.frame", "sketch.box"),
-    includeBox: true,
-    includeReveal: true,
-    includeTravel: !isHeld,
-  });
   const specs = [
     [["artifact", "label"], input.artifact.label, 116],
     [["labels", "limitations"], input.labels.limitations, 164],
   ] as const;
   return specs.map(([fieldPath, text, y]) => {
-    const base: WrappedTextSlot = {
-      ...getStockLabelSlot(
-        theme,
-        RELEASE_REPAIR_ITEM,
-        fieldPath,
-        text,
-        ARTIFACT_START_X + 20,
-        y,
-        260,
-        12,
-        3,
-      ),
-      ...diagnostic,
-    };
-    return {
-      ...base,
-      availableBounds: _getArtifactSurfaceBounds({
-        slot: base,
-        input,
-        theme,
-        minLeftX: 0,
-        maxRightX: ARTIFACT_START_X + ARTIFACT_WIDTH,
-      }),
-    };
+    const base = getStockLabelSlot(
+      theme,
+      RELEASE_REPAIR_ITEM,
+      fieldPath,
+      text,
+      ARTIFACT_START_X + 20,
+      y,
+      260,
+      12,
+      3,
+    );
+    return _applyArtifactLabelBounds({
+      base,
+      visibleRows,
+      ordinalSlots,
+      ownIssueIndex: undefined,
+      requireShape: false,
+      shapeNeighborId: "artifact.marks",
+      input,
+      theme,
+      isHeld,
+    });
   });
 }
 
@@ -149,7 +181,7 @@ function _getOrdinalBounds(
       stroke: BOX_HALF_STROKE,
       top: rowY - MARK_HALF_HEIGHT,
     });
-    const edgeInset = Math.max(BOX_HALF_STROKE, inset);
+    const edgeInset = BOX_HALF_STROKE + inset;
     return {
       x: ARTIFACT_START_X + TAB_OFFSET_X + edgeInset,
       y: rowY - MARK_HALF_HEIGHT + BOX_HALF_STROKE,
@@ -175,44 +207,6 @@ function _getOrdinalBounds(
     width: Math.max(0.01, right - left),
     height: MARK_HALF_HEIGHT * 2,
   };
-}
-
-function _overlapsResolvedCheckmark(
-  slot: WrappedTextSlot,
-  rowY: number,
-  strokeHalf: number,
-): boolean {
-  const measured = getStockTextLayoutFromSlot({
-    ...slot,
-    availableBounds: undefined,
-    unsupportedGeometry: undefined,
-    unsupportedNeighbors: undefined,
-  });
-  if (
-    !measured.ok ||
-    measured.value.profile === "classic" ||
-    measured.value.layout.lines.length === 0
-  ) {
-    return false;
-  }
-  const firstBaseline = measured.value.layout.lines[0].baseline;
-  const textStroke = (slot.role.strokeWidth ?? 0) / 2;
-  const checkTop = rowY + RESOLVED_CHECK_TOP_OFFSET_Y - strokeHalf;
-  const checkBottom = rowY + RESOLVED_CHECK_BOTTOM_OFFSET_Y + strokeHalf;
-  return measured.value.layout.lines.some((line) => {
-    if (line.run.graphemes.length === 0) {
-      return false;
-    }
-    const bounds = getTextBoundsFromRun({
-      run: line.run,
-      anchor: "start",
-      baseline: slot.y + line.baseline - firstBaseline,
-    });
-    return (
-      bounds.yMax + textStroke > checkTop &&
-      bounds.yMin - textStroke < checkBottom
-    );
-  });
 }
 
 function _buildIssueOrdinalSlot(
@@ -252,34 +246,15 @@ function _buildIssueOrdinalSlot(
   };
 }
 
-function _getIssueLabelHorizontalLimits(
-  slot: WrappedTextSlot,
-  row: VisibleIssueRow,
-  input: Readonly<Input>,
-  strokeHalf: number,
-) {
-  const isNotch = input.issueMarks === "margin-notches";
-  const isResolved = row.issue.state === "resolved";
-  return {
-    minLeftX: isNotch
-      ? ARTIFACT_START_X + NOTCH_TIP_X + strokeHalf * (5 / 3)
-      : ARTIFACT_START_X + TAB_OFFSET_X + TAB_WIDTH + BOX_HALF_STROKE,
-    maxRightX:
-      isResolved && _overlapsResolvedCheckmark(slot, row.y, strokeHalf)
-        ? ARTIFACT_START_X + RESOLVED_CHECK_OFFSET_X - strokeHalf
-        : ARTIFACT_START_X + ARTIFACT_WIDTH,
-  };
-}
-
 function _buildIssueLabelSlot(
   row: VisibleIssueRow,
+  visibleRows: readonly VisibleIssueRow[],
+  ordinalSlots: readonly SingleLineTextSlot[],
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   isHeld: boolean,
 ): WrappedTextSlot {
   const issueIndex = row.ordinal - 1;
-  const hasShape =
-    row.issue.state === "resolved" || input.issueMarks === "margin-notches";
   const base: WrappedTextSlot = {
     ...getStockLabelSlot(
       theme,
@@ -293,28 +268,19 @@ function _buildIssueLabelSlot(
       3,
     ),
     slotId: `artifact.issues.${issueIndex}.label`,
-    ...getReleaseSlotDiagnostic({
-      theme,
-      neighbor: createReleaseNeighbor(
-        hasShape ? `artifact.issues.${issueIndex}.mark` : "artifact.frame",
-        hasShape ? "sketch.shape" : "sketch.box",
-      ),
-      includeBox: true,
-      includeShape: hasShape,
-      includeReveal: true,
-      includeTravel: !isHeld,
-    }),
   };
-  const strokeHalf = getReleaseStrokeHalf(theme, "default");
-  return {
-    ...base,
-    availableBounds: _getArtifactSurfaceBounds({
-      slot: base,
-      input,
-      theme,
-      ..._getIssueLabelHorizontalLimits(base, row, input, strokeHalf),
-    }),
-  };
+  return _applyArtifactLabelBounds({
+    base,
+    visibleRows,
+    ordinalSlots,
+    ownIssueIndex: issueIndex,
+    requireShape:
+      row.issue.state === "resolved" || input.issueMarks === "margin-notches",
+    shapeNeighborId: `artifact.issues.${issueIndex}.mark`,
+    input,
+    theme,
+    isHeld,
+  });
 }
 
 /**
@@ -327,12 +293,28 @@ export function getReleaseArtifactSlots({
 }: Readonly<ArtifactSlotsOptions>): TextSlot[] {
   const isHeld = isReleaseInputHeld(input);
   const visibleRows = getVisibleReleaseIssueRowsFromInput(input);
+  const ordinalSlots = visibleRows.map((row) => {
+    return _buildIssueOrdinalSlot(row, input, theme, isHeld);
+  });
   return [
-    ..._buildArtifactHeaderSlots(input, theme, isHeld),
-    ...visibleRows.flatMap((row) => {
+    ..._buildArtifactHeaderSlots(
+      input,
+      theme,
+      isHeld,
+      visibleRows,
+      ordinalSlots,
+    ),
+    ...visibleRows.flatMap((row, index) => {
       return [
-        _buildIssueOrdinalSlot(row, input, theme, isHeld),
-        _buildIssueLabelSlot(row, input, theme, isHeld),
+        ordinalSlots[index],
+        _buildIssueLabelSlot(
+          row,
+          visibleRows,
+          ordinalSlots,
+          input,
+          theme,
+          isHeld,
+        ),
       ];
     }),
   ];
