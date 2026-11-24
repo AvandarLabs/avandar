@@ -1,5 +1,3 @@
-import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
@@ -38,14 +36,6 @@ export const COMPARE_STROKE_RIGHT_X = 492;
 export const COMPARE_HEADER_Y = 412;
 /** Centerline y-coordinate of the fingerprint comparison stroke. */
 export const COMPARE_FINGERPRINT_Y = 446;
-
-/** Stroked per-line paint bounds in authored viewBox coordinates. */
-export type DriftSlotLineBox = Readonly<{
-  xMin: number;
-  xMax: number;
-  yMin: number;
-  yMax: number;
-}>;
 
 /** Unsupported geometry diagnostic fields shared across drift slots. */
 export type DocumentDriftDiagnostic = Pick<
@@ -114,50 +104,6 @@ export function createDriftNeighbor(
     fieldPath: [],
     tokenPath,
   };
-}
-
-/**
- * Measures every non-empty stroked line box of a wrapped drift slot without
- * enforcing `availableBounds` or unsupported geometry diagnostics.
- *
- * Called by `getDocumentDriftTextSlots` to test 2D line overlap between the
- * review status caption and optional detector ordinal.
- */
-export function getDriftSlotLineBounds(
-  slot: WrappedTextSlot,
-): DriftSlotLineBox[] {
-  const measured = getStockTextLayoutFromSlot({
-    ...slot,
-    availableBounds: undefined,
-    unsupportedGeometry: undefined,
-    unsupportedNeighbors: undefined,
-  });
-  if (
-    !measured.ok ||
-    measured.value.profile === "classic" ||
-    measured.value.layout.lines.length === 0
-  ) {
-    return [];
-  }
-  const firstBaseline = measured.value.layout.lines[0].baseline;
-  const textStroke = (slot.role.strokeWidth ?? 0) / 2;
-  return measured.value.layout.lines
-    .filter((line) => {
-      return line.run.graphemes.length > 0;
-    })
-    .map((line) => {
-      const bounds = getTextBoundsFromRun({
-        run: line.run,
-        anchor: "start",
-        baseline: slot.y + line.baseline - firstBaseline,
-      });
-      return {
-        xMin: slot.x + bounds.xMin - textStroke,
-        xMax: slot.x + bounds.xMax + textStroke,
-        yMin: bounds.yMin - textStroke,
-        yMax: bounds.yMax + textStroke,
-      };
-    });
 }
 
 /**

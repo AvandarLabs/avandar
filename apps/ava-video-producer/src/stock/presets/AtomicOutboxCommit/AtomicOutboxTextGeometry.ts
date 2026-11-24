@@ -1,5 +1,3 @@
-import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import { getStockTextSlot } from "../../primitives/stockTextSlots";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
@@ -69,14 +67,6 @@ export const COMMIT_STAMP_Y = 490;
 /** Full grown radius of each commit stamp circle. */
 export const COMMIT_STAMP_RADIUS = 9;
 
-/** Stroked per-line paint bounds in authored viewBox coordinates. */
-export type OutboxSlotLineBox = Readonly<{
-  xMin: number;
-  xMax: number;
-  yMin: number;
-  yMax: number;
-}>;
-
 /** Unsupported geometry diagnostic fields shared across outbox slots. */
 export type AtomicOutboxDiagnostic = Pick<
   WrappedTextSlot,
@@ -127,50 +117,6 @@ export function getCheckedOutboxWrappedSlot(
     throw new Error(`Expected wrapped stock slot ${slotId}`);
   }
   return { ...slot, checked: true };
-}
-
-/**
- * Measures every non-empty stroked line box of a wrapped outbox slot without
- * enforcing `availableBounds` or unsupported geometry diagnostics.
- *
- * Called by `getAtomicOutboxCaptionSlots` and `getAtomicOutboxTextSlots` to
- * test 2D line intersections against the latch, handle, and withdrawing IDs.
- */
-export function getOutboxSlotLineBounds(
-  slot: WrappedTextSlot,
-): OutboxSlotLineBox[] {
-  const measured = getStockTextLayoutFromSlot({
-    ...slot,
-    availableBounds: undefined,
-    unsupportedGeometry: undefined,
-    unsupportedNeighbors: undefined,
-  });
-  if (
-    !measured.ok ||
-    measured.value.profile === "classic" ||
-    measured.value.layout.lines.length === 0
-  ) {
-    return [];
-  }
-  const firstBaseline = measured.value.layout.lines[0].baseline;
-  const textStroke = (slot.role.strokeWidth ?? 0) / 2;
-  return measured.value.layout.lines
-    .filter((line) => {
-      return line.run.graphemes.length > 0;
-    })
-    .map((line) => {
-      const bounds = getTextBoundsFromRun({
-        run: line.run,
-        anchor: "start",
-        baseline: slot.y + line.baseline - firstBaseline,
-      });
-      return {
-        xMin: slot.x + bounds.xMin - textStroke,
-        xMax: slot.x + bounds.xMax + textStroke,
-        yMin: bounds.yMin - textStroke,
-        yMax: bounds.yMax + textStroke,
-      };
-    });
 }
 
 /**

@@ -1,12 +1,10 @@
+import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockTextPaint,
   withStockTextClearance,
   type StockTextNeighbors,
 } from "../../../primitives/stockTextSlots";
-import {
-  getOutboxSlotLineBounds,
-  PROPOSAL_WITHDRAWAL_DY,
-} from "../AtomicOutboxTextGeometry";
+import { PROPOSAL_WITHDRAWAL_DY } from "../AtomicOutboxTextGeometry";
 import { getAtomicOutboxCaptionSlots } from "./getAtomicOutboxCaptionSlots";
 import { getAtomicOutboxDurableSlots } from "./getAtomicOutboxDurableSlots";
 import { getAtomicOutboxProposalSlots } from "./getAtomicOutboxProposalSlots";
@@ -76,7 +74,7 @@ function _applyWithdrawalClearance(
   if (!journalPaint || !outcomePaint) {
     return [...slots];
   }
-  const overlapsX = getOutboxSlotLineBounds(outcomeSlot).some((line) => {
+  const overlapsX = getStockSlotLineBounds(outcomeSlot).some((line) => {
     return line.xMax > journalPaint.xMin && line.xMin < journalPaint.xMax;
   });
   if (!overlapsX) {

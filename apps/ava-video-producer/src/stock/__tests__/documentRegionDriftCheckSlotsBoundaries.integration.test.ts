@@ -152,12 +152,10 @@ test("document region drift check applies 2D overlap clearance between current.d
   );
 });
 
-test("document region drift check keeps transitive vertical clearance across empty headers and whitespace source labels", () => {
+test("document region drift check keeps transitive vertical clearance across empty saved.header and whitespace copy.source", () => {
   const base = stockContracts[preset].defaultInput;
-  const emptyMiddle = {
+  const whitespaceSourceInput = {
     ...base,
-    saved: { ...base.saved, header: "" },
-    current: { ...base.current, header: "" },
     copy: {
       ...base.copy,
       context: `${"W".repeat(16)} ${"W".repeat(17)}`,
@@ -169,11 +167,41 @@ test("document region drift check keeps transitive vertical clearance across emp
     "inter",
     5,
   );
-  const report = fixtures.report(preset, emptyMiddle, tallTheme);
-  assert.equal(report.ok, false);
+  const topReport = fixtures.report(preset, whitespaceSourceInput, tallTheme);
+  assert.equal(topReport.ok, false);
   assert.ok(
-    _hasIssue(report, "copy.context", "height-overflow") &&
-      _hasIssue(report, "labels.saved", "height-overflow"),
-    JSON.stringify(report.issues),
+    _hasIssue(topReport, "copy.context", "height-overflow") &&
+      _hasIssue(topReport, "labels.saved", "height-overflow"),
+    JSON.stringify(topReport.issues),
+  );
+
+  const emptyHeaderInput = {
+    ...base,
+    saved: { ...base.saved, header: "" },
+    current: { ...base.current, header: "" },
+  };
+  const tallFingerprint = _patchSemantic(
+    { text: { graphic: { data: { size: 130 } } } },
+    "inter",
+    1.5,
+  );
+  const headerReport = fixtures.report(
+    preset,
+    emptyHeaderInput,
+    tallFingerprint,
+  );
+  assert.equal(headerReport.ok, false);
+  assert.ok(
+    _hasIssue(headerReport, "saved.page", "height-overflow"),
+    JSON.stringify(headerReport.issues),
+  );
+  const savedPage = fixtures
+    .slots(preset, emptyHeaderInput, tallFingerprint)
+    .find((slot) => {
+      return slot.slotId === "saved.page";
+    });
+  assert.ok(savedPage?.availableBounds);
+  assert.ok(
+    savedPage.availableBounds.y + savedPage.availableBounds.height < 360,
   );
 });

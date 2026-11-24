@@ -1,12 +1,10 @@
+import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockTextPaint,
   withStockTextClearance,
   type StockTextNeighbors,
 } from "../../../primitives/stockTextSlots";
-import {
-  getDriftSlotLineBounds,
-  isDriftInputMatched,
-} from "../DocumentDriftTextGeometry";
+import { isDriftInputMatched } from "../DocumentDriftTextGeometry";
 import { getDocumentDriftCaptionSlots } from "./getDocumentDriftCaptionSlots";
 import { getDocumentDriftComparisonSlots } from "./getDocumentDriftComparisonSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -69,7 +67,7 @@ function _applyOrdinalStatusClearance(
   if (!ordinalPaint || !statusPaint) {
     return [...slots];
   }
-  const overlapsX = getDriftSlotLineBounds(statusSlot).some((line) => {
+  const overlapsX = getStockSlotLineBounds(statusSlot).some((line) => {
     return line.xMax > ordinalPaint.xMin && line.xMin < ordinalPaint.xMax;
   });
   if (!overlapsX) {

@@ -1,4 +1,5 @@
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
+import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockLabelSlot,
   STOCK_TEXT_CANVAS,
@@ -15,7 +16,6 @@ import {
   ENCLOSURE_X,
   ENCLOSURE_Y,
   getOutboxSlotDiagnostic,
-  getOutboxSlotLineBounds,
   getOutboxStrokeHalf,
   LATCH_CLOSED_Y,
   LATCH_HANDLE_HEIGHT,
@@ -45,7 +45,7 @@ function _getUpperCaptionBottomY(
 ): number {
   const heavyHalf = getOutboxStrokeHalf(theme, "heavy");
   const emphasisHalf = getOutboxStrokeHalf(theme, "emphasis");
-  const lines = getOutboxSlotLineBounds(slot);
+  const lines = getStockSlotLineBounds(slot);
   const enclosureLeft = ENCLOSURE_X - BOX_HALF_STROKE;
   const enclosureRight = ENCLOSURE_X + ENCLOSURE_WIDTH + BOX_HALF_STROKE;
   const handleLeft = LATCH_HANDLE_LEFT_X - emphasisHalf;
@@ -121,7 +121,7 @@ function _getColumnHeaderTopY(
 ): number {
   const heavyHalf = getOutboxStrokeHalf(theme, "heavy");
   const emphasisHalf = getOutboxStrokeHalf(theme, "emphasis");
-  const lines = getOutboxSlotLineBounds(slot);
+  const lines = getStockSlotLineBounds(slot);
   const handleLeft = LATCH_HANDLE_LEFT_X - emphasisHalf;
   const handleRight = LATCH_HANDLE_RIGHT_X + emphasisHalf;
   const hitsHandle = lines.some((line) => {

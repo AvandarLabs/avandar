@@ -30,6 +30,18 @@ function _hasIssue(
   });
 }
 
+function _getBounds(
+  input: unknown,
+  source: ReturnType<typeof _patchSemantic>,
+  slotId: string,
+) {
+  const slot = fixtures.slots(preset, input, source).find((candidate) => {
+    return candidate.slotId === slotId;
+  });
+  assert.ok(slot?.availableBounds, slotId);
+  return slot.availableBounds;
+}
+
 test("atomic outbox commit admits JetBrains Mono and rejects Figtree on the same literal ticket width boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput = {
@@ -127,38 +139,33 @@ test("atomic outbox commit applies additive rounded-corner insets on proposal sh
     corner: { chip: 0, cell: 0, scale: 0 },
     text: { graphic: { data: { size: 12, weight: "700" } } },
   };
-  const roundedSlots = fixtures.slots(
-    preset,
+  const roundedSource = _patchSemantic(roundedPatch, "inter");
+  const squareSource = _patchSemantic(squarePatch, "inter");
+  const roundedPending = _getBounds(
     cornerInput,
-    _patchSemantic(roundedPatch, "inter"),
+    roundedSource,
+    "proposal.local.pending",
   );
-  const squareSlots = fixtures.slots(
-    preset,
+  const squarePending = _getBounds(
     cornerInput,
-    _patchSemantic(squarePatch, "inter"),
+    squareSource,
+    "proposal.local.pending",
   );
-  const roundedPending = roundedSlots.find((slot) => {
-    return slot.slotId === "proposal.local.pending";
-  });
-  const squarePending = squareSlots.find((slot) => {
-    return slot.slotId === "proposal.local.pending";
-  });
-  assert.ok(roundedPending?.availableBounds && squarePending?.availableBounds);
-  assert.ok(roundedPending.availableBounds.x > squarePending.availableBounds.x);
+  assert.ok(roundedPending.x > squarePending.x);
 
-  const roundedJournalId = roundedSlots.find((slot) => {
-    return slot.slotId === "proposal.journal.id";
-  });
-  const squareJournalId = squareSlots.find((slot) => {
-    return slot.slotId === "proposal.journal.id";
-  });
-  assert.ok(
-    roundedJournalId?.availableBounds && squareJournalId?.availableBounds,
+  const roundedJournalId = _getBounds(
+    cornerInput,
+    roundedSource,
+    "proposal.journal.id",
+  );
+  const squareJournalId = _getBounds(
+    cornerInput,
+    squareSource,
+    "proposal.journal.id",
   );
   assert.ok(
-    roundedJournalId.availableBounds.x +
-      roundedJournalId.availableBounds.width <
-      squareJournalId.availableBounds.x + squareJournalId.availableBounds.width,
+    roundedJournalId.x + roundedJournalId.width <
+      squareJournalId.x + squareJournalId.width,
   );
 });
 
@@ -184,26 +191,20 @@ test("atomic outbox commit checks commit stamp and outcome withdrawal clearances
     _hasIssue(commitReport, "proposal.journal.id", "word-overflow"),
     JSON.stringify(commitReport.issues),
   );
-  const commitJournalId = fixtures
-    .slots(preset, wideIdInput, _patchSemantic({}, "inter"))
-    .find((slot) => {
-      return slot.slotId === "proposal.journal.id";
-    });
-  const abortJournalId = fixtures
-    .slots(
-      preset,
-      { ...wideIdInput, outcome: "abort" as const },
-      _patchSemantic({}, "inter"),
-    )
-    .find((slot) => {
-      return slot.slotId === "proposal.journal.id";
-    });
-  assert.ok(
-    commitJournalId?.availableBounds && abortJournalId?.availableBounds,
+  const interSource = _patchSemantic({}, "inter");
+  const commitJournalId = _getBounds(
+    wideIdInput,
+    interSource,
+    "proposal.journal.id",
+  );
+  const abortJournalId = _getBounds(
+    { ...wideIdInput, outcome: "abort" as const },
+    interSource,
+    "proposal.journal.id",
   );
   assert.ok(
-    commitJournalId.availableBounds.x + commitJournalId.availableBounds.width <
-      abortJournalId.availableBounds.x + abortJournalId.availableBounds.width,
+    commitJournalId.x + commitJournalId.width <
+      abortJournalId.x + abortJournalId.width,
   );
 
   const withdrawalInput = {
@@ -228,18 +229,14 @@ test("atomic outbox commit checks commit stamp and outcome withdrawal clearances
   );
 });
 
-test("atomic outbox commit keeps transitive vertical clearance across empty recordLabel and empty before value", () => {
+test("atomic outbox commit keeps transitive left-column vertical clearance across whitespace copy and empty before value", () => {
   const base = stockContracts[preset].defaultInput;
-  const emptyMiddleInput = {
+  const emptyBeforeInput = {
     ...base,
-    change: {
-      ...base.change,
-      recordLabel: "",
-      before: "",
-    },
+    outcome: "abort" as const,
+    change: { ...base.change, before: "" },
     copy: {
       ...base.copy,
-      context: `${"W".repeat(18)} ${"W".repeat(19)}`,
       before: `${"W".repeat(12)} ${"W".repeat(12)} ${"W".repeat(10)}`,
     },
   };
@@ -248,13 +245,37 @@ test("atomic outbox commit keeps transitive vertical clearance across empty reco
     "inter",
     4.5,
   );
-  const report = fixtures.report(preset, emptyMiddleInput, tallLines);
-  assert.equal(report.ok, false);
+  const beforeReport = fixtures.report(preset, emptyBeforeInput, tallLines);
+  assert.equal(beforeReport.ok, false);
   assert.ok(
-    _hasIssue(report, "copy.context", "height-overflow") &&
-      _hasIssue(report, "copy.before", "height-overflow") &&
-      _hasIssue(report, "change.id.local", "height-overflow"),
-    JSON.stringify(report.issues),
+    _hasIssue(beforeReport, "copy.before", "height-overflow") &&
+      _hasIssue(beforeReport, "change.id.local", "height-overflow"),
+    JSON.stringify(beforeReport.issues),
+  );
+  const tightenedCopy = _getBounds(emptyBeforeInput, tallLines, "copy.before");
+  assert.ok(tightenedCopy.y + tightenedCopy.height < 350);
+
+  const skipTwoInput = {
+    ...base,
+    outcome: "abort" as const,
+    change: { ...base.change, before: "" },
+    labels: {
+      ...base.labels,
+      local: `${"W".repeat(8)} ${"W".repeat(8)} ${"W".repeat(8)}`,
+    },
+    copy: { ...base.copy, before: " " },
+  };
+  const tallerLocal = _patchSemantic(
+    { text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } } },
+    "inter",
+    5.5,
+  );
+  const skipTwoReport = fixtures.report(preset, skipTwoInput, tallerLocal);
+  assert.equal(skipTwoReport.ok, false);
+  assert.ok(
+    _hasIssue(skipTwoReport, "labels.local", "height-overflow") &&
+      _hasIssue(skipTwoReport, "change.id.local", "height-overflow"),
+    JSON.stringify(skipTwoReport.issues),
   );
 });
 
