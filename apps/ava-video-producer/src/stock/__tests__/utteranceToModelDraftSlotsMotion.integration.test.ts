@@ -150,6 +150,9 @@ test("utterance to model draft enforces rough box and conditional rough shape wh
   assert.ok(
     _hasUnsupportedGeometry(acceptedShape, "review.status", "sketch.shape"),
   );
+  assert.ok(
+    _hasUnsupportedGeometry(acceptedShape, "review.note", "sketch.shape"),
+  );
 
   const classicExtreme = _patchSemantic(
     {

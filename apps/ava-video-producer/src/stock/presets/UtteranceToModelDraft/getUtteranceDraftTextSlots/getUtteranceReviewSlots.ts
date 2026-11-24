@@ -1,9 +1,12 @@
+import { getTextBoundsFromRun } from "../../../../textMetrics/getTextBoundsFromRun";
+import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import {
   getStockLabelSlot,
   STOCK_TEXT_CANVAS,
 } from "../../../primitives/stockTextSlots";
 import {
   ACCEPTANCE_CHECK_LEFT_X,
+  ACCEPTANCE_CHECK_TOP_Y,
   createUtteranceNeighbor,
   getUtteranceBottomSocketOuterY,
   getUtteranceEmphasisStrokeHalf,
@@ -21,6 +24,68 @@ type ReviewSlotsOptions = {
   input: Input;
   theme: ResolvedVideoTheme;
 };
+
+function _doesNoteHitCheckmark(
+  slot: WrappedTextSlot,
+  checkLeft: number,
+  checkTop: number,
+): boolean {
+  const measured = getStockTextLayoutFromSlot({
+    ...slot,
+    availableBounds: undefined,
+    unsupportedGeometry: undefined,
+    unsupportedNeighbors: undefined,
+  });
+  if (
+    !measured.ok ||
+    measured.value.profile === "classic" ||
+    measured.value.layout.lines.length === 0
+  ) {
+    return false;
+  }
+  const firstBaseline = measured.value.layout.lines[0].baseline;
+  const textStroke = (slot.role.strokeWidth ?? 0) / 2;
+  return measured.value.layout.lines.some((line) => {
+    if (line.run.graphemes.length === 0) {
+      return false;
+    }
+    const bounds = getTextBoundsFromRun({
+      run: line.run,
+      anchor: "start",
+      baseline: slot.y + line.baseline - firstBaseline,
+    });
+    return (
+      slot.x + bounds.xMax + textStroke > checkLeft &&
+      bounds.yMax + textStroke > checkTop
+    );
+  });
+}
+
+function _applyAcceptanceCheckBounds(
+  slot: WrappedTextSlot,
+  isAccepted: boolean,
+  strokeHalf: number,
+): WrappedTextSlot {
+  if (!isAccepted || !slot.availableBounds) {
+    return slot;
+  }
+  const checkLeft = ACCEPTANCE_CHECK_LEFT_X - strokeHalf;
+  const checkTop = ACCEPTANCE_CHECK_TOP_Y - strokeHalf;
+  if (!_doesNoteHitCheckmark(slot, checkLeft, checkTop)) {
+    return slot;
+  }
+  const clampedBottom = Math.min(
+    slot.availableBounds.y + slot.availableBounds.height,
+    checkTop,
+  );
+  return {
+    ...slot,
+    availableBounds: {
+      ...slot.availableBounds,
+      height: Math.max(0.01, clampedBottom - slot.availableBounds.y),
+    },
+  };
+}
 
 function _buildStatusSlot(
   input: Readonly<Input>,
@@ -63,30 +128,41 @@ function _buildStatusSlot(
   };
 }
 
-function _buildTopReviewSlot(
+function _buildNoteSlot(
+  input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  field: "reviewerLabel" | "note",
-  text: string,
-  x: number,
-  width: number,
-  bounds: StockTextRectangle,
-  diagnostic: ReturnType<typeof getUtteranceSlotDiagnostic>,
+  topBounds: StockTextRectangle,
 ): WrappedTextSlot {
-  return {
-    ...getStockLabelSlot(
-      theme,
-      UTTERANCE_DRAFT_ITEM,
-      ["review", field],
-      text,
-      x,
-      515,
-      width,
-      12,
-      3,
+  const isAccepted = input.review.outcome === "accept";
+  const diagnostic = getUtteranceSlotDiagnostic({
+    theme,
+    neighbor: createUtteranceNeighbor(
+      isAccepted ? "review.acceptanceCheck" : "draft.sockets",
+      isAccepted ? "sketch.shape" : "sketch.box",
     ),
-    availableBounds: bounds,
-    ...diagnostic,
-  };
+    includeBox: true,
+    includeShape: isAccepted,
+    includeReveal: true,
+  });
+  return _applyAcceptanceCheckBounds(
+    {
+      ...getStockLabelSlot(
+        theme,
+        UTTERANCE_DRAFT_ITEM,
+        ["review", "note"],
+        input.review.note,
+        480,
+        515,
+        420,
+        12,
+        3,
+      ),
+      availableBounds: topBounds,
+      ...diagnostic,
+    },
+    isAccepted,
+    getUtteranceEmphasisStrokeHalf(theme),
+  );
 }
 
 /**
@@ -104,31 +180,29 @@ export function getUtteranceReviewSlots({
     width: STOCK_TEXT_CANVAS.width,
     height: STOCK_TEXT_CANVAS.height - socketBottomY,
   };
-  const topDiagnostic = getUtteranceSlotDiagnostic({
-    theme,
-    neighbor: createUtteranceNeighbor("draft.sockets", "sketch.box"),
-    includeBox: true,
-    includeReveal: true,
-  });
-  return [
-    _buildTopReviewSlot(
+  const reviewerSlot: WrappedTextSlot = {
+    ...getStockLabelSlot(
       theme,
-      "reviewerLabel",
+      UTTERANCE_DRAFT_ITEM,
+      ["review", "reviewerLabel"],
       input.review.reviewerLabel,
       60,
+      515,
       400,
-      topBounds,
-      topDiagnostic,
+      12,
+      3,
     ),
-    _buildTopReviewSlot(
+    availableBounds: topBounds,
+    ...getUtteranceSlotDiagnostic({
       theme,
-      "note",
-      input.review.note,
-      480,
-      420,
-      topBounds,
-      topDiagnostic,
-    ),
+      neighbor: createUtteranceNeighbor("draft.sockets", "sketch.box"),
+      includeBox: true,
+      includeReveal: true,
+    }),
+  };
+  return [
+    reviewerSlot,
+    _buildNoteSlot(input, theme, topBounds),
     _buildStatusSlot(input, theme, socketBottomY),
   ];
 }

@@ -42,6 +42,7 @@ type LineCollisionOptions = {
   lineY: number;
   nextY: number | undefined;
   textStroke: number;
+  hasUnderline: boolean;
 };
 
 function _lineHasUnderlinedSpan(
@@ -59,41 +60,53 @@ function _lineHasUnderlinedSpan(
   });
 }
 
-function _doesLineCollideWithUnderline({
+function _getLineCollisionCeiling({
   line,
   nextLine,
   lineY,
   nextY,
   textStroke,
-}: Readonly<LineCollisionOptions>): boolean {
+  hasUnderline,
+}: Readonly<LineCollisionOptions>): number | undefined {
+  if (line.run.graphemes.length === 0) {
+    return undefined;
+  }
+  const lineBottom =
+    getTextBoundsFromRun({
+      run: line.run,
+      anchor: "start",
+      baseline: lineY,
+    }).yMax + textStroke;
+  const nextTop =
+    nextLine && nextLine.run.graphemes.length > 0 && nextY !== undefined
+      ? getTextBoundsFromRun({
+          run: nextLine.run,
+          anchor: "start",
+          baseline: nextY,
+        }).yMin - textStroke
+      : undefined;
   const underlineTop =
     lineY + SENTENCE_UNDERLINE_OFFSET_Y - SENTENCE_UNDERLINE_HALF_STROKE;
   const underlineBottom =
     lineY + SENTENCE_UNDERLINE_OFFSET_Y + SENTENCE_UNDERLINE_HALF_STROKE;
-  const bounds = getTextBoundsFromRun({
-    run: line.run,
-    anchor: "start",
-    baseline: lineY,
-  });
-  if (bounds.yMax + textStroke > underlineTop) {
-    return true;
+  if (hasUnderline && lineBottom > underlineTop) {
+    return underlineTop;
   }
-  if (!nextLine || nextLine.run.graphemes.length === 0 || nextY === undefined) {
-    return false;
+  if (hasUnderline && nextTop !== undefined && underlineBottom > nextTop) {
+    return underlineTop;
   }
-  const nextBounds = getTextBoundsFromRun({
-    run: nextLine.run,
-    anchor: "start",
-    baseline: nextY,
-  });
-  return underlineBottom > nextBounds.yMin - textStroke;
+  if (nextTop !== undefined && lineBottom > nextTop) {
+    return nextTop;
+  }
+  return undefined;
 }
 
-function _reduceUnderlinedLines(
+function _reduceLineCollisions(
   lines: readonly TextLayoutLine[],
   glyphs: readonly SentenceGlyph[],
   spans: readonly ProseFragmentSpan[],
   slot: WrappedTextSlot,
+  showSourceSpans: boolean,
 ): { collidedTop: number | undefined; lastBottom: number | undefined } {
   const firstBaseline = lines[0].baseline;
   const textStroke = (slot.role.strokeWidth ?? 0) / 2;
@@ -101,39 +114,39 @@ function _reduceUnderlinedLines(
   let lastBottom: number | undefined;
   lines.forEach((line, lineIndex) => {
     const lineY = slot.y + line.baseline - firstBaseline;
-    const lineGlyphs = glyphs.filter((glyph) => {
-      return glyph.y === lineY;
-    });
-    if (!_lineHasUnderlinedSpan(lineGlyphs, spans)) {
-      return;
+    const hasUnderline =
+      showSourceSpans &&
+      _lineHasUnderlinedSpan(
+        glyphs.filter((glyph) => {
+          return glyph.y === lineY;
+        }),
+        spans,
+      );
+    if (hasUnderline) {
+      lastBottom =
+        lineY + SENTENCE_UNDERLINE_OFFSET_Y + SENTENCE_UNDERLINE_HALF_STROKE;
     }
-    const underlineTop =
-      lineY + SENTENCE_UNDERLINE_OFFSET_Y - SENTENCE_UNDERLINE_HALF_STROKE;
-    lastBottom =
-      lineY + SENTENCE_UNDERLINE_OFFSET_Y + SENTENCE_UNDERLINE_HALF_STROKE;
     const nextLine = lines[lineIndex + 1];
     const nextY = nextLine
       ? slot.y + nextLine.baseline - firstBaseline
       : undefined;
-    if (
-      _doesLineCollideWithUnderline({
-        line,
-        nextLine,
-        lineY,
-        nextY,
-        textStroke,
-      })
-    ) {
+    const ceiling = _getLineCollisionCeiling({
+      line,
+      nextLine,
+      lineY,
+      nextY,
+      textStroke,
+      hasUnderline,
+    });
+    if (ceiling !== undefined) {
       collidedTop =
-        collidedTop === undefined
-          ? underlineTop
-          : Math.min(collidedTop, underlineTop);
+        collidedTop === undefined ? ceiling : Math.min(collidedTop, ceiling);
     }
   });
   return { collidedTop, lastBottom };
 }
 
-function _getUnderlinedLineCollisions(
+function _getSentenceLineCollisions(
   slot: WrappedTextSlot,
   input: Readonly<Input>,
 ): { collidedTop: number | undefined; lastBottom: number | undefined } {
@@ -154,11 +167,12 @@ function _getUnderlinedLineCollisions(
     layout: measured.value.layout,
     sanitized: getSanitizedSentenceFromInput(input),
   });
-  return _reduceUnderlinedLines(
+  return _reduceLineCollisions(
     measured.value.layout.lines,
     glyphs,
     getProseFragmentSpans(input),
     slot,
+    input.showSourceSpans,
   );
 }
 
@@ -198,18 +212,17 @@ export function getProseSentenceSlot({
 }
 
 /**
- * Checks actual stroked ink bounds on every underlined sentence line against
- * `SourceGlyph` underline paths (`y + 6 ± 0.5`) and returns the bottommost
- * underline edge for downstream clearance.
+ * Checks actual stroked ink clearance across adjacent wrapped sentence lines
+ * and, when enabled, against `SourceGlyph` underline paths (`y + 6 ± 0.5`).
  */
 export function applyProseSentenceUnderlineBounds(
   slot: WrappedTextSlot,
   input: Readonly<Input>,
 ): UnderlineCheckResult {
-  if (!input.showSourceSpans || !slot.availableBounds) {
+  if (!slot.availableBounds) {
     return { slot, underlinedBottomY: undefined };
   }
-  const { collidedTop, lastBottom } = _getUnderlinedLineCollisions(slot, input);
+  const { collidedTop, lastBottom } = _getSentenceLineCollisions(slot, input);
   if (collidedTop === undefined) {
     return { slot, underlinedBottomY: lastBottom };
   }

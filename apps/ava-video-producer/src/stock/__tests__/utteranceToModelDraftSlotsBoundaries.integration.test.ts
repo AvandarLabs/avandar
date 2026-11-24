@@ -184,3 +184,113 @@ test("utterance to model draft enforces rounded socket corner insets and conditi
   assert.equal(acceptedStatus?.availableBounds?.width, 857);
   assert.equal(pendingStatus?.availableBounds?.width, 960);
 });
+
+test("utterance to model draft rejects copy.source clipping under opaque source backing when copy.example is whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    copy: {
+      ...base.copy,
+      source: `${"W".repeat(45)}ggg`,
+      example: " ",
+    },
+  };
+  const source = _patchSemantic(
+    { text: { graphic: { data: { letterSpacing: 0.4 } } } },
+    "figtreeStudio",
+    3.0,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "copy.source", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, input, source, 150);
+  }, /copy\.source/);
+});
+
+test("utterance to model draft rejects review.note collisions with the acceptance checkmark only when accepted", () => {
+  const base = stockContracts[preset].defaultInput;
+  const defaultStrokeInput = {
+    ...base,
+    review: {
+      outcome: "accept" as const,
+      reviewerLabel: "Owner",
+      note: `${"W".repeat(14)} ${"W".repeat(24)}gg`,
+    },
+  };
+  const defaultStrokeSource = _patchSemantic(
+    { text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } } },
+    "figtreeStudio",
+    3.0,
+  );
+  const acceptedDefault = fixtures.report(
+    preset,
+    defaultStrokeInput,
+    defaultStrokeSource,
+  );
+  assert.equal(acceptedDefault.ok, false);
+  assert.ok(
+    _hasIssue(acceptedDefault, "review.note", "height-overflow"),
+    JSON.stringify(acceptedDefault.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(
+      preset,
+      defaultStrokeInput,
+      defaultStrokeSource,
+      150,
+    );
+  }, /review\.note/);
+  const pendingDefault = fixtures.report(
+    preset,
+    {
+      ...defaultStrokeInput,
+      review: { ...defaultStrokeInput.review, outcome: "pending" as const },
+    },
+    defaultStrokeSource,
+  );
+  assert.equal(
+    _hasIssue(pendingDefault, "review.note", "height-overflow"),
+    false,
+    JSON.stringify(pendingDefault.issues),
+  );
+
+  const thickStrokeInput = {
+    ...base,
+    review: {
+      outcome: "accept" as const,
+      reviewerLabel: "Owner",
+      note: `${"W".repeat(14)} ${"W".repeat(25)}`,
+    },
+  };
+  const thickStrokeSource = _patchSemantic(
+    {
+      stroke: { emphasis: 12, scale: 3 },
+      text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } },
+    },
+    "figtreeStudio",
+    1.8,
+  );
+  const acceptedThick = fixtures.report(
+    preset,
+    thickStrokeInput,
+    thickStrokeSource,
+  );
+  assert.equal(acceptedThick.ok, false);
+  assert.ok(
+    _hasIssue(acceptedThick, "review.note", "height-overflow"),
+    JSON.stringify(acceptedThick.issues),
+  );
+  const pendingThick = fixtures.report(
+    preset,
+    {
+      ...thickStrokeInput,
+      review: { ...thickStrokeInput.review, outcome: "pending" as const },
+    },
+    thickStrokeSource,
+  );
+  assert.equal(pendingThick.ok, true, JSON.stringify(pendingThick.issues));
+});

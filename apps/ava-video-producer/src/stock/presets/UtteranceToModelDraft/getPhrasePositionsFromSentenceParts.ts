@@ -23,6 +23,10 @@ import type { Input } from "./UtteranceToModelDraft.schema";
 
 export { SENTENCE_FONT_SIZE };
 
+const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
+  granularity: "grapheme",
+});
+
 /** One placed source sentence fragment with exact UTF-16 sentence offsets. */
 export type PlacedPhrasePart = {
   id: string;
@@ -32,6 +36,8 @@ export type PlacedPhrasePart = {
   width: number;
   start: number;
   end: number;
+  effectiveText?: string;
+  suppressCapitalize?: boolean;
 };
 
 type PartSlice = {
@@ -39,6 +45,8 @@ type PartSlice = {
   start: number;
   end: number;
   segments: TextSegment[];
+  effectiveText?: string;
+  suppressCapitalize?: boolean;
 };
 
 function _getClassicPhrasePositions(
@@ -70,6 +78,41 @@ function _getClassicPhrasePositions(
   }, []);
 }
 
+function _getCapitalizedOverride(
+  partText: string,
+  partStart: number,
+  sliceSegments: readonly TextSegment[],
+  textTransform: TextStyle["textTransform"],
+): Pick<PartSlice, "effectiveText" | "suppressCapitalize"> {
+  if (textTransform !== "capitalize") {
+    return {};
+  }
+  const isolated = getSegmentsFromText(partText, "capitalize");
+  const matchesIsolated =
+    isolated.length === sliceSegments.length &&
+    isolated.every((segment, index) => {
+      return segment.text === sliceSegments[index]?.text;
+    });
+  if (matchesIsolated) {
+    return {};
+  }
+  const byStart = new Map(
+    sliceSegments.map((segment) => {
+      return [segment.start - partStart, segment.text];
+    }),
+  );
+  const effectiveText = Array.from(
+    GRAPHEMES.segment(partText),
+    ({ segment, index }) => {
+      const target = byStart.get(index);
+      return target !== undefined && target !== segment.normalize("NFC")
+        ? target
+        : segment;
+    },
+  ).join("");
+  return { effectiveText, suppressCapitalize: true };
+}
+
 function _buildPartSlices(
   parts: Readonly<Input["sentenceParts"]>,
   fullSentence: string,
@@ -84,7 +127,13 @@ function _buildPartSlices(
     const segments = allSegments.filter((segment) => {
       return segment.start >= start && segment.end <= end;
     });
-    return { part, start, end, segments };
+    const override = _getCapitalizedOverride(
+      part.text,
+      start,
+      segments,
+      style.textTransform,
+    );
+    return { part, start, end, segments, ...override };
   });
 }
 
@@ -108,6 +157,12 @@ function _placeLineParts(
       width,
       start: slice.start,
       end: slice.end,
+      ...(slice.suppressCapitalize
+        ? {
+            effectiveText: slice.effectiveText,
+            suppressCapitalize: true,
+          }
+        : {}),
     };
   });
 }

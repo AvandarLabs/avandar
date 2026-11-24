@@ -142,6 +142,87 @@ test("utterance to model draft measures complete runs across spaces, NFC, and up
   assertGeospatialSlotPaint(report.layouts["sentenceParts.2"], markup);
 });
 
+test("utterance to model draft preserves mid-word capitalize complete runs without re-shaping fragments", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    sentenceParts: [
+      { id: "tool", text: "cat" },
+      { id: "relation", text: "walk" },
+      { id: "workshop", text: "er" },
+    ],
+    draft: {
+      ...base.draft,
+      entities: [
+        { ...base.draft.entities[0], label: "cat", partId: "tool" },
+        { ...base.draft.entities[1], label: "er", partId: "workshop" },
+      ],
+      relationships: [
+        {
+          ...base.draft.relationships[0],
+          label: "walk",
+          partId: "relation",
+        },
+      ],
+    },
+  };
+  const capitalizeSource = getScopedVideoThemeSource({
+    outer: getChartSource("figtreeStudio", 1.5),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: { graphic: { data: { transform: "capitalize" } } },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+  const theme = makeResolvedVideoThemeFromSource(capitalizeSource);
+  const report = fixtures.report(preset, input, capitalizeSource);
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const positions = getPhrasePositionsFromSentenceParts(
+    input.sentenceParts,
+    theme,
+  );
+  const markup = fixtures.render(preset, input, capitalizeSource, 150);
+  const paintedParts = [0, 1, 2].map((index) => {
+    const layout = report.layouts[`sentenceParts.${index}`];
+    assert.ok(layout.profile === "generic");
+    assertGeospatialSlotPaint(layout, markup);
+    assert.ok(
+      Math.abs(layout.layout.lines[0].run.advance - positions[index].width) <
+        1e-9,
+    );
+    return layout.layout.lines[0].text;
+  });
+  assert.deepEqual(paintedParts, ["Cat", "walk", "er"]);
+  const paintedText = paintedParts.join("");
+  assert.equal(paintedText, "Catwalker");
+  const renderedSpans = [0, 1, 2].map((index) => {
+    const match = markup.match(
+      new RegExp(
+        `<text[^>]*data-text-slot="sentenceParts\\.${index}"[^>]*>(.*?)</text>`,
+        "s",
+      ),
+    );
+    assert.ok(match, `sentenceParts.${index}`);
+    return [...match[1].matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)]
+      .map((span) => {
+        return span[1];
+      })
+      .join("");
+  });
+  assert.deepEqual(renderedSpans, ["Cat", "walk", "er"]);
+  assert.ok(
+    markup.includes(`d="M${positions[1].x} 123 h${positions[1].width}"`),
+  );
+});
+
 test("utterance to model draft rejects missing glyphs in both preflight and checked SSR drawing", () => {
   const base = stockContracts[preset].defaultInput;
   const unsupported = {

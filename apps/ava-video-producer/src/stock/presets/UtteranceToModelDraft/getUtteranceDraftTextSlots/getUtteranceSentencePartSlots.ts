@@ -23,6 +23,13 @@ type PartSlotOptions = {
   parts: readonly PlacedPhrasePart[];
 };
 
+const PART_BACKING_BOUNDS = {
+  x: 44,
+  y: SENTENCE_BACKING_TOP_Y,
+  width: 896,
+  height: DRAFT_CAPTION_BACKING_TOP_Y - SENTENCE_BACKING_TOP_Y,
+} as const;
+
 function _getMappedPartIds(input: Readonly<Input>): Set<string> {
   return new Set(
     [
@@ -81,6 +88,48 @@ function _applyPartUnderlineBounds(
   };
 }
 
+function _buildPartSlot(
+  part: Readonly<PlacedPhrasePart>,
+  index: number,
+  isMapped: boolean,
+  theme: ResolvedVideoTheme,
+  strokeHalf: number,
+): SingleLineTextSlot {
+  const dataRole = theme.semantic.text.graphic.data;
+  const diagnostic = isMapped
+    ? getUtteranceSlotDiagnostic({
+        theme,
+        neighbor: createUtteranceNeighbor(
+          `sentenceParts.${index}.underline`,
+          "sketch.shape",
+        ),
+        includeShape: true,
+        includeReveal: true,
+      })
+    : undefined;
+  const slot: SingleLineTextSlot = {
+    item: UTTERANCE_DRAFT_ITEM,
+    slotId: `sentenceParts.${index}`,
+    fieldPath: ["sentenceParts", index, "text"],
+    tokenPath: "text.graphic.data",
+    policy: "single-line",
+    text: part.suppressCapitalize
+      ? (part.effectiveText ?? part.text)
+      : part.text,
+    role: part.suppressCapitalize
+      ? { ...dataRole, textTransform: undefined }
+      : dataRole,
+    fontSize: SENTENCE_FONT_SIZE,
+    x: part.x,
+    y: part.y,
+    width: Math.max(0.01, SENTENCE_MAX_X - part.x),
+    classicValidation: { policy: "unbounded", allowParagraphs: true },
+    availableBounds: PART_BACKING_BOUNDS,
+    ...diagnostic,
+  };
+  return _applyPartUnderlineBounds(slot, isMapped, strokeHalf);
+}
+
 /**
  * Declares one `SingleLineTextSlot` per source sentence fragment with
  * unbounded Classic validation and strict generic underline/backing bounds.
@@ -92,41 +141,7 @@ export function getUtteranceSentencePartSlots({
 }: Readonly<PartSlotOptions>): SingleLineTextSlot[] {
   const mapped = _getMappedPartIds(input);
   const strokeHalf = getUtteranceDefaultStrokeHalf(theme);
-  const dataRole = theme.semantic.text.graphic.data;
   return parts.map((part, index) => {
-    const isMapped = mapped.has(part.id);
-    const diagnostic = isMapped
-      ? getUtteranceSlotDiagnostic({
-          theme,
-          neighbor: createUtteranceNeighbor(
-            `sentenceParts.${index}.underline`,
-            "sketch.shape",
-          ),
-          includeShape: true,
-          includeReveal: true,
-        })
-      : undefined;
-    const slot: SingleLineTextSlot = {
-      item: UTTERANCE_DRAFT_ITEM,
-      slotId: `sentenceParts.${index}`,
-      fieldPath: ["sentenceParts", index, "text"],
-      tokenPath: "text.graphic.data",
-      policy: "single-line",
-      text: part.text,
-      role: dataRole,
-      fontSize: SENTENCE_FONT_SIZE,
-      x: part.x,
-      y: part.y,
-      width: Math.max(0.01, SENTENCE_MAX_X - part.x),
-      classicValidation: { policy: "unbounded", allowParagraphs: true },
-      availableBounds: {
-        x: 44,
-        y: SENTENCE_BACKING_TOP_Y,
-        width: 896,
-        height: DRAFT_CAPTION_BACKING_TOP_Y - SENTENCE_BACKING_TOP_Y,
-      },
-      ...diagnostic,
-    };
-    return _applyPartUnderlineBounds(slot, isMapped, strokeHalf);
+    return _buildPartSlot(part, index, mapped.has(part.id), theme, strokeHalf);
   });
 }

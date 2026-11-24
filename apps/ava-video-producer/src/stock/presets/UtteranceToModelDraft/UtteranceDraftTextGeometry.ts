@@ -52,6 +52,8 @@ export const SOCKET_LABEL_Y = 53;
 export const SOCKET_TEXT_WIDTH = 230;
 /** Left vertex x of the optional acceptance checkmark path. */
 export const ACCEPTANCE_CHECK_LEFT_X = 875;
+/** Top vertex y of the optional acceptance checkmark path. */
+export const ACCEPTANCE_CHECK_TOP_Y = 548;
 
 const PHRASE_COPY_FADE_FRAMES = 2;
 

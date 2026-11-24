@@ -202,3 +202,78 @@ test("prose measurement ledger enforces rounded observation card corner insets a
     roundedLabel.availableBounds.width < unroundedLabel.availableBounds.width,
   );
 });
+
+test("prose measurement ledger rejects multi-line sentence stroked ink collisions even when source spans are hidden", () => {
+  const base = stockContracts[preset].defaultInput;
+  const twoLineHidden = {
+    ...base,
+    showSourceSpans: false,
+    fragments: [
+      {
+        id: "a",
+        role: "subject" as const,
+        text: `${"g".repeat(20)} `,
+        contentStart: 0,
+        contentEnd: 20,
+      },
+      {
+        id: "b",
+        role: "qualifier" as const,
+        text: `${"g".repeat(20)} `,
+        contentStart: 0,
+        contentEnd: 20,
+      },
+      {
+        id: "c",
+        role: "value" as const,
+        text: "12 ",
+        contentStart: 0,
+        contentEnd: 2,
+      },
+      {
+        id: "d",
+        role: "unit" as const,
+        text: `${"g".repeat(20)} `,
+        contentStart: 0,
+        contentEnd: 20,
+      },
+      {
+        id: "e",
+        role: "metric" as const,
+        text: `${"W".repeat(20)} `,
+        contentStart: 0,
+        contentEnd: 20,
+      },
+      {
+        id: "f",
+        role: "period" as const,
+        text: "W".repeat(10),
+        contentStart: 0,
+        contentEnd: 10,
+      },
+    ],
+  };
+  const heavyStroke = _patchSemantic(
+    { text: { graphic: { secondary: { stroke: 12 } } } },
+    "figtreeStudio",
+    1.5,
+  );
+  const collidingReport = fixtures.report(preset, twoLineHidden, heavyStroke);
+  assert.equal(collidingReport.ok, false);
+  assert.ok(
+    _hasIssue(collidingReport, "sentence", "height-overflow"),
+    JSON.stringify(collidingReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, twoLineHidden, heavyStroke, 150);
+  }, /sentence/);
+
+  const singleLineHidden = { ...base, showSourceSpans: false };
+  assert.equal(fixtures.report(preset, singleLineHidden, heavyStroke).ok, true);
+  const safeTwoLine = _patchSemantic(
+    { text: { graphic: { secondary: { stroke: 4 } } } },
+    "figtreeStudio",
+    1.5,
+  );
+  assert.equal(fixtures.report(preset, twoLineHidden, safeTwoLine).ok, true);
+});

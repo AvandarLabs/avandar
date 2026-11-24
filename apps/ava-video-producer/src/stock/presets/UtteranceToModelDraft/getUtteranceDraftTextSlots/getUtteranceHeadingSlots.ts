@@ -64,17 +64,26 @@ export function getUtteranceHeadingSlots({
   input,
   theme,
 }: Readonly<HeadingOptions>): WrappedTextSlot[] {
-  const sourceSlot = getStockLabelSlot(
-    theme,
-    UTTERANCE_DRAFT_ITEM,
-    ["copy", "source"],
-    input.copy.source,
-    60,
-    45,
-    840,
-    16,
-    2,
-  );
+  const upperBounds = {
+    x: 0,
+    y: 0,
+    width: STOCK_TEXT_CANVAS.width,
+    height: SENTENCE_BACKING_TOP_Y,
+  };
+  const sourceSlot: WrappedTextSlot = {
+    ...getStockLabelSlot(
+      theme,
+      UTTERANCE_DRAFT_ITEM,
+      ["copy", "source"],
+      input.copy.source,
+      60,
+      45,
+      840,
+      16,
+      2,
+    ),
+    availableBounds: upperBounds,
+  };
   const exampleSlot: WrappedTextSlot = {
     ...getStockLabelSlot(
       theme,
@@ -87,12 +96,7 @@ export function getUtteranceHeadingSlots({
       12,
       2,
     ),
-    availableBounds: {
-      x: 0,
-      y: 0,
-      width: STOCK_TEXT_CANVAS.width,
-      height: SENTENCE_BACKING_TOP_Y,
-    },
+    availableBounds: upperBounds,
   };
   return [sourceSlot, exampleSlot, _buildDraftHeadingSlot(input, theme)];
 }
