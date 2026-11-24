@@ -1,10 +1,25 @@
 import { propEq } from "@avandar/utils";
+import { useContext } from "react";
 import { Motion } from "../../../motion";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
+import { getStockRawTextSlot } from "../../primitives/stockTextSlots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TILE_CORNER } from "./lockShape";
+import {
+  translateRawLockSlot,
+  translateWrappedLockSlot,
+} from "./OrderedLockTextGeometry";
+import type {
+  CheckedWrappedTextSlotContext,
+  SingleLineTextSlot,
+  TextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 
@@ -22,42 +37,39 @@ const SORT_CUE = 61;
 /** The cue the strips are sorted and the lifted request drops back on. */
 const SORTED_CUE = 82;
 /** Request strips sort geometrically before either operation acquires a key. */
-export function LockOperation({
-  frame,
-  input,
-  operation,
-  index,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function LockOperation(props: Readonly<Props>): ReactNode {
+  const { frame, input, operation, index, accent } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = useContext(StockTextSlotsContext) ?? [];
+  const labelSlots = [
+    useStockWrappedTextSlot(`operations.${index}.requests.0.label`),
+    useStockWrappedTextSlot(`operations.${index}.requests.1.label`),
+  ] as const;
+  const idSlots = [
+    useStockRawTextSlot(`operations.${index}.requests.0.id`),
+    useStockRawTextSlot(`operations.${index}.requests.1.id`),
+  ] as const;
   const travel = motion.travel.easing;
-  // The strips sort between the lift and the drop, cue to cue.
   const sorting = Motion.ramp({
-      frame,
-      at: SORT_CUE,
-      dur: SORTED_CUE - SORT_CUE,
-      easing: travel,
-    }),
-    y = 180 + index * 200;
+    frame,
+    at: SORT_CUE,
+    dur: SORTED_CUE - SORT_CUE,
+    easing: travel,
+  });
+  const y = 180 + index * 200;
   return (
     <g data-operation={operation.id}>
-      <LabelSlots labels={[[operation.label, 50, y + 10, 245, 18, 3]]} />
+      <CheckedLabels slots={slots} ids={[`operations.${index}.label`]} />
       {_getRequestsFromInputAndFrame({
-        input,
-        operation,
-        frame,
-        accent,
-        sorting,
-        y,
-        travel,
-        motion,
-        tokens,
-        scales,
+        ...{ input, operation, frame, accent, sorting, y, travel },
+        ...{ motion, tokens, scales, labelSlots, idSlots },
       })}
-      {_getOriginalOrderFromOperation({ input, operation, y, atomic })}
+      {_getOriginalOrderFromOperation({
+        ...{ input, operation, opIndex: index, y, atomic, slots },
+      })}
     </g>
   );
 }
@@ -120,6 +132,8 @@ function _getRequestsFromInputAndFrame({
   motion,
   tokens,
   scales,
+  labelSlots,
+  idSlots,
 }: Readonly<RequestLayerOptions>): ReactNode {
   return operation.requestedIds.map((resourceId, requestIndex) => {
     const { resource, x, arc } = _getRequestPoseFromInputAndFrame({
@@ -142,6 +156,8 @@ function _getRequestsFromInputAndFrame({
       accent,
       tokens,
       scales,
+      labelSlot: labelSlots[requestIndex],
+      idSlot: idSlots[requestIndex],
     });
   });
 }
@@ -149,13 +165,17 @@ function _getRequestsFromInputAndFrame({
 function _getOriginalOrderFromOperation({
   input,
   operation,
+  opIndex,
   y,
   atomic,
+  slots,
 }: Readonly<{
   input: Input;
   operation: Input["operations"][number];
+  opIndex: number;
   y: number;
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
+  slots: readonly TextSlot[];
 }>): ReactNode {
   return input.showOriginalOrder ? (
     <g
@@ -169,6 +189,10 @@ function _getOriginalOrderFromOperation({
             value={resourceId}
             x={50}
             y={y + 100 + requestIndex * 26}
+            slotContext={getStockRawTextSlot(
+              slots,
+              `operations.${opIndex}.originalOrder.${requestIndex}`,
+            )}
           />
         );
       })}
@@ -188,7 +212,11 @@ function _getRequestTileFromPose({
   accent,
   tokens,
   scales,
+  labelSlot,
+  idSlot,
 }: Readonly<RequestTileOptions>): ReactNode {
+  const poseLabel = translateWrappedLockSlot(labelSlot, x + 12, y + 20 + arc);
+  const poseId = translateRawLockSlot(idSlot, x + 12, y + 82 + arc);
   return (
     <g
       key={resourceId}
@@ -207,8 +235,14 @@ function _getRequestTileFromPose({
       />
       <LabelSlots
         labels={[[resource.label, x + 12, y + 20 + arc, 176, 14, 3]]}
+        slotContexts={[poseLabel]}
       />
-      <LiteralDataText value={resourceId} x={x + 12} y={y + 82 + arc} />
+      <LiteralDataText
+        value={resourceId}
+        x={x + 12}
+        y={y + 82 + arc}
+        slotContext={poseId}
+      />
     </g>
   );
 }
@@ -224,6 +258,8 @@ type RequestTileOptions = {
   accent: string;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  labelSlot: CheckedWrappedTextSlotContext;
+  idSlot: SingleLineTextSlot;
 };
 
 /** Request strip inputs shared by its pose and literal tile renderers. */
@@ -236,4 +272,9 @@ type RequestLayerOptions = Omit<Props, "index"> & {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  labelSlots: readonly [
+    CheckedWrappedTextSlotContext,
+    CheckedWrappedTextSlotContext,
+  ];
+  idSlots: readonly [SingleLineTextSlot, SingleLineTextSlot];
 };
