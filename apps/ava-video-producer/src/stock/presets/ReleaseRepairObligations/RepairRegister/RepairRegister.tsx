@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
 import { RepairRegisterRegisterIssue } from "./RepairRegisterRegisterIssue";
@@ -15,13 +16,10 @@ type Props = {
 /**
  * Open follow-ups unfold into keyed owner and due entries without resolution.
  */
-export function RepairRegister({
-  input,
-  frame,
-  accent,
-  artifactX,
-}: Readonly<Props>): ReactNode {
+export function RepairRegister(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent, artifactX } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const registerSlot = useStockWrappedTextSlot("labels.register");
   const followUps = getVisibleReleaseIssueRowsFromInput(input).filter(
     ({ issue }) => {
       return issue.state === "open" && issue.releaseRole === "follow-up";
@@ -30,7 +28,10 @@ export function RepairRegister({
   return (
     <g>
       <g opacity={motion.reveal(frame, 12)}>
-        <LabelSlots labels={[[input.labels.register, 60, 414, 840, 12, 2]]} />
+        <LabelSlots
+          labels={[[input.labels.register, 60, 414, 840, 12, 2]]}
+          slotContexts={[registerSlot]}
+        />
       </g>
       {frame > 41
         ? followUps.map(({ issue, y, ordinal }, index) => {
@@ -42,17 +43,8 @@ export function RepairRegister({
             return (
               <RepairRegisterRegisterIssue
                 key={issue.id}
-                input={input}
-                frame={frame}
-                accent={accent}
-                artifactX={artifactX}
-                motion={motion}
-                followUps={followUps}
-                issue={issue}
-                y={y}
-                ordinal={ordinal}
-                index={index}
-                unfold={unfold}
+                {...{ input, frame, accent, artifactX, motion, followUps }}
+                {...{ issue, y, ordinal, index, unfold }}
               />
             );
           })

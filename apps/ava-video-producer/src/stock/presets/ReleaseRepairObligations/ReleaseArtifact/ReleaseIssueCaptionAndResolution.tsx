@@ -1,5 +1,7 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { translateReleaseWrappedSlot } from "../ReleaseRepairTextGeometry";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
 import type { Input } from "../ReleaseRepairObligations.schema";
@@ -21,18 +23,27 @@ type Props = {
     typeof getVisibleReleaseIssueRowsFromInput
   >[number]["issue"];
   y: ReturnType<typeof getVisibleReleaseIssueRowsFromInput>[number]["y"];
+  ordinal: ReturnType<
+    typeof getVisibleReleaseIssueRowsFromInput
+  >[number]["ordinal"];
 };
 
 /** Renders the release issue caption and resolution in authored paint order. */
 export function ReleaseIssueCaptionAndResolution(
   options: Readonly<Props>,
 ): ReactNode {
+  const labelSlot = translateReleaseWrappedSlot(
+    useStockWrappedTextSlot(`artifact.issues.${options.ordinal - 1}.label`),
+    options.artifactX + 32,
+    options.y,
+  );
   return (
     <>
       <LabelSlots
         labels={[
           [options.issue.label, options.artifactX + 32, options.y, 248, 12, 3],
         ]}
+        slotContexts={[labelSlot]}
       />
       {options.issue.state === "resolved" ? (
         <SketchedShape

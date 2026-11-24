@@ -1,11 +1,20 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useContext } from "react";
+import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RegisterEntryOrdinal } from "./RegisterEntryOrdinal";
 import { type RegisterEntryProps as Props } from "./RepairRegisterShared.types";
 import type { ReactNode } from "react";
+
 /** The follow-up's register entry: its port, number, owner, and due date. */
 export function RegisterEntry({ issue, ordinal, x, accent }: Props): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const slots = useContext(StockTextSlotsContext);
+  if (!slots) {
+    throw new Error("Missing stock text slots provider");
+  }
+  const issueIndex = ordinal - 1;
   return (
     <>
       <SketchedShape
@@ -20,21 +29,13 @@ export function RegisterEntry({ issue, ordinal, x, accent }: Props): ReactNode {
         profile={tokens.sketch.shape}
         stroke={accent}
       />
-      <text
-        x={x - 12}
-        y={452}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
-        fill={tokens.text.graphic.data.color}
-      >
-        {ordinal}
-      </text>
-      <LabelSlots
-        labels={[
-          [issue.label, x, 452, 200, 12, 3],
-          [issue.owner, x, 500, 200, 12, 3],
-          [issue.dueLabel, x, 548, 200, 12, 3],
+      <RegisterEntryOrdinal ordinal={ordinal} x={x} />
+      <CheckedLabels
+        slots={slots}
+        ids={[
+          `register.${issueIndex}.label`,
+          `register.${issueIndex}.owner`,
+          `register.${issueIndex}.dueLabel`,
         ]}
       />
     </>

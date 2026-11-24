@@ -1,5 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import type { useReleaseRepairObligationsPresentation } from "./useReleaseRepairObligationsPresentation";
 import type { ReactNode } from "react";
 
@@ -9,6 +10,7 @@ type Props = Pick<
 >;
 /** Render the release recipient bay. */
 export function ReleaseRecipientBay(props: Readonly<Props>): ReactNode {
+  const recipientSlot = useStockWrappedTextSlot("recipientLabel");
   return (
     <g opacity={props.motion.reveal(props.frame, 12)}>
       <StockRect
@@ -24,6 +26,7 @@ export function ReleaseRecipientBay(props: Readonly<Props>): ReactNode {
       />
       <LabelSlots
         labels={[[props.input.recipientLabel, 550, 35, 350, 16, 3]]}
+        slotContexts={[recipientSlot]}
       />
     </g>
   );

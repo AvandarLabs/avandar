@@ -1,5 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { ReleaseDispositionLabel } from "./ReleaseDispositionLabel";
 import { RepairRegister } from "./RepairRegister/RepairRegister";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -18,6 +19,7 @@ type Props = {
 export function RepairRegisterAndHeldBracket(
   options: Readonly<Props>,
 ): ReactNode {
+  const exampleSlot = useStockWrappedTextSlot("labels.example");
   return (
     <>
       <RepairRegister
@@ -42,6 +44,7 @@ export function RepairRegisterAndHeldBracket(
       <ReleaseDispositionLabel {...options.presentation} />
       <LabelSlots
         labels={[[options.props.input.labels.example, 60, 596, 840, 12, 1]]}
+        slotContexts={[exampleSlot]}
       />
     </>
   );
