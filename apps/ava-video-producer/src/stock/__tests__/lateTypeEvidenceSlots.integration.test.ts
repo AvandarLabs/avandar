@@ -411,3 +411,57 @@ test("late evidence reserves the actual thick bracket beside settled output cell
     JSON.stringify(report.issues),
   );
 });
+
+test("late evidence retains large Classic raw body and data roles while generic rejects actual cell ink", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    values: ["1", "2", "X"],
+    copy: { context: "A", source: "A", result: "A" },
+    labels: {
+      column: "A",
+      provisional: "A",
+      text: "A",
+      review: "A",
+      rows: "A",
+    },
+  };
+  const source = (font: string) => {
+    return getScopedVideoThemeSource({
+      outer: getChartSource(font),
+      inner: {
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: {
+                  text: {
+                    graphic: {
+                      data: { size: 500, weight: "700", letterSpacing: 3 },
+                      body: { size: 500, weight: "700", letterSpacing: 3 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+  };
+  assert.equal(fixtures.report(preset, input, source("arial")).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, source("arial"));
+  });
+  const generic = fixtures.report(preset, input, source("inter"));
+  assert.ok(
+    generic.issues.some((issue) => {
+      return issue.slotId === "values.count";
+    }),
+  );
+  assert.ok(
+    generic.issues.some((issue) => {
+      return issue.slotId === "values.0.source";
+    }),
+  );
+});
