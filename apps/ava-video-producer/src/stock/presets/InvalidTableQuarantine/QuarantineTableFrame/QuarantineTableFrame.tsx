@@ -1,5 +1,5 @@
 import { StockRect } from "../../../primitives/StockRect";
-import { QuarantinedRows } from "../QuarantinedRows";
+import { QuarantinedRows } from "../QuarantinedRows/QuarantinedRows";
 import { QuarantineGeometry } from "../QuarantineGeometry";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";

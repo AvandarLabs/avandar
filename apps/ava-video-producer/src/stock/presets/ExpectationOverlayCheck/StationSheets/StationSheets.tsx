@@ -1,10 +1,9 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { StockRect } from "../../primitives/StockRect";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ExpectationGeometry } from "./ExpectationGeometry";
-import { ExpectedSheet } from "./ExpectedSheet/ExpectedSheet";
-import type { Input } from "./ExpectationOverlayCheck.schema";
+import { StockRect } from "../../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ExpectationGeometry } from "../ExpectationGeometry";
+import { ExpectedSheet } from "../ExpectedSheet/ExpectedSheet";
+import { ObservedValue } from "./ObservedValue";
+import type { Input } from "../ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -57,15 +56,5 @@ export function StationSheets({
         accent={accent}
       />
     </g>
-  );
-}
-
-function ObservedValue({
-  value,
-  index,
-}: Readonly<{ value: string; index: number }>): ReactNode {
-  const slot = useStockRawTextSlot(`tests.${index}.observed`);
-  return (
-    <LiteralDataText value={value} x={slot.x} y={slot.y} slotContext={slot} />
   );
 }

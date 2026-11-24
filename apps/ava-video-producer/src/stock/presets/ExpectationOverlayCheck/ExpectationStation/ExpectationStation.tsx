@@ -1,14 +1,15 @@
-import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ComparisonVerdict } from "./ComparisonVerdict/ComparisonVerdict";
+import { Motion } from "../../../../motion";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ComparisonVerdict } from "../ComparisonVerdict/ComparisonVerdict";
 import {
   ExpectationGeometry,
   getExpectationState,
-} from "./ExpectationGeometry";
-import { StationSheets } from "./StationSheets";
-import type { Input } from "./ExpectationOverlayCheck.schema";
+} from "../ExpectationGeometry";
+import { StationSheets } from "../StationSheets/StationSheets";
+import { StationInputLabel } from "./StationInputLabel";
+import type { Input } from "../ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -65,15 +66,5 @@ export function ExpectationStation({
       <StationSheets {...comparison} />
       {judged ? <ComparisonVerdict {...comparison} /> : undefined}
     </g>
-  );
-}
-
-function StationInputLabel({ index }: Readonly<{ index: number }>): ReactNode {
-  const slot = useStockWrappedTextSlot(`tests.${index}.inputLabel`);
-  return (
-    <LabelSlots
-      slotContexts={[slot]}
-      labels={[[slot.text, slot.x, slot.y, slot.width, 12, slot.maxLines]]}
-    />
   );
 }

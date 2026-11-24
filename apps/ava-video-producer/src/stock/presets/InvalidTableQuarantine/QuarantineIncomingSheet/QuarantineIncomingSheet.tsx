@@ -1,5 +1,5 @@
 import { Motion } from "../../../../motion";
-import { QuarantinedRows } from "../QuarantinedRows";
+import { QuarantinedRows } from "../QuarantinedRows/QuarantinedRows";
 import { QuarantineGeometry } from "../QuarantineGeometry";
 import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
 import type { Input } from "../InvalidTableQuarantine.schema";

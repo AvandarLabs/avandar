@@ -1,8 +1,7 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { StockRect } from "../../primitives/StockRect";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { QuarantineGeometry } from "./QuarantineGeometry";
+import { StockRect } from "../../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { QuarantineGeometry } from "../QuarantineGeometry";
+import { QuarantineRowText } from "./QuarantineRowText";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -47,36 +46,5 @@ export function QuarantinedRows({
         );
       })}
     </g>
-  );
-}
-
-function QuarantineRowText({
-  value,
-  x,
-  index,
-  slotId,
-}: Readonly<{
-  value: string;
-  x: number;
-  index: number;
-  slotId: string;
-}>): ReactNode {
-  const slot = useStockRawTextSlot(slotId);
-  const row = QuarantineGeometry.row(index, x);
-  const delta = x - QuarantineGeometry.tableX;
-  const context = {
-    ...slot,
-    x: row.textX,
-    availableBounds: slot.availableBounds
-      ? { ...slot.availableBounds, x: slot.availableBounds.x + delta }
-      : undefined,
-  };
-  return (
-    <LiteralDataText
-      value={value}
-      x={row.textX}
-      y={row.textY}
-      slotContext={context}
-    />
   );
 }

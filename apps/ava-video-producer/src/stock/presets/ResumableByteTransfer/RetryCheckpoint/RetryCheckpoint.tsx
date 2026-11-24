@@ -1,8 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ByteTransferGeometry as geometry } from "./ByteTransferGeometry";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { SketchedShape } from "../../../primitives/SketchedShape";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ByteTransferGeometry as geometry } from "../ByteTransferGeometry";
+import { RetryCaptionLink } from "./RetryCaptionLink";
 import type { ReactNode } from "react";
 
 type Props = { label: string; checkpoint: number; frame: number };
@@ -37,34 +38,5 @@ export function RetryCheckpoint({
       />
       <RetryCaptionLink captionX={captionX} checkpoint={checkpoint} />
     </g>
-  );
-}
-
-function RetryCaptionLink({
-  captionX,
-  checkpoint,
-}: Readonly<{ captionX: number; checkpoint: number }>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  return (
-    <>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${captionX} ${geometry.linkY} H${checkpoint} V${geometry.linkEndY}`,
-        }}
-        profile={tokens.sketch.shape}
-        data-retry-caption-link="true"
-        stroke={tokens.color.highlight}
-        strokeWidth={scales.stroke(tokens.stroke.outline)}
-        fill="none"
-      />
-      <circle
-        cx={checkpoint}
-        cy={geometry.linkEndY}
-        r={2}
-        fill={tokens.color.highlight}
-      />
-    </>
   );
 }

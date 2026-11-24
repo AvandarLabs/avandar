@@ -1,13 +1,12 @@
 import { Motion } from "../../../../motion";
 import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   ExpectationGeometry,
   getExpectationSheetPose,
-  buildExpectationSheetLinks,
 } from "../ExpectationGeometry";
+import { ExpectedSheetLinks } from "./ExpectedSheetLinks";
 import { HingedSheet } from "./HingedSheet";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../ExpectationOverlayCheck.schema";
@@ -96,23 +95,5 @@ export function ExpectedSheet({
       </g>
       <ExpectedSheetLinks y={y} top={top} />
     </g>
-  );
-}
-
-function ExpectedSheetLinks({
-  y,
-  top,
-}: Readonly<{ y: number; top: number }>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  return (
-    <SketchedShape
-      shape={{
-        kind: "path",
-        d: buildExpectationSheetLinks(y, top),
-      }}
-      profile={tokens.sketch.shape}
-      stroke={tokens.color.line}
-      fill="none"
-    />
   );
 }

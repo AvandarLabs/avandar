@@ -1,9 +1,10 @@
-import { Text } from "../../graphics-common/Text";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import { TRANSFER_CUE } from "./evidenceTiming";
-import type { Input } from "./LateTypeEvidence.schema";
+import { Text } from "../../../graphics-common/Text";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { TRANSFER_CUE } from "../evidenceTiming";
+import { EvidencePolicyHeading } from "./EvidencePolicyHeading";
+import type { Input } from "../LateTypeEvidence.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
@@ -45,19 +46,5 @@ export function TypeEvidenceHeadings({
         {input.values.length}
       </Text>
     </g>
-  );
-}
-
-function EvidencePolicyHeading({
-  input,
-}: Readonly<{ input: Input }>): ReactNode {
-  const slot = useStockWrappedTextSlot(
-    input.policy === "widen-to-text" ? "labels.text" : "labels.review",
-  );
-  return (
-    <LabelSlots
-      slotContexts={[slot]}
-      labels={[[slot.text, slot.x, slot.y, slot.width, 12, slot.maxLines]]}
-    />
   );
 }
