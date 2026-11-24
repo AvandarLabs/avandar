@@ -152,22 +152,35 @@ test("provenance peelback enforces fan rotation interior, summary tab separation
     fanSlot.availableBounds!.height < parallelSlot.availableBounds!.height,
   );
 
+  const tabBoundaryInput = {
+    ...base,
+    summary: {
+      label: "Note",
+      text: "W".repeat(82),
+    },
+  };
+  const tabBoundarySource = _patchSource(
+    { text: { graphic: { data: { letterSpacing: 0.35 } } } },
+    "figtreeStudio",
+    2.3,
+  );
+  const summaryTextBounds = fixtures
+    .slots(preset, tabBoundaryInput, tabBoundarySource)
+    .find((candidate) => {
+      return candidate.slotId === "summary.text";
+    })!.availableBounds!;
+  assert.equal(summaryTextBounds.y + summaryTextBounds.height, 219.5);
   const summaryOverflow = fixtures.report(
     preset,
-    {
-      ...base,
-      summary: {
-        label: "W".repeat(32),
-        text: "W".repeat(82),
-      },
-    },
-    _patchSource(
-      { text: { graphic: { data: { letterSpacing: 0.35 } } } },
-      "figtreeStudio",
-      2.2,
-    ),
+    tabBoundaryInput,
+    tabBoundarySource,
   );
-  assert.ok(_hasIssue(summaryOverflow, "summary.text", "height-overflow"));
+  assert.deepEqual(
+    summaryOverflow.issues.map((issue) => {
+      return [issue.slotId, issue.reason];
+    }),
+    [["summary.text", "height-overflow"]],
+  );
 
   const getTabWidth = (scale: number) => {
     return fixtures

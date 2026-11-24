@@ -134,7 +134,8 @@ test("pdf grid reconstruction rejects stagger values that push the last result c
     },
   };
   const slowStagger = _patchMotion({
-    tempo: 0.5,
+    tempo: 0.8,
+    stagger: { list: 5 },
     staggerScale: 3,
   });
   const report = fixtures.report(preset, fourColumns, slowStagger);
@@ -151,6 +152,18 @@ test("pdf grid reconstruction rejects stagger values that push the last result c
       report,
       "grid.result.rows.0.cells.3.lines.0",
       "motion.staggerScale",
+    ),
+  );
+  const listStaggerReport = fixtures.report(
+    preset,
+    fourColumns,
+    _patchMotion({ stagger: { list: 11 } }),
+  );
+  assert.ok(
+    _hasScaleArrive(
+      listStaggerReport,
+      "grid.result.columnLabels.3",
+      "motion.stagger.list",
     ),
   );
 });
@@ -173,7 +186,8 @@ test("pdf grid reconstruction preserves Classic admission under rough shapes, la
                 corner: { chip: 48, scale: 3 },
                 motion: {
                   easingProfile: "authored",
-                  tempo: 0.5,
+                  tempo: 0.8,
+                  stagger: { list: 5 },
                   staggerScale: 3,
                   reveal: { easing: [0.3, 2, 0.6, 2] },
                   travel: { easing: [0.3, 2, 0.6, 2] },
