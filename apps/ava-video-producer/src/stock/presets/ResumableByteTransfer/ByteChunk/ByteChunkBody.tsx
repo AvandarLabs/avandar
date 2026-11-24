@@ -1,4 +1,5 @@
 import { StockRect } from "../../../primitives/StockRect";
+import { ByteTransferGeometry } from "../ByteTransferGeometry";
 import type { useByteChunkPresentation } from "./useByteChunkPresentation";
 import type { ReactNode } from "react";
 
@@ -19,7 +20,7 @@ export function ByteChunkBody(props: Readonly<Props>): ReactNode {
       x={props.x}
       y={props.y}
       width={props.width}
-      height={54}
+      height={ByteTransferGeometry.railHeight}
       rx={props.scales.corner(3)}
       fill={
         props.chunk.isInterrupted ? props.tokens.color.highlight : props.accent

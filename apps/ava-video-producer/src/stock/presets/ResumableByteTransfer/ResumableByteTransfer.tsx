@@ -1,9 +1,13 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ByteChunk } from "./ByteChunk/ByteChunk";
 import { ByteCounters } from "./ByteCounters";
+import { ByteTransferGeometry } from "./ByteTransferGeometry";
 import { getByteTransferFromFrame } from "./getByteTransferFromFrame";
+import { getByteTransferTextSlots } from "./getByteTransferTextSlots";
 import { RetryCheckpoint } from "./RetryCheckpoint";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ResumableByteTransfer.schema";
@@ -18,14 +22,30 @@ export function ResumableByteTransfer({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getByteTransferTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
+  return (
+    <StockTextSlotsContext.Provider value={slots}>
+      <TransferContent input={input} frame={frame} accent={accent} />
+    </StockTextSlotsContext.Provider>
+  );
+}
+function TransferContent({
+  input,
+  frame,
+  accent,
+}: Readonly<Pick<Props, "input" | "frame" | "accent">>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const transfer = getByteTransferFromFrame({ motion, input, frame });
-  const checkpoint =
-    84 + (input.acknowledgedBytes / input.file.sizeBytes) * 792;
+  const checkpoint = ByteTransferGeometry.retry(input).checkpoint;
   return (
     <g data-resume-offset={input.acknowledgedBytes}>
-      <LabelSlots labels={[[input.file.label, 84, 55, 792, 20, 2]]} />
+      <ByteFileHeading label={input.file.label} />
       <RetryCheckpoint
         label={input.labels.retry}
         checkpoint={checkpoint}
@@ -54,5 +74,15 @@ export function ResumableByteTransfer({
         remaining={transfer.remaining}
       />
     </g>
+  );
+}
+
+function ByteFileHeading({ label }: Readonly<{ label: string }>): ReactNode {
+  const slot = useStockWrappedTextSlot("file.label");
+  return (
+    <LabelSlots
+      slotContexts={[slot]}
+      labels={[[label, slot.x, slot.y, slot.width, 20, slot.maxLines]]}
+    />
   );
 }

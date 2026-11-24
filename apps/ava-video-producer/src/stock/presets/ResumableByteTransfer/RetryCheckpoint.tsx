@@ -1,6 +1,8 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ByteTransferGeometry as geometry } from "./ByteTransferGeometry";
 import type { ReactNode } from "react";
 
 type Props = { label: string; checkpoint: number; frame: number };
@@ -13,27 +15,56 @@ export function RetryCheckpoint({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const captionX = Math.max(84, Math.min(516, checkpoint - 180));
+  const caption = useStockWrappedTextSlot("labels.retry");
+  const captionX = caption.x;
   return (
     <g opacity={motion.ramp(frame, 56, motion.scale(10))}>
       <SketchedShape
-        shape={{ kind: "path", d: `M${checkpoint} 145 V444` }}
+        shape={{
+          kind: "path",
+          d: `M${checkpoint} ${geometry.checkpointTop} V${geometry.checkpointBottom}`,
+        }}
         profile={tokens.sketch.shape}
         data-checkpoint-line="true"
         stroke={tokens.color.highlight}
         strokeDasharray={atomic.dash.spaced.join(" ")}
       />
-      <LabelSlots labels={[[label, captionX, 90, 360, 16, 3]]} />
+      <LabelSlots
+        slotContexts={[caption]}
+        labels={[
+          [label, captionX, caption.y, caption.width, 16, caption.maxLines],
+        ]}
+      />
+      <RetryCaptionLink captionX={captionX} checkpoint={checkpoint} />
+    </g>
+  );
+}
+
+function RetryCaptionLink({
+  captionX,
+  checkpoint,
+}: Readonly<{ captionX: number; checkpoint: number }>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  return (
+    <>
       <SketchedShape
-        shape={{ kind: "path", d: `M${captionX} 142 H${checkpoint} V151` }}
+        shape={{
+          kind: "path",
+          d: `M${captionX} ${geometry.linkY} H${checkpoint} V${geometry.linkEndY}`,
+        }}
         profile={tokens.sketch.shape}
         data-retry-caption-link="true"
         stroke={tokens.color.highlight}
         strokeWidth={scales.stroke(tokens.stroke.outline)}
         fill="none"
       />
-      <circle cx={checkpoint} cy={151} r={2} fill={tokens.color.highlight} />
-    </g>
+      <circle
+        cx={checkpoint}
+        cy={geometry.linkEndY}
+        r={2}
+        fill={tokens.color.highlight}
+      />
+    </>
   );
 }

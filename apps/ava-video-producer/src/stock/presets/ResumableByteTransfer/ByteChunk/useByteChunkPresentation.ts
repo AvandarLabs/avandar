@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ByteTransferGeometry } from "../ByteTransferGeometry";
 import type { TransferChunk } from "../getByteTransferFromFrame";
 import type { Input } from "../ResumableByteTransfer.schema.ts";
 
@@ -38,22 +39,29 @@ export function useByteChunkPresentation({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const x = 84 + (chunk.start / input.file.sizeBytes) * 792;
-  const width = ((chunk.end - chunk.start) / input.file.sizeBytes) * 792;
+  const { x, width } = ByteTransferGeometry.chunk(
+    input,
+    chunk.start,
+    chunk.end,
+  );
   const interruptedY =
     frame <= 73
       ? Motion.mix({
           t: motion.ramp(frame, 56, motion.scale(17), motion.travel.easing),
-          from: 180,
-          to: 275,
+          from: ByteTransferGeometry.senderY,
+          to: ByteTransferGeometry.interruptedY,
         })
       : Motion.mix({
           t: motion.ramp(frame, 73, motion.scale(17), motion.travel.easing),
-          from: 275,
-          to: 180,
+          from: ByteTransferGeometry.interruptedY,
+          to: ByteTransferGeometry.senderY,
         });
   const y = chunk.isInterrupted
     ? interruptedY
-    : Motion.mix({ t: chunk.progress, from: 180, to: 380 });
+    : Motion.mix({
+        t: chunk.progress,
+        from: ByteTransferGeometry.senderY,
+        to: ByteTransferGeometry.receiverY,
+      });
   return { chunk, input, accent, atomic, tokens, scales, x, width, y };
 }
