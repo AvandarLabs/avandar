@@ -1,5 +1,3 @@
-import { getTextBoundsFromRun } from "../../../../textMetrics/getTextBoundsFromRun";
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getStockTextPaint } from "../../../primitives/stockTextSlots";
 import {
   ARTIFACT_START_X,
@@ -14,6 +12,10 @@ import {
   TAB_OFFSET_X,
   TAB_WIDTH,
 } from "../ReleaseRepairTextGeometry";
+import {
+  getReleaseSlotLineBounds,
+  type ReleaseSlotLineBox,
+} from "./getReleaseSlotLineBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -25,13 +27,6 @@ import type { Input } from "../ReleaseRepairObligations.schema";
 type VisibleIssueRow = ReturnType<
   typeof getVisibleReleaseIssueRowsFromInput
 >[number];
-
-type LineBox = Readonly<{
-  xMin: number;
-  xMax: number;
-  yMin: number;
-  yMax: number;
-}>;
 
 type MarkClearanceOptions = Readonly<{
   slot: WrappedTextSlot;
@@ -52,47 +47,16 @@ export type ArtifactMarkClearance = Readonly<{
 /** Conservative miter factor for the resolved checkmark bottom vertex. */
 const RESOLVED_CHECK_MITER_MULTIPLIER = 1.5;
 
-function _getArtifactLineBounds(slot: WrappedTextSlot): LineBox[] {
-  const measured = getStockTextLayoutFromSlot({
-    ...slot,
-    availableBounds: undefined,
-    unsupportedGeometry: undefined,
-    unsupportedNeighbors: undefined,
-  });
-  if (
-    !measured.ok ||
-    measured.value.profile === "classic" ||
-    measured.value.layout.lines.length === 0
-  ) {
-    return [];
-  }
-  const firstBaseline = measured.value.layout.lines[0].baseline;
-  const textStroke = (slot.role.strokeWidth ?? 0) / 2;
-  return measured.value.layout.lines
-    .filter((line) => {
-      return line.run.graphemes.length > 0;
-    })
-    .map((line) => {
-      const bounds = getTextBoundsFromRun({
-        run: line.run,
-        anchor: "start",
-        baseline: slot.y + line.baseline - firstBaseline,
-      });
-      return {
-        xMin: slot.x + bounds.xMin - textStroke,
-        xMax: slot.x + bounds.xMax + textStroke,
-        yMin: bounds.yMin - textStroke,
-        yMax: bounds.yMax + textStroke,
-      };
-    });
-}
-
-function _overlapsRange(line: LineBox, top: number, bottom: number): boolean {
+function _overlapsRange(
+  line: ReleaseSlotLineBox,
+  top: number,
+  bottom: number,
+): boolean {
   return line.yMax > top && line.yMin < bottom;
 }
 
 function _getLeftMarkInteraction(
-  lines: readonly LineBox[],
+  lines: readonly ReleaseSlotLineBox[],
   row: VisibleIssueRow,
   ordinalSlot: SingleLineTextSlot,
   ownIssueIndex: number | undefined,
@@ -133,7 +97,7 @@ function _getLeftMarkInteraction(
 }
 
 function _getCheckmarkInteraction(
-  lines: readonly LineBox[],
+  lines: readonly ReleaseSlotLineBox[],
   row: VisibleIssueRow,
   strokeHalf: number,
 ) {
@@ -174,7 +138,7 @@ export function getReleaseArtifactMarkClearance({
   input,
   theme,
 }: MarkClearanceOptions): ArtifactMarkClearance {
-  const lines = _getArtifactLineBounds(slot);
+  const lines = getReleaseSlotLineBounds(slot);
   const strokeHalf = getReleaseStrokeHalf(theme, "default");
   const isNotch = input.issueMarks === "margin-notches";
   return visibleRows.reduce<ArtifactMarkClearance>(

@@ -1,5 +1,3 @@
-import { getTextBoundsFromRun } from "../../../../textMetrics/getTextBoundsFromRun";
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import {
   getStockLabelSlot,
   STOCK_TEXT_CANVAS,
@@ -25,6 +23,10 @@ import {
   REGISTER_PORT_Y,
   RELEASE_REPAIR_ITEM,
 } from "../ReleaseRepairTextGeometry";
+import {
+  getReleaseSlotLineBounds,
+  type ReleaseSlotLineBox,
+} from "./getReleaseSlotLineBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ReleaseRepairObligations.schema";
@@ -33,41 +35,6 @@ type CaptionSlotsOptions = {
   input: Input;
   theme: ResolvedVideoTheme;
 };
-
-function _getSlotLineBounds(slot: WrappedTextSlot) {
-  const measured = getStockTextLayoutFromSlot({
-    ...slot,
-    availableBounds: undefined,
-    unsupportedGeometry: undefined,
-    unsupportedNeighbors: undefined,
-  });
-  if (
-    !measured.ok ||
-    measured.value.profile === "classic" ||
-    measured.value.layout.lines.length === 0
-  ) {
-    return [];
-  }
-  const firstBaseline = measured.value.layout.lines[0].baseline;
-  const textStroke = (slot.role.strokeWidth ?? 0) / 2;
-  return measured.value.layout.lines
-    .filter((line) => {
-      return line.run.graphemes.length > 0;
-    })
-    .map((line) => {
-      const bounds = getTextBoundsFromRun({
-        run: line.run,
-        anchor: "start",
-        baseline: slot.y + line.baseline - firstBaseline,
-      });
-      return {
-        xMin: slot.x + bounds.xMin - textStroke,
-        xMax: slot.x + bounds.xMax + textStroke,
-        yMin: bounds.yMin - textStroke,
-        yMax: bounds.yMax + textStroke,
-      };
-    });
-}
 
 function _buildRecipientSlot(
   input: Readonly<Input>,
@@ -151,7 +118,7 @@ function _getDispositionBottomY(
   const bracketTop = HELD_BRACKET_TOP_Y - heavyHalf;
   const hitsBracket =
     isHeld &&
-    _getSlotLineBounds(base).some((line) => {
+    getReleaseSlotLineBounds(base).some((line) => {
       return line.xMax > HELD_BRACKET_X - heavyHalf && line.yMax > bracketTop;
     });
   return Math.max(0.01, hitsBracket ? bracketTop : artifactTop);
@@ -198,7 +165,7 @@ function _buildDispositionSlot(
 }
 
 function _getRegisterHorizontalBounds(
-  lines: ReturnType<typeof _getSlotLineBounds>,
+  lines: readonly ReleaseSlotLineBox[],
   followUpCount: number,
   isHeld: boolean,
   theme: ResolvedVideoTheme,
@@ -242,7 +209,7 @@ function _getRegisterBounds(
 ) {
   const defaultHalf = getReleaseStrokeHalf(theme, "default");
   const outlineHalf = getReleaseStrokeHalf(theme, "outline");
-  const lines = _getSlotLineBounds(base);
+  const lines = getReleaseSlotLineBounds(base);
   const top = ARTIFACT_Y + ARTIFACT_HEIGHT + defaultHalf;
   const { left, right } = _getRegisterHorizontalBounds(
     lines,

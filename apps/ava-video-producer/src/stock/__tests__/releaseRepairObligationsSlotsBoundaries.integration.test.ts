@@ -211,8 +211,28 @@ test("release repair obligations rejects artifact header text penetrating the in
   }, /artifact\.label/);
 });
 
+function _getSlotRightEdge(
+  input: unknown,
+  source: ReturnType<typeof _patchSemantic>,
+  slotId: string,
+): number {
+  const slot = fixtures.slots(preset, input, source).find((candidate) => {
+    return candidate.slotId === slotId;
+  });
+  assert.ok(slot?.availableBounds);
+  return slot.availableBounds.x + slot.availableBounds.width;
+}
+
 test("release repair obligations rejects artifact labels overlapping row tabs, whitespace-row marks, and resolved checkmark miter tips", () => {
   const base = stockContracts[preset].defaultInput;
+  const baseIssue = {
+    id: "i1",
+    label: "a",
+    state: "open" as const,
+    releaseRole: "blocking" as const,
+    owner: "",
+    dueLabel: "",
+  };
   const tabOverlapInput = {
     ...base,
     artifact: { label: "a", kind: "guide" as const },
@@ -226,16 +246,7 @@ test("release repair obligations rejects artifact labels overlapping row tabs, w
       example: "a",
     },
     recipientLabel: "a",
-    issues: [
-      {
-        id: "i1",
-        label: "a",
-        state: "open" as const,
-        releaseRole: "blocking" as const,
-        owner: "",
-        dueLabel: "",
-      },
-    ],
+    issues: [baseIssue],
     issueMarks: "tabs" as const,
   };
   const tabOverlapTheme = _patchSemantic(
@@ -269,33 +280,16 @@ test("release repair obligations rejects artifact labels overlapping row tabs, w
       ...tabOverlapInput.labels,
       limitations: `${"W".repeat(12)} ${"W".repeat(15)}`,
     },
-    issues: [
-      {
-        id: "i1",
-        label: " ",
-        state: "resolved" as const,
-        releaseRole: "blocking" as const,
-        owner: "",
-        dueLabel: "",
-      },
-    ],
+    issues: [{ ...baseIssue, label: " ", state: "resolved" as const }],
   };
-  const checkMiterTheme = _patchSemantic(
-    {
-      stroke: { default: 12, scale: 3 },
-      text: {
-        graphic: {
-          data: { weight: "700", letterSpacing: 0.4 },
-        },
-      },
-    },
-    "inter",
-    2.8,
-  );
+  const thickCheckPatch = {
+    stroke: { default: 12, scale: 3 },
+    text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } },
+  };
   const whitespaceCheckReport = fixtures.report(
     preset,
     whitespaceRowCheckInput,
-    checkMiterTheme,
+    _patchSemantic(thickCheckPatch, "inter", 2.8),
   );
   assert.equal(whitespaceCheckReport.ok, false);
   assert.ok(
@@ -308,31 +302,42 @@ test("release repair obligations rejects artifact labels overlapping row tabs, w
     labels: { ...tabOverlapInput.labels, limitations: "a" },
     issues: [
       {
-        id: "i1",
-        label: `a ${"W".repeat(16)}`,
+        ...baseIssue,
+        label: `${"W".repeat(12)} ${"W".repeat(14)}`,
         state: "resolved" as const,
-        releaseRole: "blocking" as const,
-        owner: "",
-        dueLabel: "",
       },
     ],
   };
-  const miterLineTwoTheme = _patchSemantic(
-    {
-      stroke: { default: 12, scale: 3 },
-      text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } },
-    },
-    "inter",
-    2.5,
-  );
-  const miterReport = fixtures.report(
-    preset,
-    miterLineTwoInput,
-    miterLineTwoTheme,
-  );
+  const miterTheme = _patchSemantic(thickCheckPatch, "inter", 2.5);
+  const miterReport = fixtures.report(preset, miterLineTwoInput, miterTheme);
   assert.equal(miterReport.ok, false);
   assert.ok(
     _hasIssue(miterReport, "artifact.issues.0.label", "word-overflow"),
     JSON.stringify(miterReport.issues),
+  );
+  assert.equal(
+    _getSlotRightEdge(miterLineTwoInput, miterTheme, "artifact.issues.0.label"),
+    326,
+  );
+
+  const openControlInput = {
+    ...miterLineTwoInput,
+    issues: [{ ...miterLineTwoInput.issues[0], state: "open" as const }],
+  };
+  const openControlReport = fixtures.report(
+    preset,
+    openControlInput,
+    miterTheme,
+  );
+  assert.equal(
+    openControlReport.issues.some((issue) => {
+      return issue.slotId === "artifact.issues.0.label";
+    }),
+    false,
+    JSON.stringify(openControlReport.issues),
+  );
+  assert.equal(
+    _getSlotRightEdge(openControlInput, miterTheme, "artifact.issues.0.label"),
+    342,
   );
 });

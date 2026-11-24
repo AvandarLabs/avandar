@@ -173,10 +173,20 @@ test("schema column evolution keeps header ceiling, entering-row clearance, and 
   const row0Label = slots.find((slot) => {
     return slot.slotId === "earlierRecords.0.label";
   });
-  assert.ok(row0Label?.availableBounds);
+  const row0Added = slots.find((slot) => {
+    return slot.slotId === "earlierRecords.0.addedValue";
+  });
+  const baselineAdded = fixtures
+    .slots(preset, base, getChartSource("figtreeStudio"))
+    .find((slot) => {
+      return slot.slotId === "earlierRecords.0.addedValue";
+    });
   assert.ok(
-    row0Label.availableBounds.x + row0Label.availableBounds.width < 615,
+    row0Label && row0Added?.availableBounds && baselineAdded?.availableBounds,
   );
+  assert.ok(row0Added.availableBounds.x > 80.5);
+  assert.ok(row0Added.availableBounds.x > row0Label.x);
+  assert.ok(baselineAdded.availableBounds.x > row0Added.availableBounds.x);
 });
 
 test("schema column evolution enforces opening-frame right canvas clearance on fields.addedLabel", () => {
