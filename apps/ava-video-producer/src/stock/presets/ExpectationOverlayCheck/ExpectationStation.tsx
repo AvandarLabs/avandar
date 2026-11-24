@@ -1,7 +1,12 @@
 import { Motion } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ComparisonVerdict } from "./ComparisonVerdict/ComparisonVerdict";
+import {
+  ExpectationGeometry,
+  getExpectationState,
+} from "./ExpectationGeometry";
 import { StationSheets } from "./StationSheets";
 import type { Input } from "./ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
@@ -28,15 +33,13 @@ export function ExpectationStation({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const state =
-    item.observed === null
-      ? "unobserved"
-      : item.expected === item.observed
-        ? "match"
-        : "mismatch";
-  const judged = frame >= 109;
-  const y = 130 + index * 145;
-  const comparison = { item, y, frame, input, state, accent };
+  const state = getExpectationState(item);
+  const judged = frame >= ExpectationGeometry.judgmentCue;
+  const y = ExpectationGeometry.stationY(index);
+  const comparison = { item, y, frame, input, state, accent, index };
+  const label = useStockWrappedTextSlot(`tests.${index}.label`);
+  const expected = useStockWrappedTextSlot(`tests.${index}.labels.expected`);
+  const observed = useStockWrappedTextSlot(`tests.${index}.labels.observed`);
   return (
     <g
       data-case={item.id}
@@ -49,19 +52,28 @@ export function ExpectationStation({
       })}
     >
       <LabelSlots
-        labels={[
-          [item.label, 45, y, 220, 12, 3],
-          [input.labels.expected, 300, y - 15, 190, 12, 3],
-          [input.labels.observed, 300, y + 69, 190, 12, 3],
-        ]}
+        slotContexts={[label, expected, observed]}
+        labels={[label, expected, observed].map((slot) => {
+          return [slot.text, slot.x, slot.y, slot.width, 12, slot.maxLines];
+        })}
       />
       {input.showInputs ? (
         <g data-input={item.id}>
-          <LabelSlots labels={[[item.inputLabel, 45, y + 48, 220, 12, 3]]} />
+          <StationInputLabel index={index} />
         </g>
       ) : undefined}
       <StationSheets {...comparison} />
       {judged ? <ComparisonVerdict {...comparison} /> : undefined}
     </g>
+  );
+}
+
+function StationInputLabel({ index }: Readonly<{ index: number }>): ReactNode {
+  const slot = useStockWrappedTextSlot(`tests.${index}.inputLabel`);
+  return (
+    <LabelSlots
+      slotContexts={[slot]}
+      labels={[[slot.text, slot.x, slot.y, slot.width, 12, slot.maxLines]]}
+    />
   );
 }

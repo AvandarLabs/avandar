@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getExpectationGlyphGeometry } from "../ExpectationGeometry";
 import type { ReactNode } from "react";
 
 type Props = { state: string; y: number; accent: string };
@@ -13,12 +14,7 @@ export function StateGlyph({ state, y, accent }: Readonly<Props>): ReactNode {
       <SketchedShape
         shape={{
           kind: "path",
-          d:
-            state === "mismatch"
-              ? `M909 ${y - 19} H920 V${y + 57} H909`
-              : state === "match"
-                ? `M905 ${y + 37} L911 ${y + 43} L925 ${y + 25}`
-                : `M915 ${y + 30} V${y + 42} M915 ${y + 48} V${y + 50}`,
+          d: getExpectationGlyphGeometry(state, y).path,
         }}
         profile={tokens.sketch.shape}
         stroke={state === "mismatch" ? tokens.color.highlight : accent}

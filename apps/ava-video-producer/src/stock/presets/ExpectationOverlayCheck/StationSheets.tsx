@@ -1,12 +1,15 @@
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
+import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ExpectationGeometry } from "./ExpectationGeometry";
 import { ExpectedSheet } from "./ExpectedSheet/ExpectedSheet";
 import type { Input } from "./ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   item: Input["tests"][number];
+  index: number;
   y: number;
   frame: number;
   input: Input;
@@ -18,6 +21,7 @@ type Props = {
  */
 export function StationSheets({
   item,
+  index,
   y,
   frame,
   input,
@@ -30,10 +34,10 @@ export function StationSheets({
       {" "}
       <StockRect
         data-observed-slot={item.id}
-        x={510}
-        y={y + 22}
-        width={390}
-        height={35}
+        x={ExpectationGeometry.observed.x}
+        y={y + ExpectationGeometry.observed.offsetY}
+        width={ExpectationGeometry.observed.width}
+        height={ExpectationGeometry.observed.height}
         fill={tokens.color.surface}
         stroke={tokens.color.inactive}
         strokeDasharray={
@@ -41,9 +45,10 @@ export function StationSheets({
         }
       />
       {item.observed !== null ? (
-        <LiteralDataText value={item.observed} x={525} y={y + 44} />
+        <ObservedValue value={item.observed} index={index} />
       ) : undefined}
       <ExpectedSheet
+        index={index}
         frame={frame}
         y={y}
         input={input}
@@ -52,5 +57,15 @@ export function StationSheets({
         accent={accent}
       />
     </g>
+  );
+}
+
+function ObservedValue({
+  value,
+  index,
+}: Readonly<{ value: string; index: number }>): ReactNode {
+  const slot = useStockRawTextSlot(`tests.${index}.observed`);
+  return (
+    <LiteralDataText value={value} x={slot.x} y={slot.y} slotContext={slot} />
   );
 }

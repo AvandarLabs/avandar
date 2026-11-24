@@ -41,7 +41,9 @@ export function assertGeospatialSlotPaint(
     return line.run.graphemes.map((glyph) => {
       return [
         (pose?.x ?? measured.slot.x) - anchor + glyph.x,
-        (pose?.y ?? measured.slot.y) + line.baseline - baseline,
+        measured.slot.policy === "single-line"
+          ? (pose?.y ?? measured.slot.y)
+          : (pose?.y ?? measured.slot.y) + line.baseline - baseline,
         getFontFamilyFromTextSource(glyph.source),
         glyph.source.weight,
         0,
