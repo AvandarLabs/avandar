@@ -1,9 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { useContext } from "react";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { ComparisonTags } from "./ComparisonTags/ComparisonTags";
-import {
-  ordinalMessage,
-  pageMessage,
-} from "./DocumentRegionDriftCheck.controls";
 import { ReviewLatch } from "./ReviewLatch/ReviewLatch";
 import type { Input } from "./DocumentRegionDriftCheck.schema";
 import type { ReactNode } from "react";
@@ -15,10 +13,13 @@ export function ContentComparison({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const slots = useContext(StockTextSlotsContext);
+  if (!slots) {
+    throw new Error("Missing stock text slots provider");
+  }
   const headerMatch = input.saved.header === input.current.header,
     fingerprintMatch = input.saved.fingerprint === input.current.fingerprint;
   const matched = headerMatch && fingerprintMatch;
-  const ordinalCaption = `${ordinalMessage.message}: ${input.current.detectorOrdinal}`;
   return (
     <g
       data-header-match={headerMatch}
@@ -32,13 +33,9 @@ export function ContentComparison({
         accent={accent}
         matched={matched}
       />
-      <LabelSlots
-        labels={[
-          [`${pageMessage.message}: ${input.saved.page}`, 52, 360, 280, 12, 1],
-        ]}
-      />
+      <CheckedLabels slots={slots} ids={["saved.page"]} />
       {input.showDetectorOrdinal ? (
-        <LabelSlots labels={[[ordinalCaption, 508, 480, 400, 12, 2]]} />
+        <CheckedLabels slots={slots} ids={["current.detectorOrdinal"]} />
       ) : undefined}
     </g>
   );
