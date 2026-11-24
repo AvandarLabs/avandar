@@ -10,6 +10,7 @@ import { invalidInputs } from "../presets/CapabilityMatrix/CapabilityMatrix.fixt
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralCaptionFixtures as fixtures } from "./GeneralCaptionFixtures";
+import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const preset = "capability-matrix";
 
@@ -21,6 +22,21 @@ function _patchSource(
   return getScopedVideoThemeSource({
     outer: getChartSource(font, lineHeight),
     inner: { patches: [{ other: { video: { semantic } } }] },
+  });
+}
+
+function _hasIssue(
+  report: TextFitReport,
+  slotId: string,
+  reason?: string,
+  field?: string,
+): boolean {
+  return report.issues.some((issue) => {
+    return (
+      issue.slotId === slotId &&
+      (reason === undefined || issue.reason === reason) &&
+      (field === undefined || issue.field === field)
+    );
   });
 }
 
@@ -98,41 +114,29 @@ test("capability matrix column focus reserves top stroke for caption, focused he
     caption: "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
     focus: { kind: "column" as const, id: "pocket" },
   };
-  const thickFocus = _patchSource(
-    { stroke: { default: 12, scale: 3 } },
-    "figtreeStudio",
-    1.5,
-  );
-  const report = fixtures.report(preset, columnFocused, thickFocus);
-  assert.ok(
-    report.issues.some((issue) => {
-      return issue.slotId === "caption" && issue.reason === "height-overflow";
-    }),
-    JSON.stringify(report.issues),
-  );
-  assert.ok(
-    report.issues.some((issue) => {
-      return (
-        issue.slotId === "options.pocket.label" &&
-        issue.reason === "height-overflow"
-      );
-    }),
-    JSON.stringify(report.issues),
-  );
   const unfocused = {
     ...columnFocused,
     focus: { kind: "none" as const, id: "" },
   };
+  const thickFocus = _patchSource({ stroke: { default: 12, scale: 3 } });
+  const report = fixtures.report(preset, columnFocused, thickFocus);
+  assert.ok(_hasIssue(report, "caption", "height-overflow"));
+  assert.ok(_hasIssue(report, "options.pocket.label", "height-overflow"));
   const unfocusedReport = fixtures.report(preset, unfocused, thickFocus);
-  assert.equal(
-    unfocusedReport.issues.some((issue) => {
-      return (
-        issue.slotId === "caption" || issue.slotId === "options.pocket.label"
-      );
-    }),
-    false,
-    JSON.stringify(unfocusedReport.issues),
-  );
+  assert.equal(_hasIssue(unfocusedReport, "caption"), false);
+  assert.equal(_hasIssue(unfocusedReport, "options.pocket.label"), false);
+  const roughBox = _patchSource({
+    sketch: { box: { roughness: 2, bowing: 2, seed: 1, randomness: 1 } },
+  });
+  const roughColumnReport = fixtures.report(preset, columnFocused, roughBox);
+  ["caption", "options.pocket.label", "cells.refill.pocket"].forEach((id) => {
+    assert.ok(
+      _hasIssue(roughColumnReport, id, "unsupported-geometry", "sketch.box"),
+      `${id}:${JSON.stringify(roughColumnReport.issues)}`,
+    );
+  });
+  const roughUnfocused = fixtures.report(preset, unfocused, roughBox);
+  assert.equal(_hasIssue(roughUnfocused, "caption"), false);
 });
 
 test("capability matrix focused column corner retains full inset at vertical stroke rounding boundary", () => {
@@ -146,32 +150,22 @@ test("capability matrix focused column corner retains full inset at vertical str
     ],
   };
   const source = (scale: number) => {
-    return _patchSource(
-      {
-        corner: { scale: 3 },
-        stroke: { default: 1.3, scale },
-        text: { graphic: { data: { stroke: 0.1 } } },
-      },
-      "figtreeStudio",
-      1.5,
-    );
+    return _patchSource({
+      corner: { scale: 3 },
+      stroke: { default: 1.3, scale },
+      text: { graphic: { data: { stroke: 0.1 } } },
+    });
   };
-  const boundaryReport = fixtures.report(preset, input, source(2.05));
-  assert.equal(boundaryReport.ok, false);
-  assert.deepEqual(
-    boundaryReport.issues.map((issue) => {
-      return [issue.slotId, issue.reason];
-    }),
-    [["options.pocket.label", "word-overflow"]],
-  );
-  const thinnerReport = fixtures.report(preset, input, source(2.0));
-  assert.equal(thinnerReport.ok, false);
-  assert.deepEqual(
-    thinnerReport.issues.map((issue) => {
-      return [issue.slotId, issue.reason];
-    }),
-    [["options.pocket.label", "word-overflow"]],
-  );
+  [2.05, 2.0].forEach((scale) => {
+    const report = fixtures.report(preset, input, source(scale));
+    assert.equal(report.ok, false);
+    assert.deepEqual(
+      report.issues.map((issue) => {
+        return [issue.slotId, issue.reason];
+      }),
+      [["options.pocket.label", "word-overflow"]],
+    );
+  });
 });
 
 test("capability matrix row focus reserves stroke for focused row, adjacent rows, and column headers", () => {
@@ -179,41 +173,41 @@ test("capability matrix row focus reserves stroke for focused row, adjacent rows
   const firstRowFocused = {
     ...base,
     focus: { kind: "row" as const, id: "pencil" },
+    options: [
+      { id: "pocket", label: "WWWWWWWWWWWWWWWWWW" },
+      { id: "desk", label: "Desk kit" },
+      { id: "studio", label: "Studio" },
+    ],
     capabilities: base.capabilities.map((row, index) => {
+      const cells = [
+        ...row.cells.map((cell) => {
+          return index === 0 ? { ...cell, note: "WWWWWWWW" } : cell;
+        }),
+        { optionId: "studio", state: "unknown" as const, note: "" },
+      ];
       return index === 0
-        ? {
-            ...row,
-            label: "WWWWWWWWWWWWWWWWWWWWWW",
-            cells: row.cells.map((cell) => {
-              return { ...cell, note: "WWWWWWWWWWWWWWWWWW" };
-            }),
-          }
-        : row;
+        ? { ...row, label: "WWWWWWWWWWWW", cells }
+        : { ...row, cells };
     }),
   };
-  const thickFocus = _patchSource({ stroke: { default: 12, scale: 3 } });
+  const thickFocus = _patchSource({
+    stroke: { default: 12, scale: 3 },
+    text: { graphic: { data: { letterSpacing: 0.4 } } },
+  });
   const report = fixtures.report(preset, firstRowFocused, thickFocus);
-  assert.ok(
-    report.issues.some((issue) => {
-      return (
-        issue.slotId === "capabilities.pencil.label" &&
-        issue.reason === "height-overflow"
-      );
-    }),
-    JSON.stringify(report.issues),
+  const noFocusReport = fixtures.report(
+    preset,
+    { ...firstRowFocused, focus: { kind: "none" as const, id: "" } },
+    thickFocus,
   );
-  const noFocus = {
-    ...firstRowFocused,
-    focus: { kind: "none" as const, id: "" },
-  };
-  const noFocusReport = fixtures.report(preset, noFocus, thickFocus);
-  assert.equal(
-    noFocusReport.issues.some((issue) => {
-      return issue.slotId === "capabilities.pencil.label";
-    }),
-    false,
-    JSON.stringify(noFocusReport.issues),
-  );
+  [
+    "capabilities.pencil.label",
+    "capabilities.ruler.label",
+    "options.pocket.label",
+  ].forEach((id) => {
+    assert.ok(_hasIssue(report, id, "height-overflow"), id);
+    assert.equal(_hasIssue(noFocusReport, id), false, id);
+  });
 });
 
 test("capability matrix panel StockRect reserves rounded corners and rough-box geometry", () => {
@@ -236,36 +230,15 @@ test("capability matrix panel StockRect reserves rounded corners and rough-box g
   );
   const cornerReport = fixtures.report(preset, twoRow, maxPanelCorner);
   assert.ok(
-    cornerReport.issues.some((issue) => {
-      return (
-        issue.slotId === "capabilities.ruler.label" &&
-        issue.reason === "word-overflow"
-      );
-    }),
-    JSON.stringify(cornerReport.issues),
+    _hasIssue(cornerReport, "capabilities.ruler.label", "word-overflow"),
   );
-  assert.equal(
-    cornerReport.issues.some((issue) => {
-      return issue.slotId === "capabilities.pencil.label";
-    }),
-    false,
-    JSON.stringify(cornerReport.issues),
-  );
+  assert.equal(_hasIssue(cornerReport, "capabilities.pencil.label"), false);
   const roughBox = _patchSource({
     sketch: { box: { roughness: 2, bowing: 2, seed: 1, randomness: 1 } },
   });
   const roughReport = fixtures.report(preset, base, roughBox);
-  ["capabilities.pencil.label", "cells.refill.pocket"].forEach((slotId) => {
-    assert.ok(
-      roughReport.issues.some((issue) => {
-        return (
-          issue.slotId === slotId &&
-          issue.reason === "unsupported-geometry" &&
-          issue.field === "sketch.box"
-        );
-      }),
-      `${slotId}:${JSON.stringify(roughReport.issues)}`,
-    );
+  ["capabilities.pencil.label", "cells.refill.pocket"].forEach((id) => {
+    assert.ok(_hasIssue(roughReport, id, "unsupported-geometry", "sketch.box"));
   });
 });
 
@@ -285,36 +258,24 @@ test("capability matrix legend and cell right limits clear adjacent glyph stroke
   const perStateThreshold = _patchSource({
     stroke: { default: 10.5, scale: 2 },
   });
-  const slots = fixtures.slots(preset, input, perStateThreshold);
   const slotById = new Map(
-    slots.map((slot) => {
+    fixtures.slots(preset, input, perStateThreshold).map((slot) => {
       return [slot.slotId, slot];
     }),
   );
   // Half-stroke = 10.5: each state stops before the next glyph's left stroke.
-  assert.equal(
-    slotById.get("stateLabels.included")!.availableBounds!.x +
-      slotById.get("stateLabels.included")!.availableBounds!.width,
-    294 - 7 - 10.5,
-  );
-  assert.equal(
-    slotById.get("stateLabels.absent")!.availableBounds!.x +
-      slotById.get("stateLabels.absent")!.availableBounds!.width,
-    512 - 8 - 10.5,
-  );
-  assert.equal(
-    slotById.get("stateLabels.conditional")!.availableBounds!.x +
-      slotById.get("stateLabels.conditional")!.availableBounds!.width,
-    730 - 6 - 10.5,
-  );
-  assert.equal(
-    slotById.get("stateLabels.unknown")!.availableBounds!.x +
-      slotById.get("stateLabels.unknown")!.availableBounds!.width,
-    960,
-  );
+  [
+    ["stateLabels.included", 294 - 7 - 10.5],
+    ["stateLabels.absent", 512 - 8 - 10.5],
+    ["stateLabels.conditional", 730 - 6 - 10.5],
+    ["stateLabels.unknown", 960],
+  ].forEach(([id, expectedRight]) => {
+    const bounds = slotById.get(id as string)?.availableBounds;
+    assert.ok(bounds, String(id));
+    assert.equal(bounds.x + bounds.width, expectedRight, String(id));
+  });
   // At half-stroke 10.5: included (right=8) and conditional (right=8) hit
-  // their own glyph, while absent (right=7, edge=311.5) and unknown
-  // (right=7.0625, edge=747.5625) remain clear.
+  // their own glyph, while absent (right=7) and unknown (right=7.0625) clear.
   const report = fixtures.report(preset, input, perStateThreshold);
   assert.deepEqual(
     report.issues.map((issue) => {
@@ -328,16 +289,18 @@ test("capability matrix legend and cell right limits clear adjacent glyph stroke
   // At max valid half-stroke 18, a conditional glyph at colX+24 protrudes 2px
   // left of the divider (colX + 24 - 8 - 18 = colX - 2).
   const maxStroke = _patchSource({ stroke: { default: 12, scale: 3 } });
-  const conditionalRowSlots = fixtures.slots(
-    preset,
-    { ...base, focus: { kind: "none" as const, id: "" } },
-    maxStroke,
-  );
-  const refillLabel = conditionalRowSlots.find((slot) => {
-    return slot.slotId === "capabilities.refill.label";
-  })!;
+  const refillLabel = fixtures
+    .slots(
+      preset,
+      { ...base, focus: { kind: "none" as const, id: "" } },
+      maxStroke,
+    )
+    .find((slot) => {
+      return slot.slotId === "capabilities.refill.label";
+    });
+  assert.ok(refillLabel?.availableBounds);
   assert.equal(
-    refillLabel.availableBounds!.x + refillLabel.availableBounds!.width,
+    refillLabel.availableBounds.x + refillLabel.availableBounds.width,
     302 + 24 - 8 - 18,
   );
 });

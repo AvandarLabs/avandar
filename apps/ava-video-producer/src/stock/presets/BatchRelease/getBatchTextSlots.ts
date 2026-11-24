@@ -1,7 +1,7 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
+import { getRoundedRectInsetFromTextSlot } from "../../primitives/getRoundedRectInsetFromTextSlot";
 import {
   getStockLabelSlot,
-  getStockTextPaint,
   withStockTextClearance,
 } from "../../primitives/stockTextSlots";
 import { BatchTextGeometry as geometry } from "./BatchTextGeometry";
@@ -44,30 +44,6 @@ function _getLabelSlot(
     shape.fontSize,
     shape.maxLines,
   );
-}
-
-function _getRoundedInset(
-  slot: WrappedTextSlot,
-  width: number,
-  height: number,
-  radius: number,
-  stroke: number,
-): number {
-  const paint = getStockTextPaint(slot);
-  const radiusX = Math.min(radius, width / 2);
-  const radiusY = Math.min(radius, height / 2);
-  const minimum = paint ? paint.yMin - stroke : 0;
-  const maximum = paint ? paint.yMax + stroke : height;
-  const distance = paint
-    ? Math.min(
-        radiusY,
-        Math.max(0, radiusY - minimum, radiusY - (height - maximum)),
-      )
-    : 0;
-  return radiusY > 0
-    ? Math.ceil(radiusX * (1 - Math.sqrt(1 - (distance / radiusY) ** 2)) * 64) /
-        64
-    : 0;
 }
 
 function _getRoughGeometry(
@@ -246,13 +222,13 @@ function _getItemLabelSlot(
   );
   const inset =
     metrics.outlineHalfStroke +
-    _getRoundedInset(
+    getRoundedRectInsetFromTextSlot({
       slot,
-      geometry.envelope.memberWidth,
-      geometry.envelope.memberHeight,
-      metrics.cellCorner,
-      metrics.outlineHalfStroke,
-    );
+      width: geometry.envelope.memberWidth,
+      height: geometry.envelope.memberHeight,
+      radius: metrics.cellCorner,
+      stroke: metrics.outlineHalfStroke,
+    });
   return {
     ...slot,
     availableBounds: {

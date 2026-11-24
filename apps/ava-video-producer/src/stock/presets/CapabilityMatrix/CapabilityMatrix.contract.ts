@@ -8,7 +8,7 @@ import {
   bindingExamples,
 } from "./CapabilityMatrix.metadata";
 import { inputSchema, SEMANTIC_RULES } from "./CapabilityMatrix.schema";
-import { getMatrixTextSlots } from "./getMatrixTextSlots";
+import { getMatrixTextSlots } from "./getMatrixTextSlots/getMatrixTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./CapabilityMatrix.schema";
 

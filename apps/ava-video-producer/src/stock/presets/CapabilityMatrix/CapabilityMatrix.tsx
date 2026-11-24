@@ -4,7 +4,7 @@ import { CapabilityFocus } from "./CapabilityFocus";
 import { CapabilityGrid } from "./CapabilityGrid";
 import { CapabilityLegend } from "./CapabilityLegend/CapabilityLegend";
 import { CapabilityRow } from "./CapabilityRow";
-import { getMatrixTextSlots } from "./getMatrixTextSlots";
+import { getMatrixTextSlots } from "./getMatrixTextSlots/getMatrixTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
