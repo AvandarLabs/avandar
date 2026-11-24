@@ -133,15 +133,22 @@ export function getFeedbackFinalLabelSlot(
       width: geometry.canvas.width,
       height: bottom - top,
     },
-    ...(overlapIndex >= 0
-      ? getFeedbackRoughGeometry(context, {
-          box: {
-            item: "feedback-refinement",
-            slotId: `rounds.${overlapIndex}.note`,
-            fieldPath: ["rounds", overlapIndex],
-            tokenPath: "sketch.box",
-          },
-        })
-      : {}),
+    ...getFeedbackRoughGeometry(context, {
+      box:
+        overlapIndex >= 0
+          ? {
+              item: "feedback-refinement",
+              slotId: `rounds.${overlapIndex}.note`,
+              fieldPath: ["rounds", overlapIndex],
+              tokenPath: "sketch.box",
+            }
+          : undefined,
+      shape: {
+        item: "feedback-refinement",
+        slotId: "guideLine",
+        fieldPath: ["finalLabel"],
+        tokenPath: "sketch.shape",
+      },
+    }),
   };
 }

@@ -2,6 +2,7 @@ import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedR
 import { FeedbackTextGeometry as geometry } from "../FeedbackTextGeometry";
 import {
   getFeedbackLabelSlot,
+  getFeedbackMotionGeometry,
   getFeedbackRoughGeometry,
   type FeedbackMetrics,
   type FeedbackSlotContext,
@@ -18,6 +19,12 @@ function _getRoundLabelSlot(
   const right = geometry.canvas.width - geometry.draftBox.maxX;
   const top = geometry.bracket.legBottomY;
   const bottom = geometry.draftBox.y - geometry.halfStroke;
+  const draftBoxNeighbor = {
+    item: "feedback-refinement",
+    slotId: `rounds.${index}.draftBox`,
+    fieldPath: ["rounds", index],
+    tokenPath: "sketch.box",
+  };
   return {
     ...getFeedbackLabelSlot(
       context,
@@ -33,12 +40,7 @@ function _getRoundLabelSlot(
       height: bottom - top,
     },
     ...getFeedbackRoughGeometry(context, {
-      box: {
-        item: "feedback-refinement",
-        slotId: `rounds.${index}.draftBox`,
-        fieldPath: ["rounds", index],
-        tokenPath: "sketch.box",
-      },
+      box: draftBoxNeighbor,
       shape: {
         item: "feedback-refinement",
         slotId: "roleLabels.bracket",
@@ -46,6 +48,7 @@ function _getRoundLabelSlot(
         tokenPath: "sketch.shape",
       },
     }),
+    ...getFeedbackMotionGeometry(context, ["travel"], draftBoxNeighbor),
   };
 }
 
@@ -90,17 +93,17 @@ function _getDraftTextSlot(
     text,
     geometry.draftText,
   );
+  const draftBoxNeighbor = {
+    item: "feedback-refinement",
+    slotId: `rounds.${index}.draftBox`,
+    fieldPath: ["rounds", index],
+    tokenPath: "sketch.box",
+  };
   return {
     ...slot,
     availableBounds: _getDraftTextBounds(slot, draftCorner),
-    ...getFeedbackRoughGeometry(context, {
-      box: {
-        item: "feedback-refinement",
-        slotId: `rounds.${index}.draftBox`,
-        fieldPath: ["rounds", index],
-        tokenPath: "sketch.box",
-      },
-    }),
+    ...getFeedbackRoughGeometry(context, { box: draftBoxNeighbor }),
+    ...getFeedbackMotionGeometry(context, ["travel"], draftBoxNeighbor),
   };
 }
 
@@ -160,6 +163,12 @@ export function getFeedbackNoteSlot(
       radius: noteCorner,
       stroke: geometry.halfStroke,
     });
+  const noteNeighbor = {
+    item: "feedback-refinement",
+    slotId: `rounds.${index}.note`,
+    fieldPath: ["rounds", index],
+    tokenPath: "sketch.box",
+  };
   return {
     ...slot,
     availableBounds: {
@@ -168,13 +177,7 @@ export function getFeedbackNoteSlot(
       width: geometry.noteBox.minWidth - 2 * inset,
       height: geometry.noteBox.height - 2 * geometry.halfStroke,
     },
-    ...getFeedbackRoughGeometry(context, {
-      box: {
-        item: "feedback-refinement",
-        slotId: `rounds.${index}.note`,
-        fieldPath: ["rounds", index],
-        tokenPath: "sketch.box",
-      },
-    }),
+    ...getFeedbackRoughGeometry(context, { box: noteNeighbor }),
+    ...getFeedbackMotionGeometry(context, ["travel", "entrance"], noteNeighbor),
   };
 }

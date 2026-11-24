@@ -279,7 +279,7 @@ test("feedback refinement note box enforces 78px height, rounded corners, and ro
   );
 });
 
-test("feedback refinement final caption reserves settled trail bounds only when overlapping a visible trail", () => {
+test("feedback refinement final caption reserves settled trail bounds and rough guide attribution", () => {
   const base = stockContracts[preset].defaultInput;
   const getFinalBounds = (input: typeof base) => {
     return fixtures.slots(preset, input).find((candidate) => {
@@ -288,7 +288,7 @@ test("feedback refinement final caption reserves settled trail bounds only when 
   };
   const hasFinalIssue = (
     input: typeof base,
-    source = _patchSource({ sketch: { box: roughProfile } }),
+    source: ReturnType<typeof _patchSource>,
   ) => {
     return fixtures.report(preset, input, source).issues.some((issue) => {
       return issue.slotId === "finalLabel";
@@ -311,6 +311,7 @@ test("feedback refinement final caption reserves settled trail bounds only when 
     { x: 0, y: 330.5, width: 960, height: 269.5 },
   );
   const roughBox = _patchSource({ sketch: { box: roughProfile } });
+  const roughShape = _patchSource({ sketch: { shape: roughProfile } });
   assert.ok(
     _hasIssue(
       fixtures.report(preset, { ...base, showReviewTrail: true }, roughBox),
@@ -330,20 +331,12 @@ test("feedback refinement final caption reserves settled trail bounds only when 
     ),
     false,
   );
-});
-
-test("feedback refinement preserves Classic admission with rough geometry and large scales", () => {
-  const input = stockContracts[preset].defaultInput;
-  const classicRough = _patchSource(
-    {
-      sketch: { box: roughProfile, shape: roughProfile },
-      corner: { cell: 48, scale: 3 },
-      stroke: { default: 12, outline: 12, scale: 3 },
-    },
-    "arial",
+  assert.ok(
+    _hasIssue(
+      fixtures.report(preset, { ...base, showReviewTrail: false }, roughShape),
+      "finalLabel",
+      "unsupported-geometry",
+      "sketch.shape",
+    ),
   );
-  assert.equal(fixtures.report(preset, input, classicRough).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, input, classicRough, 150);
-  });
 });
