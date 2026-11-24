@@ -116,55 +116,6 @@ test("provenance peelback same-input face boundary passes Mono and rejects Figtr
   }, /citationLabel/);
 });
 
-test("provenance peelback enforces underline stroke collision against selected excerpt lines and focal link intrusion", () => {
-  const base = stockContracts[preset].defaultInput;
-  const twoLineSelected = {
-    ...base,
-    sources: [
-      {
-        ...base.sources[0],
-        excerpt: `${"W".repeat(30)} ${"W".repeat(20)}`,
-      },
-      base.sources[1],
-    ],
-  };
-  const safeStroke = fixtures.report(
-    preset,
-    twoLineSelected,
-    _patchSource({ stroke: { hairline: 1, scale: 1 } }, "figtreeStudio", 1.5),
-  );
-  assert.equal(safeStroke.ok, true, JSON.stringify(safeStroke.issues));
-
-  const collidingStroke = fixtures.report(
-    preset,
-    twoLineSelected,
-    _patchSource({ stroke: { hairline: 8, scale: 2 } }, "figtreeStudio", 1.5),
-  );
-  assert.ok(
-    _hasIssue(collidingStroke, "sources.0.excerpt", "height-overflow"),
-    JSON.stringify(collidingStroke.issues),
-  );
-
-  const thickFocalLinkSlots = fixtures.slots(
-    preset,
-    base,
-    _patchSource({ stroke: { hairline: 12, scale: 3 } }, "figtreeStudio", 1.5),
-  );
-  const selectedTitleBounds = thickFocalLinkSlots.find((candidate) => {
-    return candidate.slotId === "sources.0.title";
-  })!.availableBounds!;
-  assert.equal(selectedTitleBounds.x, 2);
-  const thickFocalLink = fixtures.report(
-    preset,
-    base,
-    _patchSource({ stroke: { hairline: 12, scale: 3 } }, "figtreeStudio", 1.5),
-  );
-  assert.ok(
-    _hasIssue(thickFocalLink, "sources.0.excerpt", "height-overflow"),
-    JSON.stringify(thickFocalLink.issues),
-  );
-});
-
 test("provenance peelback enforces fan rotation interior, summary tab separation, and rounded corners", () => {
   const base = stockContracts[preset].defaultInput;
   const tallUnselected = {

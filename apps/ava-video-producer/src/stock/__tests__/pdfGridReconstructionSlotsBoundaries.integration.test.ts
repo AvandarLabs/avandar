@@ -274,3 +274,29 @@ test("pdf grid reconstruction attributes rough boxes, ruling lines, and optional
   );
   assert.equal(roughShapeTaggedNoLinks.ok, true);
 });
+
+test("pdf grid reconstruction preserves vertical heading clearance when evidenceLabel is whitespace-only", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    signal: "whitespace" as const,
+    evidenceLabel: " ",
+    copy: {
+      context: "W".repeat(34),
+      source: "A",
+      result: "B",
+    },
+  };
+  const source = _patchSource(
+    { text: { graphic: { data: { weight: "700", letterSpacing: 0.4 } } } },
+    "inter",
+    4,
+  );
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "copy.context", "height-overflow") &&
+      _hasIssue(report, "signal.inferredLayout", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+});

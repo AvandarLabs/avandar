@@ -97,23 +97,23 @@ function _getResultHeadingSlot(
 }
 
 function _buildHeadingRelations(isWhitespace: boolean): StockTextNeighbors[] {
+  const belowContext = isWhitespace
+    ? ["evidenceLabel", "signal.inferredLayout", "copy.source", "copy.result"]
+    : ["evidenceLabel", "copy.source", "copy.result"];
+  const belowEvidence = isWhitespace
+    ? ["signal.inferredLayout", "copy.source", "copy.result"]
+    : ["copy.source", "copy.result"];
   const aboveColumnLabels = isWhitespace
-    ? ["signal.inferredLayout"]
-    : ["evidenceLabel"];
+    ? ["copy.context", "evidenceLabel", "signal.inferredLayout"]
+    : ["copy.context", "evidenceLabel"];
   return [
-    { slotId: "copy.context", below: ["evidenceLabel"] },
-    {
-      slotId: "evidenceLabel",
-      above: ["copy.context"],
-      below: isWhitespace
-        ? ["signal.inferredLayout"]
-        : ["copy.source", "copy.result"],
-    },
+    { slotId: "copy.context", below: belowContext },
+    { slotId: "evidenceLabel", above: ["copy.context"], below: belowEvidence },
     ...(isWhitespace
       ? [
           {
             slotId: "signal.inferredLayout",
-            above: ["evidenceLabel"],
+            above: ["copy.context", "evidenceLabel"],
             below: ["copy.source", "copy.result"],
           },
         ]
