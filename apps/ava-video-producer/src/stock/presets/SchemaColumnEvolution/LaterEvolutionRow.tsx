@@ -31,6 +31,7 @@ export function LaterEvolutionRow({
     >
       <EvolutionRow
         record={input.laterRecord}
+        slotPrefix="laterRecord"
         x={x}
         y={220 + input.earlierRecords.length * 65}
         accent={accent}
