@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
 import { ReconstructionCell } from "../ReconstructionCell";
-import { ReconstructionHeaders } from "../ReconstructionHeaders";
+import { ReconstructionHeaders } from "../ReconstructionHeaders/ReconstructionHeaders";
 import { useReconstructionGridPresentation } from "./useReconstructionGridPresentation";
 import type { Input } from "../PdfGridReconstruction.schema.ts";
 import type { ReactNode } from "react";
@@ -20,6 +20,7 @@ export function ReconstructionGrid(props: Readonly<Props>): ReactNode {
         input={props.input}
         columnXs={presentation.columnXs}
         width={presentation.width}
+        isResult={props.isResult}
       />
       {props.input.grid.rows.flatMap((row, rowIndex) => {
         return row.map((value, columnIndex) => {

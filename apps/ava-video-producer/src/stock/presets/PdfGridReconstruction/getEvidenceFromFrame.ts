@@ -1,9 +1,8 @@
 import { Motion } from "../../../motion";
+import { RESULT_CUE, SETTLED_CUE } from "./PdfGridTextGeometry";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-/** The cue the result columns start to unfold beside the page on. */
-export const RESULT_CUE = 106;
-/** The cue every result column has settled on. */
-export const SETTLED_CUE = 139;
+
+export { RESULT_CUE, SETTLED_CUE };
 /** The cue the page evidence starts to draw on. */
 const EVIDENCE_CUE = 13;
 /** Frames the page evidence takes to draw. */
