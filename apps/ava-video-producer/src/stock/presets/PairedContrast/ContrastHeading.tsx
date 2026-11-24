@@ -2,6 +2,7 @@ import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ContrastGeometry } from "./ContrastGeometry";
 import type { Input } from "./PairedContrast.schema";
 import type { ReactNode } from "react";
 
@@ -80,7 +81,7 @@ function _getHeadings({
       fontSize: 16 as const,
       maxLines: 2,
       color: tokens.color.textMuted,
-      opacity: motion.reveal(frame, 108),
+      opacity: motion.reveal(frame, ContrastGeometry.captionAt),
     },
   ];
 }

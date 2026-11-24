@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralFitTextFixtures as fixtures } from "./GeneralFitTextFixtures";
@@ -215,4 +216,137 @@ test("paired unfinished alternative arrival rejects rows at the tempo source tok
       tokenPath: "sketch.box",
     },
   ]);
+});
+
+test("a valid thick focus underline rejects the three following-row regions", () => {
+  const input = stockContracts[preset].fixtures.find((fixture) => {
+    return fixture.id === "changed";
+  })!.input;
+  const source = getScopedVideoThemeSource({
+    outer: getChartSource(),
+    inner: {
+      patches: [
+        {
+          other: { video: { semantic: { stroke: { default: 12, scale: 3 } } } },
+        },
+      ],
+    },
+  });
+  const report = fixtures.report(preset, input, source);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return [issue.slotId, issue.reason];
+    }),
+    [
+      ["criteria.1.label", "height-overflow"],
+      ["criteria.1.leftText", "height-overflow"],
+      ["criteria.1.rightText", "height-overflow"],
+    ],
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, input, source, 150);
+  }, /paired-contrast.*criteria\.1/);
+});
+
+test("underline checks retain nonoverlapping and zero-width counterparts", () => {
+  const changed = stockContracts[preset].fixtures.find((fixture) => {
+    return fixture.id === "changed";
+  })!.input;
+  [
+    { stroke: 12, scale: 1, focus: "reader" },
+    { stroke: 12, scale: 3, focus: "handoff" },
+    { stroke: 0, scale: 3, focus: "reader" },
+  ].forEach(({ stroke, scale, focus }) => {
+    const input = { ...changed, focusCriterionId: focus };
+    const source = getScopedVideoThemeSource({
+      outer: getChartSource(),
+      inner: {
+        patches: [
+          {
+            other: {
+              video: { semantic: { stroke: { default: stroke, scale } } },
+            },
+          },
+        ],
+      },
+    });
+    const report = fixtures.report(preset, input, source);
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, input, source, 150);
+    });
+  });
+});
+test("a rough underline identifies the following-row source relation", () => {
+  const input = stockContracts[preset].fixtures.find((fixture) => {
+    return fixture.id === "changed";
+  })!.input;
+  const source = getScopedVideoThemeSource({
+    outer: getChartSource(),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
+          },
+        },
+      ],
+    },
+  });
+  const issues = fixtures
+    .report(preset, input, source)
+    .issues.filter((issue) => {
+      return issue.slotId.startsWith("criteria.1.");
+    });
+  assert.equal(issues.length, 3);
+  issues.forEach((issue) => {
+    assert.equal(issue.reason, "unsupported-geometry");
+    assert.equal(issue.field, "sketch.shape");
+    assert.deepEqual(issue.relatedSlots, [
+      {
+        item: preset,
+        slotId: "criteria.0.underline",
+        fieldPath: ["focusCriterionId"],
+        tokenPath: "sketch.shape",
+      },
+    ]);
+  });
+});
+test("supported late row arrival reserves the underline against the static caption only while needed", () => {
+  const original = stockContracts[preset].defaultInput;
+  const input = {
+    ...original,
+    criteria: [...original.criteria, { ...original.criteria[1], id: "third" }],
+    focusCriterionId: "third",
+    showPairBrackets: false,
+  };
+  [1, 3].forEach((staggerScale) => {
+    const source = getScopedVideoThemeSource({
+      outer: getChartSource(),
+      inner: {
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: {
+                  stroke: { default: 10, scale: 3 },
+                  motion: { staggerScale },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const report = fixtures.report(preset, input, source);
+    assert.equal(report.ok, staggerScale === 1, JSON.stringify(report.issues));
+    if (staggerScale === 3) {
+      assert.deepEqual(
+        report.issues.map((issue) => {
+          return [issue.slotId, issue.reason];
+        }),
+        [["comparisonLabel", "height-overflow"]],
+      );
+    }
+  });
 });

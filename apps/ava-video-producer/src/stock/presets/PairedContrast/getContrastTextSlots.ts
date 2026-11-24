@@ -2,6 +2,7 @@ import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideo
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import {
   getStockLabelSlot,
+  getStockTextPaint,
   withStockTextClearance,
 } from "../../primitives/stockTextSlots";
 import { getChartMotionProgressBounds } from "../legacy/getChartCounterRange";
@@ -12,6 +13,14 @@ import type {
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { Input } from "./PairedContrast.schema";
+
+type FocusClearanceContext = StockTextSlotContext<Input> &
+  Readonly<{
+    focused: number;
+    stroke: number;
+    line: ReturnType<typeof ContrastGeometry.underline>;
+    captionRise: number;
+  }>;
 /**
  * Shares measured comparison regions between pairedContrastContract and
  * PairedContrast, including sibling ink and panel clearance.
@@ -233,41 +242,85 @@ function _getRowNeighbors(input: Input) {
     });
   });
 }
-function _withFocusClearance(
-  slots: readonly TextSlot[],
-  context: StockTextSlotContext<Input>,
-): readonly TextSlot[] {
-  const scales = makeVideoShapeScalesFromSemanticTokens(context.theme.semantic);
-  const focused = context.input.criteria.findIndex((row) => {
-    return row.id === context.input.focusCriterionId;
-  });
-  const stroke = scales.stroke(context.theme.semantic.stroke.default);
-  return slots.map((slot) => {
-    return _withFocusedSlotClearance(slot, context, focused, stroke);
-  });
+function _getUnderlineNeighbors(
+  context: FocusClearanceContext,
+): WrappedTextSlot["unsupportedNeighbors"] {
+  if (!context.theme.semantic.sketch.shape.roughness) {
+    return undefined;
+  }
+  return [
+    {
+      item: "paired-contrast",
+      slotId: `criteria.${context.focused}.underline`,
+      fieldPath: ["focusCriterionId"],
+      tokenPath: "sketch.shape",
+    },
+  ];
 }
-function _withFocusedSlotClearance(
-  slot: TextSlot,
-  context: StockTextSlotContext<Input>,
-  focused: number,
-  stroke: number,
-): TextSlot {
-  const lineY = ContrastGeometry.row(focused) + 70;
-  if (slot.slotId === "comparisonLabel" && slot.availableBounds && stroke > 0) {
-    const y = Math.max(slot.availableBounds.y, lineY + stroke / 2);
+/**
+ * Later rows retain at least the focused row's nonovershooting arrival offset.
+ */
+function _withFollowingUnderlineClearance({
+  slot,
+  context,
+}: Readonly<{ slot: TextSlot; context: FocusClearanceContext }>): TextSlot {
+  const rowIndex = slot.fieldPath[1];
+  if (
+    slot.fieldPath[0] !== "criteria" ||
+    typeof rowIndex !== "number" ||
+    rowIndex <= context.focused ||
+    !slot.availableBounds
+  ) {
+    return slot;
+  }
+  const paint = getStockTextPaint(slot);
+  if (
+    !paint ||
+    paint.xMax <= context.line.x1 - context.stroke / 2 ||
+    paint.xMin >= context.line.x2 + context.stroke / 2
+  ) {
+    return slot;
+  }
+  const y = Math.max(
+    slot.availableBounds.y,
+    context.line.y1 + context.stroke / 2,
+  );
+  const rough = context.theme.semantic.sketch.shape.roughness > 0;
+  return {
+    ...slot,
+    availableBounds: {
+      ...slot.availableBounds,
+      y,
+      height: slot.availableBounds.y + slot.availableBounds.height - y,
+    },
+    unsupportedGeometry:
+      slot.unsupportedGeometry ?? (rough ? "rough-shape" : undefined),
+    unsupportedNeighbors:
+      slot.unsupportedNeighbors ?? _getUnderlineNeighbors(context),
+  };
+}
+function _withFocusedSlotClearance({
+  slot,
+  context,
+}: Readonly<{ slot: TextSlot; context: FocusClearanceContext }>): TextSlot {
+  const { stroke, line, focused } = context;
+  if (stroke <= 0 || !slot.availableBounds) {
+    return slot;
+  }
+  if (slot.slotId === "comparisonLabel") {
+    const y = Math.max(
+      slot.availableBounds.y,
+      line.y1 + stroke / 2 + context.captionRise,
+    );
     return {
       ...slot,
       availableBounds: { ...slot.availableBounds, y, height: 600 - y },
     };
   }
-  if (
-    stroke <= 0 ||
-    !slot.slotId.startsWith(`criteria.${focused}.`) ||
-    !slot.availableBounds
-  ) {
-    return slot;
+  if (!slot.slotId.startsWith(`criteria.${focused}.`)) {
+    return _withFollowingUnderlineClearance({ slot, context });
   }
-  const bottom = lineY - stroke / 2;
+  const bottom = line.y1 - stroke / 2;
   return {
     ...slot,
     availableBounds: {
@@ -282,4 +335,32 @@ function _withFocusedSlotClearance(
         ? "rough-shape"
         : undefined),
   };
+}
+function _withFocusClearance(
+  slots: readonly TextSlot[],
+  context: StockTextSlotContext<Input>,
+): readonly TextSlot[] {
+  const scales = makeVideoShapeScalesFromSemanticTokens(context.theme.semantic);
+  const focused = context.input.criteria.findIndex((row) => {
+    return row.id === context.input.focusCriterionId;
+  });
+  const motion = createVideoMotionScalesFromTokens(
+    context.theme.semantic.motion,
+  );
+  // An unfinished row arrival can move its underline toward the static caption.
+  const arrivalEnd =
+    ContrastGeometry.rowAt +
+    focused * motion.scaleStagger(ContrastGeometry.rowStagger) +
+    motion.scale(context.theme.semantic.motion.hero);
+  const focus: FocusClearanceContext = {
+    ...context,
+    focused,
+    stroke: scales.stroke(context.theme.semantic.stroke.default),
+    line: ContrastGeometry.underline({ y: ContrastGeometry.row(focused) }),
+    captionRise:
+      arrivalEnd > ContrastGeometry.captionAt ? ContrastGeometry.rowRise : 0,
+  };
+  return slots.map((slot) => {
+    return _withFocusedSlotClearance({ slot, context: focus });
+  });
 }

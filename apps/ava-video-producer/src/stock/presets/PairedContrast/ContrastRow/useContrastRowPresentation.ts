@@ -19,8 +19,6 @@ type Options = {
   isFocused: boolean;
   showBrackets: boolean;
 };
-/** Frames between neighbouring criteria arriving. */
-const ROW_STAGGER_FRAMES = 12;
 function _getLabelsFromCriterion({
   row,
   y,
@@ -117,10 +115,10 @@ export function useContrastRowPresentation({
     throw new Error("Missing contrast text slots");
   }
   const y = ContrastGeometry.row(index);
-  const stagger = index * motion.scaleStagger(ROW_STAGGER_FRAMES);
+  const stagger = index * motion.scaleStagger(ContrastGeometry.rowStagger);
   const entrance = Motion.ramp({
     frame,
-    at: 36 + stagger,
+    at: ContrastGeometry.rowAt + stagger,
     dur: motion.hero,
     easing: motion.entrance.easing,
   });
