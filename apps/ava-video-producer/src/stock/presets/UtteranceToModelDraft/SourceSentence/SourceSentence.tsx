@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { SENTENCE_FONT_SIZE } from "../getPhrasePositionsFromSentenceParts";
+import { SourceFragmentText } from "./SourceFragmentText";
 import { SourceSentenceBacking } from "./SourceSentenceBacking";
 import { useSourceSentencePresentation } from "./useSourceSentencePresentation";
 import type { Input } from "../UtteranceToModelDraft.schema.ts";
@@ -19,21 +19,14 @@ export function SourceSentence(props: Readonly<Props>): ReactNode {
   return (
     <g aria-label={props.input.sentenceParts.map(prop("text")).join("")}>
       <SourceSentenceBacking {...presentation} />
-      {presentation.parts.map((part) => {
+      {presentation.parts.map((part, index) => {
         return (
           <g key={part.id} data-source-fragment={part.id}>
-            <text
-              aria-label={part.text}
-              x={part.x}
-              y={part.y}
-              fill={presentation.tokens.color.text}
-              fontSize={SENTENCE_FONT_SIZE}
-              fontFamily={presentation.tokens.text.graphic.data.fontFamily}
-              fontWeight={presentation.tokens.text.graphic.data.fontWeight}
-              xmlSpace="preserve"
-            >
-              {part.text}
-            </text>
+            <SourceFragmentText
+              part={part}
+              index={index}
+              tokens={presentation.tokens}
+            />
             {presentation.mapped.has(part.id) ? (
               <SketchedShape
                 shape={{

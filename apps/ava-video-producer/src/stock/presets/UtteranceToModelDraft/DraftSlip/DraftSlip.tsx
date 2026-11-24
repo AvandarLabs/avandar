@@ -11,6 +11,7 @@ type Props = {
   accent: string;
   item: Input["draft"]["entities"][number];
   index: number;
+  slotPrefix: string;
   x: number;
   y: number;
   role: string;
@@ -30,6 +31,7 @@ export function DraftSlip(props: Readonly<Props>): ReactNode {
         duration={presentation.duration}
         source={presentation.source}
         itemId={props.item.id}
+        slotId={`${props.slotPrefix}.copy`}
         x={props.x}
         y={props.y}
       />
@@ -47,6 +49,7 @@ export function DraftSlip(props: Readonly<Props>): ReactNode {
           role={props.role}
           label={props.item.label}
           accent={props.accent}
+          slotPrefix={props.slotPrefix}
         />
       </g>
     </g>

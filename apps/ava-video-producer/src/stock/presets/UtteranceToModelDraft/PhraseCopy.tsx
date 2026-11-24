@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -13,6 +14,7 @@ type Props = {
     text: string;
   };
   itemId: string;
+  slotId: string;
   x: number;
   y: number;
 };
@@ -25,10 +27,12 @@ export function PhraseCopy({
   duration,
   source,
   itemId,
+  slotId,
   x,
   y,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const copySlot = useStockWrappedTextSlot(slotId);
   const progress = motion.ramp(
     frame,
     start,
@@ -52,7 +56,10 @@ export function PhraseCopy({
         to: y + 53,
       })})`}
     >
-      <LabelSlots labels={[[source.text, 0, 0, 230, 12, 3]]} />
+      <LabelSlots
+        labels={[[source.text, 0, 0, 230, 12, 3]]}
+        slotContexts={[copySlot]}
+      />
     </g>
   );
 }

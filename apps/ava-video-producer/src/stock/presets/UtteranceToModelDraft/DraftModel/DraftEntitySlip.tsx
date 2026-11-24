@@ -15,6 +15,7 @@ export function DraftEntitySlip(props: Readonly<Props>): ReactNode {
       key={props.entity.id}
       item={props.entity}
       index={props.index}
+      slotPrefix={`draft.entities.${props.index}`}
       {...props.scene}
       x={props.input.modelLayout === "horizontal" ? 60 + props.index * 610 : 60}
       y={

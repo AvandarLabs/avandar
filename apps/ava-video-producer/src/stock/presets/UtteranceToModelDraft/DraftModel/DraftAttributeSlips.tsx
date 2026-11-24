@@ -7,12 +7,13 @@ type Props = Pick<ReturnType<typeof getDraftModelLayout>, "input" | "scene">;
 export function DraftAttributeSlips(props: Readonly<Props>): ReactNode {
   return (
     <>
-      {props.input.draft.attributes.map((attribute) => {
+      {props.input.draft.attributes.map((attribute, attributeIndex) => {
         return (
           <DraftSlip
             key={attribute.id}
             item={attribute}
             index={3}
+            slotPrefix={`draft.attributes.${attributeIndex}`}
             {...props.scene}
             x={
               props.input.modelLayout === "horizontal"
