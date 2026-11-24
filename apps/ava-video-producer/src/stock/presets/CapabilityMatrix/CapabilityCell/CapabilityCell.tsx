@@ -1,7 +1,7 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CapabilityGlyph } from "./CapabilityGlyph";
-import type { Input } from "./CapabilityMatrix.schema";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CapabilityGlyph } from "../CapabilityGlyph";
+import { CapabilityNote } from "./CapabilityNote";
+import type { Input } from "../CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -43,7 +43,8 @@ export function CapabilityCell({
       <CapabilityGlyph state={cell.state} x={x + 24} y={y + 30} />
       {showNotes ? (
         <g aria-label={cell.note}>
-          <FitText
+          <CapabilityNote
+            slotId={`cells.${rowId}.${cell.optionId}`}
             {...note}
             breakLongWords
             normalizeWhitespace

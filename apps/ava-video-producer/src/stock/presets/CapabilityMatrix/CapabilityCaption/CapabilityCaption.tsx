@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { FitText } from "../../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -26,6 +27,7 @@ export function CapabilityCaption({
   motion,
   caption,
 }: Readonly<Props>): ReactNode {
+  const slot = useStockWrappedTextSlot("caption");
   return (
     <>
       <g
@@ -38,6 +40,7 @@ export function CapabilityCaption({
         })}
       >
         <FitText
+          slotContext={slot}
           {...caption}
           breakLongWords
           normalizeWhitespace
