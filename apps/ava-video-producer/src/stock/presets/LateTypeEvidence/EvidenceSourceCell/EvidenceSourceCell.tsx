@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EvidenceGeometry } from "../EvidenceGeometry";
 import { LATE_CUE, RESOLVED_CUE, TRANSFER_CUE } from "../evidenceTiming";
 import { EvidenceSourceCellSourceValue } from "./EvidenceSourceCellSourceValue";
 import type { Input } from "../LateTypeEvidence.schema";
@@ -12,7 +13,7 @@ type Props = {
 };
 
 /** Frames an early value takes to arrive. */
-const ARRIVAL_FRAMES = 30;
+const ARRIVAL_FRAMES = EvidenceGeometry.sourceArrivalFrames;
 
 /**
  * Source strings retain lexical forms, including the arriving contradiction.
@@ -35,12 +36,11 @@ export function EvidenceSourceCell({
     easing: motion.entrance.easing,
   });
   const y =
-    225 +
-    index * 50 +
+    EvidenceGeometry.cell(index).y +
     (isLate
       ? Motion.mix({
           t: arrival,
-          from: 16,
+          from: EvidenceGeometry.lateRise,
           to: 0,
         })
       : 0);
@@ -48,6 +48,7 @@ export function EvidenceSourceCell({
     (frame < TRANSFER_CUE ||
       (frame >= RESOLVED_CUE && input.showOriginalStrings)) ? (
     <EvidenceSourceCellSourceValue
+      index={index}
       input={input}
       tokens={tokens}
       value={value}

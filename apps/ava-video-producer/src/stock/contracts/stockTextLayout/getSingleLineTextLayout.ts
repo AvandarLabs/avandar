@@ -25,7 +25,8 @@ export function getSingleLineTextLayout(
         {
           reason: "unsupported-geometry",
           field:
-            slot.unsupportedGeometry === "rough-edge"
+            slot.unsupportedGeometryField ??
+            (slot.unsupportedGeometry === "rough-edge"
               ? "components.Edge.sketch"
               : slot.unsupportedGeometry === "text-effect"
                 ? "text-effect"
@@ -35,7 +36,7 @@ export function getSingleLineTextLayout(
                     ? "legacy-neighbor"
                     : slot.unsupportedGeometry === "rough-shape"
                       ? "sketch.shape"
-                      : "sketch.box",
+                      : "sketch.box"),
         },
       ],
     };

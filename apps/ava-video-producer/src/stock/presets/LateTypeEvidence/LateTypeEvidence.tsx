@@ -1,6 +1,8 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EvidenceCells } from "./EvidenceCells";
 import { RESOLVED_CUE } from "./evidenceTiming";
+import { getEvidenceTextSlots } from "./getEvidenceTextSlots";
 import { TypeEvidenceHeadings } from "./TypeEvidenceHeadings";
 import { TypeReviewBracket } from "./TypeReviewBracket";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -9,7 +11,20 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 /** Type decisions retain every source string and never imply numeric safety. */
-export function LateTypeEvidence({
+export function LateTypeEvidence(props: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getEvidenceTextSlots({
+    input: props.input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
+  return (
+    <StockTextSlotsContext.Provider value={slots}>
+      <EvidenceContent {...props} />
+    </StockTextSlotsContext.Provider>
+  );
+}
+function EvidenceContent({
   input,
   frame,
   accent,
