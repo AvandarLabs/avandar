@@ -145,15 +145,17 @@ function _getIncomingRegion(
     )
       right = Math.min(right, neighbor.xMin - maximumDelta);
   }
-  const emphasis = scales.stroke(theme.semantic.stroke.emphasis) / 2;
-  const verdict = getQuarantineVerdictBounds(input);
+  const verdict = getQuarantineVerdictBounds(
+    input,
+    scales.stroke(theme.semantic.stroke.emphasis),
+  );
   if (
     verdict &&
     paint &&
-    paint.yMax >= verdict.top - emphasis &&
-    paint.yMin <= verdict.bottom + emphasis
+    paint.yMax >= verdict.top &&
+    paint.yMin <= verdict.bottom
   )
-    right = Math.min(right, verdict.left - emphasis - maximumDelta);
+    right = Math.min(right, verdict.left - maximumDelta);
   return { ...row, width: right - row.x };
 }
 

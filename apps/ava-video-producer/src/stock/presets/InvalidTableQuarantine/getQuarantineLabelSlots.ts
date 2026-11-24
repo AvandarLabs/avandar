@@ -90,14 +90,16 @@ function _getBounds(
   const scales = makeVideoShapeScalesFromSemanticTokens(theme.semantic);
   if (kind === "heading")
     return { x: 0, y: 0, width: 960, height: geometry.frame.y - 0.5 };
-  const verdict = getQuarantineVerdictBounds(input);
-  const halfVerdict = scales.stroke(theme.semantic.stroke.emphasis) / 2;
+  const verdict = getQuarantineVerdictBounds(
+    input,
+    scales.stroke(theme.semantic.stroke.emphasis),
+  );
   const halfRoute = scales.stroke(theme.semantic.stroke.default) / 2;
   const x = geometry.frame.x + geometry.frame.width + 0.5;
-  const y = kind === "reload" && verdict ? verdict.bottom + halfVerdict : 0;
+  const y = kind === "reload" && verdict ? verdict.bottom : 0;
   const bottom =
     kind === "side" && verdict
-      ? verdict.top - halfVerdict
+      ? verdict.top
       : geometry.route.bottom - halfRoute;
   return {
     x,

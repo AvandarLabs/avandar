@@ -52,22 +52,46 @@ export const QuarantineVerdicts = {
     top: 330,
     bottom: 350,
     left: 690,
+    bottomStrokeScale: 1,
   },
   completed: {
     path: "M690 340 l8 8 l16 -20",
     top: 328,
     bottom: 348,
     left: 690,
+    // Intersection of the outer normals of (8, 8) and (16, -20),
+    // expressed in half-stroke units. The retained native miter extends
+    // farther down than either segment's endpoint/cap enclosure.
+    bottomStrokeScale:
+      (Math.SQRT1_2 + 4 / Math.sqrt(41)) / (1 - 1 / Math.sqrt(82)),
   },
 } as const;
-/** Bounds all enabled verdict states for labels beside a quarantined table. */
+function _getVerdictPaintBounds(
+  state: (typeof QuarantineVerdicts)[keyof typeof QuarantineVerdicts],
+  strokeWidth: number,
+) {
+  const halfStroke = strokeWidth / 2;
+  // Endpoint disks enclose the authored butt caps and segment edges. Only
+  // the completed join escapes those disks. Round its hull outward.
+  return {
+    top: Math.floor((state.top - halfStroke) * 64) / 64,
+    bottom:
+      Math.ceil((state.bottom + halfStroke * state.bottomStrokeScale) * 64) /
+      64,
+    left: Math.floor((state.left - halfStroke) * 64) / 64,
+  };
+}
+/** Smooth stroked verdict hull, including the completed tick's native miter. */
 export function getQuarantineVerdictBounds(
   input: Input,
+  strokeWidth: number,
 ): Readonly<{ top: number; bottom: number; left: number }> | null {
   const states = [
     ...(input.showAttempt ? [QuarantineVerdicts[input.attempt.outcome]] : []),
     ...(input.reload.performed ? [QuarantineVerdicts.completed] : []),
-  ];
+  ].map((state) => {
+    return _getVerdictPaintBounds(state, strokeWidth);
+  });
   return states.length
     ? {
         top: Math.min(
