@@ -20,6 +20,7 @@ type ParentProps = {
 };
 
 type Props = {
+  slotId: string;
   item: Readonly<ParentProps>["item"];
   batchId: Readonly<ParentProps>["batchId"];
   frame: Readonly<ParentProps>["frame"];
@@ -58,6 +59,7 @@ export function ArrivingBatchMember(options: Readonly<Props>): ReactNode {
       />
       {options.showLabel ? (
         <BatchItemLabel
+          slotId={options.slotId}
           label={options.item.label}
           x={options.x}
           y={options.tokenY}

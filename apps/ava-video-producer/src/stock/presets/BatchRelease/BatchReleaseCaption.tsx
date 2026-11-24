@@ -1,9 +1,11 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useBatchTextSlot } from "./useBatchTextSlot";
 import type { ReactNode } from "react";
 
 type Props = {
+  slotId: string;
   frame: number;
   completeAt: number;
   x: number;
@@ -12,6 +14,7 @@ type Props = {
 };
 /** The completion caption follows its own released envelope. */
 export function BatchReleaseCaption({
+  slotId,
   frame,
   completeAt,
   x,
@@ -20,6 +23,7 @@ export function BatchReleaseCaption({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slot = useBatchTextSlot(slotId, x, y);
   return (
     <g
       opacity={Motion.ramp({
@@ -30,6 +34,7 @@ export function BatchReleaseCaption({
       })}
     >
       <FitText
+        slotContext={slot}
         text={text}
         x={x + 15}
         y={y + 154}

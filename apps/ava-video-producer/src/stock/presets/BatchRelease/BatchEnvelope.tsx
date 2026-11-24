@@ -46,6 +46,7 @@ export function BatchEnvelope({
         accent={accent}
       />
       <BatchMembers
+        batchIndex={index}
         batch={batch}
         input={input}
         frame={frame}
@@ -53,6 +54,7 @@ export function BatchEnvelope({
         layout={{ x, y, start, completeAt }}
       />
       <BatchReleaseCaption
+        slotId={`batches.${index}.releaseLabel`}
         frame={frame}
         completeAt={completeAt}
         x={x}

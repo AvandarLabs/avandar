@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { BatchMember } from "./BatchMember/BatchMember";
+import { useBatchTextSlot } from "./useBatchTextSlot";
 import type { Input } from "./BatchRelease.schema";
 import type { ReactNode } from "react";
 
@@ -7,6 +8,7 @@ import type { ReactNode } from "react";
 type PropsLayout = { x: number; y: number; start: number; completeAt: number };
 
 type Props = {
+  batchIndex: number;
   batch: Input["batches"][number];
   input: Input;
   frame: number;
@@ -15,17 +17,14 @@ type Props = {
 };
 
 /** An envelope retains its exact supplied label and member order. */
-export function BatchMembers({
-  batch,
-  input,
-  frame,
-  accent,
-  layout,
-}: Readonly<Props>): ReactNode {
+export function BatchMembers(props: Readonly<Props>): ReactNode {
+  const { batchIndex, batch, input, frame, accent, layout } = props;
   const { x, y, start, completeAt } = layout;
+  const slot = useBatchTextSlot(`batches.${batchIndex}.label`, x, y);
   return (
     <g>
       <FitText
+        slotContext={slot}
         text={batch.label}
         x={x + 15}
         y={y + 22}
@@ -41,6 +40,7 @@ export function BatchMembers({
           <BatchMember
             key={item.id}
             item={item}
+            slotId={`batches.${batchIndex}.items.${itemIndex}.label`}
             batchId={batch.id}
             index={itemIndex}
             numItems={batch.items.length}

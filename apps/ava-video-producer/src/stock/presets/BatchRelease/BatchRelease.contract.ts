@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { CONTROLS } from "./BatchRelease.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./BatchRelease.fixtures";
 import { METADATA } from "./BatchRelease.metadata";
@@ -7,10 +8,16 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./BatchRelease.schema";
+import { getBatchTextSlots } from "./getBatchTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
+
 /** Complete renderer-free authored animation contract. */
 export const batchReleaseContract = {
   id: "batch-release",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getBatchTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
