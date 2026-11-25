@@ -9,22 +9,20 @@ import {
   getScopeTopicEndpoints,
 } from "../ScopeApertureTextGeometry";
 import {
-  getScopeTopicSlotBounds,
-  type ScopeSceneBands,
-} from "./getScopeFrameBounds";
-import {
   getScopeFocusedQuestionBounds,
   getScopeHeadingBounds,
   getScopeInsideLabelBounds,
   getScopeOutsideCaptionBounds,
   type ScopeStaticCaptionContext,
 } from "./getScopeStaticCaptionBounds";
+import { getScopeTopicSlotBounds } from "./getScopeTopicBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ScopeAperture.schema";
+import type { ScopeSceneBands } from "./getScopeFrameBounds";
 
 type SlotsOptions = {
   input: Input;

@@ -20,8 +20,7 @@ export const REVENUE_STRIP_WIDTH = 340;
 /** Radius of the amount color indicator dots beneath each period strip. */
 export const REVENUE_DOT_RADIUS = 4;
 
-/** Scaled stroke half-widths for the term handle and closing outlet bar. */
-export type RevenueThemeMetrics = {
+type RevenueThemeMetrics = {
   heavyHalf: number;
   outletHalf: number;
 };

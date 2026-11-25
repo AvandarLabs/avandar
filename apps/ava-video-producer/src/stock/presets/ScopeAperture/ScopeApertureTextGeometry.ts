@@ -31,8 +31,7 @@ export type ScopeThemeMetrics = {
   cellRadius: number;
 };
 
-/** Initial and settled coordinates for one authored topic. */
-export type ScopeTopicEndpoints = {
+type ScopeTopicEndpoints = {
   initialX: number;
   initialY: number;
   finalX: number;
