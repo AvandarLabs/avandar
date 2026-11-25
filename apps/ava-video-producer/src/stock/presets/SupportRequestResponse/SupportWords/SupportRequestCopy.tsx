@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
+import { SupportCheckedSlot } from "../SupportCheckedSlot";
 import type { useSupportWordsPresentation } from "./useSupportWordsPresentation";
 import type { ReactNode } from "react";
 
@@ -35,7 +35,7 @@ export function SupportRequestCopy(props: Readonly<Props>): ReactNode {
         fill={props.tokens.color.surface}
         stroke={props.tokens.color.line}
       />
-      <LabelSlots labels={[[props.input.requestText, 80, 86, 350, 18, 4]]} />
+      <SupportCheckedSlot slotId="requestText" />
     </g>
   );
 }

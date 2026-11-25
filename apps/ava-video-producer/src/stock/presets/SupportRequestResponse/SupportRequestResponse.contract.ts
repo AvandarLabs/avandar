@@ -1,4 +1,6 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSupportRequestResponseTextSlots } from "./getSupportRequestResponseTextSlots/getSupportRequestResponseTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SupportRequestResponse.fixtures";
 import { METADATA } from "./SupportRequestResponse.metadata";
 import {
@@ -46,4 +48,8 @@ export const supportRequestResponseContract = {
       input: DEFAULT_INPUT,
     },
   ],
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSupportRequestResponseTextSlots,
+  }),
 } satisfies StockContract<Input>;
