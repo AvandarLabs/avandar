@@ -1,8 +1,7 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PocketCheckedLabel } from "../PocketCheckedLabel";
 import { InputPlaceholder } from "./InputPlaceholder";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
@@ -22,7 +21,6 @@ export function PocketInput({ frame, input }: Readonly<Props>): ReactNode {
     from: 218,
     to: 228,
   });
-  const labels = _createInputLabels({ input, y, color: tokens.color });
   return (
     <g>
       <StockRect
@@ -37,38 +35,22 @@ export function PocketInput({ frame, input }: Readonly<Props>): ReactNode {
       />
       <g opacity={progress}>
         {input.showLabels ? (
-          labels.map((label) => {
-            return (
-              <FitText
-                key={label.y}
-                {...label}
-                x={214}
-                width={532}
-                fontSize={12}
-                normalizeWhitespace
-                breakLongWords
-              />
-            );
-          })
+          <>
+            <PocketCheckedLabel
+              slotId="input.label"
+              y={y + 16}
+              color={tokens.color.textMuted}
+            />
+            <PocketCheckedLabel
+              slotId="input.text"
+              y={y + 38}
+              color={tokens.color.text}
+            />
+          </>
         ) : (
           <InputPlaceholder y={y} />
         )}
       </g>
     </g>
   );
-}
-/** The input's label over its supplied text, inside the writing area. */
-function _createInputLabels({
-  input,
-  y,
-  color,
-}: Readonly<{
-  input: Input;
-  y: number;
-  color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
-}>) {
-  return [
-    { text: input.input.label, y: y + 16, maxLines: 1, color: color.textMuted },
-    { text: input.input.text, y: y + 38, maxLines: 4, color: color.text },
-  ];
 }

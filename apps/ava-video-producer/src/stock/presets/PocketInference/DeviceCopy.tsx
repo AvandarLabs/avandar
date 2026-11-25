@@ -1,9 +1,12 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PocketCheckedLabel } from "./PocketCheckedLabel";
 import type { Input } from "./PocketInference.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input };
+
+const COPY_SLOT_IDS = ["copy.device", "copy.boundary", "copy.example"] as const;
+
 /**
  * Supplied captions describe this illustrative bounded task without performance
  * claims.
@@ -13,22 +16,11 @@ export function DeviceCopy({ input }: Readonly<Props>): ReactNode {
   return (
     <g data-device-copy="captions">
       {input.showLabels
-        ? [
-            { text: input.copy.device, y: 58 },
-            { text: input.copy.boundary, y: 532 },
-            { text: input.copy.example, y: 580 },
-          ].map(({ text, y }) => {
+        ? COPY_SLOT_IDS.map((slotId) => {
             return (
-              <FitText
-                key={y}
-                {...{ text, y }}
-                x={480}
-                width={700}
-                fontSize={14}
-                maxLines={2}
-                anchor="middle"
-                normalizeWhitespace
-                breakLongWords
+              <PocketCheckedLabel
+                key={slotId}
+                slotId={slotId}
                 color={tokens.color.textMuted}
               />
             );

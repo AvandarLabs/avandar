@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPocketInferenceTextSlots } from "./getPocketInferenceTextSlots/getPocketInferenceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PocketInference.fixtures";
 import {
   metadata,
@@ -25,4 +27,8 @@ export const pocketInferenceContract = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPocketInferenceTextSlots,
+  }),
 } satisfies StockContract<Input>;

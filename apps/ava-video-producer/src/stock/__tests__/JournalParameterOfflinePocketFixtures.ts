@@ -23,7 +23,8 @@ import type {
 type PresetId =
   | "journal-receipts"
   | "linked-parameter-rehearsal"
-  | "offline-ledger";
+  | "offline-ledger"
+  | "pocket-inference";
 
 type PatchThemeOptions = {
   font?: string;
@@ -244,10 +245,15 @@ export const JournalParameterOfflinePocketFixtures = {
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+          : preset === "offline-ledger"
+            ? createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              )
+            : createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
