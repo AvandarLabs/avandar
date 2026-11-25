@@ -9,6 +9,7 @@ import {
   CONFLICT_RULE_HALF_SPAN,
   CONFLICT_RULE_Y,
   createConflictBounds,
+  doConflictIntervalsOverlap,
   getConflictVerticalBands,
   type ConflictFrameSnapshot,
   type ConflictLineBand,
@@ -20,28 +21,18 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../QualifyApparentConflict.schema";
 
-/** Obstacle inputs shared by per-frame statement slot clamping. */
-export type ConflictStatementObstacleContext = {
+type ConflictStatementObstacleContext = {
   index: 0 | 1;
   isContext: boolean;
   placement: Input["contextPlacement"];
   timeline: readonly ConflictFrameSnapshot[];
-  metrics: ConflictThemeMetrics;
+  metrics: Readonly<ConflictThemeMetrics>;
   markPaint: ConflictLineBand | undefined;
   openingBands: readonly ConflictLineBand[];
   connectorBands: readonly ConflictLineBand[];
   partnerClaimBands: readonly ConflictLineBand[];
   partnerContextBands: readonly ConflictLineBand[];
 };
-
-function _overlaps(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number,
-): boolean {
-  return endA > startB && startA < endB;
-}
 
 function _clampForStaticRule(
   bands: readonly ConflictLineBand[],
@@ -50,7 +41,7 @@ function _clampForStaticRule(
   defaultHalf: number,
 ): StockTextRectangle {
   const hitsRule = bands.some((band) => {
-    return _overlaps(
+    return doConflictIntervalsOverlap(
       band.xMin,
       band.xMax,
       -CONFLICT_RULE_HALF_SPAN,
@@ -78,7 +69,12 @@ function _getPartnerEdge(
   index: 0 | 1,
 ): number | undefined {
   const matches = partnerBands.filter((partnerBand) => {
-    return _overlaps(band.yMin, band.yMax, partnerBand.yMin, partnerBand.yMax);
+    return doConflictIntervalsOverlap(
+      band.yMin,
+      band.yMax,
+      partnerBand.yMin,
+      partnerBand.yMax,
+    );
   });
   if (matches.length === 0) {
     return undefined;
@@ -116,6 +112,31 @@ function _getFramePartnerEdge(
     : undefined;
 }
 
+function _getHorizontalObstacleHits(
+  band: ConflictLineBand,
+  frame: ConflictFrameSnapshot,
+  context: Readonly<ConflictStatementObstacleContext>,
+): { dividerHits: boolean; markHits: boolean } {
+  const dividerHits =
+    frame.dividerVisible &&
+    doConflictIntervalsOverlap(
+      band.yMin,
+      band.yMax,
+      frame.dividerTop,
+      frame.dividerBottom,
+    );
+  const markHits =
+    frame.markVisible &&
+    context.markPaint !== undefined &&
+    doConflictIntervalsOverlap(
+      band.yMin,
+      band.yMax,
+      context.markPaint.yMin,
+      context.markPaint.yMax,
+    );
+  return { dividerHits, markHits };
+}
+
 function _clampFrameHorizontal(
   edges: { left: number; right: number },
   band: ConflictLineBand,
@@ -124,18 +145,11 @@ function _clampFrameHorizontal(
 ): { left: number; right: number } {
   const pose = frame.statements[context.index];
   const { defaultHalf } = context.metrics;
-  const dividerHits =
-    frame.dividerVisible &&
-    _overlaps(band.yMin, band.yMax, frame.dividerTop, frame.dividerBottom);
-  const markHits =
-    frame.markVisible &&
-    context.markPaint !== undefined &&
-    _overlaps(
-      band.yMin,
-      band.yMax,
-      context.markPaint.yMin,
-      context.markPaint.yMax,
-    );
+  const { dividerHits, markHits } = _getHorizontalObstacleHits(
+    band,
+    frame,
+    context,
+  );
   const partnerEdge = _getFramePartnerEdge(band, frame, context);
   const width = STOCK_TEXT_CANVAS.width;
   if (context.index === 0) {
@@ -168,13 +182,13 @@ function _getBraceTopForSpan(
   defaultHalf: number,
 ): number {
   const hitsTip =
-    _overlaps(
+    doConflictIntervalsOverlap(
       globalMinX,
       globalMaxX,
       CONFLICT_BRACE_LEFT_X - defaultHalf,
       CONFLICT_BRACE_LEFT_X + defaultHalf,
     ) ||
-    _overlaps(
+    doConflictIntervalsOverlap(
       globalMinX,
       globalMaxX,
       CONFLICT_BRACE_RIGHT_X - defaultHalf,
@@ -183,7 +197,7 @@ function _getBraceTopForSpan(
   if (hitsTip) {
     return Math.min(CONFLICT_BRACE_TIP_Y, CONFLICT_BRACE_BAR_Y - defaultHalf);
   }
-  const hitsBar = _overlaps(
+  const hitsBar = doConflictIntervalsOverlap(
     globalMinX,
     globalMaxX,
     CONFLICT_BRACE_LEFT_X - defaultHalf,
@@ -205,7 +219,7 @@ function _clampFrameVertical(
   const globalMaxX = pose.translateX + band.xMax;
   const openingMaxY = frame.openingVisible
     ? context.openingBands.reduce((maxY, openingBand) => {
-        return _overlaps(
+        return doConflictIntervalsOverlap(
           globalMinX,
           globalMaxX,
           openingBand.xMin,
@@ -220,7 +234,7 @@ function _clampFrameVertical(
     : STOCK_TEXT_CANVAS.height;
   const connectorMinY = frame.resolutionVisible
     ? context.connectorBands.reduce((minY, connectorBand) => {
-        return _overlaps(
+        return doConflictIntervalsOverlap(
           globalMinX,
           globalMaxX,
           connectorBand.xMin,

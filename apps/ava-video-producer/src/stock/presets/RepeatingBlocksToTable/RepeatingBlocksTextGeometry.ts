@@ -20,8 +20,7 @@ import type { Input } from "./RepeatingBlocksToTable.schema";
 export const BLOCKS_ITEM = "repeating-blocks-to-table";
 /** Half of the literal 1 px stroke on transfer cells and block rules. */
 export const BLOCKS_UNIT_HALF_STROKE = 0.5;
-/** Authored transfer cell corner radius before theme corner scaling. */
-export const BLOCKS_CELL_CORNER = 5;
+const BLOCKS_CELL_CORNER = 5;
 /** Authored height of every transfer cell rectangle. */
 export const BLOCKS_CELL_HEIGHT = 108;
 
@@ -190,19 +189,33 @@ export function getBlocksSourceAndResultCoexist(
   });
 }
 
-/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
-export function createBlocksBounds(edges: {
+type BlocksBoxEdges = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}): StockTextRectangle {
+};
+
+/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
+export function createBlocksBounds(
+  edges: Readonly<BlocksBoxEdges>,
+): StockTextRectangle {
   return {
     x: edges.left,
     y: edges.top,
     width: Math.max(0.01, edges.right - edges.left),
     height: Math.max(0.01, edges.bottom - edges.top),
   };
+}
+
+/** Returns true when two half-open 1D intervals strictly overlap. */
+export function doBlocksIntervalsOverlap(
+  startA: number,
+  endA: number,
+  startB: number,
+  endB: number,
+): boolean {
+  return endA > startB && startA < endB;
 }
 
 function _applySlideStep(

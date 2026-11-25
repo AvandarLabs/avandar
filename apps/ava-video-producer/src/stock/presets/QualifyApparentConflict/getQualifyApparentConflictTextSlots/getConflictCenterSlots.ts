@@ -29,8 +29,7 @@ import type {
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../QualifyApparentConflict.schema";
 
-/** Un-clamped center slots shared across opening and resolution passes. */
-export type ConflictCenterBaseSlots = {
+type ConflictCenterBaseSlots = {
   opening: WrappedTextSlot;
   mark: SingleLineTextSlot;
   connector: WrappedTextSlot;

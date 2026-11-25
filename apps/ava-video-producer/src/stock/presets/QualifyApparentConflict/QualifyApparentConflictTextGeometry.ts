@@ -28,10 +28,10 @@ export const CONFLICT_RULE_HALF_SPAN = 180;
 export const CONFLICT_BRACE_TIP_Y = 408;
 /** Vertical coordinate of the joining brace horizontal bar. */
 export const CONFLICT_BRACE_BAR_Y = 420;
-/** Bottom cusp coordinate of the joining brace quadratic point. */
-export const CONFLICT_BRACE_CUSP_Y = 434;
-/** Left and right horizontal centers of the joining brace vertical tips. */
+const CONFLICT_BRACE_CUSP_Y = 434;
+/** Left horizontal center of the joining brace vertical tip. */
 export const CONFLICT_BRACE_LEFT_X = 250;
+/** Right horizontal center of the joining brace vertical tip. */
 export const CONFLICT_BRACE_RIGHT_X = 710;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
@@ -54,8 +54,7 @@ export type ConflictLineBand = {
   yMax: number;
 };
 
-/** Per-statement visibility and horizontal translation at one loop frame. */
-export type ConflictStatementPose = {
+type ConflictStatementPose = {
   claimVisible: boolean;
   contextVisible: boolean;
   translateX: number;
@@ -270,17 +269,31 @@ export function getConflictSlotDiagnostic({
   });
 }
 
-/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
-export function createConflictBounds(edges: {
+type ConflictBoxEdges = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}): StockTextRectangle {
+};
+
+/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
+export function createConflictBounds(
+  edges: Readonly<ConflictBoxEdges>,
+): StockTextRectangle {
   return {
     x: edges.left,
     y: edges.top,
     width: Math.max(0.01, edges.right - edges.left),
     height: Math.max(0.01, edges.bottom - edges.top),
   };
+}
+
+/** Returns whether two open numeric intervals overlap. */
+export function doConflictIntervalsOverlap(
+  startA: number,
+  endA: number,
+  startB: number,
+  endB: number,
+): boolean {
+  return endA > startB && startA < endB;
 }

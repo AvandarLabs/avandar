@@ -28,7 +28,7 @@ function _getCaptionBounds(
   slot: WrappedTextSlot,
   horizontal: boolean,
   poses: readonly ReadinessFramePose[],
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): StockTextRectangle {
   const bands = getReadinessVerticalBands(slot);
   const { defaultHalf, gateHalf } = metrics;
@@ -75,7 +75,7 @@ function _createCaptionSlot(
   horizontal: boolean,
   allReady: boolean,
   poses: readonly ReadinessFramePose[],
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): WrappedTextSlot {
   const base: WrappedTextSlot = {
     ...getStockLabelSlot(
@@ -120,7 +120,7 @@ export function getReadinessCaptionSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   poses: readonly ReadinessFramePose[],
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): TextSlot[] {
   const horizontal = input.orientation === "horizontal";
   const allReady = input.participants.every(prop("ready"));

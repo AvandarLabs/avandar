@@ -1,16 +1,30 @@
 /** Report Page Bind checked paint, face matrix, and legacy guards. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getReportPageGeometryFromInputAndFrame } from "../presets/ReportPageBind/getReportPageGeometryFromInputAndFrame";
+import {
+  REPORT_UNIT_HALF_STROKE,
+  createReportBounds,
+  getReportPagePoseFromTheme,
+  getReportThemeMetrics,
+} from "../presets/ReportPageBind/ReportPageBindTextGeometry";
+import { ReportPageNumber } from "../presets/ReportPageBind/ReportPageCopy/ReportPageNumber";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { TextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  SingleLineTextSlot,
+  TextSlot,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/ReportPageBind/ReportPageBind.schema";
 
 const preset = "report-page-bind";
@@ -140,7 +154,7 @@ test("report page bind retains Classic unbounded page numbers while rejecting ge
 
   const oversizedGeneric = _patchSemantic(
     {
-      stroke: { hairline: 0.25, emphasis: 0.25, scale: 0.5 },
+      stroke: { hairline: 0.2, emphasis: 0.2, scale: 0.5 },
       text: { graphic: { data: { size: 40 } } },
     },
     "inter",
@@ -188,5 +202,77 @@ test("report page bind retains Classic unbounded page numbers while rejecting ge
       fixtures.theme("figtreeStudio"),
       150,
     );
+  });
+});
+
+test("report page bind paints checked generic page numbers with accessible label across primary faces", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
+  fixtures.validateDocument({
+    atomic: { strokeWidth: { narrow: 0.2 }, size: { pageNumber: 11 } },
+    semantic: {
+      stroke: {
+        hairline: "$atomic.strokeWidth.narrow",
+        emphasis: "$atomic.strokeWidth.narrow",
+      },
+    },
+  });
+  const semantic = {
+    stroke: { hairline: 0.2, emphasis: 0.2, scale: 0.5 },
+    text: { graphic: { data: { size: 11 } } },
+  };
+  PRIMARY_FONTS.forEach((font) => {
+    const source = _patchSemantic(semantic, font);
+    const theme = makeResolvedVideoThemeFromSource(source);
+    const settled = getReportPagePoseFromTheme(defaultInput, theme, 0, 179);
+    const metrics = getReportThemeMetrics(theme);
+    const declared = fixtures
+      .slots(preset, defaultInput, source)
+      .find((candidate): candidate is SingleLineTextSlot => {
+        return (
+          candidate.slotId === "sections.0.pageNumber" &&
+          candidate.policy === "single-line"
+        );
+      });
+    assert.ok(declared, `${font}: expected sections.0.pageNumber slot`);
+    const availableBounds = createReportBounds({
+      left: settled.x - 16 + REPORT_UNIT_HALF_STROKE,
+      top: settled.y - 8 + REPORT_UNIT_HALF_STROKE,
+      right: settled.x - metrics.barHalf,
+      bottom: settled.y - 8 + 136 - REPORT_UNIT_HALF_STROKE,
+    });
+    const fittingSlot: SingleLineTextSlot = {
+      ...declared,
+      width: availableBounds.width,
+      availableBounds,
+    };
+    const measured = getStockTextLayoutFromSlot(fittingSlot);
+    assert.equal(
+      measured.ok,
+      true,
+      `${font}: ${measured.ok ? "" : JSON.stringify(measured.issues)}`,
+    );
+    assert.equal(measured.value.profile, "generic");
+    const markup = renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StockTextSlotsContext.Provider, {
+          value: [fittingSlot],
+          children: createElement(
+            "svg",
+            null,
+            createElement(ReportPageNumber, {
+              index: 0,
+              margins: 1,
+              accent: "#2563eb",
+            }),
+          ),
+        }),
+      }),
+    );
+    assertGeospatialSlotPaint(measured.value, markup, { x: -4, y: 112 });
+    assert.match(markup, /data-page-number="1"/);
+    assert.match(markup, /data-text-slot="sections\.0\.pageNumber"/);
+    assert.match(markup, /aria-label="1"/);
   });
 });

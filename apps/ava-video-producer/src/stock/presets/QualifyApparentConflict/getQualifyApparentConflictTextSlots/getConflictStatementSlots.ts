@@ -149,20 +149,24 @@ function _createBoundedStatementPair(
   return [...withStockTextClearance([boundedClaim, boundedContext], relations)];
 }
 
-/**
- * Declares and bounds all four statement claim and context slots across every
- * visible arrival and split pose for `getQualifyApparentConflictTextSlots`.
- */
-export function getConflictStatementSlots(options: {
+type ConflictStatementSlotsOptions = {
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
-  metrics: ConflictThemeMetrics;
+  metrics: Readonly<ConflictThemeMetrics>;
   timeline: readonly ConflictFrameSnapshot[];
   markPaint: ConflictLineBand | undefined;
   markLegacyIdentity: TextSlotIdentity | undefined;
   openingBands: readonly ConflictLineBand[];
   connectorBands: readonly ConflictLineBand[];
-}): TextSlot[] {
+};
+
+/**
+ * Declares and bounds all four statement claim and context slots across every
+ * visible arrival and split pose for `getQualifyApparentConflictTextSlots`.
+ */
+export function getConflictStatementSlots(
+  options: Readonly<ConflictStatementSlotsOptions>,
+): TextSlot[] {
   const leftPair = _createRawStatementPair(options.input, options.theme, 0);
   const rightPair = _createRawStatementPair(options.input, options.theme, 1);
   return [

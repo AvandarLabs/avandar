@@ -8,6 +8,7 @@ import {
   CONFLICT_RULE_HALF_SPAN,
   CONFLICT_RULE_Y,
   createConflictBounds,
+  doConflictIntervalsOverlap,
   getConflictVerticalBands,
   type ConflictFrameSnapshot,
   type ConflictLineBand,
@@ -26,15 +27,6 @@ type MarkEdges = {
   bottom: number;
 };
 
-function _overlaps(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number,
-): boolean {
-  return endA > startB && startA < endB;
-}
-
 function _getStatementHorizontalLimit(
   band: ConflictLineBand,
   statementBands: readonly ConflictLineBand[],
@@ -44,7 +36,12 @@ function _getStatementHorizontalLimit(
 ): number {
   return statementBands.reduce((limit, statementBand) => {
     if (
-      !_overlaps(band.yMin, band.yMax, statementBand.yMin, statementBand.yMax)
+      !doConflictIntervalsOverlap(
+        band.yMin,
+        band.yMax,
+        statementBand.yMin,
+        statementBand.yMax,
+      )
     ) {
       return limit;
     }
@@ -86,13 +83,13 @@ function _getMarkBraceTopLimit(
   band: ConflictLineBand,
   defaultHalf: number,
 ): number {
-  const hitsLeftTip = _overlaps(
+  const hitsLeftTip = doConflictIntervalsOverlap(
     band.xMin,
     band.xMax,
     CONFLICT_BRACE_LEFT_X - defaultHalf,
     CONFLICT_BRACE_LEFT_X + defaultHalf,
   );
-  const hitsRightTip = _overlaps(
+  const hitsRightTip = doConflictIntervalsOverlap(
     band.xMin,
     band.xMax,
     CONFLICT_BRACE_RIGHT_X - defaultHalf,
@@ -116,7 +113,7 @@ function _getMarkBottomLimit(
   }
   const afterBrace =
     frame.resolutionVisible &&
-    _overlaps(
+    doConflictIntervalsOverlap(
       band.xMin,
       band.xMax,
       CONFLICT_BRACE_LEFT_X - defaultHalf,
@@ -127,7 +124,7 @@ function _getMarkBottomLimit(
   const hitsRule = frame.statements.some((pose) => {
     return (
       (pose.claimVisible || pose.contextVisible) &&
-      _overlaps(
+      doConflictIntervalsOverlap(
         band.xMin,
         band.xMax,
         pose.translateX - CONFLICT_RULE_HALF_SPAN,
@@ -138,6 +135,29 @@ function _getMarkBottomLimit(
   return hitsRule
     ? Math.min(afterBrace, CONFLICT_RULE_Y - defaultHalf)
     : afterBrace;
+}
+
+function _doesMarkHitDivider(
+  band: ConflictLineBand,
+  frame: ConflictFrameSnapshot,
+  defaultHalf: number,
+): boolean {
+  return (
+    frame.dividerVisible &&
+    defaultHalf > 0 &&
+    doConflictIntervalsOverlap(
+      band.xMin,
+      band.xMax,
+      CONFLICT_CENTER_X - defaultHalf,
+      CONFLICT_CENTER_X + defaultHalf,
+    ) &&
+    doConflictIntervalsOverlap(
+      band.yMin,
+      band.yMax,
+      frame.dividerTop,
+      frame.dividerBottom,
+    )
+  );
 }
 
 function _getFrameMarkEdges(
@@ -163,16 +183,7 @@ function _getFrameMarkEdges(
     "right",
     current.right,
   );
-  const hitsDivider =
-    frame.dividerVisible &&
-    defaultHalf > 0 &&
-    _overlaps(
-      band.xMin,
-      band.xMax,
-      CONFLICT_CENTER_X - defaultHalf,
-      CONFLICT_CENTER_X + defaultHalf,
-    ) &&
-    _overlaps(band.yMin, band.yMax, frame.dividerTop, frame.dividerBottom);
+  const hitsDivider = _doesMarkHitDivider(band, frame, defaultHalf);
   return {
     left,
     top: current.top,
@@ -190,7 +201,7 @@ function _getFrameMarkEdges(
 export function getConflictMarkBounds(
   slot: SingleLineTextSlot,
   timeline: readonly ConflictFrameSnapshot[],
-  metrics: ConflictThemeMetrics,
+  metrics: Readonly<ConflictThemeMetrics>,
   statements: Readonly<ConflictStatementBands>,
 ): StockTextRectangle {
   const bands = getConflictVerticalBands(slot);

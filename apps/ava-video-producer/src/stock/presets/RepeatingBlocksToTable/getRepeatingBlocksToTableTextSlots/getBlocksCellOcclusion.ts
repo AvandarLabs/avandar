@@ -2,6 +2,7 @@ import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionE
 import {
   BLOCKS_CELL_HEIGHT,
   BLOCKS_UNIT_HALF_STROKE,
+  doBlocksIntervalsOverlap,
   getBlocksCellPoseFromTheme,
   type BlocksCellPose,
   type BlocksLineBand,
@@ -27,15 +28,6 @@ export type BlocksCellFrameSnapshot = {
 };
 
 const ZERO_EXCESS: BlocksEdgeExcess = { left: 0, top: 0, right: 0, bottom: 0 };
-
-function _overlaps(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number,
-): boolean {
-  return endA > startB && startA < endB;
-}
 
 /** Collects deduplicated visible cell snapshots across the 180-frame loop. */
 export function getBlocksCellFrameSnapshots(
@@ -92,8 +84,8 @@ function _getCoverExcessForBand(
   const coverBottom =
     later.y - 44 + BLOCKS_CELL_HEIGHT + BLOCKS_UNIT_HALF_STROKE;
   if (
-    !_overlaps(band.xMin, band.xMax, coverLeft, coverRight) ||
-    !_overlaps(band.yMin, band.yMax, coverTop, coverBottom)
+    !doBlocksIntervalsOverlap(band.xMin, band.xMax, coverLeft, coverRight) ||
+    !doBlocksIntervalsOverlap(band.yMin, band.yMax, coverTop, coverBottom)
   ) {
     return ZERO_EXCESS;
   }

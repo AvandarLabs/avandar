@@ -18,12 +18,11 @@ import type { Input } from "./ReadinessLatch.schema";
 
 /** Stock preset identity for Readiness Latch slots. */
 export const READINESS_ITEM = "readiness-latch";
-/** Authored gate line weight before theme stroke scaling. */
-export const READINESS_GATE_WIDTH = 5;
-/** Authored pin line weight before theme stroke scaling. */
-export const READINESS_PIN_WIDTH = 6;
-/** Authored result box dimensions. */
+const READINESS_GATE_WIDTH = 5;
+const READINESS_PIN_WIDTH = 6;
+/** Authored result box width before theme scaling. */
 export const READINESS_RESULT_WIDTH = 248;
+/** Authored result box height before theme scaling. */
 export const READINESS_RESULT_HEIGHT = 64;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
@@ -165,13 +164,17 @@ export function getReadinessSlotDiagnostic({
   });
 }
 
-/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
-export function createReadinessBounds(edges: {
+type ReadinessBoxEdges = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}): StockTextRectangle {
+};
+
+/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
+export function createReadinessBounds(
+  edges: Readonly<ReadinessBoxEdges>,
+): StockTextRectangle {
   return {
     x: edges.left,
     y: edges.top,

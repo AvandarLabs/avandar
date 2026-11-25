@@ -1,5 +1,5 @@
+import { ReportBoundLabel } from "../ReportBoundLabel";
 import { ReportHeaderPaper } from "../ReportHeaderPaper";
-import { ReportHeaderLabel } from "./ReportHeaderLabel";
 import { useReportHeaderPresentation } from "./useReportHeaderPresentation";
 import type { Input } from "../ReportPageBind.schema.ts";
 import type { ReactNode } from "react";
@@ -25,7 +25,7 @@ export function ReportHeader(props: Readonly<Props>): ReactNode {
       />
       {presentation.labels.map((label) => {
         return (
-          <ReportHeaderLabel
+          <ReportBoundLabel
             key={label.slotId}
             slotId={label.slotId}
             x={label.x}

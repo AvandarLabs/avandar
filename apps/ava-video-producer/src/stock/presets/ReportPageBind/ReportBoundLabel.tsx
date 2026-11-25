@@ -1,26 +1,26 @@
-import { ClassicFitText } from "../../../primitives/FitText/ClassicFitText";
-import { GenericFitText } from "../../../primitives/FitText/GenericFitText";
+import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
+import { GenericFitText } from "../../primitives/FitText/GenericFitText";
 import {
   getFittedStockTextLayout,
   type FitTextSize,
-} from "../../../primitives/FitText/wrapTextToLines";
-import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+} from "../../primitives/FitText/wrapTextToLines";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
   slotId: string;
   x: number;
-  y: number;
+  y?: number;
   fontSize: FitTextSize;
   color?: string;
 };
 
 /**
- * Paints one checked section label in local page coordinates inside the
- * translated `ReportPage` group while validating against its canvas slot.
+ * Paints one checked report label at animated header or local page coordinates
+ * while validating against its declared contract slot.
  */
-export function ReportPageLabel({
+export function ReportBoundLabel({
   slotId,
   x,
   y,
@@ -42,11 +42,11 @@ export function ReportPageLabel({
     breakLongWords: slot.breakLongWords,
     normalizeWhitespace: slot.normalizeWhitespace,
   });
-  const localSlot = { ...fitted.slot, x, y };
+  const positionedSlot = { ...fitted.slot, x, y: y ?? fitted.slot.y };
   if (fitted.profile === "generic") {
     return (
       <GenericFitText
-        fitted={{ ...fitted, slot: localSlot }}
+        fitted={{ ...fitted, slot: positionedSlot }}
         color={color ?? data.color}
         slotId={slot.slotId}
       />
@@ -54,7 +54,7 @@ export function ReportPageLabel({
   }
   return (
     <ClassicFitText
-      fitted={{ ...fitted, slot: localSlot }}
+      fitted={{ ...fitted, slot: positionedSlot }}
       color={color ?? data.color}
     />
   );

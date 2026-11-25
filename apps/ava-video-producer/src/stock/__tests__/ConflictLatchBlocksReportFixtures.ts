@@ -140,6 +140,7 @@ export const ConflictLatchBlocksReportFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
+    // Each branch narrows `StockGraphic`'s discriminated union for TypeScript.
     const graphic =
       preset === "qualify-apparent-conflict"
         ? createElement(

@@ -31,7 +31,7 @@ function _getResultInteriorBounds(
   slot: WrappedTextSlot,
   startCenterX: number,
   startCenterY: number,
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): StockTextRectangle {
   const { defaultHalf, cellRadius } = metrics;
   const inset = getRoundedRectInsetFromTextSlot({
@@ -67,7 +67,8 @@ function _clampHorizontalGateAtFrame(
   gateHalf: number,
 ): BoxEdges {
   const halfGap = pose.gateOpening * 40;
-  const beforeBottom = Math.max(500 - halfGap, 500 - 40 * pose.gateOpening + 4);
+  // Add the 4 px hinge circle radius to the upper gate arm bottom edge.
+  const beforeBottom = 500 - halfGap + 4;
   const afterTop = 500 + halfGap;
   const globalMinX = band.xMin + dx;
   const globalMaxX = band.xMax + dx;
@@ -97,7 +98,8 @@ function _clampVerticalGateAtFrame(
   gateHalf: number,
 ): BoxEdges {
   const halfGap = pose.gateOpening * 132;
-  const beforeRight = Math.max(150 - halfGap, 150 - 132 * pose.gateOpening + 4);
+  // Add the 4 px hinge circle radius to the left gate arm right edge.
+  const beforeRight = 150 - halfGap + 4;
   const afterLeft = 150 + halfGap;
   const globalMinY = band.yMin + dy;
   const globalMaxY = band.yMax + dy;
@@ -125,7 +127,7 @@ function _getAnimatedResultBounds(
   startCenterX: number,
   startCenterY: number,
   poses: readonly ReadinessFramePose[],
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): StockTextRectangle {
   const interior = _getResultInteriorBounds(
     slot,
@@ -172,7 +174,7 @@ export function getReadinessResultSlot(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   poses: readonly ReadinessFramePose[],
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): WrappedTextSlot {
   const horizontal = input.orientation === "horizontal";
   const allReady = input.participants.every(prop("ready"));

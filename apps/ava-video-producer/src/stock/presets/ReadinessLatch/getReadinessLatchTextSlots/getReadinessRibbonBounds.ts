@@ -5,6 +5,7 @@ import {
   getReadinessParticipantAnchor,
   getReadinessVerticalBands,
   type ReadinessFramePose,
+  type ReadinessLineBand,
   type ReadinessThemeMetrics,
 } from "../ReadinessLatchTextGeometry";
 import type {
@@ -13,8 +14,7 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ReadinessLatch.schema";
 
-/** Axis-aligned decorative obstacle box in authored viewBox coordinates. */
-export type ReadinessObstacleBox = {
+type ReadinessObstacleBox = {
   left: number;
   top: number;
   right: number;
@@ -24,7 +24,7 @@ export type ReadinessObstacleBox = {
 function _getParticipantObstacles(
   input: Readonly<Input>,
   index: number,
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): ReadinessObstacleBox[] {
   const participant = input.participants[index];
   const { horizontal, x, y } = getReadinessParticipantAnchor(input, index);
@@ -78,7 +78,7 @@ function _getResultObstacle(
 export function getReadinessSceneObstacles(
   input: Readonly<Input>,
   poses: readonly ReadinessFramePose[],
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): ReadinessObstacleBox[] {
   const horizontal = input.orientation === "horizontal";
   const { defaultHalf, gateHalf } = metrics;
@@ -108,7 +108,7 @@ export function getReadinessSceneObstacles(
 
 function _clampBandAgainstBox(
   updated: ReadinessObstacleBox,
-  band: { xMin: number; xMax: number; yMin: number; yMax: number },
+  band: ReadinessLineBand,
   box: ReadinessObstacleBox,
   slotCenterX: number,
   slotCenterY: number,

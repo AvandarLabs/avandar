@@ -17,14 +17,11 @@ import type { Input } from "./ReportPageBind.schema";
 export const REPORT_ITEM = "report-page-bind";
 /** Half of the literal 1 px stroke on paper and tray paths. */
 export const REPORT_UNIT_HALF_STROKE = 0.5;
-/** Initial width of header and section paper before margins extend. */
-export const REPORT_PAPER_START_WIDTH = 740;
+const REPORT_PAPER_START_WIDTH = 740;
 /** Settled width of header and section paper rectangles. */
 export const REPORT_PAPER_WIDTH = 800;
-/** Initial height of each section paper rectangle before margins extend. */
-export const REPORT_PAPER_START_HEIGHT = 86;
-/** Settled height of each section paper rectangle. */
-export const REPORT_PAPER_HEIGHT = 136;
+const REPORT_PAPER_START_HEIGHT = 86;
+const REPORT_PAPER_HEIGHT = 136;
 /** Local top y-coordinate of the section vertical accent bar `M0 6V108`. */
 export const REPORT_ACCENT_BAR_TOP = 6;
 /** Local bottom y-coordinate of the section vertical accent bar `M0 6V108`. */
@@ -38,8 +35,7 @@ export type ReportThemeMetrics = {
   chipRadius: number;
 };
 
-/** 2D horizontal and vertical ink band in canvas coordinates. */
-export type ReportLineBand = {
+type ReportLineBand = {
   xMin: number;
   xMax: number;
   yMin: number;
@@ -129,13 +125,17 @@ export function getReportSlotDiagnostic({
   });
 }
 
-/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
-export function createReportBounds(edges: {
+type ReportBoxEdges = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}): StockTextRectangle {
+};
+
+/** Clamps a rectangle from four explicit edges while enforcing 0.01 px min. */
+export function createReportBounds(
+  edges: Readonly<ReportBoxEdges>,
+): StockTextRectangle {
   return {
     x: edges.left,
     y: edges.top,

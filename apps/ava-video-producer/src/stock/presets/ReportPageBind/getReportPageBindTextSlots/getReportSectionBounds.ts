@@ -137,8 +137,7 @@ type SectionPaperEdges = {
   bottom: number;
 };
 
-/** Options for computing bounded section slot geometry across all poses. */
-export type ReportSectionSlotBoundsOptions = {
+type ReportSectionSlotBoundsOptions = {
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
   index: number;
@@ -146,7 +145,7 @@ export type ReportSectionSlotBoundsOptions = {
   settled: Readonly<ReportPagePose>;
   canvasBounds: StockTextRectangle;
   externalBottom: number;
-  metrics: ReportThemeMetrics;
+  metrics: Readonly<ReportThemeMetrics>;
   sideOfBar: "left" | "right";
 };
 

@@ -4,6 +4,7 @@ import {
   CONFLICT_BRACE_RIGHT_X,
   CONFLICT_CENTER_X,
   createConflictBounds,
+  doConflictIntervalsOverlap,
   getConflictJoiningBraceBottom,
   getConflictVerticalBands,
   type ConflictFrameSnapshot,
@@ -23,15 +24,6 @@ export type ConflictStatementBands = {
   rightContextBands: readonly ConflictLineBand[];
 };
 
-function _overlaps(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number,
-): boolean {
-  return endA > startB && startA < endB;
-}
-
 function _getStatementTopLimit(
   band: ConflictLineBand,
   statementBands: readonly ConflictLineBand[],
@@ -41,7 +33,7 @@ function _getStatementTopLimit(
   return statementBands.reduce((limit, statementBand) => {
     const minX = translateX + statementBand.xMin;
     const maxX = translateX + statementBand.xMax;
-    return _overlaps(band.xMin, band.xMax, minX, maxX)
+    return doConflictIntervalsOverlap(band.xMin, band.xMax, minX, maxX)
       ? Math.min(limit, statementBand.yMin)
       : limit;
   }, currentLimit);
@@ -90,7 +82,7 @@ function _getFrameOpeningLimit(
   const hitsDivider =
     frame.dividerVisible &&
     defaultHalf > 0 &&
-    _overlaps(
+    doConflictIntervalsOverlap(
       band.xMin,
       band.xMax,
       CONFLICT_CENTER_X - defaultHalf,
@@ -113,7 +105,7 @@ function _getFrameOpeningLimit(
 export function getConflictOpeningBounds(
   slot: WrappedTextSlot,
   timeline: readonly ConflictFrameSnapshot[],
-  metrics: ConflictThemeMetrics,
+  metrics: Readonly<ConflictThemeMetrics>,
   statements: Readonly<ConflictStatementBands>,
 ): StockTextRectangle {
   const bands = getConflictVerticalBands(slot);
@@ -142,14 +134,14 @@ export function getConflictOpeningBounds(
 /** Bounds the connector and qualifier slots below the stroked joining brace. */
 export function getConflictConnectorBounds(
   slot: WrappedTextSlot,
-  metrics: ConflictThemeMetrics,
+  metrics: Readonly<ConflictThemeMetrics>,
 ): StockTextRectangle {
   const bands = getConflictVerticalBands(slot);
   const { defaultHalf } = metrics;
   const hitsBrace =
     defaultHalf > 0 &&
     bands.some((band) => {
-      return _overlaps(
+      return doConflictIntervalsOverlap(
         band.xMin,
         band.xMax,
         CONFLICT_BRACE_LEFT_X - defaultHalf,

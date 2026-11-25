@@ -34,6 +34,7 @@ export function GenericReportPageNumber({
     <text
       data-page-number={pageNumber}
       data-text-slot={slot.slotId}
+      aria-label={slot.text}
       style={presentation.attributes}
       textAnchor="start"
       fill={fill}
@@ -54,7 +55,7 @@ export function GenericReportPageNumber({
               </tspan>
             );
           })
-        : undefined}
+        : null}
     </text>
   );
 }

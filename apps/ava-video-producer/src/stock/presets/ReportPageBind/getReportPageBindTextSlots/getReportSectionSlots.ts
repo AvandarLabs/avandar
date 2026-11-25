@@ -33,7 +33,7 @@ type SectionSharedContext = {
   settled: Readonly<ReportPagePose>;
   canvasBounds: StockTextRectangle;
   externalBottom: number;
-  metrics: ReportThemeMetrics;
+  metrics: Readonly<ReportThemeMetrics>;
   diagnostic: ReturnType<typeof getReportSlotDiagnostic>;
 };
 
@@ -143,7 +143,7 @@ function _createSectionCopySlots(
 function _createOneSectionSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  metrics: ReportThemeMetrics,
+  metrics: Readonly<ReportThemeMetrics>,
   index: number,
 ): TextSlot[] {
   const settled = getReportPagePoseFromTheme(input, theme, index, 179);
@@ -190,7 +190,7 @@ function _createOneSectionSlots(
 export function getReportSectionSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  metrics: ReportThemeMetrics,
+  metrics: Readonly<ReportThemeMetrics>,
 ): TextSlot[] {
   return input.sections.flatMap((_section, index) => {
     return _createOneSectionSlots(input, theme, metrics, index);

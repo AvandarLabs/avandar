@@ -1,4 +1,4 @@
-import { ReportPageLabel } from "./ReportPageLabel";
+import { ReportBoundLabel } from "../ReportBoundLabel";
 import { ReportPageNumber } from "./ReportPageNumber";
 import { useReportPageCopyPresentation } from "./useReportPageCopyPresentation";
 import type { Input } from "../ReportPageBind.schema.ts";
@@ -19,7 +19,7 @@ export function ReportPageCopy(props: Readonly<Props>): ReactNode {
     <g>
       {presentation.labels.map((label) => {
         return (
-          <ReportPageLabel
+          <ReportBoundLabel
             key={label.slotId}
             slotId={label.slotId}
             x={label.x}

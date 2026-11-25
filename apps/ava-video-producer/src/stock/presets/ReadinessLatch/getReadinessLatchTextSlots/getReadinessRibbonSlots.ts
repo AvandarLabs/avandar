@@ -166,7 +166,7 @@ export function getReadinessRibbonSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   poses: readonly ReadinessFramePose[],
-  metrics: ReadinessThemeMetrics,
+  metrics: Readonly<ReadinessThemeMetrics>,
 ): TextSlot[] {
   const obstacles = getReadinessSceneObstacles(input, poses, metrics);
   const bounded = input.participants.flatMap((_unused, index) => {

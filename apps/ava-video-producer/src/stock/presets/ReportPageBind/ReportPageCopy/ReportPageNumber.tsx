@@ -10,6 +10,16 @@ type Props = {
   accent: string;
 };
 
+function _formatPageNumberIssues(
+  issues: ReadonlyArray<{ item: string; slotId: string; reason: string }>,
+): string {
+  return issues
+    .map((issue) => {
+      return `${issue.item}/${issue.slotId}: ${issue.reason}`;
+    })
+    .join("\n");
+}
+
 /**
  * Renders the checked section page number in local page coordinates while
  * preserving exact Classic SVG attributes on legacy themes.
@@ -23,8 +33,7 @@ export function ReportPageNumber({
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const measured = getStockTextLayoutFromSlot(slot);
   if (!measured.ok) {
-    const { item, slotId, reason, message } = measured.issues[0];
-    throw new Error(message ?? `Text slot ${item}/${slotId}: ${reason}`);
+    throw new Error(_formatPageNumberIssues(measured.issues));
   }
   const pageNumber = index + 1;
   if (measured.value.profile === "generic") {

@@ -48,7 +48,7 @@ function _getCellText(
 export function getBlocksCellPoseLabelBounds(
   slot: WrappedTextSlot,
   pose: Readonly<BlocksCellPose>,
-  metrics: BlocksThemeMetrics,
+  metrics: Readonly<BlocksThemeMetrics>,
 ): StockTextRectangle {
   const cardTop = pose.y - 44;
   const inset = getRoundedRectInsetFromTextSlot({
@@ -72,7 +72,7 @@ function _getLocalFrameExcess(
   slot: WrappedTextSlot,
   cellOrder: number,
   snapshot: Readonly<BlocksCellFrameSnapshot>,
-  metrics: BlocksThemeMetrics,
+  metrics: Readonly<BlocksThemeMetrics>,
 ): BlocksEdgeExcess {
   const pose = snapshot.poses[cellOrder];
   const frameSlot: WrappedTextSlot = {
@@ -134,7 +134,7 @@ function _getBoundedCellSlot(
   settledPose: Readonly<BlocksCellPose>,
   cellOrder: number,
   snapshots: readonly BlocksCellFrameSnapshot[],
-  metrics: BlocksThemeMetrics,
+  metrics: Readonly<BlocksThemeMetrics>,
 ): WrappedTextSlot {
   const settledBounds = getBlocksCellPoseLabelBounds(
     baseSlot,
@@ -221,14 +221,16 @@ function _getCellDiagnostic(
   });
 }
 
-function _createCellPair(options: {
+type CellPairOptions = {
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
-  metrics: BlocksThemeMetrics;
+  metrics: Readonly<BlocksThemeMetrics>;
   snapshots: readonly BlocksCellFrameSnapshot[];
   blockIndex: number;
   fieldIndex: number;
-}): TextSlot[] {
+};
+
+function _createCellPair(options: Readonly<CellPairOptions>): TextSlot[] {
   const { input, theme, metrics, snapshots, blockIndex, fieldIndex } = options;
   const cellOrder = blockIndex * input.fields.length + fieldIndex;
   const settled = getBlocksCellPoseFromTheme(
@@ -272,7 +274,7 @@ function _createCellPair(options: {
 export function getBlocksCellSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  metrics: BlocksThemeMetrics,
+  metrics: Readonly<BlocksThemeMetrics>,
 ): TextSlot[] {
   const snapshots = getBlocksCellFrameSnapshots(input, theme);
   return input.blocks.flatMap((_block, blockIndex) => {

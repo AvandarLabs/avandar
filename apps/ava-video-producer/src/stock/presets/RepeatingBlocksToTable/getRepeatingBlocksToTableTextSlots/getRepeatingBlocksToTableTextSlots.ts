@@ -6,6 +6,7 @@ import {
 import {
   BLOCKS_UNIT_HALF_STROKE,
   createBlocksBounds,
+  doBlocksIntervalsOverlap,
   getBlocksSourceAndResultCoexist,
   getBlocksThemeMetrics,
   getBlocksVerticalBands,
@@ -17,15 +18,6 @@ import { getBlocksIdentitySlots } from "./getBlocksIdentitySlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
-
-function _overlaps(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number,
-): boolean {
-  return endA > startB && startA < endB;
-}
 
 function _applyCoexistingSourceResultClearance(
   slots: readonly TextSlot[],
@@ -70,8 +62,8 @@ function _clampSlotAgainstBands(
   const hitBand = otherBands.find((other) => {
     return ownBands.some((own) => {
       return (
-        _overlaps(own.xMin, own.xMax, other.xMin, other.xMax) &&
-        _overlaps(own.yMin, own.yMax, other.yMin, other.yMax)
+        doBlocksIntervalsOverlap(own.xMin, own.xMax, other.xMin, other.xMax) &&
+        doBlocksIntervalsOverlap(own.yMin, own.yMax, other.yMin, other.yMax)
       );
     });
   });
@@ -92,22 +84,30 @@ function _clampSlotAgainstBands(
   };
 }
 
+function _doesSlotOverlapSourceRuleX(
+  slot: TextSlot,
+  input: Readonly<Input>,
+): boolean {
+  const ownBands = getBlocksVerticalBands(slot);
+  return input.blocks.some((_block, index) => {
+    const ruleLeft = 52 + index * 294;
+    return ownBands.some((band) => {
+      return doBlocksIntervalsOverlap(
+        band.xMin,
+        band.xMax,
+        ruleLeft,
+        ruleLeft + 268,
+      );
+    });
+  });
+}
+
 function _clampSlotAgainstSourceRule(
   slot: TextSlot,
   input: Readonly<Input>,
 ): TextSlot {
   const bounds = slot.availableBounds;
-  if (!bounds) {
-    return slot;
-  }
-  const ownBands = getBlocksVerticalBands(slot);
-  const hitsRuleX = input.blocks.some((_block, index) => {
-    const ruleLeft = 52 + index * 294;
-    return ownBands.some((band) => {
-      return _overlaps(band.xMin, band.xMax, ruleLeft, ruleLeft + 268);
-    });
-  });
-  if (!hitsRuleX) {
+  if (!bounds || !_doesSlotOverlapSourceRuleX(slot, input)) {
     return slot;
   }
   const right = bounds.x + bounds.width;
