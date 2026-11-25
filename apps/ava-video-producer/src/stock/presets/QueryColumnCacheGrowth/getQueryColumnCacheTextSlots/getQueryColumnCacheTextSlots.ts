@@ -58,7 +58,7 @@ export function getQueryColumnCacheTextSlots({
   const layout = getCacheColumnLayout(input);
   const metrics = getCacheThemeMetrics(theme);
   const rawSlots: TextSlot[] = [
-    ...getCacheTopAndRequestSlots(input, layout.rowCount, theme, metrics),
+    ...getCacheTopAndRequestSlots(input, layout, theme, metrics),
     ...getCacheMissingColumnSlots(input, layout.missingIds, theme, metrics),
     ...getCacheTableSlots(input, layout, theme, metrics),
   ];

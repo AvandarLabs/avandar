@@ -1,6 +1,10 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
+import {
+  getStockLabelSlot,
+  getStockTextPaint,
+} from "../../../primitives/stockTextSlots";
 import {
   createPlanNeighbor,
   getPlanSlotDiagnostic,
@@ -116,6 +120,62 @@ function _getRowBodyBounds(
   };
 }
 
+function _getRowSlotBounds(
+  slot: SingleLineTextSlot,
+  rowBounds: StockTextRectangle,
+  theme: ResolvedVideoTheme,
+  metrics: PlanThemeMetrics,
+): StockTextRectangle {
+  const panelInset = getRoundedRectInsetFromTextSlot({
+    slot,
+    width: 540,
+    height: 455,
+    radius: metrics.panelRadius,
+    stroke: metrics.localHalf,
+    top: 95,
+  });
+  const panelLeft = 30 + metrics.localHalf + panelInset;
+  const panelRight = 30 + 540 - metrics.localHalf - panelInset;
+  const panelTop = 95 + metrics.localHalf;
+  const panelBottom = 95 + 455 - metrics.localHalf;
+  const intersected = getIntersectedStockBounds(rowBounds, {
+    x: panelLeft,
+    y: panelTop,
+    width: Math.max(0.01, panelRight - panelLeft),
+    height: Math.max(0.01, panelBottom - panelTop),
+  });
+  const paint = getStockTextPaint(slot);
+  const outboundBottom = paint
+    ? getMaxOutboundBottomOverBand(theme, paint.xMin, paint.xMax)
+    : 0;
+  const top = Math.max(intersected.y, outboundBottom);
+  const bottom = intersected.y + intersected.height;
+  return {
+    x: intersected.x,
+    y: top,
+    width: intersected.width,
+    height: Math.max(0.01, bottom - top),
+  };
+}
+
+function _getRowDiagnostic(
+  index: number,
+  theme: ResolvedVideoTheme,
+): ReturnType<typeof getPlanSlotDiagnostic> {
+  return getPlanSlotDiagnostic({
+    theme,
+    boxNeighbor: createPlanNeighbor(`localRows.${index}.body`, "sketch.box"),
+    shapeNeighbor: createPlanNeighbor(
+      `localRows.${index}.mark`,
+      "sketch.shape",
+    ),
+    motionNeighbor: createPlanNeighbor(
+      "exchange.outbound",
+      "motion.travel.easing",
+    ),
+  });
+}
+
 function _buildRowLiteralSlots(
   row: Input["rows"][number],
   index: number,
@@ -124,14 +184,7 @@ function _buildRowLiteralSlots(
   metrics: PlanThemeMetrics,
 ): SingleLineTextSlot[] {
   const { bounds, right } = _getRowBodyBounds(index, isSelected, metrics);
-  const diagnostic = getPlanSlotDiagnostic({
-    theme,
-    boxNeighbor: createPlanNeighbor(`localRows.${index}.body`, "sketch.box"),
-    shapeNeighbor: createPlanNeighbor(
-      `localRows.${index}.mark`,
-      "sketch.shape",
-    ),
-  });
+  const diagnostic = _getRowDiagnostic(index, theme);
   const baselineY = 363 + index * 32;
   const bases = [
     getLiteralDataTextSlot({
@@ -156,7 +209,11 @@ function _buildRowLiteralSlots(
     }),
   ];
   return bases.map((slot) => {
-    return { ...slot, availableBounds: bounds, ...diagnostic };
+    return {
+      ...slot,
+      availableBounds: _getRowSlotBounds(slot, bounds, theme, metrics),
+      ...diagnostic,
+    };
   });
 }
 

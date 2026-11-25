@@ -151,3 +151,96 @@ test("schema plan local execution enforces route, checkmark, and legacy-neighbor
     JSON.stringify(mixedReport.issues),
   );
 });
+
+test("schema plan local execution enforces enclosing panel rounded corners on exchange cards and local rows", () => {
+  const base = stockContracts[preset].defaultInput;
+  const sixRowInput = {
+    ...base,
+    boundaryLabels: {
+      local: "L",
+      remote: "R",
+      outbound: "O",
+      inbound: "I",
+      result: "X",
+    },
+    columns: { category: "Team", measure: "Items" },
+    rows: [
+      { id: "r1", category: "North", value: 2 },
+      { id: "r2", category: "South", value: 3 },
+      { id: "r3", category: "North", value: 4 },
+      { id: "r4", category: "East", value: 5 },
+      { id: "r5", category: "West", value: 6 },
+      { id: "r6", category: "North", value: 7 },
+    ],
+  };
+  const control = _patchSemantic({ corner: { panel: 8, scale: 1 } }, "inter");
+  assert.equal(
+    fixtures.report(preset, sixRowInput, control).ok,
+    true,
+    "passing control at default panel corner radius",
+  );
+
+  const largePanelCorner = _patchSemantic(
+    { corner: { panel: 40, scale: 3 } },
+    "inter",
+  );
+  const cornerReport = fixtures.report(preset, sixRowInput, largePanelCorner);
+  assert.equal(cornerReport.ok, false);
+  assert.ok(
+    cornerReport.issues.some((issue) => {
+      return issue.slotId === "outbound.question";
+    }) &&
+      cornerReport.issues.some((issue) => {
+        return issue.slotId === "inbound.planLabel";
+      }) &&
+      cornerReport.issues.some((issue) => {
+        return issue.slotId === "localRows.5.category";
+      }),
+    JSON.stringify(cornerReport.issues),
+  );
+});
+
+test("schema plan local execution enforces horizontal exchange route clearance on single-line localResult.value", () => {
+  const base = stockContracts[preset].defaultInput;
+  const routeInput = {
+    ...base,
+    showRows: false,
+    boundaryLabels: { ...base.boundaryLabels, result: " " },
+    copy: { context: " ", before: " ", after: " " },
+    request: {
+      ...base.request,
+      question: "Total N?",
+      selectedCategory: "N",
+    },
+    rows: [
+      { id: "r1", category: "N", value: 99.12345 },
+      { id: "r2", category: "N", value: 10 },
+    ],
+  };
+  const passingControl = _patchSemantic(
+    {
+      text: { graphic: { data: { size: 42 } } },
+      stroke: { default: 2, scale: 1 },
+    },
+    "inter",
+  );
+  assert.equal(
+    fixtures.report(preset, routeInput, passingControl).ok,
+    true,
+    "passing control when thin route stays above localResult.value",
+  );
+
+  const thickRoute = _patchSemantic(
+    {
+      text: { graphic: { data: { size: 42 } } },
+      stroke: { default: 12, scale: 1 },
+    },
+    "inter",
+  );
+  const routeReport = fixtures.report(preset, routeInput, thickRoute);
+  assert.equal(routeReport.ok, false);
+  assert.ok(
+    _hasIssue(routeReport, "localResult.value", "word-overflow"),
+    JSON.stringify(routeReport.issues),
+  );
+});

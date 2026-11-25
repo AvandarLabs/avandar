@@ -58,6 +58,11 @@ test("schema plan local execution rejects uncertified travel easing while admitt
         travelReport,
         "boundaryLabels.outbound",
         "motion.travel.easing",
+      ) &&
+      _hasUnsupportedGeometry(
+        travelReport,
+        "localRows.0.category",
+        "motion.travel.easing",
       ),
     JSON.stringify(travelReport.issues),
   );
@@ -136,6 +141,58 @@ test("schema plan local execution catches mid-drop outbound card occlusion at sl
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, fastControl, 55);
   });
+
+  const whitespaceMeasureInput = {
+    ...input,
+    columns: { category: "Team", measure: " " },
+    boundaryLabels: { ...input.boundaryLabels, outbound: " ", inbound: " " },
+    rows: [
+      { id: "r1", category: "North", value: 99.12345678901234 },
+      { id: "r2", category: "South", value: 5 },
+    ],
+  };
+  const slowRowOcclusion = _patchSemantic(
+    {
+      text: { graphic: { data: { letterSpacing: 0.25 } } },
+      motion: {
+        tempo: 0.8,
+        easingProfile: "authored",
+        travel: { easing: [0, 0.5, 1, 0.5] },
+      },
+    },
+    "inter",
+  );
+  const fastRowControl = _patchSemantic(
+    {
+      text: { graphic: { data: { letterSpacing: 0.25 } } },
+      motion: {
+        tempo: 1.5,
+        easingProfile: "authored",
+        travel: { easing: [0, 0.5, 1, 0.5] },
+      },
+    },
+    "inter",
+  );
+  assert.equal(
+    fixtures.report(preset, whitespaceMeasureInput, fastRowControl).ok,
+    true,
+    "passing fast-tempo control with whitespace measure header",
+  );
+  const rowOccludedReport = fixtures.report(
+    preset,
+    whitespaceMeasureInput,
+    slowRowOcclusion,
+  );
+  assert.equal(rowOccludedReport.ok, false);
+  assert.ok(
+    rowOccludedReport.issues.some((issue) => {
+      return (
+        issue.slotId === "localRows.0.value" &&
+        issue.reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(rowOccludedReport.issues),
+  );
 });
 
 test("schema plan local execution attributes rough box and rough shape accurately while preserving Classic admission", () => {

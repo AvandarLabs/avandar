@@ -133,6 +133,11 @@ test("pdf nearest label review attributes rough box and rough shape accurately w
         roughShapeReport,
         "status.ratioValue",
         "sketch.shape",
+      ) &&
+      _hasUnsupportedGeometry(
+        roughShapeReport,
+        "status.ambiguity",
+        "sketch.shape",
       ),
     JSON.stringify(roughShapeReport.issues),
   );

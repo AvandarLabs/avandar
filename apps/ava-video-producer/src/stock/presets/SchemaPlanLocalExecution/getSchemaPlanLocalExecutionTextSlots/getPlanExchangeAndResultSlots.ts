@@ -1,7 +1,10 @@
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
+import {
+  getStockLabelSlot,
+  getStockTextPaint,
+} from "../../../primitives/stockTextSlots";
 import {
   createPlanNeighbor,
   getLocalSumFromInput,
@@ -34,6 +37,16 @@ function _getNativeRole(
   };
 }
 
+function _getSlotVerticalBands(
+  slot: TextSlot,
+): ReadonlyArray<{ yMin: number; yMax: number }> {
+  if (slot.policy === "single-line") {
+    const paint = getStockTextPaint(slot);
+    return paint ? [paint] : [];
+  }
+  return getStockSlotLineBounds(slot);
+}
+
 function _getResultRegionBounds(
   slot: TextSlot,
   inboundRight: number,
@@ -51,11 +64,9 @@ function _getResultRegionBounds(
   const panelRight = 30 + 540 - metrics.localHalf - inset;
   const routeTop = 154 - metrics.localHalf;
   const routeBottom = 180 + metrics.localHalf;
-  const hitsRoutes =
-    slot.policy !== "single-line" &&
-    getStockSlotLineBounds(slot).some((line) => {
-      return line.yMax > routeTop && line.yMin < routeBottom;
-    });
+  const hitsRoutes = _getSlotVerticalBands(slot).some((line) => {
+    return line.yMax > routeTop && line.yMin < routeBottom;
+  });
   const right = hitsRoutes ? Math.min(panelRight, 550) : panelRight;
   const top = 95 + metrics.localHalf;
   const bottom = 342 - PLAN_UNIT_HALF_STROKE;

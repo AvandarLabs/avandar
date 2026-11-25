@@ -1,6 +1,7 @@
 /** Predicate Pushdown Boundary face, corner, boundary, and row-stack checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -13,14 +14,28 @@ import type {
 
 const preset = "predicate-pushdown-boundary";
 
+type ThemePatch = Readonly<{
+  semantic?: Record<string, unknown>;
+  components?: Record<string, unknown>;
+}>;
+
 function _patchTheme(
-  patch: Record<string, unknown>,
+  patch: ThemePatch,
   font = "figtreeStudio",
   lineHeight = 1.5,
 ): VideoThemeSource {
   return getScopedVideoThemeSource({
     outer: getChartSource(font, lineHeight),
-    inner: { patches: [{ other: { video: patch } }] },
+    inner: {
+      patches: [
+        {
+          ...(patch.semantic
+            ? { other: { video: { semantic: patch.semantic } } }
+            : {}),
+          ...(patch.components ? { components: patch.components } : {}),
+        },
+      ],
+    },
   });
 }
 
@@ -46,20 +61,17 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-test("predicate pushdown boundary admits JetBrains Mono and rejects Figtree on the same literal row-id boundary", () => {
+test("predicate pushdown boundary admits JetBrains Mono and rejects Figtree on the same predicate-unit boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput = {
     ...base,
-    rows: [
-      { id: "WWWWWWWWWWWW", value: 7 },
-      { id: "b", value: 2 },
-    ],
+    metric: { ...base.metric, unit: "W".repeat(22) },
     showTotals: false,
   };
   const dataPatch = {
     semantic: {
       text: {
-        graphic: { data: { size: 14, weight: 700, letterSpacing: 1.15 } },
+        graphic: { data: { weight: 700, letterSpacing: 0.4 } },
       },
     },
   };
@@ -73,12 +85,12 @@ test("predicate pushdown boundary admits JetBrains Mono and rejects Figtree on t
   const figtreeReport = fixtures.report(preset, boundaryInput, figtreeSource);
   assert.equal(figtreeReport.ok, false);
   assert.ok(
-    _hasIssue(figtreeReport, "sourceRows.0.id", "word-overflow"),
+    _hasIssue(figtreeReport, "predicate.unit", "height-overflow"),
     JSON.stringify(figtreeReport.issues),
   );
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, figtreeSource, 150);
-  }, /sourceRows\.0\.id|transferRows\.0\.id/);
+  }, /predicate\.unit/);
 });
 
 test("predicate pushdown boundary applies additive rounded-corner insets across predicate and row cards", () => {
@@ -119,6 +131,15 @@ test("predicate pushdown boundary caps copy, headings, and ledger bounds against
     "inter",
   );
   assert.equal(fixtures.report(preset, base, thin).ok, true);
+  assert.equal(
+    makeResolvedVideoThemeFromSource(thick).components.PredicatePushdownBoundary
+      .boundaryWidth,
+    12,
+  );
+  const scaledOnly = _patchTheme(
+    { semantic: { stroke: { scale: 3 } } },
+    "inter",
+  );
 
   const thinCopyResult = _getBounds(base, thin, "copy.result");
   const thickCopyResult = _getBounds(base, thick, "copy.result");
@@ -128,14 +149,15 @@ test("predicate pushdown boundary caps copy, headings, and ledger bounds against
     "thick predicate stroke lowers copy.result bottom",
   );
 
-  const thinExcluded = _getBounds(base, thin, "ledger.excluded.label");
+  const scaledExcluded = _getBounds(base, scaledOnly, "ledger.excluded.label");
   const thickExcluded = _getBounds(base, thick, "ledger.excluded.label");
   assert.ok(
-    thickExcluded.x + thickExcluded.width < thinExcluded.x + thinExcluded.width,
-    "thick boundary stroke shrinks ledger.excluded right",
+    thickExcluded.x + thickExcluded.width <
+      scaledExcluded.x + scaledExcluded.width,
+    "component boundaryWidth override shrinks ledger.excluded right beyond stroke.scale",
   );
   assert.ok(
-    thickExcluded.y > thinExcluded.y,
-    "thick row stroke pushes ledger.excluded top down",
+    thickExcluded.y > scaledExcluded.y,
+    "component rowStrokeWidth override pushes ledger.excluded top down",
   );
 });

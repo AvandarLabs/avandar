@@ -1,3 +1,4 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
@@ -16,6 +17,21 @@ import type {
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
+
+type PanelBox = Readonly<{
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}>;
+type CardPose = Readonly<{ x: number; y: number }>;
+
+const LOCAL_PANEL: PanelBox = { x: 30, y: 95, width: 540, height: 455 };
+const REMOTE_PANEL: PanelBox = { x: 618, y: 95, width: 310, height: 455 };
+const OUTBOUND_LOCAL_POSE: CardPose = { x: 55, y: 108 };
+const OUTBOUND_REMOTE_POSE: CardPose = { x: 630, y: 340 };
+const INBOUND_LOCAL_POSE: CardPose = { x: 60, y: 108 };
+const INBOUND_REMOTE_POSE: CardPose = { x: 630, y: 108 };
 
 function _getCardLocalBounds(
   slot: WrappedTextSlot,
@@ -38,6 +54,68 @@ function _getCardLocalBounds(
     width: Math.max(0.01, right - left),
     height: Math.max(0.01, height - 2 * PLAN_UNIT_HALF_STROKE),
   };
+}
+
+function _getPanelBoundsInCardCoords(
+  slot: WrappedTextSlot,
+  pose: CardPose,
+  panel: PanelBox,
+  stroke: number,
+  radius: number,
+): StockTextRectangle {
+  const worldSlot: WrappedTextSlot = {
+    ...slot,
+    x: slot.x + pose.x,
+    y: slot.y + pose.y,
+  };
+  const inset = getRoundedRectInsetFromTextSlot({
+    slot: worldSlot,
+    width: panel.width,
+    height: panel.height,
+    radius,
+    stroke,
+    top: panel.y,
+  });
+  const worldLeft = panel.x + stroke + inset;
+  const worldRight = panel.x + panel.width - stroke - inset;
+  const worldTop = panel.y + stroke;
+  const worldBottom = panel.y + panel.height - stroke;
+  return {
+    x: worldLeft - pose.x,
+    y: worldTop - pose.y,
+    width: Math.max(0.01, worldRight - worldLeft),
+    height: Math.max(0.01, worldBottom - worldTop),
+  };
+}
+
+function _getCardBoundsWithPanels(
+  slot: WrappedTextSlot,
+  height: number,
+  cardRadius: number,
+  localPose: CardPose,
+  remotePose: CardPose,
+  metrics: PlanThemeMetrics,
+): StockTextRectangle {
+  const withLocal = getIntersectedStockBounds(
+    _getCardLocalBounds(slot, height, cardRadius),
+    _getPanelBoundsInCardCoords(
+      slot,
+      localPose,
+      LOCAL_PANEL,
+      metrics.localHalf,
+      metrics.panelRadius,
+    ),
+  );
+  return getIntersectedStockBounds(
+    withLocal,
+    _getPanelBoundsInCardCoords(
+      slot,
+      remotePose,
+      REMOTE_PANEL,
+      PLAN_UNIT_HALF_STROKE,
+      metrics.panelRadius,
+    ),
+  );
 }
 
 function _buildOutboundSlot(
@@ -67,10 +145,13 @@ function _buildOutboundSlot(
   };
   return {
     ...base,
-    availableBounds: _getCardLocalBounds(
+    availableBounds: _getCardBoundsWithPanels(
       base,
       OUTBOUND_CARD_HEIGHT,
       metrics.cellRadius,
+      OUTBOUND_LOCAL_POSE,
+      OUTBOUND_REMOTE_POSE,
+      metrics,
     ),
   };
 }
@@ -96,10 +177,13 @@ function _buildInboundSlot(
   };
   return {
     ...base,
-    availableBounds: _getCardLocalBounds(
+    availableBounds: _getCardBoundsWithPanels(
       base,
       INBOUND_CARD_HEIGHT,
       metrics.inboundRadius,
+      INBOUND_LOCAL_POSE,
+      INBOUND_REMOTE_POSE,
+      metrics,
     ),
   };
 }

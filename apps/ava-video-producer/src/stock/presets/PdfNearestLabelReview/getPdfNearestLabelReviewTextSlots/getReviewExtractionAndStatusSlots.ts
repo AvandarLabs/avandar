@@ -241,6 +241,7 @@ function _buildAmbiguitySlot(theme: ResolvedVideoTheme): WrappedTextSlot {
     ...getReviewSlotDiagnostic({
       theme,
       boxNeighbor: createReviewNeighbor("sourcePage.frame", "sketch.box"),
+      shapeNeighbor: createReviewNeighbor("extraction.guide", "sketch.shape"),
     }),
   };
 }

@@ -1,7 +1,10 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
+import { getStockSlotLineBounds } from "../../primitives/getStockSlotLineBounds";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
+import { getStockTextPaint } from "../../primitives/stockTextSlots";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
+  TextSlot,
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -113,6 +116,61 @@ export function getCacheColumnLayout(
     union: [...original, ...additions],
     rowCount: input.columns[0].cells.length,
   };
+}
+
+/** Returns original-column indices targeted by the first request's ports. */
+export function getFirstRequestPortIndices(
+  input: Readonly<Input>,
+  layout: Readonly<CacheColumnLayout>,
+): number[] {
+  return input.requests[0].columnIds
+    .map((id) => {
+      return layout.original.findIndex(propEq("id", id));
+    })
+    .filter((targetIndex) => {
+      return targetIndex >= 0;
+    });
+}
+
+/** Returns per-line horizontal stroked ink spans for wrapped or raw slots. */
+export function getCacheSlotHorizontalSpans(
+  slot: TextSlot,
+): Array<{ xMin: number; xMax: number }> {
+  if (slot.policy === "single-line") {
+    const paint = getStockTextPaint(slot);
+    return paint ? [paint] : [];
+  }
+  return getStockSlotLineBounds(slot);
+}
+
+/** Returns true when any horizontal ink span overlaps a first-request port. */
+export function doesCacheSlotHitAnyPort(
+  spans: ReadonlyArray<{ xMin: number; xMax: number }>,
+  portIndices: readonly number[],
+  metrics: CacheThemeMetrics,
+): boolean {
+  const portExtent = metrics.portRadius + metrics.routeHalf;
+  return portIndices.some((targetIndex) => {
+    const portCenterX = 144 + targetIndex * CACHE_COLUMN_WIDTH;
+    return spans.some((span) => {
+      return (
+        span.xMax > portCenterX - portExtent &&
+        span.xMin < portCenterX + portExtent
+      );
+    });
+  });
+}
+
+/** Returns the port-circle bottom overlapping any slot ink span, or 0. */
+export function getCachePortIntrusionBottom(
+  slot: TextSlot,
+  portIndices: readonly number[],
+  metrics: CacheThemeMetrics,
+): number {
+  const spans = getCacheSlotHorizontalSpans(slot);
+  return doesCacheSlotHitAnyPort(spans, portIndices, metrics)
+    ? 252 + metrics.portRadius + metrics.routeHalf
+    : 0;
 }
 
 /** Creates a canonical non-text neighbor identity for cache diagnostics. */

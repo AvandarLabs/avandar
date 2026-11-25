@@ -115,6 +115,11 @@ test("query column cache growth attributes rough box and rough shape accurately 
     ) &&
       _hasUnsupportedGeometry(
         roughShapeReport,
+        "requests.1.label",
+        "sketch.shape",
+      ) &&
+      _hasUnsupportedGeometry(
+        roughShapeReport,
         "missingColumns.0.label",
         "sketch.shape",
       ) &&

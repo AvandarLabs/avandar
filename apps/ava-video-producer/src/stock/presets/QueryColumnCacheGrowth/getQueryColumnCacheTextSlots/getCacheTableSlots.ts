@@ -1,6 +1,5 @@
 import { propEq } from "@avandar/utils";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
@@ -9,7 +8,10 @@ import {
   CACHE_ROW_HEIGHT,
   CACHE_TABLE_TOP,
   createCacheNeighbor,
+  getCachePortIntrusionBottom,
   getCacheSlotDiagnostic,
+  getCacheSlotHorizontalSpans,
+  getFirstRequestPortIndices,
   QUERY_CACHE_ITEM,
   splitCacheCellLines,
   type CacheColumnLayout,
@@ -31,6 +33,7 @@ type TableColumnContext = Readonly<{
   columnId: string;
   isAdded: boolean;
   isFirstRequestTarget: boolean;
+  portIndices: readonly number[];
 }>;
 
 function _getOuterCornerInset(
@@ -49,6 +52,27 @@ function _getOuterCornerInset(
   });
 }
 
+function _getCornerInsetForEdges(
+  slot: TextSlot,
+  useOriginal: boolean,
+  useUnion: boolean,
+  layout: CacheColumnLayout,
+  metrics: CacheThemeMetrics,
+): number {
+  const originalInset = useOriginal
+    ? _getOuterCornerInset(
+        slot,
+        layout.original.length,
+        layout.rowCount,
+        metrics,
+      )
+    : 0;
+  const unionInset = useUnion
+    ? _getOuterCornerInset(slot, layout.union.length, layout.rowCount, metrics)
+    : 0;
+  return Math.max(originalInset, unionInset);
+}
+
 function _getColumnHorizontalEdges(
   slot: TextSlot,
   context: TableColumnContext,
@@ -59,31 +83,19 @@ function _getColumnHorizontalEdges(
   const isOuterLeft = index === 0;
   const isPreRight = index === layout.original.length - 1;
   const isUnionRight = index === layout.union.length - 1;
-  const leftInset = isOuterLeft
-    ? _getOuterCornerInset(
-        slot,
-        layout.original.length,
-        layout.rowCount,
-        metrics,
-      )
-    : 0;
-  const rightInset = Math.max(
-    isPreRight
-      ? _getOuterCornerInset(
-          slot,
-          layout.original.length,
-          layout.rowCount,
-          metrics,
-        )
-      : 0,
-    isUnionRight
-      ? _getOuterCornerInset(
-          slot,
-          layout.union.length,
-          layout.rowCount,
-          metrics,
-        )
-      : 0,
+  const leftInset = _getCornerInsetForEdges(
+    slot,
+    isOuterLeft,
+    isOuterLeft,
+    layout,
+    metrics,
+  );
+  const rightInset = _getCornerInsetForEdges(
+    slot,
+    isPreRight,
+    isUnionRight,
+    layout,
+    metrics,
   );
   const outerStroke = Math.max(metrics.tableHalf, metrics.gridHalf);
   const leftStroke = isOuterLeft ? outerStroke : metrics.gridHalf;
@@ -100,19 +112,23 @@ function _getColumnHeaderTop(
   context: TableColumnContext,
   metrics: CacheThemeMetrics,
 ): number {
-  const defaultTop = CACHE_TABLE_TOP + metrics.tableHalf;
-  if (!context.isFirstRequestTarget) {
-    return defaultTop;
-  }
-  const portCenterX = 144 + context.index * CACHE_COLUMN_WIDTH;
-  const portExtent = metrics.portRadius + metrics.routeHalf;
-  const hitsPort = getStockSlotLineBounds(base).some((line) => {
-    return (
-      line.xMax > portCenterX - portExtent &&
-      line.xMin < portCenterX + portExtent
-    );
-  });
-  return hitsPort ? Math.max(defaultTop, 252 + portExtent) : defaultTop;
+  const spans = getCacheSlotHorizontalSpans(base);
+  const hitsMissingCard = context.layout.missingIds.some(
+    (_id, missingIndex) => {
+      const cardLeft = 60 + missingIndex * CACHE_COLUMN_WIDTH;
+      return spans.some((span) => {
+        return (
+          span.xMax > cardLeft - metrics.missingHalf &&
+          span.xMin < cardLeft + 158 + metrics.missingHalf
+        );
+      });
+    },
+  );
+  return Math.max(
+    CACHE_TABLE_TOP + metrics.tableHalf,
+    hitsMissingCard ? 251 + metrics.missingHalf : 0,
+    getCachePortIntrusionBottom(base, context.portIndices, metrics),
+  );
 }
 
 function _getColumnDiagnostic(
@@ -201,17 +217,7 @@ function _buildCellLineSlots(
     context.layout.rowCount,
     metrics,
   );
-  const diagnostic = getCacheSlotDiagnostic({
-    theme,
-    boxNeighbor: createCacheNeighbor("table.frame", "sketch.box"),
-    shapeNeighbor: createCacheNeighbor(
-      `columns.${context.index}.divider`,
-      "sketch.shape",
-    ),
-    motionNeighbor: context.isAdded
-      ? createCacheNeighbor("table.growth", "motion.travel.easing")
-      : undefined,
-  });
+  const diagnostic = _getColumnDiagnostic(context, theme, false);
   return splitCacheCellLines(cellValue).map((lineText, lineIndex) => {
     const base = getLiteralDataTextSlot({
       theme,
@@ -224,13 +230,20 @@ function _buildCellLineSlots(
       width: Math.max(0.01, CACHE_COLUMN_WIDTH - 10 - metrics.gridHalf),
     });
     const { left, right } = _getColumnHorizontalEdges(base, context, metrics);
-    const availableBounds: StockTextRectangle = {
-      x: left,
-      y: top,
-      width: Math.max(0.01, right - left),
-      height: Math.max(0.01, bottom - top),
+    const cellTop = Math.max(
+      top,
+      getCachePortIntrusionBottom(base, context.portIndices, metrics),
+    );
+    return {
+      ...base,
+      availableBounds: {
+        x: left,
+        y: cellTop,
+        width: Math.max(0.01, right - left),
+        height: Math.max(0.01, bottom - cellTop),
+      },
+      ...diagnostic,
     };
-    return { ...base, availableBounds, ...diagnostic };
   });
 }
 
@@ -246,6 +259,7 @@ export function getCacheTableSlots(
 ): TextSlot[] {
   const cachedSet = new Set(input.cachedColumnIds);
   const firstRequestSet = new Set(input.requests[0].columnIds);
+  const portIndices = getFirstRequestPortIndices(input, layout);
   return layout.union.flatMap((column, index) => {
     const schemaIndex = input.columns.findIndex(propEq("id", column.id));
     const context: TableColumnContext = {
@@ -254,6 +268,7 @@ export function getCacheTableSlots(
       columnId: column.id,
       isAdded: !cachedSet.has(column.id),
       isFirstRequestTarget: firstRequestSet.has(column.id),
+      portIndices,
     };
     const header = _buildColumnHeaderSlot(
       column,
