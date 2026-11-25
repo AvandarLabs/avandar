@@ -1,0 +1,170 @@
+import {
+  getStockLabelSlot,
+  withStockTextClearance,
+} from "../../../primitives/stockTextSlots";
+import {
+  LINKED_PARAMETER_REHEARSAL_ITEM,
+  getRehearsalThemeMetrics,
+  getRehearsalTimelineFromTheme,
+  type RehearsalFramePose,
+} from "../LinkedParameterRehearsalTextGeometry";
+import { getRehearsalClearanceRelations } from "./getRehearsalClearanceRelations";
+import {
+  finalizeRehearsalSlot,
+  getRehearsalRulerSlots,
+  type RehearsalBuildContext,
+} from "./getRehearsalRulerSlots";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
+import type {
+  TextSlot,
+  WrappedTextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../LinkedParameterRehearsal.schema";
+
+const PHASE_SPECS = [
+  {
+    field: "baseline" as const,
+    isVisible: (pose: Readonly<RehearsalFramePose>) => {
+      return pose.introVisible && pose.frame < 84;
+    },
+  },
+  {
+    field: "trial" as const,
+    isVisible: (pose: Readonly<RehearsalFramePose>) => {
+      return pose.introVisible && pose.frame >= 84 && pose.frame < 144;
+    },
+  },
+  {
+    field: "restored" as const,
+    isVisible: (pose: Readonly<RehearsalFramePose>) => {
+      return pose.introVisible && pose.frame >= 144;
+    },
+  },
+] as const;
+
+function _getHeaderSlots(
+  context: Readonly<RehearsalBuildContext>,
+): WrappedTextSlot[] {
+  const { input, theme } = context;
+  const contextSlot = getStockLabelSlot(
+    theme,
+    LINKED_PARAMETER_REHEARSAL_ITEM,
+    ["contextLabel"],
+    input.contextLabel,
+    64,
+    48,
+    832,
+    14,
+    2,
+  );
+  return [
+    finalizeRehearsalSlot(
+      context,
+      contextSlot,
+      (pose) => {
+        return pose.introVisible;
+      },
+      false,
+    ),
+    ...PHASE_SPECS.map(({ field, isVisible }) => {
+      const base = getStockLabelSlot(
+        theme,
+        LINKED_PARAMETER_REHEARSAL_ITEM,
+        ["phaseLabels", field],
+        input.phaseLabels[field],
+        64,
+        102,
+        832,
+        18,
+        2,
+      );
+      return finalizeRehearsalSlot(context, base, isVisible, true);
+    }),
+  ];
+}
+
+function _getOutputSlots(
+  context: Readonly<RehearsalBuildContext>,
+): WrappedTextSlot[] {
+  const { input, theme, timeline } = context;
+  return input.outputs.flatMap((output, index) => {
+    const laneY = 252 + index * 90;
+    const isVisible = (pose: Readonly<RehearsalFramePose>) => {
+      return pose.outputVisible[index];
+    };
+    const rulerSlots = getRehearsalRulerSlots(context, {
+      prefix: `outputs.${index}`,
+      fieldPrefix: ["outputs", index],
+      label: output.label,
+      unit: output.unit,
+      min: output.min,
+      max: output.max,
+      laneY,
+      frameTexts: timeline.map((pose) => {
+        return String(pose.outputValues[index]);
+      }),
+      isVisible,
+    });
+    if (!input.showRules) {
+      return rulerSlots;
+    }
+    const ruleSlot = getStockLabelSlot(
+      theme,
+      LINKED_PARAMETER_REHEARSAL_ITEM,
+      ["outputs", index, "rule"],
+      `${output.multiplier} × ${input.source.label} + (${output.offset})`,
+      32,
+      laneY + 56,
+      896,
+      12,
+      1,
+    );
+    return [
+      ...rulerSlots,
+      finalizeRehearsalSlot(context, ruleSlot, isVisible, true),
+    ];
+  });
+}
+
+/**
+ * Declares header, phase, source ruler, output ruler, and optional affine rule
+ * text slots for `linked-parameter-rehearsal`.
+ */
+export function getLinkedParameterRehearsalTextSlots({
+  input,
+  theme,
+}: Readonly<{
+  input: Input;
+  theme: ResolvedVideoTheme;
+}>): TextSlot[] {
+  const timeline = getRehearsalTimelineFromTheme(input, theme);
+  const context: RehearsalBuildContext = {
+    input,
+    theme,
+    timeline,
+    metrics: getRehearsalThemeMetrics(theme),
+  };
+  const sourceSlots = getRehearsalRulerSlots(context, {
+    prefix: "source",
+    fieldPrefix: ["source"],
+    label: input.source.label,
+    unit: input.source.unit,
+    min: input.source.min,
+    max: input.source.max,
+    laneY: 170,
+    frameTexts: timeline.map((pose) => {
+      return String(pose.sourceValue);
+    }),
+    isVisible: (pose) => {
+      return pose.introVisible;
+    },
+  });
+  const slots = [
+    ..._getHeaderSlots(context),
+    ...sourceSlots,
+    ..._getOutputSlots(context),
+  ];
+  return [
+    ...withStockTextClearance(slots, getRehearsalClearanceRelations(input)),
+  ];
+}

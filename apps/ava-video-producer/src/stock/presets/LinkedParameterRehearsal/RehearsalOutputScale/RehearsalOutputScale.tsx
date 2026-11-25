@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   output: Input["outputs"][number];
+  outputIndex: number;
   showBaselineMarkers: boolean;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   computed: RehearsalOutputGetRehearsalPointerStateValue["computed"];
@@ -18,6 +19,7 @@ type Props = {
 /** Places the ruler, baseline marker, and current output value. */
 export function RehearsalOutputScale({
   output,
+  outputIndex,
   showBaselineMarkers,
   tokens,
   computed,
@@ -29,15 +31,16 @@ export function RehearsalOutputScale({
   return (
     <>
       <RehearsalRuler
-        label={output.label}
-        unit={output.unit}
-        min={output.min}
-        max={output.max}
+        slotPrefix={`outputs.${outputIndex}`}
         value={computed}
         y={y}
       />
       <RehearsalBaselineMarker
-        {...{ output, showBaselineMarkers, tokens, baselineX, y }}
+        output={output}
+        showBaselineMarkers={showBaselineMarkers}
+        tokens={tokens}
+        baselineX={baselineX}
+        y={y}
         color={color}
       />
       <circle

@@ -1,6 +1,8 @@
 import { Motion } from "../../../motion";
 import { normalizeFiniteRange } from "../../numeric/normalizeFiniteRange/normalizeFiniteRange";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getLinkedParameterRehearsalTextSlots } from "./getLinkedParameterRehearsalTextSlots/getLinkedParameterRehearsalTextSlots";
 import { getRehearsalStateFromInputAndFrame } from "./getRehearsalStateFromInputAndFrame";
 import { RehearsalContext } from "./RehearsalContext";
 import { RehearsalOutputs } from "./RehearsalOutputs";
@@ -70,42 +72,39 @@ export function LinkedParameterRehearsal({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { value, label, sourceX, baselineX } =
-    _getLinkedParameterRehearsalValueState({ frame, input, motion });
-  const drawing = {
-    input,
-    accent,
-    tokens,
-    label,
-    value,
-    baselineX,
+  const slots = getLinkedParameterRehearsalTextSlots({ input, theme });
+  const state = _getLinkedParameterRehearsalValueState({
     frame,
-    sourceX,
-  };
+    input,
+    motion,
+  });
+  const introOpacity = Motion.ramp({
+    frame,
+    at: 12,
+    dur: motion.scale(INTRO_FRAMES),
+    easing: motion.reveal.easing,
+  });
+  const drawing = { input, accent, tokens, frame, ...state };
   return (
-    <g>
-      <g
-        opacity={Motion.ramp({
-          frame,
-          at: 12,
-          dur: motion.scale(INTRO_FRAMES),
-          easing: motion.reveal.easing,
-        })}
-      >
-        <RehearsalContext {...drawing} />
-        <SourceRulerAndBaseline {...drawing} />
-        <circle
-          data-source-pointer="true"
-          data-value={value}
-          cx={sourceX}
-          cy={170}
-          r={6}
-          fill={accent}
-        />
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <g opacity={introOpacity}>
+          <RehearsalContext {...drawing} />
+          <SourceRulerAndBaseline {...drawing} />
+          <circle
+            data-source-pointer="true"
+            data-value={state.value}
+            cx={state.sourceX}
+            cy={170}
+            r={6}
+            fill={accent}
+          />
+        </g>
+        <RehearsalOutputs {...drawing} />
       </g>
-      <RehearsalOutputs {...drawing} />
-    </g>
+    </StockTextSlotsContext.Provider>
   );
 }
