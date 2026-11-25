@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./FieldConflictChoice.fixtures";
 import {
   METADATA,
@@ -11,10 +12,15 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./FieldConflictChoice.schema";
+import { getFieldConflictTextSlots } from "./getFieldConflictTextSlots/getFieldConflictTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
 export const fieldConflictChoiceContract = {
   id: "field-conflict-choice",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getFieldConflictTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

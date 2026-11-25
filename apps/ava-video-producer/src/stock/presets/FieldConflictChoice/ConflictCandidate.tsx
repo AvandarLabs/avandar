@@ -9,6 +9,7 @@ type Props = {
   source: Input["sources"][number];
   sourceIndex: number;
   field: Input["fields"][number];
+  fieldIndex: number;
   input: Input;
   y: number;
   progress: number;
@@ -21,6 +22,7 @@ export function ConflictCandidate({
   source,
   sourceIndex,
   field,
+  fieldIndex,
   input,
   y,
   progress,
@@ -50,6 +52,8 @@ export function ConflictCandidate({
         accent={accent}
       />
       <ConflictCandidateCopy
+        fieldIndex={fieldIndex}
+        sourceIndex={sourceIndex}
         sourceLabel={source.label}
         value={value}
         labels={input.labels}
