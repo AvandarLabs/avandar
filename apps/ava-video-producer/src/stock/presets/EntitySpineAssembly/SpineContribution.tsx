@@ -1,6 +1,9 @@
+import { propEq } from "@avandar/utils";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { translateWrappedSpineSlot } from "./EntitySpineTextGeometry";
 import { getSpineContributionFromFrame } from "./getSpineContributionFromFrame";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
@@ -15,23 +18,23 @@ type Props = {
 /** A contribution chip's corner before the corner style scales it. */
 const CHIP_CORNER = 3;
 /** A complete numeric value travels from its source into its entity stack. */
-export function SpineContribution({
-  input,
-  observation,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function SpineContribution(props: Readonly<Props>): ReactNode {
+  const { input, observation, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const originalIndex = input.observations.findIndex(
+    propEq("id", observation.id),
+  );
   const { x, y, opacity } = getSpineContributionFromFrame({
-    input,
-    observation,
-    index,
-    frame,
+    ...props,
     motion,
   });
+  const valueSlot = translateWrappedSpineSlot(
+    useStockWrappedTextSlot(`contributions.${originalIndex}.value`),
+    x,
+    y,
+  );
   return (
     <g data-spine-contribution={observation.id} opacity={opacity}>
       <StockRect
@@ -44,7 +47,10 @@ export function SpineContribution({
         fill={tokens.color.elevated}
         stroke={accent}
       />
-      <LabelSlots labels={[[String(observation.value), x, y, 216, 12, 1]]} />
+      <LabelSlots
+        slotContexts={[valueSlot]}
+        labels={[[String(observation.value), x, y, 216, 12, 1]]}
+      />
     </g>
   );
 }

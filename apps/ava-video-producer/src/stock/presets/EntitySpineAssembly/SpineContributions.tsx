@@ -38,12 +38,21 @@ export function SpineContributions({
         return (
           <SpineObservationContribution
             key={observation.id}
-            {...{ observation, isFirst, frame, groupStart, input, index }}
+            observation={observation}
+            isFirst={isFirst}
+            frame={frame}
+            groupStart={groupStart}
+            input={input}
+            index={index}
             accent={accent}
           />
         );
       })}
-      <SpineContributionsEntitiesLayer {...{ frame, input, observations }} />
+      <SpineContributionsEntitiesLayer
+        frame={frame}
+        input={input}
+        observations={observations}
+      />
     </g>
   );
 }

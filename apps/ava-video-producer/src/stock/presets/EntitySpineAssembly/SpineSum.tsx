@@ -1,6 +1,8 @@
 import { Motion } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { translateWrappedSpineSlot } from "./EntitySpineTextGeometry";
 import { getSpineContributionFromFrame } from "./getSpineContributionFromFrame";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
@@ -47,18 +49,11 @@ function _getSpineSumPosition({
 }
 
 /** The collapsed sum follows a clear gap before entering its derived field. */
-export function SpineSum({
-  input,
-  observation,
-  index,
-  frame,
-}: Readonly<Props>): ReactNode {
+export function SpineSum(props: Readonly<Props>): ReactNode {
+  const { observation, frame } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { groupStart, entityIndex, sum } = getSpineContributionFromFrame({
-    input,
-    observation,
-    index,
-    frame,
+    ...props,
     motion,
   });
   const { x, y } = _getSpineSumPosition({
@@ -67,6 +62,11 @@ export function SpineSum({
     frame,
     motion,
   });
+  const sumSlot = translateWrappedSpineSlot(
+    useStockWrappedTextSlot(`sums.${entityIndex}.value`),
+    x,
+    y,
+  );
   return (
     <g
       data-spine-sum={observation.entityId}
@@ -77,7 +77,10 @@ export function SpineSum({
         easing: motion.reveal.easing,
       })}
     >
-      <LabelSlots labels={[[String(sum), x, y, 216, 12, 1]]} />
+      <LabelSlots
+        slotContexts={[sumSlot]}
+        labels={[[String(sum), x, y, 216, 12, 1]]}
+      />
     </g>
   );
 }

@@ -27,7 +27,11 @@ export function EntitySpineAssemblyObservationsLayer({
             return (
               <SpineObservation
                 key={observation.id}
-                {...{ input, observation, index, frame, accent }}
+                input={input}
+                observation={observation}
+                index={index}
+                frame={frame}
+                accent={accent}
               />
             );
           })

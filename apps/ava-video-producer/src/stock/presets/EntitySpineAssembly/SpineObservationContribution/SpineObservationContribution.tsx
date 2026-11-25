@@ -1,5 +1,6 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
+import { propEq } from "@avandar/utils";
 import { SpineContribution } from "../SpineContribution";
+import { SpineGroupEntityId } from "./SpineGroupEntityId";
 import type { Input } from "../EntitySpineAssembly.schema";
 import type { getSpineContributionFromFrame } from "../getSpineContributionFromFrame";
 import type { ReactNode } from "react";
@@ -24,17 +25,26 @@ export function SpineObservationContribution({
   index,
   accent,
 }: Readonly<Props>): ReactNode {
+  const entityIndex = input.entities.findIndex(
+    propEq("id", observation.entityId),
+  );
   return (
     <g key={observation.id}>
       {isFirst && frame >= 82 && frame < 106 ? (
-        <LiteralDataText
-          value={observation.entityId}
-          x={235}
+        <SpineGroupEntityId
+          entityIndex={entityIndex}
+          entityId={observation.entityId}
           y={groupStart + 14}
         />
       ) : null}
       {frame < 105 ? (
-        <SpineContribution {...{ input, observation, index, frame, accent }} />
+        <SpineContribution
+          input={input}
+          observation={observation}
+          index={index}
+          frame={frame}
+          accent={accent}
+        />
       ) : null}
     </g>
   );
