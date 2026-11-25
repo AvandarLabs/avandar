@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SealedHandoffCheckedLabel } from "./SealedHandoffCheckedLabel";
 import type { Input } from "./SealedHandoff.schema";
 import type { ReactNode } from "react";
 
@@ -23,27 +23,12 @@ export function HandoffCopy({ frame, input }: Readonly<Props>): ReactNode {
           : "received";
   return (
     <g>
-      <FitText
-        text={input.copy[state]}
-        x={480}
-        y={72}
-        width={700}
-        fontSize={14}
-        maxLines={2}
-        anchor="middle"
-        normalizeWhitespace
-        breakLongWords
+      <SealedHandoffCheckedLabel
+        slotId="copy.contents"
+        overrideText={input.copy[state]}
       />
-      <FitText
-        text={input.copy.example}
-        x={480}
-        y={580}
-        width={700}
-        fontSize={14}
-        maxLines={2}
-        anchor="middle"
-        normalizeWhitespace
-        breakLongWords
+      <SealedHandoffCheckedLabel
+        slotId="copy.example"
         color={tokens.color.textMuted}
       />
     </g>
