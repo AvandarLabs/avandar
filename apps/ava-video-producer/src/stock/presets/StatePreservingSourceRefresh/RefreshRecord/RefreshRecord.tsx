@@ -67,6 +67,7 @@ export function RefreshRecord({
     _getRefreshRecordRefreshState({ record, frame, motion, source });
   const drawing = {
     record,
+    index,
     frame,
     motion,
     source,

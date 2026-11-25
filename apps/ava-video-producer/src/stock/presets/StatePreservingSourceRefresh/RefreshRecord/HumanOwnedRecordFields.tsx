@@ -1,6 +1,8 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useContext } from "react";
+import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
+import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
@@ -15,6 +17,7 @@ type ParentProps = {
 
 type Props = {
   record: Readonly<ParentProps>["record"];
+  index: number;
   frame: Readonly<ParentProps>["frame"];
   accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -25,6 +28,7 @@ type Props = {
 
 /** Renders the human owned record fields in authored paint order. */
 export function HumanOwnedRecordFields(options: Readonly<Props>): ReactNode {
+  const slots = useContext(StockTextSlotsContext) ?? [];
   return (
     <>
       <StockRect
@@ -42,10 +46,11 @@ export function HumanOwnedRecordFields(options: Readonly<Props>): ReactNode {
           options.motion.scale(37),
         )}
       />
-      <LabelSlots
-        labels={[
-          [options.record.status, 625, options.y + 19, 125, 12, 5],
-          [options.record.assignee, 765, options.y + 19, 125, 12, 5],
+      <CheckedLabels
+        slots={slots}
+        ids={[
+          `records.${options.index}.status`,
+          `records.${options.index}.assignee`,
         ]}
       />
       <SketchedShape

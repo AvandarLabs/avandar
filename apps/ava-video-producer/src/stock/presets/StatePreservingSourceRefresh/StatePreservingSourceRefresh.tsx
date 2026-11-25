@@ -1,4 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getSourceRefreshTextSlots } from "./getSourceRefreshTextSlots/getSourceRefreshTextSlots";
 import { RefreshRecord } from "./RefreshRecord/RefreshRecord";
 import { RefreshWriteCount } from "./RefreshWriteCount";
 import { useStatePreservingSourceRefreshPresentation } from "./useStatePreservingSourceRefreshPresentation";
@@ -13,42 +16,42 @@ export type Props = GraphicProps & { input: Input };
 export function StatePreservingSourceRefresh(
   props: Readonly<Props>,
 ): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const presentation = useStatePreservingSourceRefreshPresentation(props);
+  const slots = getSourceRefreshTextSlots({
+    input: props.input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
 
   return (
-    <g>
-      <LabelSlots
-        labels={[
-          [props.input.copy.context, 50, 580, 850, 14, 1],
-          [
-            props.frame >= 140
-              ? props.input.copy.after
-              : props.input.copy.before,
-            50,
-            30,
-            850,
-            14,
-            1,
-          ],
-          [props.input.labels.derived, 220, 58, 350, 14, 3],
-          [props.input.labels.human, 610, 58, 290, 14, 3],
-        ]}
-      />
-      {props.input.records.map((record, index) => {
-        return (
-          <RefreshRecord
-            key={record.id}
-            input={props.input}
-            record={record}
-            index={index}
-            frame={props.frame}
-            accent={props.accent}
-          />
-        );
-      })}
-      {props.input.showWriteCount ? (
-        <RefreshWriteCount {...presentation} />
-      ) : null}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <CheckedLabels
+          slots={slots}
+          ids={[
+            "copy.context",
+            props.frame >= 140 ? "copy.after" : "copy.before",
+            "labels.derived",
+            "labels.human",
+          ]}
+        />
+        {props.input.records.map((record, index) => {
+          return (
+            <RefreshRecord
+              key={record.id}
+              input={props.input}
+              record={record}
+              index={index}
+              frame={props.frame}
+              accent={props.accent}
+            />
+          );
+        })}
+        {props.input.showWriteCount ? (
+          <RefreshWriteCount {...presentation} />
+        ) : null}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
