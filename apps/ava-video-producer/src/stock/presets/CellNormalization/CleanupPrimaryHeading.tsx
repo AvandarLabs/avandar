@@ -31,12 +31,14 @@ export function CleanupPrimaryHeading({
     <g>
       <CleanupLaneHeading
         {...bounds}
+        slotId="headings.primary.original"
         text={input.columnLabels.original}
         labelRole="original"
         opacity={1 - refinement}
       />
       <CleanupLaneHeading
         {...bounds}
+        slotId="headings.primary.result"
         text={input.columnLabels.result}
         labelRole="result"
         opacity={refinement}

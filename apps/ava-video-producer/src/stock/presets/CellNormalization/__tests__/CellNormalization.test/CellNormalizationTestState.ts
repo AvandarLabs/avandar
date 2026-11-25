@@ -2,11 +2,19 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { makeResolvedVideoThemeFromSource } from "../../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockTextSlotsContext } from "../../../../primitives/StockTextSlotsContext";
 import { CellNormalization } from "../../CellNormalization";
 import { DEFAULT_INPUT, fixtures } from "../../CellNormalization.fixtures";
 import { type Input } from "../../CellNormalization.schema";
 import { CleanupRow } from "../../CleanupRow";
+import { getCellNormalizationTextSlots } from "../../getCellNormalizationTextSlots/getCellNormalizationTextSlots";
 import type { RenderedLabelExpectation } from "../../../../../../tests/helpers/assertRenderedLabelGraphemes/RenderedLabelExpectation.types";
+
+const DEFAULT_TEST_THEME = makeResolvedVideoThemeFromSource(
+  VideoThemeSnapshots.toSource({ snapshot: undefined, overrideIds: [] }),
+);
 
 type AssertLiteralRowBoundsOptions = Readonly<{
   markup: string;
@@ -238,17 +246,26 @@ function _renderRow({
   index: number;
   frame: number;
 }): string {
+  const slots = getCellNormalizationTextSlots({
+    input,
+    theme: DEFAULT_TEST_THEME,
+    canvas: { width: 960, height: 600 },
+  });
   return renderToStaticMarkup(
     createElement(
-      "svg",
-      {},
-      createElement(CleanupRow, {
-        input,
-        row: input.rows[index],
-        index,
-        frame,
-        accent: "#aabbcc",
-      }),
+      StockTextSlotsContext.Provider,
+      { value: slots },
+      createElement(
+        "svg",
+        {},
+        createElement(CleanupRow, {
+          input,
+          row: input.rows[index],
+          index,
+          frame,
+          accent: "#aabbcc",
+        }),
+      ),
     ),
   );
 }

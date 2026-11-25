@@ -54,11 +54,12 @@ export function CleanupRow({
       />
       <CleanupCells
         row={row}
+        index={index}
         edit={edit}
         showWhitespace={input.showWhitespace}
         accent={accent}
       />
-      <CleanupRowCopy row={row} input={input} frame={frame} />
+      <CleanupRowCopy row={row} index={index} input={input} frame={frame} />
     </g>
   );
 }
