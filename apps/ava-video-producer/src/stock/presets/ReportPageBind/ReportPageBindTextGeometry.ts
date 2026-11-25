@@ -186,7 +186,7 @@ export function getReportSectionRevealFromTheme(
     theme,
     kind: "reveal",
     frame,
-    startFrame: 12 + index * scaleStagger(10),
+    startFrame: 12 + index * scaleStagger(motion.stagger.list),
     authoredFrames: revealDuration,
   });
 }

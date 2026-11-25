@@ -187,3 +187,81 @@ test("report page bind attributes rough box and rough shape accurately while pre
     );
   });
 });
+
+test("report page bind catches section 2 growing-paper escapes under staggerScale 3 and handles late stagger", () => {
+  const spread = stockContracts[preset].fixtures[3].input;
+  const fittingThreeSection = {
+    ...spread,
+    formatLabel: " ",
+    showPageNumbers: false,
+  };
+  const staggerThree = _patchSemantic(
+    {
+      motion: { staggerScale: 3, tempo: 1 },
+      text: { graphic: { data: { weight: 700, letterSpacing: 0.3 } } },
+    },
+    "inter",
+  );
+  assert.equal(
+    fixtures.report(preset, fittingThreeSection, staggerThree).ok,
+    true,
+  );
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, fittingThreeSection, staggerThree, 36);
+  });
+
+  const bodyEscape = {
+    ...fittingThreeSection,
+    sections: [
+      fittingThreeSection.sections[0],
+      fittingThreeSection.sections[1],
+      {
+        ...fittingThreeSection.sections[2],
+        body: "WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWW",
+      },
+    ],
+  };
+  const bodyReport = fixtures.report(preset, bodyEscape, staggerThree);
+  assert.equal(bodyReport.ok, false);
+  assert.ok(
+    bodyReport.issues.some((issue) => {
+      return (
+        issue.slotId === "sections.2.body" && issue.reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(bodyReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, bodyEscape, staggerThree, 36);
+  }, /sections\.2\.body/);
+
+  const headingEscape = {
+    ...fittingThreeSection,
+    sections: [
+      fittingThreeSection.sections[0],
+      fittingThreeSection.sections[1],
+      { ...fittingThreeSection.sections[2], heading: "W".repeat(30) },
+    ],
+  };
+  const headingReport = fixtures.report(preset, headingEscape, staggerThree);
+  assert.equal(headingReport.ok, false);
+  assert.ok(
+    headingReport.issues.some((issue) => {
+      return (
+        issue.slotId === "sections.2.heading" &&
+        issue.reason === "word-overflow"
+      );
+    }),
+    JSON.stringify(headingReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, headingEscape, staggerThree, 36);
+  }, /sections\.2\.heading/);
+
+  const lateStagger = _patchSemantic(
+    { motion: { stagger: { list: 30 }, staggerScale: 3, tempo: 1 } },
+    "inter",
+  );
+  const lateReport = fixtures.report(preset, fittingThreeSection, lateStagger);
+  assert.equal(lateReport.ok, true, JSON.stringify(lateReport.issues));
+});

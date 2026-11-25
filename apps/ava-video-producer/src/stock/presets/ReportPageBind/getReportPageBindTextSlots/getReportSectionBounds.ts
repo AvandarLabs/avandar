@@ -156,6 +156,8 @@ function _getPaperBoundsAcrossVisibleMargins(
   settled: Readonly<ReportPagePose>,
   chipRadius: number,
 ): SectionPaperEdges {
+  const effectivePoses: readonly ReportPagePose[] =
+    poses.length > 0 ? poses : [settled];
   const paperTop = settled.y - 8;
   const initial: SectionPaperEdges = {
     left: Number.NEGATIVE_INFINITY,
@@ -163,7 +165,7 @@ function _getPaperBoundsAcrossVisibleMargins(
     right: Number.POSITIVE_INFINITY,
     bottom: Number.POSITIVE_INFINITY,
   };
-  return poses.reduce<SectionPaperEdges>((current, pose) => {
+  return effectivePoses.reduce<SectionPaperEdges>((current, pose) => {
     const { width, height } = getReportPaperSize(pose.margins);
     const inset = getRoundedRectInsetFromTextSlot({
       slot,
