@@ -1,6 +1,13 @@
 /** Custody Transfer face, obstacle, stroke, and clearance bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { fixtures as custodyFixtures } from "../presets/CustodyTransfer/CustodyTransfer.fixtures";
+import {
+  getCustodyThemeMetrics,
+  getCustodyTimelineFromTheme,
+} from "../presets/CustodyTransfer/CustodyTransferTextGeometry";
+import { getCustodyObstaclesForPose } from "../presets/CustodyTransfer/getCustodyTransferTextSlots/getCustodyObstacleBoxes";
 import { stockContracts } from "../registry/stockContracts";
 import { CustodyDashboardApertureDetourFixtures as fixtures } from "./CustodyDashboardApertureDetourFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -34,94 +41,115 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _patchStrokeScale(scale: number): VideoThemeSource {
+type PassRejectOptions = {
+  input: Readonly<Input>;
+  failInput?: Readonly<Input>;
+  passSource: VideoThemeSource;
+  failSource: VideoThemeSource;
+  expectedSlots: readonly string[];
+  frame: number;
+};
+
+function _patchStroke(scale: number, emphasis?: number): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
     patch: {
       other: {
         video: {
-          atomic: { multiplier: { selected: scale } },
-          semantic: { stroke: { scale: "$atomic.multiplier.selected" } },
+          atomic: {
+            multiplier: { selected: scale },
+            ...(emphasis !== undefined
+              ? { strokeWidth: { emphasisMax: emphasis } }
+              : {}),
+          },
+          semantic: {
+            stroke: {
+              scale: "$atomic.multiplier.selected",
+              ...(emphasis !== undefined
+                ? { emphasis: "$atomic.strokeWidth.emphasisMax" }
+                : {}),
+            },
+          },
         },
       },
     },
   });
 }
 
+function _assertPassAndReject(options: Readonly<PassRejectOptions>): void {
+  const { input, passSource, failSource, expectedSlots, frame } = options;
+  const failInput = options.failInput ?? input;
+  const passReport = fixtures.report(preset, input, passSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, passSource, frame);
+  });
+  const failReport = fixtures.report(preset, failInput, failSource);
+  assert.equal(failReport.ok, false);
+  expectedSlots.forEach((slotId) => {
+    assert.ok(
+      _hasIssue(failReport, slotId, "height-overflow"),
+      JSON.stringify(failReport.issues),
+    );
+  });
+  const pattern = expectedSlots
+    .map((id) => {
+      return id.replaceAll(".", "\\.");
+    })
+    .join("|");
+  assert.throws(() => {
+    return fixtures.render(preset, failInput, failSource, frame);
+  }, new RegExp(pattern));
+}
+
 test("custody transfer admits JetBrains Mono and rejects Inter on the same detail face boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
     ...base,
-    object: {
-      ...base.object,
-      details: ["W".repeat(24), "Crate labels"],
-    },
+    object: { ...base.object, details: ["W".repeat(24), "Crate labels"] },
   };
-  const monoSource = fixtures.patchDataText({
-    font: "jetbrainsMono",
-    lineHeight: 2.0,
-    weight: 700,
-    letterSpacing: 0.25,
+  _assertPassAndReject({
+    input: boundaryInput,
+    passSource: fixtures.patchDataText({
+      font: "jetbrainsMono",
+      lineHeight: 2.0,
+      weight: 700,
+      letterSpacing: 0.25,
+    }),
+    failSource: fixtures.patchDataText({
+      font: "inter",
+      lineHeight: 2.0,
+      weight: 700,
+      letterSpacing: 0.25,
+    }),
+    expectedSlots: ["object.details.0", "object.details.1"],
+    frame: 150,
   });
-  const interSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.0,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
-  const passReport = fixtures.report(preset, boundaryInput, monoSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, boundaryInput, monoSource, 150);
-  });
-  const failReport = fixtures.report(preset, boundaryInput, interSource);
-  assert.equal(failReport.ok, false);
-  assert.ok(
-    _hasIssue(failReport, "object.details.0", "height-overflow") &&
-      _hasIssue(failReport, "object.details.1", "height-overflow"),
-    JSON.stringify(failReport.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, boundaryInput, interSource, 150);
-  }, /object\.details\.0|object\.details\.1/);
 });
 
 test("custody transfer enforces obstacle-free vertical clearance between status and object label", () => {
   const base = stockContracts[preset].defaultInput;
   const tallStatusInput: Input = {
     ...base,
-    copy: {
-      ...base.copy,
-      offered: "W".repeat(30),
-    },
+    copy: { ...base.copy, offered: "W".repeat(30) },
   };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.25,
-    weight: 700,
-    letterSpacing: 0.4,
+  _assertPassAndReject({
+    input: tallStatusInput,
+    passSource: fixtures.patchDataText({
+      font: "inter",
+      lineHeight: 1.25,
+      weight: 700,
+      letterSpacing: 0.4,
+    }),
+    failSource: fixtures.patchDataText({
+      font: "inter",
+      lineHeight: 2.0,
+      weight: 700,
+      letterSpacing: 0.4,
+    }),
+    expectedSlots: ["copy.offered", "object.label"],
+    frame: 36,
   });
-  const tallSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.0,
-    weight: 700,
-    letterSpacing: 0.4,
-  });
-  const passReport = fixtures.report(preset, tallStatusInput, compactSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, tallStatusInput, compactSource, 36);
-  });
-  const failReport = fixtures.report(preset, tallStatusInput, tallSource);
-  assert.equal(failReport.ok, false);
-  assert.ok(
-    _hasIssue(failReport, "copy.offered", "height-overflow") &&
-      _hasIssue(failReport, "object.label", "height-overflow"),
-    JSON.stringify(failReport.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, tallStatusInput, tallSource, 36);
-  }, /copy\.offered|object\.label/);
 });
 
 test("custody transfer tightens holder and detail bounds against scaled bracket and object strokes", () => {
@@ -133,8 +161,8 @@ test("custody transfer tightens holder and detail bounds against scaled bracket 
       details: ["W".repeat(28), "B", "W".repeat(28)],
     },
   };
-  const baseSource = _patchStrokeScale(1);
-  const heavySource = _patchStrokeScale(3);
+  const baseSource = _patchStroke(1);
+  const heavySource = _patchStroke(3);
 
   assert.equal(fixtures.report(preset, detailInput, baseSource).ok, true);
   assert.equal(fixtures.report(preset, detailInput, heavySource).ok, true);
@@ -156,10 +184,7 @@ function _patchCrowdedSupportTheme(): VideoThemeSource {
       lineHeights: { selected: "2.3" },
       other: {
         video: {
-          atomic: {
-            multiplier: { triple: 3 },
-            strokeWidth: { text: 6 },
-          },
+          atomic: { multiplier: { triple: 3 }, strokeWidth: { text: 6 } },
           semantic: {
             stroke: { scale: "$atomic.multiplier.triple" },
             text: {
@@ -181,29 +206,91 @@ function _patchCrowdedSupportTheme(): VideoThemeSource {
   });
 }
 
+function _getSealMaxY(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): number {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  const pose = getCustodyTimelineFromTheme(input, theme)[150];
+  assert.ok(pose);
+  const metrics = getCustodyThemeMetrics(theme);
+  const sealBoxes = getCustodyObstaclesForPose(input, pose, metrics).filter(
+    (box) => {
+      return box.xMin >= 870 && box.yMin < 260;
+    },
+  );
+  return sealBoxes.length > 0
+    ? Math.max(
+        ...sealBoxes.map((box) => {
+          return box.yMax;
+        }),
+      )
+    : -1;
+}
+
 test("custody transfer rejects detail overflow into scaled support bar while admitting a shorter control", () => {
   const base = stockContracts[preset].defaultInput;
   const crowdedTheme = _patchCrowdedSupportTheme();
-  const clearInput: Input = {
-    ...base,
-    object: { ...base.object, details: ["Short"] },
-  };
-  const blockedInput: Input = {
-    ...base,
-    object: { ...base.object, details: ["A", "B", "WWWWWWWWWWWWWWWWWWWWWWWW"] },
-  };
-  const passReport = fixtures.report(preset, clearInput, crowdedTheme);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, clearInput, crowdedTheme, 150);
+  _assertPassAndReject({
+    input: { ...base, object: { ...base.object, details: ["Short"] } },
+    failInput: {
+      ...base,
+      object: {
+        ...base.object,
+        details: ["A", "B", "WWWWWWWWWWWWWWWWWWWWWWWW"],
+      },
+    },
+    passSource: crowdedTheme,
+    failSource: crowdedTheme,
+    expectedSlots: ["object.details.2"],
+    frame: 150,
   });
-  const failReport = fixtures.report(preset, blockedInput, crowdedTheme);
-  assert.equal(failReport.ok, false);
+});
+
+test("custody transfer clamps overlapping cleared bounds and reports height-overflow on dense input", () => {
+  const denseFixture = custodyFixtures.find((item) => {
+    return item.id === "dense";
+  });
+  assert.ok(denseFixture);
+  const extremeSource = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 3.0,
+    letterSpacing: 0.4,
+    strokeWidth: 12,
+  });
+  const report = fixtures.report(preset, denseFixture.input, extremeSource);
+  assert.equal(report.ok, false);
   assert.ok(
-    _hasIssue(failReport, "object.details.2", "height-overflow"),
-    JSON.stringify(failReport.issues),
+    _hasIssue(report, "object.details.0", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.equal(
+    report.issues.every((issue) => {
+      return issue.reason !== "invalid-input";
+    }),
+    true,
+    JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, blockedInput, crowdedTheme, 150);
-  }, /object\.details\.2/);
+    return fixtures.render(preset, denseFixture.input, extremeSource, 150);
+  }, /object\.details\.0/);
+});
+
+test("custody transfer extends the checkmark miter box below the seal circle under max emphasis stroke", () => {
+  const base = stockContracts[preset].defaultInput;
+  const heavySealSource = _patchStroke(3, 12);
+  const metrics = getCustodyThemeMetrics(
+    makeResolvedVideoThemeFromSource(heavySealSource),
+  );
+  const waitingMaxY = _getSealMaxY(
+    { ...base, outcome: "awaiting-acceptance" },
+    heavySealSource,
+  );
+  const acceptedMaxY = _getSealMaxY(base, heavySealSource);
+  assert.equal(waitingMaxY, -1);
+  assert.equal(metrics.emphasisHalf, 18);
+  assert.ok(Math.abs(acceptedMaxY - 265.716) < 0.01, `got ${acceptedMaxY}`);
+  assert.ok(acceptedMaxY - (252 + metrics.objectHalf) > 10.5);
+  assert.equal(fixtures.report(preset, base, heavySealSource).ok, true);
 });

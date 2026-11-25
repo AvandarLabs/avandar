@@ -1,4 +1,5 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -230,6 +231,18 @@ function _getFooterSlots(
   ];
 }
 
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
 /**
  * Declares object, detail, holder, status, and footer text slots for
  * `custody-transfer` when `showLabels` is enabled, or `[]` when hidden.
@@ -256,7 +269,7 @@ export function getCustodyTransferTextSlots({
     ..._getStatusSlots(context),
     ..._getFooterSlots(context),
   ];
-  return [
-    ...withStockTextClearance(slots, getCustodyClearanceRelations(input)),
-  ];
+  return withStockTextClearance(slots, getCustodyClearanceRelations(input)).map(
+    _clampClearedSlot,
+  );
 }

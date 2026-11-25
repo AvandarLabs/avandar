@@ -61,7 +61,7 @@ const STATIC_PANEL_BOXES: readonly StockObstacleBox[] = [
 
 function _getCaptionSpecs(input: Readonly<Input>): CaptionSpec[] {
   const sourceX = input.direction === "left-to-right" ? 240 : 720;
-  const destinationX = 960 - sourceX;
+  const destinationX = STOCK_TEXT_CANVAS.width - sourceX;
   return [
     { field: "boundary", x: 480, y: 62, width: 700 },
     { field: "source", x: sourceX, y: 108, width: 350 },

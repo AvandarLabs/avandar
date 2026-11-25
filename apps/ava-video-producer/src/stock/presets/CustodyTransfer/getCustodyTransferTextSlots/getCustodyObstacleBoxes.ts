@@ -62,8 +62,12 @@ function _getMiterCornerBox(
   const bisectorX = -(unitInX + unitOutX);
   const bisectorY = -(unitInY + unitOutY);
   const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle = bisectorLength / 2;
-  if (sinHalfAngle <= 0 || 1 / sinHalfAngle > SVG_MITER_LIMIT) {
+  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
+  if (
+    bisectorLength <= 0 ||
+    sinHalfAngle <= 0 ||
+    1 / sinHalfAngle > SVG_MITER_LIMIT
+  ) {
     return undefined;
   }
   const miterDistance = halfStroke / sinHalfAngle;

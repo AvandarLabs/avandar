@@ -191,3 +191,42 @@ test("exception detour rejects caseLabel overflow into the resolved bottom brack
     return fixtures.render(preset, blockedInput, wideTheme, 150);
   }, /caseLabel/);
 });
+
+test("exception detour enforces obstacle-free vertical clearance between rule label and above-detour exception path label", () => {
+  const base = stockContracts[preset].defaultInput;
+  const clearanceInput: Input = {
+    ...base,
+    detourSide: "above",
+    rule: { label: "WWWWWWWWWWWWWW WWWWWWWWWWWWWW", outcome: "Pass" },
+    exception: { condition: "Flagged", outcome: "Review" },
+    pathLabels: { standard: "Standard", exception: "Detour" },
+    caseLabel: "Sample case",
+  };
+  const compactSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 1.5,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const tallSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.8,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const passReport = fixtures.report(preset, clearanceInput, compactSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, clearanceInput, compactSource, 150);
+  });
+  const failReport = fixtures.report(preset, clearanceInput, tallSource);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "rule.label", "height-overflow") &&
+      _hasIssue(failReport, "pathLabels.exception", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, clearanceInput, tallSource, 150);
+  }, /rule\.label|pathLabels\.exception/);
+});
