@@ -77,7 +77,7 @@ test("sealed handoff classifies shipped fixtures honestly across Classic and cur
             report.issues.some((issue) => {
               return (
                 issue.slotId === "copy.example" &&
-                issue.reason === "word-overflow"
+                issue.reason === "height-overflow"
               );
             }),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,

@@ -90,7 +90,7 @@ test("sealed handoff admits Figtree Studio and rejects Inter on the open lower-f
   const interReport = fixtures.report(preset, defaultInput, inter);
   assert.equal(interReport.ok, false);
   assert.ok(
-    _hasIssue(interReport, "copy.example", "word-overflow"),
+    _hasIssue(interReport, "copy.example", "height-overflow"),
     JSON.stringify(interReport.issues),
   );
   assert.throws(() => {
