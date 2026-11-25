@@ -8,8 +8,9 @@ import { ReviewSpineSubscriptionFixtures as fixtures } from "./ReviewSpineSubscr
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const preset = "duplicate-review-stack";
+const longAlt = "WWWWWWWW WWWWWWWWWW WWWWWWWW";
 
-function _patchSemantic(
+function _patch(
   semantic: Record<string, unknown>,
   font = "figtreeStudio",
   lineHeight = 1.5,
@@ -20,89 +21,137 @@ function _patchSemantic(
   });
 }
 
-function _hasIssue(
+function _motion(
+  motion: Record<string, unknown>,
+  extra: Record<string, unknown> = {},
+  lineHeight = 1.5,
+) {
+  return _patch({ ...extra, motion }, "inter", lineHeight);
+}
+
+function _assertUnsupported(
   report: TextFitReport,
-  slotId: string,
-  reason: string,
-): boolean {
-  return report.issues.some((issue) => {
-    return issue.slotId === slotId && issue.reason === reason;
+  field: string,
+  slotIds: readonly string[],
+): void {
+  slotIds.forEach((slotId) => {
+    assert.ok(
+      report.issues.some((issue) => {
+        return (
+          issue.slotId === slotId &&
+          issue.reason === "unsupported-geometry" &&
+          issue.field === field
+        );
+      }),
+      `${slotId}:${field}:${JSON.stringify(report.issues)}`,
+    );
   });
 }
 
-function _hasUnsupportedGeometry(
-  report: TextFitReport,
-  slotId: string,
-  field: string,
-): boolean {
-  return report.issues.some((issue) => {
-    return (
-      issue.slotId === slotId &&
-      issue.reason === "unsupported-geometry" &&
-      issue.field === field
+function _assertRejected(
+  input: unknown,
+  source: ReturnType<typeof _patch>,
+  frame: number,
+  pattern: RegExp,
+  slotIds: readonly string[],
+  reason: string,
+): void {
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, false);
+  slotIds.forEach((slotId) => {
+    assert.ok(
+      report.issues.some((issue) => {
+        return issue.slotId === slotId && issue.reason === reason;
+      }),
+      `${slotId}:${reason}:${JSON.stringify(report.issues)}`,
     );
   });
+  assert.throws(() => {
+    return fixtures.render(preset, input, source, frame);
+  }, pattern);
+}
+
+function _assertAdmitted(
+  input: unknown,
+  source: ReturnType<typeof _patch>,
+  frame: number,
+): void {
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, source, frame);
+  });
+}
+
+function _group(index: number, count: number, retainedId: string | null) {
+  return {
+    id: `g${index}`,
+    label: `Group ${index}`,
+    records: Array.from({ length: count }, (_unused, recordIndex) => {
+      return {
+        id: `G${index}R${recordIndex}`,
+        label: `Item ${recordIndex}`,
+        comparisonValue: `CODE-${index}`,
+      };
+    }),
+    retainedId,
+  };
+}
+
+function _easeIn(tempo: number) {
+  return _motion({
+    tempo,
+    easingProfile: "authored",
+    entrance: { easing: [0.8, 0, 1, 1] },
+  });
+}
+
+function _pair(groups: Array<ReturnType<typeof _group>>, alternatives: string) {
+  const base = stockContracts[preset].defaultInput;
+  return {
+    ...base,
+    finalView: "comparison-pair" as const,
+    groups,
+    labels: { ...base.labels, alternatives },
+  };
 }
 
 test("duplicate review stack rejects entrance easing outside unit interval while admitting valid tempo bounds", () => {
   const stackInput = stockContracts[preset].defaultInput;
   const pairInput = stockContracts[preset].fixtures[3].input;
-  const entranceOvershoot = _patchSemantic({
-    motion: {
-      easingProfile: "authored",
-      entrance: { easing: [0.3, 2, 0.6, 2] },
-    },
-  });
-  const overshootReport = fixtures.report(
+  const overshoot = fixtures.report(
     preset,
     stackInput,
-    entranceOvershoot,
+    _patch({
+      motion: {
+        easingProfile: "authored",
+        entrance: { easing: [0.3, 2, 0.6, 2] },
+      },
+    }),
   );
-  assert.equal(overshootReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      overshootReport,
-      "groups.0.records.0.comparisonValue",
-      "motion.entrance.easing",
-    ) &&
-      _hasUnsupportedGeometry(
-        overshootReport,
-        "groups.0.alternatives",
-        "motion.entrance.easing",
-      ),
-    JSON.stringify(overshootReport.issues),
+  assert.equal(overshoot.ok, false);
+  _assertUnsupported(overshoot, "motion.entrance.easing", [
+    "groups.0.records.0.comparisonValue",
+    "groups.0.alternatives",
+  ]);
+  const undershoot = fixtures.report(
+    preset,
+    pairInput,
+    _patch({
+      motion: {
+        easingProfile: "snappy",
+        easingProfiles: { snappy: [0.3, -1, 0.7, 1] },
+      },
+    }),
   );
-
-  const profileUndershoot = _patchSemantic({
-    motion: {
-      easingProfile: "snappy",
-      easingProfiles: { snappy: [0.3, -1, 0.7, 1] },
-    },
-  });
-  const pairReport = fixtures.report(preset, pairInput, profileUndershoot);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      pairReport,
-      "comparisonFieldLabel",
-      "motion.easingProfiles.snappy",
-    ) &&
-      _hasUnsupportedGeometry(
-        pairReport,
-        "groups.0.records.1.role",
-        "motion.easingProfiles.snappy",
-      ),
-    JSON.stringify(pairReport.issues),
-  );
-
+  _assertUnsupported(undershoot, "motion.easingProfiles.snappy", [
+    "comparisonFieldLabel",
+    "groups.0.records.1.role",
+  ]);
   [0.8, 1.5].forEach((tempo) => {
-    const validTempo = _patchSemantic({ motion: { tempo } });
-    const stackOk = fixtures.report(preset, stackInput, validTempo);
-    const pairOk = fixtures.report(preset, pairInput, validTempo);
-    assert.equal(
-      stackOk.ok && pairOk.ok,
-      true,
-      `tempo ${tempo}:${JSON.stringify([...stackOk.issues, ...pairOk.issues])}`,
-    );
+    const valid = _patch({ motion: { tempo } });
+    assert.equal(fixtures.report(preset, stackInput, valid).ok, true);
+    assert.equal(fixtures.report(preset, pairInput, valid).ok, true);
   });
 });
 
@@ -110,65 +159,40 @@ test("duplicate review stack attributes rough box and rough shape accurately whi
   const stackInput = stockContracts[preset].defaultInput;
   const pairInput = stockContracts[preset].fixtures[3].input;
   const rough = { roughness: 2, bowing: 2, seed: 1, randomness: 1 };
-
-  const roughBoxReport = fixtures.report(
+  const roughBox = fixtures.report(
     preset,
     stackInput,
-    _patchSemantic({ sketch: { box: rough } }),
+    _patch({ sketch: { box: rough } }),
   );
-  assert.ok(
-    _hasUnsupportedGeometry(
-      roughBoxReport,
-      "groups.0.records.0.comparisonValue",
-      "sketch.box",
-    ) &&
-      _hasUnsupportedGeometry(
-        roughBoxReport,
-        "groups.0.alternatives",
-        "sketch.box",
-      ),
-    JSON.stringify(roughBoxReport.issues),
-  );
+  _assertUnsupported(roughBox, "sketch.box", [
+    "groups.0.records.0.comparisonValue",
+    "groups.0.alternatives",
+  ]);
   assert.equal(
-    roughBoxReport.issues.some((issue) => {
+    roughBox.issues.some((issue) => {
       return (
         issue.slotId === "title" || issue.slotId === "comparisonFieldLabel"
       );
     }),
     false,
   );
-
-  const roughShapeReport = fixtures.report(
+  const roughShape = fixtures.report(
     preset,
     pairInput,
-    _patchSemantic({ sketch: { shape: rough } }),
+    _patch({ sketch: { shape: rough } }),
   );
-  assert.ok(
-    _hasUnsupportedGeometry(
-      roughShapeReport,
-      "comparisonFieldLabel",
-      "sketch.shape",
-    ) &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "groups.0.label",
-        "sketch.shape",
-      ) &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "groups.0.records.0.role",
-        "sketch.shape",
-      ),
-    JSON.stringify(roughShapeReport.issues),
-  );
+  _assertUnsupported(roughShape, "sketch.shape", [
+    "comparisonFieldLabel",
+    "groups.0.label",
+    "groups.0.records.0.role",
+  ]);
   assert.equal(
-    roughShapeReport.issues.some((issue) => {
+    roughShape.issues.some((issue) => {
       return issue.slotId === "groups.0.records.0.comparisonValue";
     }),
     false,
   );
-
-  const classicExtreme = _patchSemantic(
+  const classicExtreme = _patch(
     {
       sketch: { box: rough, shape: rough },
       corner: { scale: 3 },
@@ -182,109 +206,92 @@ test("duplicate review stack attributes rough box and rough shape accurately whi
     },
     "arial",
   );
-  assert.equal(fixtures.report(preset, pairInput, classicExtreme).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, pairInput, classicExtreme, 85);
-  });
+  _assertAdmitted(pairInput, classicExtreme, 85);
 });
 
 test("duplicate review stack catches mid-fold role collisions at frame 91 and alternatives occlusion at frame 100 under tempo 0.8", () => {
-  const maxFixture = stockContracts[preset].fixtures[2].input;
-  const pairThreeRecords = {
-    ...maxFixture,
+  const base = stockContracts[preset].defaultInput;
+  const pairThree = {
+    ...base,
     title: "Review",
     comparisonFieldLabel: "Code",
     finalView: "comparison-pair" as const,
-    groups: maxFixture.groups.map((group, groupIndex) => {
-      return {
-        ...group,
-        label: `Group ${groupIndex}`,
-        records: group.records.map((_record, recordIndex) => {
-          return {
-            id: `G${groupIndex}R${recordIndex}`,
-            label: `Item ${recordIndex}`,
-            comparisonValue: `CODE-${groupIndex}`,
-          };
-        }),
-        retainedId: `G${groupIndex}R0`,
-      };
-    }),
-    labels: {
-      retained: "Retained",
-      unresolved: "Review",
-      alternatives: "WWWWWWWW WWWWWWWWWW WWWWWWWW",
-    },
+    groups: [_group(0, 3, "G0R0"), _group(1, 3, "G1R0")],
+    labels: { ...base.labels, alternatives: longAlt },
   };
   const linearFor = (tempo: number) => {
-    return _patchSemantic(
-      {
-        text: { graphic: { data: { letterSpacing: 0.4, weight: "700" } } },
-        motion: {
-          tempo,
-          easingProfile: "authored",
-          entrance: { easing: [0, 0, 1, 1] },
-        },
-      },
-      "inter",
+    return _motion(
+      { tempo, easingProfile: "authored", entrance: { easing: [0, 0, 1, 1] } },
+      { text: { graphic: { data: { letterSpacing: 0.4, weight: "700" } } } },
       1.6,
     );
   };
-  const slowRole = fixtures.report(preset, pairThreeRecords, linearFor(0.8));
-  assert.equal(slowRole.ok, false);
-  assert.ok(
-    _hasIssue(slowRole, "groups.1.records.2.role", "height-overflow") &&
-      _hasIssue(slowRole, "groups.0.records.2.role", "height-overflow"),
-    JSON.stringify(slowRole.issues),
+  _assertRejected(
+    pairThree,
+    linearFor(0.8),
+    91,
+    /groups\.[01]\.records\.2\.role/,
+    ["groups.1.records.2.role", "groups.0.records.2.role"],
+    "height-overflow",
   );
-  assert.throws(() => {
-    return fixtures.render(preset, pairThreeRecords, linearFor(0.8), 91);
-  }, /groups\.[01]\.records\.2\.role/);
-  const fastRole = fixtures.report(preset, pairThreeRecords, linearFor(1.5));
-  assert.equal(fastRole.ok, true, JSON.stringify(fastRole.issues));
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, pairThreeRecords, linearFor(1.5), 91);
-  });
+  _assertAdmitted(pairThree, linearFor(1.5), 91);
 
-  const stackThreeRecords = {
-    ...stockContracts[preset].defaultInput,
+  const stackThree = {
+    ...base,
     finalView: "offset-stack" as const,
-    groups: [
-      {
-        id: "g0",
-        label: "Possible match",
-        records: [
-          { id: "A1", label: "Paper stock", comparisonValue: "PAPER-01" },
-          { id: "A2", label: "Paper register", comparisonValue: "PAPER-01" },
-          { id: "A3", label: "Paper ledger", comparisonValue: "PAPER-01" },
-        ],
-        retainedId: "A1",
-      },
-    ],
+    groups: [_group(0, 3, "G0R0")],
   };
-  const easeInFor = (tempo: number) => {
-    return _patchSemantic(
-      {
-        motion: {
-          tempo,
-          easingProfile: "authored",
-          entrance: { easing: [0.8, 0, 1, 1] },
-        },
-      },
-      "inter",
-    );
-  };
-  const slowAlt = fixtures.report(preset, stackThreeRecords, easeInFor(0.8));
-  assert.equal(slowAlt.ok, false);
-  assert.ok(
-    _hasIssue(slowAlt, "groups.0.alternatives", "height-overflow"),
-    JSON.stringify(slowAlt.issues),
+  _assertRejected(
+    stackThree,
+    _easeIn(0.8),
+    100,
+    /groups\.0\.alternatives/,
+    ["groups.0.alternatives"],
+    "height-overflow",
   );
-  assert.throws(() => {
-    return fixtures.render(preset, stackThreeRecords, easeInFor(0.8), 100);
-  }, /groups\.0\.alternatives/);
-  const fastAlt = fixtures.report(preset, stackThreeRecords, easeInFor(1.5));
-  assert.equal(fastAlt.ok, true, JSON.stringify(fastAlt.issues));
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, stackThreeRecords, easeInFor(1.5), 100);
+  _assertAdmitted(stackThree, _easeIn(1.5), 100);
+});
+
+test("duplicate review stack catches same-group and cross-group mid-fold neighbor card collisions on pair roles at frame 91", () => {
+  const smoothSingle = _pair([_group(0, 3, "G0R2")], longAlt);
+  const smoothSlow = _motion({ tempo: 0.8, easingProfile: "smooth" });
+  const linearOne = _motion({
+    tempo: 1.0,
+    easingProfile: "authored",
+    entrance: { easing: [0, 0, 1, 1] },
   });
+  [smoothSlow, linearOne].forEach((source) => {
+    _assertRejected(
+      smoothSingle,
+      source,
+      91,
+      /groups\.0\.records\.[01]\.role/,
+      ["groups.0.records.0.role", "groups.0.records.1.role"],
+      "word-overflow",
+    );
+  });
+  _assertAdmitted(_pair([_group(0, 3, "G0R2")], "Alt"), smoothSlow, 91);
+  _assertAdmitted(
+    smoothSingle,
+    _motion({ tempo: 1.5, easingProfile: "smooth" }),
+    91,
+  );
+  _assertRejected(
+    _pair([_group(0, 2, "G0R1")], "Alternative option"),
+    _easeIn(0.8),
+    91,
+    /groups\.0\.records\.0\.role/,
+    ["groups.0.records.0.role"],
+    "word-overflow",
+  );
+  const crossGroup = _pair([_group(0, 2, null), _group(1, 2, "G1R1")], "Alt");
+  _assertRejected(
+    crossGroup,
+    _easeIn(0.8),
+    91,
+    /groups\.1\.records\.0\.role/,
+    ["groups.1.records.0.role"],
+    "height-overflow",
+  );
+  _assertAdmitted(crossGroup, _easeIn(1.5), 91);
 });

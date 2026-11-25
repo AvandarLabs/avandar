@@ -1,12 +1,8 @@
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import {
-  getStockLabelSlot,
-  STOCK_TEXT_CANVAS,
-} from "../../../primitives/stockTextSlots";
+import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
   BOX_HALF_STROKE,
-  BRACKET_TOP_OFFSET,
   createDuplicateNeighbor,
   DUPLICATE_CARD_CORNER,
   DUPLICATE_CARD_HEIGHT,
@@ -14,14 +10,9 @@ import {
   FOLD_STACK_STEP_Y,
   getDuplicateCardSettledPose,
   getDuplicateSlotDiagnostic,
-  ROLE_TICK_HEIGHT,
-  STACK_GROUP_TOP_Y,
   type DuplicateCardSettledPose,
 } from "../DuplicateReviewTextGeometry";
-import {
-  blendLinear,
-  getDuplicateFoldAtFrame,
-} from "./getDuplicateFoldAtFrame";
+import { getDuplicateRoleBounds } from "./getDuplicateRoleBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -149,63 +140,6 @@ function _buildRecordIdSlot(
   };
 }
 
-function _getRoleRevealShift(context: Readonly<RecordSlotContext>): {
-  foldAtReveal: number;
-  dxAtReveal: number;
-  dyAtReveal: number;
-} {
-  const { groupIndex, recordIndex, pose, theme } = context;
-  const foldAtReveal = getDuplicateFoldAtFrame(91, theme);
-  const cardXAtReveal = blendLinear(
-    foldAtReveal,
-    44 + groupIndex * 456,
-    pose.x,
-  );
-  const cardYAtReveal = blendLinear(
-    foldAtReveal,
-    STACK_GROUP_TOP_Y + recordIndex * 124,
-    pose.y,
-  );
-  return {
-    foldAtReveal,
-    dxAtReveal: cardXAtReveal - pose.x,
-    dyAtReveal: cardYAtReveal - pose.y,
-  };
-}
-
-function _getRoleBounds(
-  context: Readonly<RecordSlotContext>,
-): StockTextRectangle {
-  const { input, groupIndex, pose } = context;
-  const { foldAtReveal, dxAtReveal, dyAtReveal } = _getRoleRevealShift(context);
-  const left = Math.max(STOCK_TEXT_CANVAS.x, -dxAtReveal);
-  const right = Math.min(
-    STOCK_TEXT_CANVAS.width,
-    STOCK_TEXT_CANVAS.width - dxAtReveal,
-  );
-  const top = pose.y + pose.height + ROLE_TICK_HEIGHT;
-  const canvasBottom = STOCK_TEXT_CANVAS.height - Math.max(0, dyAtReveal);
-  const settledBracketBottom =
-    192 + (groupIndex + 1) * 240 - BRACKET_TOP_OFFSET - BOX_HALF_STROKE;
-  const nextGroupYAtReveal = blendLinear(
-    foldAtReveal,
-    STACK_GROUP_TOP_Y,
-    192 + (groupIndex + 1) * 240,
-  );
-  const revealBracketBottom =
-    nextGroupYAtReveal - BRACKET_TOP_OFFSET - BOX_HALF_STROKE - dyAtReveal;
-  const bottom =
-    groupIndex + 1 < input.groups.length
-      ? Math.min(canvasBottom, settledBracketBottom, revealBracketBottom)
-      : canvasBottom;
-  return {
-    x: left,
-    y: top,
-    width: Math.max(0.01, right - left),
-    height: Math.max(0.01, bottom - top),
-  };
-}
-
 function _buildRecordRoleSlot(
   context: Readonly<RecordSlotContext>,
 ): WrappedTextSlot {
@@ -227,7 +161,7 @@ function _buildRecordRoleSlot(
   };
   return {
     ...base,
-    availableBounds: _getRoleBounds(context),
+    availableBounds: getDuplicateRoleBounds(context, base),
     ...getDuplicateSlotDiagnostic({
       theme,
       boxNeighbor: createDuplicateNeighbor(
