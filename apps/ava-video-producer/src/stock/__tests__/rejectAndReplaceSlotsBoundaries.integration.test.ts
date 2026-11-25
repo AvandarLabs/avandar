@@ -190,3 +190,41 @@ test("reject and replace rejects decisionLabels.rejected when two tall lines col
     return fixtures.render(preset, tallDecisionInput, tallSource, 150);
   }, /decisionLabels\.rejected/);
 });
+
+test("reject and replace enforces obstacle-free vertical clearance between rejected label and reason", () => {
+  const base = stockContracts[preset].defaultInput;
+  const clearanceInput: Input = {
+    ...base,
+    rejected: {
+      ...base.rejected,
+      label: `${"W".repeat(11)} ${"W".repeat(11)}g`,
+    },
+  };
+  const compactSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const tallSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.4,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const passReport = fixtures.report(preset, clearanceInput, compactSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, clearanceInput, compactSource, 150);
+  });
+  const failReport = fixtures.report(preset, clearanceInput, tallSource);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "rejected.label", "height-overflow") &&
+      _hasIssue(failReport, "rejected.reason", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, clearanceInput, tallSource, 150);
+  }, /rejected\.(label|reason)/);
+});

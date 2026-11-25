@@ -18,7 +18,7 @@ import {
   type ScheduleBuildContext,
 } from "./getScheduleCardSlots";
 import { getScheduleClearanceRelations } from "./getScheduleClearanceRelations";
-import { getScheduleTopObstaclesForPose } from "./getScheduleObstacleBoxes";
+import { getScheduleTopObstaclesForPose } from "./getScheduleTopObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,

@@ -141,11 +141,11 @@ export function getScheduleReserveWitnesses(input: Readonly<Input>): string[] {
 }
 
 function _getTaskUnitStarts(tasks: Input["tasks"]): number[] {
-  return tasks.reduce<number[]>((starts, _task, index) => {
-    const previousStart = index === 0 ? 0 : starts[index - 1];
-    const previousDuration = index === 0 ? 0 : tasks[index - 1].duration;
-    return [...starts, previousStart + previousDuration];
-  }, []);
+  return tasks.map((_task, index) => {
+    return tasks.slice(0, index).reduce((sum, priorTask) => {
+      return sum + priorTask.duration;
+    }, 0);
+  });
 }
 
 type ScheduleTimelineParameters = {
