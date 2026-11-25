@@ -9,55 +9,31 @@ import {
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
-  controls,
-  RESTRICTION_MESSAGE,
-} from "../EffectivePermissionGrants.controls";
-import {
   PERMISSION_ITEM,
   createPermissionNeighbor,
   getEffectivePermissionGrantsTimelineFromTheme,
   getPermissionSlotDiagnostic,
   getPermissionThemeMetrics,
-  type PermissionFramePose,
-  type PermissionThemeMetrics,
 } from "../EffectivePermissionGrantsTextGeometry";
 import { getEffectiveRoleFromInput } from "../getEffectiveRoleFromInput";
 import { PermissionRoles } from "../PermissionRoles";
 import { getPermissionClearanceRelations } from "./getPermissionClearanceRelations";
 import { getPermissionObstacleBoxes } from "./getPermissionObstacleBoxes";
+import {
+  getPermissionUpperSlots,
+  type PermissionBuildContext,
+  type PermissionSlotSpec,
+} from "./getPermissionUpperSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../EffectivePermissionGrants.schema";
 
 type SlotsOptions = {
   input: Input;
   theme: ResolvedVideoTheme;
-};
-
-type SlotBuildContext = {
-  input: Input;
-  theme: ResolvedVideoTheme;
-  timeline: readonly PermissionFramePose[];
-  metrics: PermissionThemeMetrics;
-};
-
-type WrappedSlotSpec = {
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  fontSize: FitTextSize;
-  maxLines: number;
-  isSlotVisible: (pose: Readonly<PermissionFramePose>) => boolean;
-  shapeNeighborId?: string;
-  motionNeighborId: string;
-  motionKinds: ReadonlyArray<"travel" | "reveal">;
 };
 
 const CANVAS_EDGES: StockBoundsEdges = {
@@ -67,13 +43,9 @@ const CANVAS_EDGES: StockBoundsEdges = {
   bottom: STOCK_TEXT_CANVAS.height,
 };
 
-function _isAlwaysVisible(): boolean {
-  return true;
-}
-
 function _createBaseSlot(
   theme: ResolvedVideoTheme,
-  spec: Readonly<WrappedSlotSpec>,
+  spec: Readonly<PermissionSlotSpec>,
 ): WrappedTextSlot {
   return {
     ...getStockLabelSlot(
@@ -92,8 +64,8 @@ function _createBaseSlot(
 }
 
 function _createClearedSlot(
-  context: Readonly<SlotBuildContext>,
-  spec: Readonly<WrappedSlotSpec>,
+  context: Readonly<PermissionBuildContext>,
+  spec: Readonly<PermissionSlotSpec>,
 ): WrappedTextSlot {
   const baseSlot = _createBaseSlot(context.theme, spec);
   const motionToken = spec.motionKinds.includes("travel")
@@ -125,89 +97,8 @@ function _createClearedSlot(
   };
 }
 
-function _buildRestrictedSlot(
-  context: Readonly<SlotBuildContext>,
-): WrappedTextSlot[] {
-  if (!context.input.restricted) {
-    return [];
-  }
-  return [
-    _createClearedSlot(context, {
-      slotId: "restricted.notice",
-      fieldPath: ["restricted"],
-      text: RESTRICTION_MESSAGE.message,
-      x: 55,
-      y: 112,
-      width: 620,
-      fontSize: 14,
-      maxLines: 2,
-      isSlotVisible: _isAlwaysVisible,
-      shapeNeighborId: "ranks.admin",
-      motionNeighborId: "grants.climb",
-      motionKinds: ["travel", "reveal"],
-    }),
-  ];
-}
-
-function _buildHeadingSlots(
-  context: Readonly<SlotBuildContext>,
-): WrappedTextSlot[] {
-  return [
-    _createClearedSlot(context, {
-      slotId: "labels.resource",
-      fieldPath: ["labels", "resource"],
-      text: context.input.labels.resource,
-      x: 55,
-      y: 55,
-      width: 820,
-      fontSize: 20,
-      maxLines: 2,
-      isSlotVisible: _isAlwaysVisible,
-      shapeNeighborId: "ranks.admin",
-      motionNeighborId: "grants.climb",
-      motionKinds: ["travel", "reveal"],
-    }),
-    _createClearedSlot(context, {
-      slotId: "requiredRole.label",
-      fieldPath: ["requiredRole"],
-      text: controls[2].label.message,
-      x: 700,
-      y: 115,
-      width: 205,
-      fontSize: 12,
-      maxLines: 2,
-      isSlotVisible: _isAlwaysVisible,
-      shapeNeighborId: "ladder.notch",
-      motionNeighborId: "ladder.result",
-      motionKinds: ["travel", "reveal"],
-    }),
-    ..._buildRestrictedSlot(context),
-  ];
-}
-
-function _buildRankSlots(
-  context: Readonly<SlotBuildContext>,
-): WrappedTextSlot[] {
-  return PermissionRoles.values.map((role) => {
-    return _createClearedSlot(context, {
-      slotId: `labels.${role}`,
-      fieldPath: ["labels", role],
-      text: context.input.labels[role],
-      x: 55,
-      y: 440 - PermissionRoles.rank[role] * 90 + 5,
-      width: 145,
-      fontSize: 14,
-      maxLines: 5,
-      isSlotVisible: _isAlwaysVisible,
-      shapeNeighborId: `ranks.${role}`,
-      motionNeighborId: "grants.climb",
-      motionKinds: ["travel", "reveal"],
-    });
-  });
-}
-
 function _buildGrantSlots(
-  context: Readonly<SlotBuildContext>,
+  context: Readonly<PermissionBuildContext>,
 ): WrappedTextSlot[] {
   return context.input.grants.map((grant, index) => {
     return _createClearedSlot(context, {
@@ -230,7 +121,7 @@ function _buildGrantSlots(
 }
 
 function _buildOutcomeSlots(
-  context: Readonly<SlotBuildContext>,
+  context: Readonly<PermissionBuildContext>,
 ): WrappedTextSlot[] {
   const { input } = context;
   const effective = getEffectiveRoleFromInput(input);
@@ -280,15 +171,17 @@ export function getEffectivePermissionGrantsTextSlots({
   input,
   theme,
 }: Readonly<SlotsOptions>): TextSlot[] {
-  const context: SlotBuildContext = {
+  const context: PermissionBuildContext = {
     input,
     theme,
     timeline: getEffectivePermissionGrantsTimelineFromTheme(input, theme),
     metrics: getPermissionThemeMetrics(theme),
   };
   const declared: TextSlot[] = [
-    ..._buildHeadingSlots(context),
-    ..._buildRankSlots(context),
+    ...getPermissionUpperSlots({
+      context,
+      createClearedSlot: _createClearedSlot,
+    }),
     ..._buildGrantSlots(context),
     ..._buildOutcomeSlots(context),
   ];
