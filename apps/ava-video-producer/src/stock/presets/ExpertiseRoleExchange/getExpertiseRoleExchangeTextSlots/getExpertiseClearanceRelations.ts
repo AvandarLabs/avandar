@@ -119,46 +119,58 @@ function _buildMidAndPhaseRelations(
   return [...activeSlots, ...leftPhase, ...rightPhase];
 }
 
-function _buildAttributionRelations(): StockTextNeighbors[] {
+function _buildAttributionRowRelations(
+  input: Readonly<Input>,
+  topicIndex: 0 | 1,
+): StockTextNeighbors[] {
+  const role0 = input.showJobRoles ? ["people.0.roleLabel"] : [];
+  const role1 = input.showJobRoles ? ["people.1.roleLabel"] : [];
+  const prior = (column: string): string[] => {
+    return topicIndex === 1 ? [`topics.0.${column}`] : [];
+  };
+  const nextRow = (column: string): string[] => {
+    return topicIndex === 0 ? [`topics.1.${column}`] : [];
+  };
+  const leftAbove = ["labels.example", "people.0.label", ...role0];
+  const rightAbove = ["labels.example", "people.1.label", ...role1];
   return [
     {
-      slotId: "topics.0.attribution",
-      above: [...LEFT_STATUS],
-      right: ["topics.0.expert", "topics.0.demonstrates"],
-      below: ["topics.1.attribution", "closingLabel"],
+      slotId: `topics.${topicIndex}.attribution`,
+      above: [...leftAbove, ...LEFT_STATUS, ...prior("attribution")],
+      right: [
+        `topics.${topicIndex}.expert`,
+        `topics.${topicIndex}.demonstrates`,
+      ],
+      below: [...nextRow("attribution"), "closingLabel"],
     },
     {
-      slotId: "topics.0.expert",
-      above: [...ACTIVE_TOPICS],
-      left: ["topics.0.attribution"],
-      right: ["topics.0.demonstrates"],
-      below: ["topics.1.expert", "closingLabel"],
+      slotId: `topics.${topicIndex}.expert`,
+      above: [
+        ...leftAbove,
+        "people.1.label",
+        ...role1,
+        ...ACTIVE_TOPICS,
+        ...prior("expert"),
+      ],
+      left: [`topics.${topicIndex}.attribution`],
+      right: [`topics.${topicIndex}.demonstrates`],
+      below: [...nextRow("expert"), "closingLabel"],
     },
     {
-      slotId: "topics.0.demonstrates",
-      above: [...RIGHT_STATUS],
-      left: ["topics.0.attribution", "topics.0.expert"],
-      below: ["topics.1.demonstrates", "closingLabel"],
+      slotId: `topics.${topicIndex}.demonstrates`,
+      above: [...rightAbove, ...RIGHT_STATUS, ...prior("demonstrates")],
+      left: [`topics.${topicIndex}.attribution`, `topics.${topicIndex}.expert`],
+      below: [...nextRow("demonstrates"), "closingLabel"],
     },
-    {
-      slotId: "topics.1.attribution",
-      above: [...LEFT_STATUS, "topics.0.attribution"],
-      right: ["topics.1.expert", "topics.1.demonstrates"],
-      below: ["closingLabel"],
-    },
-    {
-      slotId: "topics.1.expert",
-      above: [...ACTIVE_TOPICS, "topics.0.expert"],
-      left: ["topics.1.attribution"],
-      right: ["topics.1.demonstrates"],
-      below: ["closingLabel"],
-    },
-    {
-      slotId: "topics.1.demonstrates",
-      above: [...RIGHT_STATUS, "topics.0.demonstrates"],
-      left: ["topics.1.attribution", "topics.1.expert"],
-      below: ["closingLabel"],
-    },
+  ];
+}
+
+function _buildAttributionRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  return [
+    ..._buildAttributionRowRelations(input, 0),
+    ..._buildAttributionRowRelations(input, 1),
   ];
 }
 
@@ -173,7 +185,7 @@ export function getExpertiseClearanceRelations(
     ..._buildExampleAndNameRelations(input),
     ..._buildRoleLabelRelations(input),
     ..._buildMidAndPhaseRelations(input),
-    ..._buildAttributionRelations(),
+    ..._buildAttributionRelations(input),
     {
       slotId: "closingLabel",
       above: [

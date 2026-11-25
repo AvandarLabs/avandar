@@ -72,7 +72,12 @@ function _createClearedSlot(
   spec: Readonly<ExpertiseSlotSpec>,
 ): WrappedTextSlot {
   const baseSlot = _createBaseSlot(context.theme, spec);
-  const motionKinds = spec.motionKinds ?? ["travel", "entrance", "reveal"];
+  const motionKinds = spec.motionKinds ?? [
+    "travel",
+    "entrance",
+    "exit",
+    "reveal",
+  ];
   const motionToken = motionKinds.includes("travel")
     ? "motion.travel.easing"
     : motionKinds.includes("entrance")
@@ -102,7 +107,6 @@ function _createClearedSlot(
         ? createExpertiseNeighbor(spec.motionNeighborId, motionToken)
         : undefined,
       motionKinds,
-      checkExitEasing: spec.checkExitEasing,
     }),
   };
 }
@@ -179,8 +183,7 @@ function _buildParticipantPhaseSlots(
       },
       shapeNeighborId: "worktable.surface",
       motionNeighborId: `people.${index}.handoff`,
-      motionKinds: ["travel", "entrance", "reveal"],
-      checkExitEasing: true,
+      motionKinds: ["travel", "entrance", "exit", "reveal"],
     });
   });
 }
@@ -204,8 +207,7 @@ function _buildActiveTopicSlots(
       boxNeighborId: "worktable.mat",
       shapeNeighborId: "worktable.tool",
       motionNeighborId: "worktable.tool",
-      motionKinds: ["travel", "entrance", "reveal"],
-      checkExitEasing: true,
+      motionKinds: ["travel", "entrance", "exit", "reveal"],
     });
   });
 }

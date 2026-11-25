@@ -157,8 +157,9 @@ function _buildOutcomeSlots(
       isSlotVisible: (pose) => {
         return pose.verdictVisible;
       },
+      shapeNeighborId: "ladder.result",
       motionNeighborId: "verdict.reveal",
-      motionKinds: ["reveal"],
+      motionKinds: ["travel", "reveal"],
     }),
   ];
 }

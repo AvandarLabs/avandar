@@ -1,11 +1,14 @@
 import { getChartMotionProgressBounds } from "../presets/legacy/getChartCounterRange";
-import type { ResolvedVideoTheme } from "../../videoTheme/videoTheme.types";
+import type {
+  EasingValue,
+  ResolvedVideoTheme,
+} from "../../videoTheme/videoTheme.types";
 import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type MotionCurveKind = "reveal" | "travel" | "entrance";
+type MotionCurveKind = "reveal" | "travel" | "entrance" | "exit";
 
 type UncertifiedMotionEasingOptions = {
   theme: ResolvedVideoTheme;
@@ -17,6 +20,37 @@ type UncertifiedMotionDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
+
+function _getEasingBounds(easing: EasingValue | undefined): {
+  minimum: number;
+  maximum: number;
+} {
+  if (!easing) {
+    return { minimum: Number.NaN, maximum: Number.NaN };
+  }
+  if ("powerInOut" in easing) {
+    return Number.isFinite(easing.powerInOut) && easing.powerInOut >= 1
+      ? { minimum: 0, maximum: 1 }
+      : { minimum: Number.NaN, maximum: Number.NaN };
+  }
+  const values = [0, 1, easing[1], easing[3]];
+  return {
+    minimum: Math.min(...values),
+    maximum: Math.max(...values),
+  };
+}
+
+function _getExitProgressBounds(theme: ResolvedVideoTheme): {
+  minimum: number;
+  maximum: number;
+} {
+  const { motion } = theme.semantic;
+  const easing =
+    motion.easingProfile === "authored"
+      ? motion.exit.easing
+      : motion.easingProfiles[motion.easingProfile];
+  return _getEasingBounds(easing);
+}
 
 /**
  * Returns an uncertified `scale-arrive` diagnostic when any effective motion
@@ -31,7 +65,10 @@ export function getUncertifiedMotionEasingFromTheme(
 ): UncertifiedMotionDiagnostic | undefined {
   const { theme, kinds, neighbors } = options;
   const violatedKind = kinds.find((kind) => {
-    const bounds = getChartMotionProgressBounds(theme, kind);
+    const bounds =
+      kind === "exit"
+        ? _getExitProgressBounds(theme)
+        : getChartMotionProgressBounds(theme, kind);
     return (
       !Number.isFinite(bounds.minimum) ||
       !Number.isFinite(bounds.maximum) ||

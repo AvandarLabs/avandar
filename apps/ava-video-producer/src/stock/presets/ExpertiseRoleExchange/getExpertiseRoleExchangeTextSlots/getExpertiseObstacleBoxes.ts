@@ -80,10 +80,10 @@ function _getToolBoxes(
     topic.demonstration === "fold-guide"
       ? _getFoldGuideBox(pose.toolX, pose.demonstration, defaultHalf)
       : {
-          xMin: pose.toolX + 6,
-          xMax: pose.toolX + 84,
+          xMin: Math.min(pose.toolX + 6, pose.toolX + 12 - defaultHalf),
+          xMax: Math.max(pose.toolX + 84, pose.toolX + 66 + defaultHalf),
           yMin: 317 - defaultHalf,
-          yMax: 325,
+          yMax: Math.max(325, 317 + defaultHalf),
         };
   return [baseRect, toolShape];
 }

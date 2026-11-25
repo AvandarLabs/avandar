@@ -112,13 +112,13 @@ function _getHandPose(options: Readonly<HandPoseOptions>): ExpertiseHandPose {
   const contact = transfer
     ? index === firstExpert
       ? 1 -
-        Math.min(
-          1,
-          Math.max(
-            0,
-            (frame - RELEASE_CUE) / (SECOND_DEMONSTRATION_CUE - RELEASE_CUE),
-          ),
-        )
+        getMotionEasingProgressFromTheme({
+          theme,
+          kind: "exit",
+          frame,
+          startFrame: RELEASE_CUE,
+          authoredFrames: (SECOND_DEMONSTRATION_CUE - RELEASE_CUE) * tempo,
+        })
       : getMotionEasingProgressFromTheme({
           theme,
           kind: "entrance",

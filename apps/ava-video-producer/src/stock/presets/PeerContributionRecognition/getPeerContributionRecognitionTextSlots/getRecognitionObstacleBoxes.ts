@@ -26,6 +26,12 @@ type ExchangePoseOptions = {
   includeAcknowledgmentBox: boolean;
 };
 
+const DRAWING_LEFT_EDGE = Math.hypot(45, 50);
+const DRAWING_RIGHT_EDGE = Math.hypot(60, 50);
+const DRAWING_LEFT_MITER_FACTOR = (DRAWING_LEFT_EDGE + 45) / 50;
+const DRAWING_RIGHT_MITER_FACTOR = (DRAWING_RIGHT_EDGE + 60) / 50;
+const DRAWING_TOP_MITER_FACTOR = (DRAWING_LEFT_EDGE + DRAWING_RIGHT_EDGE) / 105;
+
 const NOTE_FOLD_BOX: StockObstacleBox = {
   xMin: 870 - RECOGNITION_UNIT_HALF_STROKE,
   xMax: 900,
@@ -122,12 +128,42 @@ function _getExchangeBoxesForPose(
   ];
 }
 
+function _getArtifactBox(
+  artifact: Input["contributions"][number]["artifact"],
+  objectX: number,
+  metrics: Readonly<RecognitionThemeMetrics>,
+): StockObstacleBox {
+  const { defaultHalf, repairHalf } = metrics;
+  if (artifact === "guide") {
+    return {
+      xMin: objectX + 22,
+      xMax: objectX + 132,
+      yMin: 250 - RECOGNITION_UNIT_HALF_STROKE,
+      yMax: 290 + RECOGNITION_UNIT_HALF_STROKE,
+    };
+  }
+  if (artifact === "repair") {
+    return {
+      xMin: objectX + 35,
+      xMax: objectX + 125,
+      yMin: Math.min(250, 280 - repairHalf),
+      yMax: Math.max(310, 280 + repairHalf),
+    };
+  }
+  return {
+    xMin: objectX + 25 - defaultHalf * DRAWING_LEFT_MITER_FACTOR,
+    xMax: objectX + 130 + defaultHalf * DRAWING_RIGHT_MITER_FACTOR,
+    yMin: 255 - defaultHalf * DRAWING_TOP_MITER_FACTOR,
+    yMax: 305 + defaultHalf,
+  };
+}
+
 function _getContributionBoxesForPose(
   input: Readonly<Input>,
   pose: Readonly<RecognitionFramePose>,
   metrics: Readonly<RecognitionThemeMetrics>,
 ): StockObstacleBox[] {
-  const { defaultHalf, repairHalf } = metrics;
+  const { defaultHalf } = metrics;
   return input.contributions.flatMap((item, index) => {
     if (!pose.objectsVisible[index]) {
       return [];
@@ -139,20 +175,7 @@ function _getContributionBoxesForPose(
       yMin: 230 - defaultHalf,
       yMax: 330 + defaultHalf,
     };
-    const artifactBox: StockObstacleBox =
-      item.artifact === "repair"
-        ? {
-            xMin: objectX + 35,
-            xMax: objectX + 125,
-            yMin: Math.min(250, 280 - repairHalf),
-            yMax: Math.max(310, 280 + repairHalf),
-          }
-        : {
-            xMin: objectX + 22,
-            xMax: objectX + 135,
-            yMin: 250 - defaultHalf,
-            yMax: 305 + defaultHalf,
-          };
+    const artifactBox = _getArtifactBox(item.artifact, objectX, metrics);
     const tabBox: StockObstacleBox[] = input.showAuthorshipTab
       ? [
           {

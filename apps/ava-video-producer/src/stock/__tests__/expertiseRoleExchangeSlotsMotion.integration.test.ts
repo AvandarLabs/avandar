@@ -9,6 +9,13 @@ import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout
 
 const preset = "expertise-role-exchange";
 
+type HandParityOptions = {
+  input: (typeof stockContracts)[typeof preset]["defaultInput"];
+  source: ReturnType<typeof fixtures.theme>;
+  frame: number;
+  personIndex: 0 | 1;
+};
+
 function _hasUnsupportedGeometry(
   report: TextFitReport,
   slotId: string,
@@ -23,59 +30,87 @@ function _hasUnsupportedGeometry(
   });
 }
 
+function _extractTransferHand(
+  svg: string,
+  personId: string,
+): { cx: number; cy: number } {
+  const match = (svg.match(/<circle\b[^>]*>/g) ?? []).find((tag) => {
+    return (
+      tag.includes('data-transfer-hand="true"') &&
+      tag.includes(`data-person-id="${personId}"`)
+    );
+  });
+  assert.ok(match, `missing transfer hand circle for ${personId}`);
+  const cxMatch = /cx="([^"]+)"/.exec(match);
+  const cyMatch = /cy="([^"]+)"/.exec(match);
+  assert.ok(cxMatch && cyMatch, `missing cx/cy in ${match}`);
+  return { cx: Number(cxMatch[1]), cy: Number(cyMatch[1]) };
+}
+
+function _assertTransferHandParity(options: Readonly<HandParityOptions>): {
+  handX: number;
+  handY: number;
+  peopleVisible: [boolean, boolean];
+} {
+  const { input, source, frame, personIndex } = options;
+  const pose = getExpertiseRoleExchangeTimelineFromTheme(
+    input,
+    makeResolvedVideoThemeFromSource(source),
+  )
+    .filter((entry) => {
+      return entry.frame <= frame;
+    })
+    .at(-1);
+  assert.ok(pose, `missing pose at frame ${frame}`);
+  const svgHand = _extractTransferHand(
+    fixtures.render(preset, input, source, frame),
+    input.people[personIndex].id,
+  );
+  const hand = pose.hands[personIndex];
+  assert.ok(
+    Math.abs(hand.handX - svgHand.cx) < 1e-3 &&
+      Math.abs(hand.handY - svgHand.cy) < 1e-3,
+    `frame ${frame} hand mismatch`,
+  );
+  return { ...hand, peopleVisible: pose.peopleVisible };
+}
+
+function _patchVideo(
+  video: Readonly<Record<string, unknown>>,
+  font = "figtreeStudio",
+): ReturnType<typeof fixtures.theme> {
+  return fixtures.patchTheme({ font, patch: { other: { video } } });
+}
+
 test("expertise role exchange rejects uncertified travel, entrance, exit, and reveal easings while admitting valid tempo", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const easingCases = [
-    {
-      field: "motion.travel.easing",
-      slotId: "topics.0.active",
-      motion: {
-        easingProfile: "authored" as const,
-        travel: { easing: "$atomic.easing.overshoot" },
-      },
-    },
+    { field: "motion.travel.easing", slotId: "topics.0.active", key: "travel" },
     {
       field: "motion.entrance.easing",
       slotId: "topics.0.active",
-      motion: {
-        easingProfile: "authored" as const,
-        entrance: { easing: "$atomic.easing.overshoot" },
-      },
+      key: "entrance",
     },
     {
       field: "motion.exit.easing",
       slotId: "people.0.demonstrates",
-      motion: {
-        easingProfile: "authored" as const,
-        exit: { easing: "$atomic.easing.overshoot" },
-      },
+      key: "exit",
     },
-    {
-      field: "motion.reveal.easing",
-      slotId: "closingLabel",
-      motion: {
-        easingProfile: "authored" as const,
-        reveal: { easing: "$atomic.easing.overshoot" },
-      },
-    },
-  ];
-  easingCases.forEach(({ field, slotId, motion }) => {
-    const source = fixtures.patchTheme({
-      patch: {
-        other: {
-          video: {
-            atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
-            semantic: { motion },
-          },
+    { field: "motion.reveal.easing", slotId: "closingLabel", key: "reveal" },
+  ] as const;
+  easingCases.forEach(({ field, slotId, key }) => {
+    const source = _patchVideo({
+      atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+      semantic: {
+        motion: {
+          easingProfile: "authored",
+          [key]: { easing: "$atomic.easing.overshoot" },
         },
       },
     });
     const report = fixtures.report(preset, defaultInput, source);
     assert.equal(report.ok, false, field);
-    assert.ok(
-      _hasUnsupportedGeometry(report, slotId, field),
-      `${field}:${JSON.stringify(report.issues)}`,
-    );
+    assert.ok(_hasUnsupportedGeometry(report, slotId, field), field);
     assert.throws(() => {
       return fixtures.render(preset, defaultInput, source, 120);
     });
@@ -85,30 +120,19 @@ test("expertise role exchange rejects uncertified travel, entrance, exit, and re
     { tempo: 0.8, staggerScale: 0 },
     { tempo: 1.5, staggerScale: 3 },
   ].forEach(({ tempo, staggerScale }) => {
-    const source = fixtures.patchTheme({
-      patch: {
-        other: {
-          video: {
-            atomic: {
-              tempo: { selected: tempo },
-              multiplier: { selectedStagger: staggerScale },
-            },
-            semantic: {
-              motion: {
-                tempo: "$atomic.tempo.selected",
-                staggerScale: "$atomic.multiplier.selectedStagger",
-              },
-            },
-          },
+    const source = _patchVideo({
+      atomic: {
+        tempo: { selected: tempo },
+        multiplier: { selectedStagger: staggerScale },
+      },
+      semantic: {
+        motion: {
+          tempo: "$atomic.tempo.selected",
+          staggerScale: "$atomic.multiplier.selectedStagger",
         },
       },
     });
-    const report = fixtures.report(preset, defaultInput, source);
-    assert.equal(
-      report.ok,
-      true,
-      `${tempo}/${staggerScale}:${JSON.stringify(report.issues)}`,
-    );
+    assert.equal(fixtures.report(preset, defaultInput, source).ok, true);
     [50, 88, 150].forEach((frame) => {
       assert.doesNotThrow(() => {
         return fixtures.render(preset, defaultInput, source, frame);
@@ -119,85 +143,55 @@ test("expertise role exchange rejects uncertified travel, entrance, exit, and re
 
 test("expertise role exchange attributes rough box and rough shape while preserving Classic admission", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughBoxReport = fixtures.report(
+  const roughBox = fixtures.report(
     preset,
     input,
-    fixtures.patchTheme({
-      patch: {
-        other: {
-          video: {
-            semantic: { sketch: { box: "$sketch.profile.rough" } },
-          },
-        },
-      },
-    }),
+    _patchVideo({ semantic: { sketch: { box: "$sketch.profile.rough" } } }),
   );
-  assert.equal(roughBoxReport.ok, false);
+  assert.equal(roughBox.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughBoxReport, "topics.0.active", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBoxReport, "closingLabel", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
+    _hasUnsupportedGeometry(roughBox, "topics.0.active", "sketch.box") &&
+      !_hasUnsupportedGeometry(roughBox, "closingLabel", "sketch.box"),
   );
 
-  const roughShapeReport = fixtures.report(
+  const roughShape = fixtures.report(
     preset,
     input,
-    fixtures.patchTheme({
-      patch: {
-        other: {
-          video: {
-            semantic: { sketch: { shape: "$sketch.profile.rough" } },
-          },
-        },
-      },
-    }),
+    _patchVideo({ semantic: { sketch: { shape: "$sketch.profile.rough" } } }),
   );
-  assert.equal(roughShapeReport.ok, false);
+  assert.equal(roughShape.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(
-      roughShapeReport,
+      roughShape,
       "people.0.demonstrates",
       "sketch.shape",
     ) &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "topics.0.active",
-        "sketch.shape",
-      ) &&
-      !_hasUnsupportedGeometry(
-        roughShapeReport,
-        "closingLabel",
-        "sketch.shape",
-      ),
-    JSON.stringify(roughShapeReport.issues),
+      _hasUnsupportedGeometry(roughShape, "topics.0.active", "sketch.shape") &&
+      !_hasUnsupportedGeometry(roughShape, "closingLabel", "sketch.shape"),
   );
 
-  const classicExtreme = fixtures.patchTheme({
-    font: "arial",
-    patch: {
-      other: {
-        video: {
-          atomic: {
-            multiplier: { triple: 3 },
-            tempo: { slow: 0.8 },
-            easing: { overshoot: [0.3, -1, 0.6, 2] },
-          },
-          semantic: {
-            sketch: {
-              box: "$sketch.profile.rough",
-              shape: "$sketch.profile.rough",
-            },
-            stroke: { scale: "$atomic.multiplier.triple" },
-            motion: {
-              easingProfile: "authored",
-              tempo: "$atomic.tempo.slow",
-              travel: { easing: "$atomic.easing.overshoot" },
-            },
-          },
+  const classicExtreme = _patchVideo(
+    {
+      atomic: {
+        multiplier: { triple: 3 },
+        tempo: { slow: 0.8 },
+        easing: { overshoot: [0.3, -1, 0.6, 2] },
+      },
+      semantic: {
+        sketch: {
+          box: "$sketch.profile.rough",
+          shape: "$sketch.profile.rough",
+        },
+        stroke: { scale: "$atomic.multiplier.triple" },
+        motion: {
+          easingProfile: "authored",
+          tempo: "$atomic.tempo.slow",
+          travel: { easing: "$atomic.easing.overshoot" },
         },
       },
     },
-  });
+    "arial",
+  );
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 120);
@@ -206,38 +200,82 @@ test("expertise role exchange attributes rough box and rough shape while preserv
 
 test("expertise role exchange matches Motion.ramp for zero-duration panel and reveal ramps", () => {
   const input = stockContracts[preset].defaultInput;
-  const zeroDurationSource = fixtures.patchTheme({
-    font: "inter",
-    patch: {
-      other: {
-        video: {
-          atomic: { duration: { instant: 0 } },
-          semantic: {
-            motion: {
-              panel: "$atomic.duration.instant",
-              reveal: { duration: "$atomic.duration.instant" },
-            },
-          },
+  const zeroSource = _patchVideo(
+    {
+      atomic: { duration: { instant: 0 } },
+      semantic: {
+        motion: {
+          panel: "$atomic.duration.instant",
+          reveal: { duration: "$atomic.duration.instant" },
         },
       },
     },
-  });
-  const resolved = makeResolvedVideoThemeFromSource(zeroDurationSource);
-  const timeline = getExpertiseRoleExchangeTimelineFromTheme(input, resolved);
-  const frame0 = timeline.find((pose) => {
+    "inter",
+  );
+  const frame0 = getExpertiseRoleExchangeTimelineFromTheme(
+    input,
+    makeResolvedVideoThemeFromSource(zeroSource),
+  ).find((pose) => {
     return pose.frame === 0;
   });
-  assert.ok(frame0, "timeline includes frame 0");
-  assert.equal(frame0.worktableVisible, true);
-  assert.equal(frame0.toolVisible, true);
-  assert.equal(frame0.peopleVisible[0], true);
-  assert.equal(frame0.peopleVisible[1], true);
-
-  const report = fixtures.report(preset, input, zeroDurationSource);
-  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  assert.ok(frame0?.worktableVisible && frame0.toolVisible);
+  assert.ok(frame0.peopleVisible[0] && frame0.peopleVisible[1]);
+  assert.equal(fixtures.report(preset, input, zeroSource).ok, true);
   [0, 88, 150].forEach((frame) => {
     assert.doesNotThrow(() => {
-      return fixtures.render(preset, input, zeroDurationSource, frame);
+      return fixtures.render(preset, input, zeroSource, frame);
     });
   });
+});
+
+test("expertise role exchange matches rendered exit-eased hand release and stagger arm-sweep boundary", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
+  const interSource = fixtures.theme("inter");
+  assert.equal(fixtures.report(preset, defaultInput, interSource).ok, true);
+  _assertTransferHandParity({
+    input: defaultInput,
+    source: interSource,
+    frame: 96,
+    personIndex: 0,
+  });
+
+  const delayedExitSource = _patchVideo(
+    {
+      atomic: {
+        duration: { longStagger: 120 },
+        easing: { lateExit: [0.95, 0, 1, 0.05] },
+      },
+      semantic: {
+        motion: {
+          easingProfile: "authored",
+          exit: { easing: "$atomic.easing.lateExit" },
+          stagger: { list: "$atomic.duration.longStagger" },
+        },
+      },
+    },
+    "inter",
+  );
+  const changedInput = stockContracts[preset].fixtures[3].input;
+  assert.equal(
+    fixtures.report(preset, changedInput, delayedExitSource).ok,
+    true,
+  );
+  _assertTransferHandParity({
+    input: changedInput,
+    source: delayedExitSource,
+    frame: 102,
+    personIndex: 1,
+  });
+  assert.equal(
+    fixtures.report(preset, defaultInput, delayedExitSource).ok,
+    true,
+  );
+  const sweepPose = _assertTransferHandParity({
+    input: defaultInput,
+    source: delayedExitSource,
+    frame: 101,
+    personIndex: 0,
+  });
+  assert.equal(sweepPose.peopleVisible[1], false);
+  assert.ok(sweepPose.handX > 550);
 });

@@ -1,9 +1,6 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
-import type {
-  EasingValue,
-  ResolvedVideoTheme,
-} from "../../../videoTheme/videoTheme.types";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   TextSlotIdentity,
   WrappedTextSlot,
@@ -53,8 +50,7 @@ type ExpertiseDiagnosticOptions = {
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
   motionNeighbor?: TextSlotIdentity;
-  motionKinds?: ReadonlyArray<"travel" | "entrance" | "reveal">;
-  checkExitEasing?: boolean;
+  motionKinds?: ReadonlyArray<"travel" | "entrance" | "exit" | "reveal">;
 };
 
 type ExpertiseSlotDiagnostic = Pick<
@@ -99,43 +95,6 @@ export function getExpertiseSeatX(
   return { seatX, labelX };
 }
 
-function _isEasingUncertified(easing: EasingValue | undefined): boolean {
-  if (!easing) {
-    return true;
-  }
-  if ("powerInOut" in easing) {
-    return !Number.isFinite(easing.powerInOut) || easing.powerInOut < 1;
-  }
-  return (
-    !Number.isFinite(easing[1]) ||
-    !Number.isFinite(easing[3]) ||
-    Math.min(0, 1, easing[1], easing[3]) < 0 ||
-    Math.max(0, 1, easing[1], easing[3]) > 1
-  );
-}
-
-function _getExitDiagnostic(
-  theme: ResolvedVideoTheme,
-  motionNeighbor: TextSlotIdentity,
-): ExpertiseSlotDiagnostic | undefined {
-  const { motion } = theme.semantic;
-  const easing =
-    motion.easingProfile === "authored"
-      ? motion.exit.easing
-      : motion.easingProfiles[motion.easingProfile];
-  if (!_isEasingUncertified(easing)) {
-    return undefined;
-  }
-  return {
-    unsupportedGeometry: "scale-arrive",
-    unsupportedGeometryField:
-      motion.easingProfile === "authored"
-        ? "motion.exit.easing"
-        : `motion.easingProfiles.${motion.easingProfile}`,
-    unsupportedNeighbors: [motionNeighbor],
-  };
-}
-
 /** Returns rough-box, rough-shape, or uncertified motion easing diagnostics. */
 export function getExpertiseSlotDiagnostic(
   options: Readonly<ExpertiseDiagnosticOptions>,
@@ -156,15 +115,9 @@ export function getExpertiseSlotDiagnostic(
   if (!motionNeighbor) {
     return undefined;
   }
-  const sharedMotion = getUncertifiedMotionEasingFromTheme({
+  return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: options.motionKinds ?? ["travel", "entrance", "reveal"],
+    kinds: options.motionKinds ?? ["travel", "entrance", "exit", "reveal"],
     neighbors: [motionNeighbor],
   });
-  return (
-    sharedMotion ??
-    (options.checkExitEasing
-      ? _getExitDiagnostic(theme, motionNeighbor)
-      : undefined)
-  );
 }

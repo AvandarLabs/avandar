@@ -4,7 +4,7 @@ import type {
   ResolvedVideoTheme,
 } from "../../videoTheme/videoTheme.types";
 
-type MotionEasingKind = "reveal" | "travel" | "entrance";
+type MotionEasingKind = "reveal" | "travel" | "entrance" | "exit";
 
 type MotionRampProgressOptions = {
   theme: ResolvedVideoTheme;

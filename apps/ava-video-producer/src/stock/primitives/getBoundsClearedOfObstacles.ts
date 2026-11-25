@@ -98,6 +98,8 @@ function _createRectangleFromEdges(
  * Tightens an initial text rectangle against 2D obstacle boxes using per-line
  * stroked text bands, clamped to a `0.01` px minimum span on each axis.
  *
+ * Multi-line wraps collapse into a single union rectangle, so obstacles inside
+ * an L-shaped wrap cutout are treated conservatively without false negatives.
  * Use it in stock text slot producers that verify 2D ink clearance against
  * nearby lines, cards, badges, or animated shapes.
  */

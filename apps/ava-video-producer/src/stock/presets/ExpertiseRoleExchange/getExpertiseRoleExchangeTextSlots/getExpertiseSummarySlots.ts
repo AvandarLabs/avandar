@@ -30,8 +30,7 @@ export type ExpertiseSlotSpec = {
   boxNeighborId?: string;
   shapeNeighborId?: string;
   motionNeighborId?: string;
-  motionKinds?: ReadonlyArray<"travel" | "entrance" | "reveal">;
-  checkExitEasing?: boolean;
+  motionKinds?: ReadonlyArray<"travel" | "entrance" | "exit" | "reveal">;
 };
 
 type SummarySlotsOptions = {

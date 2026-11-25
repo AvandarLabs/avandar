@@ -154,7 +154,7 @@ test("effective permission grants attributes rough shape without false rough box
         "result.label",
         "sketch.shape",
       ) &&
-      !_hasUnsupportedGeometry(
+      _hasUnsupportedGeometry(
         roughShapeReport,
         "labels.denied",
         "sketch.shape",
