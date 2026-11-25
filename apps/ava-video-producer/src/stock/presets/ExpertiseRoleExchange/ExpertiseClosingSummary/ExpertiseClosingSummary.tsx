@@ -1,5 +1,5 @@
 import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { ExpertiseCheckedText } from "../ExpertiseCheckedText";
 import { ExpertiseRoleExchangeTopicAttribution } from "../ExpertiseRoleExchangeTopicAttribution/ExpertiseRoleExchangeTopicAttribution";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ExpertiseRoleExchange.schema";
@@ -38,7 +38,9 @@ export function ExpertiseClosingSummary({
           easing: motion.reveal.easing,
         })}
       >
-        <LabelSlots labels={[[input.closingLabel, 60, 580, 840, 14, 1]]} />
+        <g>
+          <ExpertiseCheckedText slotId="closingLabel" />
+        </g>
       </g>
     </>
   );

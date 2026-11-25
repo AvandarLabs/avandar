@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { DEMONSTRATE_CUE } from "../exchangeTiming";
+import { ExpertiseCheckedText } from "../ExpertiseCheckedText";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type {
   ExpertiseRoleExchange,
@@ -12,26 +12,28 @@ type Props = {
   frame: Parameters<typeof ExpertiseRoleExchange>[0]["frame"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   topicFrames: ExpertiseRoleExchangeTopicFramesValue;
-  topic: Parameters<typeof ExpertiseRoleExchange>[0]["input"]["topics"][number];
+  topicIndex: 0 | 1;
 };
 
 /** Renders the labels with authored geometry. */
 export function ExpertiseRoleExchangeLabels({
   frame,
   motion,
-  topicFrames: TOPIC_FRAMES,
-  topic,
+  topicFrames,
+  topicIndex,
 }: Readonly<Props>): ReactNode {
   return (
     <g
       opacity={Motion.ramp({
         frame,
         at: DEMONSTRATE_CUE,
-        dur: motion.scale(TOPIC_FRAMES),
+        dur: motion.scale(topicFrames),
         easing: motion.reveal.easing,
       })}
     >
-      <LabelSlots labels={[[topic.label, 380, 245, 200, 14, 4]]} />
+      <g>
+        <ExpertiseCheckedText slotId={`topics.${topicIndex}.active`} />
+      </g>
     </g>
   );
 }
