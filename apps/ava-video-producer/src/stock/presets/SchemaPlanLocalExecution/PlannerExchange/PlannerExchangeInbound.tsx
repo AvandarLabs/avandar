@@ -1,5 +1,6 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
 import type { ReactNode } from "react";
@@ -21,6 +22,7 @@ type Props = {
 
 /** Renders the planner exchange inbound in authored paint order. */
 export function PlannerExchangeInbound(options: Readonly<Props>): ReactNode {
+  const planSlot = useStockWrappedTextSlot("inbound.planLabel");
   return (
     <g
       data-inbound="true"
@@ -36,6 +38,7 @@ export function PlannerExchangeInbound(options: Readonly<Props>): ReactNode {
       />
       <LabelSlots
         labels={[[options.input.request.planLabel, 12, 22, 256, 16, 4]]}
+        slotContexts={[planSlot]}
       />
     </g>
   );

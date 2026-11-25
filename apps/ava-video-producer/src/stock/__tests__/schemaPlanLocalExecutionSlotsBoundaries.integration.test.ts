@@ -1,0 +1,153 @@
+/** Schema Plan Local Execution face, corner, route, and mark checks. */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { stockContracts } from "../registry/stockContracts";
+import { getChartSource } from "./chartSlots.fixtures";
+import { ReviewPushdownCachePlanFixtures as fixtures } from "./ReviewPushdownCachePlanFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type {
+  StockTextRectangle,
+  TextFitReport,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
+
+const preset = "schema-plan-local-execution";
+
+function _patchSemantic(
+  semantic: Record<string, unknown>,
+  font = "figtreeStudio",
+  lineHeight = 1.5,
+): VideoThemeSource {
+  return getScopedVideoThemeSource({
+    outer: fixtures.theme(font, lineHeight),
+    inner: { patches: [{ other: { video: { semantic } } }] },
+  });
+}
+
+function _hasIssue(
+  report: TextFitReport,
+  slotId: string,
+  reason: string,
+): boolean {
+  return report.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === reason;
+  });
+}
+
+function _getBounds(
+  input: unknown,
+  source: VideoThemeSource,
+  slotId: string,
+): StockTextRectangle {
+  const slot = fixtures.slots(preset, input, source).find((candidate) => {
+    return candidate.slotId === slotId;
+  });
+  assert.ok(slot?.availableBounds, slotId);
+  return slot.availableBounds;
+}
+
+test("schema plan local execution admits JetBrains Mono and rejects Figtree on the same literal result category boundary", () => {
+  const base = stockContracts[preset].defaultInput;
+  const boundaryInput = {
+    ...base,
+    rows: [
+      { id: "a", category: "WWWWWWWWWWWWWWWW", value: 2 },
+      { id: "b", category: "South", value: 5 },
+    ],
+    request: {
+      ...base.request,
+      question: "Total WWWWWWWWWWWWWWWW?",
+      selectedCategory: "WWWWWWWWWWWWWWWW",
+    },
+  };
+  const dataPatch = {
+    text: { graphic: { data: { size: 16, weight: 700 } } },
+  };
+  const monoSource = _patchSemantic(dataPatch, "jetbrainsMono");
+  const figtreeSource = _patchSemantic(dataPatch, "figtreeStudio");
+  const monoReport = fixtures.report(preset, boundaryInput, monoSource);
+  assert.equal(monoReport.ok, true, JSON.stringify(monoReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, boundaryInput, monoSource, 150);
+  });
+  const figtreeReport = fixtures.report(preset, boundaryInput, figtreeSource);
+  assert.equal(figtreeReport.ok, false);
+  assert.ok(
+    _hasIssue(figtreeReport, "localResult.category", "word-overflow"),
+    JSON.stringify(figtreeReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, boundaryInput, figtreeSource, 150);
+  }, /localResult\.category/);
+});
+
+test("schema plan local execution applies additive rounded-corner insets across exchange cards and panels", () => {
+  const base = stockContracts[preset].defaultInput;
+  const rounded = _patchSemantic(
+    { corner: { cell: 12, panel: 16, scale: 3 } },
+    "inter",
+  );
+  const square = _patchSemantic(
+    { corner: { cell: 12, panel: 16, scale: 0 } },
+    "inter",
+  );
+
+  ["outbound.question", "inbound.planLabel"].forEach((slotId) => {
+    const roundedBounds = _getBounds(base, rounded, slotId);
+    const squareBounds = _getBounds(base, square, slotId);
+    assert.ok(roundedBounds.x > squareBounds.x, `${slotId}: left inset`);
+    assert.ok(
+      roundedBounds.x + roundedBounds.width <
+        squareBounds.x + squareBounds.width,
+      `${slotId}: right inset`,
+    );
+  });
+
+  const roundedResult = _getBounds(base, rounded, "boundaryLabels.result");
+  const squareResult = _getBounds(base, square, "boundaryLabels.result");
+  assert.ok(
+    roundedResult.x + roundedResult.width < squareResult.x + squareResult.width,
+    "panel top-right corner shrinks boundaryLabels.result right",
+  );
+});
+
+test("schema plan local execution enforces route, checkmark, and legacy-neighbor clearance", () => {
+  const base = stockContracts[preset].defaultInput;
+  const control = _patchSemantic({ stroke: { default: 2, scale: 1 } }, "inter");
+  const thick = _patchSemantic({ stroke: { default: 12, scale: 3 } }, "inter");
+  assert.equal(fixtures.report(preset, base, control).ok, true);
+
+  const controlVal = _getBounds(base, control, "localRows.0.value");
+  const thickVal = _getBounds(base, thick, "localRows.0.value");
+  assert.ok(
+    thickVal.x + thickVal.width < controlVal.x + controlVal.width,
+    "thick selection check mark shrinks selected row value right bound",
+  );
+
+  const wrappedResult = {
+    ...base,
+    boundaryLabels: {
+      ...base.boundaryLabels,
+      result: "W".repeat(30),
+    },
+  };
+  const shortResultBounds = _getBounds(base, control, "boundaryLabels.result");
+  const wrappedResultBounds = _getBounds(
+    wrappedResult,
+    control,
+    "boundaryLabels.result",
+  );
+  assert.ok(
+    wrappedResultBounds.x + wrappedResultBounds.width <
+      shortResultBounds.x + shortResultBounds.width,
+    "multi-line result heading clears horizontal exchange routes at x=550",
+  );
+
+  const mixedLegacySource = getChartSource("figtreeStudio");
+  const mixedReport = fixtures.report(preset, base, mixedLegacySource);
+  assert.equal(mixedReport.ok, false);
+  assert.ok(
+    _hasIssue(mixedReport, "localResult.category", "unsupported-geometry"),
+    JSON.stringify(mixedReport.issues),
+  );
+});
