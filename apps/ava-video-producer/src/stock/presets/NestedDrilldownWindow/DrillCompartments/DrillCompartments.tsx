@@ -1,20 +1,23 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { DrillParentCompartment } from "../DrillParentCompartment";
 import { DrillSelectionWindow } from "../DrillSelectionWindow/DrillSelectionWindow";
 import { DrillTiming } from "../DrillTiming";
 import { DrillContextHeading } from "./DrillContextHeading";
+import { DrillDetailHeading } from "./DrillDetailHeading";
 import { useDrillCompartmentsPresentation } from "./useDrillCompartmentsPresentation";
 import type { Input } from "../NestedDrilldownWindow.schema.ts";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input; accent: string };
+
 /** Parent group frames recede into a labeled context strip as details open. */
 export function DrillCompartments(props: Readonly<Props>): ReactNode {
   const presentation = useDrillCompartmentsPresentation(props);
-
   return (
     <g>
-      <DrillContextHeading {...presentation} />
+      <DrillContextHeading
+        frame={presentation.frame}
+        input={presentation.input}
+      />
       {presentation.groups.map((group, index) => {
         return (
           <DrillParentCompartment
@@ -29,18 +32,10 @@ export function DrillCompartments(props: Readonly<Props>): ReactNode {
         );
       })}
       {props.frame >= DrillTiming.PARENT_CUE ? (
-        <g opacity={presentation.progress}>
-          <FitText
-            text={props.input.labels.detail}
-            x={44}
-            y={270}
-            width={420}
-            fontSize={14}
-            maxLines={2}
-            breakLongWords
-            normalizeWhitespace
-          />
-        </g>
+        <DrillDetailHeading
+          text={props.input.labels.detail}
+          opacity={presentation.progress}
+        />
       ) : undefined}
       <DrillSelectionWindow
         frame={props.frame}
