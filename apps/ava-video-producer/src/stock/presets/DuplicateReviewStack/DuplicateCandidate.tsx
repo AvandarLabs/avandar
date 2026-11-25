@@ -25,40 +25,45 @@ const CARD_CORNER = 5;
 /**
  * Candidate content stays intact behind the retained face, with exposed IDs.
  */
-export function DuplicateCandidate({
-  frame,
-  input,
-  group,
-  groupIndex,
-  record,
-  index,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function DuplicateCandidate(props: Readonly<Props>): ReactNode {
+  const { frame, input, group, groupIndex, record, index, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const layout = getDuplicateCardLayoutFromGroupAndFrame({
-    frame,
-    input,
-    group,
-    groupIndex,
-    record,
-    index,
-    motion,
-  });
-  const { x, y, width, height, isRetained, isFolded } = layout;
+  const layout = getDuplicateCardLayoutFromGroupAndFrame({ ...props, motion });
   return (
     <g>
       <DuplicateCandidateSurface
-        {...{ record, group, isRetained, isFolded, x, y, width }}
-        height={height}
+        record={record}
+        group={group}
+        isRetained={layout.isRetained}
+        isFolded={layout.isFolded}
+        x={layout.x}
+        y={layout.y}
+        width={layout.width}
+        height={layout.height}
         scales={scales}
         cardCorner={CARD_CORNER}
         tokens={tokens}
         accent={accent}
       />
-      <DuplicateCandidateCopy {...{ input, record, layout, accent }} />
-      <DuplicateCandidateRole {...{ frame, input, group, layout, accent }} />
+      <DuplicateCandidateCopy
+        input={input}
+        groupIndex={groupIndex}
+        record={record}
+        recordIndex={index}
+        layout={layout}
+        accent={accent}
+      />
+      <DuplicateCandidateRole
+        frame={frame}
+        input={input}
+        group={group}
+        groupIndex={groupIndex}
+        recordIndex={index}
+        layout={layout}
+        accent={accent}
+      />
     </g>
   );
 }

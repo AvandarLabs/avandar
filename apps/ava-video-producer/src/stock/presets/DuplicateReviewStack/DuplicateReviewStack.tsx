@@ -1,7 +1,8 @@
 import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DuplicateGroup } from "./DuplicateGroup";
+import { getDuplicateReviewTextSlots } from "./getDuplicateReviewTextSlots/getDuplicateReviewTextSlots";
 import { ReviewHeadings } from "./ReviewHeadings";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DuplicateReviewStack.schema";
@@ -18,29 +19,37 @@ export function DuplicateReviewStack({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getDuplicateReviewTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   return (
-    <g
-      opacity={Motion.ramp({
-        frame,
-        at: 12,
-        dur: motion.scale(INTRO_FRAMES),
-        easing: motion.reveal.easing,
-      })}
-    >
-      <ReviewHeadings input={input} />
-      {input.groups.map((group, groupIndex) => {
-        return (
-          <DuplicateGroup
-            key={group.id}
-            frame={frame}
-            input={input}
-            group={group}
-            groupIndex={groupIndex}
-            accent={accent}
-          />
-        );
-      })}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g
+        opacity={Motion.ramp({
+          frame,
+          at: 12,
+          dur: motion.scale(INTRO_FRAMES),
+          easing: motion.reveal.easing,
+        })}
+      >
+        <ReviewHeadings input={input} />
+        {input.groups.map((group, groupIndex) => {
+          return (
+            <DuplicateGroup
+              key={group.id}
+              frame={frame}
+              input={input}
+              group={group}
+              groupIndex={groupIndex}
+              accent={accent}
+            />
+          );
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
