@@ -1,4 +1,6 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { withSubscriptionTotalText } from "../FilterSubscriptionTextGeometry";
 import { SubscriptionFrame } from "../SubscriptionFrame/SubscriptionFrame";
 import { SubscriptionRecord } from "../SubscriptionRecord";
 import type { Input } from "../FilterSubscriptionScope.schema";
@@ -12,23 +14,9 @@ type ParentProps = {
   accent: string;
 };
 
-type GetSubscriptionTotalsLabelsOptions = {
-  options: Readonly<RenderSubscriptionRecordsOptions>;
-};
-
-type RenderSubscriptionRecordsOptions = {
-  view: Readonly<ParentProps>["view"];
-  input: Readonly<ParentProps>["input"];
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
-  x: number;
-  width: number;
-  rows: Readonly<ParentProps>["input"]["records"];
-  sum: number;
-};
-
 type Props = {
   view: Readonly<ParentProps>["view"];
+  viewIndex: number;
   input: Readonly<ParentProps>["input"];
   frame: Readonly<ParentProps>["frame"];
   accent: Readonly<ParentProps>["accent"];
@@ -40,7 +28,7 @@ type Props = {
 
 /** Samples the subscription totals labels for the current authored frame. */
 function _getSubscriptionTotalsLabels(
-  options: Readonly<Readonly<GetSubscriptionTotalsLabelsOptions>["options"]>,
+  options: Readonly<Props>,
 ): NonNullable<Parameters<typeof LabelSlots>[0]["labels"]> {
   return [
     [
@@ -64,34 +52,44 @@ function _getSubscriptionTotalsLabels(
 
 /** Renders the subscription records in authored paint order. */
 export function SubscriptionRecords(options: Readonly<Props>): ReactNode {
+  const labels = _getSubscriptionTotalsLabels(options);
+  const totalValueSlot = withSubscriptionTotalText(
+    useStockWrappedTextSlot(`views.${options.viewIndex}.totalValue`),
+    labels[0][0],
+  );
+  const totalCountSlot = withSubscriptionTotalText(
+    useStockWrappedTextSlot(`views.${options.viewIndex}.totalCount`),
+    labels[1][0],
+  );
   return (
     <>
       <SubscriptionFrame
-        {...{
-          view: options.view,
-          x: options.x,
-          width: options.width,
-          accent: options.accent,
-        }}
+        view={options.view}
+        viewIndex={options.viewIndex}
+        x={options.x}
+        width={options.width}
+        accent={options.accent}
       />
       {options.input.records.map((record, rowIndex) => {
         return (
           <SubscriptionRecord
             key={record.id}
-            {...{
-              record,
-              rowIndex,
-              x: options.x,
-              width: options.width,
-              view: options.view,
-              input: options.input,
-              frame: options.frame,
-              accent: options.accent,
-            }}
+            record={record}
+            rowIndex={rowIndex}
+            viewIndex={options.viewIndex}
+            x={options.x}
+            width={options.width}
+            view={options.view}
+            input={options.input}
+            frame={options.frame}
+            accent={options.accent}
           />
         );
       })}
-      <LabelSlots labels={_getSubscriptionTotalsLabels(options)} />
+      <LabelSlots
+        slotContexts={[totalValueSlot, totalCountSlot]}
+        labels={labels}
+      />
     </>
   );
 }

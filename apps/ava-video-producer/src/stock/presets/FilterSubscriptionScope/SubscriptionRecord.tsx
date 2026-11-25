@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 type Props = {
   record: Input["records"][number];
   rowIndex: number;
+  viewIndex: number;
   x: number;
   width: number;
   view: Input["views"][number];
@@ -16,16 +17,9 @@ type Props = {
   accent: string;
 };
 /** Excluded source records are masked in subscribed tables only. */
-export function SubscriptionRecord({
-  record,
-  rowIndex,
-  x,
-  width,
-  view,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function SubscriptionRecord(props: Readonly<Props>): ReactNode {
+  const { record, rowIndex, viewIndex, x, width, view, input, frame, accent } =
+    props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -41,14 +35,24 @@ export function SubscriptionRecord({
   return (
     <g>
       <SubscriptionSourceValue
-        {...{ record, excluded, opacity, x, y, accent, tokens }}
+        record={record}
+        excluded={excluded}
+        opacity={opacity}
+        viewIndex={viewIndex}
+        x={x}
+        y={y}
+        accent={accent}
+        tokens={tokens}
         rowIndex={rowIndex}
         width={width}
       />
       {excluded ? (
         <SubscriptionMask
           id={record.id}
-          {...{ x, y, width, progress }}
+          x={x}
+          y={y}
+          width={width}
+          progress={progress}
           showExcludedRecords={input.showExcludedRecords}
         />
       ) : undefined}

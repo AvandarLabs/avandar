@@ -1,5 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { FilterSubscriptionHeaders } from "./FilterSubscriptionHeaders";
+import { getFilterSubscriptionTextSlots } from "./getFilterSubscriptionTextSlots/getFilterSubscriptionTextSlots";
 import { SubscriptionSocket } from "./SubscriptionSocket/SubscriptionSocket";
 import { SubscriptionView } from "./SubscriptionView/SubscriptionView";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -14,26 +16,31 @@ export function FilterSubscriptionScope({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getFilterSubscriptionTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   return (
-    <g opacity={motion.reveal(frame, 0)}>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 48, 28, 864, 14, 1],
-          [input.copy.source, 48, 53, 404, 12, 3],
-          [input.copy.result, 516, 53, 396, 12, 3],
-          [input.metric.valueLabel, 636, 112, 276, 12, 3],
-        ]}
-      />
-      <SubscriptionSocket {...{ frame, input, accent }} />
-      {input.views.map((view, index) => {
-        return (
-          <SubscriptionView
-            key={view.id}
-            {...{ view, index, input, frame, accent }}
-          />
-        );
-      })}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g opacity={motion.reveal(frame, 0)}>
+        <FilterSubscriptionHeaders input={input} />
+        <SubscriptionSocket frame={frame} input={input} accent={accent} />
+        {input.views.map((view, index) => {
+          return (
+            <SubscriptionView
+              key={view.id}
+              view={view}
+              index={index}
+              input={input}
+              frame={frame}
+              accent={accent}
+            />
+          );
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
