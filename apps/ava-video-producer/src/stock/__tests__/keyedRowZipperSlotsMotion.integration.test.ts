@@ -121,6 +121,50 @@ test("keyed row zipper catches mid-motion context-row occlusion of labels.unmatc
   assert.doesNotThrow(() => {
     return fixtures.render(preset, changed, tempoFast, 91);
   });
+
+  const heroZeroTheme = _patchSemantic(
+    {
+      motion: {
+        tempo: 1.35,
+        hero: 0,
+        easingProfile: "authored",
+        travel: { easing: [0.6, 0, 0.8, 0.4] },
+      },
+    },
+    "inter",
+  );
+  const heroNonZeroControl = _patchSemantic(
+    {
+      motion: {
+        tempo: 1.35,
+        hero: 18,
+        easingProfile: "authored",
+        travel: { easing: [0.6, 0, 0.8, 0.4] },
+      },
+    },
+    "inter",
+  );
+  const heroZeroReport = fixtures.report(preset, changed, heroZeroTheme);
+  assert.equal(heroZeroReport.ok, false);
+  assert.ok(
+    heroZeroReport.issues.some((issue) => {
+      return (
+        issue.slotId === "labels.unmatched" &&
+        issue.reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(heroZeroReport.issues),
+  );
+  const heroControlReport = fixtures.report(
+    preset,
+    changed,
+    heroNonZeroControl,
+  );
+  assert.equal(
+    heroControlReport.ok,
+    true,
+    JSON.stringify(heroControlReport.issues),
+  );
 });
 
 test("keyed row zipper attributes rough box accurately while preserving Classic admission", () => {

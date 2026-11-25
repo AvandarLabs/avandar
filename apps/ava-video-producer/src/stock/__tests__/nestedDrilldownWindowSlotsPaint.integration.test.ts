@@ -95,7 +95,7 @@ test("nested drilldown window preserves measured spans and literal underlines ac
     selectionPath: ["A\nB", "  S"],
   };
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    (["400", "500", "600", "700"] as const).forEach((weight) => {
+    ([400, 500, 600, 700] as const).forEach((weight) => {
       const source = getScopedVideoThemeSource({
         outer: getChartSource(font, 1.5),
         inner: {
@@ -169,7 +169,7 @@ test("nested drilldown window retains large valid Classic data role while generi
                 semantic: {
                   text: {
                     graphic: {
-                      data: { size: 48, weight: "700", letterSpacing: 0.4 },
+                      data: { size: 48, weight: 700, letterSpacing: 0.4 },
                     },
                   },
                 },

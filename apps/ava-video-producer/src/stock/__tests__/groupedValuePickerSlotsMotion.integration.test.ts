@@ -19,18 +19,27 @@ function _patchSemantic(
   });
 }
 
-function _hasUnsupportedGeometry(
+function _hasIssue(
   report: TextFitReport,
   slotId: string,
-  field: string,
+  reason: string,
+  field?: string,
 ): boolean {
   return report.issues.some((issue) => {
     return (
       issue.slotId === slotId &&
-      issue.reason === "unsupported-geometry" &&
-      issue.field === field
+      issue.reason === reason &&
+      (field === undefined || issue.field === field)
     );
   });
+}
+
+function _hasGeom(
+  report: TextFitReport,
+  slotId: string,
+  field: string,
+): boolean {
+  return _hasIssue(report, slotId, "unsupported-geometry", field);
 }
 
 function _getNumericBase() {
@@ -56,21 +65,13 @@ test("grouped value picker rejects travel easing outside unit interval while adm
   const travelReport = fixtures.report(preset, input, travelOvershoot);
   assert.equal(travelReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(
-      travelReport,
-      "derivedResult.label",
-      "motion.travel.easing",
-    ) &&
-      _hasUnsupportedGeometry(
+    _hasGeom(travelReport, "derivedResult.label", "motion.travel.easing") &&
+      _hasGeom(
         travelReport,
         "calculation.modeGroups.0.label",
         "motion.travel.easing",
       ) &&
-      _hasUnsupportedGeometry(
-        travelReport,
-        "calculation.copies.0",
-        "motion.travel.easing",
-      ),
+      _hasGeom(travelReport, "calculation.copies.0", "motion.travel.easing"),
     JSON.stringify(travelReport.issues),
   );
 
@@ -82,12 +83,12 @@ test("grouped value picker rejects travel easing outside unit interval while adm
   });
   const profileReport = fixtures.report(preset, input, profileUndershoot);
   assert.ok(
-    _hasUnsupportedGeometry(
+    _hasGeom(
       profileReport,
       "derivedResult.label",
       "motion.easingProfiles.snappy",
     ) &&
-      _hasUnsupportedGeometry(
+      _hasGeom(
         profileReport,
         "calculation.copies.0",
         "motion.easingProfiles.snappy",
@@ -134,13 +135,94 @@ test("grouped value picker rejects mid-motion copy occlusion of mode bay labels 
   const slowReport = fixtures.report(preset, input, slowEaseIn);
   assert.equal(slowReport.ok, false);
   assert.ok(
-    slowReport.issues.some((issue) => {
-      return (
-        issue.slotId === "calculation.modeGroups.1.label" &&
-        issue.reason === "height-overflow"
-      );
-    }),
+    _hasIssue(slowReport, "calculation.modeGroups.1.label", "height-overflow"),
     JSON.stringify(slowReport.issues),
+  );
+});
+
+test("grouped value picker catches own null copy mid-motion occlusion at frame 71 and press-zero bay occlusion at frame 92", () => {
+  const base = stockContracts[preset].defaultInput;
+  const ownNullInput = {
+    ...base,
+    rule: "most-frequent" as const,
+    nullPolicy: "include-in-mode" as const,
+    showCalculation: true,
+    observations: [
+      { id: "o0", value: null },
+      { id: "o1", value: null },
+      { id: "o2", value: 4 },
+    ],
+    labels: { ...base.labels, missing: "MMMMMMM MMMMMMM MMMMMMMMMM" },
+  };
+  const travel = { easing: [0, 0.25, 1, 0.25] };
+  const ownNullOccluded = fixtures.report(
+    preset,
+    ownNullInput,
+    _patchSemantic(
+      { motion: { tempo: 0.8, easingProfile: "authored", travel } },
+      "inter",
+    ),
+  );
+  assert.equal(ownNullOccluded.ok, false);
+  assert.ok(
+    _hasIssue(ownNullOccluded, "observations.0.value", "height-overflow"),
+    JSON.stringify(ownNullOccluded.issues),
+  );
+  const ownNullControl = fixtures.report(
+    preset,
+    ownNullInput,
+    _patchSemantic(
+      { motion: { tempo: 1.5, easingProfile: "authored", travel } },
+      "inter",
+    ),
+  );
+  assert.equal(ownNullControl.ok, true, JSON.stringify(ownNullControl.issues));
+
+  const pressZeroInput = _getNumericBase();
+  const slowTravel = { easing: [0.95, 0, 1, 0.05] };
+  const pressZeroReport = fixtures.report(
+    preset,
+    pressZeroInput,
+    _patchSemantic(
+      {
+        motion: {
+          tempo: 0.95,
+          press: 0,
+          easingProfile: "authored",
+          travel: slowTravel,
+        },
+      },
+      "inter",
+    ),
+  );
+  assert.equal(pressZeroReport.ok, false);
+  assert.ok(
+    _hasIssue(
+      pressZeroReport,
+      "calculation.modeGroups.1.label",
+      "height-overflow",
+    ),
+    JSON.stringify(pressZeroReport.issues),
+  );
+  const pressControlReport = fixtures.report(
+    preset,
+    pressZeroInput,
+    _patchSemantic(
+      {
+        motion: {
+          tempo: 0.95,
+          press: 4,
+          easingProfile: "authored",
+          travel: slowTravel,
+        },
+      },
+      "inter",
+    ),
+  );
+  assert.equal(
+    pressControlReport.ok,
+    true,
+    JSON.stringify(pressControlReport.issues),
   );
 });
 
@@ -154,21 +236,9 @@ test("grouped value picker attributes rough box and rough shape accurately while
     _patchSemantic({ sketch: { box: rough } }),
   );
   assert.ok(
-    _hasUnsupportedGeometry(
-      roughBoxReport,
-      "observations.0.id.0",
-      "sketch.box",
-    ) &&
-      _hasUnsupportedGeometry(
-        roughBoxReport,
-        "derivedResult.label",
-        "sketch.box",
-      ) &&
-      _hasUnsupportedGeometry(
-        roughBoxReport,
-        "calculation.copies.0",
-        "sketch.box",
-      ),
+    _hasGeom(roughBoxReport, "observations.0.id.0", "sketch.box") &&
+      _hasGeom(roughBoxReport, "derivedResult.label", "sketch.box") &&
+      _hasGeom(roughBoxReport, "calculation.copies.0", "sketch.box"),
     JSON.stringify(roughBoxReport.issues),
   );
 
@@ -179,11 +249,7 @@ test("grouped value picker attributes rough box and rough shape accurately while
     _patchSemantic({ sketch: { shape: rough } }, "inter"),
   );
   assert.ok(
-    _hasUnsupportedGeometry(
-      roughShapeReport,
-      "calculation.formula",
-      "sketch.shape",
-    ),
+    _hasGeom(roughShapeReport, "calculation.formula", "sketch.shape"),
     JSON.stringify(roughShapeReport.issues),
   );
   assert.equal(

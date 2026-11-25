@@ -96,15 +96,20 @@ function _hasMidMotionContextOverlap(
   contextPoses: readonly JoinRowPose[],
   theme: ResolvedVideoTheme,
 ): boolean {
+  const startFrame = theme.semantic.motion.hero <= 0 ? 90 : 91;
   const endFrame = getJoinZipEndFrame(theme);
   const lines = getStockSlotLineBounds(base);
-  if (contextPoses.length === 0 || endFrame < 91 || lines.length === 0) {
+  if (
+    contextPoses.length === 0 ||
+    endFrame < startFrame ||
+    lines.length === 0
+  ) {
     return false;
   }
   const frames = Array.from(
-    { length: endFrame - 91 + 1 },
+    { length: endFrame - startFrame + 1 },
     (_unused, offset) => {
-      return 91 + offset;
+      return startFrame + offset;
     },
   );
   return frames.some((frame) => {

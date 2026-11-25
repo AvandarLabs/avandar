@@ -45,9 +45,10 @@ function _getModeLabelMotionBottom(
 ): number {
   const settledCopyTop =
     group.y + (group.value === null ? 86 : 46) - BOX_HALF_STROKE;
+  const startFrame = theme.semantic.motion.press <= 0 ? 92 : 93;
   const endFrame = getPickerArrivalEndFrame(theme);
   const lines = getStockSlotLineBounds(base);
-  if (endFrame < 93 || lines.length === 0) {
+  if (endFrame < startFrame || lines.length === 0) {
     return settledCopyTop;
   }
   const labelTop = Math.min(
@@ -55,20 +56,23 @@ function _getModeLabelMotionBottom(
       return line.yMin;
     }),
   );
-  return getPickerFrameRange(93, endFrame).reduce<number>((limit, frame) => {
-    return getPickerCopyBoxesAtFrame(waypoints, frame, theme).reduce<number>(
-      (innerLimit, copyBox) => {
-        const overlapsX = lines.some((line) => {
-          return line.xMax > copyBox.left && line.xMin < copyBox.right;
-        });
-        if (!overlapsX || copyBox.bottom <= labelTop) {
-          return innerLimit;
-        }
-        return Math.min(innerLimit, copyBox.top);
-      },
-      limit,
-    );
-  }, settledCopyTop);
+  return getPickerFrameRange(startFrame, endFrame).reduce<number>(
+    (limit, frame) => {
+      return getPickerCopyBoxesAtFrame(waypoints, frame, theme).reduce<number>(
+        (innerLimit, copyBox) => {
+          const overlapsX = lines.some((line) => {
+            return line.xMax > copyBox.left && line.xMin < copyBox.right;
+          });
+          if (!overlapsX || copyBox.bottom <= labelTop) {
+            return innerLimit;
+          }
+          return Math.min(innerLimit, copyBox.top);
+        },
+        limit,
+      );
+    },
+    settledCopyTop,
+  );
 }
 
 function _buildModeGroupLabelSlots({
@@ -183,6 +187,7 @@ function _getCountStepMotionTop(
 
 function _buildCountStepSlot(
   stepIndex: number,
+  observationIndex: number,
   waypoints: readonly PickerCopyWaypoints[],
   theme: ResolvedVideoTheme,
 ): WrappedTextSlot {
@@ -212,7 +217,7 @@ function _buildCountStepSlot(
     ...getPickerSlotDiagnostic({
       theme,
       boxNeighbor: createPickerNeighbor(
-        `calculation.copies.${stepIndex}`,
+        `calculation.copies.${observationIndex}`,
         "sketch.box",
       ),
       includeTravel: true,
@@ -229,11 +234,11 @@ function _buildCountStepSlots({
     return [];
   }
   return input.observations
-    .filter(({ value }) => {
-      return value !== null;
+    .flatMap((observation, observationIndex) => {
+      return observation.value === null ? [] : [observationIndex];
     })
-    .map((_observation, stepIndex) => {
-      return _buildCountStepSlot(stepIndex, waypoints, theme);
+    .map((observationIndex, stepIndex) => {
+      return _buildCountStepSlot(stepIndex, observationIndex, waypoints, theme);
     });
 }
 

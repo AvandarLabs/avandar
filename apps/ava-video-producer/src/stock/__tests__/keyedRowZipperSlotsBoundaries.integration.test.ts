@@ -51,7 +51,7 @@ test("keyed row zipper admits JetBrains Mono and rejects Figtree on the same lit
     showUnmatchedTray: false,
   };
   const dataSizePatch = {
-    text: { graphic: { data: { size: 18, weight: "700" } } },
+    text: { graphic: { data: { size: 18, weight: 700 } } },
   };
   const monoSource = _patchSemantic(dataSizePatch, "jetbrainsMono");
   const figtreeSource = _patchSemantic(dataSizePatch, "figtreeStudio");

@@ -48,6 +48,7 @@ type CrossTileCopyOptions = {
   slot: TextSlot;
   bounds: StockTextRectangle;
   ownerIndex: number;
+  excludeOwner: boolean;
   waypoints: readonly PickerCopyWaypoints[];
   theme: ResolvedVideoTheme;
 };
@@ -80,19 +81,26 @@ function _applyMidMotionCopyClearance({
   slot,
   bounds,
   ownerIndex,
+  excludeOwner,
   waypoints,
   theme,
 }: Readonly<CrossTileCopyOptions>): StockTextRectangle {
-  const otherWaypoints = waypoints.filter((item) => {
-    return item.index !== ownerIndex;
-  });
+  const candidateWaypoints = excludeOwner
+    ? waypoints.filter((item) => {
+        return item.index !== ownerIndex;
+      })
+    : waypoints;
   const endFrame = getPickerDepartureEndFrame(theme);
   const slotBoxes = _getSlotBoxes(slot);
-  if (otherWaypoints.length === 0 || endFrame < 71 || slotBoxes.length === 0) {
+  if (
+    candidateWaypoints.length === 0 ||
+    endFrame < 71 ||
+    slotBoxes.length === 0
+  ) {
     return bounds;
   }
   const hasOverlap = getPickerFrameRange(71, endFrame).some((frame) => {
-    return getPickerCopyBoxesAtFrame(otherWaypoints, frame, theme).some(
+    return getPickerCopyBoxesAtFrame(candidateWaypoints, frame, theme).some(
       (copyBox) => {
         return slotBoxes.some((box) => {
           return (
@@ -105,7 +113,14 @@ function _applyMidMotionCopyClearance({
       },
     );
   });
-  return hasOverlap ? { ...bounds, height: 0.01 } : bounds;
+  if (!hasOverlap) {
+    return bounds;
+  }
+  const anchorY = Math.max(
+    bounds.y,
+    Math.min(bounds.y + bounds.height - 0.01, slotBoxes[0].yMin),
+  );
+  return { ...bounds, y: anchorY, height: 0.01 };
 }
 
 function _buildTileBounds(
@@ -146,6 +161,7 @@ function _buildIdentitySlots(
       slot: base,
       bounds: _buildTileBounds(tile, rightLimit, bottomLimit),
       ownerIndex: index,
+      excludeOwner: false,
       waypoints,
       theme,
     });
@@ -181,6 +197,7 @@ function _buildMissingMarkSlot(
         slot: base,
         bounds: _buildTileBounds(tile),
         ownerIndex: index,
+        excludeOwner: true,
         waypoints: options.waypoints,
         theme: options.theme,
       }),
@@ -214,6 +231,7 @@ function _buildValueSlot(context: Readonly<TileSlotContext>): WrappedTextSlot {
       slot: base,
       bounds: _buildTileBounds(tile, valueRight),
       ownerIndex: index,
+      excludeOwner: !hasNullCopy,
       waypoints: options.waypoints,
       theme: options.theme,
     }),

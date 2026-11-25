@@ -225,25 +225,32 @@ function _getSlipCanvasAndWindowBounds(
 ): StockTextRectangle {
   const { minDx, maxDx, minDy, maxDy } = _getSlipShiftExtrema(pose);
   const frameHalf = getDrillSelectionHalfStroke(input, theme);
-  const left = Math.max(STOCK_TEXT_CANVAS.x, -minDx);
+  const hasMidWindow = input.selectionPath.length === 2 && pose.isParent;
+  const midDx = pose.middleX - pose.finalX;
+  const midDy = pose.middleY - pose.finalY;
+  const { x: cx, y: cy, width: cw, height: ch } = STOCK_TEXT_CANVAS;
+  const left = Math.max(
+    cx,
+    -minDx,
+    hasMidWindow ? WINDOW_X + frameHalf - midDx : cx,
+  );
   const top = Math.max(
-    STOCK_TEXT_CANVAS.y,
+    cy,
     -minDy,
-    pose.isDetail ? WINDOW_Y + frameHalf : STOCK_TEXT_CANVAS.y,
+    pose.isDetail ? WINDOW_Y + frameHalf : cy,
+    hasMidWindow ? WINDOW_Y + frameHalf - midDy : cy,
   );
   const right = Math.min(
-    STOCK_TEXT_CANVAS.width,
-    STOCK_TEXT_CANVAS.width - maxDx,
-    pose.isDetail
-      ? WINDOW_X + WINDOW_WIDTH - frameHalf
-      : STOCK_TEXT_CANVAS.width,
+    cw,
+    cw - maxDx,
+    pose.isDetail ? WINDOW_X + WINDOW_WIDTH - frameHalf : cw,
+    hasMidWindow ? WINDOW_X + WINDOW_WIDTH - frameHalf - midDx : cw,
   );
   const bottom = Math.min(
-    STOCK_TEXT_CANVAS.height,
-    STOCK_TEXT_CANVAS.height - maxDy,
-    pose.isDetail
-      ? WINDOW_Y + WINDOW_HEIGHT - frameHalf
-      : STOCK_TEXT_CANVAS.height,
+    ch,
+    ch - maxDy,
+    pose.isDetail ? WINDOW_Y + WINDOW_HEIGHT - frameHalf : ch,
+    hasMidWindow ? WINDOW_Y + WINDOW_HEIGHT - frameHalf - midDy : ch,
   );
   return {
     x: left,

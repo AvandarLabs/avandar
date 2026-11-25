@@ -22,13 +22,24 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../NestedDrilldownWindow.schema";
 
-function _getParentCompartmentBounds(
-  slot: SingleLineTextSlot,
-  x: number,
-  isSelected: boolean,
+function _hasNonDetailRecordInParent(
   input: Readonly<Input>,
+  group: string,
+): boolean {
+  return input.records.some((record) => {
+    if (record.groups[0] !== group) {
+      return false;
+    }
+    return !input.selectionPath.every((value, pathIndex) => {
+      return record.groups[pathIndex] === value;
+    });
+  });
+}
+
+function _getParentCornerInset(
+  slot: SingleLineTextSlot,
   theme: ResolvedVideoTheme,
-): StockTextRectangle {
+): number {
   const radius = PARENT_GROUP_CORNER * theme.semantic.corner.scale;
   const startInset = getRoundedRectInsetFromTextSlot({
     slot,
@@ -46,7 +57,18 @@ function _getParentCompartmentBounds(
     stroke: BOX_HALF_STROKE,
     top: PARENT_Y,
   });
-  const cornerInset = Math.max(startInset, endInset);
+  return Math.max(startInset, endInset);
+}
+
+function _getParentCompartmentBounds(
+  slot: SingleLineTextSlot,
+  x: number,
+  group: string,
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): StockTextRectangle {
+  const isSelected = group === input.selectionPath[0];
+  const cornerInset = _getParentCornerInset(slot, theme);
   const frameStroke = isSelected
     ? getDrillSelectionHalfStroke(input, theme)
     : BOX_HALF_STROKE;
@@ -56,9 +78,10 @@ function _getParentCompartmentBounds(
     x + COMPARTMENT_WIDTH - frameStroke,
   );
   const top = PARENT_Y + frameStroke;
+  const hasRecedingSlip = _hasNonDetailRecordInParent(input, group);
   const bottom = Math.min(
     PARENT_Y + PARENT_END_HEIGHT - BOX_HALF_STROKE,
-    isSelected ? 214 - BOX_HALF_STROKE : 210 - BOX_HALF_STROKE,
+    hasRecedingSlip ? 210 - BOX_HALF_STROKE : 214 - BOX_HALF_STROKE,
   );
   return {
     x: left,
@@ -77,7 +100,6 @@ export function getDrillParentCompartmentSlots(
 ): SingleLineTextSlot[] {
   return getDrillParentGroups(input).map((group, index) => {
     const x = 44 + index * 292;
-    const isSelected = group === input.selectionPath[0];
     const base = getLiteralDataTextSlot({
       theme,
       item: NESTED_DRILLDOWN_ITEM,
@@ -93,7 +115,7 @@ export function getDrillParentCompartmentSlots(
       availableBounds: _getParentCompartmentBounds(
         base,
         x,
-        isSelected,
+        group,
         input,
         theme,
       ),
@@ -137,7 +159,7 @@ export function getDrillSubgroupCompartmentSlots(
     });
     const left = x + strokeHalf;
     const right = x + COMPARTMENT_WIDTH - strokeHalf;
-    const top = WINDOW_Y + strokeHalf;
+    const top = WINDOW_Y + selectionHalf;
     const bottom = 324 - BOX_HALF_STROKE;
     return {
       ...base,

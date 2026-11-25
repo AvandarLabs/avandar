@@ -2,6 +2,7 @@ import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBoun
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import {
   getStockLabelSlot,
+  getStockTextPaint,
   STOCK_TEXT_CANVAS,
 } from "../../../primitives/stockTextSlots";
 import {
@@ -85,6 +86,23 @@ function _buildTitleSlot(
   };
 }
 
+function _getSelectedParentBottom(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  boxes: ReadonlyArray<Readonly<{ xMin: number; xMax: number }>>,
+): number {
+  const parentGroups = getDrillParentGroups(input);
+  const parentX = 44 + parentGroups.indexOf(input.selectionPath[0]) * 292;
+  const selectionHalf = getDrillSelectionHalfStroke(input, theme);
+  const hitsSelected = boxes.some((box) => {
+    return (
+      box.xMax > parentX - selectionHalf &&
+      box.xMin < parentX + COMPARTMENT_WIDTH + selectionHalf
+    );
+  });
+  return hitsSelected ? PARENT_Y - selectionHalf : PARENT_Y - BOX_HALF_STROKE;
+}
+
 function _buildBreadcrumbLevelSlot(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
@@ -109,13 +127,15 @@ function _buildBreadcrumbLevelSlot(
     index + 1 < input.selectionPath.length
       ? 392 + (index + 1) * 266 - CHEVRON_LEFT_CAP
       : STOCK_TEXT_CANVAS.width;
+  const paint = getStockTextPaint(base);
+  const bottom = _getSelectedParentBottom(input, theme, paint ? [paint] : []);
   return {
     ...base,
     availableBounds: {
       x: left,
       y: STOCK_TEXT_CANVAS.y,
       width: Math.max(0.01, right - left),
-      height: PARENT_Y - BOX_HALF_STROKE,
+      height: Math.max(0.01, bottom),
     },
     ...getDrillSlotDiagnostic({
       theme,
@@ -139,13 +159,18 @@ function _buildBreadcrumbSlots(
     14,
     2,
   );
+  const bottom = _getSelectedParentBottom(
+    input,
+    theme,
+    getStockSlotLineBounds(rootBase),
+  );
   const rootSlot: WrappedTextSlot = {
     ...rootBase,
     availableBounds: {
       x: STOCK_TEXT_CANVAS.x,
       y: STOCK_TEXT_CANVAS.y,
       width: Math.max(0.01, 392 - CHEVRON_LEFT_CAP),
-      height: PARENT_Y - BOX_HALF_STROKE,
+      height: Math.max(0.01, bottom),
     },
     ...getDrillSlotDiagnostic({
       theme,
@@ -165,23 +190,13 @@ function _getContextHeadingBounds(
   base: WrappedTextSlot,
   theme: ResolvedVideoTheme,
 ): { bounds: StockTextRectangle; hitsChevron: boolean } {
-  const parentGroups = getDrillParentGroups(input);
-  const parentX = 44 + parentGroups.indexOf(input.selectionPath[0]) * 292;
-  const selectionHalf = getDrillSelectionHalfStroke(input, theme);
   const lines = [
     ...getStockSlotLineBounds(base),
     ...getStockSlotLineBounds({ ...base, text: input.dimensions[0] }),
   ];
-  const hitsSelectedFrame = _overlapsRangeX(
-    lines,
-    parentX - selectionHalf,
-    parentX + COMPARTMENT_WIDTH + selectionHalf,
-  );
+  const bottom = _getSelectedParentBottom(input, theme, lines);
   const hitsChevron = _overlapsAnyChevron(input, lines);
   const top = hitsChevron ? CHEVRON_BOTTOM_Y : STOCK_TEXT_CANVAS.y;
-  const bottom = hitsSelectedFrame
-    ? PARENT_Y - selectionHalf
-    : PARENT_Y - BOX_HALF_STROKE;
   return {
     bounds: {
       x: STOCK_TEXT_CANVAS.x,
