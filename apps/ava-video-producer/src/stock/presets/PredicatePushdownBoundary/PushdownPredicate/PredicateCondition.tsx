@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -10,9 +11,13 @@ type Props = Readonly<{ frame: number; cue: number; label: string }>;
  */
 export function PredicateCondition({ frame, cue, label }: Props): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const conditionSlot = useStockWrappedTextSlot("labels.condition");
   return (
     <g opacity={motion.ramp(frame, cue, motion.scale(CONDITION_FADE_FRAMES))}>
-      <LabelSlots labels={[[label, 516, 109, 396, 12, 2]]} />
+      <LabelSlots
+        labels={[[label, 516, 109, 396, 12, 2]]}
+        slotContexts={[conditionSlot]}
+      />
     </g>
   );
 }

@@ -1,4 +1,5 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { PushdownCountLabelOnly } from "./PushdownCountLabelOnly";
+import { PushdownCountWithTotal } from "./PushdownCountWithTotal";
 import type { Input } from "./PredicatePushdownBoundary.schema";
 import type { ReactNode } from "react";
 
@@ -23,23 +24,18 @@ export function PushdownCount({
 }: Readonly<Props>): ReactNode {
   return (
     <g data-accounting={kind}>
-      <LabelSlots
-        labels={[
-          [label, x, 506, width, 12, 3],
-          ...(input.showTotals
-            ? [
-                [`${value} ${input.metric.rowUnit}`, x, 558, width, 12, 3] as [
-                  string,
-                  number,
-                  number,
-                  number,
-                  12,
-                  number,
-                ],
-              ]
-            : []),
-        ]}
-      />
+      {input.showTotals ? (
+        <PushdownCountWithTotal
+          kind={kind}
+          label={label}
+          value={value}
+          rowUnit={input.metric.rowUnit}
+          x={x}
+          width={width}
+        />
+      ) : (
+        <PushdownCountLabelOnly kind={kind} label={label} x={x} width={width} />
+      )}
     </g>
   );
 }
