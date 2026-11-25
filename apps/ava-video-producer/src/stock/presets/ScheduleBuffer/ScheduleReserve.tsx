@@ -34,9 +34,12 @@ export function ScheduleReserve({
       <ReserveHatching x={state.reserveX} width={state.reserveWidth} />
       <ScheduleLabelSlot
         index={input.tasks.length}
-        label={input.scheduleLabels.reserve}
+        slotIds={{
+          label: "scheduleLabels.reserve",
+          value: "reserve.remaining",
+          unit: "reserve.unitLabel",
+        }}
         value={state.remaining}
-        unitLabel={input.unitLabel}
         showValues={input.showValues}
         targetX={state.reserveX + state.reserveWidth / 2}
         color={tokens.color.textMuted}

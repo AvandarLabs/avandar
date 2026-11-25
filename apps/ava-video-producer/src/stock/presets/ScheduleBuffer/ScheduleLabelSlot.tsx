@@ -1,13 +1,18 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { ScheduleCheckedLabel } from "./ScheduleCheckedLabel";
 import { ScheduleLabelBackdrop } from "./ScheduleLabelBackdrop";
 import { ScheduleValues } from "./ScheduleValues";
 import type { ReactNode } from "react";
 
+type SlotIds = {
+  label: string;
+  value: string;
+  unit: string;
+};
+
 type Props = {
   index: number;
-  label: string;
+  slotIds: Readonly<SlotIds>;
   value: number;
-  unitLabel: string;
   showValues: boolean;
   targetX: number;
   color: string;
@@ -16,9 +21,8 @@ type Props = {
 /** Fixed external label slots keep duration geometry quantitatively honest. */
 export function ScheduleLabelSlot({
   index,
-  label,
+  slotIds,
   value,
-  unitLabel,
   showValues,
   targetX,
   color,
@@ -35,23 +39,12 @@ export function ScheduleLabelSlot({
         slotWidth={slotWidth}
         color={color}
       />
-      <FitText
-        text={label}
-        x={x + 12}
-        y={440}
-        width={slotWidth - 24}
-        maxLines={4}
-        fontSize={14}
-        normalizeWhitespace
-        breakLongWords
-        color={color}
-      />
+      <ScheduleCheckedLabel slotId={slotIds.label} color={color} />
       {showValues ? (
         <ScheduleValues
           value={value}
-          unitLabel={unitLabel}
-          x={x}
-          slotWidth={slotWidth}
+          valueSlotId={slotIds.value}
+          unitSlotId={slotIds.unit}
         />
       ) : undefined}
     </g>
