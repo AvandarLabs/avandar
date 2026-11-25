@@ -1,4 +1,6 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getRecurringLeakPreventionTextSlots } from "./getRecurringLeakPreventionTextSlots/getRecurringLeakPreventionTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./RecurringLeakPrevention.fixtures";
 import { METADATA } from "./RecurringLeakPrevention.metadata";
 import {
@@ -24,6 +26,10 @@ export const recurringLeakPreventionContract = {
   controls: makeStockControlsFromSchema({
     schema: jsonSchema,
     messageNamespace: "motionAtlas.recurring-leak-prevention",
+  }),
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getRecurringLeakPreventionTextSlots,
   }),
   defaultTextPaths: [
     ["fixtureLabel"],
