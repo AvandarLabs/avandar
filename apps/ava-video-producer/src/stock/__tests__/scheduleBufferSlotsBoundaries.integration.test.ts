@@ -110,7 +110,14 @@ test("schedule buffer admits the same tall task label when showValues hides dura
 });
 
 test("schedule buffer tightens deadline caption bottom under scaled deadline pin and interruption strokes", () => {
-  const input = stockContracts[preset].defaultInput;
+  const base = stockContracts[preset].defaultInput;
+  const input: Input = {
+    ...base,
+    scheduleLabels: {
+      ...base.scheduleLabels,
+      deadline: `${"W".repeat(14)}I`,
+    },
+  };
   const baseSource = _patchStrokeScale(1);
   const heavySource = _patchStrokeScale(3);
   const deadlineBase = _getBounds(input, baseSource, "scheduleLabels.deadline");

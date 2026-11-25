@@ -122,21 +122,21 @@ test("revision restore enforces vertical clearance between stacked working docum
       base.revisions[1],
       {
         ...base.revisions[2],
-        content: [`${"W".repeat(23)}g`, base.revisions[2].content[1]],
+        content: [`${"W".repeat(10)} ${"W".repeat(10)}g`, "Short line"],
       },
     ],
   };
   const compactSource = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.5,
+    lineHeight: 2.0,
     weight: 700,
-    letterSpacing: 0.4,
+    letterSpacing: 0.2,
   });
   const tallSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.4,
     weight: 700,
-    letterSpacing: 0.4,
+    letterSpacing: 0.2,
   });
   assert.equal(fixtures.report(preset, tallLineInput, compactSource).ok, true);
   const failReport = fixtures.report(preset, tallLineInput, tallSource);
@@ -149,8 +149,15 @@ test("revision restore enforces vertical clearance between stacked working docum
 });
 
 test("revision restore tightens history caption and document inner bounds under stroke scaling and slate corners", () => {
-  const pageInput = stockContracts[preset].defaultInput;
-  const slateInput: Input = { ...pageInput, surface: "slate" };
+  const base = stockContracts[preset].defaultInput;
+  const pageInput: Input = {
+    ...base,
+    statusLabels: {
+      ...base.statusLabels,
+      history: "W".repeat(28),
+    },
+  };
+  const slateInput: Input = { ...base, surface: "slate" };
   const baseSource = _patchStrokeScale(1);
   const heavySource = _patchStrokeScale(3);
   const historyBase = _getBounds(pageInput, baseSource, "statusLabels.history");
@@ -164,7 +171,7 @@ test("revision restore tightens history caption and document inner bounds under 
       historyHeavy.y + historyHeavy.height < historyBase.y + historyBase.height,
     "heavier stroke scale tightens history heading from both document bottom and selected card top",
   );
-  const pageLine = _getBounds(pageInput, baseSource, "current.content.0");
+  const pageLine = _getBounds(base, baseSource, "current.content.0");
   const slateLine = _getBounds(slateInput, baseSource, "current.content.0");
   assert.ok(
     slateLine.width <= pageLine.width,

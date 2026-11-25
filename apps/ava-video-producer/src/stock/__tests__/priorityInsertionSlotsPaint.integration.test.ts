@@ -1,7 +1,9 @@
-/** Priority Insertion checked SVG paint parity across moving poses. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Priority Insertion checked SVG paint parity across moving poses. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getPriorityTimelineFromTheme } from "../presets/PriorityInsertion/PriorityInsertionTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
@@ -22,15 +24,40 @@ function _getLiveSlotPose(
   frame: number,
 ): { x: number; y: number } | undefined {
   const theme = makeResolvedVideoThemeFromSource(source);
+  const motion = makeVideoMotionFromTokens(theme.semantic.motion);
   const pose = getPriorityTimelineFromTheme(input, theme)[frame];
+  const insertion = input.queue.findIndex(propEq("id", input.insertBeforeId));
+  const insertionY = 190 + 58 * insertion;
   if (slot.slotId === "incomingItem.label") {
-    return { x: pose.incomingX + 16, y: pose.incomingY + 19 };
+    const incoming = motion.ramp(
+      frame,
+      120,
+      motion.scale(12),
+      motion.travel.easing,
+    );
+    const spur = motion.ramp(
+      frame,
+      108,
+      motion.scale(12),
+      motion.travel.easing,
+    );
+    const x = 580 + (100 - 580) * incoming + 16;
+    const y = 276 + (insertionY - 276) * spur + 19;
+    assert.ok(
+      Math.abs(x - (pose.incomingX + 16)) < 1e-5 &&
+        Math.abs(y - (pose.incomingY + 19)) < 1e-5,
+    );
+    return { x, y };
   }
   const match = slot.slotId.match(/^queue\.(\d+)\.label$/);
   if (!match) {
     return undefined;
   }
-  return { x: 116, y: pose.queueYs[Number(match[1])] + 19 };
+  const index = Number(match[1]);
+  const shift = motion.ramp(frame, 64, motion.scale(44), motion.travel.easing);
+  const y = 190 + 58 * (index + (index >= insertion ? shift : 0)) + 19;
+  assert.ok(Math.abs(y - (pose.queueYs[index] + 19)) < 1e-5);
+  return { x: 116, y };
 }
 
 function _assertPaintedFrame(
