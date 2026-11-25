@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useSharedJigPreparationPresentation>,
-  "scene" | "input" | "accent"
+  "scene" | "input" | "accent" | "slots"
 > & {
   collaborator: ReturnType<
     typeof useSharedJigPreparationPresentation
@@ -17,6 +17,8 @@ export function SharedJigStation(props: Readonly<Props>): ReactNode {
     <JigStation
       key={props.collaborator.id}
       collaborator={props.collaborator}
+      index={props.index}
+      slots={props.slots}
       x={props.scene.centers[props.index]}
       hasApplication={props.scene.applications[props.index]}
       isAligned={
