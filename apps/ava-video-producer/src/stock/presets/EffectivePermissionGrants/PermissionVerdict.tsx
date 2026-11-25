@@ -1,16 +1,16 @@
 import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EffectivePermissionGrantsShared } from "./EffectivePermissionGrantsShared";
+import { PermissionCheckedSlot } from "./PermissionCheckedSlot";
 import type { ReactNode } from "react";
 
 type Props = {
-  label: string;
+  slotId: string;
   frame: number;
 };
 /** The verdict, appearing once the result has risen. */
 export function PermissionVerdict({
-  label,
+  slotId,
   frame,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -23,7 +23,7 @@ export function PermissionVerdict({
         easing: motion.reveal.easing,
       })}
     >
-      <LabelSlots labels={[[label, 55, 580, 840, 18, 1]]} />
+      <PermissionCheckedSlot slotId={slotId} />
     </g>
   );
 }

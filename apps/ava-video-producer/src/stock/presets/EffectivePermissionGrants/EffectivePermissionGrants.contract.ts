@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./EffectivePermissionGrants.controls";
 import { DEFAULT_INPUT, fixtures } from "./EffectivePermissionGrants.fixtures";
 import { METADATA } from "./EffectivePermissionGrants.metadata";
@@ -7,6 +8,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./EffectivePermissionGrants.schema";
+import { getEffectivePermissionGrantsTextSlots } from "./getEffectivePermissionGrantsTextSlots/getEffectivePermissionGrantsTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
 export const effectivePermissionGrantsContract = {
@@ -44,4 +46,8 @@ export const effectivePermissionGrantsContract = {
       input: DEFAULT_INPUT,
     },
   ],
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getEffectivePermissionGrantsTextSlots,
+  }),
 } satisfies StockContract<Input>;

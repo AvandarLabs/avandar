@@ -1,21 +1,19 @@
 import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PermissionCheckedSlot } from "../PermissionCheckedSlot";
 import { PermissionLadderShared } from "./PermissionLadderShared";
 import type { ReactNode } from "react";
 
 type Props = {
   requiredY: number;
   resultY: number;
-  label: string;
   frame: number;
 };
 /** The link from the required notch to the result, and the result's label. */
 export function ResultLink({
   requiredY,
   resultY,
-  label,
   frame,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -36,7 +34,7 @@ export function ResultLink({
         opacity={link}
       />
       <g opacity={link}>
-        <LabelSlots labels={[[label, 720, 488, 185, 16, 4]]} />
+        <PermissionCheckedSlot slotId="result.label" />
       </g>
     </>
   );
