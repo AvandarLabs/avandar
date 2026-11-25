@@ -1,6 +1,9 @@
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
+import {
+  getStockLabelSlot,
+  STOCK_TEXT_CANVAS,
+} from "../../../primitives/stockTextSlots";
 import {
   BOX_HALF_STROKE,
   createSpineNeighbor,
@@ -12,6 +15,8 @@ import {
   SPINE_MISSING_SHIFT_X,
   SPINE_RESULT_X,
   SPINE_SETTLED_X,
+  SPINE_START_X_BASE,
+  SPINE_START_X_STEP,
   SPINE_WIDTH,
   SPINE_Y_BASE,
   SPINE_Y_STEP,
@@ -33,6 +38,7 @@ function _getSpineRowBounds(
   rowY: number,
   theme: ResolvedVideoTheme,
   rightTravelReserve = 0,
+  startSlideDx = 0,
 ): StockTextRectangle {
   const radius = SPINE_CORNER * theme.semantic.corner.scale;
   const inset = getRoundedRectInsetFromTextSlot({
@@ -44,12 +50,13 @@ function _getSpineRowBounds(
     top: rowY,
   });
   const left = SPINE_SETTLED_X + BOX_HALF_STROKE + inset;
-  const right =
+  const cardRight =
     SPINE_SETTLED_X +
     SPINE_WIDTH -
     BOX_HALF_STROKE -
     inset -
     rightTravelReserve;
+  const right = Math.min(cardRight, STOCK_TEXT_CANVAS.width - startSlideDx);
   const top = rowY + BOX_HALF_STROKE;
   const bottom = rowY + SPINE_HEIGHT - BOX_HALF_STROKE;
   return {
@@ -137,12 +144,15 @@ function _buildOneRowSlots(
     value,
     theme,
   );
+  const startSlideDx =
+    SPINE_START_X_BASE + entityIndex * SPINE_START_X_STEP - SPINE_SETTLED_X;
   return baseSlots.map((slot, slotIndex) => {
     const reserve =
       slotIndex === 2 && value === null ? SPINE_MISSING_SHIFT_X : 0;
+    const slideDx = slotIndex < 2 ? startSlideDx : 0;
     return {
       ...slot,
-      availableBounds: _getSpineRowBounds(slot, rowY, theme, reserve),
+      availableBounds: _getSpineRowBounds(slot, rowY, theme, reserve, slideDx),
       ...diagnostic,
     };
   });

@@ -23,6 +23,9 @@ import {
   SPINE_Y_BASE,
   SPINE_Y_STEP,
   STACK_X,
+  STACK_Y_BASE,
+  START_CHIP_X,
+  START_CHIP_Y_BASE,
 } from "../EntitySpineTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -62,7 +65,12 @@ function _overlapsRangeX(
 function _getColumnOverlapFlags(
   input: Readonly<Input>,
   base: WrappedTextSlot,
-): { hitsObs: boolean; hitsStack: boolean; hitsSpine: boolean } {
+): {
+  hitsObs: boolean;
+  hitsStartChip: boolean;
+  hitsStack: boolean;
+  hitsSpine: boolean;
+} {
   const lines = getStockSlotLineBounds(base);
   return {
     hitsObs:
@@ -71,6 +79,13 @@ function _getColumnOverlapFlags(
         lines,
         OBS_CARD_X - BOX_HALF_STROKE,
         OBS_CARD_X + OBS_CARD_WIDTH + BOX_HALF_STROKE,
+      ),
+    hitsStartChip:
+      input.observations.length > 0 &&
+      _overlapsRangeX(
+        lines,
+        START_CHIP_X - CHIP_OFFSET_X - BOX_HALF_STROKE,
+        START_CHIP_X - CHIP_OFFSET_X + CHIP_WIDTH + BOX_HALF_STROKE,
       ),
     hitsStack: _overlapsRangeX(
       lines,
@@ -93,11 +108,19 @@ function _getContextTopAndNeighbor(
   boxNeighbor: ReturnType<typeof createSpineNeighbor> | undefined;
   includeTravel: boolean;
 } {
-  const { hitsObs, hitsStack, hitsSpine } = _getColumnOverlapFlags(input, base);
+  const { hitsObs, hitsStartChip, hitsStack, hitsSpine } =
+    _getColumnOverlapFlags(input, base);
   const obsBottom = hitsObs
     ? OBS_Y_BASE +
       (input.observations.length - 1) * OBS_Y_STEP +
       OBS_CARD_HEIGHT +
+      BOX_HALF_STROKE
+    : STOCK_TEXT_CANVAS.y;
+  const startChipBottom = hitsStartChip
+    ? START_CHIP_Y_BASE -
+      CHIP_OFFSET_Y +
+      (input.observations.length - 1) * OBS_Y_STEP +
+      CHIP_HEIGHT +
       BOX_HALF_STROKE
     : STOCK_TEXT_CANVAS.y;
   const stackBottom = hitsStack
@@ -111,15 +134,15 @@ function _getContextTopAndNeighbor(
     : STOCK_TEXT_CANVAS.y;
   const boxNeighbor = hitsObs
     ? createSpineNeighbor("observations.last.card", "sketch.box")
-    : hitsStack
+    : hitsStartChip || hitsStack
       ? createSpineNeighbor("contributions.last.chip", "sketch.box")
       : hitsSpine
         ? createSpineNeighbor("entities.last.row", "sketch.box")
         : undefined;
   return {
-    top: Math.max(obsBottom, stackBottom, spineBottom),
+    top: Math.max(obsBottom, startChipBottom, stackBottom, spineBottom),
     boxNeighbor,
-    includeTravel: hitsStack || hitsSpine,
+    includeTravel: hitsStartChip || hitsStack || hitsSpine,
   };
 }
 
@@ -154,6 +177,40 @@ function _buildContextSlot({
   };
 }
 
+function _getPhaseBottomAndNeighbor(
+  input: Readonly<Input>,
+  base: WrappedTextSlot,
+): {
+  bottom: number;
+  boxNeighbor: ReturnType<typeof createSpineNeighbor> | undefined;
+  includeTravel: boolean;
+} {
+  const { hitsObs, hitsStartChip, hitsStack, hitsSpine } =
+    _getColumnOverlapFlags(input, base);
+  const bottom = Math.min(
+    hitsObs ? OBS_Y_BASE - BOX_HALF_STROKE : STOCK_TEXT_CANVAS.height,
+    hitsStartChip
+      ? START_CHIP_Y_BASE - CHIP_OFFSET_Y - BOX_HALF_STROKE
+      : STOCK_TEXT_CANVAS.height,
+    hitsStack
+      ? STACK_Y_BASE + 36 - CHIP_OFFSET_Y - BOX_HALF_STROKE
+      : STOCK_TEXT_CANVAS.height,
+    hitsSpine ? SPINE_Y_BASE - BOX_HALF_STROKE : STOCK_TEXT_CANVAS.height,
+  );
+  const boxNeighbor = hitsObs
+    ? createSpineNeighbor("observations.0.card", "sketch.box")
+    : hitsStartChip || hitsStack
+      ? createSpineNeighbor("contributions.0.chip", "sketch.box")
+      : hitsSpine
+        ? createSpineNeighbor("entities.0.row", "sketch.box")
+        : undefined;
+  return {
+    bottom,
+    boxNeighbor,
+    includeTravel: hitsStartChip || hitsStack || hitsSpine,
+  };
+}
+
 function _buildPhaseCaptionSlot(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
@@ -170,16 +227,10 @@ function _buildPhaseCaptionSlot(
     14,
     1,
   );
-  const { hitsObs, hitsSpine } = _getColumnOverlapFlags(input, base);
-  const bottom = Math.min(
-    hitsObs ? OBS_Y_BASE - BOX_HALF_STROKE : STOCK_TEXT_CANVAS.height,
-    hitsSpine ? SPINE_Y_BASE - BOX_HALF_STROKE : STOCK_TEXT_CANVAS.height,
+  const { bottom, boxNeighbor, includeTravel } = _getPhaseBottomAndNeighbor(
+    input,
+    base,
   );
-  const boxNeighbor = hitsObs
-    ? createSpineNeighbor("observations.0.card", "sketch.box")
-    : hitsSpine
-      ? createSpineNeighbor("entities.0.row", "sketch.box")
-      : undefined;
   return {
     ...base,
     availableBounds: {
@@ -188,7 +239,7 @@ function _buildPhaseCaptionSlot(
       width: STOCK_TEXT_CANVAS.width,
       height: Math.max(0.01, bottom - STOCK_TEXT_CANVAS.y),
     },
-    ...getSpineSlotDiagnostic({ theme, boxNeighbor, includeTravel: hitsSpine }),
+    ...getSpineSlotDiagnostic({ theme, boxNeighbor, includeTravel }),
   };
 }
 

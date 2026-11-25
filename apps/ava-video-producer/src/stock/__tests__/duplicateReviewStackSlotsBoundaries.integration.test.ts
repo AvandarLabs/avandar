@@ -133,7 +133,7 @@ test("duplicate review stack enforces group 0 bracket clearance on comparisonFie
   const twoGroupPair = {
     ...stockContracts[preset].fixtures[3].input,
     labels: {
-      retained: "Word ".repeat(5).trim(),
+      retained: "WWWWWWWW WWWWWWWWWW WWWWWWWW",
       unresolved: "Review",
       alternatives: "Alt",
     },
@@ -142,7 +142,14 @@ test("duplicate review stack enforces group 0 bracket clearance on comparisonFie
     ...twoGroupPair,
     groups: [twoGroupPair.groups[0]],
   };
-  const tallRoleLine = _patchSemantic({}, "inter", 2.2);
+  const tallRoleLine = _patchSemantic(
+    {
+      motion: { tempo: 1.5 },
+      text: { graphic: { data: { letterSpacing: 0.4, weight: "700" } } },
+    },
+    "inter",
+    2.0,
+  );
   const twoGroupRoleBounds = _getBounds(
     twoGroupPair,
     tallRoleLine,
@@ -155,6 +162,17 @@ test("duplicate review stack enforces group 0 bracket clearance on comparisonFie
   );
   assert.equal(twoGroupRoleBounds.y + twoGroupRoleBounds.height, 358.5);
   assert.equal(oneGroupRoleBounds.y + oneGroupRoleBounds.height, 600);
+  const twoGroupReport = fixtures.report(preset, twoGroupPair, tallRoleLine);
+  assert.ok(
+    _hasIssue(twoGroupReport, "groups.0.records.1.role", "height-overflow"),
+    JSON.stringify(twoGroupReport.issues),
+  );
+  const oneGroupReport = fixtures.report(preset, oneGroupPair, tallRoleLine);
+  assert.equal(
+    _hasIssue(oneGroupReport, "groups.0.records.1.role", "height-overflow"),
+    false,
+    JSON.stringify(oneGroupReport.issues),
+  );
 });
 
 test("duplicate review stack keeps transitive card clearance across empty comparisonValue and stacked alternative tab occlusion bounds", () => {

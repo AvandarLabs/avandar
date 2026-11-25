@@ -1,6 +1,10 @@
 import { propEq, propNotEq } from "@avandar/utils";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
+import {
+  blendLinear,
+  getDuplicateFoldAtFrame,
+} from "./getDuplicateReviewTextSlots/getDuplicateFoldAtFrame";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   CheckedWrappedTextSlotContext,
@@ -229,6 +233,33 @@ export function translateWrappedDuplicateSlot(
         }
       : undefined,
   };
+}
+
+/** Returns the lowest outer card bottom for one group at reveal frame 100. */
+export function getDuplicateGroupCardBottomAtFrame100({
+  input,
+  group,
+  groupIndex,
+  theme,
+}: Readonly<{
+  input: Input;
+  group: Input["groups"][number];
+  groupIndex: number;
+  theme: ResolvedVideoTheme;
+}>): number {
+  const foldAtReveal = getDuplicateFoldAtFrame(100, theme);
+  return group.records.reduce<number>((lowest, record, recordIndex) => {
+    const pose = getDuplicateCardSettledPose({
+      input,
+      group,
+      groupIndex,
+      record,
+      recordIndex,
+    });
+    const sourceY = STACK_GROUP_TOP_Y + recordIndex * 124;
+    const cardY = blendLinear(foldAtReveal, sourceY, pose.y);
+    return Math.max(lowest, cardY + DUPLICATE_CARD_HEIGHT + BOX_HALF_STROKE);
+  }, 0);
 }
 
 /**

@@ -15,6 +15,7 @@ import {
   DUPLICATE_REVIEW_ITEM,
   DUPLICATE_STACK_CARD_WIDTH,
   FOLD_STACK_STEP_Y,
+  getDuplicateGroupCardBottomAtFrame100,
   getDuplicateGroupSettledPose,
   getDuplicateGroupStartPose,
   getDuplicateSlotDiagnostic,
@@ -139,13 +140,21 @@ function _buildGroupAlternativesBounds(
   input: Readonly<Input>,
   group: Input["groups"][number],
   groupIndex: number,
+  theme: ResolvedVideoTheme,
 ): StockTextRectangle {
   const alternativesCount = group.records.length - 1;
-  const top =
+  const settledTop =
     STACK_GROUP_TOP_Y +
     alternativesCount * FOLD_STACK_STEP_Y +
     DUPLICATE_CARD_HEIGHT +
     BOX_HALF_STROKE;
+  const frame100Top = getDuplicateGroupCardBottomAtFrame100({
+    input,
+    group,
+    groupIndex,
+    theme,
+  });
+  const top = Math.max(settledTop, frame100Top);
   const otherIndex = groupIndex === 0 ? 1 : 0;
   const otherGroup = input.groups[otherIndex];
   const otherIsUnresolved =
@@ -197,7 +206,12 @@ function _buildAlternativesSlot({
   });
   return {
     ...base,
-    availableBounds: _buildGroupAlternativesBounds(input, group, groupIndex),
+    availableBounds: _buildGroupAlternativesBounds(
+      input,
+      group,
+      groupIndex,
+      theme,
+    ),
     ...diagnostic,
   };
 }

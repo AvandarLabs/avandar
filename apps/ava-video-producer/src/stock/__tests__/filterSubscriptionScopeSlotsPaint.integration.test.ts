@@ -5,6 +5,7 @@ import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -27,10 +28,25 @@ test("filter subscription scope checked paint matches Node preflight across init
       x: 64,
       y: 124,
     });
+    const earlySubscribedValue = getStockTextLayoutFromSlot({
+      ...report.layouts["views.0.totalValue"].slot,
+      text: "10 items",
+    });
+    const earlySubscribedCount = getStockTextLayoutFromSlot({
+      ...report.layouts["views.0.totalCount"].slot,
+      text: "3 records",
+    });
+    assert.ok(earlySubscribedValue.ok && earlySubscribedCount.ok);
+    assertGeospatialSlotPaint(earlySubscribedValue.value, earlyMarkup);
+    assertGeospatialSlotPaint(earlySubscribedCount.value, earlyMarkup);
     assertGeospatialSlotPaint(
       report.layouts["views.2.totalValue"],
       earlyMarkup,
     );
+
+    const midExclusionMarkup = fixtures.render(preset, input, source, 120);
+    assertGeospatialSlotPaint(earlySubscribedValue.value, midExclusionMarkup);
+    assertGeospatialSlotPaint(earlySubscribedCount.value, midExclusionMarkup);
 
     const midMarkup = fixtures.render(preset, input, source, 70);
     const midSocketX = Motion.mix({

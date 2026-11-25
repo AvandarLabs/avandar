@@ -42,35 +42,79 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-test("entity spine assembly admits JetBrains Mono and rejects Figtree on the same literal observation ID boundary", () => {
+test("entity spine assembly admits JetBrains Mono and rejects Figtree on the same literal entity ID boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput = {
     ...base,
-    observations: [
-      { id: "W".repeat(12), entityId: "a", value: 2 },
-      ...base.observations.slice(1),
+    entities: [
+      { id: "W".repeat(10), label: "A" },
+      { id: "b", label: "B" },
     ],
+    observations: [{ id: "o1", entityId: "b", value: 2 }],
+    showSourceRows: false,
   };
   const dataSizePatch = {
-    text: { graphic: { data: { size: 30, weight: "700" } } },
+    text: { graphic: { data: { size: 46, weight: "700" } } },
   };
   const monoSource = _patchSemantic(dataSizePatch, "jetbrainsMono");
   const figtreeSource = _patchSemantic(dataSizePatch, "figtreeStudio");
   const monoReport = fixtures.report(preset, boundaryInput, monoSource);
-  assert.equal(
-    _hasIssue(monoReport, "observations.0.id", "word-overflow"),
-    false,
-    JSON.stringify(monoReport.issues),
-  );
+  assert.equal(monoReport.ok, true, JSON.stringify(monoReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, boundaryInput, monoSource, 150);
+  });
   const figtreeReport = fixtures.report(preset, boundaryInput, figtreeSource);
   assert.equal(figtreeReport.ok, false);
   assert.ok(
-    _hasIssue(figtreeReport, "observations.0.id", "word-overflow"),
+    _hasIssue(figtreeReport, "entities.0.id", "word-overflow"),
     JSON.stringify(figtreeReport.issues),
   );
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, figtreeSource, 150);
-  }, /observations\.0\.id/);
+  }, /entities\.0\.id/);
+});
+
+test("entity spine assembly rejects entities.3.id start-pose viewBox escape while admitting the same ID on entities.2.id", () => {
+  const base = stockContracts[preset].defaultInput;
+  const fourEntityInput = {
+    ...base,
+    entities: [
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+      { id: "c", label: "C" },
+      { id: "W".repeat(10), label: "D" },
+    ],
+    observations: [{ id: "o1", entityId: "a", value: 1 }],
+    showSourceRows: false,
+  };
+  const thirdEntityControl = {
+    ...fourEntityInput,
+    entities: [
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+      { id: "W".repeat(10), label: "C" },
+      { id: "d", label: "D" },
+    ],
+  };
+  const source = _patchSemantic(
+    { text: { graphic: { data: { size: 40, weight: "700" } } } },
+    "inter",
+  );
+  const report = fixtures.report(preset, fourEntityInput, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "entities.3.id", "word-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, fourEntityInput, source, 0);
+  }, /entities\.3\.id/);
+
+  const controlReport = fixtures.report(preset, thirdEntityControl, source);
+  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, thirdEntityControl, source, 0);
+  });
 });
 
 test("entity spine assembly applies additive rounded-corner insets on observation cards, spine rows, and contribution chips", () => {
@@ -146,11 +190,17 @@ test("entity spine assembly reserves missing-label slide-in width and narrows su
   assert.ok(sumLastRow.y + sumLastRow.height > 238 + 3.5);
 });
 
-test("entity spine assembly enforces 2D horizontal-overlap clearance between copy.before and field.label", () => {
+test("entity spine assembly enforces 2D horizontal-overlap clearance between copy.before and field.label and start-pose chip column", () => {
   const base = stockContracts[preset].defaultInput;
   const source = _patchSemantic({}, "inter");
   const shortBefore = _getBounds(base, source, "copy.before");
   assert.equal(shortBefore.y + shortBefore.height, 103.5);
+
+  const minimum = stockContracts[preset].fixtures[1].input;
+  const hiddenRowsBefore = _getBounds(minimum, source, "copy.before");
+  const hiddenRowsContext = _getBounds(minimum, source, "copy.context");
+  assert.equal(hiddenRowsBefore.y + hiddenRowsBefore.height, 139.5);
+  assert.equal(hiddenRowsContext.y, 158.5);
 
   const wideBeforeInput = {
     ...base,

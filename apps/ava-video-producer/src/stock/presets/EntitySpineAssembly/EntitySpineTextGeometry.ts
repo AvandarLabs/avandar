@@ -25,6 +25,10 @@ export const OBS_Y_BASE = 104;
 export const OBS_Y_STEP = 60;
 /** Settled left x-coordinate of every entity spine row. */
 export const SPINE_SETTLED_X = 460;
+/** Initial left x-coordinate of entity 0 before spine rows slide in. */
+export const SPINE_START_X_BASE = 495;
+/** Per-row rightward stagger of spine rows before sliding in. */
+export const SPINE_START_X_STEP = 12;
 /** Width of every entity spine row. */
 export const SPINE_WIDTH = 440;
 /** Height of every entity spine row. */
@@ -39,6 +43,10 @@ export const SPINE_Y_STEP = 100;
 export const SPINE_RESULT_X = 690;
 /** Initial rightward offset of a missing-value label before attachment. */
 export const SPINE_MISSING_SHIFT_X = 30;
+/** Initial x-coordinate of foreground contribution chips before sliding in. */
+export const START_CHIP_X = 60;
+/** Initial baseline y-coordinate of the first foreground contribution chip. */
+export const START_CHIP_Y_BASE = 154;
 /** Left x-coordinate of foreground contribution stacks and group headers. */
 export const STACK_X = 235;
 /** Base y-coordinate of the first foreground entity stack. */

@@ -173,6 +173,7 @@ export function getFilterSubscriptionRecordSlots(
         box,
         theme,
         minTopY,
+        maxBottomY,
       ),
       ...diagnostic,
     },
