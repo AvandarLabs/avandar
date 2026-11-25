@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getScopeApertureTextSlots } from "./getScopeApertureTextSlots/getScopeApertureTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ScopeAperture.fixtures";
 import {
   METADATA,
@@ -25,4 +27,8 @@ export const scopeApertureContract = {
   controls: CONTROLS,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getScopeApertureTextSlots,
+  }),
 } satisfies StockContract<Input>;

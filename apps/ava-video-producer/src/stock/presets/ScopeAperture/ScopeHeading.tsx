@@ -1,9 +1,9 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ScopeCheckedText } from "./ScopeCheckedText";
 import type { Props } from "./ScopeAperture";
 import type { ReactNode } from "react";
 /** The broad subject stays visible until the focused question replaces it. */
-export function ScopeHeading({ frame, input }: Readonly<Props>): ReactNode {
+export function ScopeHeading({ frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <>
@@ -13,17 +13,7 @@ export function ScopeHeading({ frame, input }: Readonly<Props>): ReactNode {
           (1 - motion.ramp(frame, 72, motion.scale(24)))
         }
       >
-        <FitText
-          text={input.broadTopic}
-          x={480}
-          y={50}
-          width={840}
-          fontSize={24}
-          maxLines={3}
-          anchor="middle"
-          breakLongWords
-          normalizeWhitespace
-        />
+        <ScopeCheckedText slotId="broadTopic" />
       </g>
     </>
   );
