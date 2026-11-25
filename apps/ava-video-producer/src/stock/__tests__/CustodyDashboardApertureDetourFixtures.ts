@@ -132,52 +132,58 @@ function _patchTheme({
   });
 }
 
-function _patchDataText({
+function _createDataTextPatch({
   font = "figtreeStudio",
   lineHeight = 1.5,
   weight = 400,
   letterSpacing,
   strokeWidth,
-}: Readonly<PatchDataTextOptions>): VideoThemeSource {
-  return _patchTheme({
-    font,
-    lineHeight,
-    patch: {
-      lineHeights: { selected: String(lineHeight) },
-      other: {
-        video: {
-          atomic: {
-            fontFamily: { selected: font },
-            fontWeight: { selected: weight },
-            ...(letterSpacing !== undefined
-              ? { letterSpacing: { selected: letterSpacing } }
-              : {}),
-            ...(strokeWidth !== undefined
-              ? { strokeWidth: { selectedText: strokeWidth } }
-              : {}),
-          },
-          semantic: {
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.selected",
-                  lineHeight: "$lineHeights.selected",
-                  ...(letterSpacing !== undefined
-                    ? { letterSpacing: "$atomic.letterSpacing.selected" }
-                    : {}),
-                  ...(strokeWidth !== undefined
-                    ? { stroke: "$atomic.strokeWidth.selectedText" }
-                    : {}),
-                  color: "$color.text",
-                },
+}: Readonly<PatchDataTextOptions>): VideoThemePatch {
+  return {
+    lineHeights: { selected: String(lineHeight) },
+    other: {
+      video: {
+        atomic: {
+          fontFamily: { selected: font },
+          fontWeight: { selected: weight },
+          ...(letterSpacing !== undefined
+            ? { letterSpacing: { selected: letterSpacing } }
+            : {}),
+          ...(strokeWidth !== undefined
+            ? { strokeWidth: { selectedText: strokeWidth } }
+            : {}),
+        },
+        semantic: {
+          text: {
+            graphic: {
+              data: {
+                family: "$atomic.fontFamily.selected",
+                size: "$fontSizes.3xs",
+                weight: "$atomic.fontWeight.selected",
+                lineHeight: "$lineHeights.selected",
+                ...(letterSpacing !== undefined
+                  ? { letterSpacing: "$atomic.letterSpacing.selected" }
+                  : {}),
+                ...(strokeWidth !== undefined
+                  ? { stroke: "$atomic.strokeWidth.selectedText" }
+                  : {}),
+                color: "$color.text",
               },
             },
           },
         },
       },
     },
+  };
+}
+
+function _patchDataText(
+  options: Readonly<PatchDataTextOptions>,
+): VideoThemeSource {
+  return _patchTheme({
+    font: options.font ?? "figtreeStudio",
+    lineHeight: options.lineHeight ?? 1.5,
+    patch: _createDataTextPatch(options),
   });
 }
 

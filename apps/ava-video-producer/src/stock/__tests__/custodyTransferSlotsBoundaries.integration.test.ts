@@ -148,9 +148,8 @@ test("custody transfer tightens holder and detail bounds against scaled bracket 
   );
 });
 
-test("custody transfer rejects detail overflow into scaled support bar while admitting a shorter control", () => {
-  const base = stockContracts[preset].defaultInput;
-  const crowdedTheme = fixtures.patchTheme({
+function _patchCrowdedSupportTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
     font: "inter",
     lineHeight: 2.3,
     patch: {
@@ -180,6 +179,11 @@ test("custody transfer rejects detail overflow into scaled support bar while adm
       },
     },
   });
+}
+
+test("custody transfer rejects detail overflow into scaled support bar while admitting a shorter control", () => {
+  const base = stockContracts[preset].defaultInput;
+  const crowdedTheme = _patchCrowdedSupportTheme();
   const clearInput: Input = {
     ...base,
     object: { ...base.object, details: ["Short"] },

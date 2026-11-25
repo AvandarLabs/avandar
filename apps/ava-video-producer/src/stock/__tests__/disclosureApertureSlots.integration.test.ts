@@ -6,51 +6,42 @@ import { CustodyDashboardApertureDetourFixtures as fixtures } from "./CustodyDas
 
 const preset = "disclosure-aperture";
 
+const LEGEND_SLOT_IDS = [
+  "copy.boundary",
+  "copy.source",
+  "copy.destination",
+  "copy.retain",
+  "copy.share",
+  "copy.example",
+];
+
+function _getSlotIds(input: unknown): string[] {
+  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
+    return slot.slotId;
+  });
+}
+
 test("disclosure aperture declares captions, originals, and mounted outbound copies only when labels are shown", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.boundary",
-      "copy.source",
-      "copy.destination",
-      "copy.retain",
-      "copy.share",
-      "copy.example",
-      "fields.0.label",
-      "fields.0.value",
-      "fields.1.label",
-      "fields.1.value",
-      "fields.2.label",
-      "fields.2.value",
-      "copies.0.label",
-      "copies.0.value",
-      "copies.2.label",
-      "copies.2.value",
-    ],
-  );
-
-  const hiddenInput = { ...defaultInput, showLabels: false };
-  assert.deepEqual(fixtures.slots(preset, hiddenInput, fixtures.theme()), []);
-
-  const minimumInput = stockContracts[preset].fixtures[1].input;
-  assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.boundary",
-      "copy.source",
-      "copy.destination",
-      "copy.retain",
-      "copy.share",
-      "copy.example",
-      "fields.0.label",
-      "fields.0.value",
-    ],
-  );
+  assert.deepEqual(_getSlotIds(defaultInput), [
+    ...LEGEND_SLOT_IDS,
+    "fields.0.label",
+    "fields.0.value",
+    "fields.1.label",
+    "fields.1.value",
+    "fields.2.label",
+    "fields.2.value",
+    "copies.0.label",
+    "copies.0.value",
+    "copies.2.label",
+    "copies.2.value",
+  ]);
+  assert.deepEqual(_getSlotIds({ ...defaultInput, showLabels: false }), []);
+  assert.deepEqual(_getSlotIds(stockContracts[preset].fixtures[1].input), [
+    ...LEGEND_SLOT_IDS,
+    "fields.0.label",
+    "fields.0.value",
+  ]);
 });
 
 test("disclosure aperture omits outbound copy slots whose crossing start exceeds frame 179", () => {

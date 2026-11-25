@@ -133,16 +133,23 @@ test("disclosure aperture guards travel easing even when all fields are retained
   });
 });
 
-test("disclosure aperture attributes rough box and rough shape on generic slots while keeping Classic admission", () => {
-  const retainInput = _createAllRetainInput();
-  const roughBox = fixtures.patchTheme({
+function _patchRoughProfile(kind: "box" | "shape"): VideoThemeSource {
+  return fixtures.patchTheme({
     patch: {
       other: {
-        video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
+        video: { semantic: { sketch: { [kind]: "$sketch.profile.rough" } } },
       },
     },
   });
-  const roughBoxReport = fixtures.report(preset, retainInput, roughBox);
+}
+
+test("disclosure aperture attributes rough box and rough shape on generic slots while keeping Classic admission", () => {
+  const retainInput = _createAllRetainInput();
+  const roughBoxReport = fixtures.report(
+    preset,
+    retainInput,
+    _patchRoughProfile("box"),
+  );
   assert.equal(roughBoxReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(roughBoxReport, "copy.boundary", "sketch.box") &&
@@ -150,14 +157,11 @@ test("disclosure aperture attributes rough box and rough shape on generic slots 
     JSON.stringify(roughBoxReport.issues),
   );
 
-  const roughShape = fixtures.patchTheme({
-    patch: {
-      other: {
-        video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
-      },
-    },
-  });
-  const roughShapeReport = fixtures.report(preset, retainInput, roughShape);
+  const roughShapeReport = fixtures.report(
+    preset,
+    retainInput,
+    _patchRoughProfile("shape"),
+  );
   assert.equal(roughShapeReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(

@@ -199,7 +199,7 @@ test("the standard outcome stays on the side opposite either detour", () => {
   });
 });
 
-test("the complete exception-route label clears the uninterrupted detour curve on either side", async () => {
+async function _renderExceptionConditionMarkup(input: Input): Promise<string> {
   const { ExceptionCondition } = await import("./ExceptionCondition");
   const { getExceptionDetourTextSlots } =
     await import("./getExceptionDetourTextSlots/getExceptionDetourTextSlots");
@@ -209,42 +209,49 @@ test("the complete exception-route label clears the uninterrupted detour curve o
     await import("../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource");
   const { VideoThemeSnapshots } =
     await import("../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots");
-  const { SvgPaintAssertions } =
-    await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
   const defaultTheme = makeResolvedVideoThemeFromSource(
     VideoThemeSnapshots.toSource({ snapshot: undefined, overrideIds: [] }),
   );
-  [
+  const slots = getExceptionDetourTextSlots({ input, theme: defaultTheme });
+  return renderToStaticMarkup(
+    createElement(
+      StockTextSlotsContext.Provider,
+      { value: slots },
+      createElement(ExceptionCondition),
+    ),
+  );
+}
+
+test("the complete exception-route label clears the uninterrupted detour curve on either side", async () => {
+  const { SvgPaintAssertions } =
+    await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
+  const cases = [
     contract.defaultInput,
     contract.fixtures.find(propEq("id", "dense"))!.input,
-  ].forEach((source) => {
-    (["above", "below"] as const).forEach((detourSide) => {
-      const input = { ...source, detourSide };
-      const slots = getExceptionDetourTextSlots({ input, theme: defaultTheme });
-      const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-        renderToStaticMarkup(
-          createElement(
-            StockTextSlotsContext.Provider,
-            { value: slots },
-            createElement(ExceptionCondition),
-          ),
-        ),
-      );
-      const labelLines = paint.filter((item) => {
-        return item.kind === "text" && item.left > 350;
-      });
-      assert.ok(labelLines.length > 0);
-      labelLines.forEach((line) => {
-        return assert.ok(
-          detourSide === "above" ? line.bottom < 178 : line.top > 422,
-          "The complete route label clears the curve's full vertical extent",
-        );
-      });
-      assert.equal(
-        paint.filter(propEq("kind", "rect")).length,
-        0,
-        "Labels do not erase the continuous route",
+  ].flatMap((source) => {
+    return (["above", "below"] as const).map((detourSide) => {
+      return { ...source, detourSide };
+    });
+  });
+  const markups = await Promise.all(cases.map(_renderExceptionConditionMarkup));
+  cases.forEach((input, index) => {
+    const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
+      markups[index],
+    );
+    const labelLines = paint.filter((item) => {
+      return item.kind === "text" && item.left > 350;
+    });
+    assert.ok(labelLines.length > 0);
+    labelLines.forEach((line) => {
+      return assert.ok(
+        input.detourSide === "above" ? line.bottom < 178 : line.top > 422,
+        "The complete route label clears the curve's full vertical extent",
       );
     });
+    assert.equal(
+      paint.filter(propEq("kind", "rect")).length,
+      0,
+      "Labels do not erase the continuous route",
+    );
   });
 });
