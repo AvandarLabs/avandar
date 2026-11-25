@@ -85,7 +85,7 @@ export function getMotionEasingProgressFromTheme(
   const { scale } = createVideoMotionScalesFromTokens(theme.semantic.motion);
   const duration = scale(authoredFrames);
   if (duration <= 0) {
-    return frame >= startFrame ? 1 : 0;
+    return 1;
   }
   const rawProgress = Math.min(1, Math.max(0, (frame - startFrame) / duration));
   return _evalEasingToken(_getEffectiveEasingToken(theme, kind), rawProgress);

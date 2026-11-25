@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { getBoundaryObstacleClearedBounds } from "../presets/ProtectedWorkBoundary/getProtectedWorkBoundaryTextSlots/getBoundaryObstacleBounds";
 import { stockContracts } from "../registry/stockContracts";
 import { RevenueBoundaryApertureSupportFixtures as fixtures } from "./RevenueBoundaryApertureSupportFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -158,5 +159,52 @@ test("protected work boundary enforces worker-arm clearance and transitive slot-
   assert.ok(
     slot0Label.y + slot0Label.height <= 425 && slot0Work.y >= 230,
     "transitive column clearance links slots.0.label and slots.0.workLabel across whitespace kind",
+  );
+});
+
+test("protected work boundary includes the analytical quadratic Bezier extremum for the worker arm", () => {
+  const input = stockContracts[preset].defaultInput;
+  const source = _patchSemantic({}, "inter", 1.5);
+  const protectedSlot = fixtures
+    .slots(preset, input, source)
+    .find((candidate) => {
+      return candidate.slotId === "labels.protected";
+    });
+  assert.ok(protectedSlot && protectedSlot.policy !== "single-line");
+  const probeSlot = {
+    ...protectedSlot,
+    text: "W",
+    x: 648,
+    y: 55,
+    maxWidth: 400,
+    maxLines: 1,
+    anchor: "middle" as const,
+  };
+  const emphasisHalf = 1.5;
+  const bounds = getBoundaryObstacleClearedBounds({
+    slot: probeSlot,
+    initial: { left: 0, top: 0, right: 960, bottom: 600 },
+    staticObstacles: [],
+    timeline: [
+      {
+        frame: 76,
+        slotsVisible: true,
+        requestVisible: true,
+        dispositionVisible: false,
+        requestX: 660,
+        requestY: 60,
+        requestWidth: 103.5,
+      },
+    ],
+    input,
+    metrics: { defaultHalf: 1, emphasisHalf, cardRadius: 6, trayRadius: 8 },
+    requiresSlotsVisible: false,
+    requiresDispositionVisible: false,
+  });
+  const exactCurveYMin =
+    120 * (7 / 62) ** 2 + 130 * (7 / 62) * (55 / 62) + 72 * (55 / 62) ** 2;
+  assert.ok(
+    bounds.y + bounds.height <= exactCurveYMin - emphasisHalf + 1e-6,
+    `expected bottom <= ${exactCurveYMin - emphasisHalf}, got ${bounds.y + bounds.height}`,
   );
 });

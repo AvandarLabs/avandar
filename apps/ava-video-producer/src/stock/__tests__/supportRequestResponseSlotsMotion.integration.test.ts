@@ -1,7 +1,9 @@
 /** Support Request Response travel/reveal easing, tempo, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { getSupportTimelineFromTheme } from "../presets/SupportRequestResponse/SupportRequestTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
 import { RevenueBoundaryApertureSupportFixtures as fixtures } from "./RevenueBoundaryApertureSupportFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -160,5 +162,53 @@ test("support request response attributes rough box and rough shape while preser
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 105);
+  });
+});
+
+test("support request response matches Motion.ramp for zero-duration reveal, whip, and sheet ramps", () => {
+  fixtures.validateDocument({
+    atomic: { duration: { instant: 0 } },
+    semantic: {
+      motion: {
+        reveal: { duration: "$atomic.duration.instant" },
+        whip: "$atomic.duration.instant",
+        sheet: "$atomic.duration.instant",
+        panel: "$atomic.duration.instant",
+      },
+    },
+  });
+  const input = stockContracts[preset].defaultInput;
+  const zeroDurationSource = _patchSemantic(
+    { motion: { reveal: { duration: 0 }, whip: 0, sheet: 0 } },
+    "inter",
+  );
+  const resolved = makeResolvedVideoThemeFromSource(zeroDurationSource);
+  const timeline = getSupportTimelineFromTheme(input, resolved);
+  const frame0 = timeline.find((pose) => {
+    return pose.frame === 0;
+  });
+  const frame90 = timeline.find((pose) => {
+    return pose.frame === 90;
+  });
+  assert.ok(frame0, "timeline includes frame 0");
+  assert.equal(frame0.requestVisible, true);
+  assert.equal(frame0.worktableVisible, true);
+  assert.equal(frame0.participantsVisible, true);
+  assert.equal(frame0.sharedVisible, true);
+  assert.equal(frame0.chairVisible, false);
+  assert.equal(frame0.handX, 570);
+  assert.equal(frame0.handY, 365);
+  assert.ok(frame90, "timeline includes frame 90");
+  assert.equal(frame90.sharedVisible, true);
+  assert.equal(frame90.chairVisible, true);
+  assert.equal(frame90.handX, 570);
+  assert.equal(frame90.handY, 365);
+
+  const report = fixtures.report(preset, input, zeroDurationSource);
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  [0, 90].forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, input, zeroDurationSource, frame);
+    });
   });
 });

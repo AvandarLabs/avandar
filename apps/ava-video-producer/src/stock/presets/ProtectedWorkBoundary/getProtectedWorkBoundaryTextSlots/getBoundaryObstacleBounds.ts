@@ -63,7 +63,18 @@ function _getArmBoxesForPose(
 ): BoundaryBox[] {
   const controlX = pose.requestX - 25;
   const endY = pose.requestY + 12;
-  const points = ARM_SAMPLES.map((step) => {
+  const denomX = 105 - 2 * controlX + pose.requestX;
+  const denomY = 120 - 130 + endY;
+  const extremumX =
+    denomX !== 0 ? Math.min(1, Math.max(0, (105 - controlX) / denomX)) : 0;
+  const extremumY =
+    denomY !== 0 ? Math.min(1, Math.max(0, (120 - 65) / denomY)) : 0;
+  const samples = [...ARM_SAMPLES, extremumX, extremumY].sort(
+    (first, second) => {
+      return first - second;
+    },
+  );
+  const points = samples.map((step) => {
     const rest = 1 - step;
     return {
       x:
