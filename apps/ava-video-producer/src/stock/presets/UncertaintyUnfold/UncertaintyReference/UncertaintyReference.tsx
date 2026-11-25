@@ -1,5 +1,4 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ReferenceLabel } from "./ReferenceLabel";
@@ -50,7 +49,7 @@ export function UncertaintyReference({
             stroke={tokens.color.highlight}
             fill="none"
           />
-          <ReferenceLabel text={input.reference.label} />
+          <ReferenceLabel />
         </g>
       ) : undefined}
     </>
