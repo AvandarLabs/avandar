@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
@@ -48,6 +49,40 @@ function _createProps<Id extends ReviewPushdownCachePlanPreset>(
  * suites.
  */
 export const ReviewPushdownCachePlanFixtures = {
+  /**
+   * Returns a curated theme source with `label` and `smallCaption` patched
+   * alongside the standard graphic roles so raw-text presets run completely on
+   * the selected face.
+   */
+  theme: (font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource => {
+    return getScopedVideoThemeSource({
+      outer: getChartSource(font, lineHeight),
+      inner: {
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: {
+                  text: {
+                    graphic: {
+                      label: {
+                        family: "$atomic.fontFamily.selected",
+                        lineHeight,
+                      },
+                      smallCaption: {
+                        family: "$atomic.fontFamily.selected",
+                        lineHeight,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+  },
   /** Returns declared text slots for one preset and theme source. */
   slots: (
     preset: ReviewPushdownCachePlanPreset,
