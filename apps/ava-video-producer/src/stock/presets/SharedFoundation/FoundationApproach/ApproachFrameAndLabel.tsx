@@ -1,6 +1,6 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { ApproachTrait } from "../ApproachTrait";
+import { FoundationCheckedLabel } from "../FoundationCheckedLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../SharedFoundation.schema";
 import type { ReactNode } from "react";
@@ -38,25 +38,11 @@ export function ApproachFrameAndLabel(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.surface}
         strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
       />
-      <FitText
-        text={options.approach.label}
-        x={options.x + 180}
-        y={220}
-        width={320}
-        fontSize={20}
-        maxLines={3}
-        anchor="middle"
-        breakLongWords
-        normalizeWhitespace
-      />
+      <FoundationCheckedLabel slotId={`approaches.${options.index}.label`} />
       <ApproachTrait
-        {...{
-          frame: options.frame,
-          approach: options.approach,
-          index: options.index,
-          x: options.x,
-          showTrait: options.showTrait,
-        }}
+        frame={options.frame}
+        index={options.index}
+        showTrait={options.showTrait}
       />
     </>
   );

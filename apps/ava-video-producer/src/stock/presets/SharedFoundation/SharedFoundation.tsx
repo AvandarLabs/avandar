@@ -1,7 +1,9 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FoundationApproach } from "./FoundationApproach/FoundationApproach";
 import { FoundationBase } from "./FoundationBase/FoundationBase";
+import { FoundationCheckedLabel } from "./FoundationCheckedLabel";
+import { getSharedFoundationTextSlots } from "./getSharedFoundationTextSlots/getSharedFoundationTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SharedFoundation.schema";
 import type { ReactNode } from "react";
@@ -16,32 +18,34 @@ export function SharedFoundation({
   accent,
   ...remainingProps
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getSharedFoundationTextSlots({ input, theme });
   return (
-    <g>
-      <g opacity={motion.ramp(frame, 12, motion.hero)}>
-        <FitText
-          text={input.openingConnector}
-          x={480}
-          y={66}
-          width={840}
-          fontSize={20}
-          maxLines={1}
-          anchor="middle"
-          breakLongWords
-          normalizeWhitespace
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <g opacity={motion.ramp(frame, 12, motion.hero)}>
+          <FoundationCheckedLabel slotId="openingConnector" />
+        </g>
+        {input.approaches.map((approach, index) => {
+          return (
+            <FoundationApproach
+              key={approach.id}
+              approach={approach}
+              index={index}
+              frame={frame}
+              accent={accent}
+              showTrait={input.showDistinctTraits}
+            />
+          );
+        })}
+        <FoundationBase
+          {...remainingProps}
+          input={input}
+          frame={frame}
+          accent={accent}
         />
       </g>
-      {input.approaches.map((approach, index) => {
-        return (
-          <FoundationApproach
-            key={approach.id}
-            {...{ approach, index, frame, accent }}
-            showTrait={input.showDistinctTraits}
-          />
-        );
-      })}
-      <FoundationBase {...{ ...remainingProps, input, frame, accent }} />
-    </g>
+    </StockTextSlotsContext.Provider>
   );
 }

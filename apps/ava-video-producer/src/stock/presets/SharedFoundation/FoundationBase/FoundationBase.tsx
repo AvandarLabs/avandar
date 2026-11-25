@@ -7,13 +7,8 @@ import { FoundationGroundLine } from "./FoundationGroundLine";
 import type { Props } from "../SharedFoundation";
 import type { ReactNode } from "react";
 /** Two revealed pieces join, or one continuous base is uncovered intact. */
-export function FoundationBase({
-  frame,
-  accent,
-  input,
-  id,
-  ...remainingProps
-}: Readonly<Props>): ReactNode {
+export function FoundationBase(props: Readonly<Props>): ReactNode {
+  const { frame, accent, input, id } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const joining = motion.ramp(
     frame,
@@ -25,9 +20,7 @@ export function FoundationBase({
   const clipId = `${id}-foundation-reveal`;
   return (
     <g>
-      <FoundationSupports
-        {...{ ...remainingProps, frame, accent, input, id }}
-      />
+      <FoundationSupports {...props} />
       <defs>
         <clipPath id={clipId}>
           <FoundationSlabs
@@ -44,7 +37,7 @@ export function FoundationBase({
           isMask={false}
         />
         <g clipPath={`url(#${clipId})`}>
-          <FoundationCopy input={input} />
+          <FoundationCopy />
         </g>
         <FoundationGroundLine joining={joining} accent={accent} />
       </g>

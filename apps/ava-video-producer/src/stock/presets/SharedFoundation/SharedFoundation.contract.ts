@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSharedFoundationTextSlots } from "./getSharedFoundationTextSlots/getSharedFoundationTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SharedFoundation.fixtures";
 import {
   METADATA,
@@ -23,6 +25,10 @@ export const sharedFoundationContract = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSharedFoundationTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
