@@ -1,4 +1,5 @@
 import { propEq } from "@avandar/utils";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
   getStockLabelSlot,
@@ -27,22 +28,6 @@ type CopySlotsOptions = {
   groups: readonly PickerValueGroup[];
   waypoints: readonly PickerCopyWaypoints[];
 };
-
-function _intersectBounds(
-  first: Readonly<StockTextRectangle>,
-  second: Readonly<StockTextRectangle>,
-): StockTextRectangle {
-  const left = Math.max(first.x, second.x);
-  const top = Math.max(first.y, second.y);
-  const right = Math.min(first.x + first.width, second.x + second.width);
-  const bottom = Math.min(first.y + first.height, second.y + second.height);
-  return {
-    x: left,
-    y: top,
-    width: Math.max(0.01, right - left),
-    height: Math.max(0.01, bottom - top),
-  };
-}
 
 /**
  * Returns the inner bounds of one mode frequency bay with additive
@@ -137,11 +122,32 @@ function _getCopyChipInnerBounds(
   };
 }
 
+function _getCopyAvailableBounds(
+  base: WrappedTextSlot,
+  waypoint: Readonly<PickerCopyWaypoints>,
+  options: Readonly<CopySlotsOptions>,
+): StockTextRectangle {
+  const { input, theme, groups } = options;
+  const observation = input.observations[waypoint.index];
+  const copyBounds = _getCopyChipInnerBounds(base, waypoint, theme);
+  const group =
+    input.rule === "most-frequent"
+      ? groups.find(propEq("value", observation.value))
+      : undefined;
+  const bounded = group
+    ? getIntersectedStockBounds(
+        copyBounds,
+        getPickerBayInnerBounds(base, group, theme),
+      )
+    : copyBounds;
+  return getIntersectedStockBounds(bounded, _getCopyCanvasBounds(waypoint));
+}
+
 function _buildCopySlot(
   waypoint: Readonly<PickerCopyWaypoints>,
   options: Readonly<CopySlotsOptions>,
 ): WrappedTextSlot {
-  const { input, theme, groups } = options;
+  const { input, theme } = options;
   const observation = input.observations[waypoint.index];
   const base: WrappedTextSlot = {
     ...getStockLabelSlot(
@@ -157,17 +163,9 @@ function _buildCopySlot(
     ),
     slotId: `calculation.copies.${waypoint.index}`,
   };
-  const copyBounds = _getCopyChipInnerBounds(base, waypoint, theme);
-  const group =
-    input.rule === "most-frequent"
-      ? groups.find(propEq("value", observation.value))
-      : undefined;
-  const bounded = group
-    ? _intersectBounds(copyBounds, getPickerBayInnerBounds(base, group, theme))
-    : copyBounds;
   return {
     ...base,
-    availableBounds: _intersectBounds(bounded, _getCopyCanvasBounds(waypoint)),
+    availableBounds: _getCopyAvailableBounds(base, waypoint, options),
     ...getPickerSlotDiagnostic({
       theme,
       boxNeighbor: createPickerNeighbor(
@@ -179,9 +177,7 @@ function _buildCopySlot(
   };
 }
 
-/**
- * Declares `calculation.copies.<i>` slots for `getPickerCalculationSlots`.
- */
+/** Declares `calculation.copies.<i>` slots for `getPickerCalculationSlots`. */
 export function getPickerCopySlots(
   options: Readonly<CopySlotsOptions>,
 ): WrappedTextSlot[] {

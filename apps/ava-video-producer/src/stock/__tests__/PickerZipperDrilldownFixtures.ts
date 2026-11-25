@@ -48,16 +48,18 @@ export const PickerZipperDrilldownFixtures = {
     preset: PickerZipperDrilldownPreset,
     input: unknown,
     source = getChartSource(),
-  ): readonly TextSlot[] => {
+  ): TextSlot[] => {
     const contract = stockContracts[preset];
     const capability =
       "textLayout" in contract ? contract.textLayout : undefined;
     assert.ok(capability, `${preset} must declare every painted label`);
-    return capability.getSlots({
-      input,
-      theme: makeResolvedVideoThemeFromSource(source),
-      canvas: { width: 960, height: 600 },
-    });
+    return [
+      ...capability.getSlots({
+        input,
+        theme: makeResolvedVideoThemeFromSource(source),
+        canvas: { width: 960, height: 600 },
+      }),
+    ];
   },
   /** Runs pure Node text-fit preflight over every declared slot. */
   report: (

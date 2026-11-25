@@ -92,10 +92,14 @@ test("keyed row zipper applies additive rounded-corner insets across result rows
     "rightRows.2.value",
     "leftRows.1.missingPartner",
   ].forEach((slotId) => {
-    const r = _getBounds(base, rounded, slotId);
-    const s = _getBounds(base, square, slotId);
-    assert.ok(r.x > s.x, `${slotId}: left inset`);
-    assert.ok(r.x + r.width < s.x + s.width, `${slotId}: right inset`);
+    const roundedBounds = _getBounds(base, rounded, slotId);
+    const squareBounds = _getBounds(base, square, slotId);
+    assert.ok(roundedBounds.x > squareBounds.x, `${slotId}: left inset`);
+    assert.ok(
+      roundedBounds.x + roundedBounds.width <
+        squareBounds.x + squareBounds.width,
+      `${slotId}: right inset`,
+    );
   });
 });
 

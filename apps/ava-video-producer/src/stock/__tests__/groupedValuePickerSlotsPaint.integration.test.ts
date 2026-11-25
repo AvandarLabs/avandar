@@ -115,7 +115,7 @@ test("grouped value picker preserves measured spans and literal underlines acros
       const idLayout = report.layouts["observations.0.id.0"];
       assert.ok(idLayout.profile === "generic");
       assert.equal(idLayout.style.font.fontId, font);
-      assert.equal(idLayout.style.font.weight, Number(weight));
+      assert.equal(idLayout.style.font.weight, weight);
       const markup = fixtures.render(preset, input, source, 150);
       assertGeospatialSlotPaint(idLayout, markup);
       assertGeospatialSlotPaint(report.layouts["observations.1.id.0"], markup);

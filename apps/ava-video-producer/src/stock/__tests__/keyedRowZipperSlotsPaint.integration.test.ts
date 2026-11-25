@@ -117,7 +117,7 @@ test("keyed row zipper preserves measured spans and literal underlines across al
       const keyLayout = report.layouts["leftRows.0.key"];
       assert.ok(keyLayout.profile === "generic");
       assert.equal(keyLayout.style.font.fontId, font);
-      assert.equal(keyLayout.style.font.weight, Number(weight));
+      assert.equal(keyLayout.style.font.weight, weight);
       const markup = fixtures.render(preset, input, source, 150);
       assertGeospatialSlotPaint(keyLayout, markup);
       assertGeospatialSlotPaint(report.layouts["leftRows.0.value"], markup);

@@ -21,7 +21,10 @@ type Props = {
 function _getRowState(
   props: Readonly<Props>,
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-) {
+): {
+  layout: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>;
+  visibility: ReturnType<typeof getJoinRowVisibility>;
+} {
   const { input, frame, side, row, index } = props;
   const layout = getJoinRowLayoutFromInputAndFrame({
     input,

@@ -50,8 +50,7 @@ export const CHEVRON_BOTTOM_Y = 118 + CHEVRON_LEFT_CAP;
 /** Authored inset-frame stroke width before theme stroke scaling. */
 const INSET_SELECTION_STROKE = 5;
 
-/** Unsupported geometry diagnostic fields shared across drilldown slots. */
-export type NestedDrilldownDiagnostic = Pick<
+type NestedDrilldownDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
@@ -152,15 +151,6 @@ export function getDrillSlotDiagnostic({
   });
 }
 
-function _isClassicDrillSlot(slot: Readonly<TextSlot>): boolean {
-  const style = getTextStyleFromTypeStyle({
-    role: slot.role,
-    sizePx: slot.fontSize,
-    defaultLineHeight: 1.3,
-  });
-  return style.ok && style.value.profile === "classic";
-}
-
 /**
  * Updates the active text of the checked context heading while retaining its
  * frame-invariant `envelopeTexts` witness set.
@@ -170,6 +160,15 @@ export function withDrillHeadingText(
   text: string,
 ): CheckedWrappedTextSlotContext {
   return { ...slot, text };
+}
+
+function _isClassicDrillSlot(slot: Readonly<TextSlot>): boolean {
+  const style = getTextStyleFromTypeStyle({
+    role: slot.role,
+    sizePx: slot.fontSize,
+    defaultLineHeight: 1.3,
+  });
+  return style.ok && style.value.profile === "classic";
 }
 
 /**

@@ -85,10 +85,14 @@ test("nested drilldown window applies additive rounded-corner insets on parent c
   const square = _patchSemantic({ corner: { chip: 12, scale: 0 } }, "inter");
   ["parentGroups.0.label", "records.0.label", "records.1.label"].forEach(
     (slotId) => {
-      const r = _getBounds(base, rounded, slotId);
-      const s = _getBounds(base, square, slotId);
-      assert.ok(r.x > s.x, `${slotId}: left inset`);
-      assert.ok(r.x + r.width < s.x + s.width, `${slotId}: right inset`);
+      const roundedBounds = _getBounds(base, rounded, slotId);
+      const squareBounds = _getBounds(base, square, slotId);
+      assert.ok(roundedBounds.x > squareBounds.x, `${slotId}: left inset`);
+      assert.ok(
+        roundedBounds.x + roundedBounds.width <
+          squareBounds.x + squareBounds.width,
+        `${slotId}: right inset`,
+      );
     },
   );
 });
@@ -225,18 +229,18 @@ test("nested drilldown window bounds 8-record middle-pose window bottom, non-sel
       { id: "d", label: "Folders", groups: ["North", "a"] as [string, string] },
     ],
   };
-  const thickInsetTheme = _patchSemantic({ stroke: { scale: 3 } }, "inter");
+  const thickInset = _patchSemantic({ stroke: { scale: 3 } }, "inter");
   const subgroupFail = fixtures.report(
     preset,
     nonSelectedSubgroupInput,
-    thickInsetTheme,
+    thickInset,
   );
   assert.equal(subgroupFail.ok, false);
   assert.ok(
     _hasIssue(subgroupFail, "subgroups.1.label", "height-overflow"),
     JSON.stringify(subgroupFail.issues),
   );
-  const subgroupControl = fixtures.report(
+  const subgroupOk = fixtures.report(
     preset,
     {
       ...nonSelectedSubgroupInput,
@@ -246,15 +250,11 @@ test("nested drilldown window bounds 8-record middle-pose window bottom, non-sel
           : record;
       }),
     },
-    thickInsetTheme,
+    thickInset,
   );
-  assert.equal(
-    subgroupControl.ok,
-    true,
-    JSON.stringify(subgroupControl.issues),
-  );
+  assert.equal(subgroupOk.ok, true, JSON.stringify(subgroupOk.issues));
 
-  const recedingParentInput = {
+  const recedingInput = {
     ...base,
     records: [
       { id: "a", label: "Paper", groups: [",", "."] as [string, string] },
@@ -266,30 +266,22 @@ test("nested drilldown window bounds 8-record middle-pose window bottom, non-sel
     dimensions: ["a", "b"] as [string, string],
     labels: { title: "t", root: "r", detail: "d", context: "c" },
   };
-  const allDetailParentInput = {
-    ...recedingParentInput,
-    records: recedingParentInput.records.map((record) => {
+  const allDetailInput = {
+    ...recedingInput,
+    records: recedingInput.records.map((record) => {
       return { ...record, groups: [",", "."] as [string, string] };
     }),
   };
-  const giantDataTheme = _patchSemantic(
+  const giantData = _patchSemantic(
     { text: { graphic: { data: { size: 120 } } } },
     "figtreeStudio",
   );
-  const recedingFail = fixtures.report(
-    preset,
-    recedingParentInput,
-    giantDataTheme,
-  );
+  const recedingFail = fixtures.report(preset, recedingInput, giantData);
   assert.equal(recedingFail.ok, false);
   assert.ok(
     _hasIssue(recedingFail, "parentGroups.0.label", "height-overflow"),
     JSON.stringify(recedingFail.issues),
   );
-  const allDetailPass = fixtures.report(
-    preset,
-    allDetailParentInput,
-    giantDataTheme,
-  );
+  const allDetailPass = fixtures.report(preset, allDetailInput, giantData);
   assert.equal(allDetailPass.ok, true, JSON.stringify(allDetailPass.issues));
 });

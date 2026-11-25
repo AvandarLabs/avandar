@@ -43,11 +43,11 @@ function _overlapsAnyChevron(
   lines: ReturnType<typeof getStockSlotLineBounds>,
 ): boolean {
   return input.selectionPath.some((_value, index) => {
-    const cx = 392 + index * 266;
+    const chevronX = 392 + index * 266;
     return _overlapsRangeX(
       lines,
-      cx - CHEVRON_LEFT_CAP,
-      cx + 6 + CHEVRON_RIGHT_MITER,
+      chevronX - CHEVRON_LEFT_CAP,
+      chevronX + 6 + CHEVRON_RIGHT_MITER,
     );
   });
 }

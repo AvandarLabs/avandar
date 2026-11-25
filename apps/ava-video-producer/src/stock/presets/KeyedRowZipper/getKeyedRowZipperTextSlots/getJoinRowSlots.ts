@@ -1,3 +1,4 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import {
@@ -24,22 +25,6 @@ import type {
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../KeyedRowZipper.schema";
-
-function _intersectBounds(
-  first: Readonly<StockTextRectangle>,
-  second: Readonly<StockTextRectangle>,
-): StockTextRectangle {
-  const left = Math.max(first.x, second.x);
-  const top = Math.max(first.y, second.y);
-  const right = Math.min(first.x + first.width, second.x + second.width);
-  const bottom = Math.min(first.y + first.height, second.y + second.height);
-  return {
-    x: left,
-    y: top,
-    width: Math.max(0.01, right - left),
-    height: Math.max(0.01, bottom - top),
-  };
-}
 
 function _getRowCornerInset(
   slot: TextSlot,
@@ -123,7 +108,10 @@ function _buildKeySlot(
   };
   return {
     ...base,
-    availableBounds: _intersectBounds(localBounds, _getRowCanvasBounds(pose)),
+    availableBounds: getIntersectedStockBounds(
+      localBounds,
+      _getRowCanvasBounds(pose),
+    ),
     ...getJoinSlotDiagnostic({
       theme,
       boxNeighbor: createJoinNeighbor(
@@ -177,7 +165,7 @@ function _buildValueSlot(
   });
   return {
     ...base,
-    availableBounds: _intersectBounds(
+    availableBounds: getIntersectedStockBounds(
       _getValueLocalBounds(base, pose, theme),
       _getRowCanvasBounds(pose),
     ),

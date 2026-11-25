@@ -130,7 +130,7 @@ test("nested drilldown window preserves measured spans and literal underlines ac
       const pathLayout = report.layouts["selectionPath.0"];
       assert.ok(pathLayout.profile === "generic");
       assert.equal(pathLayout.style.font.fontId, font);
-      assert.equal(pathLayout.style.font.weight, Number(weight));
+      assert.equal(pathLayout.style.font.weight, weight);
       const markup = fixtures.render(preset, input, source, 74);
       assertGeospatialSlotPaint(pathLayout, markup);
       assertGeospatialSlotPaint(report.layouts["parentGroups.1.label"], markup);

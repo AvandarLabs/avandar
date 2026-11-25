@@ -31,8 +31,7 @@ export const TRAY_START_Y = 450;
 /** Vertical pitch between rows in the settled unmatched tray. */
 const TRAY_STEP_Y = 44;
 
-/** Unsupported geometry diagnostic fields shared across zipper slots. */
-export type KeyedRowZipperDiagnostic = Pick<
+type KeyedRowZipperDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;

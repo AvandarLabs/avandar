@@ -49,8 +49,7 @@ export type GroupedValuePickerDiagnostic = Pick<
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
 
-/** Derived display text and unit for the picker result card. */
-export type PickerResultDisplay = {
+type PickerResultDisplay = {
   value: number | null;
   result: string;
   unit: string;
@@ -85,9 +84,9 @@ export function getPickerIdentityLines(id: string): string[] {
   return Array.from(GRAPHEMES.segment(id), prop("segment")).reduce<string[]>(
     (lines, segment, graphemeIndex) => {
       const lineIndex = Math.floor(graphemeIndex / 6);
-      const next = [...lines];
-      next[lineIndex] = `${next[lineIndex] ?? ""}${segment}`;
-      return next;
+      const nextLines = [...lines];
+      nextLines[lineIndex] = `${nextLines[lineIndex] ?? ""}${segment}`;
+      return nextLines;
     },
     [],
   );

@@ -63,15 +63,15 @@ function _getHeaderBottomAboveBoxes(
 } {
   const lines = getStockSlotLineBounds(base);
   const tileLimit = input.observations.reduce<{ bottom: number; hit: boolean }>(
-    (acc, _observation, index) => {
+    (currentLimit, _observation, index) => {
       const halfStroke = getPickerTileHalfStroke(input, index, theme);
       const tileLeft = 48 + index * TILE_WIDTH - halfStroke;
       const tileRight = 48 + (index + 1) * TILE_WIDTH + halfStroke;
       if (!_overlapsRangeX(lines, tileLeft, tileRight)) {
-        return acc;
+        return currentLimit;
       }
       return {
-        bottom: Math.min(acc.bottom, TILE_Y - halfStroke),
+        bottom: Math.min(currentLimit.bottom, TILE_Y - halfStroke),
         hit: true,
       };
     },

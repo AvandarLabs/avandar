@@ -1,4 +1,5 @@
 import { propEq } from "@avandar/utils";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
   getStockLabelSlot,
@@ -54,22 +55,6 @@ type RecordIndices = {
   detailIndex: number;
 };
 
-function _intersectBounds(
-  first: Readonly<StockTextRectangle>,
-  second: Readonly<StockTextRectangle>,
-): StockTextRectangle {
-  const left = Math.max(first.x, second.x);
-  const top = Math.max(first.y, second.y);
-  const right = Math.min(first.x + first.width, second.x + second.width);
-  const bottom = Math.min(first.y + first.height, second.y + second.height);
-  return {
-    x: left,
-    y: top,
-    width: Math.max(0.01, right - left),
-    height: Math.max(0.01, bottom - top),
-  };
-}
-
 function _getRecordIndices(
   input: Readonly<Input>,
   record: Input["records"][number],
@@ -103,11 +88,11 @@ function _getRecordPose(
   record: Input["records"][number],
   index: number,
 ): RecordPose {
-  const idx = _getRecordIndices(input, record);
+  const indices = _getRecordIndices(input, record);
   const isParent = record.groups[0] === input.selectionPath[0];
-  const isDetail = idx.detailIndex >= 0;
+  const isDetail = indices.detailIndex >= 0;
   const hasTwoLevels = input.selectionPath.length === 2;
-  const startX = 48 + idx.parentGroupIndex * 292;
+  const startX = 48 + indices.parentGroupIndex * 292;
   const shrinksWhileVisible = !isDetail && (isParent || !hasTwoLevels);
   return {
     record,
@@ -117,20 +102,20 @@ function _getRecordPose(
     hasFollowingSubgroupSibling:
       hasTwoLevels &&
       isParent &&
-      idx.subgroupRecIndex >= 0 &&
-      idx.subgroupRecIndex + 1 < idx.subgroupCount,
+      indices.subgroupRecIndex >= 0 &&
+      indices.subgroupRecIndex + 1 < indices.subgroupCount,
     startX,
-    startY: 214 + idx.siblingIndex * 42,
-    middleX: hasTwoLevels ? 48 + idx.subgroupIndex * 292 : startX,
-    middleY: 324 + idx.subgroupRecIndex * 28,
-    finalX: isDetail ? 44 + (idx.detailIndex % 2) * 456 : startX,
-    finalY: isDetail ? 306 + Math.floor(idx.detailIndex / 2) * 58 : 210,
+    startY: 214 + indices.siblingIndex * 42,
+    middleX: hasTwoLevels ? 48 + indices.subgroupIndex * 292 : startX,
+    middleY: 324 + indices.subgroupRecIndex * 28,
+    finalX: isDetail ? 44 + (indices.detailIndex % 2) * 456 : startX,
+    finalY: isDetail ? 306 + Math.floor(indices.detailIndex / 2) * 58 : 210,
     endHeight: isDetail
       ? RECORD_DETAIL_HEIGHT
       : shrinksWhileVisible
         ? RECORD_FADED_HEIGHT
         : RECORD_START_HEIGHT,
-    parentBoxX: 44 + idx.parentGroupIndex * 292,
+    parentBoxX: 44 + indices.parentGroupIndex * 292,
   };
 }
 
@@ -228,29 +213,29 @@ function _getSlipCanvasAndWindowBounds(
   const hasMidWindow = input.selectionPath.length === 2 && pose.isParent;
   const midDx = pose.middleX - pose.finalX;
   const midDy = pose.middleY - pose.finalY;
-  const { x: cx, y: cy, width: cw, height: ch } = STOCK_TEXT_CANVAS;
+  const canvas = STOCK_TEXT_CANVAS;
   const left = Math.max(
-    cx,
+    canvas.x,
     -minDx,
-    hasMidWindow ? WINDOW_X + frameHalf - midDx : cx,
+    hasMidWindow ? WINDOW_X + frameHalf - midDx : canvas.x,
   );
   const top = Math.max(
-    cy,
+    canvas.y,
     -minDy,
-    pose.isDetail ? WINDOW_Y + frameHalf : cy,
-    hasMidWindow ? WINDOW_Y + frameHalf - midDy : cy,
+    pose.isDetail ? WINDOW_Y + frameHalf : canvas.y,
+    hasMidWindow ? WINDOW_Y + frameHalf - midDy : canvas.y,
   );
   const right = Math.min(
-    cw,
-    cw - maxDx,
-    pose.isDetail ? WINDOW_X + WINDOW_WIDTH - frameHalf : cw,
-    hasMidWindow ? WINDOW_X + WINDOW_WIDTH - frameHalf - midDx : cw,
+    canvas.width,
+    canvas.width - maxDx,
+    pose.isDetail ? WINDOW_X + WINDOW_WIDTH - frameHalf : canvas.width,
+    hasMidWindow ? WINDOW_X + WINDOW_WIDTH - frameHalf - midDx : canvas.width,
   );
   const bottom = Math.min(
-    ch,
-    ch - maxDy,
-    pose.isDetail ? WINDOW_Y + WINDOW_HEIGHT - frameHalf : ch,
-    hasMidWindow ? WINDOW_Y + WINDOW_HEIGHT - frameHalf - midDy : ch,
+    canvas.height,
+    canvas.height - maxDy,
+    pose.isDetail ? WINDOW_Y + WINDOW_HEIGHT - frameHalf : canvas.height,
+    hasMidWindow ? WINDOW_Y + WINDOW_HEIGHT - frameHalf - midDy : canvas.height,
   );
   return {
     x: left,
@@ -260,9 +245,7 @@ function _getSlipCanvasAndWindowBounds(
   };
 }
 
-/**
- * Declares `records.<i>.label` slots for `getNestedDrilldownTextSlots`.
- */
+/** Declares `records.<i>.label` slots for `getNestedDrilldownTextSlots`. */
 export function getDrillRecordSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
@@ -282,7 +265,7 @@ export function getDrillRecordSlots(
     );
     return {
       ...base,
-      availableBounds: _intersectBounds(
+      availableBounds: getIntersectedStockBounds(
         _getSlipInnerBounds(base, pose, input, theme),
         _getSlipCanvasAndWindowBounds(pose, input, theme),
       ),
