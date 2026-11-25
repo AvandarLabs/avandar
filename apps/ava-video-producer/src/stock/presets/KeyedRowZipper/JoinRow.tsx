@@ -17,51 +17,70 @@ type Props = {
   row: Input["leftRows"][number];
   index: number;
 };
-/**
- * One source row retains its original data while joining or entering context.
- */
-export function JoinRow({
-  input,
-  frame,
-  accent,
-  side,
-  row,
-  index,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { x, y, height, isContext, progress } =
-    getJoinRowLayoutFromInputAndFrame({
-      input,
-      frame,
-      side,
-      row,
-      index,
-      motion,
-    });
+
+function _getRowState(
+  props: Readonly<Props>,
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
+) {
+  const { input, frame, side, row, index } = props;
+  const layout = getJoinRowLayoutFromInputAndFrame({
+    input,
+    frame,
+    side,
+    row,
+    index,
+    motion,
+  });
   const hasPartner = input.rightRows.some(propEq("key", row.key));
   const visibility = getJoinRowVisibility({
     input,
     side,
-    isContext,
-    progress,
+    isContext: layout.isContext,
+    progress: layout.progress,
     hasPartner,
   });
+  return { layout, visibility };
+}
+
+/**
+ * One source row retains its original data while joining or entering context.
+ */
+export function JoinRow(props: Readonly<Props>): ReactNode {
+  const { input, accent, side, row, index } = props;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { layout, visibility } = _getRowState(props, motion);
   if (visibility.isHidden) {
     return undefined;
   }
   return (
     <g opacity={visibility.opacity}>
-      <JoinRowSurface
-        {...{ side, isContext, row, x, y, height, scales, tokens }}
-        accent={accent}
-      />
+      <JoinRowSurface side={side} row={row} layout={layout} accent={accent} />
       {visibility.showKey ? (
-        <JoinKeyCell value={row.key} {...{ x, y, side, accent }} />
+        <JoinKeyCell
+          value={row.key}
+          x={layout.x}
+          y={layout.y}
+          side={side}
+          index={index}
+          accent={accent}
+        />
       ) : undefined}
-      <JoinRowLiteralValue {...{ row, x, y, isContext }} />
-      <JoinRowMissingPartner {...{ visibility, row, y, input, progress }} />
+      <JoinRowLiteralValue
+        row={row}
+        side={side}
+        index={index}
+        x={layout.x}
+        y={layout.y}
+        isContext={layout.isContext}
+      />
+      <JoinRowMissingPartner
+        visibility={visibility}
+        row={row}
+        index={index}
+        y={layout.y}
+        input={input}
+        progress={layout.progress}
+      />
     </g>
   );
 }

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getKeyedRowZipperTextSlots } from "./getKeyedRowZipperTextSlots/getKeyedRowZipperTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./KeyedRowZipper.fixtures";
 import {
   METADATA,
@@ -15,6 +17,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract independent of rendering modules. */
 export const keyedRowZipperContract = {
   id: "keyed-row-zipper",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getKeyedRowZipperTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",
