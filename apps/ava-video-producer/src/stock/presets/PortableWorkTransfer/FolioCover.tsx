@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { TransferCheckedText } from "./TransferCheckedText";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
@@ -37,12 +37,12 @@ export function FolioCover({
       {isClosed
         ? input.artifacts.map((artifact, index) => {
             return (
-              <LabelSlots
-                key={artifact.id}
-                labels={[
-                  [artifact.label, folioX + 22, 238 + index * 86, 220, 14, 3],
-                ]}
-              />
+              <g key={artifact.id}>
+                <TransferCheckedText
+                  slotId={`artifacts.${index}.cover.label`}
+                  x={folioX + 22}
+                />
+              </g>
             );
           })
         : undefined}

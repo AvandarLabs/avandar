@@ -21,7 +21,7 @@ export function FolioCopies({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      {scene.copies.map(({ artifact, x, y }) => {
+      {scene.copies.map(({ artifact, x, y }, index) => {
         return (
           <g
             key={artifact.id}
@@ -34,6 +34,7 @@ export function FolioCopies({
           >
             <TransferArtifact
               artifact={artifact}
+              index={index}
               x={x}
               y={y}
               isCopy
