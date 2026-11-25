@@ -1,6 +1,8 @@
 /** Recurring Leak Prevention motion easing, tempo, and rough-profile tests. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { getRecurringLeakPreventionTextSlots } from "../presets/RecurringLeakPrevention/getRecurringLeakPreventionTextSlots/getRecurringLeakPreventionTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { PluginTransferSnapshotLeakFixtures as fixtures } from "./PluginTransferSnapshotLeakFixtures";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
@@ -92,9 +94,7 @@ test("recurring leak prevention rejects uncertified travel and reveal easings wh
         other: {
           video: {
             atomic: { tempo: { selected: tempo } },
-            semantic: {
-              motion: { tempo: "$atomic.tempo.selected" },
-            },
+            semantic: { motion: { tempo: "$atomic.tempo.selected" } },
           },
         },
       },
@@ -114,9 +114,7 @@ test("recurring leak prevention attributes rough box and rough shape while prese
   const roughBoxTheme = fixtures.patchTheme({
     patch: {
       other: {
-        video: {
-          semantic: { sketch: { box: "$sketch.profile.rough" } },
-        },
+        video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
       },
     },
   });
@@ -133,9 +131,7 @@ test("recurring leak prevention attributes rough box and rough shape while prese
   const roughShapeTheme = fixtures.patchTheme({
     patch: {
       other: {
-        video: {
-          semantic: { sketch: { shape: "$sketch.profile.rough" } },
-        },
+        video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
       },
     },
   });
@@ -213,28 +209,83 @@ test("recurring leak prevention enforces zero-duration whip, hero, and reveal ed
       return fixtures.render(preset, input, zeroDurationTheme, frame);
     });
   });
-
-  const normalSlots = fixtures.slots(
-    preset,
-    input,
-    fixtures.theme("figtreeStudio"),
-  );
-  const zeroSlots = fixtures.slots(preset, input, zeroDurationTheme);
-  const normalContainment = normalSlots.find((slot) => {
-    return slot.slotId === "labels.containment";
-  });
-  const zeroContainment = zeroSlots.find((slot) => {
-    return slot.slotId === "labels.containment";
-  });
-  assert.ok(normalContainment?.availableBounds);
-  assert.ok(zeroContainment?.availableBounds);
+  const normalSlot = fixtures
+    .slots(preset, input, fixtures.theme("figtreeStudio"))
+    .find((slot) => {
+      return slot.slotId === "labels.containment";
+    });
+  const zeroSlot = fixtures
+    .slots(preset, input, zeroDurationTheme)
+    .find((slot) => {
+      return slot.slotId === "labels.containment";
+    });
+  assert.ok(normalSlot?.availableBounds && zeroSlot?.availableBounds);
   const normalRight =
-    normalContainment.availableBounds.x +
-    normalContainment.availableBounds.width;
-  const zeroRight =
-    zeroContainment.availableBounds.x + zeroContainment.availableBounds.width;
+    normalSlot.availableBounds.x + normalSlot.availableBounds.width;
+  const zeroRight = zeroSlot.availableBounds.x + zeroSlot.availableBounds.width;
   assert.ok(
     zeroRight < normalRight && zeroRight <= 631,
-    `expected zero reveal duration to clamp containment right edge against observation (${zeroRight} vs ${normalRight})`,
+    `expected zero reveal duration to clamp containment right edge (${zeroRight} vs ${normalRight})`,
+  );
+});
+
+test("recurring leak prevention falls back omitted reveal.duration to motion.panel", () => {
+  const input: Input = {
+    ...stockContracts[preset].defaultInput,
+    retest: "not-tested",
+    showPhaseCaptions: true,
+  };
+  const resolvedBase = makeResolvedVideoThemeFromSource(
+    fixtures.patchTheme({
+      font: "figtreeStudio",
+      patch: {
+        other: {
+          video: {
+            atomic: {
+              strokeWidth: { heavyWave: 12 },
+              multiplier: { double: 2 },
+            },
+            semantic: {
+              stroke: {
+                emphasis: "$atomic.strokeWidth.heavyWave",
+                scale: "$atomic.multiplier.double",
+              },
+            },
+          },
+        },
+      },
+    }),
+  );
+  const slots = getRecurringLeakPreventionTextSlots({
+    input,
+    theme: {
+      ...resolvedBase,
+      semantic: {
+        ...resolvedBase.semantic,
+        motion: {
+          ...resolvedBase.semantic.motion,
+          panel: 9,
+          reveal: {
+            ...resolvedBase.semantic.motion.reveal,
+            duration: undefined,
+          },
+        },
+      },
+    },
+  });
+  const containment = slots.find((slot) => {
+    return slot.slotId === "labels.containment";
+  });
+  const untested = slots.find((slot) => {
+    return slot.slotId === "labels.untested";
+  });
+  assert.ok(containment?.availableBounds && untested?.availableBounds);
+  assert.equal(
+    containment.availableBounds.x + containment.availableBounds.width,
+    960,
+  );
+  assert.ok(
+    untested.availableBounds.y < 440,
+    `expected untested top ${untested.availableBounds.y} to clear frames 0..62 wave`,
   );
 });

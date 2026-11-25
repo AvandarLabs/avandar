@@ -1,6 +1,9 @@
 /** Portable Work Transfer face, corner, bench, hand, and clearance bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { getVisibleTransferCopyPoses } from "../presets/PortableWorkTransfer/getPortableWorkTransferTextSlots/getTransferCoverSlots";
+import { getTransferTimelineFromTheme } from "../presets/PortableWorkTransfer/PortableWorkTransferTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
 import { PluginTransferSnapshotLeakFixtures as fixtures } from "./PluginTransferSnapshotLeakFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -198,4 +201,59 @@ test("portable work transfer tightens example footer against scaled bench stroke
     _hasIssue(handOverlapReport, "artifacts.0.copy.label", "height-overflow"),
     JSON.stringify(handOverlapReport.issues),
   );
+});
+
+test("portable work transfer checks uncovered copies outside a closed folio under high staggerScale", () => {
+  const baseDense = stockContracts[preset].fixtures[2].input;
+  const controlSource = fixtures.theme("figtreeStudio");
+  const controlReport = fixtures.report(preset, baseDense, controlSource);
+  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, baseDense, controlSource, 150);
+  });
+
+  const slowStaggerSource = fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { tempo: { slow: 0.8 }, multiplier: { triple: 3 } },
+          semantic: {
+            motion: {
+              tempo: "$atomic.tempo.slow",
+              staggerScale: "$atomic.multiplier.triple",
+            },
+          },
+        },
+      },
+    },
+  });
+  const awaitingInput: Input = {
+    ...baseDense,
+    transferState: "awaiting-open",
+  };
+  const timeline = getTransferTimelineFromTheme(
+    awaitingInput,
+    makeResolvedVideoThemeFromSource(slowStaggerSource),
+  );
+  const visibleCopy3Poses = getVisibleTransferCopyPoses(timeline, 3);
+  const uncoveredClosedPoses = visibleCopy3Poses.filter((pose) => {
+    return pose.isCoverClosed && pose.copyXs[3] < pose.folioX;
+  });
+  assert.equal(uncoveredClosedPoses.length, 49);
+  assert.equal(
+    visibleCopy3Poses.some((pose) => {
+      return (
+        pose.isCoverClosed &&
+        pose.copyXs[3] >= pose.folioX &&
+        pose.copyXs[3] + 240 <= pose.folioX + 264
+      );
+    }),
+    false,
+  );
+  const denseCopy3 = _getBounds(
+    awaitingInput,
+    slowStaggerSource,
+    "artifacts.3.copy.label",
+  );
+  assert.ok(denseCopy3.width > 0 && denseCopy3.height > 0);
 });

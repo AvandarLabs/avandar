@@ -239,7 +239,8 @@ export function getLeakPreventionTimeline(
 ): LeakFramePose[] {
   const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
   const timing: LeakPoseTiming = {
-    revealAuthoredFrames: theme.semantic.motion.reveal.duration ?? 0,
+    revealAuthoredFrames:
+      theme.semantic.motion.reveal.duration ?? theme.semantic.motion.panel,
     whipDuration: scales.scale(theme.semantic.motion.whip),
     heroAuthoredFrames: theme.semantic.motion.hero,
     phaseCaptionDuration: scales.scale(10),

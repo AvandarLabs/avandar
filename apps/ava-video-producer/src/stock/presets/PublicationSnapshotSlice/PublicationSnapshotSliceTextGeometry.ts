@@ -1,4 +1,3 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -37,7 +36,6 @@ export type SnapshotFramePose = {
   selectedRowY: number[];
   selectedRowGuideVisible: boolean[];
   selectedRowGuideY: number[];
-  maxCellHalfStroke: number;
 };
 
 type SnapshotDiagnosticOptions = {
@@ -187,30 +185,9 @@ function _getSelectedRowStates(
   };
 }
 
-function _getMaxCellHalfStroke(
-  theme: ResolvedVideoTheme,
-  metrics: Readonly<SnapshotThemeMetrics>,
-  frame: number,
-): number {
-  const { motion } = theme.semantic;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
-  const progress = _getReveal(
-    theme,
-    frame,
-    13 + 0 * scaleStagger(motion.stagger.list),
-    22,
-  );
-  return Math.max(
-    metrics.hairlineHalf,
-    metrics.hairlineHalf +
-      (metrics.defaultHalf - metrics.hairlineHalf) * progress,
-  );
-}
-
 function _getFramePose(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  metrics: Readonly<SnapshotThemeMetrics>,
   frame: number,
 ): SnapshotFramePose {
   const { motion } = theme.semantic;
@@ -240,7 +217,6 @@ function _getFramePose(
       _getReveal(theme, frame, 117, revealDuration) > 0,
     underlineProgress: frame >= 117 ? _getReveal(theme, frame, 117, 22) : 0,
     ..._getSelectedRowStates(input, theme, frame),
-    maxCellHalfStroke: _getMaxCellHalfStroke(theme, metrics, frame),
   };
 }
 
@@ -269,10 +245,9 @@ export function getSnapshotTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): SnapshotFramePose[] {
-  const metrics = getSnapshotThemeMetrics(theme);
   const seen = new Set<string>();
   return LOOP_FRAMES.flatMap((frame) => {
-    const pose = _getFramePose(input, theme, metrics, frame);
+    const pose = _getFramePose(input, theme, frame);
     const key = _buildPoseKey(pose);
     if (seen.has(key)) {
       return [];

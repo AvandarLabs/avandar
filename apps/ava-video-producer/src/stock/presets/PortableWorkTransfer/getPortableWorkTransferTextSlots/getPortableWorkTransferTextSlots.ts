@@ -241,14 +241,18 @@ export function getPortableWorkTransferTextSlots({
     ..._getDynamicCaptionSpecs(input),
     ..._getFooterAndOwnerSpecs(input),
   ];
+  const coverSlots = getTransferCoverSlots(context);
   const declared: TextSlot[] = [
     ...captionSpecs.map((spec) => {
       return _buildCaptionSlot(context, spec);
     }),
     ...getTransferArtifactSlots(context),
-    ...getTransferCoverSlots(context),
+    ...coverSlots,
   ];
   return [
-    ...withStockTextClearance(declared, getTransferClearanceRelations(input)),
+    ...withStockTextClearance(
+      declared,
+      getTransferClearanceRelations(input, coverSlots.length > 0),
+    ),
   ];
 }

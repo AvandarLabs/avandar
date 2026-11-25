@@ -67,8 +67,8 @@ test("publication snapshot slice classifies shipped fixtures honestly across Cla
         const report = fixtures.report(preset, fixture.input, source);
         const expectsPass =
           font === "arial" ||
-          (font === "figtreeStudio" && fixture.id !== "dense") ||
-          (font === "jetbrainsMono" && fixture.id === "dense");
+          font === "figtreeStudio" ||
+          fixture.id === "dense";
         assert.equal(
           report.ok,
           expectsPass,
@@ -83,12 +83,39 @@ test("publication snapshot slice classifies shipped fixtures honestly across Cla
         } else {
           assert.ok(
             report.issues.some((issue) => {
-              return issue.reason === "height-overflow";
+              return (
+                issue.slotId === "publication.label" &&
+                issue.reason === "height-overflow"
+              );
             }),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
           );
         }
       },
     );
+  });
+});
+
+test("publication snapshot slice shifts heading obstacles into pose-local space against descending cells", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const source = fixtures.theme("figtreeStudio");
+  const report = fixtures.report(preset, denseInput, source);
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const headingSlot = fixtures
+    .slots(preset, denseInput, source)
+    .find((slot) => {
+      return slot.slotId === "snapshot.columns.0.label";
+    });
+  assert.ok(headingSlot?.availableBounds);
+  const headingBottom =
+    headingSlot.availableBounds.y + headingSlot.availableBounds.height;
+  assert.ok(
+    headingBottom > 224 && headingBottom < 225,
+    `expected frame-57 shifted heading bottom near 224.005, got ${headingBottom}`,
+  );
+  [57, 91, 95, 150].forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, denseInput, source, frame);
+    });
   });
 });

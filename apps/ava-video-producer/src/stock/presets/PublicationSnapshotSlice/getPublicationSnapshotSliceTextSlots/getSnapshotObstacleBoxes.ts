@@ -13,6 +13,7 @@ type SnapshotObstacleOptions = {
   metrics: Readonly<SnapshotThemeMetrics>;
   isSlotVisible: (pose: Readonly<SnapshotFramePose>) => boolean;
   includePublishedFrameOuter: boolean;
+  getDeltaY?: (pose: Readonly<SnapshotFramePose>) => number;
 };
 
 const PUBLISHED_FRAME_OUTER: StockObstacleBox = {
@@ -114,6 +115,23 @@ function _getSnapshotCellBoxesForPose(
   });
 }
 
+function _shiftBoxesByY(
+  boxes: readonly StockObstacleBox[],
+  deltaY: number,
+): StockObstacleBox[] {
+  if (deltaY === 0) {
+    return [...boxes];
+  }
+  return boxes.map((box) => {
+    return {
+      xMin: box.xMin,
+      xMax: box.xMax,
+      yMin: box.yMin - deltaY,
+      yMax: box.yMax - deltaY,
+    };
+  });
+}
+
 /**
  * Collects every coexisting published frame, row guide, source cell, and
  * snapshot cell obstacle box across `timeline`.
@@ -127,22 +145,27 @@ export function getSnapshotObstacleBoxes(
     metrics,
     isSlotVisible,
     includePublishedFrameOuter,
+    getDeltaY,
   } = options;
   const visiblePoses = timeline.filter(isSlotVisible);
   if (visiblePoses.length === 0) {
     return [];
   }
   const sourceCells = _getSourceCellOuterBoxes(input, metrics);
+  const baseBoxes = getDeltaY ? [] : sourceCells;
   return [
-    ...sourceCells,
+    ...baseBoxes,
     ...visiblePoses.flatMap((pose) => {
-      return [
+      const deltaY = getDeltaY ? getDeltaY(pose) : 0;
+      const poseBoxes: StockObstacleBox[] = [
+        ...(getDeltaY ? sourceCells : []),
         ...(includePublishedFrameOuter && pose.frameVisible
           ? [PUBLISHED_FRAME_OUTER]
           : []),
         ..._getRowGuideBoxesForPose(input, pose, metrics.defaultHalf),
         ..._getSnapshotCellBoxesForPose(input, pose, metrics),
       ];
+      return _shiftBoxesByY(poseBoxes, deltaY);
     }),
   ];
 }

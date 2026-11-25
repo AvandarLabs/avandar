@@ -211,7 +211,7 @@ function _createPublicationLabelSlot(
         "publication.label",
         "motion.reveal.easing",
       ),
-      motionKinds: ["reveal"],
+      motionKinds: ["travel", "reveal"],
     }),
   };
 }

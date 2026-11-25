@@ -41,7 +41,7 @@ function _getUpperHeadingSpecs(
       isSlotVisible: _isAlwaysVisible,
       boxNeighborId: "utility.body",
       motionNeighborId: "utility.body",
-      motionKinds: ["reveal"],
+      motionKinds: ["travel", "reveal"],
     },
     {
       slotId: "copy.records",

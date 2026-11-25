@@ -130,6 +130,9 @@ function _getSnapshotHeadingBounds(
       return pose.snapshotHeadingsVisible;
     },
     includePublishedFrameOuter: false,
+    getDeltaY: (pose) => {
+      return pose.snapshotHeadingY - 176;
+    },
   });
   return getBoundsClearedOfObstacles({
     bands: getStockSlotLineBounds(baseSlot),

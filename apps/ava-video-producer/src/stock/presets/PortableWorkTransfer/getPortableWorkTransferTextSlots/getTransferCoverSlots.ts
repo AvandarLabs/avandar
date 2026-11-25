@@ -30,6 +30,21 @@ type ClearOwnerOptions = {
   metrics: Readonly<TransferThemeMetrics>;
 };
 
+/** Returns timeline poses where copy `index` is visibly painted uncovered. */
+export function getVisibleTransferCopyPoses(
+  timeline: readonly TransferFramePose[],
+  index: number,
+): TransferFramePose[] {
+  return timeline.filter((pose) => {
+    const copyX = pose.copyXs[index];
+    const isCovered =
+      pose.isCoverClosed &&
+      copyX >= pose.folioX &&
+      copyX + 240 <= pose.folioX + 264;
+    return pose.copiesVisible && !isCovered;
+  });
+}
+
 /** Returns inner rounded-rect bounds of the transfer folio container. */
 export function getTransferFolioInnerRect(
   baseSlot: WrappedTextSlot,
@@ -180,6 +195,12 @@ function _buildCoverRowSlot(
 export function getTransferCoverSlots(
   context: Readonly<TransferBuildContext>,
 ): WrappedTextSlot[] {
+  const hasClosedCover = context.timeline.some((pose) => {
+    return pose.isCoverClosed;
+  });
+  if (!hasClosedCover) {
+    return [];
+  }
   return context.input.artifacts.map((_artifact, index) => {
     return _buildCoverRowSlot(context, index);
   });

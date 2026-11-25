@@ -18,6 +18,7 @@ import {
 import {
   getBoundsClearedOfTransferOwner,
   getTransferFolioInnerRect,
+  getVisibleTransferCopyPoses,
 } from "./getTransferCoverSlots";
 import { getArtifactIconBox } from "./getTransferObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -128,9 +129,7 @@ function _getCopyBoundsAcrossPoses(
     kind: input.artifacts[index].kind,
     chipCornerRadius: metrics.chipCornerRadius,
   });
-  const visiblePoses = timeline.filter((pose) => {
-    return pose.copiesVisible && !pose.isCoverClosed;
-  });
+  const visiblePoses = getVisibleTransferCopyPoses(timeline, index);
   const containerRect = visiblePoses.reduce<StockTextRectangle>(
     (current, pose) => {
       return _intersectCopyPoseBounds(current, baseSlot, pose, {

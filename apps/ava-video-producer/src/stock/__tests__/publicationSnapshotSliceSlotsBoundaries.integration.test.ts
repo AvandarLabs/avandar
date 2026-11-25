@@ -87,23 +87,35 @@ function _patchHeavyEmphasisStroke(): VideoThemeSource {
   });
 }
 
-test("publication snapshot slice admits JetBrains Mono and rejects Inter on the same dense column heading face boundary", () => {
-  const boundaryInput = stockContracts[preset].fixtures[2].input;
+test("publication snapshot slice admits JetBrains Mono and rejects Inter on the same wrapped column heading face boundary", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const boundaryInput: Input = {
+    ...dense,
+    table: {
+      ...dense.table,
+      columns: dense.table.columns.map((column, index) => {
+        return index === 0
+          ? { ...column, label: "WWWW WWWW WWWW WWW" }
+          : column;
+      }),
+    },
+  };
   const monoSource = fixtures.theme("jetbrainsMono");
   const interSource = fixtures.theme("inter");
-  assert.equal(fixtures.report(preset, boundaryInput, monoSource).ok, true);
+  const monoReport = fixtures.report(preset, boundaryInput, monoSource);
+  assert.equal(monoReport.ok, true, JSON.stringify(monoReport.issues));
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, boundaryInput, monoSource, 150);
+    return fixtures.render(preset, boundaryInput, monoSource, 57);
   });
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
   assert.ok(
-    _hasIssue(interReport, "snapshot.columns.0.label", "height-overflow"),
+    _hasIssue(interReport, "snapshot.columns.3.label", "height-overflow"),
     JSON.stringify(interReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, boundaryInput, interSource, 150);
-  }, /snapshot\.columns\./);
+    return fixtures.render(preset, boundaryInput, interSource, 57);
+  }, /snapshot\.columns\.3\.label/);
 });
 
 test("publication snapshot slice enforces additive published-frame corner insets across publication label and headings", () => {

@@ -68,6 +68,7 @@ function _addHorizontalChain(
 function _addArtifactClearances(
   map: RelationMap,
   input: Readonly<Input>,
+  hasClosedCover: boolean,
 ): void {
   if (input.showIdentityTabs) {
     input.artifacts.forEach((_artifact, index) => {
@@ -83,12 +84,14 @@ function _addArtifactClearances(
       );
     });
   }
-  _addVerticalChain(
-    map,
-    input.artifacts.map((_artifact, index) => {
-      return `artifacts.${index}.cover.label`;
-    }),
-  );
+  if (hasClosedCover) {
+    _addVerticalChain(
+      map,
+      input.artifacts.map((_artifact, index) => {
+        return `artifacts.${index}.cover.label`;
+      }),
+    );
+  }
 }
 
 /**
@@ -97,6 +100,7 @@ function _addArtifactClearances(
  */
 export function getTransferClearanceRelations(
   input: Readonly<Input>,
+  hasClosedCover: boolean,
 ): StockTextNeighbors[] {
   const map: RelationMap = new Map();
   const isAccepted = input.transferState === "accepted";
@@ -118,7 +122,7 @@ export function getTransferClearanceRelations(
     _addVerticalPair(map, "tools.destination", "labels.pending");
     _addHorizontalPair(map, "labels.originals", "labels.pending");
   }
-  _addArtifactClearances(map, input);
+  _addArtifactClearances(map, input, hasClosedCover);
 
   return [...map.entries()].map(([slotId, sets]) => {
     return {
