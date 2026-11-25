@@ -68,44 +68,47 @@ test("report page bind classifies all shipped fixtures honestly across Classic a
     (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
       const source = fixtures.theme(font);
       const report = fixtures.report(preset, fixture.input, source);
-      if (!fixture.input.showPageNumbers) {
-        assert.equal(
-          report.ok,
-          true,
-          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-        );
-        assert.ok(
-          fixtures.render(preset, fixture.input, source, 150).includes("<text"),
-        );
-        return;
-      }
       assert.equal(
         report.ok,
         false,
-        `${fixture.id}/${font}: pageNumber at x=-4 collides with accent bar`,
+        `${fixture.id}/${font}: formatLabel escapes growing ReportHeaderPaper`,
       );
       assert.ok(
-        report.issues.every((issue) => {
+        report.issues.some((issue) => {
           return (
-            issue.slotId.endsWith(".pageNumber") &&
-            issue.reason === "word-overflow"
+            issue.slotId === "formatLabel" && issue.reason === "word-overflow"
           );
         }),
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
+      if (fixture.input.showPageNumbers) {
+        assert.ok(
+          report.issues.some((issue) => {
+            return issue.slotId.endsWith(".pageNumber");
+          }),
+          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+        );
+      }
       assert.throws(() => {
         return fixtures.render(preset, fixture.input, source, 150);
       });
 
-      const withoutNumbers = { ...fixture.input, showPageNumbers: false };
-      const cleanReport = fixtures.report(preset, withoutNumbers, source);
+      if (fixture.id === "dense") {
+        return;
+      }
+      const fittingControl = {
+        ...fixture.input,
+        formatLabel: " ",
+        showPageNumbers: false,
+      };
+      const cleanReport = fixtures.report(preset, fittingControl, source);
       assert.equal(
         cleanReport.ok,
         true,
-        `${fixture.id}/${font}/no-numbers:${JSON.stringify(cleanReport.issues)}`,
+        `${fixture.id}/${font}/control:${JSON.stringify(cleanReport.issues)}`,
       );
       assert.ok(
-        fixtures.render(preset, withoutNumbers, source, 150).includes("<text"),
+        fixtures.render(preset, fittingControl, source, 150).includes("<text"),
       );
     });
   });

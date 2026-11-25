@@ -42,13 +42,14 @@ function _getPoseDiagnostic(
       `blocks.${options.index}.${options.poseKind}Rule`,
       "sketch.shape",
     ),
-    motionNeighbor:
+    motionKinds:
+      options.poseKind === "result" ? ["travel", "reveal"] : ["reveal"],
+    motionNeighbor: createBlocksNeighbor(
+      `blocks.${options.index}.${options.poseKind}Travel`,
       options.poseKind === "result"
-        ? createBlocksNeighbor(
-            `blocks.${options.index}.resultTravel`,
-            "motion.travel.easing",
-          )
-        : undefined,
+        ? "motion.travel.easing"
+        : "motion.reveal.easing",
+    ),
   });
 }
 
@@ -83,13 +84,15 @@ function _createPoseSlots(options: Readonly<PoseSlotOptions>): TextSlot[] {
   const headingField =
     poseKind === "source" ? "sourceHeading" : "resultHeading";
   const diagnostic = _getPoseDiagnostic(options);
+  const ruleBottom = y + 37 - BLOCKS_UNIT_HALF_STROKE;
+  const sourceCellTop = 171 - BLOCKS_UNIT_HALF_STROKE;
   const sharedBounds = createBlocksBounds({
     left: x,
     top: topBound,
     right: Math.min(STOCK_TEXT_CANVAS.width, rightEdge),
     bottom: Math.min(
       STOCK_TEXT_CANVAS.height,
-      y + 37 - BLOCKS_UNIT_HALF_STROKE,
+      poseKind === "source" ? Math.min(ruleBottom, sourceCellTop) : ruleBottom,
     ),
   });
   const headingSlot: WrappedTextSlot = {
@@ -144,6 +147,11 @@ export function getBlocksIdentitySlots(
       theme,
     });
     const settledY = 280 + index * 112;
+    const departureRuleBottom = 172 + BLOCKS_UNIT_HALF_STROKE;
+    const departureTopLimit =
+      settledY - (210 - Math.max(sourceCopyBottom, departureRuleBottom));
+    const priorResultRuleBottom =
+      index > 0 ? 280 + (index - 1) * 112 + 37 + BLOCKS_UNIT_HALF_STROKE : 0;
     const resultSlots = _createPoseSlots({
       block,
       index,
@@ -151,7 +159,7 @@ export function getBlocksIdentitySlots(
       x: 52,
       y: settledY,
       rightEdge: 300 - BLOCKS_UNIT_HALF_STROKE,
-      topBound: Math.max(sourceCopyBottom - (210 - settledY), 0),
+      topBound: Math.max(0, departureTopLimit, priorResultRuleBottom),
       showBlockNumbers: input.showBlockNumbers,
       theme,
     });

@@ -1,10 +1,21 @@
 /** Qualify Apparent Conflict checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
 const preset = "qualify-apparent-conflict";
+
+function _zeroDividerTheme(font: string): VideoThemeSource {
+  return getScopedVideoThemeSource({
+    outer: fixtures.theme(font),
+    inner: {
+      patches: [{ other: { video: { semantic: { stroke: { default: 0 } } } } }],
+    },
+  });
+}
 
 test("qualify apparent conflict declares opening, mark, statement, connector, and qualifier slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
@@ -43,8 +54,14 @@ test("qualify apparent conflict classifies all shipped fixtures honestly across 
     (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
       const source = fixtures.theme(font);
       const report = fixtures.report(preset, fixture.input, source);
+      assert.equal(report.ok, false, `${fixture.id}/${font}`);
+      assert.ok(
+        report.issues.some((issue) => {
+          return issue.slotId === "mark" && issue.reason === "word-overflow";
+        }),
+        `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+      );
       if (fixture.id === "dense") {
-        assert.equal(report.ok, false);
         assert.ok(
           [
             "openingLabel",
@@ -66,13 +83,17 @@ test("qualify apparent conflict classifies all shipped fixtures honestly across 
         );
         return;
       }
+      const noDivider = _zeroDividerTheme(font);
+      const cleanReport = fixtures.report(preset, fixture.input, noDivider);
       assert.equal(
-        report.ok,
+        cleanReport.ok,
         true,
-        `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+        `${fixture.id}/${font}/zero-divider:${JSON.stringify(cleanReport.issues)}`,
       );
       assert.ok(
-        fixtures.render(preset, fixture.input, source, 150).includes("<text"),
+        fixtures
+          .render(preset, fixture.input, noDivider, 150)
+          .includes("<text"),
       );
     });
   });

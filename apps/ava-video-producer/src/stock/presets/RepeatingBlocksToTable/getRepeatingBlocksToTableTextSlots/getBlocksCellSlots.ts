@@ -20,6 +20,12 @@ import {
   type BlocksLineBand,
   type BlocksThemeMetrics,
 } from "../RepeatingBlocksTextGeometry";
+import {
+  getBlocksCardCoverExcess,
+  getBlocksCellFrameSnapshots,
+  type BlocksCellFrameSnapshot,
+  type BlocksEdgeExcess,
+} from "./getBlocksCellOcclusion";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
@@ -27,10 +33,6 @@ import type {
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
-
-const SAMPLE_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
-  return frame;
-});
 
 function _getCellText(
   input: Readonly<Input>,
@@ -68,9 +70,11 @@ export function getBlocksCellPoseLabelBounds(
 
 function _getLocalFrameExcess(
   slot: WrappedTextSlot,
-  pose: Readonly<BlocksCellPose>,
+  cellOrder: number,
+  snapshot: Readonly<BlocksCellFrameSnapshot>,
   metrics: BlocksThemeMetrics,
-): { left: number; top: number; right: number; bottom: number } {
+): BlocksEdgeExcess {
+  const pose = snapshot.poses[cellOrder];
   const frameSlot: WrappedTextSlot = {
     ...slot,
     x: pose.x + 10,
@@ -83,42 +87,27 @@ function _getLocalFrameExcess(
     return { left: 0, top: 0, right: 0, bottom: 0 };
   }
   const box = getBlocksBandsEnvelope(bands);
+  const cover = getBlocksCardCoverExcess(bands, cellOrder, snapshot.poses);
   return {
-    left: Math.max(0, frameBounds.x - box.xMin),
-    top: Math.max(0, frameBounds.y - box.yMin),
-    right: Math.max(0, box.xMax - (frameBounds.x + frameBounds.width)),
-    bottom: Math.max(0, box.yMax - (frameBounds.y + frameBounds.height)),
+    left: Math.max(0, frameBounds.x - box.xMin, cover.left),
+    top: Math.max(0, frameBounds.y - box.yMin, cover.top),
+    right: Math.max(
+      0,
+      box.xMax - (frameBounds.x + frameBounds.width),
+      cover.right,
+    ),
+    bottom: Math.max(
+      0,
+      box.yMax - (frameBounds.y + frameBounds.height),
+      cover.bottom,
+    ),
   };
-}
-
-function _getDistinctPoses(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  blockIndex: number,
-  fieldIndex: number,
-): BlocksCellPose[] {
-  const seen = new Set<string>();
-  return SAMPLE_FRAMES.flatMap((frame) => {
-    const pose = getBlocksCellPoseFromTheme(
-      input,
-      theme,
-      blockIndex,
-      fieldIndex,
-      frame,
-    );
-    const key = `${pose.x}:${pose.y}:${pose.width}`;
-    if (seen.has(key)) {
-      return [];
-    }
-    seen.add(key);
-    return [pose];
-  });
 }
 
 function _applyWorstExcess(
   settledBounds: StockTextRectangle,
   box: BlocksLineBand,
-  worst: { left: number; top: number; right: number; bottom: number },
+  worst: BlocksEdgeExcess,
 ): StockTextRectangle {
   const rightEdge = settledBounds.x + settledBounds.width;
   const bottomEdge = settledBounds.y + settledBounds.height;
@@ -143,7 +132,8 @@ function _applyWorstExcess(
 function _getBoundedCellSlot(
   baseSlot: WrappedTextSlot,
   settledPose: Readonly<BlocksCellPose>,
-  poses: readonly BlocksCellPose[],
+  cellOrder: number,
+  snapshots: readonly BlocksCellFrameSnapshot[],
   metrics: BlocksThemeMetrics,
 ): WrappedTextSlot {
   const settledBounds = getBlocksCellPoseLabelBounds(
@@ -155,9 +145,14 @@ function _getBoundedCellSlot(
   if (settledBands.length === 0) {
     return { ...baseSlot, availableBounds: settledBounds };
   }
-  const worst = poses.reduce(
-    (current, pose) => {
-      const excess = _getLocalFrameExcess(baseSlot, pose, metrics);
+  const worst = snapshots.reduce<BlocksEdgeExcess>(
+    (current, snapshot) => {
+      const excess = _getLocalFrameExcess(
+        baseSlot,
+        cellOrder,
+        snapshot,
+        metrics,
+      );
       return {
         left: Math.max(current.left, excess.left),
         top: Math.max(current.top, excess.top),
@@ -226,14 +221,16 @@ function _getCellDiagnostic(
   });
 }
 
-function _createCellPair(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  metrics: BlocksThemeMetrics,
-  blockIndex: number,
-  fieldIndex: number,
-): TextSlot[] {
-  const poses = _getDistinctPoses(input, theme, blockIndex, fieldIndex);
+function _createCellPair(options: {
+  input: Readonly<Input>;
+  theme: ResolvedVideoTheme;
+  metrics: BlocksThemeMetrics;
+  snapshots: readonly BlocksCellFrameSnapshot[];
+  blockIndex: number;
+  fieldIndex: number;
+}): TextSlot[] {
+  const { input, theme, metrics, snapshots, blockIndex, fieldIndex } = options;
+  const cellOrder = blockIndex * input.fields.length + fieldIndex;
   const settled = getBlocksCellPoseFromTheme(
     input,
     theme,
@@ -250,11 +247,11 @@ function _createCellPair(
   );
   const diagnostic = _getCellDiagnostic(theme, blockIndex, fieldIndex);
   const fieldSlot = {
-    ..._getBoundedCellSlot(fieldBase, settled, poses, metrics),
+    ..._getBoundedCellSlot(fieldBase, settled, cellOrder, snapshots, metrics),
     ...diagnostic,
   };
   const valueSlot = {
-    ..._getBoundedCellSlot(valueBase, settled, poses, metrics),
+    ..._getBoundedCellSlot(valueBase, settled, cellOrder, snapshots, metrics),
     ...diagnostic,
   };
   return [
@@ -277,9 +274,17 @@ export function getBlocksCellSlots(
   theme: ResolvedVideoTheme,
   metrics: BlocksThemeMetrics,
 ): TextSlot[] {
+  const snapshots = getBlocksCellFrameSnapshots(input, theme);
   return input.blocks.flatMap((_block, blockIndex) => {
     return input.fields.flatMap((_field, fieldIndex) => {
-      return _createCellPair(input, theme, metrics, blockIndex, fieldIndex);
+      return _createCellPair({
+        input,
+        theme,
+        metrics,
+        snapshots,
+        blockIndex,
+        fieldIndex,
+      });
     });
   });
 }

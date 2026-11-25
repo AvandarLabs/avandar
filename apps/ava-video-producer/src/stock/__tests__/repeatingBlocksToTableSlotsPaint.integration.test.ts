@@ -4,6 +4,7 @@ import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getBlockCellGeometryFromFrame } from "../presets/RepeatingBlocksToTable/getBlockCellGeometryFromFrame";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
@@ -19,6 +20,30 @@ test("repeating blocks to table checked paint matches Node preflight across sour
     const motion = makeVideoMotionFromTokens(theme.semantic.motion);
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
+
+    const sourceMarkup = fixtures.render(preset, input, source, 36);
+    const sourceCellPose = getBlockCellGeometryFromFrame({
+      input,
+      frame: 36,
+      blockIndex: 0,
+      fieldIndex: 0,
+      motion,
+    });
+    const sourceFieldSlot = fixtures
+      .slots(preset, input, source)
+      .find((candidate) => {
+        return candidate.slotId === "cells.0.0.fieldLabel";
+      });
+    assert.ok(sourceFieldSlot && sourceFieldSlot.policy !== "single-line");
+    const sourceFieldLayout = getStockTextLayoutFromSlot({
+      ...sourceFieldSlot,
+      x: sourceCellPose.x + 10,
+      y: sourceCellPose.y - 30,
+      width: sourceCellPose.width - 20,
+      availableBounds: undefined,
+    });
+    assert.equal(sourceFieldLayout.ok, true);
+    assertGeospatialSlotPaint(sourceFieldLayout.value, sourceMarkup);
 
     [80, 150].forEach((frame) => {
       const markup = fixtures.render(preset, input, source, frame);

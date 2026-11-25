@@ -36,6 +36,7 @@ function _hasUnsupportedGeometry(
 test("report page bind rejects uncertified travel easings while admitting valid tempo and stagger bounds", () => {
   const input = {
     ...stockContracts[preset].defaultInput,
+    formatLabel: " ",
     showPageNumbers: false,
   };
   const travelOvershoot = _patchSemantic({
@@ -114,6 +115,7 @@ test("report page bind rejects uncertified travel easings while admitting valid 
 test("report page bind attributes rough box and rough shape accurately while preserving Classic admission", () => {
   const input = {
     ...stockContracts[preset].defaultInput,
+    formatLabel: " ",
     showPageNumbers: false,
   };
   const rough = { roughness: 2, bowing: 2, seed: 1, randomness: 1 };

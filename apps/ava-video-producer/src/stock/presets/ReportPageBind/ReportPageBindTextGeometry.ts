@@ -1,3 +1,4 @@
+import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getStockSlotLineBounds } from "../../primitives/getStockSlotLineBounds";
@@ -16,8 +17,12 @@ import type { Input } from "./ReportPageBind.schema";
 export const REPORT_ITEM = "report-page-bind";
 /** Half of the literal 1 px stroke on paper and tray paths. */
 export const REPORT_UNIT_HALF_STROKE = 0.5;
+/** Initial width of header and section paper before margins extend. */
+export const REPORT_PAPER_START_WIDTH = 740;
 /** Settled width of header and section paper rectangles. */
 export const REPORT_PAPER_WIDTH = 800;
+/** Initial height of each section paper rectangle before margins extend. */
+export const REPORT_PAPER_START_HEIGHT = 86;
 /** Settled height of each section paper rectangle. */
 export const REPORT_PAPER_HEIGHT = 136;
 /** Local top y-coordinate of the section vertical accent bar `M0 6V108`. */
@@ -137,6 +142,53 @@ export function createReportBounds(edges: {
     width: Math.max(0.01, edges.right - edges.left),
     height: Math.max(0.01, edges.bottom - edges.top),
   };
+}
+
+/** Returns animated paper width and height for a margin progress in [0, 1]. */
+export function getReportPaperSize(margins: number): {
+  width: number;
+  height: number;
+} {
+  return {
+    width:
+      REPORT_PAPER_START_WIDTH +
+      (REPORT_PAPER_WIDTH - REPORT_PAPER_START_WIDTH) * margins,
+    height:
+      REPORT_PAPER_START_HEIGHT +
+      (REPORT_PAPER_HEIGHT - REPORT_PAPER_START_HEIGHT) * margins,
+  };
+}
+
+/** Evaluates `ReportHeader` opacity at `frame` using theme reveal easing. */
+export function getReportHeaderOpacityFromTheme(
+  theme: ResolvedVideoTheme,
+  frame: number,
+): number {
+  return getMotionEasingProgressFromTheme({
+    theme,
+    kind: "reveal",
+    frame,
+    startFrame: 38,
+    authoredFrames: 30,
+  });
+}
+
+/** Evaluates one section's reveal opacity at `frame` from theme motion. */
+export function getReportSectionRevealFromTheme(
+  theme: ResolvedVideoTheme,
+  index: number,
+  frame: number,
+): number {
+  const { motion } = theme.semantic;
+  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const revealDuration = motion.reveal.duration ?? motion.panel;
+  return getMotionEasingProgressFromTheme({
+    theme,
+    kind: "reveal",
+    frame,
+    startFrame: 12 + index * scaleStagger(10),
+    authoredFrames: revealDuration,
+  });
 }
 
 /**

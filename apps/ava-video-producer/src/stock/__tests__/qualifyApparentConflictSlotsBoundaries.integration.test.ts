@@ -56,6 +56,7 @@ test("qualify apparent conflict admits Inter and rejects JetBrains Mono on the s
     ],
   };
   const typography = {
+    stroke: { default: 0 },
     text: {
       graphic: {
         data: { weight: 700, letterSpacing: 0.2 },
@@ -81,12 +82,17 @@ test("qualify apparent conflict admits Inter and rejects JetBrains Mono on the s
   }, /statements\.0\.claim/);
 });
 
-test("qualify apparent conflict tightens rule, divider, and joining-brace bounds under thick default strokes", () => {
+test("qualify apparent conflict catches central divider bisecting mark and thick-stroke rule and brace collisions", () => {
+  fixtures.validateDocument({
+    atomic: { strokeWidth: { zero: 0, max: 12 } },
+    semantic: { stroke: { default: "$atomic.strokeWidth.max" } },
+  });
   const belowInput = {
     ...stockContracts[preset].defaultInput,
     contextPlacement: "below" as const,
   };
-  const thinStroke = _patchSemantic(
+  const zeroStroke = _patchSemantic({ stroke: { default: 0 } }, "inter");
+  const authoredStroke = _patchSemantic(
     { stroke: { default: 2, scale: 1 } },
     "inter",
   );
@@ -94,10 +100,33 @@ test("qualify apparent conflict tightens rule, divider, and joining-brace bounds
     { stroke: { default: 12, scale: 3 } },
     "inter",
   );
-  const controlReport = fixtures.report(preset, belowInput, thinStroke);
+  const controlReport = fixtures.report(preset, belowInput, zeroStroke);
   assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
 
-  const thinClaim = _getBounds(belowInput, thinStroke, "statements.0.claim");
+  const dividerReport = fixtures.report(preset, belowInput, authoredStroke);
+  assert.equal(dividerReport.ok, false);
+  assert.ok(
+    _hasIssue(dividerReport, "mark", "word-overflow"),
+    JSON.stringify(dividerReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, belowInput, authoredStroke, 90);
+  }, /mark/);
+
+  const thickReport = fixtures.report(preset, belowInput, thickStroke);
+  assert.equal(thickReport.ok, false);
+  assert.ok(
+    _hasIssue(thickReport, "statements.0.context", "height-overflow") ||
+      _hasIssue(thickReport, "statements.0.claim", "height-overflow") ||
+      _hasIssue(thickReport, "connectorLabel", "height-overflow"),
+    JSON.stringify(thickReport.issues),
+  );
+
+  const thinClaim = _getBounds(
+    belowInput,
+    authoredStroke,
+    "statements.0.claim",
+  );
   const thickClaim = _getBounds(belowInput, thickStroke, "statements.0.claim");
   assert.ok(
     thickClaim.y + thickClaim.height < thinClaim.y + thinClaim.height,
@@ -110,7 +139,7 @@ test("qualify apparent conflict tightens rule, divider, and joining-brace bounds
 
   const thinContext = _getBounds(
     belowInput,
-    thinStroke,
+    authoredStroke,
     "statements.0.context",
   );
   const thickContext = _getBounds(
@@ -123,11 +152,31 @@ test("qualify apparent conflict tightens rule, divider, and joining-brace bounds
     "thick horizontal rule pushes below-placed context top bound downward",
   );
 
-  const thinConnector = _getBounds(belowInput, thinStroke, "connectorLabel");
+  const thinConnector = _getBounds(
+    belowInput,
+    authoredStroke,
+    "connectorLabel",
+  );
   const thickConnector = _getBounds(belowInput, thickStroke, "connectorLabel");
   assert.ok(
     thickConnector.y > thinConnector.y,
     "thick joining brace pushes connectorLabel top bound downward",
+  );
+
+  const largeMarkBounds = _getBounds(
+    belowInput,
+    _patchSemantic(
+      {
+        stroke: { default: 2, scale: 1 },
+        text: { graphic: { mark: { size: 160 } } },
+      },
+      "inter",
+    ),
+    "mark",
+  );
+  assert.ok(
+    largeMarkBounds.y + largeMarkBounds.height <= 315,
+    "wide mark clamps above the statement horizontal rule at y=316",
   );
 });
 

@@ -1,4 +1,4 @@
-/** Report Page Bind face, accent-bar, corner, cover, and transitive bounds. */
+/** Report Page Bind face, growing-paper, bar, corner, and header bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -47,32 +47,115 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-test("report page bind admits Figtree Studio and rejects Inter on the same page-number face boundary", () => {
-  const input = stockContracts[preset].defaultInput;
-  const barGeometry = {
-    stroke: { hairline: 1, emphasis: 1, scale: 1 },
+test("report page bind admits JetBrains Mono and rejects Inter on the same heading face boundary", () => {
+  const base = stockContracts[preset].defaultInput;
+  const boundaryInput = {
+    ...base,
+    formatLabel: " ",
+    showPageNumbers: false,
+    sections: [
+      { ...base.sections[0], heading: "W".repeat(30) },
+      base.sections[1],
+    ],
   };
-  const figtreeSource = _patchSemantic(barGeometry, "figtreeStudio");
-  const interSource = _patchSemantic(barGeometry, "inter");
+  const typography = {
+    text: {
+      graphic: {
+        data: { weight: 700, letterSpacing: 0.3 },
+      },
+    },
+  };
+  const monoSource = _patchSemantic(typography, "jetbrainsMono");
+  const interSource = _patchSemantic(typography, "inter");
 
-  const figtreeReport = fixtures.report(preset, input, figtreeSource);
-  assert.equal(figtreeReport.ok, true, JSON.stringify(figtreeReport.issues));
+  const monoReport = fixtures.report(preset, boundaryInput, monoSource);
+  assert.equal(monoReport.ok, true, JSON.stringify(monoReport.issues));
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, input, figtreeSource, 150);
+    return fixtures.render(preset, boundaryInput, monoSource, 150);
   });
 
-  const interReport = fixtures.report(preset, input, interSource);
+  const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
   assert.ok(
-    _hasIssue(interReport, "sections.1.pageNumber", "word-overflow"),
+    _hasIssue(interReport, "sections.0.heading", "word-overflow"),
     JSON.stringify(interReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, input, interSource, 150);
-  }, /sections\.1\.pageNumber/);
+    return fixtures.render(preset, boundaryInput, interSource, 150);
+  }, /sections\.0\.heading/);
 });
 
-test("report page bind enforces accent-bar clearance on both sides and additive PagePaper corner insets", () => {
+test("report page bind enforces growing margins=0 paper bounds on both PagePaper and ReportHeaderPaper", () => {
+  const base = stockContracts[preset].defaultInput;
+  const fittingInput = {
+    ...base,
+    formatLabel: " ",
+    showPageNumbers: false,
+  };
+  const interSource = _patchSemantic(
+    { text: { graphic: { data: { weight: 700, letterSpacing: 0.3 } } } },
+    "inter",
+    1.5,
+  );
+  assert.equal(fixtures.report(preset, fittingInput, interSource).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, fittingInput, interSource, 36);
+  });
+
+  const fourLineLastSection = {
+    ...fittingInput,
+    sections: [
+      base.sections[0],
+      {
+        ...base.sections[1],
+        body: "WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWW",
+      },
+    ],
+  };
+  const paperEscapeReport = fixtures.report(
+    preset,
+    fourLineLastSection,
+    interSource,
+  );
+  assert.equal(paperEscapeReport.ok, false);
+  assert.ok(
+    _hasIssue(paperEscapeReport, "sections.1.body", "height-overflow"),
+    JSON.stringify(paperEscapeReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, fourLineLastSection, interSource, 36);
+  }, /sections\.1\.body/);
+
+  const headerEscapeInput = {
+    ...base,
+    formatLabel: "PDF",
+    showPageNumbers: false,
+  };
+  const headerEscapeReport = fixtures.report(
+    preset,
+    headerEscapeInput,
+    fixtures.theme("inter"),
+  );
+  assert.equal(headerEscapeReport.ok, false);
+  assert.ok(
+    _hasIssue(headerEscapeReport, "formatLabel", "word-overflow"),
+    JSON.stringify(headerEscapeReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(
+      preset,
+      headerEscapeInput,
+      fixtures.theme("inter"),
+      50,
+    );
+  }, /formatLabel/);
+});
+
+test("report page bind enforces schema-valid accent-bar clearance and additive PagePaper corner insets", () => {
+  fixtures.validateDocument({
+    atomic: { strokeWidth: { max: 12 } },
+    semantic: { stroke: { emphasis: "$atomic.strokeWidth.max" } },
+  });
   const defaultInput = stockContracts[preset].defaultInput;
   const narrowBar = _patchSemantic(
     { stroke: { hairline: 0.5, emphasis: 0.5, scale: 0.5 } },
@@ -81,13 +164,6 @@ test("report page bind enforces accent-bar clearance on both sides and additive 
   const defaultBar = _patchSemantic(
     { stroke: { hairline: 1, emphasis: 3, scale: 1 } },
     "inter",
-  );
-  assert.equal(fixtures.report(preset, defaultInput, narrowBar).ok, true);
-  const defaultBarReport = fixtures.report(preset, defaultInput, defaultBar);
-  assert.equal(defaultBarReport.ok, false);
-  assert.ok(
-    _hasIssue(defaultBarReport, "sections.1.pageNumber", "word-overflow"),
-    JSON.stringify(defaultBarReport.issues),
   );
   const narrowBounds = _getBounds(
     defaultInput,
@@ -110,17 +186,24 @@ test("report page bind enforces accent-bar clearance on both sides and additive 
   );
 
   const thickBar = _patchSemantic(
-    { stroke: { hairline: 1, emphasis: 14, scale: 3 } },
+    {
+      stroke: { hairline: 1, emphasis: 12, scale: 3 },
+      text: { graphic: { data: { stroke: 6 } } },
+    },
     "inter",
   );
   const thickTheme = makeResolvedVideoThemeFromSource(thickBar);
   const thickScales = makeVideoShapeScalesFromSemanticTokens(
     thickTheme.semantic,
   );
-  assert.equal(thickScales.stroke(thickTheme.semantic.stroke.emphasis), 42);
-  const noNumbers = { ...defaultInput, showPageNumbers: false };
-  assert.equal(fixtures.report(preset, noNumbers, defaultBar).ok, true);
-  const thickReport = fixtures.report(preset, noNumbers, thickBar);
+  assert.equal(thickScales.stroke(thickTheme.semantic.stroke.emphasis), 36);
+  const fittingControl = {
+    ...defaultInput,
+    formatLabel: " ",
+    showPageNumbers: false,
+  };
+  assert.equal(fixtures.report(preset, fittingControl, defaultBar).ok, true);
+  const thickReport = fixtures.report(preset, fittingControl, thickBar);
   assert.equal(thickReport.ok, false);
   assert.ok(
     _hasIssue(thickReport, "sections.0.heading", "word-overflow") &&
@@ -128,60 +211,29 @@ test("report page bind enforces accent-bar clearance on both sides and additive 
     JSON.stringify(thickReport.issues),
   );
 
+  const squareCorner = _patchSemantic(
+    { corner: { chip: 0, scale: 0 } },
+    "inter",
+  );
   const largeCorner = _patchSemantic(
-    {
-      stroke: { hairline: 0.5, emphasis: 0.5, scale: 0.5 },
-      corner: { chip: 16, scale: 3 },
-    },
+    { corner: { chip: 12, scale: 3 } },
     "inter",
   );
-  const cornerTheme = makeResolvedVideoThemeFromSource(largeCorner);
-  const cornerScales = makeVideoShapeScalesFromSemanticTokens(
-    cornerTheme.semantic,
+  const squareHeading = _getBounds(
+    fittingControl,
+    squareCorner,
+    "sections.0.heading",
   );
-  assert.equal(cornerScales.corner(cornerTheme.semantic.corner.chip), 48);
-  const cornerReport = fixtures.report(preset, defaultInput, largeCorner);
-  assert.equal(cornerReport.ok, false);
+  const roundedHeading = _getBounds(
+    fittingControl,
+    largeCorner,
+    "sections.0.heading",
+  );
   assert.ok(
-    _hasIssue(cornerReport, "sections.0.pageNumber", "word-overflow"),
-    JSON.stringify(cornerReport.issues),
+    roundedHeading.x + roundedHeading.width <
+      squareHeading.x + squareHeading.width,
+    "PagePaper corner.chip insets shrink heading right bound additively",
   );
-});
-
-test("report page bind catches next-page paper cover occlusion while admitting the same body on the last section", () => {
-  const base = stockContracts[preset].defaultInput;
-  const fourLineBody =
-    "WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWW";
-  const coveredUpper = {
-    ...base,
-    showPageNumbers: false,
-    sections: [{ ...base.sections[0], body: fourLineBody }, base.sections[1]],
-  };
-  const lastSectionOnly = {
-    ...base,
-    showPageNumbers: false,
-    sections: [base.sections[0], { ...base.sections[1], body: fourLineBody }],
-  };
-  const source = _patchSemantic(
-    { text: { graphic: { data: { weight: 700, letterSpacing: 0.3 } } } },
-    "inter",
-    1.5,
-  );
-  const lastReport = fixtures.report(preset, lastSectionOnly, source);
-  assert.equal(lastReport.ok, true, JSON.stringify(lastReport.issues));
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, lastSectionOnly, source, 150);
-  });
-
-  const upperReport = fixtures.report(preset, coveredUpper, source);
-  assert.equal(upperReport.ok, false);
-  assert.ok(
-    _hasIssue(upperReport, "sections.0.body", "height-overflow"),
-    JSON.stringify(upperReport.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, coveredUpper, source, 150);
-  }, /sections\.0\.body/);
 });
 
 test("report page bind enforces transitive header clearance across an empty byline", () => {
@@ -190,23 +242,26 @@ test("report page bind enforces transitive header clearance across an empty byli
     ...base,
     reportTitle: "WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWW",
     byline: "",
+    formatLabel: "PDF",
     showPageNumbers: false,
   };
   const normalSource = _patchSemantic({}, "inter", 1.5);
-  const tallSource = _patchSemantic({}, "inter", 2.6);
-  const controlReport = fixtures.report(
+  const tallSource = _patchSemantic({}, "inter", 2.3);
+  const normalReport = fixtures.report(
     preset,
     emptyBylineTwoLineTitle,
     normalSource,
   );
-  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
+  assert.ok(
+    !_hasIssue(normalReport, "reportTitle", "height-overflow"),
+    JSON.stringify(normalReport.issues),
+  );
 
   const tallReport = fixtures.report(
     preset,
     emptyBylineTwoLineTitle,
     tallSource,
   );
-  assert.equal(tallReport.ok, false);
   assert.ok(
     _hasIssue(tallReport, "reportTitle", "height-overflow"),
     JSON.stringify(tallReport.issues),

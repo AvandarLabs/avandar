@@ -54,6 +54,7 @@ type BlocksDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
+  motionKinds?: ReadonlyArray<"reveal" | "travel">;
   motionNeighbor?: TextSlotIdentity;
 };
 
@@ -127,11 +128,12 @@ export function createBlocksNeighbor(
   };
 }
 
-/** Returns rough-box, rough-shape, or uncertified travel easing diagnostics. */
+/** Returns rough-box, rough-shape, or uncertified motion easing diagnostics. */
 export function getBlocksSlotDiagnostic({
   theme,
   boxNeighbor,
   shapeNeighbor,
+  motionKinds = ["travel"],
   motionNeighbor,
 }: Readonly<BlocksDiagnosticOptions>): BlocksSlotDiagnostic | undefined {
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
@@ -146,13 +148,45 @@ export function getBlocksSlotDiagnostic({
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionNeighbor) {
+  if (!motionNeighbor || motionKinds.length === 0) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["travel"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
+  });
+}
+
+const BLOCKS_LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
+  return frame;
+});
+
+/**
+ * Returns true when fading source block headings (`1 - ramp(96, panel)`)
+ * overlap in time with revealing table copy (`reveal(106)`).
+ */
+export function getBlocksSourceAndResultCoexist(
+  theme: ResolvedVideoTheme,
+): boolean {
+  const { motion } = theme.semantic;
+  const revealDuration = motion.reveal.duration ?? motion.panel;
+  return BLOCKS_LOOP_FRAMES.some((frame) => {
+    const sourceFade = getMotionEasingProgressFromTheme({
+      theme,
+      kind: "reveal",
+      frame,
+      startFrame: 96,
+      authoredFrames: motion.panel,
+    });
+    const resultReveal = getMotionEasingProgressFromTheme({
+      theme,
+      kind: "reveal",
+      frame,
+      startFrame: 106,
+      authoredFrames: revealDuration,
+    });
+    return 1 - sourceFade > 0 && resultReveal > 0;
   });
 }
 

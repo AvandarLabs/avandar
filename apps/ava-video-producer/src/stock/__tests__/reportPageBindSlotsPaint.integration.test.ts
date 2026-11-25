@@ -76,19 +76,21 @@ function _assertPaintedFrame(
 }
 
 test("report page bind painted SVG spans match preflight across stack and spread motion poses", () => {
-  const narrowBar = _patchSemantic(
-    { stroke: { hairline: 0.25, emphasis: 0.25, scale: 0.5 } },
-    "figtreeStudio",
-  );
-  const defaultInput = stockContracts[preset].defaultInput;
-  const stackReport = fixtures.report(preset, defaultInput, narrowBar);
+  const stackInput = {
+    ...stockContracts[preset].defaultInput,
+    formatLabel: " ",
+    showPageNumbers: false,
+  };
+  const stackSource = fixtures.theme("figtreeStudio");
+  const stackReport = fixtures.report(preset, stackInput, stackSource);
   assert.equal(stackReport.ok, true, JSON.stringify(stackReport.issues));
   [60, 114, 150].forEach((frame) => {
-    _assertPaintedFrame(defaultInput, narrowBar, frame);
+    _assertPaintedFrame(stackInput, stackSource, frame);
   });
 
   const spreadInput = {
     ...stockContracts[preset].fixtures[3].input,
+    formatLabel: " ",
     showPageNumbers: false,
   };
   const spreadSource = fixtures.theme("inter");
@@ -102,6 +104,7 @@ test("report page bind painted SVG spans match preflight across stack and spread
 test("report page bind admits and paints all twelve primary face and weight instances", () => {
   const input = {
     ...stockContracts[preset].defaultInput,
+    formatLabel: " ",
     showPageNumbers: false,
   };
   PRIMARY_FONTS.forEach((font) => {
@@ -155,11 +158,12 @@ test("report page bind retains Classic unbounded page numbers while rejecting ge
   );
   assert.throws(() => {
     return fixtures.render(preset, defaultInput, oversizedGeneric, 150);
-  }, /sections\.0\.pageNumber/);
+  }, /sections\.0\.pageNumber|formatLabel/);
 
   const missingGlyph = {
     ...defaultInput,
     reportTitle: "Fictional supply brief 界",
+    formatLabel: " ",
     showPageNumbers: false,
   };
   const missingReport = fixtures.report(

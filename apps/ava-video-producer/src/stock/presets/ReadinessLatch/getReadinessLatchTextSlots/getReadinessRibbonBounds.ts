@@ -85,9 +85,20 @@ export function getReadinessSceneObstacles(
   const participantBoxes = input.participants.flatMap((_unused, index) => {
     return _getParticipantObstacles(input, index, metrics);
   });
+  const gateExtent = Math.max(gateHalf, 4);
   const gateBox: ReadinessObstacleBox = horizontal
-    ? { left: 650 - gateHalf, top: 110, right: 650 + gateHalf, bottom: 548 }
-    : { left: 12, top: 400 - gateHalf, right: 930, bottom: 400 + gateHalf };
+    ? {
+        left: 650 - gateExtent,
+        top: 110,
+        right: 650 + gateExtent,
+        bottom: 548,
+      }
+    : {
+        left: 12,
+        top: 400 - gateExtent,
+        right: 930,
+        bottom: 400 + gateExtent,
+      };
   return [
     ...participantBoxes,
     gateBox,
@@ -127,6 +138,9 @@ function _clampBandAgainstBox(
   }
   if (overlapsX && slotCenterY > boxCenterY && band.yMin < box.bottom) {
     return { ...updated, top: Math.max(updated.top, box.bottom) };
+  }
+  if (overlapsX && overlapsY) {
+    return { ...updated, right: Math.min(updated.right, box.left) };
   }
   return updated;
 }

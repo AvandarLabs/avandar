@@ -133,4 +133,31 @@ test("readiness latch enforces transitive vertical clearance when participant st
     labelBounds.y + labelBounds.height <= unitSlot.y,
     "label bottom stays transitively bounded above unitLabel when states are hidden",
   );
+
+  const base = stockContracts[preset].defaultInput;
+  const whitespaceMiddle = {
+    ...base,
+    participants: [
+      { id: "a", label: "Left", ready: true, workUnits: 1 },
+      { id: "b", label: " ", ready: true, workUnits: 1 },
+      { id: "c", label: "Right", ready: true, workUnits: 1 },
+    ],
+  };
+  const middleReport = fixtures.report(preset, whitespaceMiddle, source);
+  assert.equal(middleReport.ok, true, JSON.stringify(middleReport.issues));
+  const firstLabelBounds = _getBounds(
+    whitespaceMiddle,
+    source,
+    "participants.0.label",
+  );
+  const thirdLabel = fixtures
+    .slots(preset, whitespaceMiddle, source)
+    .find((candidate) => {
+      return candidate.slotId === "participants.2.label";
+    });
+  assert.ok(thirdLabel);
+  assert.ok(
+    firstLabelBounds.y + firstLabelBounds.height <= thirdLabel.y,
+    "participants.0.label stays transitively bounded above participants.2.label across a whitespace sibling",
+  );
 });

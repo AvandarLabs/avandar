@@ -5,13 +5,25 @@ import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getS
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
 const preset = "qualify-apparent-conflict";
+
+function _patchSemantic(
+  semantic: Record<string, unknown>,
+  font = "figtreeStudio",
+  lineHeight = 1.5,
+): VideoThemeSource {
+  return getScopedVideoThemeSource({
+    outer: fixtures.theme(font, lineHeight),
+    inner: { patches: [{ other: { video: { semantic } } }] },
+  });
+}
 
 test("qualify apparent conflict checked paint matches Node preflight across opening, split, crossfade, and settled frames", () => {
   const input = stockContracts[preset].defaultInput;
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
-    const source = fixtures.theme(font);
+    const source = _patchSemantic({ stroke: { default: 0 } }, font);
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
 
@@ -28,30 +40,18 @@ test("qualify apparent conflict paints measured claims, mark, and qualifier acro
   const input = stockContracts[preset].defaultInput;
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
     ([400, 500, 600, 700] as const).forEach((weight) => {
-      const source = getScopedVideoThemeSource({
-        outer: fixtures.theme(font, 1.5),
-        inner: {
-          patches: [
-            {
-              other: {
-                video: {
-                  semantic: {
-                    text: {
-                      graphic: {
-                        data: {
-                          weight,
-                          letterSpacing: 0.04,
-                        },
-                        mark: { weight },
-                      },
-                    },
-                  },
-                },
-              },
+      const source = _patchSemantic(
+        {
+          stroke: { default: 0 },
+          text: {
+            graphic: {
+              data: { weight, letterSpacing: 0.04 },
+              mark: { weight },
             },
-          ],
+          },
         },
-      });
+        font,
+      );
       const report = fixtures.report(preset, input, source);
       assert.equal(
         report.ok,
@@ -75,31 +75,23 @@ test("qualify apparent conflict retains Classic unbounded mark while generic rej
   const input = {
     ...base,
     statements: [
-      { ...base.statements[0], claim: "WWWWWWWWWWWW" },
-      { ...base.statements[1], claim: "WWWWWWWWWWWW" },
+      { ...base.statements[0], claim: "WWWWWWWWWWWWWWWWWW" },
+      { ...base.statements[1], claim: "WWWWWWWWWWWWWWWWWW" },
     ],
   };
-  const oversizedMark = (font: string) => {
-    return getScopedVideoThemeSource({
-      outer: fixtures.theme(font),
-      inner: {
-        patches: [
-          {
-            other: {
-              video: {
-                semantic: {
-                  text: {
-                    graphic: {
-                      mark: { size: 280, weight: 700 },
-                    },
-                  },
-                },
-              },
-            },
+  const oversizedMark = (font: string): VideoThemeSource => {
+    return _patchSemantic(
+      {
+        stroke: { default: 0 },
+        text: {
+          graphic: {
+            data: { weight: 700, letterSpacing: 0.2 },
+            mark: { size: 160, weight: 700 },
           },
-        ],
+        },
       },
-    });
+      font,
+    );
   };
   assert.equal(fixtures.report(preset, input, oversizedMark("arial")).ok, true);
   assert.doesNotThrow(() => {
@@ -124,7 +116,7 @@ test("qualify apparent conflict rejects missing glyphs in both preflight and che
     ...base,
     openingLabel: "界",
   };
-  const source = fixtures.theme("figtreeStudio");
+  const source = _patchSemantic({ stroke: { default: 0 } }, "figtreeStudio");
   const report = fixtures.report(preset, unsupported, source);
   assert.equal(report.ok, false);
   assert.ok(

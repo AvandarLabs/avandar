@@ -27,6 +27,7 @@ import type {
 import type { Input } from "../ReportPageBind.schema";
 
 type SectionSharedContext = {
+  input: Readonly<Input>;
   theme: ResolvedVideoTheme;
   index: number;
   settled: Readonly<ReportPagePose>;
@@ -39,8 +40,15 @@ type SectionSharedContext = {
 function _createSectionPageNumberSlot(
   context: Readonly<SectionSharedContext>,
 ): SingleLineTextSlot {
-  const { theme, index, settled, canvasBounds, externalBottom, metrics } =
-    context;
+  const {
+    input,
+    theme,
+    index,
+    settled,
+    canvasBounds,
+    externalBottom,
+    metrics,
+  } = context;
   const baseSlot = getStockRawSlot(theme, {
     item: REPORT_ITEM,
     slotId: `sections.${index}.pageNumber`,
@@ -53,6 +61,9 @@ function _createSectionPageNumberSlot(
     nativeAttributes: true,
   });
   const availableBounds = getReportSectionSlotBounds({
+    input,
+    theme,
+    index,
     slot: baseSlot,
     settled,
     canvasBounds,
@@ -68,25 +79,25 @@ function _createSectionPageNumberSlot(
   };
 }
 
+type SectionLabelSpec = {
+  field: "heading" | "body";
+  text: string;
+  yOffset: number;
+  fontSize: 14 | 18;
+  maxLines: number;
+};
+
 function _createSectionLabelSlot(
   context: Readonly<SectionSharedContext>,
-  spec: Readonly<{
-    field: "heading" | "body";
-    text: string;
-    yOffset: number;
-    fontSize: 14 | 18;
-    maxLines: number;
-  }>,
+  spec: Readonly<SectionLabelSpec>,
 ): WrappedTextSlot {
-  const { theme, index, settled, canvasBounds, externalBottom, metrics } =
-    context;
   const base = getStockLabelSlot(
-    theme,
+    context.theme,
     REPORT_ITEM,
-    ["sections", index, spec.field],
+    ["sections", context.index, spec.field],
     spec.text,
-    settled.x + 20,
-    settled.y + spec.yOffset,
+    context.settled.x + 20,
+    context.settled.y + spec.yOffset,
     744,
     spec.fontSize,
     spec.maxLines,
@@ -94,11 +105,8 @@ function _createSectionLabelSlot(
   return {
     ...base,
     availableBounds: getReportSectionSlotBounds({
+      ...context,
       slot: base,
-      settled,
-      canvasBounds,
-      externalBottom,
-      metrics,
       sideOfBar: "right",
     }),
     ...context.diagnostic,
@@ -140,6 +148,7 @@ function _createOneSectionSlots(
 ): TextSlot[] {
   const settled = getReportPagePoseFromTheme(input, theme, index, 179);
   const context: SectionSharedContext = {
+    input,
     theme,
     index,
     settled,

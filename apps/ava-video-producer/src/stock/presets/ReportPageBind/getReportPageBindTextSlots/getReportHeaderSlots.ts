@@ -5,11 +5,12 @@ import {
 } from "../../../primitives/stockTextSlots";
 import {
   REPORT_ITEM,
-  REPORT_PAPER_WIDTH,
   REPORT_UNIT_HALF_STROKE,
   createReportBounds,
   createReportNeighbor,
+  getReportHeaderOpacityFromTheme,
   getReportPagePoseFromTheme,
+  getReportPaperSize,
   getReportSlotDiagnostic,
 } from "../ReportPageBindTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -20,18 +21,32 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ReportPageBind.schema";
 
-const HEADER_VISIBLE_FRAMES = Array.from({ length: 141 }, (_unused, offset) => {
-  return 39 + offset;
+const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
+  return frame;
 });
+
+function _getVisibleHeaderPoses(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): Array<{ x: number; y: number; margins: number }> {
+  return LOOP_FRAMES.flatMap((frame) => {
+    return getReportHeaderOpacityFromTheme(theme, frame) > 0
+      ? [getReportPagePoseFromTheme(input, theme, 0, frame)]
+      : [];
+  });
+}
 
 function _getHeaderPaperAndCanvasBounds(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   settledX: number,
 ): StockTextRectangle {
-  const poses = HEADER_VISIBLE_FRAMES.map((frame) => {
-    return getReportPagePoseFromTheme(input, theme, 0, frame);
-  });
+  const poses = _getVisibleHeaderPoses(input, theme);
+  const minPaperWidth = Math.min(
+    ...poses.map((pose) => {
+      return getReportPaperSize(pose.margins).width;
+    }),
+  );
   const minPaperBottom = Math.min(
     ...poses.map((pose) => {
       return pose.y - 8 - REPORT_UNIT_HALF_STROKE;
@@ -52,7 +67,7 @@ function _getHeaderPaperAndCanvasBounds(
   const paperBounds = createReportBounds({
     left: settledX - 16 + REPORT_UNIT_HALF_STROKE,
     top: 14 + REPORT_UNIT_HALF_STROKE,
-    right: settledX - 16 + REPORT_PAPER_WIDTH - REPORT_UNIT_HALF_STROKE,
+    right: settledX - 16 + minPaperWidth - REPORT_UNIT_HALF_STROKE,
     bottom: minPaperBottom,
   });
   return getIntersectedStockBounds(

@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
@@ -105,6 +106,19 @@ export const ConflictLatchBlocksReportFixtures = {
    * completely on the selected face.
    */
   theme: _theme,
+  /**
+   * Validates a sparse theme document under `VideoThemeSchemas` so boundary
+   * tests never rely on out-of-schema token literals.
+   */
+  validateDocument: (video: Record<string, unknown>): void => {
+    VideoThemeSchemas.parseVideoThemeDocument({
+      schemaVersion: 1,
+      id: "unit-6e14-boundary",
+      label: "Unit 6e14 boundary",
+      extends: "classic",
+      other: { video },
+    });
+  },
   /** Returns declared text slots for one preset and theme source. */
   slots: _slots,
   /** Runs pure Node text-fit preflight over every declared slot. */

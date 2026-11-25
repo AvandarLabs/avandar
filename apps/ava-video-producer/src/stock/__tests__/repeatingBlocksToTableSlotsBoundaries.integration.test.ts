@@ -112,6 +112,52 @@ test("repeating blocks to table applies additive transfer-cell corner insets and
     _hasIssue(tallReport, "cells.0.0.value", "height-overflow"),
     JSON.stringify(tallReport.issues),
   );
+
+  const tallSourceHeading = {
+    ...base,
+    blocks: [
+      { ...base.blocks[0], heading: "ŒŒŒŒŒŒ ŒŒŒŒŒŒ ŒŒŒŒgg" },
+      base.blocks[1],
+    ],
+  };
+  const cellCoverStyle = _patchSemantic(
+    { text: { graphic: { data: { weight: 700, letterSpacing: 0.4 } } } },
+    "inter",
+    1.4,
+  );
+  assert.equal(fixtures.report(preset, base, cellCoverStyle).ok, true);
+  const coverReport = fixtures.report(
+    preset,
+    tallSourceHeading,
+    cellCoverStyle,
+  );
+  assert.equal(coverReport.ok, false);
+  assert.ok(
+    _hasIssue(coverReport, "blocks.0.sourceHeading", "height-overflow"),
+    JSON.stringify(coverReport.issues),
+  );
+
+  const smallCaptionBase = _getBounds(
+    base,
+    _patchSemantic(
+      { text: { graphic: { smallCaption: { size: 12 } } } },
+      "inter",
+    ),
+    "copy.source",
+  );
+  const smallCaptionLarge = _getBounds(
+    base,
+    _patchSemantic(
+      { text: { graphic: { smallCaption: { size: 28 } } } },
+      "inter",
+    ),
+    "copy.source",
+  );
+  assert.ok(
+    smallCaptionLarge.y + smallCaptionLarge.height <
+      smallCaptionBase.y + smallCaptionBase.height,
+    "copy.source bottom tracks measured sourceNumber yMin instead of a hardcoded constant",
+  );
 });
 
 test("repeating blocks to table rejects mixed legacy smallCaption neighbor when block numbers are shown", () => {

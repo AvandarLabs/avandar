@@ -15,10 +15,10 @@ import {
 } from "../QualifyApparentConflictTextGeometry";
 import {
   getConflictConnectorBounds,
-  getConflictMarkBounds,
   getConflictOpeningBounds,
   type ConflictStatementBands,
 } from "./getConflictCenterFrameBounds";
+import { getConflictMarkBounds } from "./getConflictMarkBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -221,6 +221,10 @@ export function getConflictCenterSlots(
     {
       ...base.qualifier,
       availableBounds: getConflictConnectorBounds(base.qualifier, metrics),
+      ...getConflictSlotDiagnostic({
+        theme,
+        shapeNeighbor: createConflictNeighbor("joining-brace", "sketch.shape"),
+      }),
     },
   ];
   return [...withStockTextClearance(bounded, CENTER_RELATIONS)];

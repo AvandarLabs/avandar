@@ -48,20 +48,18 @@ function _createCopySlots(
   };
   return [
     make("context", 52, 40, 856, 18),
-    make(
-      "source",
-      52,
-      96,
-      856,
-      14,
-      createBlocksBounds({
-        left: 0,
-        top: 0,
-        right: STOCK_TEXT_CANVAS.width,
-        bottom: 135 - 12,
+    make("source", 52, 96, 856, 14),
+    {
+      ...make("result", 300, 145, 608, 14),
+      ...getBlocksSlotDiagnostic({
+        theme,
+        motionKinds: ["reveal"],
+        motionNeighbor: createBlocksNeighbor(
+          "copy.result.reveal",
+          "motion.reveal.easing",
+        ),
       }),
-    ),
-    make("result", 300, 145, 608, 14),
+    },
   ];
 }
 

@@ -36,6 +36,7 @@ function _hasUnsupportedGeometry(
 test("qualify apparent conflict rejects uncertified travel and reveal easings while admitting tempo and hero bounds", () => {
   const input = stockContracts[preset].defaultInput;
   const travelOvershoot = _patchSemantic({
+    stroke: { default: 0 },
     motion: {
       easingProfile: "authored",
       travel: { easing: [0.3, 2, 0.6, 2] },
@@ -58,6 +59,7 @@ test("qualify apparent conflict rejects uncertified travel and reveal easings wh
   );
 
   const revealUndershoot = _patchSemantic({
+    stroke: { default: 0 },
     motion: {
       easingProfile: "authored",
       reveal: { easing: [0.3, -1, 0.7, 1] },
@@ -83,6 +85,7 @@ test("qualify apparent conflict rejects uncertified travel and reveal easings wh
     preset,
     input,
     _patchSemantic({
+      stroke: { default: 0 },
       motion: {
         easingProfile: "snappy",
         easingProfiles: { snappy: [0.3, -1, 0.7, 1] },
@@ -108,7 +111,11 @@ test("qualify apparent conflict rejects uncertified travel and reveal easings wh
     { tempo: 1.5, staggerScale: 3 },
     { hero: 0, tempo: 1 },
   ].forEach((motion) => {
-    const report = fixtures.report(preset, input, _patchSemantic({ motion }));
+    const report = fixtures.report(
+      preset,
+      input,
+      _patchSemantic({ stroke: { default: 0 }, motion }),
+    );
     assert.equal(
       report.ok,
       true,
@@ -123,14 +130,16 @@ test("qualify apparent conflict catches early-split context collision before sta
     ...base,
     contextPlacement: "above" as const,
     statements: [
-      { ...base.statements[0], context: "WWWWWWWWWWWWWWWWWWWWW" },
+      { ...base.statements[0], context: "WWWWWWWWWWWWWWWWWWWWWW" },
       base.statements[1],
     ],
   };
   const sharedStyle = {
+    stroke: { default: 0 },
     text: {
       graphic: {
-        mark: { size: 180, weight: 700 },
+        data: { weight: 700, letterSpacing: 0.1 },
+        mark: { size: 160, weight: 700 },
       },
     },
   };
@@ -185,14 +194,14 @@ test("qualify apparent conflict attributes rough shape accurately while admittin
   const roughBoxReport = fixtures.report(
     preset,
     input,
-    _patchSemantic({ sketch: { box: rough } }),
+    _patchSemantic({ stroke: { default: 0 }, sketch: { box: rough } }),
   );
   assert.equal(roughBoxReport.ok, true, JSON.stringify(roughBoxReport.issues));
 
   const roughShapeReport = fixtures.report(
     preset,
     input,
-    _patchSemantic({ sketch: { shape: rough } }),
+    _patchSemantic({ stroke: { default: 0 }, sketch: { shape: rough } }),
   );
   assert.ok(
     _hasUnsupportedGeometry(roughShapeReport, "openingLabel", "sketch.shape") &&
@@ -205,7 +214,8 @@ test("qualify apparent conflict attributes rough shape accurately while admittin
         roughShapeReport,
         "connectorLabel",
         "sketch.shape",
-      ),
+      ) &&
+      _hasUnsupportedGeometry(roughShapeReport, "qualifier", "sketch.shape"),
     JSON.stringify(roughShapeReport.issues),
   );
 

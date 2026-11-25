@@ -82,7 +82,7 @@ test("repeating blocks to table rejects uncertified travel easings while admitti
   );
 
   [
-    { tempo: 0.8, staggerScale: 0 },
+    { tempo: 0.8, panel: 8, staggerScale: 0 },
     { tempo: 1.5, staggerScale: 3 },
   ].forEach((motion) => {
     const report = fixtures.report(preset, input, _patchSemantic({ motion }));
@@ -92,6 +92,54 @@ test("repeating blocks to table rejects uncertified travel easings while admitti
       `${JSON.stringify(motion)}:${JSON.stringify(report.issues)}`,
     );
   });
+
+  const fastCompress = _patchSemantic(
+    {
+      motion: {
+        tempo: 1,
+        easingProfile: "authored",
+        travel: { easing: [0, 0.85, 0.2, 1] },
+      },
+    },
+    "inter",
+  );
+  const slowCompress = _patchSemantic(
+    {
+      motion: {
+        tempo: 0.8,
+        panel: 8,
+        easingProfile: "authored",
+        travel: { easing: [0.9, 0, 1, 0.1] },
+      },
+    },
+    "inter",
+  );
+  assert.equal(fixtures.report(preset, input, fastCompress).ok, true);
+  const cardOverlapReport = fixtures.report(preset, input, slowCompress);
+  assert.equal(cardOverlapReport.ok, false);
+  assert.ok(
+    cardOverlapReport.issues.some((issue) => {
+      return (
+        issue.slotId === "cells.0.0.value" && issue.reason === "word-overflow"
+      );
+    }),
+    JSON.stringify(cardOverlapReport.issues),
+  );
+
+  const longFade = _patchSemantic(
+    { motion: { tempo: 0.8, panel: 30 } },
+    "inter",
+  );
+  const fadeOverlapReport = fixtures.report(preset, input, longFade);
+  assert.equal(fadeOverlapReport.ok, false);
+  assert.ok(
+    fadeOverlapReport.issues.some((issue) => {
+      return (
+        issue.slotId === "copy.result" && issue.reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(fadeOverlapReport.issues),
+  );
 });
 
 test("repeating blocks to table checks start-pose width and rejects checked SSR even on pre-compression frames", () => {

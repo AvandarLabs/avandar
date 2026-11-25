@@ -150,17 +150,11 @@ function _getSlotDiagnosticForParticipant(
     shapeNeighbor: bordersPin
       ? createReadinessNeighbor(`participants.${index}.pin`, "sketch.shape")
       : undefined,
-    motionKinds: bordersPin
-      ? participant.ready
-        ? ["travel", "reveal"]
-        : ["travel"]
-      : undefined,
-    motionNeighbor: bordersPin
-      ? createReadinessNeighbor(
-          `participants.${index}.pin`,
-          participant.ready ? "motion.reveal.easing" : "motion.travel.easing",
-        )
-      : undefined,
+    motionKinds: participant.ready ? ["travel", "reveal"] : ["travel"],
+    motionNeighbor: createReadinessNeighbor(
+      `participants.${index}.${bordersPin ? "pin" : "ribbon"}`,
+      participant.ready ? "motion.reveal.easing" : "motion.travel.easing",
+    ),
   });
 }
 

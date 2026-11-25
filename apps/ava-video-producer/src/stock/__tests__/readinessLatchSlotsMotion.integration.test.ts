@@ -110,6 +110,44 @@ test("readiness latch rejects uncertified travel and reveal easings while admitt
       `${JSON.stringify(motion)}:${JSON.stringify(report.issues)}`,
     );
   });
+
+  const minimalHidden = {
+    ...stockContracts[preset].fixtures[3].input,
+    showParticipantStates: false,
+    showWorkValues: false,
+  };
+  assert.equal(
+    fixtures.report(preset, minimalHidden, fixtures.theme("inter")).ok,
+    true,
+  );
+  const hiddenTravelReport = fixtures.report(
+    preset,
+    minimalHidden,
+    travelOvershoot,
+  );
+  assert.equal(hiddenTravelReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      hiddenTravelReport,
+      "participants.0.label",
+      "motion.travel.easing",
+    ),
+    JSON.stringify(hiddenTravelReport.issues),
+  );
+  const hiddenRevealReport = fixtures.report(
+    preset,
+    minimalHidden,
+    revealUndershoot,
+  );
+  assert.equal(hiddenRevealReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      hiddenRevealReport,
+      "participants.0.label",
+      "motion.reveal.easing",
+    ),
+    JSON.stringify(hiddenRevealReport.issues),
+  );
 });
 
 test("readiness latch catches slow-opening gate occlusion during result travel and admits fast-opening gate", () => {
