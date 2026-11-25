@@ -1,25 +1,21 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RevisionCheckedLabel } from "./RevisionCheckedLabel";
 import type { ReactNode } from "react";
 
-type Props = { content: string[]; x: number };
+type Props = { content: string[]; revisionIndex: number };
 /** Each retained snapshot preserves all of its authored content lines. */
-export function SavedRevisionLines({ content, x }: Readonly<Props>): ReactNode {
+export function SavedRevisionLines({
+  content,
+  revisionIndex,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      {content.map((line, lineIndex) => {
+      {content.map((_line, lineIndex) => {
         return (
-          <FitText
+          <RevisionCheckedLabel
             key={lineIndex}
-            text={line}
-            x={x + 10}
-            y={438 + lineIndex * 43}
-            width={185}
-            maxLines={3}
-            fontSize={12}
-            normalizeWhitespace
-            breakLongWords
+            slotId={`revisions.${revisionIndex}.content.${lineIndex}`}
             color={tokens.color.textMuted}
           />
         );

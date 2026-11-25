@@ -1,6 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RevisionCheckedLabel } from "./RevisionCheckedLabel";
 import { SavedRevisionLines } from "./SavedRevisionLines";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
@@ -42,19 +42,12 @@ export function SavedRevision({
         )}
       />
       {showLabel ? (
-        <FitText
-          text={revision.label}
-          x={x + 10}
-          y={403}
-          width={185}
-          maxLines={2}
-          fontSize={12}
-          normalizeWhitespace
-          breakLongWords
+        <RevisionCheckedLabel
+          slotId={`revisions.${index}.label`}
           color={selected ? accent : tokens.color.text}
         />
       ) : undefined}
-      <SavedRevisionLines content={revision.content} x={x} />
+      <SavedRevisionLines content={revision.content} revisionIndex={index} />
     </g>
   );
 }

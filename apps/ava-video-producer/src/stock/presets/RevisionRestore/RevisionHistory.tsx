@@ -1,4 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { RevisionCheckedLabel } from "./RevisionCheckedLabel";
 import { RevisionDrawer } from "./RevisionDrawer";
 import { SavedRevision } from "./SavedRevision";
 import type { Input } from "./RevisionRestore.schema";
@@ -19,16 +19,7 @@ export function RevisionHistory({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <FitText
-        text={input.statusLabels.history}
-        x={40}
-        y={370}
-        width={880}
-        maxLines={1}
-        fontSize={16}
-        normalizeWhitespace
-        breakLongWords
-      />
+      <RevisionCheckedLabel slotId="statusLabels.history" />
       <RevisionDrawer hasDrawer={input.showStorageDrawer} />
       {input.revisions.map((revision, index) => {
         return (
