@@ -11,21 +11,32 @@ type ParentProps = {
   id: string;
 };
 
+type ShuttleBandRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+type ShuttleEndRect = ShuttleBandRect & { fill: string };
+
+type ShuttleCrossingProps = {
+  row: Readonly<ParentProps>["index"];
+  weft: Readonly<ParentProps>["contributor"];
+  input: Readonly<ParentProps>["input"];
+  id: Readonly<ParentProps>["id"];
+  y: number;
+};
+
 type Props = {
   contributor: Readonly<ParentProps>["contributor"];
   input: Readonly<ParentProps>["input"];
   pattern: string;
   clipId: string;
-  band: { x: number; y: number; width: number; height: number };
-  end: { x: number; y: number; width: number; height: number; fill: string };
+  band: ShuttleBandRect;
+  end: ShuttleEndRect;
   labelSlotId: string;
-  crossingProps: {
-    row: Readonly<ParentProps>["index"];
-    weft: Readonly<ParentProps>["contributor"];
-    input: Readonly<ParentProps>["input"];
-    id: Readonly<ParentProps>["id"];
-    y: number;
-  };
+  crossingProps: ShuttleCrossingProps;
 };
 
 /** Renders the weave shuttledefs in authored paint order. */

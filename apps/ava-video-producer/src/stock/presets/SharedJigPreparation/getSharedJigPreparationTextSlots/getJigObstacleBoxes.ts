@@ -1,28 +1,13 @@
+import {
+  getJigStrokedSegmentBox,
+  getJigTwoSegmentArmBoxes,
+} from "./getJigArmBoxes";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../SharedJigPreparation.schema";
 import type {
   JigFramePose,
   JigThemeMetrics,
 } from "../SharedJigPreparationTextGeometry";
-
-type SegmentOptions = {
-  startX: number;
-  startY: number;
-  endX: number;
-  endY: number;
-  halfStroke: number;
-  roundCap?: boolean;
-};
-
-type TwoSegmentArmOptions = {
-  startX: number;
-  startY: number;
-  cornerX: number;
-  cornerY: number;
-  endX: number;
-  endY: number;
-  halfStroke: number;
-};
 
 type PersonGlyphOptions = {
   centerX: number;
@@ -31,85 +16,6 @@ type PersonGlyphOptions = {
   strokeHalf: number;
   hasWorkerBadge: boolean;
 };
-
-function _getStrokedSegmentBox(
-  options: Readonly<SegmentOptions>,
-): StockObstacleBox {
-  const { startX, startY, endX, endY, halfStroke, roundCap = false } = options;
-  if (roundCap) {
-    return {
-      xMin: Math.min(startX, endX) - halfStroke,
-      xMax: Math.max(startX, endX) + halfStroke,
-      yMin: Math.min(startY, endY) - halfStroke,
-      yMax: Math.max(startY, endY) + halfStroke,
-    };
-  }
-  const deltaX = endX - startX;
-  const deltaY = endY - startY;
-  const length = Math.hypot(deltaX, deltaY);
-  const offsetX =
-    length > 0 ? Math.abs((-deltaY / length) * halfStroke) : halfStroke;
-  const offsetY =
-    length > 0 ? Math.abs((deltaX / length) * halfStroke) : halfStroke;
-  return {
-    xMin: Math.min(startX, endX) - offsetX,
-    xMax: Math.max(startX, endX) + offsetX,
-    yMin: Math.min(startY, endY) - offsetY,
-    yMax: Math.max(startY, endY) + offsetY,
-  };
-}
-
-function _getCornerMiterBox(
-  options: Readonly<TwoSegmentArmOptions>,
-): StockObstacleBox {
-  const { startX, startY, cornerX, cornerY, endX, endY, halfStroke } = options;
-  const firstLength = Math.hypot(cornerX - startX, cornerY - startY);
-  const secondLength = Math.hypot(endX - cornerX, endY - cornerY);
-  if (firstLength === 0 || secondLength === 0) {
-    return {
-      xMin: cornerX - halfStroke,
-      xMax: cornerX + halfStroke,
-      yMin: cornerY - halfStroke,
-      yMax: cornerY + halfStroke,
-    };
-  }
-  const ux1 = (startX - cornerX) / firstLength;
-  const uy1 = (startY - cornerY) / firstLength;
-  const ux2 = (endX - cornerX) / secondLength;
-  const uy2 = (endY - cornerY) / secondLength;
-  const dot = Math.max(-1, Math.min(1, ux1 * ux2 + uy1 * uy2));
-  const halfSine = Math.sqrt(Math.max(1e-6, (1 - dot) / 2));
-  const miterLength = halfStroke * Math.min(4, 1 / halfSine);
-  return {
-    xMin: cornerX - miterLength,
-    xMax: cornerX + miterLength,
-    yMin: cornerY - miterLength,
-    yMax: cornerY + miterLength,
-  };
-}
-
-function _getTwoSegmentArmBoxes(
-  options: Readonly<TwoSegmentArmOptions>,
-): StockObstacleBox[] {
-  const { startX, startY, cornerX, cornerY, endX, endY, halfStroke } = options;
-  return [
-    _getStrokedSegmentBox({
-      startX,
-      startY,
-      endX: cornerX,
-      endY: cornerY,
-      halfStroke,
-    }),
-    _getStrokedSegmentBox({
-      startX: cornerX,
-      startY: cornerY,
-      endX,
-      endY,
-      halfStroke,
-    }),
-    _getCornerMiterBox(options),
-  ];
-}
 
 function _getPersonBoxes(
   options: Readonly<PersonGlyphOptions>,
@@ -167,7 +73,7 @@ function _getGuideAndCarryBoxes(
       yMax: guideY + 64 + defaultHalf,
     },
     ...cornerMark,
-    ..._getTwoSegmentArmBoxes({
+    ...getJigTwoSegmentArmBoxes({
       startX: guideX,
       startY: 440,
       cornerX: guideX - 20,
@@ -196,7 +102,7 @@ function _getMarkingHandBoxes(
   const handX = pose.guideX + (isCorner ? 11 : 70);
   const handY = pose.guideY + (isCorner ? 11 : 32);
   return [
-    ..._getTwoSegmentArmBoxes({
+    ...getJigTwoSegmentArmBoxes({
       startX: stationX + 10,
       startY: 280,
       cornerX: stationX + 30,
@@ -205,7 +111,7 @@ function _getMarkingHandBoxes(
       endY: handY,
       halfStroke: emphasisHalf,
     }),
-    _getStrokedSegmentBox({
+    getJigStrokedSegmentBox({
       startX: isCorner ? handX - 10 : handX + 10,
       startY: isCorner ? handY - 10 : handY - 18,
       endX: isCorner ? pose.guideX + 22 : handX,
@@ -226,7 +132,7 @@ function _getMakingToolBoxes(
   }
   const { emphasisHalf, heavyHalf } = metrics;
   return [
-    ..._getTwoSegmentArmBoxes({
+    ...getJigTwoSegmentArmBoxes({
       startX: 80,
       startY: 440,
       cornerX: 40,

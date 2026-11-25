@@ -21,18 +21,29 @@ type PatternOptions = {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
 
+type ShuttleBandRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+type ShuttleEndRect = ShuttleBandRect & { fill: string };
+
+type ShuttleCrossingProps = {
+  row: Readonly<Props>["index"];
+  weft: Readonly<Props>["contributor"];
+  input: Readonly<Props>["input"];
+  id: Readonly<Props>["id"];
+  y: number;
+};
+
 type PatternResult = {
   pattern: string;
   clipId: string;
-  band: { x: number; y: number; width: number; height: number };
-  end: { x: number; y: number; width: number; height: number; fill: string };
-  crossingProps: {
-    row: Readonly<Props>["index"];
-    weft: Readonly<Props>["contributor"];
-    input: Readonly<Props>["input"];
-    id: Readonly<Props>["id"];
-    y: number;
-  };
+  band: ShuttleBandRect;
+  end: ShuttleEndRect;
+  crossingProps: ShuttleCrossingProps;
 };
 
 /** Frames one shuttle pass takes, which also spaces the passes. */

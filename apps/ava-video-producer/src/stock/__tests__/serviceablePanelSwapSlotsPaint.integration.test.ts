@@ -32,6 +32,20 @@ function _getExpectedPose(
   return undefined;
 }
 
+function _getPaintedIds(input: Readonly<Input>, frame: number): string[] {
+  return [
+    "labels.whole",
+    "labels.retained",
+    "labels.example",
+    "workerLabel",
+    ...(frame >= 117 ? ["labels.changed", "labels.removed"] : []),
+    ...input.modules.map((_module, index) => {
+      return `modules.${index}.label`;
+    }),
+    "replacement.label",
+  ];
+}
+
 function _assertPaintedFrame(
   input: Readonly<Input>,
   source: VideoThemeSource,
@@ -49,18 +63,7 @@ function _assertPaintedFrame(
       return [slot.slotId, slot];
     }),
   );
-  const paintedIds = [
-    "labels.whole",
-    "labels.retained",
-    "labels.example",
-    "workerLabel",
-    ...(frame >= 117 ? ["labels.changed", "labels.removed"] : []),
-    ...input.modules.map((_module, index) => {
-      return `modules.${index}.label`;
-    }),
-    "replacement.label",
-  ];
-  paintedIds.forEach((slotId) => {
+  _getPaintedIds(input, frame).forEach((slotId) => {
     const slot = slotMap.get(slotId);
     assert.ok(slot, `missing slot ${slotId}`);
     const measured = getStockTextLayoutFromSlot(slot);

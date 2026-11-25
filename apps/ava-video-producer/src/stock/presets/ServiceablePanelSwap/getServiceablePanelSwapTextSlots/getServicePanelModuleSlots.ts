@@ -1,4 +1,7 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import {
+  getBoundsClearedOfObstacles,
+  type StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -118,7 +121,7 @@ function _getPoseContainerBounds(
 function _getShiftedForegroundObstacles(
   context: Readonly<ServicePanelBuildContext>,
   spec: Readonly<ModulePoseSpec>,
-): Array<{ xMin: number; xMax: number; yMin: number; yMax: number }> {
+): StockObstacleBox[] {
   const { input, timeline, metrics } = context;
   return timeline.flatMap((pose) => {
     const { cardX, cardY } = spec.getPoseOrigin(pose);
