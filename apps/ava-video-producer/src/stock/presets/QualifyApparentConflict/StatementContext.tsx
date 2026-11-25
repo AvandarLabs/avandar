@@ -1,4 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./QualifyApparentConflict.schema";
 import type { ReactNode } from "react";
@@ -20,10 +21,13 @@ export function StatementContext({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const contextSlot = useStockWrappedTextSlot(`statements.${index}.context`);
+  const contextMarker =
+    index === 0 ? { "data-context-0": true } : { "data-context-1": true };
   return (
     <>
       <g
-        {...{ [`data-context-${index}`]: true }}
+        {...contextMarker}
         data-y={contextY}
         opacity={motion.ramp(
           frame,
@@ -32,6 +36,7 @@ export function StatementContext({
         )}
       >
         <FitText
+          slotContext={contextSlot}
           text={statement.context}
           x={0}
           y={contextY}
