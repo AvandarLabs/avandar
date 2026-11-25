@@ -1,6 +1,10 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import {
+  getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
+  STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
@@ -19,7 +23,10 @@ import {
 } from "./getLeakClearanceRelations";
 import { getLeakObstacleBoxes } from "./getLeakObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  TextSlot,
+  WrappedTextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../RecurringLeakPrevention.schema";
 
@@ -53,6 +60,13 @@ type PhaseDescriptorOptions = {
   isVisible: (pose: Readonly<LeakFramePose>) => boolean;
 };
 
+const CANVAS_EDGES: StockBoundsEdges = {
+  left: 0,
+  top: 0,
+  right: STOCK_TEXT_CANVAS.width,
+  bottom: STOCK_TEXT_CANVAS.height,
+};
+
 function _createLeakSlotEntry(
   context: Readonly<LeakBuildContext>,
   descriptor: Readonly<LeakSlotDescriptor>,
@@ -84,7 +98,7 @@ function _createLeakSlotEntry(
       ...baseSlot,
       availableBounds: getBoundsClearedOfObstacles({
         bands: getStockSlotLineBounds(baseSlot),
-        initial: { left: 0, top: 0, right: 960, bottom: 600 },
+        initial: CANVAS_EDGES,
         obstacles,
       }),
       ...getLeakSlotDiagnostic({
@@ -240,7 +254,7 @@ function _getRepairDescriptor(input: Readonly<Input>): LeakSlotDescriptor {
 /** Declares all text slots for Recurring Leak Prevention with clearances. */
 export function getRecurringLeakPreventionTextSlots(
   options: Readonly<LeakSlotRequest>,
-): WrappedTextSlot[] {
+): TextSlot[] {
   const { input, theme } = options;
   const timeline = getLeakPreventionTimeline(input, theme);
   const metrics = getLeakThemeMetrics(theme);
@@ -271,5 +285,5 @@ export function getRecurringLeakPreventionTextSlots(
       }),
       relations,
     ),
-  ] as WrappedTextSlot[];
+  ];
 }

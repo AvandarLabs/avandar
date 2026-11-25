@@ -8,6 +8,7 @@ import { getSnapshotCellFromFrame } from "../presets/PublicationSnapshotSlice/ge
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { PluginTransferSnapshotLeakFixtures as fixtures } from "./PluginTransferSnapshotLeakFixtures";
+import type { VideoMotion } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { Input } from "../presets/PublicationSnapshotSlice/PublicationSnapshotSlice.schema";
 
@@ -26,52 +27,84 @@ function _createClearedSnapshotInput(): Input {
   };
 }
 
+type SlotPaintState = {
+  mounted: boolean;
+  pose?: { x: number; y: number };
+};
+
+function _getSnapshotHeadingPose(
+  input: Readonly<Input>,
+  motion: Readonly<VideoMotion>,
+  frame: number,
+  selectedIndex: number,
+): SlotPaintState {
+  const destinationWidth = 400 / input.selection.columnIds.length;
+  const headingProgress = motion.ramp(
+    frame,
+    92,
+    motion.scale(3),
+    motion.travel.easing,
+  );
+  return {
+    mounted: true,
+    pose: {
+      x: 516 + selectedIndex * destinationWidth,
+      y: 156 + 20 * headingProgress,
+    },
+  };
+}
+
+function _getSnapshotCellPose(
+  input: Readonly<Input>,
+  motion: Readonly<VideoMotion>,
+  frame: number,
+  selectedRow: number,
+  selectedCol: number,
+): SlotPaintState {
+  const rowIndex = input.table.rows.findIndex((row) => {
+    return row.id === input.selection.rowIds[selectedRow];
+  });
+  const columnIndex = input.table.columns.findIndex((col) => {
+    return col.id === input.selection.columnIds[selectedCol];
+  });
+  const scene = getSnapshotCellFromFrame({
+    input,
+    frame,
+    rowIndex,
+    columnIndex,
+    snapshot: true,
+    motion,
+  });
+  return { mounted: true, pose: { x: scene.x + 8, y: scene.y + 23 } };
+}
+
 function _getSlotPoseAtFrame(
   input: Input,
   source: VideoThemeSource,
   frame: number,
   slotId: string,
-): { mounted: boolean; pose?: { x: number; y: number } } {
+): SlotPaintState {
   const motion = makeVideoMotionFromTokens(
     makeResolvedVideoThemeFromSource(source).semantic.motion,
   );
   const headingMatch = slotId.match(/^snapshot\.columns\.(\d+)\.label$/);
   if (headingMatch) {
-    const selectedIndex = Number(headingMatch[1]);
-    const destinationWidth = 400 / input.selection.columnIds.length;
-    const headingProgress = motion.ramp(
+    return _getSnapshotHeadingPose(
+      input,
+      motion,
       frame,
-      92,
-      motion.scale(3),
-      motion.travel.easing,
+      Number(headingMatch[1]),
     );
-    return {
-      mounted: true,
-      pose: {
-        x: 516 + selectedIndex * destinationWidth,
-        y: 156 + 20 * headingProgress,
-      },
-    };
   }
   const snapCellMatch = slotId.match(/^snapshot\.cells\.(\d+)\.(\d+)$/);
   if (snapCellMatch) {
-    const selectedRow = Number(snapCellMatch[1]);
-    const selectedCol = Number(snapCellMatch[2]);
-    const rowIndex = input.table.rows.findIndex((row) => {
-      return row.id === input.selection.rowIds[selectedRow];
-    });
-    const columnIndex = input.table.columns.findIndex((col) => {
-      return col.id === input.selection.columnIds[selectedCol];
-    });
-    const scene = getSnapshotCellFromFrame({
+    return _getSnapshotCellPose(
       input,
-      frame,
-      rowIndex,
-      columnIndex,
-      snapshot: true,
       motion,
-    });
-    return { mounted: true, pose: { x: scene.x + 8, y: scene.y + 23 } };
+      frame,
+      Number(snapCellMatch[1]),
+      Number(snapCellMatch[2]),
+    );
   }
   if (slotId === "liveEdit.value") {
     return { mounted: frame >= 117 };

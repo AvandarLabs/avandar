@@ -11,6 +11,24 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+/** Installed once the utility seats, deferred once declined, else empty. */
+function _getSocketStatusSlotId({
+  input,
+  frame,
+  installation,
+}: Readonly<{
+  input: Input;
+  frame: number;
+  installation: number;
+}>): string {
+  return installation === 1
+    ? "copy.installed"
+    : input.installation.choice === "defer" && frame >= 56
+      ? "copy.deferred"
+      : "copy.emptySocket";
+}
+
 /** A single utility approaches and enters only the authored install socket. */
 export function UtilitySocket({
   input,
@@ -54,20 +72,4 @@ export function UtilitySocket({
       </g>
     </g>
   );
-}
-/** Installed once the utility seats, deferred once declined, else empty. */
-function _getSocketStatusSlotId({
-  input,
-  frame,
-  installation,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  installation: number;
-}>): string {
-  return installation === 1
-    ? "copy.installed"
-    : input.installation.choice === "defer" && frame >= 56
-      ? "copy.deferred"
-      : "copy.emptySocket";
 }
