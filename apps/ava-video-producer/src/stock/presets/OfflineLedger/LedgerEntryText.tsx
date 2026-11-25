@@ -1,40 +1,25 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./OfflineLedger.schema";
+import { LedgerCheckedLabel } from "./LedgerCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  entry: Input["entries"][number];
+  entryIndex: number;
   y: number;
   showLabels: boolean;
 };
 /** Complete entry text occupies fixed two-line label and value slots. */
 export function LedgerEntryText({
-  entry,
+  entryIndex,
   y,
   showLabels,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const labels = [
-    { text: entry.label, x: 232, width: 220 },
-    { text: entry.value, x: 472, width: 280 },
-  ];
   return showLabels ? (
     <g>
-      {labels.map(({ text, x, width }) => {
-        return (
-          <FitText
-            key={x}
-            {...{ text, x, width, y }}
-            fontSize={14}
-            maxLines={2}
-            normalizeWhitespace
-            breakLongWords
-          />
-        );
-      })}
+      <LedgerCheckedLabel slotId={`entries.${entryIndex}.label`} />
+      <LedgerCheckedLabel slotId={`entries.${entryIndex}.value`} />
     </g>
   ) : (
     <SketchedShape

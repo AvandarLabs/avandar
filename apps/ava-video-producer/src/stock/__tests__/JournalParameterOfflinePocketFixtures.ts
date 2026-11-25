@@ -20,7 +20,10 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId = "journal-receipts" | "linked-parameter-rehearsal";
+type PresetId =
+  | "journal-receipts"
+  | "linked-parameter-rehearsal"
+  | "offline-ledger";
 
 type PatchThemeOptions = {
   font?: string;
@@ -236,10 +239,15 @@ export const JournalParameterOfflinePocketFixtures = {
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          );
+        : preset === "linked-parameter-rehearsal"
+          ? createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            )
+          : createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
