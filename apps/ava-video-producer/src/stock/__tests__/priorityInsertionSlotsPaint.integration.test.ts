@@ -1,6 +1,7 @@
+/** Priority Insertion checked SVG paint parity across moving poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
-/** Priority Insertion checked SVG paint parity across moving poses. */
 import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
