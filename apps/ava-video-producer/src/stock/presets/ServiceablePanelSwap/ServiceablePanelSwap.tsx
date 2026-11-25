@@ -1,4 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getServiceablePanelSwapTextSlots } from "./getServiceablePanelSwapTextSlots/getServiceablePanelSwapTextSlots";
 import { getServiceSceneFromFrame } from "./getServiceSceneFromFrame";
 import { ServiceCaptions } from "./ServiceCaptions";
 import { ServiceEnclosure } from "./ServiceEnclosure/ServiceEnclosure";
@@ -15,34 +17,42 @@ export function ServiceablePanelSwap({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getServiceablePanelSwapTextSlots({ input, theme });
   const scene = getServiceSceneFromFrame({ motion, frame, input });
   return (
-    <g>
-      <ServiceCaptions input={input} frame={frame} />
-      <ServiceEnclosure input={input} scene={scene} />
-      {input.modules.map((module, index) => {
-        return (
-          <ServiceModule
-            key={module.id}
-            module={module}
-            x={
-              index === scene.targetIndex ? scene.original.x : 180 + index * 170
-            }
-            y={index === scene.targetIndex ? scene.original.y : 235}
-            isRemoved={index === scene.targetIndex && frame >= 94}
-            accent={accent}
-          />
-        );
-      })}
-      <ServiceModule
-        module={input.replacement}
-        x={scene.replacement.x}
-        y={scene.replacement.y}
-        isReplacement
-        accent={accent}
-      />
-      <ServiceWorker hand={scene.hand} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <ServiceCaptions slots={slots} frame={frame} />
+        <ServiceEnclosure input={input} scene={scene} />
+        {input.modules.map((module, index) => {
+          return (
+            <ServiceModule
+              key={module.id}
+              module={module}
+              slotId={`modules.${index}.label`}
+              x={
+                index === scene.targetIndex
+                  ? scene.original.x
+                  : 180 + index * 170
+              }
+              y={index === scene.targetIndex ? scene.original.y : 235}
+              isRemoved={index === scene.targetIndex && frame >= 94}
+              accent={accent}
+            />
+          );
+        })}
+        <ServiceModule
+          module={input.replacement}
+          slotId="replacement.label"
+          x={scene.replacement.x}
+          y={scene.replacement.y}
+          isReplacement
+          accent={accent}
+        />
+        <ServiceWorker hand={scene.hand} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

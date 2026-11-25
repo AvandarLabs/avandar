@@ -1,4 +1,6 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getServiceablePanelSwapTextSlots } from "./getServiceablePanelSwapTextSlots/getServiceablePanelSwapTextSlots";
 import { DEFAULT_INPUT, FIXTURES } from "./ServiceablePanelSwap.fixtures";
 import { METADATA } from "./ServiceablePanelSwap.metadata";
 import {
@@ -31,6 +33,10 @@ export const serviceablePanelSwapContract = {
         labelKey: "label",
       },
     },
+  }),
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getServiceablePanelSwapTextSlots,
   }),
   defaultTextPaths: [
     ["modules", 0, "label"],
