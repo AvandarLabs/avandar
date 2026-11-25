@@ -26,6 +26,7 @@ export function QueuedPriorityItems(options: Readonly<Props>): ReactNode {
           <PriorityQueueItem
             key={item.id}
             item={item}
+            slotId={`queue.${index}.label`}
             x={100}
             y={
               190 +

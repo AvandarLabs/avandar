@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPriorityInsertionTextSlots } from "./getPriorityInsertionTextSlots/getPriorityInsertionTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PriorityInsertion.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const priorityInsertionContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPriorityInsertionTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
 } satisfies StockContract<Input>;
