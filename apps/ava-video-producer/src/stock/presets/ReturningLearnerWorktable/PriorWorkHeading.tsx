@@ -1,4 +1,4 @@
-import { SceneText } from "./SceneText";
+import { ReturningCheckedLabel } from "./ReturningCheckedLabel";
 import type { Input } from "./ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
@@ -17,25 +17,16 @@ export function PriorWorkHeading({
         : input.periodLabels.return;
   return (
     <>
-      <SceneText text={period} anchor="middle" slot={[480, 45, 850, 18, 1]} />
-      <SceneText
-        text={input.activityLabels.retained}
-        anchor="middle"
-        slot={[480, 82, 850, 14, 1]}
-      />
+      <ReturningCheckedLabel slotId="periodLabels" text={period} />
+      <ReturningCheckedLabel slotId="activityLabels.retained" />
       {input.priorWork.map((work, index) => {
         return (
           <g key={work.id}>
-            <SceneText
-              text={String(index + 1)}
+            <ReturningCheckedLabel
+              slotId={`priorWork.${index}.number`}
               color={accent}
-              slot={[42 + index * 300, 123, 24, 14, 1]}
             />
-            <SceneText
-              text={work.label}
-              anchor="middle"
-              slot={[180 + index * 300, 123, 245, 14, 3]}
-            />
+            <ReturningCheckedLabel slotId={`priorWork.${index}.label`} />
           </g>
         );
       })}

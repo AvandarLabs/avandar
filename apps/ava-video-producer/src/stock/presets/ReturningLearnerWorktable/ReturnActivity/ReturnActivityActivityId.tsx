@@ -16,7 +16,6 @@ type ParentProps = {
 type Props = {
   activity: Readonly<ParentProps>["activity"];
   index: Readonly<ParentProps>["index"];
-  input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -51,11 +50,7 @@ export function ReturnActivityActivityId(options: Readonly<Props>): ReactNode {
         accent={options.accent}
       />
       {options.progress === 1 ? (
-        <ReturnActivityLabels
-          activity={options.activity}
-          input={options.input}
-          index={options.index}
-        />
+        <ReturnActivityLabels index={options.index} />
       ) : undefined}
     </g>
   );
