@@ -1,24 +1,16 @@
 import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { ByteItem } from "../ByteItem/ByteItem";
+import { VolumeCheckedText } from "../VolumeCheckedText";
 import { VolumeScale } from "../VolumeScale/VolumeScale";
 import type { Input } from "../EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
+type Props = {
   group: Input["groups"][number];
   input: Input;
   index: number;
   frame: number;
   accent: string;
-};
-
-type Props = {
-  group: Readonly<ParentProps>["group"];
-  input: Readonly<ParentProps>["input"];
-  index: Readonly<ParentProps>["index"];
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
   y: number;
   alignment: number;
 };
@@ -27,19 +19,16 @@ type Props = {
 export function VolumeGroupLabels(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <LabelSlots
-        labels={[
-          [options.group.label, 55, options.y, 375, 14, 2],
-          [`${options.group.items.length}`, 25, options.y, 25, 16, 1],
-        ]}
-      />
+      <g>
+        <VolumeCheckedText slotId={`groups.${options.index}.label`} />
+        <VolumeCheckedText slotId={`groups.${options.index}.count`} />
+      </g>
       <VolumeScale
-        {...{
-          input: options.input,
-          group: options.group,
-          y: options.y,
-          accent: options.accent,
-        }}
+        input={options.input}
+        group={options.group}
+        groupIndex={options.index}
+        y={options.y}
+        accent={options.accent}
       />
       {options.group.items.map((item, itemIndex) => {
         return (
@@ -47,6 +36,8 @@ export function VolumeGroupLabels(options: Readonly<Props>): ReactNode {
             key={item.id}
             item={item}
             input={options.input}
+            groupIndex={options.index}
+            itemIndex={itemIndex}
             x={Motion.mix({
               t: options.alignment,
               from: 55 + options.index * 18,
