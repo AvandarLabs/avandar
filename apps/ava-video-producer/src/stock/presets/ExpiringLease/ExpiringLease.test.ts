@@ -281,8 +281,19 @@ test("the full lifetime value and unit clear every supported holder route and co
   const { LeaseCaptions } = await import("./LeaseCaptions");
   const { expiringLeaseContract: correctionContract } =
     await import("./ExpiringLease.contract");
+  const { getExpiringLeaseTextSlots } =
+    await import("./getExpiringLeaseTextSlots/getExpiringLeaseTextSlots");
+  const { StockTextSlotsContext } =
+    await import("../../primitives/StockTextSlotsContext");
+  const { makeResolvedVideoThemeFromSource } =
+    await import("../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource");
+  const { VideoThemeSnapshots } =
+    await import("../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots");
   const { SvgPaintAssertions } =
     await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
+  const defaultTheme = makeResolvedVideoThemeFromSource(
+    VideoThemeSnapshots.toSource({ snapshot: undefined, overrideIds: [] }),
+  );
   const source = correctionContract.fixtures.find(propEq("id", "dense"))!.input;
   [2, 3, 4].forEach((numParticipants) => {
     const participants = source.participants.slice(0, numParticipants);
@@ -294,9 +305,18 @@ test("the full lifetime value and unit clear every supported holder route and co
         showLabels: true,
         showLifetime: true,
       };
+      const slots = getExpiringLeaseTextSlots({
+        input,
+        theme: defaultTheme,
+        canvas: { width: 960, height: 600 },
+      });
       const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
         renderToStaticMarkup(
-          createElement(LeaseCaptions, { input, frame: 150 }),
+          createElement(
+            StockTextSlotsContext.Provider,
+            { value: slots },
+            createElement(LeaseCaptions, { input, frame: 150 }),
+          ),
         ),
       );
       const lines = paint.filter(propEq("ariaLabel", input.lifetime.unit));
