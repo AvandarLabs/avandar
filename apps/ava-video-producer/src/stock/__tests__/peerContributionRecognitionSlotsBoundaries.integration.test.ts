@@ -141,7 +141,7 @@ test("peer contribution recognition enforces lower-row horizontal and contributo
   const tallSource = textTheme(2.4);
   const controlReport = fixtures.report(preset, lowerRowInput, compactSource);
   assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
-  const contrib = _getBounds(
+  const contributor = _getBounds(
     lowerRowInput,
     compactSource,
     "people.contributor",
@@ -153,9 +153,9 @@ test("peer contribution recognition enforces lower-row horizontal and contributo
   );
   const example = _getBounds(lowerRowInput, compactSource, "exampleLabel");
   assert.ok(
-    contrib.x + contrib.width <= 300 &&
+    contributor.x + contributor.width <= 300 &&
       colleague.x > 520 &&
-      contrib.y + contrib.height < 555 &&
+      contributor.y + contributor.height < 555 &&
       example.y > 500,
     "lower-row horizontal and obstacle-free contributor-to-example vertical clearance tighten bounds",
   );
@@ -170,27 +170,25 @@ test("peer contribution recognition enforces lower-row horizontal and contributo
   }, /people\.contributor|exampleLabel/);
 });
 
+const WIDE_DATA_TEXT_SEMANTIC = {
+  text: {
+    graphic: {
+      data: {
+        family: "$atomic.fontFamily.selected",
+        size: "$fontSizes.3xs",
+        weight: "$atomic.fontWeight.regular",
+        lineHeight: "$lineHeights.selected",
+        letterSpacing: "$atomic.letterSpacing.wide",
+        color: "$color.text",
+      },
+    },
+  },
+};
+
 function _heavyDefaultStrokeSource(
   lineHeight = 1.5,
   letterSpacing?: number,
 ): VideoThemeSource {
-  const dataText =
-    letterSpacing !== undefined
-      ? {
-          text: {
-            graphic: {
-              data: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.3xs",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                letterSpacing: "$atomic.letterSpacing.wide",
-                color: "$color.text",
-              },
-            },
-          },
-        }
-      : {};
   return fixtures.patchTheme({
     font: "inter",
     lineHeight,
@@ -209,7 +207,7 @@ function _heavyDefaultStrokeSource(
               default: "$atomic.strokeWidth.max",
               scale: "$atomic.multiplier.triple",
             },
-            ...dataText,
+            ...(letterSpacing !== undefined ? WIDE_DATA_TEXT_SEMANTIC : {}),
           },
         },
       },
