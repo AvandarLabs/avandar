@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PlannerCheckedLabel } from "./PlannerCheckedLabel";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
 
@@ -13,18 +13,9 @@ export function PlannerColumns({ input }: Readonly<Props>): ReactNode {
       {input.days.map((day, column) => {
         return (
           <g key={day.id}>
-            <LabelSlots
-              labels={[
-                [
-                  day.label,
-                  248 + (column * 540) / input.days.length,
-                  134,
-                  540 / input.days.length - 16,
-                  12,
-                  4,
-                ],
-              ]}
-            />
+            <g>
+              <PlannerCheckedLabel slotId={`days.${column}.label`} />
+            </g>
             {input.timeBands.map((band, row) => {
               return (
                 <StockRect

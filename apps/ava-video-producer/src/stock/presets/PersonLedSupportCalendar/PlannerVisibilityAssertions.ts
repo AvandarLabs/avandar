@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 
 type Box = { x: number; y: number; width: number; height: number };
 /** Read actual booking rectangle geometry from emitted markup. */
@@ -41,7 +41,7 @@ function _getTextBox(markup: string): Box {
       fontSize,
     width: Math.max(
       ...spans.map((span) => {
-        return getConservativeWidthFromText({ text: span[2], fontSize });
+        return ClassicTextMetrics.width({ text: span[2], fontSize });
       }),
     ),
     height:

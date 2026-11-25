@@ -5,6 +5,7 @@ import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
 
 type Props = {
+  slotId: string;
   commitment: Input["commitments"][number];
   x: number;
   y: number;
@@ -13,43 +14,42 @@ type Props = {
   accent: string;
   showLabel?: boolean;
   isProposal?: boolean;
+  useLiveLabelPosition?: boolean;
 };
 /**
  * One actual appointment has an outlined proposal or a filled agreed surface.
  */
-export function PlannerBooking({
-  commitment,
-  x,
-  y,
-  width,
-  height,
-  accent,
-  showLabel = true,
-  isProposal = false,
-}: Readonly<Props>): ReactNode {
+export function PlannerBooking(props: Readonly<Props>): ReactNode {
+  const { showLabel = true, isProposal = false } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
       <StockRect
-        data-booking={commitment.id}
-        data-kind={commitment.kind}
-        x={x}
-        y={y}
-        width={width}
-        height={height}
+        data-booking={props.commitment.id}
+        data-kind={props.commitment.kind}
+        x={props.x}
+        y={props.y}
+        width={props.width}
+        height={props.height}
         rx={scales.corner(5)}
         fill={isProposal ? "none" : tokens.color.elevated}
-        stroke={accent}
+        stroke={props.accent}
         strokeWidth={scales.stroke(tokens.stroke.default)}
         strokeDasharray={isProposal ? atomic.dash.notch.join(" ") : undefined}
       />
       {showLabel ? (
         <PlannerBookingLabel
-          label={commitment.label}
-          bookingId={commitment.id}
-          {...{ x, y, width, height, accent, isProposal }}
+          slotId={props.slotId}
+          bookingId={props.commitment.id}
+          x={props.x}
+          y={props.y}
+          width={props.width}
+          height={props.height}
+          accent={props.accent}
+          isProposal={isProposal}
+          useLiveLabelPosition={props.useLiveLabelPosition}
         />
       ) : undefined}
     </g>
