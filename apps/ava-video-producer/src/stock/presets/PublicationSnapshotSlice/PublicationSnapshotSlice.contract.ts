@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPublicationSnapshotSliceTextSlots } from "./getPublicationSnapshotSliceTextSlots/getPublicationSnapshotSliceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PublicationSnapshotSlice.fixtures";
 import {
   METADATA,
@@ -28,4 +30,8 @@ export const publicationSnapshotSliceContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPublicationSnapshotSliceTextSlots,
+  }),
 } satisfies StockContract<Input>;

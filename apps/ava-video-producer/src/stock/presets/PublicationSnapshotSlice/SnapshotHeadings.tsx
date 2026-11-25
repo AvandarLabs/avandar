@@ -1,6 +1,5 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { audienceMessages } from "./PublicationSnapshotSlice.controls";
+import { SnapshotCheckedText } from "./SnapshotCheckedText";
 import { SnapshotColumnHeading } from "./SnapshotColumnHeading/SnapshotColumnHeading";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";
@@ -27,23 +26,14 @@ export function SnapshotHeadings({ input, frame }: Readonly<Props>): ReactNode {
         opacity={motion.ramp(frame, 56, motion.scale(39))}
       >
         <g opacity={motion.ramp(frame, 95, motion.press.duration)}>
-          <LabelSlots
-            labels={[[input.publication.label, 508, 153, 400, 14, 2]]}
-          />
+          <g>
+            <SnapshotCheckedText slotId="publication.label" />
+          </g>
         </g>
-        <LabelSlots
-          labels={[
-            [input.publication.revision, 508, 558, 400, 14, 2],
-            [
-              audienceMessages[input.publication.audience].message,
-              508,
-              596,
-              400,
-              12,
-              1,
-            ],
-          ]}
-        />
+        <g>
+          <SnapshotCheckedText slotId="publication.revision" />
+          <SnapshotCheckedText slotId="publication.audience" />
+        </g>
       </g>
     </g>
   );

@@ -36,6 +36,13 @@ export function SnapshotCell({
   if (!scene.isVisible) {
     return undefined;
   }
+  const selectedRow = input.selection.rowIds.indexOf(scene.row.id);
+  const selectedColumn = input.selection.columnIds.indexOf(scene.column.id);
+  const slotId = snapshot
+    ? `snapshot.cells.${selectedRow}.${selectedColumn}`
+    : scene.isEdited
+      ? "liveEdit.value"
+      : `source.cells.${rowIndex}.${columnIndex}`;
   return (
     <g opacity={snapshot ? scene.copyOpacity : 1}>
       <SnapshotCellFrame
@@ -45,7 +52,7 @@ export function SnapshotCell({
         diagonal={rowIndex + columnIndex}
         accent={accent}
       />
-      <SnapshotCellText scene={scene} frame={frame} />
+      <SnapshotCellText scene={scene} frame={frame} slotId={slotId} />
     </g>
   );
 }
