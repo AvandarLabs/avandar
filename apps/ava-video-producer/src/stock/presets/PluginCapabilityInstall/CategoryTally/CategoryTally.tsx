@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PluginCheckedText } from "../PluginCheckedText";
 import { TallyMarks } from "../TallyMarks";
 import { CategoryBar } from "./CategoryBar";
 import type { Input } from "../PluginCapabilityInstall.schema";
@@ -16,14 +16,8 @@ type Props = {
   hasTallies: boolean;
 };
 /** Category membership derives bars and one visible mark for each source ID. */
-export function CategoryTally({
-  input,
-  category,
-  index,
-  frame,
-  accent,
-  hasTallies,
-}: Readonly<Props>): ReactNode {
+export function CategoryTally(props: Readonly<Props>): ReactNode {
+  const { input, category, index, frame, accent, hasTallies } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const records = input.records.filter(propEq("categoryId", category.id));
@@ -34,12 +28,14 @@ export function CategoryTally({
       data-tally-category={category.id}
       data-category-count={hasTallies ? records.length : undefined}
     >
-      <LabelSlots labels={[[category.label, 500, y + 4, 245, 12, 2]]} />
+      <g>
+        <PluginCheckedText slotId={`categories.${index}.label`} />
+      </g>
       {hasTallies ? (
         <g opacity={motion.reveal(frame, 91)}>
-          <LabelSlots
-            labels={[[String(records.length), 910, y + 4, 35, 14, 1]]}
-          />
+          <g>
+            <PluginCheckedText slotId={`categories.${index}.count`} />
+          </g>
           <SketchedShape
             shape={{ kind: "path", d: `M760 ${y + 12} H895` }}
             profile={tokens.sketch.shape}
@@ -52,7 +48,13 @@ export function CategoryTally({
             frame={frame}
             accent={accent}
           />
-          <TallyMarks {...{ input, records, y, frame, accent }} />
+          <TallyMarks
+            input={input}
+            records={records}
+            y={y}
+            frame={frame}
+            accent={accent}
+          />
         </g>
       ) : null}
     </g>
