@@ -1,12 +1,15 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import { ExtractionRowValues } from "./ExtractionRowValues";
 import { getAssociationFromInput } from "./getAssociationFromInput";
 import { unresolvedMessage } from "./PdfNearestLabelReview.controls";
+import { translateWrappedReviewSlot } from "./PdfNearestLabelReviewTextGeometry";
 import type { Input } from "./PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; x: number; accent: string };
+
 /** The extracted row carries the unchanged token and its source position. */
 export function ExtractionRow({
   input,
@@ -14,6 +17,11 @@ export function ExtractionRow({
   accent,
 }: Readonly<Props>): ReactNode {
   const association = getAssociationFromInput(input);
+  const labelSlot = translateWrappedReviewSlot(
+    useStockWrappedTextSlot("extraction.label"),
+    x + 12,
+  );
+  const labelText = association.chosenLabel?.text ?? unresolvedMessage.message;
   return (
     <g>
       {" "}
@@ -29,23 +37,10 @@ export function ExtractionRow({
         stroke={accent}
       />
       <LabelSlots
-        labels={[
-          [
-            association.chosenLabel?.text ?? unresolvedMessage.message,
-            x + 12,
-            464,
-            336,
-            16,
-            2,
-          ],
-        ]}
+        labels={[[labelText, x + 12, 464, 336, 16, 2]]}
+        slotContexts={[labelSlot]}
       />
-      <LiteralDataText value={input.figure.text} x={x + 12} y={507} />
-      <LiteralDataText
-        value={`≈ ${input.figure.x.toPrecision(4)}, ${input.figure.y.toPrecision(4)}`}
-        x={x + 12}
-        y={532}
-      />
+      <ExtractionRowValues figure={input.figure} x={x} />
     </g>
   );
 }
