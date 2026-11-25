@@ -1,3 +1,5 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getGroupedValuePickerTextSlots } from "./getGroupedValuePickerTextSlots/getGroupedValuePickerTextSlots";
 import { controls } from "./GroupedValuePicker.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./GroupedValuePicker.fixtures";
 import { METADATA } from "./GroupedValuePicker.metadata";
@@ -11,6 +13,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
 export const groupedValuePickerContract = {
   id: "grouped-value-picker",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getGroupedValuePickerTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",
