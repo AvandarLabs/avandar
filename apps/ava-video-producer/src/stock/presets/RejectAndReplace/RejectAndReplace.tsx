@@ -1,3 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getRejectAndReplaceTextSlots } from "./getRejectAndReplaceTextSlots/getRejectAndReplaceTextSlots";
 import { SelectionCriterion } from "./SelectionCriterion/SelectionCriterion";
 import { SelectionOption } from "./SelectionOption/SelectionOption";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -13,11 +16,25 @@ export function RejectAndReplace({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getRejectAndReplaceTextSlots({ input, theme });
   return (
-    <g>
-      <SelectionCriterion {...{ frame, accent, input }} />
-      <SelectionOption {...{ frame, input, accent }} isReplacement={false} />
-      <SelectionOption {...{ frame, input, accent }} isReplacement />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <SelectionCriterion frame={frame} accent={accent} input={input} />
+        <SelectionOption
+          frame={frame}
+          input={input}
+          accent={accent}
+          isReplacement={false}
+        />
+        <SelectionOption
+          frame={frame}
+          input={input}
+          accent={accent}
+          isReplacement
+        />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
