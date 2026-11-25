@@ -1,6 +1,8 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPipelineStepSpliceTextSlots } from "./getPipelineStepSpliceTextSlots/getPipelineStepSpliceTextSlots";
 import { PipelineStrip } from "./PipelineStrip/PipelineStrip";
+import { SpliceHeadings } from "./SpliceHeadings";
 import { SplicePreview } from "./SplicePreview/SplicePreview";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PipelineStepSplice.schema";
@@ -15,38 +17,25 @@ export function PipelineStepSplice({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getPipelineStepSpliceTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   return (
-    <g>
-      <FitText
-        text={input.title}
-        x={64}
-        y={50}
-        width={832}
-        fontSize={24}
-        maxLines={2}
-        breakLongWords
-        normalizeWhitespace
-      />
-      <g opacity={motion.reveal(frame, 18)}>
-        <FitText
-          text={input.editLabel}
-          x={480}
-          y={132}
-          width={784}
-          fontSize={14}
-          maxLines={1}
-          breakLongWords
-          normalizeWhitespace
-          anchor="middle"
-          color={tokens.color.textMuted}
-        />
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <SpliceHeadings input={input} frame={frame} />
+        <PipelineStrip input={input} frame={frame} accent={accent} />
+        {input.showPreview ? (
+          <SplicePreview
+            preview={input.preview}
+            frame={frame}
+            accent={accent}
+          />
+        ) : undefined}
       </g>
-      <PipelineStrip input={input} frame={frame} accent={accent} />
-      {input.showPreview ? (
-        <SplicePreview preview={input.preview} frame={frame} accent={accent} />
-      ) : undefined}
-    </g>
+    </StockTextSlotsContext.Provider>
   );
 }

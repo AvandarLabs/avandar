@@ -1,5 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PreviewLiteralValue } from "./PreviewLiteralValue";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -17,11 +19,14 @@ export function PreviewValue({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const y = isOutput ? 516 : 441;
-  const valueStyle = tokens.text.graphic.value;
-  const color = isOutput ? accent : valueStyle.color;
+  const color = isOutput ? accent : tokens.text.graphic.value.color;
+  const labelSlot = useStockWrappedTextSlot(
+    isOutput ? "preview.outputLabel" : "preview.inputLabel",
+  );
   return (
     <g>
       <FitText
+        slotContext={labelSlot}
         text={label}
         x={88}
         y={y}
@@ -32,20 +37,12 @@ export function PreviewValue({
         normalizeWhitespace
         color={isOutput ? accent : tokens.color.textMuted}
       />
-      <text
-        data-preview-input={isOutput ? undefined : value}
-        data-preview-output={isOutput ? value : undefined}
-        aria-label={value}
-        x={88}
+      <PreviewLiteralValue
+        value={value}
+        isOutput={isOutput}
         y={y + 27}
-        fontFamily={valueStyle.fontFamily}
-        fontWeight={valueStyle.fontWeight}
-        fontSize={valueStyle.fontSize}
-        xmlSpace="preserve"
-        fill={color}
-      >
-        {value}
-      </text>
+        color={color}
+      />
     </g>
   );
 }

@@ -1,5 +1,6 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { type Props } from "./SpliceModuleShared/SpliceModuleShared.types";
 import { StepBody } from "./StepBody";
@@ -7,15 +8,12 @@ import type { ReactNode } from "react";
 /**
  * A readable operation stays upright while traveling into its requested gap.
  */
-export function SpliceModule({
-  step,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function SpliceModule(props: Readonly<Props>): ReactNode {
+  const { step, index, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const labelSlot = useStockWrappedTextSlot(`steps.${index}.label`);
   return (
     <g
       data-step={step.id}
@@ -30,6 +28,7 @@ export function SpliceModule({
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
       />
       <FitText
+        slotContext={labelSlot}
         text={step.label}
         x={70}
         y={38}
