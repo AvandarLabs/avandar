@@ -34,7 +34,7 @@ type HeaderSlotsOptions = {
 };
 
 function _getLowestStackChipBottom(input: Readonly<Input>): number {
-  return input.entities.reduce((lowest, entity, entityIndex) => {
+  return input.entities.reduce<number>((lowest, entity, entityIndex) => {
     const count = input.observations.filter((row) => {
       return row.entityId === entity.id;
     }).length;
