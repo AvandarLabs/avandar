@@ -1,13 +1,11 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./ExceptionDetour.schema";
+import { DetourCheckedLabel } from "./DetourCheckedLabel";
 import type { ReactNode } from "react";
 /** Inputs for ExceptionOutcome. */
-type Props = { input: Input; targetY: number; accent: string };
+type Props = { targetY: number; accent: string };
 /** A separate destination contains the authored exceptional outcome. */
 export function ExceptionOutcome({
-  input,
   targetY,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -25,17 +23,7 @@ export function ExceptionOutcome({
         fill={tokens.color.surface}
       />
       <g data-exception-outcome="true">
-        <FitText
-          text={input.exception.outcome}
-          x={800}
-          y={targetY - 16}
-          width={194}
-          fontSize={18}
-          maxLines={4}
-          anchor="middle"
-          breakLongWords
-          normalizeWhitespace
-        />
+        <DetourCheckedLabel slotId="exception.outcome" />
       </g>
     </>
   );

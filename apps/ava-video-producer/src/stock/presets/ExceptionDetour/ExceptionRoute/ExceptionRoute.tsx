@@ -3,7 +3,7 @@ import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ExceptionCondition } from "../ExceptionCondition";
 import { ExceptionOutcome } from "../ExceptionOutcome";
-import { DETOUR_CUE, DETOUR_FRAMES, RESOLVED_CUE } from "../exceptionTiming";
+import { DETOUR_CUE, DETOUR_FRAMES } from "../exceptionTiming";
 import { ResolvedBracket } from "./ResolvedBracket";
 import type { Props } from "../ExceptionDetour";
 import type { ReactNode } from "react";
@@ -51,8 +51,8 @@ export function ExceptionRoute({
           }
         />
       </g>
-      <ExceptionCondition {...{ input, targetY }} />
-      <ExceptionOutcome {...{ input, targetY, accent }} />
+      <ExceptionCondition />
+      <ExceptionOutcome targetY={targetY} accent={accent} />
       <ResolvedBracket frame={frame} targetY={targetY} />
     </g>
   );

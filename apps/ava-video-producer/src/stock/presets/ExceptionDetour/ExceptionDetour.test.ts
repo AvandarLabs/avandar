@@ -201,20 +201,33 @@ test("the standard outcome stays on the side opposite either detour", () => {
 
 test("the complete exception-route label clears the uninterrupted detour curve on either side", async () => {
   const { ExceptionCondition } = await import("./ExceptionCondition");
+  const { getExceptionDetourTextSlots } =
+    await import("./getExceptionDetourTextSlots/getExceptionDetourTextSlots");
+  const { StockTextSlotsContext } =
+    await import("../../primitives/StockTextSlotsContext");
+  const { makeResolvedVideoThemeFromSource } =
+    await import("../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource");
+  const { VideoThemeSnapshots } =
+    await import("../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots");
   const { SvgPaintAssertions } =
     await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
+  const defaultTheme = makeResolvedVideoThemeFromSource(
+    VideoThemeSnapshots.toSource({ snapshot: undefined, overrideIds: [] }),
+  );
   [
     contract.defaultInput,
     contract.fixtures.find(propEq("id", "dense"))!.input,
   ].forEach((source) => {
     (["above", "below"] as const).forEach((detourSide) => {
       const input = { ...source, detourSide };
+      const slots = getExceptionDetourTextSlots({ input, theme: defaultTheme });
       const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
         renderToStaticMarkup(
-          createElement(ExceptionCondition, {
-            input,
-            targetY: detourSide === "above" ? 180 : 420,
-          }),
+          createElement(
+            StockTextSlotsContext.Provider,
+            { value: slots },
+            createElement(ExceptionCondition),
+          ),
         ),
       );
       const labelLines = paint.filter((item) => {
