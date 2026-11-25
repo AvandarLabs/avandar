@@ -143,4 +143,122 @@ test("expiring lease enforces transitive caption clearance across whitespace int
     _hasIssue(mixedLegacyReport, "lifetime.unit", "unsupported-geometry"),
     JSON.stringify(mixedLegacyReport.issues),
   );
+
+  const participantGapInput = {
+    ...base,
+    participants: [
+      { id: "p0", label: "Left node" },
+      { id: "p1", label: " " },
+      { id: "p2", label: "Right node" },
+    ],
+    holderId: "p0",
+    showLifetime: false,
+  };
+  const participantSource = fixtures.theme("inter");
+  assert.equal(
+    fixtures.report(preset, participantGapInput, participantSource).ok,
+    true,
+  );
+  const withRightPeer = _getBounds(
+    participantGapInput,
+    participantSource,
+    "participants.0.label",
+  );
+  const withoutRightPeer = _getBounds(
+    {
+      ...participantGapInput,
+      participants: [
+        { id: "p0", label: "Left node" },
+        { id: "p1", label: " " },
+        { id: "p2", label: " " },
+      ],
+    },
+    participantSource,
+    "participants.0.label",
+  );
+  assert.ok(
+    withRightPeer.width < withoutRightPeer.width,
+    "participants.0.label clears participants.2.label transitively when participants.1.label is whitespace",
+  );
+});
+
+test("expiring lease measures centered participant labels accurately without false socket rejection", () => {
+  const base = stockContracts[preset].defaultInput;
+  const centeredInput = {
+    ...base,
+    participants: [
+      { id: "p0", label: "WWWWWWWWWWWWWW WWWWWWWWW" },
+      { id: "p1", label: "B" },
+      { id: "p2", label: "C" },
+      { id: "p3", label: "D" },
+    ],
+    holderId: "p1",
+    showLifetime: false,
+    showLabels: true,
+  };
+  const centeredPatch = {
+    stroke: { emphasis: 6, scale: 3 },
+    text: { graphic: { data: { letterSpacing: 0.25 } } },
+  };
+  const centeredSource = _patchSemantic(centeredPatch, "inter", 2.9);
+  const centeredReport = fixtures.report(preset, centeredInput, centeredSource);
+  assert.equal(centeredReport.ok, true, JSON.stringify(centeredReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, centeredInput, centeredSource, 150);
+  });
+  const overlapReport = fixtures.report(
+    preset,
+    centeredInput,
+    _patchSemantic(centeredPatch, "inter", 5.8),
+  );
+  assert.equal(overlapReport.ok, false);
+  assert.ok(
+    _hasIssue(overlapReport, "participants.0.label", "height-overflow"),
+    JSON.stringify(overlapReport.issues),
+  );
+});
+
+test("expiring lease rejects lifetime unit crossing the holder-to-dock route and moving token corridor", () => {
+  const base = stockContracts[preset].defaultInput;
+  const corridorInput = {
+    ...base,
+    participants: [
+      { id: "p0", label: "Editor A" },
+      { id: "p1", label: "Editor B" },
+    ],
+    holderId: "p0",
+    lifetime: { value: 4, unit: "ŒŒŒŒŒŒŒŒŒ ŒŒŒŒŒŒŒŒŒŒ" },
+    showLifetime: true,
+    showLabels: true,
+  };
+  const dataPatch = { graphic: { data: { weight: 700, letterSpacing: 0.4 } } };
+  const corridorSource = _patchSemantic(
+    { text: dataPatch },
+    "figtreeStudio",
+    13.0,
+  );
+  const failingReport = fixtures.report(preset, corridorInput, corridorSource);
+  assert.equal(failingReport.ok, false);
+  assert.ok(_hasIssue(failingReport, "lifetime.unit", "word-overflow"));
+  assert.throws(() => {
+    return fixtures.render(preset, corridorInput, corridorSource, 118);
+  }, /lifetime\.unit/);
+  const passingInput = {
+    ...corridorInput,
+    lifetime: { value: 4, unit: "cycles" },
+  };
+  assert.equal(fixtures.report(preset, passingInput, corridorSource).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, passingInput, corridorSource, 118);
+  });
+  const thickRouteSource = _patchSemantic(
+    { stroke: { default: 12, scale: 3 }, text: dataPatch },
+    "figtreeStudio",
+    13.0,
+  );
+  assert.ok(
+    _getBounds(corridorInput, thickRouteSource, "lifetime.unit").width <
+      _getBounds(corridorInput, corridorSource, "lifetime.unit").width,
+    "thick default route stroke further narrows lifetime.unit corridor clearance",
+  );
 });

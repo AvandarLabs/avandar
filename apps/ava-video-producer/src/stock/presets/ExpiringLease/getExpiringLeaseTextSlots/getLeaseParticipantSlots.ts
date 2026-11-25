@@ -5,11 +5,11 @@ import {
 import {
   createLeaseNeighbor,
   EXPIRING_LEASE_ITEM,
-  getLeaseCircleClearedBounds,
   getLeaseSlotDiagnostic,
-  type LeaseCircleObstacle,
+  type LeaseSceneObstacles,
 } from "../ExpiringLeaseTextGeometry";
 import { getSocketPointFromIndex } from "../getSocketPointFromIndex";
+import { getLeaseObstacleClearedBounds } from "./getLeaseObstacleClearedBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ExpiringLease.schema";
@@ -19,7 +19,7 @@ function _createParticipantSlot(
   index: number,
   numParticipants: number,
   theme: ResolvedVideoTheme,
-  circles: readonly LeaseCircleObstacle[],
+  obstacles: Readonly<LeaseSceneObstacles>,
 ): WrappedTextSlot {
   const point = getSocketPointFromIndex({ index, numParticipants });
   const base: WrappedTextSlot = {
@@ -49,10 +49,10 @@ function _createParticipantSlot(
   });
   return {
     ...base,
-    availableBounds: getLeaseCircleClearedBounds(
+    availableBounds: getLeaseObstacleClearedBounds(
       base,
       STOCK_TEXT_CANVAS,
-      circles,
+      obstacles,
     ),
     ...diagnostic,
   };
@@ -64,7 +64,7 @@ function _createParticipantSlot(
 export function getLeaseParticipantSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  circles: readonly LeaseCircleObstacle[],
+  obstacles: Readonly<LeaseSceneObstacles>,
 ): WrappedTextSlot[] {
   return input.participants.map((participant, index) => {
     return _createParticipantSlot(
@@ -72,7 +72,7 @@ export function getLeaseParticipantSlots(
       index,
       input.participants.length,
       theme,
-      circles,
+      obstacles,
     );
   });
 }

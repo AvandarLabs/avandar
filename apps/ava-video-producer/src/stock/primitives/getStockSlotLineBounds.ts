@@ -42,7 +42,7 @@ export function getStockSlotLineBounds(
     .map((line) => {
       const bounds = getTextBoundsFromRun({
         run: line.run,
-        anchor: "start",
+        anchor: slot.anchor ?? "start",
         baseline: slot.y + line.baseline - firstBaseline,
       });
       return {

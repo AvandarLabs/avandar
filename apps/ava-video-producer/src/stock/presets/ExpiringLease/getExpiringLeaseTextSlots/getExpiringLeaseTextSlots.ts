@@ -4,7 +4,7 @@ import {
   type StockTextNeighbors,
 } from "../../../primitives/stockTextSlots";
 import {
-  getLeaseCircleObstacles,
+  getLeaseSceneObstacles,
   getLeaseThemeMetrics,
 } from "../ExpiringLeaseTextGeometry";
 import { getLeaseCaptionSlots } from "./getLeaseCaptionSlots";
@@ -38,10 +38,10 @@ function _buildParticipantRelations(
     return {
       slotId: id,
       above: ["permissionLabel"],
-      left: index > 0 ? [participantIds[index - 1]] : undefined,
+      left: index > 0 ? participantIds.slice(0, index) : undefined,
       right:
         index < participantIds.length - 1
-          ? [participantIds[index + 1]]
+          ? participantIds.slice(index + 1)
           : undefined,
       below: belowLifetime.length ? belowLifetime : undefined,
     };
@@ -135,10 +135,10 @@ export function getExpiringLeaseTextSlots({
     return [];
   }
   const metrics = getLeaseThemeMetrics(theme);
-  const circles = getLeaseCircleObstacles(input, metrics);
+  const obstacles = getLeaseSceneObstacles(input, metrics);
   const rawSlots: TextSlot[] = [
-    ...getLeaseParticipantSlots(input, theme, circles),
-    ...getLeaseCaptionSlots(input, theme, circles),
+    ...getLeaseParticipantSlots(input, theme, obstacles),
+    ...getLeaseCaptionSlots(input, theme, obstacles),
   ];
   return withStockTextClearance(
     rawSlots,

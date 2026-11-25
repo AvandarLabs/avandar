@@ -5,11 +5,11 @@ import {
 import {
   createLeaseNeighbor,
   EXPIRING_LEASE_ITEM,
-  getLeaseCircleClearedBounds,
   getLeaseNativeValueRole,
   getLeaseSlotDiagnostic,
-  type LeaseCircleObstacle,
+  type LeaseSceneObstacles,
 } from "../ExpiringLeaseTextGeometry";
+import { getLeaseObstacleClearedBounds } from "./getLeaseObstacleClearedBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -29,7 +29,7 @@ type CenteredCaptionSpec = {
 function _createCenteredCaptionSlot(
   theme: ResolvedVideoTheme,
   spec: CenteredCaptionSpec,
-  circles: readonly LeaseCircleObstacle[],
+  obstacles: Readonly<LeaseSceneObstacles>,
 ): WrappedTextSlot {
   const base: WrappedTextSlot = {
     ...getStockLabelSlot(
@@ -57,10 +57,10 @@ function _createCenteredCaptionSlot(
     : undefined;
   return {
     ...base,
-    availableBounds: getLeaseCircleClearedBounds(
+    availableBounds: getLeaseObstacleClearedBounds(
       base,
       STOCK_TEXT_CANVAS,
-      circles,
+      obstacles,
     ),
     ...diagnostic,
   };
@@ -69,7 +69,7 @@ function _createCenteredCaptionSlot(
 function _createLifetimeValueSlot(
   value: number,
   theme: ResolvedVideoTheme,
-  circles: readonly LeaseCircleObstacle[],
+  obstacles: Readonly<LeaseSceneObstacles>,
 ): SingleLineTextSlot {
   const role = getLeaseNativeValueRole(theme);
   const valueBase: SingleLineTextSlot = {
@@ -88,10 +88,10 @@ function _createLifetimeValueSlot(
   };
   return {
     ...valueBase,
-    availableBounds: getLeaseCircleClearedBounds(
+    availableBounds: getLeaseObstacleClearedBounds(
       valueBase,
       STOCK_TEXT_CANVAS,
-      circles,
+      obstacles,
       true,
     ),
     ...getLeaseSlotDiagnostic({
@@ -108,7 +108,7 @@ function _createLifetimeValueSlot(
 function _createLifetimeUnitSlot(
   unit: string,
   theme: ResolvedVideoTheme,
-  circles: readonly LeaseCircleObstacle[],
+  obstacles: Readonly<LeaseSceneObstacles>,
 ): WrappedTextSlot {
   const unitBase = getStockLabelSlot(
     theme,
@@ -123,10 +123,10 @@ function _createLifetimeUnitSlot(
   );
   return {
     ...unitBase,
-    availableBounds: getLeaseCircleClearedBounds(
+    availableBounds: getLeaseObstacleClearedBounds(
       unitBase,
       STOCK_TEXT_CANVAS,
-      circles,
+      obstacles,
       true,
     ),
     ...getLeaseSlotDiagnostic({
@@ -169,17 +169,17 @@ function _buildCenteredCaptionSpecs(
 export function getLeaseCaptionSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  circles: readonly LeaseCircleObstacle[],
+  obstacles: Readonly<LeaseSceneObstacles>,
 ): TextSlot[] {
   const centeredSlots = _buildCenteredCaptionSpecs(input).map((spec) => {
-    return _createCenteredCaptionSlot(theme, spec, circles);
+    return _createCenteredCaptionSlot(theme, spec, obstacles);
   });
   if (!input.showLifetime) {
     return centeredSlots;
   }
   return [
     ...centeredSlots,
-    _createLifetimeValueSlot(input.lifetime.value, theme, circles),
-    _createLifetimeUnitSlot(input.lifetime.unit, theme, circles),
+    _createLifetimeValueSlot(input.lifetime.value, theme, obstacles),
+    _createLifetimeUnitSlot(input.lifetime.unit, theme, obstacles),
   ];
 }

@@ -1,6 +1,4 @@
-import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getStockSlotLineBounds } from "../../primitives/getStockSlotLineBounds";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import { getStockTextPaint } from "../../primitives/stockTextSlots";
@@ -136,39 +134,5 @@ export function getSpliceVerticalBands(
     const paint = getStockTextPaint(slot);
     return paint ? [paint] : [];
   }
-  if (!slot.anchor || slot.anchor === "start") {
-    return getStockSlotLineBounds(slot);
-  }
-  const measured = getStockTextLayoutFromSlot({
-    ...slot,
-    availableBounds: undefined,
-    unsupportedGeometry: undefined,
-    unsupportedNeighbors: undefined,
-  });
-  if (
-    !measured.ok ||
-    measured.value.profile === "classic" ||
-    measured.value.layout.lines.length === 0
-  ) {
-    return [];
-  }
-  const firstBaseline = measured.value.layout.lines[0].baseline;
-  const textStroke = (slot.role.strokeWidth ?? 0) / 2;
-  return measured.value.layout.lines
-    .filter((line) => {
-      return line.run.graphemes.length > 0;
-    })
-    .map((line) => {
-      const bounds = getTextBoundsFromRun({
-        run: line.run,
-        anchor: slot.anchor ?? "start",
-        baseline: slot.y + line.baseline - firstBaseline,
-      });
-      return {
-        xMin: slot.x + bounds.xMin - textStroke,
-        xMax: slot.x + bounds.xMax + textStroke,
-        yMin: bounds.yMin - textStroke,
-        yMax: bounds.yMax + textStroke,
-      };
-    });
+  return getStockSlotLineBounds(slot);
 }
