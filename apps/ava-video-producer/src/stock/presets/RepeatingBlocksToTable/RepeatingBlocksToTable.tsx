@@ -1,7 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BlockCellStrip } from "./BlockCellStrip/BlockCellStrip";
 import { BlockIdentity } from "./BlockIdentity";
+import { BlocksTopLabels } from "./BlocksTopLabels";
+import { getRepeatingBlocksToTableTextSlots } from "./getRepeatingBlocksToTableTextSlots/getRepeatingBlocksToTableTextSlots";
 import { TableFieldHeadings } from "./TableFieldHeadings";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RepeatingBlocksToTable.schema";
@@ -14,41 +16,41 @@ export function RepeatingBlocksToTable({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
-    <g opacity={motion.reveal(frame, 0)}>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 52, 40, 856, 18, 2],
-          [input.copy.source, 52, 96, 856, 14, 2],
-        ]}
-      />
-      <TableFieldHeadings input={input} frame={frame} />
-      {input.blocks.map((block, index) => {
-        return (
-          <BlockIdentity
-            key={block.id}
-            input={input}
-            frame={frame}
-            accent={accent}
-            index={index}
-          />
-        );
-      })}
-      {input.blocks.flatMap((block, blockIndex) => {
-        return input.fields.map((field, fieldIndex) => {
+    <StockTextSlotsContext.Provider
+      value={getRepeatingBlocksToTableTextSlots({ input, theme })}
+    >
+      <g opacity={motion.reveal(frame, 0)}>
+        <BlocksTopLabels copy={input.copy} />
+        <TableFieldHeadings input={input} frame={frame} />
+        {input.blocks.map((block, index) => {
           return (
-            <BlockCellStrip
-              key={`${blockIndex}:${fieldIndex}`}
+            <BlockIdentity
+              key={block.id}
               input={input}
               frame={frame}
               accent={accent}
-              blockIndex={blockIndex}
-              fieldIndex={fieldIndex}
+              index={index}
             />
           );
-        });
-      })}
-    </g>
+        })}
+        {input.blocks.flatMap((_block, blockIndex) => {
+          return input.fields.map((_field, fieldIndex) => {
+            return (
+              <BlockCellStrip
+                key={`${blockIndex}:${fieldIndex}`}
+                input={input}
+                frame={frame}
+                accent={accent}
+                blockIndex={blockIndex}
+                fieldIndex={fieldIndex}
+              />
+            );
+          });
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

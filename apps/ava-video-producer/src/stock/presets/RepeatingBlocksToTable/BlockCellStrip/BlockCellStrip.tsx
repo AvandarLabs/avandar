@@ -1,8 +1,7 @@
 import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getBlockCellGeometryFromFrame } from "../getBlockCellGeometryFromFrame";
+import { BlockCellLabels } from "./BlockCellLabels";
 import { TransferCell } from "./TransferCell";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
@@ -62,11 +61,14 @@ export function BlockCellStrip({
         isMissing={value === null}
         color={color}
       />
-      <LabelSlots
-        labels={[
-          [field.label, x + 10, y - 30, width - 20, 12, 3],
-          [value ?? input.missingLabel, x + 10, y + 25, width - 20, 12, 3],
-        ]}
+      <BlockCellLabels
+        blockIndex={blockIndex}
+        fieldIndex={fieldIndex}
+        fieldLabel={field.label}
+        valueText={value ?? input.missingLabel}
+        x={x}
+        y={y}
+        width={width}
       />
     </g>
   );

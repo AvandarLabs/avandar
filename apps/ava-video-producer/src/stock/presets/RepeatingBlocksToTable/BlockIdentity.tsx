@@ -35,6 +35,7 @@ export function BlockIdentity({
           <BlockCaption
             key={poseIndex}
             {...pose}
+            poseKind={poseIndex === 0 ? "source" : "result"}
             heading={input.blocks[index].heading}
             index={index}
             showBlockNumbers={input.showBlockNumbers}
