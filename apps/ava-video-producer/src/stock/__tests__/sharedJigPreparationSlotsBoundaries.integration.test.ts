@@ -34,14 +34,36 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _patchHeavyStrokeScale(): VideoThemeSource {
+function _patchStrokeScaleWithLineHeight(
+  scale: number,
+  lineHeight: number,
+): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
+    lineHeight,
     patch: {
+      lineHeights: { selected: String(lineHeight) },
       other: {
         video: {
-          atomic: { multiplier: { triple: 3 } },
-          semantic: { stroke: { scale: "$atomic.multiplier.triple" } },
+          atomic: {
+            multiplier: { selected: scale },
+            strokeWidth: { text: 10 },
+          },
+          semantic: {
+            stroke: { scale: "$atomic.multiplier.selected" },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  stroke: "$atomic.strokeWidth.text",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -144,40 +166,53 @@ test("shared jig preparation enforces vertical clearance between workpiece capti
   }, /workpieceLabel|makerLabel/);
 });
 
-test("shared jig preparation tightens collaborator and workpiece bounds against scaled person glyph strokes", () => {
+function _createTightPersonInput(): Input {
   const base = stockContracts[preset].defaultInput;
-  const input: Input = {
+  return {
     ...base,
     collaborators: [
       {
         id: "a",
-        label: "Collaborator Ari",
+        label: "WWWWWW WWWWWW WWWg",
         workpieceLabel: "Workpiece Panel A",
       },
       base.collaborators[1],
     ],
   };
-  const baseSource = fixtures.theme("inter");
-  const heavySource = _patchHeavyStrokeScale();
-  assert.equal(fixtures.report(preset, input, baseSource).ok, true);
+}
+
+test("shared jig preparation tightens collaborator and workpiece bounds against scaled person glyph strokes", () => {
+  const input = _createTightPersonInput();
+  const baseSource = _patchStrokeScaleWithLineHeight(1, 2.4);
+  const heavySource = _patchStrokeScaleWithLineHeight(3, 2.4);
+  const passReport = fixtures.report(preset, input, baseSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, baseSource, 90);
+  });
   const baseStation = _getBounds(input, baseSource, "collaborators.0.label");
   const heavyStation = _getBounds(input, heavySource, "collaborators.0.label");
   assert.ok(
     heavyStation.y + heavyStation.height < baseStation.y + baseStation.height,
-    "scaled person stroke pushes collaborator bottom bound upward",
   );
-  const baseWorkpiece = _getBounds(
+  const basePiece = _getBounds(
     input,
     baseSource,
     "collaborators.0.workpieceLabel",
   );
-  const heavyWorkpiece = _getBounds(
+  const heavyPiece = _getBounds(
     input,
     heavySource,
     "collaborators.0.workpieceLabel",
   );
+  assert.ok(heavyPiece.y > basePiece.y);
+  const failReport = fixtures.report(preset, input, heavySource);
+  assert.equal(failReport.ok, false);
   assert.ok(
-    heavyWorkpiece.y > baseWorkpiece.y,
-    "scaled moving maker person stroke pushes workpiece top bound downward",
+    _hasIssue(failReport, "collaborators.0.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
   );
+  assert.throws(() => {
+    return fixtures.render(preset, input, heavySource, 90);
+  }, /collaborators\.0\.label/);
 });

@@ -19,34 +19,6 @@ type JigTwoSegmentArmOptions = {
   halfStroke: number;
 };
 
-/** Returns the stroked box of one segment with butt or round caps. */
-export function getJigStrokedSegmentBox(
-  options: Readonly<SegmentOptions>,
-): StockObstacleBox {
-  const { startX, startY, endX, endY, halfStroke, roundCap = false } = options;
-  if (roundCap) {
-    return {
-      xMin: Math.min(startX, endX) - halfStroke,
-      xMax: Math.max(startX, endX) + halfStroke,
-      yMin: Math.min(startY, endY) - halfStroke,
-      yMax: Math.max(startY, endY) + halfStroke,
-    };
-  }
-  const deltaX = endX - startX;
-  const deltaY = endY - startY;
-  const length = Math.hypot(deltaX, deltaY);
-  const offsetX =
-    length > 0 ? Math.abs((-deltaY / length) * halfStroke) : halfStroke;
-  const offsetY =
-    length > 0 ? Math.abs((deltaX / length) * halfStroke) : halfStroke;
-  return {
-    xMin: Math.min(startX, endX) - offsetX,
-    xMax: Math.max(startX, endX) + offsetX,
-    yMin: Math.min(startY, endY) - offsetY,
-    yMax: Math.max(startY, endY) + offsetY,
-  };
-}
-
 function _getCornerMiterBox(
   options: Readonly<JigTwoSegmentArmOptions>,
 ): StockObstacleBox {
@@ -73,6 +45,34 @@ function _getCornerMiterBox(
     xMax: cornerX + miterLength,
     yMin: cornerY - miterLength,
     yMax: cornerY + miterLength,
+  };
+}
+
+/** Returns the stroked box of one segment with butt or round caps. */
+export function getJigStrokedSegmentBox(
+  options: Readonly<SegmentOptions>,
+): StockObstacleBox {
+  const { startX, startY, endX, endY, halfStroke, roundCap = false } = options;
+  if (roundCap) {
+    return {
+      xMin: Math.min(startX, endX) - halfStroke,
+      xMax: Math.max(startX, endX) + halfStroke,
+      yMin: Math.min(startY, endY) - halfStroke,
+      yMax: Math.max(startY, endY) + halfStroke,
+    };
+  }
+  const deltaX = endX - startX;
+  const deltaY = endY - startY;
+  const length = Math.hypot(deltaX, deltaY);
+  const offsetX =
+    length > 0 ? Math.abs((-deltaY / length) * halfStroke) : halfStroke;
+  const offsetY =
+    length > 0 ? Math.abs((deltaX / length) * halfStroke) : halfStroke;
+  return {
+    xMin: Math.min(startX, endX) - offsetX,
+    xMax: Math.max(startX, endX) + offsetX,
+    yMin: Math.min(startY, endY) - offsetY,
+    yMax: Math.max(startY, endY) + offsetY,
   };
 }
 

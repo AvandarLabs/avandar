@@ -2,26 +2,33 @@ import {
   getBoundsClearedOfObstacles,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import {
-  STOCK_TEXT_CANVAS,
-  getStockLabelSlot,
-} from "../../../primitives/stockTextSlots";
-import {
-  WIDE_TABLE_ITEM,
   WIDE_UNIT_HALF_STROKE,
   createWideTableNeighbor,
   getWideTableSlotDiagnostic,
   type WideTableFramePose,
 } from "../WideTableToObservationsTextGeometry";
-import {
-  getWideTableStaticSpecs,
-  type WideTableStaticSpec,
-} from "./getWideTableStaticSpecs";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { WideTableBuildContext } from "./getWideTableStripEntries";
+import type { WideTableStaticSpec } from "./getWideTableStaticSpecs";
+import type {
+  WideStripGuideEntry,
+  WideTableBuildContext,
+  WideTableStaticEntry,
+} from "./getWideTableStripEntries";
 
-type RawStaticEntry = { spec: WideTableStaticSpec; slot: WrappedTextSlot };
+type StaticSlotOptions = {
+  context: WideTableBuildContext;
+  staticEntries: readonly WideTableStaticEntry[];
+  guideEntries: readonly WideStripGuideEntry[];
+};
+
+type CrossPhaseBoxes = {
+  heading: readonly StockObstacleBox[];
+  sourceForHeading: readonly StockObstacleBox[];
+  sourceForResult: readonly StockObstacleBox[];
+  result: readonly StockObstacleBox[];
+};
 
 function _getStripCardObstacles(
   timeline: readonly WideTableFramePose[],
@@ -43,33 +50,111 @@ function _getStripCardObstacles(
   });
 }
 
+function _getLiveGuideObstacles(
+  timeline: readonly WideTableFramePose[],
+  isVisible: (pose: Readonly<WideTableFramePose>) => boolean,
+  guideEntries: readonly WideStripGuideEntry[],
+): StockObstacleBox[] {
+  if (guideEntries.length === 0) {
+    return [];
+  }
+  return timeline.filter(isVisible).flatMap((pose) => {
+    return guideEntries.flatMap(({ sourceIndex, entry }) => {
+      const strip = pose.strips[sourceIndex];
+      if (!entry.isVisible(strip)) {
+        return [];
+      }
+      const live = entry.getLiveOrigin(strip);
+      const deltaX = live.x - entry.slot.x;
+      const deltaY = live.y - entry.slot.y;
+      return entry.lineBounds.map((box) => {
+        return {
+          xMin: box.xMin + deltaX,
+          xMax: box.xMax + deltaX,
+          yMin: box.yMin + deltaY,
+          yMax: box.yMax + deltaY,
+        };
+      });
+    });
+  });
+}
+
 function _getGroupLineBoxes(
-  entries: readonly RawStaticEntry[],
+  entries: readonly WideTableStaticEntry[],
   group: WideTableStaticSpec["group"],
 ): StockObstacleBox[] {
   return entries
     .filter(({ spec }) => {
       return spec.group === group;
     })
-    .flatMap(({ slot }) => {
-      return getStockSlotLineBounds(slot);
+    .flatMap(({ lineBounds }) => {
+      return lineBounds;
     });
+}
+
+function _getCrossPhaseBoxes(
+  timeline: readonly WideTableFramePose[],
+  entries: readonly WideTableStaticEntry[],
+): CrossPhaseBoxes {
+  const hasHeadingOverlap = timeline.some((pose) => {
+    return pose.sourceGuidesVisible && pose.ledgerHeadingsVisible;
+  });
+  const hasResultOverlap = timeline.some((pose) => {
+    return pose.sourceGuidesVisible && pose.rootVisible && pose.frame >= 111;
+  });
+  const sourceBoxes =
+    hasHeadingOverlap || hasResultOverlap
+      ? _getGroupLineBoxes(entries, "source")
+      : [];
+  const resultBoxes = hasResultOverlap
+    ? entries
+        .filter(({ spec }) => {
+          return spec.slotId === "copy.result";
+        })
+        .flatMap(({ lineBounds }) => {
+          return lineBounds;
+        })
+    : [];
+  return {
+    heading: hasHeadingOverlap ? _getGroupLineBoxes(entries, "heading") : [],
+    sourceForHeading: hasHeadingOverlap ? sourceBoxes : [],
+    sourceForResult: hasResultOverlap ? sourceBoxes : [],
+    result: resultBoxes,
+  };
+}
+
+function _getEntryCrossPhaseBoxes(
+  spec: Readonly<WideTableStaticSpec>,
+  cross: Readonly<CrossPhaseBoxes>,
+): readonly StockObstacleBox[] {
+  if (spec.group === "heading") {
+    return cross.sourceForHeading;
+  }
+  if (spec.slotId === "copy.result") {
+    return cross.sourceForResult;
+  }
+  if (spec.group === "source") {
+    return [...cross.heading, ...cross.result];
+  }
+  return [];
 }
 
 function _finalizeStaticEntry(
   context: Readonly<WideTableBuildContext>,
-  entry: Readonly<RawStaticEntry>,
+  entry: Readonly<WideTableStaticEntry>,
+  guideEntries: readonly WideStripGuideEntry[],
   crossPhaseBoxes: readonly StockObstacleBox[],
 ): WrappedTextSlot {
-  const { spec, slot } = entry;
+  const { spec, slot, lineBounds } = entry;
   const obstacles = [
     ..._getStripCardObstacles(context.timeline, spec.isVisible),
+    ..._getLiveGuideObstacles(context.timeline, spec.isVisible, guideEntries),
     ...crossPhaseBoxes,
   ];
   return {
     ...slot,
     availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(slot),
+      bands: lineBounds,
       initial: {
         left: STOCK_TEXT_CANVAS.x,
         top: STOCK_TEXT_CANVAS.y,
@@ -80,10 +165,7 @@ function _finalizeStaticEntry(
     }),
     ...getWideTableSlotDiagnostic({
       theme: context.theme,
-      boxNeighbor:
-        spec.group === "source" || spec.slotId === "ledger.omitted"
-          ? createWideTableNeighbor("strip.card", "sketch.box")
-          : undefined,
+      boxNeighbor: createWideTableNeighbor("strip.card", "sketch.box"),
       motionNeighbor: createWideTableNeighbor(
         "table.reveal",
         "motion.reveal.easing",
@@ -94,42 +176,18 @@ function _finalizeStaticEntry(
 }
 
 /** Declares caption, column-heading, ledger, and source-guide slots. */
-export function getWideTableCaptionAndGuideSlots(
-  context: Readonly<WideTableBuildContext>,
-): WrappedTextSlot[] {
-  const entries: RawStaticEntry[] = getWideTableStaticSpecs(context).map(
-    (spec) => {
-      return {
-        spec,
-        slot: {
-          ...getStockLabelSlot(
-            context.theme,
-            WIDE_TABLE_ITEM,
-            spec.fieldPath,
-            spec.text,
-            spec.x,
-            spec.y,
-            spec.width,
-            spec.fontSize,
-            spec.maxLines,
-          ),
-          slotId: spec.slotId,
-        },
-      };
-    },
-  );
-  const overlap = context.timeline.some((pose) => {
-    return pose.sourceGuidesVisible && pose.ledgerHeadingsVisible;
-  });
-  const headingBoxes = overlap ? _getGroupLineBoxes(entries, "heading") : [];
-  const sourceBoxes = overlap ? _getGroupLineBoxes(entries, "source") : [];
-  return entries.map((entry) => {
-    const cross =
-      entry.spec.group === "heading"
-        ? sourceBoxes
-        : entry.spec.group === "source"
-          ? headingBoxes
-          : [];
-    return _finalizeStaticEntry(context, entry, cross);
+export function getWideTableCaptionAndGuideSlots({
+  context,
+  staticEntries,
+  guideEntries,
+}: Readonly<StaticSlotOptions>): WrappedTextSlot[] {
+  const cross = _getCrossPhaseBoxes(context.timeline, staticEntries);
+  return staticEntries.map((entry) => {
+    return _finalizeStaticEntry(
+      context,
+      entry,
+      guideEntries,
+      _getEntryCrossPhaseBoxes(entry.spec, cross),
+    );
   });
 }

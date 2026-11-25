@@ -33,7 +33,24 @@ type TopCaptionSpec = {
   maxLines: number;
   minFrame: number;
   maxFrame: number;
+  hasGeometryNeighbors: boolean;
 };
+
+function _getTopCaptionDiagnostic(
+  theme: ResolvedVideoTheme,
+  hasGeometryNeighbors: boolean,
+): ReturnType<typeof getJigSlotDiagnostic> {
+  return getJigSlotDiagnostic({
+    theme,
+    boxNeighbor: hasGeometryNeighbors
+      ? createJigNeighbor("station.workpiece", "sketch.box")
+      : undefined,
+    shapeNeighbor: hasGeometryNeighbors
+      ? createJigNeighbor("guide.body", "sketch.shape")
+      : undefined,
+    motionNeighbor: createJigNeighbor("guide.travel", "motion.travel.easing"),
+  });
+}
 
 function _buildTopCaptionSlot(
   context: Readonly<JigBuildContext>,
@@ -70,10 +87,25 @@ function _buildTopCaptionSlot(
       },
       obstacles,
     }),
-    ...getJigSlotDiagnostic({
-      theme,
-      motionNeighbor: createJigNeighbor("guide.travel", "motion.travel.easing"),
-    }),
+    ..._getTopCaptionDiagnostic(theme, spec.hasGeometryNeighbors),
+  };
+}
+
+function _createActionCaptionSpec(
+  key: "prepare" | "apply" | "retained",
+  text: string,
+  minFrame: number,
+  maxFrame: number,
+): TopCaptionSpec {
+  return {
+    fieldPath: ["labels", key],
+    text,
+    y: 66,
+    fontSize: 24,
+    maxLines: 2,
+    minFrame,
+    maxFrame,
+    hasGeometryNeighbors: true,
   };
 }
 
@@ -81,33 +113,9 @@ function _getTopCaptionSpecs(
   labels: Readonly<Input["labels"]>,
 ): TopCaptionSpec[] {
   return [
-    {
-      fieldPath: ["labels", "prepare"],
-      text: labels.prepare,
-      y: 66,
-      fontSize: 24,
-      maxLines: 2,
-      minFrame: 0,
-      maxFrame: 48,
-    },
-    {
-      fieldPath: ["labels", "apply"],
-      text: labels.apply,
-      y: 66,
-      fontSize: 24,
-      maxLines: 2,
-      minFrame: 49,
-      maxFrame: 130,
-    },
-    {
-      fieldPath: ["labels", "retained"],
-      text: labels.retained,
-      y: 66,
-      fontSize: 24,
-      maxLines: 2,
-      minFrame: 131,
-      maxFrame: 179,
-    },
+    _createActionCaptionSpec("prepare", labels.prepare, 0, 48),
+    _createActionCaptionSpec("apply", labels.apply, 49, 130),
+    _createActionCaptionSpec("retained", labels.retained, 131, 179),
     {
       fieldPath: ["labels", "example"],
       text: labels.example,
@@ -116,6 +124,7 @@ function _getTopCaptionSpecs(
       maxLines: 1,
       minFrame: 0,
       maxFrame: 179,
+      hasGeometryNeighbors: false,
     },
   ];
 }

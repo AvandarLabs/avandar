@@ -11,15 +11,33 @@ import {
   type WideStripPose,
   type WideTableFramePose,
 } from "../WideTableToObservationsTextGeometry";
-import {
-  getWideTableStripEntries,
-  type WideStripLabelEntry,
-  type WideTableBuildContext,
-} from "./getWideTableStripEntries";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  WideStripEntryGroup,
+  WideStripGuideEntry,
+  WideStripLabelEntry,
+  WideTableBuildContext,
+  WideTableStaticEntry,
+} from "./getWideTableStripEntries";
+
+type StripSlotOptions = {
+  context: WideTableBuildContext;
+  stripGroups: readonly WideStripEntryGroup[];
+  staticEntries: readonly WideTableStaticEntry[];
+  guideEntries: readonly WideStripGuideEntry[];
+};
+
+type FrameObstacleOptions = {
+  entry: WideStripLabelEntry;
+  siblings: readonly WideStripLabelEntry[];
+  staticEntries: readonly WideTableStaticEntry[];
+  guideEntries: readonly WideStripGuideEntry[];
+  pose: WideTableFramePose;
+  sourceIndex: number;
+};
 
 function _getStripCardOuterBox(
   strip: Readonly<WideStripPose>,
@@ -81,12 +99,43 @@ function _getSiblingLineBoxes(
   });
 }
 
-function _getEntryObstaclesForFrame(
-  entry: Readonly<WideStripLabelEntry>,
-  siblings: readonly WideStripLabelEntry[],
+function _getExternalGuideObstacles(
+  staticEntries: readonly WideTableStaticEntry[],
+  guideEntries: readonly WideStripGuideEntry[],
   pose: Readonly<WideTableFramePose>,
   sourceIndex: number,
 ): StockObstacleBox[] {
+  const staticBoxes = staticEntries.flatMap((staticEntry) => {
+    return staticEntry.spec.isVisible(pose) ? staticEntry.lineBounds : [];
+  });
+  const otherGuideBoxes = guideEntries.flatMap((other) => {
+    if (other.sourceIndex === sourceIndex) {
+      return [];
+    }
+    const otherStrip = pose.strips[other.sourceIndex];
+    if (!other.entry.isVisible(otherStrip)) {
+      return [];
+    }
+    const otherLive = other.entry.getLiveOrigin(otherStrip);
+    const deltaX = otherLive.x - other.entry.slot.x;
+    const deltaY = otherLive.y - other.entry.slot.y;
+    return other.entry.lineBounds.map((box) => {
+      return {
+        xMin: box.xMin + deltaX,
+        xMax: box.xMax + deltaX,
+        yMin: box.yMin + deltaY,
+        yMax: box.yMax + deltaY,
+      };
+    });
+  });
+  return [...staticBoxes, ...otherGuideBoxes];
+}
+
+function _getEntryObstaclesForFrame(
+  options: Readonly<FrameObstacleOptions>,
+): StockObstacleBox[] {
+  const { entry, siblings, staticEntries, guideEntries, pose, sourceIndex } =
+    options;
   const strip = pose.strips[sourceIndex];
   if (!entry.isVisible(strip)) {
     return [];
@@ -103,7 +152,15 @@ function _getEntryObstaclesForFrame(
     })
     .map(_getStripCardOuterBox);
   const siblingBoxes = _getSiblingLineBoxes(entry, siblings, strip);
-  return [...cardBoxes, ...siblingBoxes].map((box) => {
+  const externalBoxes = entry.isInsideCard
+    ? []
+    : _getExternalGuideObstacles(
+        staticEntries,
+        guideEntries,
+        pose,
+        sourceIndex,
+      );
+  return [...cardBoxes, ...siblingBoxes, ...externalBoxes].map((box) => {
     return {
       xMin: box.xMin - deltaX,
       xMax: box.xMax - deltaX,
@@ -113,14 +170,28 @@ function _getEntryObstaclesForFrame(
   });
 }
 
-function _finalizeStripEntry(
+function _getStripSlotDiagnostic(
   context: Readonly<WideTableBuildContext>,
+): ReturnType<typeof getWideTableSlotDiagnostic> {
+  return getWideTableSlotDiagnostic({
+    theme: context.theme,
+    boxNeighbor: createWideTableNeighbor("strip.card", "sketch.box"),
+    motionNeighbor: createWideTableNeighbor(
+      "strip.travel",
+      "motion.travel.easing",
+    ),
+    motionKinds: ["travel", "reveal"],
+  });
+}
+
+function _finalizeStripEntry(
+  options: Readonly<StripSlotOptions>,
   entry: Readonly<WideStripLabelEntry>,
   siblings: readonly WideStripLabelEntry[],
   sourceIndex: number,
 ): WrappedTextSlot {
-  const { theme, timeline } = context;
-  const visibleStrips = timeline
+  const { context, staticEntries, guideEntries } = options;
+  const visibleStrips = context.timeline
     .map((pose) => {
       return pose.strips[sourceIndex];
     })
@@ -128,8 +199,15 @@ function _finalizeStripEntry(
       return entry.isVisible(strip);
     });
   const container = _getEntryContainerBounds(entry, visibleStrips);
-  const obstacles = timeline.flatMap((pose) => {
-    return _getEntryObstaclesForFrame(entry, siblings, pose, sourceIndex);
+  const obstacles = context.timeline.flatMap((pose) => {
+    return _getEntryObstaclesForFrame({
+      entry,
+      siblings,
+      staticEntries,
+      guideEntries,
+      pose,
+      sourceIndex,
+    });
   });
   return {
     ...entry.slot,
@@ -143,33 +221,17 @@ function _finalizeStripEntry(
       },
       obstacles,
     }),
-    ...getWideTableSlotDiagnostic({
-      theme,
-      boxNeighbor: createWideTableNeighbor("strip.card", "sketch.box"),
-      motionNeighbor: createWideTableNeighbor(
-        "strip.travel",
-        "motion.travel.easing",
-      ),
-      motionKinds: ["travel", "reveal"],
-    }),
+    ..._getStripSlotDiagnostic(context),
   };
 }
 
 /** Declares all moving measurement strip slots. */
 export function getWideTableStripSlots(
-  context: Readonly<WideTableBuildContext>,
+  options: Readonly<StripSlotOptions>,
 ): WrappedTextSlot[] {
-  return context.input.measures.flatMap((_measure, measureIndex) => {
-    return context.input.subjects.flatMap((_subject, subjectIndex) => {
-      const sourceIndex = measureIndex * 2 + subjectIndex;
-      const entries = getWideTableStripEntries(
-        context,
-        subjectIndex,
-        measureIndex,
-      );
-      return entries.map((entry) => {
-        return _finalizeStripEntry(context, entry, entries, sourceIndex);
-      });
+  return options.stripGroups.flatMap(({ sourceIndex, entries }) => {
+    return entries.map((entry) => {
+      return _finalizeStripEntry(options, entry, entries, sourceIndex);
     });
   });
 }

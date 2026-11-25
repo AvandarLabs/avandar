@@ -41,11 +41,26 @@ function _patchCornerScale(scale: number): VideoThemeSource {
       radius: { xl: "24px" },
       other: {
         video: {
-          atomic: { multiplier: { selected: scale } },
+          atomic: {
+            multiplier: { selected: scale },
+            strokeWidth: { text: 12 },
+          },
           semantic: {
             corner: {
               panel: "$radius.xl",
               scale: "$atomic.multiplier.selected",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  stroke: "$atomic.strokeWidth.text",
+                  color: "$color.text",
+                },
+              },
             },
           },
         },
@@ -104,17 +119,46 @@ test("serviceable panel swap admits JetBrains Mono and rejects Inter on the same
 });
 
 test("serviceable panel swap enforces additive module and enclosing console corner insets", () => {
-  const input = stockContracts[preset].defaultInput;
+  const base = stockContracts[preset].defaultInput;
+  const boundaryInput: Input = {
+    ...base,
+    modules: [
+      base.modules[0],
+      base.modules[1],
+      { ...base.modules[2], label: "WWWWWW WWWWWW WWWWWW" },
+    ],
+  };
   const squareSource = _patchCornerScale(0);
   const roundedSource = _patchCornerScale(3);
-  assert.equal(fixtures.report(preset, input, squareSource).ok, true);
-  const squareOuter = _getBounds(input, squareSource, "modules.2.label");
-  const roundedOuter = _getBounds(input, roundedSource, "modules.2.label");
+  const squareReport = fixtures.report(preset, boundaryInput, squareSource);
+  assert.equal(squareReport.ok, true, JSON.stringify(squareReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, boundaryInput, squareSource, 150);
+  });
+  const squareOuter = _getBounds(
+    boundaryInput,
+    squareSource,
+    "modules.2.label",
+  );
+  const roundedOuter = _getBounds(
+    boundaryInput,
+    roundedSource,
+    "modules.2.label",
+  );
   assert.ok(
     roundedOuter.x > squareOuter.x &&
       roundedOuter.x + roundedOuter.width < squareOuter.x + squareOuter.width,
     "scaled module and enclosure corners shrink rightmost seated module available width additively",
   );
+  const roundedReport = fixtures.report(preset, boundaryInput, roundedSource);
+  assert.equal(roundedReport.ok, false);
+  assert.ok(
+    _hasIssue(roundedReport, "modules.2.label", "word-overflow"),
+    JSON.stringify(roundedReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, boundaryInput, roundedSource, 150);
+  }, /modules\.2\.label/);
 });
 
 test("serviceable panel swap enforces obstacle-free vertical clearance between whole caption and worker label", () => {

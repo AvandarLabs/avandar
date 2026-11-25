@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
 import { PanelJigTableWeaveFixtures as fixtures } from "./PanelJigTableWeaveFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/WideTableToObservations/WideTableToObservations.schema";
 
@@ -34,6 +35,73 @@ function _createClearedInput(): Input {
       },
     ],
   };
+}
+
+function _createGuideOverlapInput(subjectLabel: string): Input {
+  return {
+    ...stockContracts[preset].fixtures[3].input,
+    showSourceGuides: true,
+    missingPolicy: "omit-with-ledger",
+    measures: [
+      { id: "received", label: "Received", unit: " " },
+      { id: "used", label: "Used", unit: " " },
+    ],
+    subjects: [
+      {
+        id: "a",
+        label: " ",
+        values: [
+          { measureId: "received", value: null },
+          { measureId: "used", value: 8 },
+        ],
+      },
+      {
+        id: "b",
+        label: subjectLabel,
+        values: [
+          { measureId: "received", value: 5 },
+          { measureId: "used", value: null },
+        ],
+      },
+    ],
+  };
+}
+
+function _createGuideOverlapTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            tempo: { selected: 0.9 },
+            multiplier: { triple: 3 },
+            duration: { listStagger: 26 },
+            strokeWidth: { max: 12 },
+          },
+          semantic: {
+            motion: {
+              tempo: "$atomic.tempo.selected",
+              staggerScale: "$atomic.multiplier.triple",
+              stagger: { list: "$atomic.duration.listStagger" },
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                  stroke: "$atomic.strokeWidth.max",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
 }
 
 function _hasIssue(
@@ -154,4 +222,30 @@ test("wide table to observations detects source-guide overlap on shipped default
     }),
     JSON.stringify(minimumReport.issues),
   );
+});
+
+test("wide table to observations enforces 2D clearance between moving strip guide and coexisting source subject guide", () => {
+  const source = _createGuideOverlapTheme();
+  const clearInput = _createGuideOverlapInput("Bo");
+  const clearReport = fixtures.report(preset, clearInput, source);
+  assert.equal(clearReport.ok, true, JSON.stringify(clearReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, clearInput, source, 100);
+  });
+
+  const collidingInput = _createGuideOverlapInput("WWWWWWWWWWWWWWWWi");
+  const failReport = fixtures.report(preset, collidingInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    failReport.issues.some((issue) => {
+      return issue.slotId === "source.subjects.1.label";
+    }) &&
+      failReport.issues.some((issue) => {
+        return issue.slotId === "strips.1.0.guide";
+      }),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, source, 100);
+  }, /source\.subjects\.1\.label|strips\.1\.0\.guide/);
 });

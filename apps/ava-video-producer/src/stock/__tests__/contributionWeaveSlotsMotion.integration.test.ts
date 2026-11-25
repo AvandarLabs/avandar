@@ -67,6 +67,37 @@ function _patchTempoStagger(
   });
 }
 
+function _createClassicExtremeTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "arial",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            multiplier: { triple: 3 },
+            tempo: { slow: 0.8 },
+            easing: { overshoot: [0.3, -1, 0.6, 2] },
+          },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            stroke: { scale: "$atomic.multiplier.triple" },
+            motion: {
+              easingProfile: "authored",
+              tempo: "$atomic.tempo.slow",
+              entrance: { easing: "$atomic.easing.overshoot" },
+              travel: { easing: "$atomic.easing.overshoot" },
+              reveal: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("contribution weave guards entrance, travel, and reveal easing even when contributor ends are off", () => {
   const noEndsInput: Input = {
     ...stockContracts[preset].defaultInput,
@@ -133,34 +164,7 @@ test("contribution weave attributes rough box on loom-adjacent slots while admit
   });
   assert.equal(fixtures.report(preset, input, roughShape).ok, true);
 
-  const classicExtreme = fixtures.patchTheme({
-    font: "arial",
-    patch: {
-      other: {
-        video: {
-          atomic: {
-            multiplier: { triple: 3 },
-            tempo: { slow: 0.8 },
-            easing: { overshoot: [0.3, -1, 0.6, 2] },
-          },
-          semantic: {
-            sketch: {
-              box: "$sketch.profile.rough",
-              shape: "$sketch.profile.rough",
-            },
-            stroke: { scale: "$atomic.multiplier.triple" },
-            motion: {
-              easingProfile: "authored",
-              tempo: "$atomic.tempo.slow",
-              entrance: { easing: "$atomic.easing.overshoot" },
-              travel: { easing: "$atomic.easing.overshoot" },
-              reveal: { easing: "$atomic.easing.overshoot" },
-            },
-          },
-        },
-      },
-    },
-  });
+  const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 60);

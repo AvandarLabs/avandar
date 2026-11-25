@@ -48,6 +48,39 @@ function _patchStrokeScale(scale: number): VideoThemeSource {
   });
 }
 
+function _patchEndsOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 2.4,
+    patch: {
+      lineHeights: { selected: "2.4" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.3 },
+            strokeWidth: { text: 6 },
+          },
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.text",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("contribution weave admits JetBrains Mono and rejects Inter on the same result caption face boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
@@ -126,6 +159,8 @@ test("contribution weave tightens warp, weft, and result bounds against contribu
   const baseSource = _patchStrokeScale(1);
   const heavySource = _patchStrokeScale(3);
 
+  assert.equal(fixtures.report(preset, withEnds, baseSource).ok, true);
+  assert.equal(fixtures.report(preset, withoutEnds, baseSource).ok, true);
   const warpWithEnds = _getBounds(withEnds, baseSource, "warp.0.label");
   const warpWithoutEnds = _getBounds(withoutEnds, baseSource, "warp.0.label");
   assert.ok(
@@ -148,4 +183,33 @@ test("contribution weave tightens warp, weft, and result bounds against contribu
     resultHeavy.y > resultBase.y && Math.abs(resultHeavy.y - 487.5) < 1e-6,
     `expected heavy loom bottom 487.5, got ${resultHeavy.y}`,
   );
+});
+
+test("contribution weave rejects tall warp labels when contributor ends are enabled while passing when ends are hidden", () => {
+  const withEnds = stockContracts[preset].defaultInput;
+  const tallWarp = [
+    { ...withEnds.warp[0], label: "WWWWWWWW WWWWWWWW WWWWWg" },
+    ...withEnds.warp.slice(1),
+  ];
+  const overflowTheme = _patchEndsOverflowTheme();
+  const clearInput: Input = {
+    ...withEnds,
+    showContributorEnds: false,
+    warp: tallWarp,
+  };
+  const clearReport = fixtures.report(preset, clearInput, overflowTheme);
+  assert.equal(clearReport.ok, true, JSON.stringify(clearReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, clearInput, overflowTheme, 150);
+  });
+  const blockedInput: Input = { ...withEnds, warp: tallWarp };
+  const blockedReport = fixtures.report(preset, blockedInput, overflowTheme);
+  assert.equal(blockedReport.ok, false);
+  assert.ok(
+    _hasIssue(blockedReport, "warp.0.label", "height-overflow"),
+    JSON.stringify(blockedReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, blockedInput, overflowTheme, 150);
+  }, /warp\.0\.label/);
 });

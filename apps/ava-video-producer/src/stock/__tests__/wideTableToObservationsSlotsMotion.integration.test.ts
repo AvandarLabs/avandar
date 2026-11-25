@@ -82,6 +82,31 @@ function _patchOvershoot(kind: "travel" | "reveal"): VideoThemeSource {
   });
 }
 
+function _createClassicExtremeTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "arial",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            tempo: { slow: 0.8 },
+            easing: { overshoot: [0.3, -1, 0.6, 2] },
+          },
+          semantic: {
+            sketch: { box: "$sketch.profile.rough" },
+            motion: {
+              easingProfile: "authored",
+              tempo: "$atomic.tempo.slow",
+              travel: { easing: "$atomic.easing.overshoot" },
+              reveal: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("wide table to observations rejects uncertified travel and reveal easing while admitting fast tempo", () => {
   const input = _createClearedInput();
   const travelReport = fixtures.report(
@@ -153,46 +178,43 @@ test("wide table to observations detects slow-tempo overlap across source measur
   });
 });
 
-test("wide table to observations attributes rough box while preserving Classic admission", () => {
-  const input = _createClearedInput();
-  const roughBox = fixtures.patchTheme({
+function _patchRoughBoxTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
     patch: {
       other: {
         video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
       },
     },
   });
+}
+
+test("wide table to observations attributes rough box on headings, captions, ledger, and strips while preserving Classic admission", () => {
+  const input = _createClearedInput();
+  const smoothSource = fixtures.theme("inter");
+  assert.equal(fixtures.report(preset, input, smoothSource).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, smoothSource, 150);
+  });
+  const roughBox = _patchRoughBoxTheme();
   const roughBoxReport = fixtures.report(preset, input, roughBox);
   assert.equal(roughBoxReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(roughBoxReport, "strips.0.0.value", "sketch.box") &&
+      _hasUnsupportedGeometry(
+        roughBoxReport,
+        "headings.subject",
+        "sketch.box",
+      ) &&
       _hasUnsupportedGeometry(roughBoxReport, "ledger.omitted", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBoxReport, "copy.context", "sketch.box"),
+      _hasUnsupportedGeometry(roughBoxReport, "copy.context", "sketch.box"),
     JSON.stringify(roughBoxReport.issues),
   );
+  assert.throws(() => {
+    return fixtures.render(preset, input, roughBox, 150);
+  }, /headings\.subject|strips\.0\.0\.value/);
 
-  const classicExtreme = fixtures.patchTheme({
-    font: "arial",
-    patch: {
-      other: {
-        video: {
-          atomic: {
-            tempo: { slow: 0.8 },
-            easing: { overshoot: [0.3, -1, 0.6, 2] },
-          },
-          semantic: {
-            sketch: { box: "$sketch.profile.rough" },
-            motion: {
-              easingProfile: "authored",
-              tempo: "$atomic.tempo.slow",
-              travel: { easing: "$atomic.easing.overshoot" },
-              reveal: { easing: "$atomic.easing.overshoot" },
-            },
-          },
-        },
-      },
-    },
-  });
+  const classicExtreme = _createClassicExtremeTheme();
   assert.equal(
     fixtures.report(preset, stockContracts[preset].defaultInput, classicExtreme)
       .ok,

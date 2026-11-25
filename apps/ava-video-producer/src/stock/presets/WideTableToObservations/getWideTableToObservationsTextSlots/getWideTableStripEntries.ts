@@ -13,6 +13,7 @@ import {
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
+import type { WideTableStaticSpec } from "./getWideTableStaticSpecs";
 
 /** Shared theme and timeline state for wide-table text slot builders. */
 export type WideTableBuildContext = {
@@ -29,6 +30,25 @@ export type WideStripLabelEntry = {
   isInsideCard: boolean;
   isVisible: (strip: Readonly<WideStripPose>) => boolean;
   getLiveOrigin: (strip: Readonly<WideStripPose>) => { x: number; y: number };
+};
+
+/** Pre-measured stationary caption, heading, ledger, or source-guide entry. */
+export type WideTableStaticEntry = {
+  spec: WideTableStaticSpec;
+  slot: WrappedTextSlot;
+  lineBounds: readonly StockSlotLineBox[];
+};
+
+/** Pre-measured moving strip guide entry paired with its strip index. */
+export type WideStripGuideEntry = {
+  sourceIndex: number;
+  entry: WideStripLabelEntry;
+};
+
+/** Pre-measured strip label entries grouped by source strip index. */
+export type WideStripEntryGroup = {
+  sourceIndex: number;
+  entries: readonly WideStripLabelEntry[];
 };
 
 type StripMeta = {

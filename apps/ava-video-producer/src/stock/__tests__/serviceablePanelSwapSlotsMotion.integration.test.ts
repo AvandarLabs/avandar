@@ -68,6 +68,36 @@ function _patchOvershootTravel(): VideoThemeSource {
   });
 }
 
+function _createClassicExtremeTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "arial",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            multiplier: { triple: 3 },
+            tempo: { slow: 0.8 },
+            easing: { overshoot: [0.3, -1, 0.6, 2] },
+          },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            corner: { scale: "$atomic.multiplier.triple" },
+            stroke: { scale: "$atomic.multiplier.triple" },
+            motion: {
+              easingProfile: "authored",
+              tempo: "$atomic.tempo.slow",
+              travel: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("serviceable panel swap rejects uncertified travel easing while admitting valid tempo bounds", () => {
   const input = stockContracts[preset].defaultInput;
   const travelOvershoot = _patchOvershootTravel();
@@ -160,33 +190,7 @@ test("serviceable panel swap attributes rough box and rough shape while preservi
     JSON.stringify(roughShapeReport.issues),
   );
 
-  const classicExtreme = fixtures.patchTheme({
-    font: "arial",
-    patch: {
-      other: {
-        video: {
-          atomic: {
-            multiplier: { triple: 3 },
-            tempo: { slow: 0.8 },
-            easing: { overshoot: [0.3, -1, 0.6, 2] },
-          },
-          semantic: {
-            sketch: {
-              box: "$sketch.profile.rough",
-              shape: "$sketch.profile.rough",
-            },
-            corner: { scale: "$atomic.multiplier.triple" },
-            stroke: { scale: "$atomic.multiplier.triple" },
-            motion: {
-              easingProfile: "authored",
-              tempo: "$atomic.tempo.slow",
-              travel: { easing: "$atomic.easing.overshoot" },
-            },
-          },
-        },
-      },
-    },
-  });
+  const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 100);
