@@ -129,13 +129,14 @@ function _getCopyBoundsAcrossPoses(
     kind: input.artifacts[index].kind,
     chipCornerRadius: metrics.chipCornerRadius,
   });
+  const folioHeight = input.artifacts.length * 86 + 10;
   const visiblePoses = getVisibleTransferCopyPoses(timeline, index);
   const containerRect = visiblePoses.reduce<StockTextRectangle>(
     (current, pose) => {
       return _intersectCopyPoseBounds(current, baseSlot, pose, {
         index,
         settledCopyX,
-        folioHeight: input.artifacts.length * 86 + 10,
+        folioHeight,
         metrics,
       });
     },
@@ -149,6 +150,7 @@ function _getCopyBoundsAcrossPoses(
       return pose.copyXs[index] - settledCopyX;
     },
     metrics,
+    closedFolioHeight: folioHeight,
   });
 }
 

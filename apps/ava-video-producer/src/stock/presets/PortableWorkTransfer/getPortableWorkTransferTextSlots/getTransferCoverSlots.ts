@@ -1,4 +1,7 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import {
+  getBoundsClearedOfObstacles,
+  type StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -28,6 +31,7 @@ type ClearOwnerOptions = {
   poses: readonly TransferFramePose[];
   getDeltaX: (pose: Readonly<TransferFramePose>) => number;
   metrics: Readonly<TransferThemeMetrics>;
+  closedFolioHeight?: number;
 };
 
 /** Returns timeline poses where copy `index` is visibly painted uncovered. */
@@ -68,21 +72,53 @@ export function getTransferFolioInnerRect(
   };
 }
 
-/** Tightens an artifact rectangle against the moving owner across poses. */
+function _getPoseForegroundBoxes(
+  pose: Readonly<TransferFramePose>,
+  deltaX: number,
+  metrics: Readonly<TransferThemeMetrics>,
+  closedFolioHeight: number | undefined,
+): StockObstacleBox[] {
+  const ownerBoxes = getTransferOwnerBoxesForPose(pose, metrics).map((box) => {
+    return {
+      xMin: box.xMin - deltaX,
+      xMax: box.xMax - deltaX,
+      yMin: box.yMin,
+      yMax: box.yMax,
+    };
+  });
+  if (closedFolioHeight === undefined || !pose.isCoverClosed) {
+    return ownerBoxes;
+  }
+  return [
+    ...ownerBoxes,
+    {
+      xMin: pose.folioX - TRANSFER_UNIT_HALF_STROKE - deltaX,
+      xMax: pose.folioX + 264 + TRANSFER_UNIT_HALF_STROKE - deltaX,
+      yMin: 198 - TRANSFER_UNIT_HALF_STROKE,
+      yMax: 198 + closedFolioHeight + TRANSFER_UNIT_HALF_STROKE,
+    },
+  ];
+}
+
+/** Tightens an artifact rectangle against moving owner and closed cover. */
 export function getBoundsClearedOfTransferOwner(
   options: Readonly<ClearOwnerOptions>,
 ): StockTextRectangle {
-  const { baseSlot, initialRect, poses, getDeltaX, metrics } = options;
+  const {
+    baseSlot,
+    initialRect,
+    poses,
+    getDeltaX,
+    metrics,
+    closedFolioHeight,
+  } = options;
   const shiftedObstacles = poses.flatMap((pose) => {
-    const deltaX = getDeltaX(pose);
-    return getTransferOwnerBoxesForPose(pose, metrics).map((box) => {
-      return {
-        xMin: box.xMin - deltaX,
-        xMax: box.xMax - deltaX,
-        yMin: box.yMin,
-        yMax: box.yMax,
-      };
-    });
+    return _getPoseForegroundBoxes(
+      pose,
+      getDeltaX(pose),
+      metrics,
+      closedFolioHeight,
+    );
   });
   return getBoundsClearedOfObstacles({
     bands: getStockSlotLineBounds(baseSlot),

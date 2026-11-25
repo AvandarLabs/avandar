@@ -180,7 +180,21 @@ test("portable work transfer attributes rough box and rough shape while preservi
   const roughShapeReport = fixtures.report(preset, input, roughShape);
   assert.equal(roughShapeReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughShapeReport, "labels.example", "sketch.shape"),
+    _hasUnsupportedGeometry(
+      roughShapeReport,
+      "labels.example",
+      "sketch.shape",
+    ) &&
+      _hasUnsupportedGeometry(
+        roughShapeReport,
+        "artifacts.0.original.label",
+        "sketch.shape",
+      ) &&
+      !_hasUnsupportedGeometry(
+        roughShapeReport,
+        "tools.source",
+        "sketch.shape",
+      ),
     JSON.stringify(roughShapeReport.issues),
   );
   const classicExtreme = fixtures.patchTheme({

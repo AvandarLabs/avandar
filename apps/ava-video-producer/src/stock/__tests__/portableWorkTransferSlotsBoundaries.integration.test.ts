@@ -203,57 +203,90 @@ test("portable work transfer tightens example footer against scaled bench stroke
   );
 });
 
-test("portable work transfer checks uncovered copies outside a closed folio under high staggerScale", () => {
-  const baseDense = stockContracts[preset].fixtures[2].input;
-  const controlSource = fixtures.theme("figtreeStudio");
-  const controlReport = fixtures.report(preset, baseDense, controlSource);
-  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, baseDense, controlSource, 150);
-  });
-
-  const slowStaggerSource = fixtures.patchTheme({
+function _createStaggerTheme(
+  tempo: number,
+  staggerScale: number,
+): VideoThemeSource {
+  return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { tempo: { slow: 0.8 }, multiplier: { triple: 3 } },
+          atomic: {
+            tempo: { selected: tempo },
+            multiplier: { selectedStagger: staggerScale },
+          },
           semantic: {
             motion: {
-              tempo: "$atomic.tempo.slow",
-              staggerScale: "$atomic.multiplier.triple",
+              tempo: "$atomic.tempo.selected",
+              staggerScale: "$atomic.multiplier.selectedStagger",
             },
           },
         },
       },
     },
   });
-  const awaitingInput: Input = {
+}
+
+test("portable work transfer rejects partially occluded copy labels under a closed folio cover", () => {
+  const partialCoverInput: Input = {
+    ...stockContracts[preset].defaultInput,
+    transferState: "awaiting-open",
+    showIdentityTabs: false,
+    artifacts: [
+      { id: "a", label: "NOTES", kind: "note" },
+      { id: "b", label: "SHEET DATA", kind: "sheet" },
+    ],
+  };
+  const controlSource = _createStaggerTheme(1, 1);
+  const passReport = fixtures.report(preset, partialCoverInput, controlSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, partialCoverInput, controlSource, 105);
+  });
+
+  const stagger3Source = _createStaggerTheme(1, 3);
+  const partialFail = fixtures.report(
+    preset,
+    partialCoverInput,
+    stagger3Source,
+  );
+  assert.equal(partialFail.ok, false);
+  assert.ok(
+    partialFail.issues.some((issue) => {
+      return issue.slotId === "artifacts.1.copy.label";
+    }),
+    JSON.stringify(partialFail.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, partialCoverInput, stagger3Source, 105);
+  }, /artifacts\.1\.copy\.label/);
+
+  const baseDense = stockContracts[preset].fixtures[2].input;
+  const awaitingDense: Input = {
     ...baseDense,
     transferState: "awaiting-open",
   };
+  const slowStaggerSource = _createStaggerTheme(0.8, 3);
   const timeline = getTransferTimelineFromTheme(
-    awaitingInput,
+    awaitingDense,
     makeResolvedVideoThemeFromSource(slowStaggerSource),
   );
   const visibleCopy3Poses = getVisibleTransferCopyPoses(timeline, 3);
-  const uncoveredClosedPoses = visibleCopy3Poses.filter((pose) => {
-    return pose.isCoverClosed && pose.copyXs[3] < pose.folioX;
-  });
-  assert.equal(uncoveredClosedPoses.length, 49);
   assert.equal(
-    visibleCopy3Poses.some((pose) => {
-      return (
-        pose.isCoverClosed &&
-        pose.copyXs[3] >= pose.folioX &&
-        pose.copyXs[3] + 240 <= pose.folioX + 264
-      );
+    visibleCopy3Poses.filter((pose) => {
+      return pose.isCoverClosed && pose.copyXs[3] < pose.folioX;
+    }).length,
+    49,
+  );
+  const denseFail = fixtures.report(preset, awaitingDense, slowStaggerSource);
+  assert.equal(denseFail.ok, false);
+  assert.ok(
+    denseFail.issues.some((issue) => {
+      return issue.slotId === "artifacts.3.copy.label";
     }),
-    false,
+    JSON.stringify(denseFail.issues),
   );
-  const denseCopy3 = _getBounds(
-    awaitingInput,
-    slowStaggerSource,
-    "artifacts.3.copy.label",
-  );
-  assert.ok(denseCopy3.width > 0 && denseCopy3.height > 0);
+  assert.throws(() => {
+    return fixtures.render(preset, awaitingDense, slowStaggerSource, 154);
+  });
 });
