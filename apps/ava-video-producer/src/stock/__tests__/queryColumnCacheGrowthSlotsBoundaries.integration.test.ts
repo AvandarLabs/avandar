@@ -14,14 +14,10 @@ import type {
 
 const preset = "query-column-cache-growth";
 
-type ThemePatch = Readonly<{
-  semantic?: Record<string, unknown>;
-  components?: Record<string, unknown>;
-}>;
-
-function _patchTheme(
-  patch: ThemePatch,
-  font = "figtreeStudio",
+function _patchCache(
+  semantic?: Record<string, unknown>,
+  defaultProps?: Record<string, unknown>,
+  font = "inter",
   lineHeight = 1.5,
 ): VideoThemeSource {
   return getScopedVideoThemeSource({
@@ -29,10 +25,10 @@ function _patchTheme(
     inner: {
       patches: [
         {
-          ...(patch.semantic
-            ? { other: { video: { semantic: patch.semantic } } }
+          ...(semantic ? { other: { video: { semantic } } } : {}),
+          ...(defaultProps
+            ? { components: { QueryColumnCacheGrowth: { defaultProps } } }
             : {}),
-          ...(patch.components ? { components: patch.components } : {}),
         },
       ],
     },
@@ -61,6 +57,27 @@ function _getBounds(
   return slot.availableBounds;
 }
 
+function _assertControlAndRejection(
+  input: unknown,
+  control: VideoThemeSource,
+  failing: VideoThemeSource,
+  expectedSlots: readonly string[],
+  reason?: string,
+): void {
+  const controlReport = fixtures.report(preset, input, control);
+  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
+  const report = fixtures.report(preset, input, failing);
+  assert.equal(report.ok, false);
+  expectedSlots.forEach((slotId) => {
+    const matched = reason
+      ? _hasIssue(report, slotId, reason)
+      : report.issues.some((issue) => {
+          return issue.slotId === slotId;
+        });
+    assert.ok(matched, `${slotId}:${JSON.stringify(report.issues)}`);
+  });
+}
+
 test("query column cache growth admits JetBrains Mono and rejects Figtree on the same literal cell boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput = {
@@ -71,17 +88,12 @@ test("query column cache growth admits JetBrains Mono and rejects Figtree on the
       { id: "value", label: "Items", cells: ["2", "4", "4"] },
     ],
   };
-  const dataPatch = {
-    semantic: {
-      text: {
-        graphic: { data: { size: 19, weight: 700, letterSpacing: 0.1 } },
-      },
-    },
+  const semantic = {
+    text: { graphic: { data: { size: 19, weight: 700, letterSpacing: 0.1 } } },
   };
-  const monoSource = _patchTheme(dataPatch, "jetbrainsMono");
-  const figtreeSource = _patchTheme(dataPatch, "figtreeStudio");
-  const monoReport = fixtures.report(preset, boundaryInput, monoSource);
-  assert.equal(monoReport.ok, true, JSON.stringify(monoReport.issues));
+  const monoSource = _patchCache(semantic, undefined, "jetbrainsMono");
+  const figtreeSource = _patchCache(semantic, undefined, "figtreeStudio");
+  assert.equal(fixtures.report(preset, boundaryInput, monoSource).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, boundaryInput, monoSource, 150);
   });
@@ -98,13 +110,13 @@ test("query column cache growth admits JetBrains Mono and rejects Figtree on the
 
 test("query column cache growth applies outer rounded corners to first, pre-growth last, and union last columns", () => {
   const base = stockContracts[preset].defaultInput;
-  const rounded = _patchTheme({ semantic: { corner: { scale: 3 } } }, "inter");
-  const square = _patchTheme({ semantic: { corner: { scale: 0 } } }, "inter");
-
-  const firstRounded = _getBounds(base, rounded, "columns.0.label");
-  const firstSquare = _getBounds(base, square, "columns.0.label");
-  assert.ok(firstRounded.x > firstSquare.x, "column 0 gets left corner inset");
-
+  const rounded = _patchCache({ corner: { scale: 3 } });
+  const square = _patchCache({ corner: { scale: 0 } });
+  assert.ok(
+    _getBounds(base, rounded, "columns.0.label").x >
+      _getBounds(base, square, "columns.0.label").x,
+    "column 0 gets left corner inset",
+  );
   ["columns.1.label", "columns.2.label"].forEach((slotId) => {
     const roundedBounds = _getBounds(base, rounded, slotId);
     const squareBounds = _getBounds(base, square, slotId);
@@ -119,24 +131,23 @@ test("query column cache growth applies outer rounded corners to first, pre-grow
     return fixture.id === "minimum";
   })?.input;
   assert.ok(minInput);
-  const grownSingleCol = {
-    ...minInput,
-    columns: [
-      { ...minInput.columns[0], label: " ", cells: ["", "", "C", "D", ""] },
-      { ...minInput.columns[1], cells: ["", "", "3", "4", ""] },
-    ],
-  };
   _assertControlAndRejection(
-    grownSingleCol,
-    _patchCacheProps({ tableRadius: 20 }),
-    _patchCacheProps({ tableRadius: 115 }),
+    {
+      ...minInput,
+      columns: [
+        { ...minInput.columns[0], label: " ", cells: ["", "", "C", "D", ""] },
+        { ...minInput.columns[1], cells: ["", "", "3", "4", ""] },
+      ],
+    },
+    _patchCache(undefined, { tableRadius: 20 }),
+    _patchCache(undefined, { tableRadius: 115 }),
     ["columns.0.cells.3.0"],
   );
 });
 
 test("query column cache growth enforces 2D plus-mark, checkmark, and port-circle clearance", () => {
   const base = stockContracts[preset].defaultInput;
-  const control = _patchTheme({}, "inter");
+  const control = _patchCache();
   assert.equal(fixtures.report(preset, base, control).ok, true);
 
   const wrappedMissing = {
@@ -159,9 +170,9 @@ test("query column cache growth enforces 2D plus-mark, checkmark, and port-circl
     "2-line missing label clears plus mark horizontally",
   );
 
-  const thickPort = _patchCacheProps(
-    { routeStrokeWidth: 10 },
+  const thickPort = _patchCache(
     { stroke: { scale: 3 } },
+    { routeStrokeWidth: 10 },
   );
   assert.equal(
     makeResolvedVideoThemeFromSource(thickPort).components
@@ -186,46 +197,9 @@ test("query column cache growth enforces 2D plus-mark, checkmark, and port-circl
   );
 });
 
-function _patchCacheProps(
-  defaultProps: Record<string, unknown>,
-  semantic?: Record<string, unknown>,
-  font = "inter",
-  lineHeight = 1.5,
-): VideoThemeSource {
-  return _patchTheme(
-    {
-      ...(semantic ? { semantic } : {}),
-      components: { QueryColumnCacheGrowth: { defaultProps } },
-    },
-    font,
-    lineHeight,
-  );
-}
-
-function _assertControlAndRejection(
-  input: unknown,
-  control: VideoThemeSource,
-  failing: VideoThemeSource,
-  expectedSlots: readonly string[],
-  reason?: string,
-): void {
-  const controlReport = fixtures.report(preset, input, control);
-  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
-  const report = fixtures.report(preset, input, failing);
-  assert.equal(report.ok, false);
-  expectedSlots.forEach((slotId) => {
-    const matched = reason
-      ? _hasIssue(report, slotId, reason)
-      : report.issues.some((issue) => {
-          return issue.slotId === slotId;
-        });
-    assert.ok(matched, `${slotId}:${JSON.stringify(report.issues)}`);
-  });
-}
-
 test("query column cache growth catches missing card stroke, missing route stroke, and large port circle intrusions", () => {
   const base = stockContracts[preset].defaultInput;
-  const strokedText = { text: { graphic: { data: { stroke: 6 } } } };
+  const stroked = { text: { graphic: { data: { stroke: 6 } } } };
   _assertControlAndRejection(
     {
       ...base,
@@ -235,13 +209,13 @@ test("query column cache growth catches missing card stroke, missing route strok
         { ...base.columns[2], label: " " },
       ],
     },
-    _patchCacheProps(
+    _patchCache(
+      { stroke: { scale: 1 }, ...stroked },
       { missingStrokeWidth: 2, tableStrokeWidth: 1 },
-      { stroke: { scale: 1 }, ...strokedText },
     ),
-    _patchCacheProps(
+    _patchCache(
+      { stroke: { scale: 3 }, ...stroked },
       { missingStrokeWidth: 12, tableStrokeWidth: 1 },
-      { stroke: { scale: 3 }, ...strokedText },
     ),
     ["columns.0.label"],
     "height-overflow",
@@ -264,15 +238,15 @@ test("query column cache growth catches missing card stroke, missing route strok
         { ...base.columns[2], label: " " },
       ],
     },
-    _patchCacheProps(
-      { routeStrokeWidth: 1, cardStrokeWidth: 1 },
+    _patchCache(
       { stroke: { scale: 1 }, ...routeText },
+      { routeStrokeWidth: 1, cardStrokeWidth: 1 },
       "figtreeStudio",
       2.4,
     ),
-    _patchCacheProps(
-      { routeStrokeWidth: 12, cardStrokeWidth: 1 },
+    _patchCache(
       { stroke: { scale: 3 }, ...routeText },
+      { routeStrokeWidth: 12, cardStrokeWidth: 1 },
       "figtreeStudio",
       2.4,
     ),
@@ -280,6 +254,7 @@ test("query column cache growth catches missing card stroke, missing route strok
     "height-overflow",
   );
 
+  const portControl = _patchCache(undefined, { portRadius: 3 });
   _assertControlAndRejection(
     {
       ...base,
@@ -289,9 +264,35 @@ test("query column cache growth catches missing card stroke, missing route strok
         base.columns[2],
       ],
     },
-    _patchCacheProps({ portRadius: 3 }),
-    _patchCacheProps({ portRadius: 105 }),
+    portControl,
+    _patchCache(undefined, { portRadius: 105 }),
     ["columns.1.cells.0.0", "columns.0.label", "columns.2.label"],
+    "height-overflow",
+  );
+
+  const captionPortInput = {
+    ...base,
+    showSetNotation: true,
+    copy: { context: "W".repeat(38), before: "Before", after: "After" },
+    requests: base.requests.map((request) => {
+      return { ...request, label: " " };
+    }),
+    columns: base.columns.map((column) => {
+      return { ...column, label: " ", cells: ["", "", ""] };
+    }),
+  };
+  _assertControlAndRejection(
+    captionPortInput,
+    portControl,
+    _patchCache(undefined, { portRadius: 230 }),
+    ["copy.before", "setNotation"],
+    "height-overflow",
+  );
+  _assertControlAndRejection(
+    captionPortInput,
+    portControl,
+    _patchCache(undefined, { portRadius: 335 }),
+    ["copy.context"],
     "height-overflow",
   );
 });

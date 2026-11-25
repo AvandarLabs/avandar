@@ -127,7 +127,18 @@ test("query column cache growth attributes rough box and rough shape accurately 
         roughShapeReport,
         "columns.0.label",
         "sketch.shape",
-      ),
+      ) &&
+      _hasUnsupportedGeometry(
+        roughShapeReport,
+        "setNotation",
+        "sketch.shape",
+      ) &&
+      _hasUnsupportedGeometry(
+        roughShapeReport,
+        "copy.before",
+        "sketch.shape",
+      ) &&
+      _hasUnsupportedGeometry(roughShapeReport, "copy.context", "sketch.shape"),
     JSON.stringify(roughShapeReport.issues),
   );
 

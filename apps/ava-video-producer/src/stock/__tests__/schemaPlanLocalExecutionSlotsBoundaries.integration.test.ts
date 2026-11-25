@@ -198,6 +198,41 @@ test("schema plan local execution enforces enclosing panel rounded corners on ex
       }),
     JSON.stringify(cornerReport.issues),
   );
+
+  const remoteTopInput = {
+    ...sixRowInput,
+    request: {
+      ...base.request,
+      question: "N?",
+      selectedCategory: "N",
+      planLabel: " ",
+    },
+    rows: [
+      { id: "r1", category: "N", value: 1 },
+      { id: "r2", category: "S", value: 2 },
+    ],
+  };
+  assert.equal(
+    fixtures.report(preset, remoteTopInput, control).ok,
+    true,
+    "passing control at default panel corner radius for remote-top waypoint",
+  );
+  const remoteTopCorner = _patchSemantic(
+    { corner: { panel: 32, scale: 3 } },
+    "inter",
+  );
+  const remoteTopReport = fixtures.report(
+    preset,
+    remoteTopInput,
+    remoteTopCorner,
+  );
+  assert.equal(remoteTopReport.ok, false);
+  assert.ok(
+    remoteTopReport.issues.some((issue) => {
+      return issue.slotId === "outbound.question";
+    }),
+    JSON.stringify(remoteTopReport.issues),
+  );
 });
 
 test("schema plan local execution enforces horizontal exchange route clearance on single-line localResult.value", () => {

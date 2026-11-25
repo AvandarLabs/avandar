@@ -29,6 +29,7 @@ type CardPose = Readonly<{ x: number; y: number }>;
 const LOCAL_PANEL: PanelBox = { x: 30, y: 95, width: 540, height: 455 };
 const REMOTE_PANEL: PanelBox = { x: 618, y: 95, width: 310, height: 455 };
 const OUTBOUND_LOCAL_POSE: CardPose = { x: 55, y: 108 };
+const OUTBOUND_REMOTE_TOP_POSE: CardPose = { x: 630, y: 108 };
 const OUTBOUND_REMOTE_POSE: CardPose = { x: 630, y: 340 };
 const INBOUND_LOCAL_POSE: CardPose = { x: 60, y: 108 };
 const INBOUND_REMOTE_POSE: CardPose = { x: 630, y: 108 };
@@ -93,7 +94,7 @@ function _getCardBoundsWithPanels(
   height: number,
   cardRadius: number,
   localPose: CardPose,
-  remotePose: CardPose,
+  remotePoses: readonly CardPose[],
   metrics: PlanThemeMetrics,
 ): StockTextRectangle {
   const withLocal = getIntersectedStockBounds(
@@ -106,16 +107,18 @@ function _getCardBoundsWithPanels(
       metrics.panelRadius,
     ),
   );
-  return getIntersectedStockBounds(
-    withLocal,
-    _getPanelBoundsInCardCoords(
-      slot,
-      remotePose,
-      REMOTE_PANEL,
-      PLAN_UNIT_HALF_STROKE,
-      metrics.panelRadius,
-    ),
-  );
+  return remotePoses.reduce<StockTextRectangle>((currentBounds, remotePose) => {
+    return getIntersectedStockBounds(
+      currentBounds,
+      _getPanelBoundsInCardCoords(
+        slot,
+        remotePose,
+        REMOTE_PANEL,
+        PLAN_UNIT_HALF_STROKE,
+        metrics.panelRadius,
+      ),
+    );
+  }, withLocal);
 }
 
 function _buildOutboundSlot(
@@ -150,7 +153,7 @@ function _buildOutboundSlot(
       OUTBOUND_CARD_HEIGHT,
       metrics.cellRadius,
       OUTBOUND_LOCAL_POSE,
-      OUTBOUND_REMOTE_POSE,
+      [OUTBOUND_REMOTE_TOP_POSE, OUTBOUND_REMOTE_POSE],
       metrics,
     ),
   };
@@ -182,7 +185,7 @@ function _buildInboundSlot(
       INBOUND_CARD_HEIGHT,
       metrics.inboundRadius,
       INBOUND_LOCAL_POSE,
-      INBOUND_REMOTE_POSE,
+      [INBOUND_REMOTE_POSE],
       metrics,
     ),
   };
