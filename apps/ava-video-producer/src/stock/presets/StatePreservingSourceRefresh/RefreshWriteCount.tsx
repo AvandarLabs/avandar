@@ -23,7 +23,14 @@ export function RefreshWriteCount(props: Readonly<Props>): ReactNode {
       />
       <LabelSlots
         labels={[[countText, 755, 566, 145, 16, 1]]}
-        slotContexts={[{ ...writeSlot, text: countText }]}
+        slotContexts={[
+          {
+            ...writeSlot,
+            text: countText,
+            envelopeTexts:
+              props.writes === 0 ? undefined : [String(props.writes), "0"],
+          },
+        ]}
       />
     </g>
   );

@@ -103,23 +103,16 @@ test("state preserving source refresh enforces divider, pencil icon, and 2D writ
     "inter",
   );
   const overlapReport = fixtures.report(preset, longContext, wideContextTheme);
-  assert.equal(overlapReport.ok, false);
   assert.ok(
-    _hasIssue(overlapReport, "copy.context", "height-overflow") &&
+    !overlapReport.ok &&
+      _hasIssue(overlapReport, "copy.context", "height-overflow") &&
       _hasIssue(overlapReport, "writeCount", "height-overflow"),
     JSON.stringify(overlapReport.issues),
   );
-  const shortContextBounds = _getBounds(
-    base,
-    _patchSemantic({}),
-    "copy.context",
+  assert.ok(
+    _getBounds(longContext, wideContextTheme, "copy.context").y >
+      _getBounds(base, _patchSemantic({}), "copy.context").y,
   );
-  const longContextBounds = _getBounds(
-    longContext,
-    wideContextTheme,
-    "copy.context",
-  );
-  assert.ok(longContextBounds.y > shortContextBounds.y);
 });
 
 test("state preserving source refresh applies additive rounded-corner insets from both human-pin and outer row boxes", () => {
@@ -154,6 +147,84 @@ test("state preserving source refresh applies additive rounded-corner insets fro
   );
 });
 
+test("state preserving source refresh rejects pencil miter-join collisions on writeCount and copy.context", () => {
+  const base = stockContracts[preset].defaultInput;
+
+  const p2MiterTheme = _patchSemantic({ stroke: { default: 12, scale: 2.9 } });
+  const writeCountReport = fixtures.report(preset, base, p2MiterTheme);
+  assert.ok(
+    !writeCountReport.ok &&
+      _hasIssue(writeCountReport, "writeCount", "word-overflow"),
+    JSON.stringify(writeCountReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, base, p2MiterTheme, 150);
+  }, /writeCount/);
+  assert.throws(() => {
+    return fixtures.render(preset, base, p2MiterTheme, 36);
+  }, /writeCount/);
+
+  const p4VerticalInput = {
+    ...base,
+    copy: { ...base.copy, context: "W".repeat(38) },
+  };
+  const p4VerticalTheme = _patchSemantic({
+    stroke: { default: 3, scale: 2.1 },
+    text: { graphic: { data: { letterSpacing: 0.4 } } },
+  });
+  const verticalReport = fixtures.report(
+    preset,
+    p4VerticalInput,
+    p4VerticalTheme,
+  );
+  assert.ok(
+    !verticalReport.ok &&
+      _hasIssue(verticalReport, "copy.context", "height-overflow"),
+    JSON.stringify(verticalReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, p4VerticalInput, p4VerticalTheme, 150);
+  }, /copy\.context/);
+
+  const p4HorizontalInput = {
+    ...base,
+    copy: { ...base.copy, context: "W".repeat(36) },
+  };
+  const p4HorizontalTheme = _patchSemantic({
+    stroke: { default: 12, scale: 2 },
+    text: { graphic: { data: { letterSpacing: 0.35 } } },
+  });
+  const horizontalReport = fixtures.report(
+    preset,
+    p4HorizontalInput,
+    p4HorizontalTheme,
+  );
+  assert.ok(
+    !horizontalReport.ok &&
+      _hasIssue(horizontalReport, "copy.context", "height-overflow"),
+    JSON.stringify(horizontalReport.issues),
+  );
+  const p4RoughReport = fixtures.report(
+    preset,
+    p4HorizontalInput,
+    _patchSemantic({
+      stroke: { default: 12, scale: 2 },
+      text: { graphic: { data: { letterSpacing: 0.35 } } },
+      sketch: { shape: { roughness: 2, bowing: 2, seed: 1, randomness: 1 } },
+    }),
+  );
+  assert.ok(
+    p4RoughReport.issues.some((issue) => {
+      return (
+        issue.slotId === "copy.context" &&
+        issue.reason === "unsupported-geometry" &&
+        issue.field === "sketch.shape"
+      );
+    }),
+    JSON.stringify(p4RoughReport.issues),
+  );
+});
+
 test("state preserving source refresh enforces source-slide coexistence and transitive ID clearance across whitespace labels", () => {
   const base = stockContracts[preset].defaultInput;
   const slideInput = {
@@ -165,16 +236,39 @@ test("state preserving source refresh enforces source-slide coexistence and tran
     ],
     sourceRows: [{ id: "a", label: "\u00C5".repeat(6) }, base.sourceRows[1]],
   };
+  const lowAscenderControlInput = {
+    ...slideInput,
+    sourceRows: [{ id: "a", label: "x".repeat(6) }, base.sourceRows[1]],
+  };
   const slideStroke = _patchSemantic({
-    text: { graphic: { data: { stroke: 36 } } },
+    text: { graphic: { data: { stroke: 26 } } },
   });
   const slideReport = fixtures.report(preset, slideInput, slideStroke);
-  assert.equal(slideReport.ok, false);
   assert.ok(
-    _hasIssue(slideReport, "records.0.label", "height-overflow") &&
-      _hasIssue(slideReport, "records.0.sourceLabel", "height-overflow"),
+    !slideReport.ok &&
+      _hasIssue(slideReport, "records.0.label", "height-overflow"),
     JSON.stringify(slideReport.issues),
   );
+  const controlReport = fixtures.report(
+    preset,
+    lowAscenderControlInput,
+    slideStroke,
+  );
+  assert.equal(
+    controlReport.issues.some((issue) => {
+      return issue.slotId === "records.0.label";
+    }),
+    false,
+    JSON.stringify(controlReport.issues),
+  );
+  const labelBounds = _getBounds(slideInput, slideStroke, "records.0.label");
+  assert.ok(labelBounds.y + labelBounds.height < 209.5);
+  const tallSourceBounds = _getBounds(
+    slideInput,
+    _patchSemantic({ text: { graphic: { data: { stroke: 34 } } } }),
+    "records.0.sourceLabel",
+  );
+  assert.ok(tallSourceBounds.y > 112.5);
 
   const blankLabelInput = {
     ...base,

@@ -62,6 +62,20 @@ test("ordered lock acquisition rejects travel overshoot and undershoot on author
     JSON.stringify(overshootReport.issues),
   );
 
+  const longBeforeInput = {
+    ...input,
+    copy: { ...input.copy, before: `${"W".repeat(28)} g` },
+  };
+  const longBeforeReport = fixtures.report(preset, longBeforeInput, overshoot);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      longBeforeReport,
+      "copy.before",
+      "motion.travel.easing",
+    ),
+    JSON.stringify(longBeforeReport.issues),
+  );
+
   const undershootProfile = _patchSemantic({
     motion: {
       easingProfile: "snappy",

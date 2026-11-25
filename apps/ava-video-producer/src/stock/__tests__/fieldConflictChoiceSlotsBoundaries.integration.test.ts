@@ -170,7 +170,7 @@ test("field conflict choice keeps transitive candidate vertical clearance across
   assert.ok(tightenedHeading.y + tightenedHeading.height < 190);
 
   const thickStatusTheme = _patchSemantic(
-    { text: { graphic: { data: { stroke: 18 } } } },
+    { text: { graphic: { data: { stroke: 11 } } } },
     "inter",
   );
   const interFieldReport = fixtures.report(preset, base, thickStatusTheme);
@@ -179,5 +179,21 @@ test("field conflict choice keeps transitive candidate vertical clearance across
     _hasIssue(interFieldReport, "fields.0.status", "height-overflow") &&
       _hasIssue(interFieldReport, "fields.1.label", "height-overflow"),
     JSON.stringify(interFieldReport.issues),
+  );
+  const emptyNextLabelInput = {
+    ...base,
+    fields: [base.fields[0], { ...base.fields[1], label: "" }],
+  };
+  const controlReport = fixtures.report(
+    preset,
+    emptyNextLabelInput,
+    thickStatusTheme,
+  );
+  assert.equal(
+    controlReport.issues.some((issue) => {
+      return issue.slotId === "fields.0.status";
+    }),
+    false,
+    JSON.stringify(controlReport.issues),
   );
 });

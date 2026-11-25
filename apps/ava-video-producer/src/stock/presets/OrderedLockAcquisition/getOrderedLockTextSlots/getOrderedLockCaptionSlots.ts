@@ -60,6 +60,7 @@ function _buildTopCaptionSlot(
       boxNeighbor: overlapsTrayX
         ? createLockNeighbor("resources.0.tray", "sketch.box")
         : undefined,
+      includeTravel: overlapsTrayX,
     }),
   };
 }

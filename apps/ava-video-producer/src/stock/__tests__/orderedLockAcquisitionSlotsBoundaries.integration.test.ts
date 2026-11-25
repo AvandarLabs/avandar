@@ -129,7 +129,10 @@ test("ordered lock acquisition applies additive rounded-corner insets on resourc
 });
 
 test("ordered lock acquisition enforces 2D lifted-tile clearance on copy.context and tray clearance on copy.before", () => {
-  const base = stockContracts[preset].defaultInput;
+  const base = {
+    ...stockContracts[preset].defaultInput,
+    showOriginalOrder: false,
+  };
   const longCaptions = {
     ...base,
     copy: {
@@ -137,6 +140,10 @@ test("ordered lock acquisition enforces 2D lifted-tile clearance on copy.context
       after: "After",
       context: `${"W".repeat(28)} \u00C5`,
     },
+  };
+  const op0LiftsLongCaptions = {
+    ...longCaptions,
+    resources: [base.resources[1], base.resources[0]],
   };
   const shortCaptions = {
     ...base,
@@ -146,41 +153,61 @@ test("ordered lock acquisition enforces 2D lifted-tile clearance on copy.context
       context: "\u00C5",
     },
   };
-  const strokedContext = _patchSemantic({
-    text: { graphic: { data: { stroke: 18 } } },
-  });
-  const longContextReport = fixtures.report(
-    preset,
-    longCaptions,
-    strokedContext,
-  );
-  assert.equal(longContextReport.ok, false);
-  assert.ok(
-    _hasIssue(longContextReport, "copy.context", "height-overflow"),
-    JSON.stringify(longContextReport.issues),
-  );
-
+  const defaultTheme = _patchSemantic({});
   const shortContextBounds = _getBounds(
     shortCaptions,
-    _patchSemantic({}),
+    defaultTheme,
     "copy.context",
   );
-  const longContextBounds = _getBounds(
+  const op1LiftsContextBounds = _getBounds(
     longCaptions,
-    _patchSemantic({}),
+    defaultTheme,
     "copy.context",
   );
-  assert.ok(longContextBounds.y >= 574.5);
-  assert.ok(shortContextBounds.y < 574.5);
+  const op0LiftsContextBounds = _getBounds(
+    op0LiftsLongCaptions,
+    defaultTheme,
+    "copy.context",
+  );
+  assert.ok(shortContextBounds.y < 474.5);
+  assert.equal(op1LiftsContextBounds.y, 574.5);
+  assert.equal(op0LiftsContextBounds.y, 474.5);
+
+  const roughBoxTheme = _patchSemantic({
+    sketch: { box: { roughness: 2, bowing: 2, seed: 1, randomness: 1 } },
+  });
+  const longRoughReport = fixtures.report(preset, longCaptions, roughBoxTheme);
+  assert.ok(
+    longRoughReport.issues.some((issue) => {
+      return (
+        issue.slotId === "copy.context" &&
+        issue.reason === "unsupported-geometry" &&
+        issue.field === "sketch.box"
+      );
+    }),
+    JSON.stringify(longRoughReport.issues),
+  );
+  const shortRoughReport = fixtures.report(
+    preset,
+    shortCaptions,
+    roughBoxTheme,
+  );
+  assert.equal(
+    shortRoughReport.issues.some((issue) => {
+      return issue.slotId === "copy.context";
+    }),
+    false,
+    JSON.stringify(shortRoughReport.issues),
+  );
 
   const shortBeforeBounds = _getBounds(
     shortCaptions,
-    _patchSemantic({}),
+    defaultTheme,
     "copy.before",
   );
   const longBeforeBounds = _getBounds(
     longCaptions,
-    _patchSemantic({}),
+    defaultTheme,
     "copy.before",
   );
   assert.equal(longBeforeBounds.y + longBeforeBounds.height, 54.5);

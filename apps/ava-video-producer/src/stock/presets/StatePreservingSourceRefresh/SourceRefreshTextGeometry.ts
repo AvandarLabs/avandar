@@ -63,6 +63,27 @@ export function getRefreshStrokeHalf(theme: ResolvedVideoTheme): number {
   return (theme.semantic.stroke.default * theme.semantic.stroke.scale) / 2;
 }
 
+/**
+ * Returns the exact SVG miter-expanded outer bounds of the write-count pencil
+ * icon path (`strokeLinejoin="miter"`, `strokeMiterlimit="4"`).
+ */
+export function getPencilOuterBounds(theme: ResolvedVideoTheme): Readonly<{
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}> {
+  const strokeHalf = getRefreshStrokeHalf(theme);
+  const acuteMiter = strokeHalf * (Math.sqrt(53) / 5);
+  const rightAngleMiter = strokeHalf * Math.SQRT2;
+  return {
+    xMin: PENCIL_BOUNDS.xMin - acuteMiter,
+    xMax: PENCIL_BOUNDS.xMax + rightAngleMiter,
+    yMin: PENCIL_BOUNDS.yMin - rightAngleMiter,
+    yMax: PENCIL_BOUNDS.yMax + acuteMiter,
+  };
+}
+
 /** Counts records whose derived label changes or is missing from source. */
 export function getRefreshWriteCount(input: Readonly<Input>): number {
   return input.records.filter((record) => {

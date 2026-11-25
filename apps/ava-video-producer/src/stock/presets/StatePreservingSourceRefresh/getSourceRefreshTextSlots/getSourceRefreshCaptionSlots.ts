@@ -6,10 +6,9 @@ import {
 import {
   BOX_HALF_STROKE,
   createRefreshNeighbor,
+  getPencilOuterBounds,
   getRefreshSlotDiagnostic,
-  getRefreshStrokeHalf,
   getRefreshWriteCount,
-  PENCIL_BOUNDS,
   ROW_HEIGHT,
   ROW_Y_BASE,
   ROW_Y_STEP,
@@ -24,6 +23,8 @@ type CaptionOptions = {
   theme: ResolvedVideoTheme;
 };
 
+type PencilOuterBounds = ReturnType<typeof getPencilOuterBounds>;
+
 function _getLastRowBottom(recordCount: number): number {
   return (
     ROW_Y_BASE + (recordCount - 1) * ROW_Y_STEP + ROW_HEIGHT + BOX_HALF_STROKE
@@ -32,16 +33,13 @@ function _getLastRowBottom(recordCount: number): number {
 
 function _overlapsPencil(
   slot: WrappedTextSlot,
-  strokeHalf: number,
+  pencilBounds: PencilOuterBounds,
   showWriteCount: boolean,
 ): boolean {
   return (
     showWriteCount &&
     getStockSlotLineBounds(slot).some((line) => {
-      return (
-        line.xMax > PENCIL_BOUNDS.xMin - strokeHalf &&
-        line.xMin < PENCIL_BOUNDS.xMax + strokeHalf
-      );
+      return line.xMax > pencilBounds.xMin && line.xMin < pencilBounds.xMax;
     })
   );
 }
@@ -62,14 +60,14 @@ function _buildContextSlot({
     1,
   );
   const lastRowBottom = _getLastRowBottom(input.records.length);
-  const strokeHalf = getRefreshStrokeHalf(theme);
+  const pencilBounds = getPencilOuterBounds(theme);
   const overlapsPencil = _overlapsPencil(
     base,
-    strokeHalf,
+    pencilBounds,
     input.showWriteCount,
   );
   const top = overlapsPencil
-    ? Math.max(lastRowBottom, PENCIL_BOUNDS.yMax + strokeHalf)
+    ? Math.max(lastRowBottom, pencilBounds.yMax)
     : lastRowBottom;
   const lastRow = `records.${input.records.length - 1}.row`;
   return {
@@ -134,8 +132,7 @@ export function buildSourceRefreshWriteCountSlot({
   theme,
 }: Readonly<CaptionOptions>): WrappedTextSlot {
   const writes = getRefreshWriteCount(input);
-  const strokeHalf = getRefreshStrokeHalf(theme);
-  const left = Math.max(STOCK_TEXT_CANVAS.x, PENCIL_BOUNDS.xMax + strokeHalf);
+  const left = Math.max(STOCK_TEXT_CANVAS.x, getPencilOuterBounds(theme).xMax);
   const top = _getLastRowBottom(input.records.length);
   const base: WrappedTextSlot = {
     ...getStockLabelSlot(
