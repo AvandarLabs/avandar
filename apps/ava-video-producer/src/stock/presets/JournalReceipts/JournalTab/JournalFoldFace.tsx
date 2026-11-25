@@ -15,6 +15,7 @@ type ParentProps = {
 
 type Props = {
   entry: Readonly<ParentProps>["entry"];
+  entryIndex: number;
   input: Readonly<ParentProps>["input"];
   frame: Readonly<ParentProps>["frame"];
   accent: Readonly<ParentProps>["accent"];
@@ -57,11 +58,9 @@ export function JournalFoldFace(options: Readonly<Props>): ReactNode {
         />
       </g>
       <JournalEntryText
-        {...{
-          entry: options.entry,
-          input: options.input,
-          frame: options.frame,
-        }}
+        entryIndex={options.entryIndex}
+        input={options.input}
+        frame={options.frame}
       />
     </>
   );

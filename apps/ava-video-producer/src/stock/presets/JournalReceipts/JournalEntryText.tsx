@@ -1,49 +1,15 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { JournalCheckedLabel } from "./JournalCheckedLabel";
 import { LABELS_CUE } from "./journalTiming";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 
-type Props = { entry: Input["entries"][number]; input: Input; frame: number };
-function _createLabelsFromEntry({
-  entry,
-  input,
-  color,
-}: {
-  entry: Readonly<Input["entries"][number]>;
-  input: Readonly<Input>;
-  color: Readonly<{ text: string; textMuted: string }>;
-}) {
-  const horizontal = input.foldDirection === "horizontal";
-  return [
-    {
-      text: entry.label,
-      x: 10,
-      y: horizontal ? 26 : 20,
-      width: horizontal ? 134 : 222,
-      fontSize: 14 as const,
-      maxLines: horizontal ? 4 : 3,
-      color: color.text,
-    },
-    ...(input.showIdentifiers
-      ? [
-          {
-            text: entry.id,
-            x: horizontal ? 10 : 240,
-            y: horizontal ? 116 : 20,
-            width: horizontal ? 130 : 68,
-            fontSize: 12 as const,
-            maxLines: horizontal ? 2 : 3,
-            color: color.textMuted,
-          },
-        ]
-      : []),
-  ];
-}
+type Props = { entryIndex: number; input: Input; frame: number };
+
 /** Entry labels and optional identities occupy separate fixed-size slots. */
 export function JournalEntryText({
-  entry,
+  entryIndex,
   input,
   frame,
 }: Readonly<Props>): ReactNode {
@@ -63,19 +29,18 @@ export function JournalEntryText({
       />
     );
   }
-  const labels = _createLabelsFromEntry({ entry, input, color: tokens.color });
   return (
     <g>
-      {labels.map((label) => {
-        return (
-          <FitText
-            key={label.x + label.y}
-            {...label}
-            normalizeWhitespace
-            breakLongWords
-          />
-        );
-      })}
+      <JournalCheckedLabel
+        slotId={`entries.${entryIndex}.label`}
+        color={tokens.color.text}
+      />
+      {input.showIdentifiers ? (
+        <JournalCheckedLabel
+          slotId={`entries.${entryIndex}.id`}
+          color={tokens.color.textMuted}
+        />
+      ) : undefined}
     </g>
   );
 }
