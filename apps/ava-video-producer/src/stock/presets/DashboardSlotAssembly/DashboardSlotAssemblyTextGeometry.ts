@@ -1,9 +1,8 @@
 import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
-import { makeVideoMotionFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
-import { getWidgetRectFromInput } from "./getWidgetRectFromInput";
+import { getDashboardWidgetRectFromTheme } from "./getDashboardSlotAssemblyTextSlots/getDashboardWidgetRectFromTheme";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   TextSlotIdentity,
@@ -150,7 +149,6 @@ export function getDashboardPaintOrderIndices(
 type FramePoseOptions = {
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
-  videoMotion: ReturnType<typeof makeVideoMotionFromTokens>;
   staggerList: number;
   revealAuthored: number;
   frame: number;
@@ -159,8 +157,7 @@ type FramePoseOptions = {
 function _getFramePose(
   options: Readonly<FramePoseOptions>,
 ): DashboardFramePose {
-  const { input, theme, videoMotion, staggerList, revealAuthored, frame } =
-    options;
+  const { input, theme, staggerList, revealAuthored, frame } = options;
   const { motion } = theme.semantic;
   const guideReveal = _getProgress(theme, "reveal", frame, 48, revealAuthored);
   const guideExit = _getProgress(theme, "exit", frame, 112, motion.hero);
@@ -182,12 +179,12 @@ function _getFramePose(
         ) > 0
       );
     }),
-    widgetRects: input.widgets.map((widget) => {
-      return getWidgetRectFromInput({
+    widgetRects: input.widgets.map((_widget, widgetIndex) => {
+      return getDashboardWidgetRectFromTheme({
         input,
-        widgetId: widget.id,
+        widgetIndex,
         frame,
-        motion: videoMotion,
+        theme,
       });
     }),
   };
@@ -200,14 +197,12 @@ export function getDashboardTimelineFromTheme(
 ): DashboardFramePose[] {
   const { motion } = theme.semantic;
   const scales = createVideoMotionScalesFromTokens(motion);
-  const videoMotion = makeVideoMotionFromTokens(motion);
   const staggerList = scales.scaleStagger(motion.stagger.list);
   const revealAuthored = motion.reveal.duration ?? motion.panel;
   return LOOP_FRAMES.map((frame) => {
     return _getFramePose({
       input,
       theme,
-      videoMotion,
       staggerList,
       revealAuthored,
       frame,
