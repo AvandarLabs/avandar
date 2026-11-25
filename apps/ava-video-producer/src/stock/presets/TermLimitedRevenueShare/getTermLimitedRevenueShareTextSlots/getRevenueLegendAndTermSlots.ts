@@ -57,8 +57,8 @@ function _getTermLeftLimit(
 }
 
 function _getTermBottomLimit(bands: readonly RevenueBox[]): number {
-  return bands.reduce((limit, band) => {
-    return LEGEND_SWATCHES.reduce((currentLimit, swatch) => {
+  return bands.reduce<number>((limit, band) => {
+    return LEGEND_SWATCHES.reduce<number>((currentLimit, swatch) => {
       if (
         !doRevenueIntervalsOverlap(
           band.xMin,
