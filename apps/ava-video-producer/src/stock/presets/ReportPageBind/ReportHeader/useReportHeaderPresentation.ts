@@ -1,11 +1,18 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getReportPageGeometryFromInputAndFrame } from "../getReportPageGeometryFromInputAndFrame";
-import type { FitText } from "../../../primitives/FitText/FitText";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../ReportPageBind.schema.ts";
-import type { ComponentProps } from "react";
 
 /** Values needed to derive this visual's layout and appearance. */
 type Options = { input: Input; frame: number; accent: string };
+
+/** One header label binding with its animated x-position and optional fill. */
+type HeaderLabelBinding = {
+  slotId: string;
+  x: number;
+  fontSize: FitTextSize;
+  color?: string;
+};
 
 /** Layout and appearance values returned for the current frame. */
 type Presentation = {
@@ -14,11 +21,11 @@ type Presentation = {
   x: number;
   y: number;
   margins: number;
-  labels: Array<ComponentProps<typeof FitText>>;
+  labels: HeaderLabelBinding[];
 };
 
 /**
- * Returns report heading text slots, page position, and margins for
+ * Returns report heading text slot bindings, page position, and margins for
  * `ReportHeader`.
  */
 export function useReportHeaderPresentation({
@@ -34,34 +41,10 @@ export function useReportHeaderPresentation({
     frame,
     index: 0,
   });
-  const labels: Array<ComponentProps<typeof FitText>> = [
-    {
-      text: input.reportTitle,
-      x,
-      y: 44,
-      width: 770,
-      fontSize: 24 as const,
-      maxLines: 2,
-    },
-    {
-      text: input.byline,
-      x,
-      y: 106,
-      width: 620,
-      fontSize: 14 as const,
-      maxLines: 1,
-      color: tokens.color.textMuted,
-    },
-    {
-      text: input.formatLabel,
-      x: x + 768,
-      y: 106,
-      width: 220,
-      fontSize: 14 as const,
-      maxLines: 1,
-      anchor: "end",
-      color: accent,
-    },
+  const labels: HeaderLabelBinding[] = [
+    { slotId: "reportTitle", x, fontSize: 24 },
+    { slotId: "byline", x, fontSize: 14, color: tokens.color.textMuted },
+    { slotId: "formatLabel", x: x + 768, fontSize: 14, color: accent },
   ];
   return { frame, motion, x, y, margins, labels };
 }

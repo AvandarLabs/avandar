@@ -1,4 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { ReportPageLabel } from "./ReportPageLabel";
+import { ReportPageNumber } from "./ReportPageNumber";
 import { useReportPageCopyPresentation } from "./useReportPageCopyPresentation";
 import type { Input } from "../ReportPageBind.schema.ts";
 import type { ReactNode } from "react";
@@ -18,28 +19,22 @@ export function ReportPageCopy(props: Readonly<Props>): ReactNode {
     <g>
       {presentation.labels.map((label) => {
         return (
-          <FitText
-            key={`${label.y}:${label.anchor ?? "start"}`}
-            {...label}
-            breakLongWords
-            normalizeWhitespace
+          <ReportPageLabel
+            key={label.slotId}
+            slotId={label.slotId}
+            x={label.x}
+            y={label.y}
+            fontSize={label.fontSize}
+            color={label.color}
           />
         );
       })}
       {props.showPageNumbers ? (
-        <text
-          data-page-number={props.index + 1}
-          x={-4}
-          y={112}
-          fill={props.accent}
-          fontFamily={presentation.tokens.text.graphic.data.fontFamily}
-          fontWeight={presentation.tokens.text.graphic.data.fontWeight}
-          fontSize={presentation.tokens.text.graphic.data.fontSize}
-          textAnchor="middle"
-          opacity={props.margins}
-        >
-          {props.index + 1}
-        </text>
+        <ReportPageNumber
+          index={props.index}
+          margins={props.margins}
+          accent={props.accent}
+        />
       ) : undefined}
     </g>
   );

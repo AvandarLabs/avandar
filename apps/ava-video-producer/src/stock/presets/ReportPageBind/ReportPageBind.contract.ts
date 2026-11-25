@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getReportPageBindTextSlots } from "./getReportPageBindTextSlots/getReportPageBindTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ReportPageBind.fixtures";
 import {
   METADATA,
@@ -28,4 +30,8 @@ export const reportPageBindContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getReportPageBindTextSlots,
+  }),
 } satisfies StockContract<Input>;
