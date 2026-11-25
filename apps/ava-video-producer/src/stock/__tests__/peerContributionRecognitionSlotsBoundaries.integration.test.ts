@@ -1,4 +1,4 @@
-/** Peer Contribution Recognition face, corner, fold, and transitive bounds. */
+/** Peer Contribution Recognition face, corner, fold, and clearance bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -49,31 +49,25 @@ test("peer contribution recognition admits JetBrains Mono and rejects Inter on t
       text: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWW",
     },
   };
-  const monoSource = fixtures.patchDataText({
-    font: "jetbrainsMono",
-    lineHeight: 1.5,
-    weight: 700,
-    letterSpacing: 0.35,
-  });
-  const interSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.5,
-    weight: 700,
-    letterSpacing: 0.35,
-  });
-
-  const monoReport = fixtures.report(preset, boundaryInput, monoSource);
-  assert.equal(monoReport.ok, true, JSON.stringify(monoReport.issues));
+  const faceTheme = (font: string): VideoThemeSource => {
+    return fixtures.patchDataText({
+      font,
+      lineHeight: 1.5,
+      weight: 700,
+      letterSpacing: 0.35,
+    });
+  };
+  const monoSource = faceTheme("jetbrainsMono");
+  const interSource = faceTheme("inter");
+  assert.equal(fixtures.report(preset, boundaryInput, monoSource).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, boundaryInput, monoSource, 150);
   });
-
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
   assert.ok(
     _hasIssue(interReport, "acknowledgment.text", "line-overflow") ||
       _hasIssue(interReport, "acknowledgment.text", "height-overflow"),
-    JSON.stringify(interReport.issues),
   );
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
@@ -98,8 +92,7 @@ test("peer contribution recognition enforces additive spoken corner insets and n
   const base = stockContracts[preset].defaultInput;
   const squareSource = _patchCornerScale(0);
   const roundedSource = _patchCornerScale(3);
-  const controlReport = fixtures.report(preset, base, squareSource);
-  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
+  assert.equal(fixtures.report(preset, base, squareSource).ok, true);
   const squareAck = _getBounds(base, squareSource, "acknowledgment.text");
   const roundedAck = _getBounds(base, roundedSource, "acknowledgment.text");
   assert.ok(
@@ -126,57 +119,78 @@ test("peer contribution recognition enforces additive spoken corner insets and n
   assert.ok(
     _hasIssue(noteReport, "acknowledgment.text", "height-overflow") ||
       _hasIssue(noteReport, "acknowledgment.text", "word-overflow"),
-    JSON.stringify(noteReport.issues),
   );
 });
 
-test("peer contribution recognition enforces transitive clearance across whitespace contribution caption", () => {
+test("peer contribution recognition enforces lower-row horizontal and contributor-to-example vertical clearance", () => {
   const base = stockContracts[preset].fixtures[3].input;
-  const whitespaceCaption: Input = {
+  const lowerRowInput: Input = {
     ...base,
     showAuthorshipTab: true,
-    people: { contributor: "WWWWWWWWWWWWWWWWWW", colleague: "Jo" },
-    contributions: [
-      { ...base.contributions[0], label: " " },
-      base.contributions[1],
-    ],
+    people: { contributor: "WWWW WWWW WWWW WWW", colleague: "Jo" },
   };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.4,
-    weight: 400,
-  });
-  assert.equal(
-    fixtures.report(preset, whitespaceCaption, compactSource).ok,
-    true,
-  );
-  const contribBounds = _getBounds(
-    whitespaceCaption,
+  const textTheme = (lineHeight: number): VideoThemeSource => {
+    return fixtures.patchDataText({
+      font: "inter",
+      lineHeight,
+      weight: 700,
+      letterSpacing: 0.4,
+    });
+  };
+  const compactSource = textTheme(1.4);
+  const tallSource = textTheme(2.4);
+  const controlReport = fixtures.report(preset, lowerRowInput, compactSource);
+  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
+  const contrib = _getBounds(
+    lowerRowInput,
     compactSource,
     "people.contributor",
   );
-  const colleagueBounds = _getBounds(
-    whitespaceCaption,
+  const colleague = _getBounds(
+    lowerRowInput,
     compactSource,
     "people.colleague",
   );
-  const authorBounds = _getBounds(
-    whitespaceCaption,
-    compactSource,
-    "contributions.0.author",
-  );
+  const example = _getBounds(lowerRowInput, compactSource, "exampleLabel");
   assert.ok(
-    contribBounds.x + contribBounds.width <= 300 &&
-      colleagueBounds.x >= 690 &&
-      authorBounds.y >= 344.5,
-    "transitive clearance binds contributor, author tabs, colleague, and acknowledgment across whitespace caption",
+    contrib.x + contrib.width <= 300 &&
+      colleague.x > 520 &&
+      contrib.y + contrib.height < 555 &&
+      example.y > 500,
+    "lower-row horizontal and obstacle-free contributor-to-example vertical clearance tighten bounds",
   );
+  const tallReport = fixtures.report(preset, lowerRowInput, tallSource);
+  assert.equal(tallReport.ok, false);
+  assert.ok(
+    _hasIssue(tallReport, "people.contributor", "height-overflow") &&
+      _hasIssue(tallReport, "exampleLabel", "height-overflow"),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, lowerRowInput, tallSource, 150);
+  }, /people\.contributor|exampleLabel/);
 });
 
 function _heavyDefaultStrokeSource(
   lineHeight = 1.5,
   letterSpacing?: number,
 ): VideoThemeSource {
+  const dataText =
+    letterSpacing !== undefined
+      ? {
+          text: {
+            graphic: {
+              data: {
+                family: "$atomic.fontFamily.selected",
+                size: "$fontSizes.3xs",
+                weight: "$atomic.fontWeight.regular",
+                lineHeight: "$lineHeights.selected",
+                letterSpacing: "$atomic.letterSpacing.wide",
+                color: "$color.text",
+              },
+            },
+          },
+        }
+      : {};
   return fixtures.patchTheme({
     font: "inter",
     lineHeight,
@@ -195,22 +209,7 @@ function _heavyDefaultStrokeSource(
               default: "$atomic.strokeWidth.max",
               scale: "$atomic.multiplier.triple",
             },
-            ...(letterSpacing !== undefined
-              ? {
-                  text: {
-                    graphic: {
-                      data: {
-                        family: "$atomic.fontFamily.selected",
-                        size: "$fontSizes.3xs",
-                        weight: "$atomic.fontWeight.regular",
-                        lineHeight: "$lineHeights.selected",
-                        letterSpacing: "$atomic.letterSpacing.wide",
-                        color: "$color.text",
-                      },
-                    },
-                  },
-                }
-              : {}),
+            ...dataText,
           },
         },
       },
@@ -237,20 +236,19 @@ function _getSettledArtifactBoxes(
 test("peer contribution recognition bounds drawing triangle miters separately from guide 1px strokes", () => {
   const base = stockContracts[preset].fixtures[3].input;
   const heavySource = _heavyDefaultStrokeSource();
-  const guideInput: Input = {
-    ...base,
-    contributions: [
-      { ...base.contributions[0], artifact: "guide" },
-      { ...base.contributions[1], artifact: "guide" },
-    ],
+  const makeArtifacts = (
+    first: Input["contributions"][number]["artifact"],
+  ): Input => {
+    return {
+      ...base,
+      contributions: [
+        { ...base.contributions[0], artifact: first },
+        { ...base.contributions[1], artifact: "guide" },
+      ],
+    };
   };
-  const drawingInput: Input = {
-    ...base,
-    contributions: [
-      { ...base.contributions[0], artifact: "drawing" },
-      { ...base.contributions[1], artifact: "guide" },
-    ],
-  };
+  const guideInput = makeArtifacts("guide");
+  const drawingInput = makeArtifacts("drawing");
   assert.equal(fixtures.report(preset, guideInput, heavySource).ok, true);
   assert.equal(fixtures.report(preset, drawingInput, heavySource).ok, true);
   const { defaultHalf } = getRecognitionThemeMetrics(
@@ -274,14 +272,16 @@ test("peer contribution recognition bounds drawing triangle miters separately fr
     }),
   );
   const tallSource = _heavyDefaultStrokeSource(2.4, 0.35);
-  const wrapped = "WWWWWWW WWWWWWW WWWWWWW WWWW";
   const getSecondCaption = (candidate: Input): StockTextRectangle => {
     return _getBounds(
       {
         ...candidate,
         contributions: [
           candidate.contributions[0],
-          { ...candidate.contributions[1], label: wrapped },
+          {
+            ...candidate.contributions[1],
+            label: "WWWWWWW WWWWWWW WWWWWWW WWWW",
+          },
         ],
       },
       tallSource,
