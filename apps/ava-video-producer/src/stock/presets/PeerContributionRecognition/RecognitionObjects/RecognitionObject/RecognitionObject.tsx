@@ -1,5 +1,5 @@
-import { LabelSlots } from "../../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../../primitives/SketchedShape";
+import { RecognitionCheckedSlot } from "../../RecognitionCheckedSlot";
 import { getRecognitionObjectLayout } from "./getRecognitionObjectLayout";
 import { RecognitionArtifactGlyph } from "./RecognitionArtifactGlyph";
 import { RecognitionObjectBody } from "./RecognitionObjectBody";
@@ -29,9 +29,7 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
       )}
     >
       <g data-contribution-caption={props.item.id}>
-        <LabelSlots
-          labels={[[props.item.label, presentation.x - 10, 145, 180, 16, 4]]}
-        />
+        <RecognitionCheckedSlot slotId={`contributions.${props.index}.label`} />
       </g>
       <RecognitionObjectBody {...presentation} />
       <RecognitionArtifactGlyph {...presentation} />
@@ -43,18 +41,14 @@ export function RecognitionObject(props: Readonly<Props>): ReactNode {
             fill="none"
             stroke={props.accent}
           />
-          <LabelSlots
-            labels={[
-              [props.input.people.contributor, presentation.x, 365, 180, 14, 3],
-            ]}
+          <RecognitionCheckedSlot
+            slotId={`contributions.${props.index}.author`}
           />
         </g>
       ) : presentation.focused ? (
         <g data-authorship-byline="true">
-          <LabelSlots
-            labels={[
-              [props.input.people.contributor, presentation.x, 365, 180, 14, 3],
-            ]}
+          <RecognitionCheckedSlot
+            slotId={`contributions.${props.index}.author`}
           />
         </g>
       ) : undefined}

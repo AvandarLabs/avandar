@@ -1,6 +1,6 @@
 import { Motion } from "../../../../../motion";
-import { LabelSlots } from "../../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../../primitives/SketchedShape";
+import { RecognitionCheckedSlot } from "../../RecognitionCheckedSlot";
 import { AcknowledgmentBox } from "./AcknowledgmentBox";
 import type { useRecognitionExchangePresentation } from "../useRecognitionExchangePresentation";
 import type { ReactNode } from "react";
@@ -33,9 +33,7 @@ export function RecognitionResponse(props: Readonly<Props>): ReactNode {
           fill="none"
         />
       )}
-      <LabelSlots
-        labels={[[props.input.acknowledgment.text, 330, 55, 550, 18, 3]]}
-      />
+      <RecognitionCheckedSlot slotId="acknowledgment.text" />
     </g>
   );
 }

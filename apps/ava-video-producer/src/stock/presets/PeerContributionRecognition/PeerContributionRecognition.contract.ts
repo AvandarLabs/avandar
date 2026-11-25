@@ -1,4 +1,6 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPeerContributionRecognitionTextSlots } from "./getPeerContributionRecognitionTextSlots/getPeerContributionRecognitionTextSlots";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -52,4 +54,8 @@ export const peerContributionRecognitionContract = {
       input: DEFAULT_INPUT,
     },
   ],
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPeerContributionRecognitionTextSlots,
+  }),
 } satisfies StockContract<Input>;
