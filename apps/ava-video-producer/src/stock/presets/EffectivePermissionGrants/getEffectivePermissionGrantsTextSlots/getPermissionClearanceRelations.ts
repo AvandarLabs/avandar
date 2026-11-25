@@ -96,9 +96,11 @@ function _buildGrantRelations(
   withVerdict: readonly string[],
   verdictId: string,
 ): StockTextNeighbors[] {
+  const withResultSet = new Set(withResult);
+  const withVerdictSet = new Set(withVerdict);
   return grantIds.map((slotId, index) => {
-    const hasResult = withResult.includes(slotId);
-    const hasVerdict = withVerdict.includes(slotId);
+    const hasResult = withResultSet.has(slotId);
+    const hasVerdict = withVerdictSet.has(slotId);
     return {
       slotId,
       left: ["labels.none", ...grantIds.slice(0, index)],
