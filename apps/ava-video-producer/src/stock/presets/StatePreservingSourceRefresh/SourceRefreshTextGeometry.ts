@@ -36,7 +36,7 @@ export const HUMAN_BOX_HEIGHT = 88;
 /** Vertical slide distance of an incoming source label (`61 - 22`). */
 export const SOURCE_SLIDE_DELTA_Y = 39;
 /** Horizontal and vertical vertices of the write-count pencil icon path. */
-export const PENCIL_BOUNDS = {
+const PENCIL_BOUNDS = {
   xMin: 718,
   xMax: 737,
   yMin: 547,
@@ -67,12 +67,12 @@ export function getRefreshStrokeHalf(theme: ResolvedVideoTheme): number {
  * Returns the exact SVG miter-expanded outer bounds of the write-count pencil
  * icon path (`strokeLinejoin="miter"`, `strokeMiterlimit="4"`).
  */
-export function getPencilOuterBounds(theme: ResolvedVideoTheme): Readonly<{
+export function getPencilOuterBounds(theme: ResolvedVideoTheme): {
   xMin: number;
   xMax: number;
   yMin: number;
   yMax: number;
-}> {
+} {
   const strokeHalf = getRefreshStrokeHalf(theme);
   const acuteMiter = strokeHalf * (Math.sqrt(53) / 5);
   const rightAngleMiter = strokeHalf * Math.SQRT2;

@@ -18,6 +18,7 @@ import {
   getConflictSlotDiagnostic,
   getFieldBottomGraphicY,
   getFieldTopGraphicY,
+  type FieldConflictDiagnostic,
 } from "../FieldConflictTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -33,7 +34,7 @@ function _getFieldDiagnostic(
   fieldIndex: number,
   isResolved: boolean,
   includeTravel: boolean,
-) {
+): FieldConflictDiagnostic | undefined {
   return getConflictSlotDiagnostic({
     theme,
     boxNeighbor: createConflictNeighbor(
@@ -52,7 +53,7 @@ function _getFieldDiagnostic(
 }
 
 /** Declares `recordTitle` for `getFieldConflictTextSlots`. */
-export function buildFieldConflictTitleSlot({
+export function getFieldConflictTitleSlot({
   input,
   theme,
 }: Readonly<FieldSlotsOptions>): WrappedTextSlot {

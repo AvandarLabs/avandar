@@ -1,26 +1,26 @@
 import { propEq } from "@avandar/utils";
-import { useContext } from "react";
-import { Motion } from "../../../motion";
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { StockRect } from "../../primitives/StockRect";
-import { getStockRawTextSlot } from "../../primitives/stockTextSlots";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
-import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { TILE_CORNER } from "./lockShape";
+import { Motion } from "../../../../motion";
+import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
+import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
+import { StockRect } from "../../../primitives/StockRect";
+import { getStockRawTextSlot } from "../../../primitives/stockTextSlots";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { TILE_CORNER } from "../lockShape";
 import {
   translateRawLockSlot,
   translateWrappedLockSlot,
-} from "./OrderedLockTextGeometry";
+} from "../OrderedLockTextGeometry";
+import {
+  useLockOperationSlots,
+  type LockOperationSlots,
+} from "./useLockOperationSlots";
 import type {
   CheckedWrappedTextSlotContext,
   SingleLineTextSlot,
   TextSlot,
-} from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { Input } from "./OrderedLockAcquisition.schema";
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -43,15 +43,7 @@ export function LockOperation(props: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const slots = useContext(StockTextSlotsContext) ?? [];
-  const labelSlots = [
-    useStockWrappedTextSlot(`operations.${index}.requests.0.label`),
-    useStockWrappedTextSlot(`operations.${index}.requests.1.label`),
-  ] as const;
-  const idSlots = [
-    useStockRawTextSlot(`operations.${index}.requests.0.id`),
-    useStockRawTextSlot(`operations.${index}.requests.1.id`),
-  ] as const;
+  const { slots, labelSlots, idSlots } = useLockOperationSlots(index);
   const travel = motion.travel.easing;
   const sorting = Motion.ramp({
     frame,
@@ -64,11 +56,26 @@ export function LockOperation(props: Readonly<Props>): ReactNode {
     <g data-operation={operation.id}>
       <CheckedLabels slots={slots} ids={[`operations.${index}.label`]} />
       {_getRequestsFromInputAndFrame({
-        ...{ input, operation, frame, accent, sorting, y, travel },
-        ...{ motion, tokens, scales, labelSlots, idSlots },
+        input,
+        operation,
+        frame,
+        accent,
+        sorting,
+        y,
+        travel,
+        motion,
+        tokens,
+        scales,
+        labelSlots,
+        idSlots,
       })}
       {_getOriginalOrderFromOperation({
-        ...{ input, operation, opIndex: index, y, atomic, slots },
+        input,
+        operation,
+        opIndex: index,
+        y,
+        atomic,
+        slots,
       })}
     </g>
   );
@@ -272,9 +279,6 @@ type RequestLayerOptions = Omit<Props, "index"> & {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  labelSlots: readonly [
-    CheckedWrappedTextSlotContext,
-    CheckedWrappedTextSlotContext,
-  ];
-  idSlots: readonly [SingleLineTextSlot, SingleLineTextSlot];
+  labelSlots: LockOperationSlots["labelSlots"];
+  idSlots: LockOperationSlots["idSlots"];
 };

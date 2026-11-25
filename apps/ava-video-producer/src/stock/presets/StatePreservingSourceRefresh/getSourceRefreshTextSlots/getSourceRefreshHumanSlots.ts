@@ -17,14 +17,17 @@ import {
   SOURCE_REFRESH_ITEM,
 } from "../SourceRefreshTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextRectangle,
+  WrappedTextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 
 function _getHumanPinBounds(
   slot: WrappedTextSlot,
   rowY: number,
   theme: ResolvedVideoTheme,
-) {
+): StockTextRectangle {
   const boxTop = rowY + HUMAN_BOX_OFFSET_Y;
   const chipInset = getRoundedRectInsetFromTextSlot({
     slot,

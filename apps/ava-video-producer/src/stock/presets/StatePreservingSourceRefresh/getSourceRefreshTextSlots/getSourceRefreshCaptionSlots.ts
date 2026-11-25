@@ -127,7 +127,7 @@ function _buildTopSlot(
 }
 
 /** Declares the optional write-count slot when `showWriteCount` is on. */
-export function buildSourceRefreshWriteCountSlot({
+export function getSourceRefreshWriteCountSlot({
   input,
   theme,
 }: Readonly<CaptionOptions>): WrappedTextSlot {

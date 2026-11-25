@@ -17,10 +17,12 @@ import {
   FIELD_Y_STEP,
   getConflictEmphasisHalf,
   getConflictSlotDiagnostic,
+  type FieldConflictDiagnostic,
 } from "../FieldConflictTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -51,7 +53,7 @@ function _getCandidateCardBounds({
   isChosen,
   decisionStyle,
   theme,
-}: Readonly<CandidateBoundsOptions>) {
+}: Readonly<CandidateBoundsOptions>): StockTextRectangle {
   const radius = CANDIDATE_CORNER * theme.semantic.corner.scale;
   const inset = getRoundedRectInsetFromTextSlot({
     slot,
@@ -83,7 +85,7 @@ function _buildCandidateDiagnostic(
   isResolved: boolean,
   isChosen: boolean,
   theme: ResolvedVideoTheme,
-) {
+): FieldConflictDiagnostic | undefined {
   return getConflictSlotDiagnostic({
     theme,
     boxNeighbor: createConflictNeighbor(

@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConflictCandidate } from "./ConflictCandidate";
 import { ConflictChoiceMark } from "./ConflictChoiceMark/ConflictChoiceMark";
-import { ConflictFieldHeading } from "./ConflictFieldHeading";
+import { ConflictFieldHeading } from "./ConflictFieldHeading/ConflictFieldHeading";
 import type { Input } from "./FieldConflictChoice.schema";
 import type { ReactNode } from "react";
 

@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ConflictCandidateCopy } from "./ConflictCandidateCopy";
+import { ConflictCandidateCopy } from "./ConflictCandidateCopy/ConflictCandidateCopy";
 import { ConflictCandidateSurface } from "./ConflictCandidateSurface/ConflictCandidateSurface";
 import { getConflictCandidateStateFromField } from "./getConflictCandidateStateFromField";
 import type { Input } from "./FieldConflictChoice.schema";

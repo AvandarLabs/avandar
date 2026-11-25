@@ -8,7 +8,7 @@ import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLockStateFromFrame } from "./getLockStateFromFrame";
 import { getOrderedLockTextSlots } from "./getOrderedLockTextSlots/getOrderedLockTextSlots";
-import { LockOperation } from "./LockOperation";
+import { LockOperation } from "./LockOperation/LockOperation";
 import { TILE_CORNER } from "./lockShape";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";

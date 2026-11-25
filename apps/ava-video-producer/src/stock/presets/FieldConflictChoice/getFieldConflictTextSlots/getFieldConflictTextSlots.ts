@@ -6,8 +6,8 @@ import {
 } from "../../../primitives/stockTextSlots";
 import { getFieldConflictCandidateSlots } from "./getFieldConflictCandidateSlots";
 import {
-  buildFieldConflictTitleSlot,
   getFieldConflictHeadingSlots,
+  getFieldConflictTitleSlot,
 } from "./getFieldConflictHeadingSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -144,7 +144,7 @@ export function getFieldConflictTextSlots({
   theme,
 }: Readonly<FieldConflictSlotContext>): readonly TextSlot[] {
   const rawSlots: TextSlot[] = [
-    buildFieldConflictTitleSlot({ input, theme }),
+    getFieldConflictTitleSlot({ input, theme }),
     ...input.fields.flatMap((field, fieldIndex) => {
       return [
         ...getFieldConflictHeadingSlots(input, fieldIndex, theme),

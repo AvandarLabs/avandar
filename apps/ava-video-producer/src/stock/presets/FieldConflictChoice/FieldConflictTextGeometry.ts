@@ -23,7 +23,7 @@ export const CANDIDATE_RIGHT_X = 500;
 /** Resting y-offset of candidate cards below their field lane top. */
 export const CANDIDATE_OFFSET_Y = 30;
 /** Peak upward lift of a chosen candidate card during travel. */
-export const CANDIDATE_LIFT_DY = 6;
+const CANDIDATE_LIFT_DY = 6;
 /** Width of each candidate card surface. */
 export const CANDIDATE_WIDTH = 416;
 /** Height of each candidate card surface. */

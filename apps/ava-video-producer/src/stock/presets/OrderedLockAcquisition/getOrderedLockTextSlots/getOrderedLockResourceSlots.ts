@@ -20,6 +20,7 @@ import {
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -35,7 +36,7 @@ function _getTrayBounds(
   index: number,
   theme: ResolvedVideoTheme,
   clampAgainstKey: boolean,
-) {
+): StockTextRectangle {
   const trayX = TRAY_X_BASE + index * TRAY_X_STEP;
   const radius = LOCK_TILE_CORNER * theme.semantic.corner.scale;
   const inset = getRoundedRectInsetFromTextSlot({

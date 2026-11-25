@@ -27,6 +27,7 @@ import {
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -126,7 +127,7 @@ function _getRequestTileBounds(
   opIndex: number,
   canonicalIndex: number,
   theme: ResolvedVideoTheme,
-) {
+): StockTextRectangle {
   const tileX = TRAY_X_BASE + canonicalIndex * TRAY_X_STEP;
   const tileY = OP_Y_BASE + opIndex * OP_Y_STEP;
   const radius = LOCK_TILE_CORNER * theme.semantic.corner.scale;

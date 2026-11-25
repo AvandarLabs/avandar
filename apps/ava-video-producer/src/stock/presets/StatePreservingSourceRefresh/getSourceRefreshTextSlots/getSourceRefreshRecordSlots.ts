@@ -15,11 +15,13 @@ import {
   ROW_Y_STEP,
   SOURCE_REFRESH_ITEM,
   SOURCE_SLIDE_DELTA_Y,
+  type SourceRefreshDiagnostic,
 } from "../SourceRefreshTextGeometry";
 import { getSourceRefreshHumanSlots } from "./getSourceRefreshHumanSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -61,7 +63,7 @@ function _getDerivedSideBounds(
   theme: ResolvedVideoTheme,
   bottomMargin = 0,
   extraInset = 0,
-) {
+): StockTextRectangle {
   const outerInset = Math.max(_getRowInset(slot, rowY, theme), extraInset);
   const left = ROW_X + BOX_HALF_STROKE + outerInset;
   const right = Math.min(
@@ -165,7 +167,7 @@ function _getRowDiagnostic(
   theme: ResolvedVideoTheme,
   index: number,
   includeReveal: boolean,
-) {
+): SourceRefreshDiagnostic | undefined {
   return getRefreshSlotDiagnostic({
     theme,
     boxNeighbor: createRefreshNeighbor(`records.${index}.row`, "sketch.box"),

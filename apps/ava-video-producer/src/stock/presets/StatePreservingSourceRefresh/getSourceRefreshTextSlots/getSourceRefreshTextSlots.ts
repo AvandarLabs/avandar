@@ -6,8 +6,8 @@ import {
 } from "../../../primitives/stockTextSlots";
 import { SOURCE_SLIDE_DELTA_Y } from "../SourceRefreshTextGeometry";
 import {
-  buildSourceRefreshWriteCountSlot,
   getSourceRefreshCaptionSlots,
+  getSourceRefreshWriteCountSlot,
 } from "./getSourceRefreshCaptionSlots";
 import { getSourceRefreshRecordSlots } from "./getSourceRefreshRecordSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -199,7 +199,7 @@ export function getSourceRefreshTextSlots({
     ...getSourceRefreshCaptionSlots({ input, theme }),
     ...getSourceRefreshRecordSlots({ input, theme }),
     ...(input.showWriteCount
-      ? [buildSourceRefreshWriteCountSlot({ input, theme })]
+      ? [getSourceRefreshWriteCountSlot({ input, theme })]
       : []),
   ];
   const slideCleared = _applySourceSlideClearance(

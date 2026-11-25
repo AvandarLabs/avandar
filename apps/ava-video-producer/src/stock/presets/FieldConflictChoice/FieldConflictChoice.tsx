@@ -5,7 +5,10 @@ import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConflictField } from "./ConflictField";
 import { getFieldConflictTextSlots } from "./getFieldConflictTextSlots/getFieldConflictTextSlots";
-import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  CheckedWrappedTextSlotContext,
+  TextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./FieldConflictChoice.schema";
 import type { ReactNode } from "react";
@@ -15,12 +18,26 @@ export type Props = GraphicProps & {
 };
 /** Frames the whole record takes to fade in. */
 const INTRO_FRAMES = 20;
-function _getTitleSlot(slots: readonly TextSlot[]) {
+function _getTitleSlot(
+  slots: readonly TextSlot[],
+): CheckedWrappedTextSlotContext {
   const titleSlot = getStockTextSlot(slots, "recordTitle");
   if (titleSlot.policy === "single-line") {
     throw new Error("Expected wrapped stock slot recordTitle");
   }
-  return { ...titleSlot, checked: true as const };
+  return { ...titleSlot, checked: true };
+}
+
+function _getIntroOpacity(
+  frame: number,
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
+): number {
+  return Motion.ramp({
+    frame,
+    at: 12,
+    dur: motion.scale(INTRO_FRAMES),
+    easing: motion.reveal.easing,
+  });
 }
 
 /**
@@ -38,15 +55,9 @@ export function FieldConflictChoice({
     theme,
     canvas: { width: 960, height: 600 },
   });
-  const introOpacity = Motion.ramp({
-    frame,
-    at: 12,
-    dur: motion.scale(INTRO_FRAMES),
-    easing: motion.reveal.easing,
-  });
   return (
     <StockTextSlotsContext.Provider value={slots}>
-      <g opacity={introOpacity}>
+      <g opacity={_getIntroOpacity(frame, motion)}>
         <FitText
           slotContext={_getTitleSlot(slots)}
           text={input.recordTitle}
@@ -62,7 +73,11 @@ export function FieldConflictChoice({
           return (
             <ConflictField
               key={field.id}
-              {...{ frame, accent, input, field, index }}
+              frame={frame}
+              accent={accent}
+              input={input}
+              field={field}
+              index={index}
             />
           );
         })}

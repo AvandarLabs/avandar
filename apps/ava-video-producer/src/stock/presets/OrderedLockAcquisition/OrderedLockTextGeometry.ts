@@ -31,7 +31,7 @@ export const KEY_REST_Y = 100;
 /** Lowest acquisition center y-coordinate reached by each exclusive key. */
 export const KEY_SECOND_OP_Y = 435;
 /** Radius of each exclusive lock key circle before stroke expansion. */
-export const KEY_RADIUS = 11;
+const KEY_RADIUS = 11;
 /** Top y-coordinate of the first operation lane. */
 export const OP_Y_BASE = 180;
 /** Vertical spacing between the two operation lanes. */
