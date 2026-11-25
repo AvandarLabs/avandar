@@ -1,4 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getWideTableToObservationsTextSlots } from "./getWideTableToObservationsTextSlots/getWideTableToObservationsTextSlots";
 import { MeasurementStrip } from "./MeasurementStrip/MeasurementStrip";
 import { WideLedgerCaptions } from "./WideLedgerCaptions";
 import { WideSourceGuides } from "./WideSourceGuides";
@@ -13,25 +15,29 @@ export function WideTableToObservations({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getWideTableToObservationsTextSlots({ input, theme });
   return (
-    <g opacity={motion.reveal(frame, 0)}>
-      <WideLedgerCaptions input={input} frame={frame} />
-      <WideSourceGuides input={input} frame={frame} />
-      {input.measures.flatMap((measure, measureIndex) => {
-        return input.subjects.map((subject, subjectIndex) => {
-          return (
-            <MeasurementStrip
-              key={`${subjectIndex}:${measureIndex}`}
-              input={input}
-              frame={frame}
-              accent={accent}
-              subjectIndex={subjectIndex}
-              measureIndex={measureIndex}
-            />
-          );
-        });
-      })}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g opacity={motion.reveal(frame, 0)}>
+        <WideLedgerCaptions input={input} frame={frame} slots={slots} />
+        <WideSourceGuides input={input} frame={frame} slots={slots} />
+        {input.measures.flatMap((_measure, measureIndex) => {
+          return input.subjects.map((_subject, subjectIndex) => {
+            return (
+              <MeasurementStrip
+                key={`${subjectIndex}:${measureIndex}`}
+                input={input}
+                frame={frame}
+                accent={accent}
+                subjectIndex={subjectIndex}
+                measureIndex={measureIndex}
+              />
+            );
+          });
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

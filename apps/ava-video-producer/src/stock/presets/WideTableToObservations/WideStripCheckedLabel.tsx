@@ -1,0 +1,80 @@
+import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
+import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import {
+  getFittedStockTextLayout,
+  type FitTextSize,
+} from "../../primitives/FitText/wrapTextToLines";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { CheckedWrappedTextSlotContext } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { ReactNode } from "react";
+
+type Props = {
+  slotId: string;
+  x: number;
+  y: number;
+  classicWidth?: number;
+};
+
+function _getClassicLines(
+  slot: Readonly<CheckedWrappedTextSlotContext>,
+  defaultLines: readonly string[],
+  width: number,
+): readonly string[] {
+  return width === slot.width
+    ? defaultLines
+    : ClassicTextMetrics.wrapStockText({
+        text: slot.text,
+        width,
+        fontSize: slot.fontSize as FitTextSize,
+        maxLines: slot.maxLines,
+        breakLongWords: slot.breakLongWords,
+        normalizeWhitespace: slot.normalizeWhitespace,
+      });
+}
+
+/**
+ * Paints one checked `wide-table-to-observations` strip label at its live
+ * coordinates, retaining Classic interpolated widths while painting exact
+ * preflight-certified lines under generic faces.
+ */
+export function WideStripCheckedLabel({
+  slotId,
+  x,
+  y,
+  classicWidth,
+}: Readonly<Props>): ReactNode {
+  const slot = useStockWrappedTextSlot(slotId);
+  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const fitted = getFittedStockTextLayout({
+    role: data,
+    slotContext: slot,
+    x: slot.x,
+    y: slot.y,
+    anchor: slot.anchor,
+    text: slot.text,
+    width: slot.width,
+    fontSize: slot.fontSize as FitTextSize,
+    maxLines: slot.maxLines,
+    breakLongWords: slot.breakLongWords,
+    normalizeWhitespace: slot.normalizeWhitespace,
+  });
+  if (fitted.profile === "generic") {
+    return (
+      <GenericFitText
+        fitted={{ ...fitted, slot: { ...fitted.slot, x, y } }}
+        color={data.color}
+        slotId={slot.slotId}
+      />
+    );
+  }
+  const width = classicWidth ?? slot.width;
+  const lines = _getClassicLines(slot, fitted.lines, width);
+  return (
+    <ClassicFitText
+      fitted={{ ...fitted, lines, slot: { ...fitted.slot, x, y, width } }}
+      color={data.color}
+    />
+  );
+}

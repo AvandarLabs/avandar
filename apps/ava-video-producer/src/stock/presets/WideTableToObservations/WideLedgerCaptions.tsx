@@ -1,62 +1,41 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  ledgerMessage,
-  headingMessages,
-} from "./WideTableToObservations.controls";
+import { countWideTableOmittedCells } from "./WideTableToObservationsTextGeometry";
+import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./WideTableToObservations.schema";
 import type { ReactNode } from "react";
-/** Inputs for WideLedgerCaptions. */
-type Props = { input: Input; frame: number };
+
+type Props = { input: Input; frame: number; slots: readonly TextSlot[] };
+
+const HEADING_IDS = [
+  "headings.subject",
+  "headings.measure",
+  "headings.value",
+  "headings.unit",
+] as const;
+
+const LEDGER_IDS = ["ledger.omitted"] as const;
+
 /**
  * Explicit long-table headings and a persistent missing-cell omission ledger.
  */
 export function WideLedgerCaptions({
   input,
   frame,
+  slots,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const omitted = _countOmittedCells(input);
-  const resultHeading = frame < 111 ? input.copy.source : input.copy.result;
-  const omissionCaption = `${ledgerMessage.message}: ${omitted}`;
+  const omitted = countWideTableOmittedCells(input);
+  const headingId = frame < 111 ? "copy.source" : "copy.result";
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 52, 40, 856, 18, 2],
-          [resultHeading, 52, 96, 856, 14, 2],
-        ]}
-      />
+      <CheckedLabels slots={slots} ids={["copy.context", headingId]} />
       <g opacity={motion.ramp(frame, 111, motion.scale(10))}>
-        <LabelSlots
-          labels={Object.values(headingMessages).map((message, index) => {
-            return [
-              message.message,
-              62 + [0, 218, 440, 650][index],
-              130,
-              [180, 200, 190, 186][index],
-              12,
-              1,
-            ];
-          })}
-        />
+        <CheckedLabels slots={slots} ids={HEADING_IDS} />
         <g data-omitted={omitted}>
-          <LabelSlots labels={[[omissionCaption, 52, 570, 856, 14, 1]]} />
+          <CheckedLabels slots={slots} ids={LEDGER_IDS} />
         </g>
       </g>
     </g>
   );
-}
-/** How many missing cells the ledger records as omitted. */
-function _countOmittedCells(input: Input): number {
-  return input.missingPolicy === "omit-with-ledger"
-    ? input.subjects.reduce((total, subject) => {
-        return (
-          total +
-          subject.values.filter(({ value }) => {
-            return value === null;
-          }).length
-        );
-      }, 0)
-    : 0;
 }

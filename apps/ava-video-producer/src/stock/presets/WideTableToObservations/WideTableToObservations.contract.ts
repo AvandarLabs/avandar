@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getWideTableToObservationsTextSlots } from "./getWideTableToObservationsTextSlots/getWideTableToObservationsTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./WideTableToObservations.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const wideTableToObservationsContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getWideTableToObservationsTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
