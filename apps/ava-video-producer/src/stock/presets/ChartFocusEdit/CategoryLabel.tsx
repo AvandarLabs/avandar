@@ -1,19 +1,23 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import type { Input } from "./ChartFocusEdit.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   category: Input["categories"][number];
+  index: number;
   direct: number;
   y: number;
 };
 /** A fixed text slot moves intact into a direct reading position. */
 export function CategoryLabel({
   category,
+  index,
   direct,
   y,
 }: Readonly<Props>): ReactNode {
+  const slot = useStockWrappedTextSlot(`categories.${index}.label`);
   return (
     <g
       data-category-label={category.id}
@@ -24,6 +28,7 @@ export function CategoryLabel({
       })} ${y + 15})`}
     >
       <FitText
+        slotContext={slot}
         text={category.label}
         x={0}
         y={0}

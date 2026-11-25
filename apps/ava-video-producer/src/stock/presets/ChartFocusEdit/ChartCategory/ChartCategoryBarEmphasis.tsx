@@ -15,6 +15,7 @@ type ParentProps = {
 
 type Props = {
   category: Readonly<ParentProps>["category"];
+  index: Readonly<ParentProps>["index"];
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
   atomic: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>["atomic"];
@@ -56,6 +57,7 @@ export function ChartCategoryBarEmphasis(options: Readonly<Props>): ReactNode {
       </g>
       <CategoryLabel
         category={options.category}
+        index={options.index}
         direct={options.direct}
         y={options.y}
       />
