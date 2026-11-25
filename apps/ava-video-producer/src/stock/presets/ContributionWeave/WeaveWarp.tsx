@@ -1,6 +1,6 @@
 import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { WeaveCheckedLabel } from "./WeaveCheckedLabel";
 import type { Input } from "./ContributionWeave.schema";
 import type { ReactNode } from "react";
 
@@ -56,28 +56,8 @@ export function WeaveWarp({
         <rect data-contributor-end={contributor.id} {...end} />
       ) : undefined}
       {input.showLabels ? (
-        <FitText {..._createWarpLabel({ text: contributor.label, x })} />
+        <WeaveCheckedLabel slotId={`warp.${index}.label`} />
       ) : undefined}
     </g>
   );
-}
-/** The contributor's label, centred above its warp band. */
-function _createWarpLabel({
-  text,
-  x,
-}: Readonly<{
-  text: string;
-  x: number;
-}>) {
-  return {
-    text,
-    x,
-    y: 88,
-    width: 190,
-    fontSize: 12 as const,
-    maxLines: 3,
-    anchor: "middle" as const,
-    breakLongWords: true,
-    normalizeWhitespace: true,
-  };
 }

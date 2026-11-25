@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { WeaveCheckedLabel } from "../WeaveCheckedLabel";
 import { WeaveCrossing } from "../WeaveCrossing";
 import type { Input } from "../ContributionWeave.schema";
 import type { ReactNode } from "react";
@@ -18,16 +18,7 @@ type Props = {
   clipId: string;
   band: { x: number; y: number; width: number; height: number };
   end: { x: number; y: number; width: number; height: number; fill: string };
-  label: {
-    text: Readonly<ParentProps>["contributor"]["label"];
-    x: number;
-    y: number;
-    width: number;
-    fontSize: 12;
-    maxLines: number;
-    breakLongWords: boolean;
-    normalizeWhitespace: boolean;
-  };
+  labelSlotId: string;
   crossingProps: {
     row: Readonly<ParentProps>["index"];
     weft: Readonly<ParentProps>["contributor"];
@@ -66,7 +57,9 @@ export function WeftBandAndCrossings(options: Readonly<Props>): ReactNode {
       {options.input.showContributorEnds ? (
         <rect data-contributor-end={options.contributor.id} {...options.end} />
       ) : undefined}
-      {options.input.showLabels ? <FitText {...options.label} /> : undefined}
+      {options.input.showLabels ? (
+        <WeaveCheckedLabel slotId={options.labelSlotId} />
+      ) : undefined}
     </>
   );
 }

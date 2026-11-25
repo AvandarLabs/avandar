@@ -1,7 +1,9 @@
 import { StockRect } from "../../primitives/StockRect";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ContributionWeaveDefinitions } from "./ContributionWeaveDefinitions/ContributionWeaveDefinitions";
 import { ContributionWeaveWarpLayer } from "./ContributionWeaveWarpLayer/ContributionWeaveWarpLayer";
+import { getContributionWeaveTextSlots } from "./getContributionWeaveTextSlots/getContributionWeaveTextSlots";
 import { WeaveCaptions } from "./WeaveCaptions";
 import { WeaveShuttle } from "./WeaveShuttle/WeaveShuttle";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -28,35 +30,39 @@ export function ContributionWeave({
   id,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getContributionWeaveTextSlots({ input, theme });
   const colors = [accent, tokens.color.accentAlt, tokens.color.highlight];
   const warpProps = { numWarp: input.warp.length, input, frame, id };
   const shuttleProps = { input, frame, id };
   return (
-    <g>
-      <StockRect
-        {...LOOM}
-        rx={scales.corner(LOOM_CORNER)}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
-        strokeWidth={scales.stroke(LOOM_STROKE)}
-        opacity={motion.reveal(frame, 12)}
-      />
-      <ContributionWeaveDefinitions {...{ input, id, colors }} />
-      <ContributionWeaveWarpLayer input={input} warpProps={warpProps} />
-      {input.weft.map((contributor, index) => {
-        return (
-          <WeaveShuttle
-            key={contributor.id}
-            contributor={contributor}
-            index={index}
-            {...shuttleProps}
-          />
-        );
-      })}
-      {input.showLabels ? <WeaveCaptions copy={input.copy} /> : undefined}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <StockRect
+          {...LOOM}
+          rx={scales.corner(LOOM_CORNER)}
+          fill={tokens.color.surface}
+          stroke={tokens.color.line}
+          strokeWidth={scales.stroke(LOOM_STROKE)}
+          opacity={motion.reveal(frame, 12)}
+        />
+        <ContributionWeaveDefinitions input={input} id={id} colors={colors} />
+        <ContributionWeaveWarpLayer input={input} warpProps={warpProps} />
+        {input.weft.map((contributor, index) => {
+          return (
+            <WeaveShuttle
+              key={contributor.id}
+              contributor={contributor}
+              index={index}
+              {...shuttleProps}
+            />
+          );
+        })}
+        {input.showLabels ? <WeaveCaptions /> : undefined}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
