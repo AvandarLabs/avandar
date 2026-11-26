@@ -44,11 +44,9 @@ export function MaterialPart({
         stroke={color}
       />
       <SceneLabel
-        text={String(index + 1)}
+        slotId={`items.${index}.ordinal`}
         x={point.x + 4}
         y={point.y + 16}
-        width={20}
-        lines={1}
       />
     </g>
   );

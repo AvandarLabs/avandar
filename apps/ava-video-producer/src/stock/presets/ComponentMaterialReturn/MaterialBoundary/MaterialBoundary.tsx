@@ -41,7 +41,7 @@ export function MaterialBoundary({
         stroke={tokens.color.line}
         strokeWidth={scales.stroke(tokens.stroke.default)}
       />
-      <MaterialCaptions input={input} />
+      <MaterialCaptions />
     </g>
   );
 }

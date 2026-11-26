@@ -20,7 +20,7 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId = "community-coordination-table";
+type PresetId = "community-coordination-table" | "component-material-return";
 
 type PatchThemeOptions = {
   font?: string;
@@ -253,10 +253,16 @@ export const CommunityMaterialComputeContactFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic = createElement(
-      StockGraphic,
-      _createProps(preset, input, source, frame),
-    );
+    const graphic =
+      preset === "community-coordination-table"
+        ? createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          )
+        : createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

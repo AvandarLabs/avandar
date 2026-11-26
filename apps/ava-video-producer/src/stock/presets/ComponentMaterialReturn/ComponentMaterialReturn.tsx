@@ -1,3 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getComponentMaterialReturnTextSlots } from "./getComponentMaterialReturnTextSlots/getComponentMaterialReturnTextSlots";
 import { getMaterialBalanceFromInput } from "./getMaterialBalanceFromInput";
 import { MaterialBoundary } from "./MaterialBoundary/MaterialBoundary";
 import { MaterialLegend } from "./MaterialLegend";
@@ -18,40 +21,26 @@ export function ComponentMaterialReturn({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { returned, replacement, recycle, residue, assembled } =
-    getMaterialBalanceFromInput(input);
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getComponentMaterialReturnTextSlots({ input, theme });
+  const { assembled } = getMaterialBalanceFromInput(input);
   return (
-    <g>
-      <SceneLabel text={input.decision.actorLabel} x={45} y={34} width={400} />
-      <SceneLabel
-        text={input.decision.actionLabel}
-        x={500}
-        y={34}
-        width={410}
-      />
-      <MaterialBoundary input={input} frame={frame} assembled={assembled} />
-      <MaterialParts input={input} frame={frame} />
-      <MaterialOperator input={input} frame={frame} accent={accent} />
-      <MaterialLegend input={input} />
-      <MaterialQuantities input={input} frame={frame} assembled={assembled} />
-      <g data-assembled="quantity" data-quantity={assembled}>
-        {input.showMassEquation ? (
-          <SceneLabel
-            text={`${returned} + ${replacement} = ${assembled} + ${recycle} + ${residue} ${input.copy.unit}`}
-            x={45}
-            y={566}
-            width={865}
-            lines={1}
-          />
-        ) : undefined}
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <SceneLabel slotId="decision.actorLabel" />
+        <SceneLabel slotId="decision.actionLabel" />
+        <MaterialBoundary input={input} frame={frame} assembled={assembled} />
+        <MaterialParts input={input} frame={frame} />
+        <MaterialOperator input={input} frame={frame} accent={accent} />
+        <MaterialLegend input={input} />
+        <MaterialQuantities frame={frame} />
+        <g data-assembled="quantity" data-quantity={assembled}>
+          {input.showMassEquation ? (
+            <SceneLabel slotId="massEquation" />
+          ) : undefined}
+        </g>
+        <SceneLabel slotId="copy.disclaimer" />
       </g>
-      <SceneLabel
-        text={input.copy.disclaimer}
-        x={45}
-        y={590}
-        width={865}
-        lines={1}
-      />
-    </g>
+    </StockTextSlotsContext.Provider>
   );
 }

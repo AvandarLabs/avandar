@@ -1,34 +1,63 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
+import { GenericFitText } from "../../primitives/FitText/GenericFitText";
+import {
+  getFittedStockTextLayout,
+  type FitTextSize,
+} from "../../primitives/FitText/wrapTextToLines";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
-  text: string;
-  x: number;
-  y: number;
-  width?: number;
-  lines?: number;
+  slotId: string;
+  x?: number;
+  y?: number;
   color?: string;
 };
-/** Fixed readable labels keep exact authored copy in aria. */
+
+/**
+ * Renders one checked `component-material-return` label at its static or live
+ * pose coordinates while preserving exact Classic SVG markup.
+ */
 export function SceneLabel({
-  text,
+  slotId,
   x,
   y,
-  width = 400,
-  lines = 3,
   color,
 }: Readonly<Props>): ReactNode {
+  const slot = useStockWrappedTextSlot(slotId);
+  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const resolvedColor = color ?? data.color;
+  const fitted = getFittedStockTextLayout({
+    role: data,
+    slotContext: slot,
+    x: slot.x,
+    y: slot.y,
+    anchor: slot.anchor,
+    text: slot.text,
+    width: slot.width,
+    fontSize: slot.fontSize as FitTextSize,
+    maxLines: slot.maxLines,
+    breakLongWords: slot.breakLongWords,
+    normalizeWhitespace: slot.normalizeWhitespace,
+  });
+  const positionedSlot =
+    x === undefined && y === undefined
+      ? fitted.slot
+      : { ...fitted.slot, x: x ?? fitted.slot.x, y: y ?? fitted.slot.y };
+  if (fitted.profile === "generic") {
+    return (
+      <GenericFitText
+        fitted={{ ...fitted, slot: positionedSlot }}
+        color={resolvedColor}
+        slotId={slot.slotId}
+      />
+    );
+  }
   return (
-    <FitText
-      text={text}
-      x={x}
-      y={y}
-      width={width}
-      maxLines={lines}
-      fontSize={12}
-      color={color}
-      normalizeWhitespace
-      breakLongWords
+    <ClassicFitText
+      fitted={{ ...fitted, slot: positionedSlot }}
+      color={resolvedColor}
     />
   );
 }
