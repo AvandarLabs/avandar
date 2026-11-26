@@ -1,17 +1,41 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../CatchmentUnionGaps.schema";
 
+function _getIndices(count: number): number[] {
+  return Array.from({ length: count }, (_unused, index) => {
+    return index;
+  });
+}
+
 function _getCatchmentLabelRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  const count = input.catchments.length;
-  return input.catchments.map((_catchment, index) => {
+  const indices = _getIndices(input.catchments.length);
+  const householdLabels = _getIndices(input.households.length).map((index) => {
+    return `households.${index}.label`;
+  });
+  const measureSlotId = `copy.${input.measure}`;
+  return indices.map((index) => {
+    const left = indices
+      .filter((other) => {
+        return other < index;
+      })
+      .map((other) => {
+        return `catchments.${other}.label`;
+      });
+    const right = indices
+      .filter((other) => {
+        return other > index;
+      })
+      .map((other) => {
+        return `catchments.${other}.label`;
+      });
     return {
       slotId: `catchments.${index}.label`,
       above: ["copy.context"],
-      left: index > 0 ? [`catchments.${index - 1}.label`] : undefined,
-      right: index + 1 < count ? [`catchments.${index + 1}.label`] : undefined,
-      below: index >= 2 ? ["households.0.label"] : undefined,
+      left: left.length > 0 ? left : undefined,
+      right: right.length > 0 ? right : undefined,
+      below: index >= 2 ? [...householdLabels, measureSlotId] : [measureSlotId],
     };
   });
 }
@@ -20,45 +44,54 @@ function _getHouseholdLabelRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
   const measureSlotId = `copy.${input.measure}`;
-  const count = input.households.length;
-  const rightCatchments = input.catchments
-    .map((_catchment, index) => {
-      return index;
-    })
+  const indices = _getIndices(input.households.length);
+  const rightCatchments = _getIndices(input.catchments.length)
     .filter((index) => {
       return index >= 2;
     })
     .map((index) => {
       return `catchments.${index}.label`;
     });
-  return input.households.map((_household, index) => {
+  return indices.map((index) => {
+    const aboveHouseholds = indices
+      .filter((other) => {
+        return other < index;
+      })
+      .map((other) => {
+        return `households.${other}.label`;
+      });
+    const belowHouseholds = indices
+      .filter((other) => {
+        return other > index;
+      })
+      .map((other) => {
+        return `households.${other}.label`;
+      });
     return {
       slotId: `households.${index}.label`,
-      above:
-        index === 0
-          ? rightCatchments.length > 0
-            ? rightCatchments
-            : undefined
-          : [`households.${index - 1}.label`],
-      below:
-        index + 1 < count ? [`households.${index + 1}.label`] : [measureSlotId],
+      above: ["copy.context", ...rightCatchments, ...aboveHouseholds],
+      below: [
+        ...belowHouseholds,
+        measureSlotId,
+        "copy.total",
+        "summary.denominatorCount",
+      ],
     };
   });
 }
 
-function _getSummaryRelations(input: Readonly<Input>): StockTextNeighbors[] {
+function _getSummaryCaptionRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
   const measureSlotId = `copy.${input.measure}`;
-  const lastHousehold = `households.${input.households.length - 1}.label`;
+  const householdLabels = _getIndices(input.households.length).map((index) => {
+    return `households.${index}.label`;
+  });
   return [
-    {
-      slotId: measureSlotId,
-      above: [lastHousehold],
-      below: ["copy.covered", "copy.uncovered", "copy.total"],
-    },
     {
       slotId: "copy.covered",
       above: [measureSlotId],
-      right: ["copy.uncovered"],
+      right: ["copy.uncovered", "copy.total"],
       below: ["summary.coveredCount"],
     },
     {
@@ -70,27 +103,38 @@ function _getSummaryRelations(input: Readonly<Input>): StockTextNeighbors[] {
     },
     {
       slotId: "copy.total",
-      above: [measureSlotId],
-      left: ["copy.uncovered"],
+      above: [measureSlotId, ...householdLabels],
+      left: ["copy.uncovered", "copy.covered"],
       below: ["summary.denominatorCount"],
     },
+  ];
+}
+
+function _getSummaryCountRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  const measureSlotId = `copy.${input.measure}`;
+  const householdLabels = _getIndices(input.households.length).map((index) => {
+    return `households.${index}.label`;
+  });
+  return [
     {
       slotId: "summary.coveredCount",
-      above: ["copy.covered"],
-      right: ["summary.uncoveredCount"],
+      above: ["copy.covered", measureSlotId],
+      right: ["summary.uncoveredCount", "summary.denominatorCount"],
       below: ["copy.overlap"],
     },
     {
       slotId: "summary.uncoveredCount",
-      above: ["copy.uncovered"],
+      above: ["copy.uncovered", measureSlotId],
       left: ["summary.coveredCount"],
       right: ["summary.denominatorCount"],
       below: ["copy.overlap"],
     },
     {
       slotId: "summary.denominatorCount",
-      above: ["copy.total"],
-      left: ["summary.uncoveredCount"],
+      above: ["copy.total", measureSlotId, ...householdLabels],
+      left: ["summary.uncoveredCount", "summary.coveredCount"],
       below: ["copy.overlap"],
     },
     {
@@ -108,15 +152,33 @@ function _getSummaryRelations(input: Readonly<Input>): StockTextNeighbors[] {
 export function getCatchmentClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
+  const measureSlotId = `copy.${input.measure}`;
+  const catchmentLabels = _getIndices(input.catchments.length).map((index) => {
+    return `catchments.${index}.label`;
+  });
+  const householdLabels = _getIndices(input.households.length).map((index) => {
+    return `households.${index}.label`;
+  });
   return [
     {
       slotId: "copy.context",
-      below: input.catchments.map((_catchment, index) => {
-        return `catchments.${index}.label`;
-      }),
+      below: [...catchmentLabels, ...householdLabels, measureSlotId],
     },
     ..._getCatchmentLabelRelations(input),
     ..._getHouseholdLabelRelations(input),
-    ..._getSummaryRelations(input),
+    {
+      slotId: measureSlotId,
+      above: ["copy.context", ...catchmentLabels, ...householdLabels],
+      below: [
+        "copy.covered",
+        "copy.uncovered",
+        "copy.total",
+        "summary.coveredCount",
+        "summary.uncoveredCount",
+        "summary.denominatorCount",
+      ],
+    },
+    ..._getSummaryCaptionRelations(input),
+    ..._getSummaryCountRelations(input),
   ];
 }

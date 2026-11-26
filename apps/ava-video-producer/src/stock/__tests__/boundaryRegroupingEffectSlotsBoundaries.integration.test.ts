@@ -73,14 +73,33 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _patchHeavySeamTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "figtreeStudio",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            strokeWidth: { wide: 12 },
+            multiplier: { wide: 2 },
+          },
+          semantic: {
+            stroke: {
+              heavy: "$atomic.strokeWidth.wide",
+              scale: "$atomic.multiplier.wide",
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("boundary regrouping enforces obstacle-free vertical clearance between rate-unit heading and first zone label", () => {
   const base = stockContracts[preset].defaultInput;
   const wrappedPerInput: Input = {
     ...base,
-    copy: {
-      ...base.copy,
-      per: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWg",
-    },
+    copy: { ...base.copy, per: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWg" },
   };
   const compactSource = fixtures.patchDataText({
     font: "inter",
@@ -92,7 +111,6 @@ test("boundary regrouping enforces obstacle-free vertical clearance between rate
     lineHeight: 2.6,
     weight: 700,
   });
-
   const passReport = fixtures.report(preset, wrappedPerInput, compactSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
   const failReport = fixtures.report(preset, wrappedPerInput, tallSource);
@@ -108,6 +126,46 @@ test("boundary regrouping enforces obstacle-free vertical clearance between rate
   }, /copy\.per|groupings\.0\.zones\.0\.label/);
 });
 
+test("boundary regrouping enforces same-theme transitive clearance across blank first-zone labels", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankZoneZero: Input = {
+    ...base,
+    groupings: base.groupings.map((grouping) => {
+      return {
+        ...grouping,
+        zones: grouping.zones.map((zone, index) => {
+          return index === 0 ? { ...zone, label: "   " } : zone;
+        }),
+      };
+    }),
+  };
+  const tallSameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 4.5,
+    weight: 700,
+    letterSpacing: 0.25,
+  });
+  const passingControl: Input = {
+    ...blankZoneZero,
+    copy: { ...blankZoneZero.copy, per: "per" },
+  };
+  const collidingInput: Input = {
+    ...blankZoneZero,
+    copy: {
+      ...blankZoneZero.copy,
+      per: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWWg",
+    },
+  };
+  assert.equal(fixtures.report(preset, passingControl, tallSameTheme).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, tallSameTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "copy.per", "height-overflow") &&
+      _hasIssue(failReport, "groupings.0.zones.0.fraction", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+});
+
 test("boundary regrouping tightens grouping heading above the peak lifted seam and keeps key inside its badge", () => {
   const input = stockContracts[preset].defaultInput;
   const source = fixtures.theme("figtreeStudio");
@@ -117,7 +175,6 @@ test("boundary regrouping tightens grouping heading above the peak lifted seam a
       headingBounds.y + headingBounds.height > 119,
     `expected lifted seam top near 120, got ${headingBounds.y + headingBounds.height}`,
   );
-
   const keyBounds = _getBounds(input, source, "groupings.0.zones.0.cellKey");
   assert.ok(
     keyBounds.x >= 61.5 &&
@@ -126,26 +183,14 @@ test("boundary regrouping tightens grouping heading above the peak lifted seam a
       keyBounds.y + keyBounds.height <= 158.5,
     `expected cellKey inside r=8.5 circle, got ${JSON.stringify(keyBounds)}`,
   );
-
-  const heavySeamSource = fixtures.patchTheme({
-    font: "figtreeStudio",
-    patch: {
-      other: {
-        video: {
-          atomic: { strokeWidth: { wide: 16 } },
-          semantic: { stroke: { heavy: "$atomic.strokeWidth.wide" } },
-        },
-      },
-    },
-  });
   const heavyHeadingBounds = _getBounds(
     input,
-    heavySeamSource,
+    _patchHeavySeamTheme(),
     "groupings.0.label",
   );
   assert.ok(
     heavyHeadingBounds.y + heavyHeadingBounds.height <
-      headingBounds.y + headingBounds.height - 5,
+      headingBounds.y + headingBounds.height - 8,
   );
 });
 
@@ -162,7 +207,6 @@ test("boundary regrouping clamps extreme post-clearance bounds without emitting 
       );
     }),
   );
-
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
   assert.ok(

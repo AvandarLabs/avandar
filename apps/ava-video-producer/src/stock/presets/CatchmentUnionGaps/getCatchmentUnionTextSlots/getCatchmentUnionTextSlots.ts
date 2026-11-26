@@ -2,35 +2,33 @@ import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsCleare
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
-  STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
+  CATCHMENT_CANVAS_EDGES,
   CATCHMENT_UNION_ITEM,
   createCatchmentNeighbor,
-  getCatchmentPolygonStrokeBounds,
   getCatchmentSlotDiagnostic,
   getCatchmentThemeMetrics,
-  isCatchmentHouseholdCovered,
   type CatchmentThemeMetrics,
 } from "../CatchmentUnionGapsTextGeometry";
 import { getCatchmentClearanceRelations } from "./getCatchmentClearanceRelations";
-import { getCatchmentHouseholdSlots } from "./getCatchmentHouseholdSlots";
+import {
+  getCatchmentHouseholdSlots,
+  getCatchmentRosterObstacles,
+  type CatchmentRosterObstacles,
+} from "./getCatchmentHouseholdSlots";
+import { getCatchmentPolygonStrokeBoxes } from "./getCatchmentPolygonStrokeBoxes";
+import { getCatchmentSummaryCounterSlots } from "./getCatchmentSummaryCounterSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../CatchmentUnionGaps.schema";
-
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
 
 const MAP_PANEL_OBSTACLE: StockObstacleBox = {
   xMin: 60,
@@ -51,223 +49,186 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
     : slot;
 }
 
-function _getMapObstacles(
-  input: Readonly<Input>,
-  metrics: Readonly<CatchmentThemeMetrics>,
-): StockObstacleBox[] {
-  const polygonBoxes = input.catchments.map(({ polygon }) => {
-    return getCatchmentPolygonStrokeBounds(
-      polygon,
-      Math.max(metrics.footprintHalf, 2),
-    );
+function _boundsMatch(
+  first: Readonly<StockTextRectangle>,
+  second: Readonly<StockTextRectangle>,
+): boolean {
+  return (
+    Math.abs(first.x - second.x) < 1e-6 &&
+    Math.abs(first.y - second.y) < 1e-6 &&
+    Math.abs(first.width - second.width) < 1e-6 &&
+    Math.abs(first.height - second.height) < 1e-6
+  );
+}
+
+function _createLabel(
+  theme: ResolvedVideoTheme,
+  path: ReadonlyArray<string | number>,
+  text: string,
+  geometry: readonly [number, number, number, 12 | 18 | 24, number],
+): WrappedTextSlot {
+  const [x, y, width, fontSize, maxLines] = geometry;
+  return getStockLabelSlot(
+    theme,
+    CATCHMENT_UNION_ITEM,
+    path,
+    text,
+    x,
+    y,
+    width,
+    fontSize,
+    maxLines,
+  );
+}
+
+function _clearWithGapAttribution(
+  theme: ResolvedVideoTheme,
+  baseSlot: WrappedTextSlot,
+  shapeObstacles: readonly StockObstacleBox[],
+  gapBoxes: readonly StockObstacleBox[],
+  shapeNeighborId: string,
+): WrappedTextSlot {
+  const bands = getStockSlotLineBounds(baseSlot);
+  const withoutGap = getBoundsClearedOfObstacles({
+    bands,
+    initial: CATCHMENT_CANVAS_EDGES,
+    obstacles: shapeObstacles,
   });
-  return [MAP_PANEL_OBSTACLE, ...polygonBoxes];
+  const withGap = getBoundsClearedOfObstacles({
+    bands,
+    initial: CATCHMENT_CANVAS_EDGES,
+    obstacles: [...shapeObstacles, ...gapBoxes],
+  });
+  const gapTightens = !_boundsMatch(withoutGap, withGap);
+  return {
+    ...baseSlot,
+    availableBounds: withGap,
+    ...getCatchmentSlotDiagnostic({
+      theme,
+      boxNeighbor: gapTightens
+        ? createCatchmentNeighbor("households.gapOutline", "sketch.box")
+        : undefined,
+      shapeNeighbor: createCatchmentNeighbor(shapeNeighborId, "sketch.shape"),
+      motionNeighbor: gapTightens
+        ? createCatchmentNeighbor(
+            "households.gapReveal",
+            "motion.travel.easing",
+          )
+        : undefined,
+    }),
+  };
+}
+
+function _getSwatchBox(index: number, swatchHalf: number): StockObstacleBox {
+  return {
+    xMin: 40 + index * 230,
+    xMax: 68 + index * 230,
+    yMin: 78 - swatchHalf,
+    yMax: 78 + swatchHalf,
+  };
 }
 
 function _getCatchmentNameSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   metrics: Readonly<CatchmentThemeMetrics>,
-  mapObstacles: readonly StockObstacleBox[],
+  shapeObstacles: readonly StockObstacleBox[],
+  gapBoxes: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   return input.catchments.map((catchment, index) => {
-    const baseSlot = getStockLabelSlot(
+    const baseSlot = _createLabel(
       theme,
-      CATCHMENT_UNION_ITEM,
       ["catchments", index, "label"],
       catchment.label,
-      40 + index * 230,
-      97,
-      210,
-      12,
-      3,
+      [40 + index * 230, 97, 210, 12, 3],
     );
-    const swatchBox: StockObstacleBox = {
-      xMin: 40 + index * 230,
-      xMax: 68 + index * 230,
-      yMin: 78 - metrics.swatchHalf,
-      yMax: 78 + metrics.swatchHalf,
-    };
-    return {
-      ...baseSlot,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(baseSlot),
-        initial: CANVAS_EDGES,
-        obstacles: [swatchBox, ...mapObstacles],
-      }),
-      ...getCatchmentSlotDiagnostic({
-        theme,
-        shapeNeighbor: createCatchmentNeighbor(
-          "catchments.swatches",
-          "sketch.shape",
-        ),
-      }),
-    };
+    return _clearWithGapAttribution(
+      theme,
+      baseSlot,
+      [_getSwatchBox(index, metrics.swatchHalf), ...shapeObstacles],
+      gapBoxes,
+      "catchments.swatches",
+    );
   });
 }
 
-function _getSummarySlots(
+function _getSummaryCaptionSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  shapeObstacles: readonly StockObstacleBox[],
+  gapBoxes: readonly StockObstacleBox[],
+): WrappedTextSlot[] {
+  const captions = (
+    [
+      ["covered", 40],
+      ["uncovered", 350],
+      ["total", 660],
+    ] as const
+  ).map(([key, x]) => {
+    return _createLabel(theme, ["copy", key], input.copy[key], [
+      x,
+      482,
+      290,
+      12,
+      3,
+    ]);
+  });
+  if (input.copy[input.measure].trim().length > 0) {
+    return captions;
+  }
+  return captions.map((slot) => {
+    return _clearWithGapAttribution(
+      theme,
+      slot,
+      shapeObstacles,
+      gapBoxes,
+      "catchments.outlines",
+    );
+  });
+}
+
+function _getBannerSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   metrics: Readonly<CatchmentThemeMetrics>,
-  mapObstacles: readonly StockObstacleBox[],
-): WrappedTextSlot[] {
-  const denominator = input.households.reduce((sum, home) => {
-    return sum + (input.measure === "members" ? home.members : 1);
-  }, 0);
-  const covered = input.households
-    .filter((home) => {
-      return isCatchmentHouseholdCovered(input, home);
-    })
-    .reduce((sum, home) => {
-      return sum + (input.measure === "members" ? home.members : 1);
-    }, 0);
-  const swatchBoxes = input.catchments.map((_catchment, index) => {
-    return {
-      xMin: 40 + index * 230,
-      xMax: 68 + index * 230,
-      yMin: 78 - metrics.swatchHalf,
-      yMax: 78 + metrics.swatchHalf,
-    };
+  shapeObstacles: readonly StockObstacleBox[],
+  roster: Readonly<CatchmentRosterObstacles>,
+): readonly [WrappedTextSlot, WrappedTextSlot, WrappedTextSlot] {
+  const swatches = input.catchments.map((_c, index) => {
+    return _getSwatchBox(index, metrics.swatchHalf);
   });
-  const contextBase = getStockLabelSlot(
+  const context = _createLabel(
     theme,
-    CATCHMENT_UNION_ITEM,
     ["copy", "context"],
     input.copy.context,
-    40,
-    36,
-    880,
-    18,
-    2,
+    [40, 36, 880, 18, 2],
   );
-  const measureBase = getStockLabelSlot(
+  const measure = _createLabel(
     theme,
-    CATCHMENT_UNION_ITEM,
     ["copy", input.measure],
     input.copy[input.measure],
-    40,
-    461,
-    880,
-    12,
-    2,
+    [40, 461, 880, 12, 2],
   );
   return [
-    {
-      ...contextBase,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(contextBase),
-        initial: CANVAS_EDGES,
-        obstacles: swatchBoxes,
-      }),
-      ...getCatchmentSlotDiagnostic({
-        theme,
-        shapeNeighbor: createCatchmentNeighbor(
-          "catchments.swatches",
-          "sketch.shape",
-        ),
-      }),
-    },
-    getStockLabelSlot(
+    _clearWithGapAttribution(
       theme,
-      CATCHMENT_UNION_ITEM,
-      ["copy", "covered"],
-      input.copy.covered,
-      40,
-      482,
-      290,
-      12,
-      3,
+      context,
+      swatches,
+      [],
+      "catchments.swatches",
     ),
-    getStockLabelSlot(
+    _clearWithGapAttribution(
       theme,
-      CATCHMENT_UNION_ITEM,
-      ["copy", "uncovered"],
-      input.copy.uncovered,
-      350,
-      482,
-      290,
-      12,
-      3,
+      measure,
+      shapeObstacles,
+      roster.gapBoxes,
+      "catchments.outlines",
     ),
-    getStockLabelSlot(
+    _createLabel(
       theme,
-      CATCHMENT_UNION_ITEM,
-      ["copy", "total"],
-      input.copy.total,
-      660,
-      482,
-      290,
-      12,
-      3,
-    ),
-    {
-      ...getStockLabelSlot(
-        theme,
-        CATCHMENT_UNION_ITEM,
-        ["summary", "coveredCount"],
-        String(covered),
-        40,
-        544,
-        100,
-        24,
-        1,
-      ),
-      fieldPath: ["households"],
-    },
-    {
-      ...getStockLabelSlot(
-        theme,
-        CATCHMENT_UNION_ITEM,
-        ["summary", "uncoveredCount"],
-        String(denominator - covered),
-        350,
-        544,
-        100,
-        24,
-        1,
-      ),
-      fieldPath: ["households"],
-    },
-    {
-      ...getStockLabelSlot(
-        theme,
-        CATCHMENT_UNION_ITEM,
-        ["summary", "denominatorCount"],
-        String(denominator),
-        660,
-        544,
-        100,
-        24,
-        1,
-      ),
-      fieldPath: ["households"],
-    },
-    {
-      ...measureBase,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(measureBase),
-        initial: CANVAS_EDGES,
-        obstacles: mapObstacles,
-      }),
-      ...getCatchmentSlotDiagnostic({
-        theme,
-        shapeNeighbor: createCatchmentNeighbor(
-          "catchments.outlines",
-          "sketch.shape",
-        ),
-      }),
-    },
-    getStockLabelSlot(
-      theme,
-      CATCHMENT_UNION_ITEM,
       ["copy", "overlap"],
       input.copy.overlap,
-      40,
-      580,
-      880,
-      12,
-      1,
+      [40, 580, 880, 12, 1],
     ),
   ];
 }
@@ -284,11 +245,35 @@ export function getCatchmentUnionTextSlots({
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
   const metrics = getCatchmentThemeMetrics(theme);
-  const mapObstacles = _getMapObstacles(input, metrics);
+  const roster = getCatchmentRosterObstacles(input);
+  const shapeObstacles = [
+    MAP_PANEL_OBSTACLE,
+    ...input.catchments.flatMap(({ polygon }) => {
+      return getCatchmentPolygonStrokeBoxes(polygon, metrics.footprintHalf);
+    }),
+    ...roster.glyphBoxes,
+  ];
+  const [contextSlot, measureSlot, overlapSlot] = _getBannerSlots(
+    input,
+    theme,
+    metrics,
+    shapeObstacles,
+    roster,
+  );
   const slots: TextSlot[] = [
-    ..._getCatchmentNameSlots(input, theme, metrics, mapObstacles),
-    ...getCatchmentHouseholdSlots(input, theme),
-    ..._getSummarySlots(input, theme, metrics, mapObstacles),
+    ..._getCatchmentNameSlots(
+      input,
+      theme,
+      metrics,
+      shapeObstacles,
+      roster.gapBoxes,
+    ),
+    ...getCatchmentHouseholdSlots(input, theme, roster),
+    contextSlot,
+    ..._getSummaryCaptionSlots(input, theme, shapeObstacles, roster.gapBoxes),
+    ...getCatchmentSummaryCounterSlots(input, theme),
+    measureSlot,
+    overlapSlot,
   ];
   return withStockTextClearance(
     slots,

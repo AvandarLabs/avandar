@@ -28,6 +28,7 @@ type Props = {
   frame: number;
   accent: string;
 };
+
 function _getOffsetGeometry({
   location,
   frame,
@@ -52,21 +53,24 @@ function _getOffsetGeometry({
   };
   return { progress, source, displaced, vector };
 }
-/** Bounded vector and source identity remain inside the retained local map. */
-export function LocalOffsetMarker({
+
+function _renderOffsetShapes({
   location,
-  index,
   showOriginal,
-  frame,
   accent,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const slot = useStockRawTextSlot(`locations.${index}.localIndex`);
-  const offset = _getOffsetGeometry({ location, frame, motion });
+  offset,
+  tokens,
+  scales,
+}: Readonly<{
+  location: Input["locations"][number];
+  showOriginal: boolean;
+  accent: string;
+  offset: OffsetGeometry;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+}>): ReactNode {
   return (
-    <g>
+    <>
       {showOriginal ? (
         <circle
           data-local-original={location.id}
@@ -91,6 +95,33 @@ export function LocalOffsetMarker({
         strokeWidth={scales.stroke(tokens.stroke.hairline)}
         opacity={offset.progress}
       />
+    </>
+  );
+}
+
+/** Bounded vector and source identity remain inside the retained local map. */
+export function LocalOffsetMarker({
+  location,
+  index,
+  showOriginal,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const slot = useStockRawTextSlot(`locations.${index}.localIndex`);
+  const offset = _getOffsetGeometry({ location, frame, motion });
+  return (
+    <g>
+      {_renderOffsetShapes({
+        location,
+        showOriginal,
+        accent,
+        offset,
+        tokens,
+        scales,
+      })}
       <Text
         x={offset.displaced.cx}
         y={offset.displaced.cy + 4}

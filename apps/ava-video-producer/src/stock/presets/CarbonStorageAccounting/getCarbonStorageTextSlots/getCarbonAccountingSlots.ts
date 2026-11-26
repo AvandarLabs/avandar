@@ -6,26 +6,45 @@ import {
   getStockTextPaint,
 } from "../../../primitives/stockTextSlots";
 import {
+  CARBON_CANVAS_EDGES,
   CARBON_STORAGE_ITEM,
   createCarbonNeighbor,
   getCarbonNativeSecondaryRole,
   getCarbonSlotDiagnostic,
 } from "../CarbonStorageAccountingTextGeometry";
-import { getCarbonAccountingObstacles } from "./getCarbonObstacles";
+import {
+  getCarbonAccountingObstacles,
+  getCarbonReleasedRibbonObstacles,
+} from "./getCarbonObstacles";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import type { Input } from "../CarbonStorageAccounting.schema";
 import type { CarbonBuildContext } from "./getCarbonPhysicalSlots";
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+function _createLabel(
+  theme: ResolvedVideoTheme,
+  path: ReadonlyArray<string | number>,
+  text: string,
+  geometry: readonly [number, number, number, 12 | 14, number],
+): WrappedTextSlot {
+  const [x, y, width, fontSize, maxLines] = geometry;
+  return getStockLabelSlot(
+    theme,
+    CARBON_STORAGE_ITEM,
+    path,
+    text,
+    x,
+    y,
+    width,
+    fontSize,
+    maxLines,
+  );
+}
 
 function _clearWrappedAccountingSlot(
   context: Readonly<CarbonBuildContext>,
@@ -37,7 +56,7 @@ function _clearWrappedAccountingSlot(
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
       bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
+      initial: CARBON_CANVAS_EDGES,
       obstacles,
     }),
     ...getCarbonSlotDiagnostic({
@@ -53,12 +72,13 @@ function _clearWrappedAccountingSlot(
   };
 }
 
-function _buildOperatorMarkSlot(
+function _createOperatorMarkSlot(
   context: Readonly<CarbonBuildContext>,
   slotId: string,
   text: string,
   x: number,
   obstacles: readonly StockObstacleBox[],
+  includeMotion: boolean,
 ): SingleLineTextSlot {
   const role = getCarbonNativeSecondaryRole(context.theme);
   const baseSlot: SingleLineTextSlot = {
@@ -81,100 +101,68 @@ function _buildOperatorMarkSlot(
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
       bands: paint ? [paint] : [],
-      initial: CANVAS_EDGES,
+      initial: CARBON_CANVAS_EDGES,
       obstacles,
     }),
     ...getCarbonSlotDiagnostic({
       theme: context.theme,
       shapeNeighbor: createCarbonNeighbor("net.bracket", "sketch.shape"),
+      motionNeighbor: includeMotion
+        ? createCarbonNeighbor("accounting.ribbons", "motion.travel.easing")
+        : undefined,
     }),
   };
 }
 
-function _getEmissionRowSlots(
+function _createOneEmissionRowSlots(
   context: Readonly<CarbonBuildContext>,
+  row: Readonly<Input["operatingEmissions"][number]>,
+  index: number,
   obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   const { input, theme } = context;
-  return input.operatingEmissions.flatMap((row, index) => {
-    const baseY = 204 + index * 80;
-    return [
-      _clearWrappedAccountingSlot(
-        context,
-        getStockLabelSlot(
-          theme,
-          CARBON_STORAGE_ITEM,
-          ["operatingEmissions", index, "label"],
-          row.label,
-          540,
-          baseY,
-          170,
-          12,
-          3,
-        ),
-        obstacles,
-        true,
+  const baseY = 204 + index * 80;
+  const slots: WrappedTextSlot[] = [
+    _createLabel(theme, ["operatingEmissions", index, "label"], row.label, [
+      540,
+      baseY,
+      170,
+      12,
+      3,
+    ]),
+    _createLabel(
+      theme,
+      ["operatingEmissions", index, "tonnesCO2e"],
+      String(row.tonnesCO2e),
+      [730, baseY, 180, 12, 3],
+    ),
+    {
+      ..._createLabel(
+        theme,
+        ["operatingEmissions", index, "unit"],
+        input.copy.accountingUnit,
+        [730, 248 + index * 80, 180, 12, 1],
       ),
-      _clearWrappedAccountingSlot(
-        context,
-        getStockLabelSlot(
-          theme,
-          CARBON_STORAGE_ITEM,
-          ["operatingEmissions", index, "tonnesCO2e"],
-          String(row.tonnesCO2e),
-          730,
-          baseY,
-          180,
-          12,
-          3,
-        ),
-        obstacles,
-        true,
-      ),
-      _clearWrappedAccountingSlot(
-        context,
-        {
-          ...getStockLabelSlot(
-            theme,
-            CARBON_STORAGE_ITEM,
-            ["operatingEmissions", index, "unit"],
-            input.copy.accountingUnit,
-            730,
-            248 + index * 80,
-            180,
-            12,
-            1,
-          ),
-          fieldPath: ["copy", "accountingUnit"],
-        },
-        obstacles,
-        true,
-      ),
-    ];
+      fieldPath: ["copy", "accountingUnit"],
+    },
+  ];
+  return slots.map((slot) => {
+    return _clearWrappedAccountingSlot(context, slot, obstacles, true);
   });
 }
 
-function _getNetSlots(
+function _createNetQuantitySlots(
   context: Readonly<CarbonBuildContext>,
   obstacles: readonly StockObstacleBox[],
-): TextSlot[] {
+  includeMotion: boolean,
+): WrappedTextSlot[] {
   const { input, theme } = context;
-  if (!input.showNetAccounting) {
-    return [];
-  }
   const retained =
     input.capture.capturedTonnesCO2 - input.capture.releasedTonnesCO2;
   const emissions = input.operatingEmissions.reduce((sum, row) => {
     return sum + row.tonnesCO2e;
   }, 0);
-  const quantities: ReadonlyArray<
-    Readonly<{
-      slotId: string;
-      fieldPath: ReadonlyArray<string | number>;
-      value: number;
-      index: number;
-    }>
-  > = [
+  const specs = [
     {
       slotId: "net.retained",
       fieldPath: ["capture", "capturedTonnesCO2"],
@@ -193,63 +181,85 @@ function _getNetSlots(
       value: retained - emissions,
       index: 2,
     },
-  ];
-  return [
-    _clearWrappedAccountingSlot(
-      context,
-      getStockLabelSlot(
-        theme,
-        CARBON_STORAGE_ITEM,
-        ["copy", "net"],
-        input.copy.net,
-        540,
-        446,
-        380,
-        14,
-        3,
-      ),
-      obstacles,
-      false,
-    ),
-    ...quantities.map(({ slotId, fieldPath, value, index }) => {
-      return _clearWrappedAccountingSlot(
-        context,
-        {
-          ...getStockLabelSlot(
-            theme,
-            CARBON_STORAGE_ITEM,
-            fieldPath,
-            String(value),
-            540 + index * 135,
-            510,
-            110,
-            12,
-            3,
-          ),
-          slotId,
-        },
-        obstacles,
-        false,
-      );
-    }),
-    _buildOperatorMarkSlot(context, "net.subtractionMark", "−", 658, obstacles),
-    _buildOperatorMarkSlot(context, "net.equalsMark", "=", 793, obstacles),
-    _clearWrappedAccountingSlot(
-      context,
-      getStockLabelSlot(
-        theme,
-        CARBON_STORAGE_ITEM,
-        ["copy", "accountingUnit"],
-        input.copy.accountingUnit,
-        540,
-        568,
-        380,
+  ] as const;
+  return specs.map(({ slotId, fieldPath, value, index }) => {
+    const slot: WrappedTextSlot = {
+      ..._createLabel(theme, fieldPath, String(value), [
+        540 + index * 135,
+        510,
+        110,
         12,
-        1,
-      ),
-      obstacles,
-      false,
+        3,
+      ]),
+      slotId,
+    };
+    return _clearWrappedAccountingSlot(context, slot, obstacles, includeMotion);
+  });
+}
+
+function _createNetCaptionPair(
+  context: Readonly<CarbonBuildContext>,
+  obstacles: readonly StockObstacleBox[],
+  hasRibbon: boolean,
+): readonly [WrappedTextSlot, WrappedTextSlot] {
+  const { input, theme } = context;
+  const heading = _clearWrappedAccountingSlot(
+    context,
+    _createLabel(
+      theme,
+      ["copy", "net"],
+      input.copy.net,
+      [540, 446, 380, 14, 3],
     ),
+    obstacles,
+    hasRibbon,
+  );
+  const unit = _clearWrappedAccountingSlot(
+    context,
+    _createLabel(
+      theme,
+      ["copy", "accountingUnit"],
+      input.copy.accountingUnit,
+      [540, 568, 380, 12, 1],
+    ),
+    obstacles,
+    false,
+  );
+  return [heading, unit];
+}
+
+function _getNetSlots(
+  context: Readonly<CarbonBuildContext>,
+  obstacles: readonly StockObstacleBox[],
+): TextSlot[] {
+  if (!context.input.showNetAccounting) {
+    return [];
+  }
+  const hasRibbon = context.metrics.emissionHalves.some((half) => {
+    return half > 0;
+  });
+  const netMotion = context.input.copy.net.trim().length === 0 && hasRibbon;
+  const [heading, unit] = _createNetCaptionPair(context, obstacles, hasRibbon);
+  return [
+    heading,
+    ..._createNetQuantitySlots(context, obstacles, netMotion),
+    _createOperatorMarkSlot(
+      context,
+      "net.subtractionMark",
+      "−",
+      658,
+      obstacles,
+      netMotion,
+    ),
+    _createOperatorMarkSlot(
+      context,
+      "net.equalsMark",
+      "=",
+      793,
+      obstacles,
+      netMotion,
+    ),
+    unit,
   ];
 }
 
@@ -257,29 +267,30 @@ function _getNetSlots(
 export function getCarbonAccountingSlots(
   context: Readonly<CarbonBuildContext>,
 ): TextSlot[] {
-  const obstacles = getCarbonAccountingObstacles(
+  const accountingObstacles = getCarbonAccountingObstacles(
     context.input,
     context.metrics,
   );
+  const emissionObstacles = [
+    ...accountingObstacles,
+    ...getCarbonReleasedRibbonObstacles(context.timeline, context.metrics),
+  ];
   const operationsSlot = _clearWrappedAccountingSlot(
     context,
-    getStockLabelSlot(
+    _createLabel(
       context.theme,
-      CARBON_STORAGE_ITEM,
       ["copy", "operations"],
       context.input.copy.operations,
-      540,
-      150,
-      380,
-      14,
-      3,
+      [540, 150, 380, 14, 3],
     ),
-    obstacles,
+    accountingObstacles,
     false,
   );
   return [
     operationsSlot,
-    ..._getEmissionRowSlots(context, obstacles),
-    ..._getNetSlots(context, obstacles),
+    ...context.input.operatingEmissions.flatMap((row, index) => {
+      return _createOneEmissionRowSlots(context, row, index, emissionObstacles);
+    }),
+    ..._getNetSlots(context, accountingObstacles),
   ];
 }

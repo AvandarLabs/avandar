@@ -7,8 +7,10 @@ import {
   BOUNDED_LOCATION_ITEM,
   LOCAL_MAP_INNER,
   PUBLIC_MAP_INNER,
+  createBoundedEdgesFromRect,
   createBoundedNeighbor,
   getBoundedCircleBounds,
+  getBoundedSegmentBox,
   getBoundedSlotDiagnostic,
   type BoundedThemeMetrics,
 } from "../BoundedLocationDisplacementTextGeometry";
@@ -53,7 +55,7 @@ function _getCircleBox(center: Point, radius: number): StockObstacleBox {
 function _getLocalOtherObstacles(
   input: Readonly<Input>,
   selfIndex: number,
-  ringStrokeHalf: number,
+  metrics: Readonly<BoundedThemeMetrics>,
   localPaints: ReadonlyArray<ReturnType<typeof getStockTextPaint>>,
 ): StockObstacleBox[] {
   return input.locations.flatMap((location, otherIndex) => {
@@ -66,22 +68,33 @@ function _getLocalOtherObstacles(
     };
     const displaced = _getLocalDisplacedPoint(location);
     const otherPaint = localPaints[otherIndex];
+    const hasOffset = location.offsetX !== 0 || location.offsetY !== 0;
     return [
       ...(input.showLocalOriginal
         ? [_getCircleBox(source, ORIGINAL_DOT_RADIUS)]
         : []),
-      _getCircleBox(displaced, LOCAL_RING_RADIUS + ringStrokeHalf),
+      ...(hasOffset
+        ? [
+            getBoundedSegmentBox({
+              x1: source.cx,
+              y1: source.cy,
+              x2: displaced.cx,
+              y2: displaced.cy,
+              halfStroke: metrics.vectorStrokeHalf,
+            }),
+          ]
+        : []),
+      _getCircleBox(displaced, LOCAL_RING_RADIUS + metrics.ringStrokeHalf),
       ...(otherPaint ? [otherPaint] : []),
     ];
   });
 }
 
-function _buildLocalIndexSlots(
+function _createBaseLocalIndexSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  metrics: Readonly<BoundedThemeMetrics>,
 ): SingleLineTextSlot[] {
-  const baseSlots = input.locations.map((location, index) => {
+  return input.locations.map((location, index) => {
     const displaced = _getLocalDisplacedPoint(location);
     return getStockRawSlot(theme, {
       item: BOUNDED_LOCATION_ITEM,
@@ -94,13 +107,16 @@ function _buildLocalIndexSlots(
       roleName: "data",
     });
   });
+}
+
+function _createLocalIndexSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  metrics: Readonly<BoundedThemeMetrics>,
+): SingleLineTextSlot[] {
+  const baseSlots = _createBaseLocalIndexSlots(input, theme);
   const paints = baseSlots.map(getStockTextPaint);
-  const localEdges = {
-    left: LOCAL_MAP_INNER.x,
-    top: LOCAL_MAP_INNER.y,
-    right: LOCAL_MAP_INNER.x + LOCAL_MAP_INNER.width,
-    bottom: LOCAL_MAP_INNER.y + LOCAL_MAP_INNER.height,
-  };
+  const localEdges = createBoundedEdgesFromRect(LOCAL_MAP_INNER);
   const diagnostic = getBoundedSlotDiagnostic({
     theme,
     boxNeighbor: createBoundedNeighbor("localMap.frame", "sketch.box"),
@@ -113,12 +129,7 @@ function _buildLocalIndexSlots(
   });
   return baseSlots.map((slot, index) => {
     const paint = paints[index];
-    const obstacles = _getLocalOtherObstacles(
-      input,
-      index,
-      metrics.ringStrokeHalf,
-      paints,
-    );
+    const obstacles = _getLocalOtherObstacles(input, index, metrics, paints);
     return {
       ...slot,
       availableBounds: getBoundsClearedOfObstacles({
@@ -131,11 +142,8 @@ function _buildLocalIndexSlots(
   });
 }
 
-function _buildPublicIndexSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-): SingleLineTextSlot[] {
-  const diagnostic = getBoundedSlotDiagnostic({
+function _getPublicSlotDiagnostic(theme: ResolvedVideoTheme) {
+  return getBoundedSlotDiagnostic({
     theme,
     boxNeighbor: createBoundedNeighbor("publicMap.frame", "sketch.box"),
     motionKinds: ["reveal"],
@@ -144,46 +152,56 @@ function _buildPublicIndexSlots(
       "motion.reveal.easing",
     ),
   });
+}
+
+function _createOnePublicIndexSlot(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  location: Readonly<Input["locations"][number]>,
+  index: number,
+): SingleLineTextSlot {
+  const center = _getPublicDisplacedPoint(location);
+  const baseSlot = getStockRawSlot(theme, {
+    item: BOUNDED_LOCATION_ITEM,
+    slotId: `locations.${index}.publicIndex`,
+    fieldPath: ["locations", index],
+    text: String(index + 1),
+    x: center.cx,
+    y: center.cy + 4,
+    width: 16,
+    anchor: "middle",
+    roleName: "data",
+  });
+  const circleRect = getBoundedCircleBounds({
+    slot: baseSlot,
+    centerX: center.cx,
+    centerY: center.cy,
+    innerRadius: PUBLIC_DOT_RADIUS,
+    container: PUBLIC_MAP_INNER,
+  });
+  const paint = getStockTextPaint(baseSlot);
+  const otherCircles = input.locations.flatMap((other, otherIndex) => {
+    return otherIndex === index
+      ? []
+      : [_getCircleBox(_getPublicDisplacedPoint(other), PUBLIC_DOT_RADIUS)];
+  });
+  return {
+    ...baseSlot,
+    availableBounds: getBoundsClearedOfObstacles({
+      bands: paint ? [paint] : [],
+      initial: createBoundedEdgesFromRect(circleRect),
+      obstacles: otherCircles,
+    }),
+    ..._getPublicSlotDiagnostic(theme),
+  };
+}
+
+function _createPublicIndexSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): SingleLineTextSlot[] {
   return input.locations.map((location, index) => {
-    const center = _getPublicDisplacedPoint(location);
-    const baseSlot = getStockRawSlot(theme, {
-      item: BOUNDED_LOCATION_ITEM,
-      slotId: `locations.${index}.publicIndex`,
-      fieldPath: ["locations", index],
-      text: String(index + 1),
-      x: center.cx,
-      y: center.cy + 4,
-      width: 16,
-      anchor: "middle",
-      roleName: "data",
-    });
-    const circleRect = getBoundedCircleBounds({
-      slot: baseSlot,
-      centerX: center.cx,
-      centerY: center.cy,
-      innerRadius: PUBLIC_DOT_RADIUS,
-      container: PUBLIC_MAP_INNER,
-    });
-    const paint = getStockTextPaint(baseSlot);
-    const otherCircles = input.locations.flatMap((other, otherIndex) => {
-      return otherIndex === index
-        ? []
-        : [_getCircleBox(_getPublicDisplacedPoint(other), PUBLIC_DOT_RADIUS)];
-    });
-    return {
-      ...baseSlot,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: paint ? [paint] : [],
-        initial: {
-          left: circleRect.x,
-          top: circleRect.y,
-          right: circleRect.x + circleRect.width,
-          bottom: circleRect.y + circleRect.height,
-        },
-        obstacles: otherCircles,
-      }),
-      ...diagnostic,
-    };
+    return _createOnePublicIndexSlot(input, theme, location, index);
   });
 }
 
@@ -194,7 +212,7 @@ export function getBoundedMapMarkerSlots(
   metrics: Readonly<BoundedThemeMetrics>,
 ): SingleLineTextSlot[] {
   return [
-    ..._buildLocalIndexSlots(input, theme, metrics),
-    ..._buildPublicIndexSlots(input, theme),
+    ..._createLocalIndexSlots(input, theme, metrics),
+    ..._createPublicIndexSlots(input, theme),
   ];
 }

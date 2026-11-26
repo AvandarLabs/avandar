@@ -274,7 +274,7 @@ test("physical separation starts after the operator cue and accounting follows t
 test("the precise captured quantity and unit sit beside the continuous physical pipe", async () => {
   const { makeResolvedVideoThemeFromSource } =
     await import("../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource");
-  const { VideoThemeSnapshots } =
+  const { CLASSIC_VIDEO_THEME_SNAPSHOT, VideoThemeSnapshots } =
     await import("../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots");
   const { StockTextSlotsContext } =
     await import("../../primitives/StockTextSlotsContext");
@@ -286,12 +286,14 @@ test("the precise captured quantity and unit sit beside the continuous physical 
   const { SvgPaintAssertions } =
     await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
   const classicTheme = makeResolvedVideoThemeFromSource(
-    VideoThemeSnapshots.toSource({ overrideIds: [] }),
+    VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    }),
   );
-  [
-    correctionContract.defaultInput,
-    correctionContract.fixtures.find(propEq("id", "dense"))!.input,
-  ].forEach((input) => {
+  const denseFixture = correctionContract.fixtures.find(propEq("id", "dense"));
+  assert.ok(denseFixture);
+  [correctionContract.defaultInput, denseFixture.input].forEach((input) => {
     const slots = getCarbonStorageTextSlots({ input, theme: classicTheme });
     const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
       renderToStaticMarkup(

@@ -73,37 +73,35 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("bounded location enforces obstacle-free vertical clearance between stacked approximate labels", () => {
+function _createThreeLocations(firstLabel: string, secondLabel: string): Input {
   const base = stockContracts[preset].defaultInput;
-  const stackedInput: Input = {
+  return {
     ...base,
     locations: [
-      base.locations[0],
-      {
-        ...base.locations[1],
-        label: "WWWWWWW WWWWWWW WWWg",
-      },
-      {
-        id: "c",
-        label: "Location C",
-        x: 50,
-        y: 20,
-        offsetX: 2,
-        offsetY: 2,
-      },
+      { ...base.locations[0], label: firstLabel },
+      { ...base.locations[1], label: secondLabel },
+      { id: "c", label: "Location C", x: 50, y: 20, offsetX: 2, offsetY: 2 },
     ],
   };
+}
+
+test("bounded location enforces obstacle-free vertical clearance between stacked approximate labels", () => {
+  const stackedInput = _createThreeLocations(
+    "Location A",
+    "WWWWWW WWWWWW WWWWWg",
+  );
   const compactSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 1.4,
     weight: 700,
+    letterSpacing: 0.25,
   });
   const tallSource = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 2,
+    lineHeight: 2.2,
     weight: 700,
+    letterSpacing: 0.25,
   });
-
   const passReport = fixtures.report(preset, stackedInput, compactSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
   const failReport = fixtures.report(preset, stackedInput, tallSource);
@@ -116,6 +114,29 @@ test("bounded location enforces obstacle-free vertical clearance between stacked
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tallSource, 150);
   }, /locations\.[12]\.label/);
+});
+
+test("bounded location enforces same-theme transitive clearance across blank middle approximate labels", () => {
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 4.2,
+    weight: 700,
+    letterSpacing: 0.25,
+  });
+  const passingControl = _createThreeLocations("Short", "   ");
+  const collidingInput = _createThreeLocations("WWWWWW WWWWWW WWWWWg", "   ");
+  assert.equal(
+    fixtures.report(preset, passingControl, sameTheme).ok,
+    true,
+    JSON.stringify(fixtures.report(preset, passingControl, sameTheme).issues),
+  );
+  const failReport = fixtures.report(preset, collidingInput, sameTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "locations.0.label", "height-overflow") &&
+      _hasIssue(failReport, "locations.2.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
 });
 
 test("bounded location enforces map frame bounds and public badge circle interior", () => {
@@ -160,7 +181,6 @@ test("bounded location clamps extreme post-clearance bounds without emitting inv
       );
     }),
   );
-
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
   assert.ok(

@@ -14,10 +14,22 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "./BoundedLocationDisplacement.schema";
 
 /** Stock preset identity for Bounded Location Displacement text slots. */
 export const BOUNDED_LOCATION_ITEM = "bounded-location-displacement";
+
+/** Canvas boundary edges shared by Bounded Location slot clearers. */
+export const BOUNDED_CANVAS_EDGES: StockBoundsEdges = {
+  left: STOCK_TEXT_CANVAS.x,
+  top: STOCK_TEXT_CANVAS.y,
+  right: STOCK_TEXT_CANVAS.width,
+  bottom: STOCK_TEXT_CANVAS.height,
+};
 
 /** Inner bounds of the retained local displacement map frame. */
 export const LOCAL_MAP_INNER: StockTextRectangle = {
@@ -35,9 +47,10 @@ export const PUBLIC_MAP_INNER: StockTextRectangle = {
   height: 244,
 };
 
-/** Scaled local marker ring stroke half-width derived from the active theme. */
+/** Scaled local marker ring and vector stroke half-widths from the theme. */
 export type BoundedThemeMetrics = {
   ringStrokeHalf: number;
+  vectorStrokeHalf: number;
 };
 
 /** Local vector progress and public marker disclosure state at one frame. */
@@ -69,17 +82,59 @@ type CircleBoundsOptions = {
   container: Readonly<StockTextRectangle>;
 };
 
+type SegmentBoxOptions = {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  halfStroke: number;
+};
+
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 
-/** Returns scaled local displaced ring stroke half-width from the theme. */
+/** Converts one rectangle into four directional bounds edges. */
+export function createBoundedEdgesFromRect(
+  rect: Readonly<StockTextRectangle>,
+): StockBoundsEdges {
+  return {
+    left: rect.x,
+    top: rect.y,
+    right: rect.x + rect.width,
+    bottom: rect.y + rect.height,
+  };
+}
+
+/** Returns butt-cap stroke obstacle box for one local offset vector segment. */
+export function getBoundedSegmentBox(
+  options: Readonly<SegmentBoxOptions>,
+): StockObstacleBox {
+  const { x1, y1, x2, y2, halfStroke } = options;
+  const deltaX = x2 - x1;
+  const deltaY = y2 - y1;
+  const length = Math.hypot(deltaX, deltaY);
+  if (length <= 1e-9) {
+    return { xMin: x1, xMax: x1, yMin: y1, yMax: y1 };
+  }
+  const offsetX = (Math.abs(deltaY) / length) * halfStroke;
+  const offsetY = (Math.abs(deltaX) / length) * halfStroke;
+  return {
+    xMin: Math.min(x1, x2) - offsetX,
+    xMax: Math.max(x1, x2) + offsetX,
+    yMin: Math.min(y1, y2) - offsetY,
+    yMax: Math.max(y1, y2) + offsetY,
+  };
+}
+
+/** Returns scaled local displaced ring and vector stroke half-widths. */
 export function getBoundedThemeMetrics(
   theme: ResolvedVideoTheme,
 ): BoundedThemeMetrics {
   const scales = makeVideoShapeScalesFromSemanticTokens(theme.semantic);
   return {
     ringStrokeHalf: scales.stroke(theme.semantic.stroke.hairline) / 2,
+    vectorStrokeHalf: scales.stroke(theme.semantic.stroke.default) / 2,
   };
 }
 

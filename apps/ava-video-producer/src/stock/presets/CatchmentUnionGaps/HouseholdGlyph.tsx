@@ -4,6 +4,10 @@ import { SketchedShape } from "../../primitives/SketchedShape";
 import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GapEmphasis } from "./GapEmphasis";
+import type {
+  SingleLineTextSlot,
+  StockTextLayout,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { ReactNode } from "react";
 
@@ -25,6 +29,50 @@ function _formatGlyphIssues(
       return `${issue.item}/${issue.slotId}: ${issue.reason}`;
     })
     .join("\n");
+}
+
+function _renderGlyphIndexText({
+  slot,
+  measured,
+  index,
+  railY,
+  tokens,
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  measured: StockTextLayout;
+  index: number;
+  railY: number;
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+}>): ReactNode {
+  if (measured.profile === "generic") {
+    return (
+      <GenericText
+        x={638}
+        y={railY + 6}
+        anchor="middle"
+        fill={tokens.color.text}
+        role={slot.role}
+        style={measured.style}
+        run={measured.layout.lines[0]?.run}
+        slotId={slot.slotId}
+      >
+        {slot.text}
+      </GenericText>
+    );
+  }
+  return (
+    <text
+      x={638}
+      y={railY + 6}
+      fontFamily={tokens.text.graphic.data.fontFamily}
+      fontWeight={tokens.text.graphic.data.fontWeight}
+      fontSize={tokens.text.graphic.data.fontSize}
+      textAnchor="middle"
+      fill={tokens.color.text}
+    >
+      {index + 1}
+    </text>
+  );
 }
 
 /** Keyed house silhouettes use outline or hatched gap emphasis. */
@@ -51,32 +99,13 @@ export function HouseholdGlyph({
         fill={tokens.color.surface}
         stroke={color}
       />
-      {measured.value.profile === "generic" ? (
-        <GenericText
-          x={638}
-          y={railY + 6}
-          anchor="middle"
-          fill={tokens.color.text}
-          role={slot.role}
-          style={measured.value.style}
-          run={measured.value.layout.lines[0]?.run}
-          slotId={slot.slotId}
-        >
-          {slot.text}
-        </GenericText>
-      ) : (
-        <text
-          x={638}
-          y={railY + 6}
-          fontFamily={tokens.text.graphic.data.fontFamily}
-          fontWeight={tokens.text.graphic.data.fontWeight}
-          fontSize={tokens.text.graphic.data.fontSize}
-          textAnchor="middle"
-          fill={tokens.color.text}
-        >
-          {index + 1}
-        </text>
-      )}
+      {_renderGlyphIndexText({
+        slot,
+        measured: measured.value,
+        index,
+        railY,
+        tokens,
+      })}
       <GapEmphasis
         householdId={householdId}
         railY={railY}

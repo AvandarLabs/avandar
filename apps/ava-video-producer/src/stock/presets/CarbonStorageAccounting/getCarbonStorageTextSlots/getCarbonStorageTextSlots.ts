@@ -33,7 +33,7 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
     : slot;
 }
 
-function _getHeaderAndDisclaimerSlots(
+function _getBoundaryBannerSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): WrappedTextSlot[] {
@@ -71,6 +71,14 @@ function _getHeaderAndDisclaimerSlots(
       14,
       2,
     ),
+  ];
+}
+
+function _getDecisionAndDisclaimerSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): WrappedTextSlot[] {
+  return [
     getStockLabelSlot(
       theme,
       CARBON_STORAGE_ITEM,
@@ -125,7 +133,8 @@ export function getCarbonStorageTextSlots({
     metrics: getCarbonThemeMetrics(input, theme),
   };
   const slots: TextSlot[] = [
-    ..._getHeaderAndDisclaimerSlots(input, theme),
+    ..._getBoundaryBannerSlots(input, theme),
+    ..._getDecisionAndDisclaimerSlots(input, theme),
     ...getCarbonPhysicalSlots(context),
     ...getCarbonAccountingSlots(context),
   ];

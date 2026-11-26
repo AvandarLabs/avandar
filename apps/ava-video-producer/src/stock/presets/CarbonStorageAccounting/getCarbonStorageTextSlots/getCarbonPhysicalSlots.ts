@@ -1,19 +1,24 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
-  STOCK_TEXT_CANVAS,
-  getStockLabelSlot,
-} from "../../../primitives/stockTextSlots";
-import {
+  CARBON_CANVAS_EDGES,
   CARBON_STORAGE_ITEM,
   createCarbonNeighbor,
   getCarbonSlotDiagnostic,
   type CarbonFramePose,
   type CarbonThemeMetrics,
 } from "../CarbonStorageAccountingTextGeometry";
-import { getCarbonPhysicalObstacles } from "./getCarbonObstacles";
+import {
+  getCarbonPhysicalBoxObstacles,
+  getCarbonPhysicalObstacles,
+} from "./getCarbonObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextRectangle,
+  WrappedTextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../CarbonStorageAccounting.schema";
 
 /** Shared theme, timeline, and ribbon metrics for Carbon Storage builders. */
@@ -33,19 +38,21 @@ type PhysicalSlotSpec = Readonly<{
   width: number;
   maxLines: number;
   anchor?: "end";
-  hasBoxNeighbor: boolean;
 }>;
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+function _boundsMatch(
+  first: Readonly<StockTextRectangle>,
+  second: Readonly<StockTextRectangle>,
+): boolean {
+  return (
+    Math.abs(first.x - second.x) < 1e-6 &&
+    Math.abs(first.y - second.y) < 1e-6 &&
+    Math.abs(first.width - second.width) < 1e-6 &&
+    Math.abs(first.height - second.height) < 1e-6
+  );
+}
 
-function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
-  const retained =
-    input.capture.capturedTonnesCO2 - input.capture.releasedTonnesCO2;
+function _createCaptureSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
   return [
     {
       slotId: "copy.air",
@@ -55,7 +62,6 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 230,
       width: 130,
       maxLines: 5,
-      hasBoxNeighbor: false,
     },
     {
       slotId: "copy.capture",
@@ -65,7 +71,6 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 225,
       width: 155,
       maxLines: 4,
-      hasBoxNeighbor: true,
     },
     {
       slotId: "capture.capturedTonnesCO2",
@@ -76,7 +81,6 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       width: 185,
       maxLines: 3,
       anchor: "end",
-      hasBoxNeighbor: true,
     },
     {
       slotId: "copy.capturedMassUnit",
@@ -87,8 +91,12 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       width: 185,
       maxLines: 1,
       anchor: "end",
-      hasBoxNeighbor: false,
     },
+  ];
+}
+
+function _createReleasedSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
+  return [
     {
       slotId: "copy.released",
       fieldPath: ["copy", "released"],
@@ -97,7 +105,6 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 225,
       width: 135,
       maxLines: 5,
-      hasBoxNeighbor: false,
     },
     {
       slotId: "capture.releasedTonnesCO2",
@@ -107,7 +114,6 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 310,
       width: 135,
       maxLines: 3,
-      hasBoxNeighbor: false,
     },
     {
       slotId: "copy.releasedMassUnit",
@@ -117,8 +123,14 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 390,
       width: 150,
       maxLines: 1,
-      hasBoxNeighbor: true,
     },
+  ];
+}
+
+function _createRetainedSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
+  const retained =
+    input.capture.capturedTonnesCO2 - input.capture.releasedTonnesCO2;
+  return [
     {
       slotId: "copy.retained",
       fieldPath: ["copy", "retained"],
@@ -127,7 +139,6 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 446,
       width: 185,
       maxLines: 4,
-      hasBoxNeighbor: true,
     },
     {
       slotId: "capture.retainedTonnesCO2",
@@ -137,7 +148,6 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 512,
       width: 185,
       maxLines: 3,
-      hasBoxNeighbor: true,
     },
     {
       slotId: "copy.retainedMassUnit",
@@ -147,9 +157,69 @@ function _buildPhysicalSpecs(input: Readonly<Input>): PhysicalSlotSpec[] {
       y: 548,
       width: 185,
       maxLines: 1,
-      hasBoxNeighbor: true,
     },
   ];
+}
+
+function _hasBoxTightening(
+  baseSlot: WrappedTextSlot,
+  boxObstacles: readonly StockObstacleBox[],
+): boolean {
+  const bands = getStockSlotLineBounds(baseSlot);
+  const canvasOnly = getBoundsClearedOfObstacles({
+    bands,
+    initial: CARBON_CANVAS_EDGES,
+    obstacles: [],
+  });
+  const boxCleared = getBoundsClearedOfObstacles({
+    bands,
+    initial: CARBON_CANVAS_EDGES,
+    obstacles: boxObstacles,
+  });
+  return !_boundsMatch(boxCleared, canvasOnly);
+}
+
+function _createOnePhysicalSlot(
+  theme: ResolvedVideoTheme,
+  spec: PhysicalSlotSpec,
+  allObstacles: readonly StockObstacleBox[],
+  boxObstacles: readonly StockObstacleBox[],
+): WrappedTextSlot {
+  const baseSlot: WrappedTextSlot = {
+    ...getStockLabelSlot(
+      theme,
+      CARBON_STORAGE_ITEM,
+      spec.fieldPath,
+      spec.text,
+      spec.x,
+      spec.y,
+      spec.width,
+      12,
+      spec.maxLines,
+    ),
+    slotId: spec.slotId,
+    anchor: spec.anchor,
+  };
+  const hasBoxNeighbor = _hasBoxTightening(baseSlot, boxObstacles);
+  return {
+    ...baseSlot,
+    availableBounds: getBoundsClearedOfObstacles({
+      bands: getStockSlotLineBounds(baseSlot),
+      initial: CARBON_CANVAS_EDGES,
+      obstacles: allObstacles,
+    }),
+    ...getCarbonSlotDiagnostic({
+      theme,
+      boxNeighbor: hasBoxNeighbor
+        ? createCarbonNeighbor("physical.vessel", "sketch.box")
+        : undefined,
+      shapeNeighbor: createCarbonNeighbor("physical.ribbons", "sketch.shape"),
+      motionNeighbor: createCarbonNeighbor(
+        "physical.transfer",
+        "motion.travel.easing",
+      ),
+    }),
+  };
 }
 
 /** Declares physical capture, release, and retained mass text slots. */
@@ -157,41 +227,14 @@ export function getCarbonPhysicalSlots(
   context: Readonly<CarbonBuildContext>,
 ): WrappedTextSlot[] {
   const { input, theme, timeline, metrics } = context;
-  const obstacles = getCarbonPhysicalObstacles(input, timeline, metrics);
-  return _buildPhysicalSpecs(input).map((spec) => {
-    const baseSlot: WrappedTextSlot = {
-      ...getStockLabelSlot(
-        theme,
-        CARBON_STORAGE_ITEM,
-        spec.fieldPath,
-        spec.text,
-        spec.x,
-        spec.y,
-        spec.width,
-        12,
-        spec.maxLines,
-      ),
-      slotId: spec.slotId,
-      anchor: spec.anchor,
-    };
-    return {
-      ...baseSlot,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(baseSlot),
-        initial: CANVAS_EDGES,
-        obstacles,
-      }),
-      ...getCarbonSlotDiagnostic({
-        theme,
-        boxNeighbor: spec.hasBoxNeighbor
-          ? createCarbonNeighbor("physical.vessel", "sketch.box")
-          : undefined,
-        shapeNeighbor: createCarbonNeighbor("physical.ribbons", "sketch.shape"),
-        motionNeighbor: createCarbonNeighbor(
-          "physical.transfer",
-          "motion.travel.easing",
-        ),
-      }),
-    };
+  const allObstacles = getCarbonPhysicalObstacles(input, timeline, metrics);
+  const boxObstacles = getCarbonPhysicalBoxObstacles(metrics);
+  const specs = [
+    ..._createCaptureSpecs(input),
+    ..._createReleasedSpecs(input),
+    ..._createRetainedSpecs(input),
+  ];
+  return specs.map((spec) => {
+    return _createOnePhysicalSlot(theme, spec, allObstacles, boxObstacles);
   });
 }

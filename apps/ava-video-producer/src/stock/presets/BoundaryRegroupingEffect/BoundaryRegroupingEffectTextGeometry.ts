@@ -13,11 +13,22 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../primitives/getBoundsClearedOfObstacles";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 
 /** Stock preset identity for Boundary Regrouping Effect text slots. */
 export const BOUNDARY_REGROUPING_ITEM = "boundary-regrouping-effect";
+
+/** Canvas boundary edges shared by Boundary Regrouping slot clearers. */
+export const BOUNDARY_CANVAS_EDGES: StockBoundsEdges = {
+  left: STOCK_TEXT_CANVAS.x,
+  top: STOCK_TEXT_CANVAS.y,
+  right: STOCK_TEXT_CANVAS.width,
+  bottom: STOCK_TEXT_CANVAS.height,
+};
 
 /** Scaled seam and cell border half-widths derived from the active theme. */
 export type BoundaryThemeMetrics = {

@@ -1,6 +1,7 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { OperatingEmissionRowShared } from "./OperatingEmissionRow/OperatingEmissionRowShared/OperatingEmissionRowShared";
 import type {
   ResolvedTypeStyle,
@@ -10,10 +11,22 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockBoundsEdges } from "../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "./CarbonStorageAccounting.schema";
 
 /** Stock preset identity for Carbon Storage Accounting text slots. */
 export const CARBON_STORAGE_ITEM = "carbon-storage-accounting";
+
+/** Canvas boundary edges shared by Carbon Storage slot clearers. */
+export const CARBON_CANVAS_EDGES: StockBoundsEdges = {
+  left: STOCK_TEXT_CANVAS.x,
+  top: STOCK_TEXT_CANVAS.y,
+  right: STOCK_TEXT_CANVAS.width,
+  bottom: STOCK_TEXT_CANVAS.height,
+};
+
+/** 2D point in authored Carbon Storage SVG coordinates. */
+export type CarbonPoint = Readonly<{ x: number; y: number }>;
 
 /** Scaled stroke and ribbon half-widths derived from the input and theme. */
 export type CarbonThemeMetrics = {

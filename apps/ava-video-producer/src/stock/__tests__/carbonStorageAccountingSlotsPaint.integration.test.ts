@@ -69,6 +69,33 @@ function _assertPaintedFrame(
   });
 }
 
+function _patchTightSecondaryTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "jetbrainsMono",
+    lineHeight: 1.5,
+    patch: {
+      lineHeights: { tight: "1.1" },
+      other: {
+        video: {
+          semantic: {
+            text: {
+              graphic: {
+                secondary: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.md",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.tight",
+                  color: "$color.textMuted",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("carbon storage painted SVG spans match preflight before and after net accounting reveal", () => {
   const source = fixtures.theme("figtreeStudio");
   [
@@ -108,7 +135,6 @@ test("carbon storage rejects missing glyphs only in mounted net copy while admit
   };
   const hiddenNet: Input = { ...missingGlyphNet, showNetAccounting: false };
   const figtree = fixtures.theme("figtreeStudio");
-
   const failReport = fixtures.report(preset, missingGlyphNet, figtree);
   assert.equal(failReport.ok, false);
   assert.ok(
@@ -120,17 +146,43 @@ test("carbon storage rejects missing glyphs only in mounted net copy while admit
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, missingGlyphNet, figtree, 150);
-  });
-
+    return fixtures.renderDirect(preset, missingGlyphNet, figtree, 150);
+  }, /copy\.net/);
   assert.equal(fixtures.report(preset, hiddenNet, figtree).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, hiddenNet, figtree, 150);
   });
-
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingGlyphNet, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingGlyphNet, classic, 150);
+  });
+});
+
+test("carbon storage throws from CarbonCheckedOperatorMark in isolation when earlier slots pass", () => {
+  const input = stockContracts[preset].defaultInput;
+  const tightSecondary = _patchTightSecondaryTheme();
+  const report = fixtures.report(preset, input, tightSecondary);
+  assert.equal(report.ok, false);
+  const failedIds = new Set(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+  );
+  assert.deepEqual(
+    [...failedIds].sort(),
+    ["net.equalsMark", "net.subtractionMark"],
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, input, tightSecondary, 150);
+  }, /net\.subtractionMark/);
+  assert.doesNotThrow(() => {
+    return fixtures.renderDirect(
+      preset,
+      { ...input, showNetAccounting: false },
+      tightSecondary,
+      150,
+    );
   });
 });

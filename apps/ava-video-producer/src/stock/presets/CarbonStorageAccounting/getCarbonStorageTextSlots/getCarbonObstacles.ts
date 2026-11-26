@@ -1,3 +1,4 @@
+import { getCarbonPolylineObstacleBoxes } from "./getCarbonPolylineObstacleBoxes";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../CarbonStorageAccounting.schema";
 import type {
@@ -8,7 +9,14 @@ import type {
 const STROKE_HALF = 0.5;
 const PERSON_SCALE = 42 / 48;
 
-const STATIC_EQUIPMENT_BOXES: readonly StockObstacleBox[] = [
+const EQUIPMENT_BOX: StockObstacleBox = {
+  xMin: 204.5,
+  xMax: 297.5,
+  yMin: 283.5,
+  yMax: 370.5,
+};
+
+const STATIC_SHAPE_BOXES: readonly StockObstacleBox[] = [
   { xMin: 50 - STROKE_HALF, xMax: 50 + STROKE_HALF, yMin: 290, yMax: 412.5 },
   {
     xMin: 50 - STROKE_HALF,
@@ -16,21 +24,30 @@ const STATIC_EQUIPMENT_BOXES: readonly StockObstacleBox[] = [
     yMin: 412 - STROKE_HALF,
     yMax: 412 + STROKE_HALF,
   },
-  { xMin: 204.5, xMax: 297.5, yMin: 283.5, yMax: 370.5 },
   { xMin: 272.5, xMax: 287.5, yMin: 346.5, yMax: 361.5 },
 ];
 
-function _getStaticPhysicalObstacles(
+/** Returns `StockRect` obstacles in the physical capture and storage column. */
+export function getCarbonPhysicalBoxObstacles(
+  metrics: Readonly<CarbonThemeMetrics>,
+): StockObstacleBox[] {
+  const { defaultHalf } = metrics;
+  return [
+    EQUIPMENT_BOX,
+    {
+      xMin: 275 - defaultHalf,
+      xMax: 445 + defaultHalf,
+      yMin: 438 - defaultHalf,
+      yMax: 520 + defaultHalf,
+    },
+  ];
+}
+
+function _getStaticShapeObstacles(
   input: Readonly<Input>,
   metrics: Readonly<CarbonThemeMetrics>,
 ): StockObstacleBox[] {
-  const { defaultHalf, heavyHalf, intakeHalf, personStrokeHalf } = metrics;
-  const vesselBox: StockObstacleBox = {
-    xMin: 275 - defaultHalf,
-    xMax: 445 + defaultHalf,
-    yMin: 438 - defaultHalf,
-    yMax: 520 + defaultHalf,
-  };
+  const { heavyHalf, intakeHalf, personStrokeHalf } = metrics;
   const viewBoxes: StockObstacleBox[] =
     input.view === "cutaway"
       ? [
@@ -58,66 +75,98 @@ function _getStaticPhysicalObstacles(
     yMax: 325 + 25 * PERSON_SCALE + personStrokeHalf,
   };
   return [
-    ...STATIC_EQUIPMENT_BOXES,
+    ...STATIC_SHAPE_BOXES,
     { xMin: 70, xMax: 245, yMin: 360 - intakeHalf, yMax: 360 + intakeHalf },
-    vesselBox,
     ...viewBoxes,
     personBox,
   ];
 }
 
-function _getAnimatedRibbonsAndArm(
+function _getOperatorArmObstacles(
   pose: Readonly<CarbonFramePose>,
-  metrics: Readonly<CarbonThemeMetrics>,
+  emphasisHalf: number,
 ): StockObstacleBox[] {
-  const { cueProgress, transferProgress } = pose;
-  const { emphasisHalf, retainedHalf, releasedHalf } = metrics;
+  const { cueProgress } = pose;
   const handX = 174 + (280 - 174) * cueProgress;
   const handY = 337 + (354 - 337) * cueProgress;
   const elbowY = 330 + (339 - 330) * cueProgress;
-  const armBox: StockObstacleBox = {
-    xMin: 150 - emphasisHalf,
-    xMax: Math.max(210, handX) + Math.max(emphasisHalf, 3),
-    yMin: 325 - emphasisHalf,
-    yMax: Math.max(elbowY, handY) + Math.max(emphasisHalf, 3),
-  };
-  const retainedBoxes: StockObstacleBox[] =
-    retainedHalf > 0
-      ? [
-          {
-            xMin: 260 - retainedHalf,
-            xMax: 260 + retainedHalf,
-            yMin: 360,
-            yMax: 360 + 105 * transferProgress + retainedHalf,
-          },
-          {
-            xMin: 260 - retainedHalf,
-            xMax: 260 + 85 * transferProgress,
-            yMin: 360 + 105 * transferProgress - retainedHalf,
-            yMax: 360 + 105 * transferProgress + retainedHalf,
-          },
-        ]
-      : [];
-  const releasedEndX = 260 + 260 * transferProgress;
-  const releasedTopY = 360 - 90 * transferProgress;
-  const releasedBoxes: StockObstacleBox[] =
-    releasedHalf > 0
-      ? [
-          {
-            xMin: 260,
-            xMax: releasedEndX + releasedHalf,
-            yMin: 360 - releasedHalf,
-            yMax: 360 + releasedHalf,
-          },
-          {
-            xMin: releasedEndX - releasedHalf,
-            xMax: releasedEndX + releasedHalf,
-            yMin: releasedTopY,
-            yMax: 360 + releasedHalf,
-          },
-        ]
-      : [];
-  return [armBox, ...retainedBoxes, ...releasedBoxes];
+  const armBoxes = getCarbonPolylineObstacleBoxes(
+    [
+      { x: 150, y: 325 },
+      { x: 210, y: elbowY },
+      { x: handX, y: handY },
+    ],
+    emphasisHalf,
+  );
+  return [
+    ...armBoxes,
+    { xMin: handX - 3, xMax: handX + 3, yMin: handY - 3, yMax: handY + 3 },
+  ];
+}
+
+function _getRetainedRibbonObstacles(
+  transferProgress: number,
+  retainedHalf: number,
+): StockObstacleBox[] {
+  if (retainedHalf <= 0) {
+    return [];
+  }
+  const bottomY = 360 + 105 * transferProgress;
+  return [
+    {
+      xMin: 260 - retainedHalf,
+      xMax: 260 + retainedHalf,
+      yMin: 360,
+      yMax: bottomY + retainedHalf,
+    },
+    {
+      xMin: 260 - retainedHalf,
+      xMax: 260 + 85 * transferProgress,
+      yMin: bottomY - retainedHalf,
+      yMax: bottomY + retainedHalf,
+    },
+  ];
+}
+
+function _getReleasedRibbonObstaclesForPose(
+  transferProgress: number,
+  releasedHalf: number,
+): StockObstacleBox[] {
+  if (releasedHalf <= 0) {
+    return [];
+  }
+  const endX = 260 + 260 * transferProgress;
+  const topY = 360 - 90 * transferProgress;
+  return [
+    {
+      xMin: 260,
+      xMax: endX + releasedHalf,
+      yMin: 360 - releasedHalf,
+      yMax: 360 + releasedHalf,
+    },
+    {
+      xMin: endX - releasedHalf,
+      xMax: endX + releasedHalf,
+      yMin: topY,
+      yMax: 360 + releasedHalf,
+    },
+  ];
+}
+
+/** Returns animated released-ribbon boxes across all timeline poses. */
+export function getCarbonReleasedRibbonObstacles(
+  timeline: readonly CarbonFramePose[],
+  metrics: Readonly<CarbonThemeMetrics>,
+): StockObstacleBox[] {
+  if (metrics.releasedHalf <= 0) {
+    return [];
+  }
+  return timeline.flatMap((pose) => {
+    return _getReleasedRibbonObstaclesForPose(
+      pose.transferProgress,
+      metrics.releasedHalf,
+    );
+  });
 }
 
 /** Collects static equipment and animated physical flow obstacles for poses. */
@@ -127,10 +176,50 @@ export function getCarbonPhysicalObstacles(
   metrics: Readonly<CarbonThemeMetrics>,
 ): StockObstacleBox[] {
   return [
-    ..._getStaticPhysicalObstacles(input, metrics),
+    ...getCarbonPhysicalBoxObstacles(metrics),
+    ..._getStaticShapeObstacles(input, metrics),
     ...timeline.flatMap((pose) => {
-      return _getAnimatedRibbonsAndArm(pose, metrics);
+      return [
+        ..._getOperatorArmObstacles(pose, metrics.emphasisHalf),
+        ..._getRetainedRibbonObstacles(
+          pose.transferProgress,
+          metrics.retainedHalf,
+        ),
+        ..._getReleasedRibbonObstaclesForPose(
+          pose.transferProgress,
+          metrics.releasedHalf,
+        ),
+      ];
     }),
+  ];
+}
+
+function _getNetBracketObstacles(
+  showNetAccounting: boolean,
+  defaultHalf: number,
+): StockObstacleBox[] {
+  if (!showNetAccounting) {
+    return [];
+  }
+  return [
+    {
+      xMin: 535 - defaultHalf,
+      xMax: 535 + defaultHalf,
+      yMin: 490,
+      yMax: 550 + defaultHalf,
+    },
+    {
+      xMin: 535 - defaultHalf,
+      xMax: 925 + defaultHalf,
+      yMin: 550 - defaultHalf,
+      yMax: 550 + defaultHalf,
+    },
+    {
+      xMin: 925 - defaultHalf,
+      xMax: 925 + defaultHalf,
+      yMin: 490,
+      yMax: 550 + defaultHalf,
+    },
   ];
 }
 
@@ -161,27 +250,9 @@ export function getCarbonAccountingObstacles(
     const y = 264 + index * 80;
     return [{ xMin: 540, xMax: 918, yMin: y - half, yMax: y + half }];
   });
-  const netBracket: StockObstacleBox[] = input.showNetAccounting
-    ? [
-        {
-          xMin: 535 - defaultHalf,
-          xMax: 535 + defaultHalf,
-          yMin: 490,
-          yMax: 550 + defaultHalf,
-        },
-        {
-          xMin: 535 - defaultHalf,
-          xMax: 925 + defaultHalf,
-          yMin: 550 - defaultHalf,
-          yMax: 550 + defaultHalf,
-        },
-        {
-          xMin: 925 - defaultHalf,
-          xMax: 925 + defaultHalf,
-          yMin: 490,
-          yMax: 550 + defaultHalf,
-        },
-      ]
-    : [];
-  return [...rightBracket, ...emissionRibbons, ...netBracket];
+  return [
+    ...rightBracket,
+    ...emissionRibbons,
+    ..._getNetBracketObstacles(input.showNetAccounting, defaultHalf),
+  ];
 }

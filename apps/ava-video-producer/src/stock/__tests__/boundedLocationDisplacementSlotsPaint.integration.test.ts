@@ -114,9 +114,63 @@ test("bounded location rejects missing glyphs under curated faces while admittin
     });
   });
 
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+function _patchTallDataTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "figtreeStudio",
+    patch: {
+      other: {
+        video: {
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.xl",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("bounded location throws from DisclosedMarker and LocalOffsetMarker when isolated slots fail", () => {
+  const base = stockContracts[preset].defaultInput;
+  const singleLocation: Input = { ...base, locations: [base.locations[0]] };
+  const tallDataFace = _patchTallDataTheme();
+  const publicReport = fixtures.report(preset, singleLocation, tallDataFace);
+  assert.equal(publicReport.ok, false);
+  assert.ok(
+    publicReport.issues.every((issue) => {
+      return issue.slotId === "locations.0.publicIndex";
+    }),
+    JSON.stringify(publicReport.issues),
+  );
+  assert.doesNotThrow(() => {
+    return fixtures.renderDirect(preset, singleLocation, tallDataFace, 30);
+  });
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, singleLocation, tallDataFace, 150);
+  }, /locations\.0\.publicIndex/);
+  const topEdgeLocal: Input = {
+    ...base,
+    locations: [
+      { ...base.locations[0], x: 50, y: 10, offsetX: 0, offsetY: -10 },
+    ],
+  };
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, topEdgeLocal, tallDataFace, 30);
+  }, /locations\.0\.localIndex/);
 });

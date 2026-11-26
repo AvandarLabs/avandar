@@ -79,12 +79,10 @@ test("carbon storage admits JetBrains Mono and rejects Figtree on the dense net-
   const denseInput = stockContracts[preset].fixtures[2].input;
   const jetbrains = fixtures.theme("jetbrainsMono");
   const figtree = fixtures.theme("figtreeStudio");
-
   assert.equal(fixtures.report(preset, denseInput, jetbrains).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, denseInput, jetbrains, 150);
   });
-
   const figtreeReport = fixtures.report(preset, denseInput, figtree);
   assert.equal(figtreeReport.ok, false);
   assert.ok(
@@ -117,7 +115,6 @@ test("carbon storage enforces obstacle-free vertical clearance between actor and
     weight: 700,
     letterSpacing: 0.25,
   });
-
   const passReport = fixtures.report(preset, wrappedActorInput, compactSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
   const failReport = fixtures.report(preset, wrappedActorInput, tallSource);
@@ -132,7 +129,42 @@ test("carbon storage enforces obstacle-free vertical clearance between actor and
   }, /decision\.act(or|ion)Label/);
 });
 
-test("carbon storage keeps net quantities inside the accounting U-bracket and clear of operators", () => {
+test("carbon storage enforces same-theme transitive clearance across blank decision copy", () => {
+  const base = stockContracts[preset].defaultInput;
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 6,
+    weight: 700,
+    letterSpacing: 0.25,
+  });
+  const passingControl: Input = {
+    ...base,
+    decision: { actorLabel: "Site", actionLabel: "   " },
+    copy: { ...base.copy, air: "Air" },
+  };
+  const collidingInput: Input = {
+    ...base,
+    decision: {
+      actorLabel: "WWWWWWWWWWWWWWWWWW WWWWWWWWWWWWg",
+      actionLabel: "   ",
+    },
+    copy: { ...base.copy, air: "Air" },
+  };
+  assert.equal(
+    fixtures.report(preset, passingControl, sameTheme).ok,
+    true,
+    JSON.stringify(fixtures.report(preset, passingControl, sameTheme).issues),
+  );
+  const failReport = fixtures.report(preset, collidingInput, sameTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "decision.actorLabel", "height-overflow") &&
+      _hasIssue(failReport, "copy.air", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+});
+
+test("carbon storage keeps net quantities and operators inside the U-bracket below net heading", () => {
   const input = stockContracts[preset].defaultInput;
   const source = fixtures.theme("figtreeStudio");
   const retainedBounds = _getBounds(input, source, "net.retained");
@@ -142,7 +174,11 @@ test("carbon storage keeps net quantities inside the accounting U-bracket and cl
       retainedBounds.y + retainedBounds.height <= 549,
     `expected net.retained inside U-bracket left of minus, got ${JSON.stringify(retainedBounds)}`,
   );
-
+  const minusBounds = _getBounds(input, source, "net.subtractionMark");
+  assert.ok(
+    minusBounds.y > 445 && minusBounds.y + minusBounds.height <= 549,
+    `expected net.subtractionMark bounded below copy.net and above U-bracket, got ${JSON.stringify(minusBounds)}`,
+  );
   const resultBounds = _getBounds(input, source, "net.result");
   assert.ok(
     resultBounds.x >= 802 &&
@@ -165,7 +201,6 @@ test("carbon storage clamps extreme post-clearance bounds without emitting inval
       );
     }),
   );
-
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
   assert.ok(

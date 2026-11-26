@@ -1,10 +1,8 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
-  STOCK_TEXT_CANVAS,
-  getStockLabelSlot,
-} from "../../../primitives/stockTextSlots";
-import {
+  BOUNDARY_CANVAS_EDGES,
   BOUNDARY_REGROUPING_ITEM,
   createBoundaryNeighbor,
   getBoundaryCircleBounds,
@@ -17,21 +15,63 @@ import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTe
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { BoundaryBuildContext } from "./getBoundaryCellSlots";
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+type ZoneSummary = ReturnType<typeof getGroupingFromCells>[number];
 
 const ZONE_KEY_INNER_RADIUS = 8.5;
 
-function _getGridAndSeamObstacles(
+function _getSeamTopBoxes(
+  zones: readonly ZoneSummary[],
+  offsetY: number,
+  seamHalf: number,
+): StockObstacleBox[] {
+  return zones.map((zone) => {
+    const columns = zone.cells.map((cell) => {
+      return cell.column;
+    });
+    const rows = zone.cells.map((cell) => {
+      return cell.row;
+    });
+    const topY = 150 + Math.min(...rows) * 110 + offsetY;
+    return {
+      xMin: 60 + Math.min(...columns) * 120 - seamHalf,
+      xMax: 60 + (Math.max(...columns) + 1) * 120 + seamHalf,
+      yMin: topY - seamHalf,
+      yMax: topY + seamHalf,
+    };
+  });
+}
+
+function _getVisibleSeamObstacles(
   context: Readonly<BoundaryBuildContext>,
-  groupingIndex: 0 | 1,
+  groupingIndex: 0 | 1 | "all",
 ): StockObstacleBox[] {
   const { input, timeline, metrics } = context;
-  const zones = getGroupingFromCells({ input, index: groupingIndex });
+  const zones0 = getGroupingFromCells({ input, index: 0 });
+  const zones1 = getGroupingFromCells({ input, index: 1 });
+  return timeline.flatMap((pose) => {
+    const active =
+      groupingIndex === "all" ||
+      (groupingIndex === 0 ? pose.frame < 72 : pose.frame >= 72);
+    if (!active) {
+      return [];
+    }
+    return [
+      ...(pose.seam0Visible
+        ? _getSeamTopBoxes(zones0, pose.seam0Y, metrics.seamHalf)
+        : []),
+      ...(pose.seam1Visible
+        ? _getSeamTopBoxes(zones1, pose.seam1Y, metrics.seamHalf)
+        : []),
+    ];
+  });
+}
+
+/** Collects cell, key badge, and lifted seam obstacles for active frames. */
+export function getBoundaryGridAndSeamObstacles(
+  context: Readonly<BoundaryBuildContext>,
+  groupingIndex: 0 | 1 | "all",
+): StockObstacleBox[] {
+  const { input, metrics } = context;
   const cellBoxes = input.cells.map((cell) => {
     const x = 60 + cell.column * 120;
     const y = 150 + cell.row * 110;
@@ -42,44 +82,18 @@ function _getGridAndSeamObstacles(
       yMax: y + 110 + metrics.borderInset,
     };
   });
-  const keyBoxes = zones.map((zone) => {
-    return getBoundaryZoneKeyObstacle(getBoundaryZoneFirstCell(zone.cells));
-  });
-  const seamBoxes = timeline.flatMap((pose) => {
-    const isActive =
-      groupingIndex === 0
-        ? pose.frame < 72 && pose.seam0Visible
-        : pose.frame >= 72 && pose.seam1Visible;
-    if (!isActive) {
-      return [];
-    }
-    const offsetY = groupingIndex === 0 ? pose.seam0Y : pose.seam1Y;
-    return zones.map((zone) => {
-      const minCol = Math.min(
-        ...zone.cells.map((cell) => {
-          return cell.column;
-        }),
-      );
-      const maxCol = Math.max(
-        ...zone.cells.map((cell) => {
-          return cell.column;
-        }),
-      );
-      const minRow = Math.min(
-        ...zone.cells.map((cell) => {
-          return cell.row;
-        }),
-      );
-      const topY = 150 + minRow * 110 + offsetY;
-      return {
-        xMin: 60 + minCol * 120 - metrics.seamHalf,
-        xMax: 60 + (maxCol + 1) * 120 + metrics.seamHalf,
-        yMin: topY - metrics.seamHalf,
-        yMax: topY + metrics.seamHalf,
-      };
+  const indices: ReadonlyArray<0 | 1> =
+    groupingIndex === "all" ? [0, 1] : [groupingIndex];
+  const keyBoxes = indices.flatMap((index) => {
+    return getGroupingFromCells({ input, index }).map((zone) => {
+      return getBoundaryZoneKeyObstacle(getBoundaryZoneFirstCell(zone.cells));
     });
   });
-  return [...cellBoxes, ...keyBoxes, ...seamBoxes];
+  return [
+    ...cellBoxes,
+    ...keyBoxes,
+    ..._getVisibleSeamObstacles(context, groupingIndex),
+  ];
 }
 
 function _getGroupingHeadingSlot(
@@ -102,8 +116,8 @@ function _getGroupingHeadingSlot(
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
       bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
-      obstacles: _getGridAndSeamObstacles(context, groupingIndex),
+      initial: BOUNDARY_CANVAS_EDGES,
+      obstacles: getBoundaryGridAndSeamObstacles(context, groupingIndex),
     }),
     ...getBoundarySlotDiagnostic({
       theme,
@@ -117,22 +131,18 @@ function _getGroupingHeadingSlot(
   };
 }
 
-function _getZoneSlots(
+function _createZoneCellKeySlot(
   context: Readonly<BoundaryBuildContext>,
-  groupingIndex: 0 | 1,
-  zone: ReturnType<typeof getGroupingFromCells>[number],
-): WrappedTextSlot[] {
-  const { theme } = context;
+  prefix: readonly [string, number, string, number],
+  zone: Readonly<ZoneSummary>,
+): WrappedTextSlot {
   const firstCell = getBoundaryZoneFirstCell(zone.cells);
-  const summaryY = 160 + zone.zoneIndex * 108;
-  const keyLabel = String(zone.zoneIndex + 1);
-  const prefix = ["groupings", groupingIndex, "zones", zone.zoneIndex] as const;
-  const cellKeyBase = {
+  const cellKeyBase: WrappedTextSlot = {
     ...getStockLabelSlot(
-      theme,
+      context.theme,
       BOUNDARY_REGROUPING_ITEM,
       [...prefix, "cellKey"],
-      keyLabel,
+      String(zone.zoneIndex + 1),
       66 + firstCell.column * 120,
       154 + firstCell.row * 110,
       16,
@@ -141,7 +151,7 @@ function _getZoneSlots(
     ),
     fieldPath: [...prefix, "id"],
   };
-  const cellKeySlot: WrappedTextSlot = {
+  return {
     ...cellKeyBase,
     availableBounds: getBoundaryCircleBounds({
       slot: cellKeyBase,
@@ -150,37 +160,20 @@ function _getZoneSlots(
       innerRadius: ZONE_KEY_INNER_RADIUS,
     }),
     ...getBoundarySlotDiagnostic({
-      theme,
+      theme: context.theme,
       shapeNeighbor: createBoundaryNeighbor("zones.keyBadge", "sketch.shape"),
     }),
   };
+}
+
+function _createZoneMetricSlots(
+  context: Readonly<BoundaryBuildContext>,
+  prefix: readonly [string, number, string, number],
+  zone: Readonly<ZoneSummary>,
+  summaryY: number,
+): WrappedTextSlot[] {
+  const { theme } = context;
   return [
-    cellKeySlot,
-    {
-      ...getStockLabelSlot(
-        theme,
-        BOUNDARY_REGROUPING_ITEM,
-        [...prefix, "summaryKey"],
-        keyLabel,
-        480,
-        summaryY,
-        24,
-        14,
-        1,
-      ),
-      fieldPath: [...prefix, "id"],
-    },
-    getStockLabelSlot(
-      theme,
-      BOUNDARY_REGROUPING_ITEM,
-      [...prefix, "label"],
-      zone.label,
-      520,
-      summaryY,
-      370,
-      14,
-      2,
-    ),
     {
       ...getStockLabelSlot(
         theme,
@@ -209,6 +202,55 @@ function _getZoneSlots(
       ),
       fieldPath: [...prefix, "cellIds"],
     },
+  ];
+}
+
+function _createZoneLedgerSlots(
+  context: Readonly<BoundaryBuildContext>,
+  prefix: readonly [string, number, string, number],
+  zone: Readonly<ZoneSummary>,
+): WrappedTextSlot[] {
+  const { theme } = context;
+  const summaryY = 160 + zone.zoneIndex * 108;
+  return [
+    {
+      ...getStockLabelSlot(
+        theme,
+        BOUNDARY_REGROUPING_ITEM,
+        [...prefix, "summaryKey"],
+        String(zone.zoneIndex + 1),
+        480,
+        summaryY,
+        24,
+        14,
+        1,
+      ),
+      fieldPath: [...prefix, "id"],
+    },
+    getStockLabelSlot(
+      theme,
+      BOUNDARY_REGROUPING_ITEM,
+      [...prefix, "label"],
+      zone.label,
+      520,
+      summaryY,
+      370,
+      14,
+      2,
+    ),
+    ..._createZoneMetricSlots(context, prefix, zone, summaryY),
+  ];
+}
+
+function _getZoneSlots(
+  context: Readonly<BoundaryBuildContext>,
+  groupingIndex: 0 | 1,
+  zone: Readonly<ZoneSummary>,
+): WrappedTextSlot[] {
+  const prefix = ["groupings", groupingIndex, "zones", zone.zoneIndex] as const;
+  return [
+    _createZoneCellKeySlot(context, prefix, zone),
+    ..._createZoneLedgerSlots(context, prefix, zone),
   ];
 }
 

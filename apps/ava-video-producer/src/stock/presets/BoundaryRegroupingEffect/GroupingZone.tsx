@@ -13,7 +13,7 @@ type Props = {
   slots: readonly TextSlot[];
 };
 
-function _buildZoneSlotIds(
+function _createZoneSlotIds(
   groupingIndex: 0 | 1,
   zoneIndex: number,
 ): readonly string[] {
@@ -60,7 +60,7 @@ export function GroupingZone({
       />
       <CheckedLabels
         slots={slots}
-        ids={_buildZoneSlotIds(groupingIndex, zone.zoneIndex)}
+        ids={_createZoneSlotIds(groupingIndex, zone.zoneIndex)}
       />
     </g>
   );

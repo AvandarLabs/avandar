@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { BoundaryRegroupingEffect } from "../presets/BoundaryRegroupingEffect/BoundaryRegroupingEffect";
+import { BoundedLocationDisplacement } from "../presets/BoundedLocationDisplacement/BoundedLocationDisplacement";
+import { CarbonStorageAccounting } from "../presets/CarbonStorageAccounting/CarbonStorageAccounting";
+import { CatchmentUnionGaps } from "../presets/CatchmentUnionGaps/CatchmentUnionGaps";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
@@ -31,51 +38,86 @@ type PatchThemeOptions = {
   lineHeight?: number;
   patch: VideoThemePatch;
 };
-
 type PatchDataTextOptions = {
   font?: string;
   lineHeight?: number;
   weight?: number;
   letterSpacing?: number;
 };
+type GraphicRolePatch = {
+  family: string;
+  size: string;
+  weight: string;
+  lineHeight: string;
+  color: string;
+  letterSpacing?: string;
+};
 
-function _createProps<Id extends PresetId>(
-  preset: Id,
-  input: unknown,
-  source: VideoThemeSource,
-  frame: number,
-): {
-  preset: Id;
-  input: ReturnType<typeof parseStockInput<Id>>;
+type DirectProps = {
+  input: unknown;
   frame: number;
-} {
-  return {
-    preset,
-    input: parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    }),
-    frame,
-  };
-}
+  accent: string;
+  id: string;
+};
+
+const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
+  "boundary-regrouping-effect":
+    BoundaryRegroupingEffect as ComponentType<DirectProps>,
+  "bounded-location-displacement":
+    BoundedLocationDisplacement as ComponentType<DirectProps>,
+  "carbon-storage-accounting":
+    CarbonStorageAccounting as ComponentType<DirectProps>,
+  "catchment-union-gaps": CatchmentUnionGaps as ComponentType<DirectProps>,
+};
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
-  const parsed = VideoThemeSchemas.parseVideoThemeDocument({
+  const {
+    schemaVersion: _s,
+    id: _i,
+    label: _l,
+    extends: _e,
+    ...validatedPatch
+  } = VideoThemeSchemas.parseVideoThemeDocument({
     schemaVersion: 1,
     id: "boundary-bounded-carbon-catchment",
     label: "Boundary Bounded Carbon Catchment",
     extends: "classic",
     ...patch,
   });
-  const {
-    schemaVersion: _schemaVersion,
-    id: _id,
-    label: _label,
-    extends: _extends,
-    ...validatedPatch
-  } = parsed;
   return validatedPatch;
+}
+
+function _createGraphicRole(
+  size: string,
+  color: string,
+  weight = "$atomic.fontWeight.regular",
+  letterSpacing?: string,
+): GraphicRolePatch {
+  return {
+    family: "$atomic.fontFamily.selected",
+    size,
+    weight,
+    lineHeight: "$lineHeights.selected",
+    color,
+    ...(letterSpacing ? { letterSpacing } : {}),
+  };
+}
+
+function _createGraphicRoles(
+  weight: string,
+  letterSpacing: string | undefined,
+): Record<string, GraphicRolePatch> {
+  return {
+    body: _createGraphicRole("$fontSizes.2xl", "$color.text", weight),
+    data: _createGraphicRole(
+      "$fontSizes.3xs",
+      "$color.text",
+      weight,
+      letterSpacing,
+    ),
+    secondary: _createGraphicRole("$fontSizes.md", "$color.textMuted", weight),
+    value: _createGraphicRole("$fontSizes.xs", "$color.text", weight),
+  };
 }
 
 function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
@@ -88,41 +130,21 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     other: {
       video: {
         atomic: {
-          fontFamily: {
-            arial: font,
-            courier: font,
-            selected: font,
-          },
+          fontFamily: { arial: font, courier: font, selected: font },
         },
         semantic: {
           text: {
-            graphic: {
-              data: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.3xs",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                color: "$color.text",
-              },
-              secondary: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.md",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                color: "$color.textMuted",
-              },
-            },
+            graphic: _createGraphicRoles(
+              "$atomic.fontWeight.regular",
+              undefined,
+            ),
           },
         },
       },
     },
   });
   return VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: document.id,
-      patches: [],
-      documents: [document],
-    },
+    snapshot: { themeId: document.id, patches: [], documents: [document] },
     overrideIds: [],
   });
 }
@@ -144,6 +166,8 @@ function _patchDataText({
   weight = 400,
   letterSpacing,
 }: Readonly<PatchDataTextOptions>): VideoThemeSource {
+  const tracking =
+    letterSpacing !== undefined ? "$atomic.letterSpacing.selected" : undefined;
   return _patchTheme({
     font,
     lineHeight,
@@ -160,25 +184,10 @@ function _patchDataText({
           },
           semantic: {
             text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.selected",
-                  lineHeight: "$lineHeights.selected",
-                  ...(letterSpacing !== undefined
-                    ? { letterSpacing: "$atomic.letterSpacing.selected" }
-                    : {}),
-                  color: "$color.text",
-                },
-                secondary: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.md",
-                  weight: "$atomic.fontWeight.selected",
-                  lineHeight: "$lineHeights.selected",
-                  color: "$color.textMuted",
-                },
-              },
+              graphic: _createGraphicRoles(
+                "$atomic.fontWeight.selected",
+                tracking,
+              ),
             },
           },
         },
@@ -199,12 +208,22 @@ function _slots(
     ...capability.getSlots({
       input,
       theme: makeResolvedVideoThemeFromSource(source),
-      canvas: {
-        width: STOCK_TEXT_CANVAS.width,
-        height: STOCK_TEXT_CANVAS.height,
-      },
+      canvas: STOCK_TEXT_CANVAS,
     }),
   ];
+}
+
+function _renderWithTheme(
+  source: VideoThemeSource,
+  child: ReturnType<typeof createElement>,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: child,
+    }),
+  );
 }
 
 /**
@@ -213,20 +232,18 @@ function _slots(
  * `carbon-storage-accounting`, and `catchment-union-gaps` suites.
  */
 export const BoundaryBoundedCarbonCatchmentFixtures = {
-  /**
-   * Returns a schema-validated theme source with graphic data and secondary
-   * roles bound to the selected face and line height.
-   */
+  /** Returns the built-in Classic theme source. */
+  classic: (): VideoThemeSource => {
+    return VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    });
+  },
+  /** Returns a validated theme source with all graphic roles aligned. */
   theme: _theme,
-  /**
-   * Validates a sparse theme patch through `VideoThemeSchemas` and scopes it
-   * over the selected base theme source.
-   */
+  /** Validates and scopes a sparse patch over the selected base theme. */
   patchTheme: _patchTheme,
-  /**
-   * Validates a complete `text.graphic.data` and `secondary` override through
-   * `VideoThemeSchemas` and returns the scoped theme source.
-   */
+  /** Validates graphic typography overrides for all four graphic roles. */
   patchDataText: _patchDataText,
   /** Returns declared text slots for one preset and theme source. */
   slots: _slots,
@@ -242,39 +259,36 @@ export const BoundaryBoundedCarbonCatchmentFixtures = {
       slots: _slots(preset, input, source),
     });
   },
-  /** Renders one checked SVG frame of the preset under the given theme. */
+  /** Renders one checked SVG frame via `parseStockInput` and `StockGraphic`. */
   render: (
     preset: PresetId,
     input: unknown,
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic =
-      preset === "boundary-regrouping-effect"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
-        : preset === "bounded-location-displacement"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : preset === "carbon-storage-accounting"
-            ? createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              );
-    return renderToStaticMarkup(
-      createElement(VideoThemeProvider, {
-        source,
-        element: "none",
-        children: graphic,
-      }),
-    );
+    const parsed = parseStockInput({
+      preset,
+      rawInput: input,
+      theme: makeResolvedVideoThemeFromSource(source),
+    });
+    const props = { preset, input: parsed, frame } as Parameters<
+      typeof StockGraphic
+    >[0];
+    return _renderWithTheme(source, createElement(StockGraphic, props));
+  },
+  /** Renders the preset component directly so checked paint slots throw. */
+  renderDirect: (
+    preset: PresetId,
+    input: unknown,
+    source: VideoThemeSource = _theme(),
+    frame = 150,
+  ): string => {
+    const child = createElement(DIRECT_COMPONENTS[preset], {
+      input,
+      frame,
+      accent: "#9fefca",
+      id: "t",
+    });
+    return _renderWithTheme(source, createElement("svg", null, child));
   },
 };

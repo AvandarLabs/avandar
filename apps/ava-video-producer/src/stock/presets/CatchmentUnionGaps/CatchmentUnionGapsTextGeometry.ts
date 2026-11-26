@@ -14,11 +14,19 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../primitives/getBoundsClearedOfObstacles";
+import type { StockBoundsEdges } from "../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "./CatchmentUnionGaps.schema";
 
 /** Stock preset identity for Catchment Union Gaps text slots. */
 export const CATCHMENT_UNION_ITEM = "catchment-union-gaps";
+
+/** Canvas boundary edges shared by Catchment Union slot clearers. */
+export const CATCHMENT_CANVAS_EDGES: StockBoundsEdges = {
+  left: STOCK_TEXT_CANVAS.x,
+  top: STOCK_TEXT_CANVAS.y,
+  right: STOCK_TEXT_CANVAS.width,
+  bottom: STOCK_TEXT_CANVAS.height,
+};
 
 /** Scaled swatch and footprint outline stroke half-widths from the theme. */
 export type CatchmentThemeMetrics = {
@@ -44,14 +52,11 @@ type CatchmentSlotDiagnostic = Pick<
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
 
-type Point2D = readonly [number, number];
-
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 
 const FOOTPRINT_WIDTH = 1.4;
-const MITER_LIMIT = 4;
 const HOUSE_STROKE_HALF = 0.5;
 const HOUSE_ROOF_EDGE = Math.hypot(8, 7);
 
@@ -124,7 +129,7 @@ export function getCatchmentTimelineFromTheme(
   });
 }
 
-/** Reports whether a household lies strictly inside any catchment polygon. */
+/** Reports whether a household lies strictly inside a catchment polygon. */
 export function isCatchmentHouseholdCovered(
   input: Readonly<Input>,
   household: Readonly<Input["households"][number]>,
@@ -137,87 +142,6 @@ export function isCatchmentHouseholdCovered(
       }) === "inside"
     );
   });
-}
-
-function _getVertexMiterBox(
-  prev: Point2D,
-  curr: Point2D,
-  next: Point2D,
-  halfStroke: number,
-): StockObstacleBox {
-  const inDx = prev[0] - curr[0];
-  const inDy = prev[1] - curr[1];
-  const inLen = Math.hypot(inDx, inDy);
-  const outDx = next[0] - curr[0];
-  const outDy = next[1] - curr[1];
-  const outLen = Math.hypot(outDx, outDy);
-  if (inLen === 0 || outLen === 0) {
-    return {
-      xMin: curr[0] - halfStroke,
-      xMax: curr[0] + halfStroke,
-      yMin: curr[1] - halfStroke,
-      yMax: curr[1] + halfStroke,
-    };
-  }
-  const unitInX = inDx / inLen;
-  const unitInY = inDy / inLen;
-  const unitOutX = outDx / outLen;
-  const unitOutY = outDy / outLen;
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
-  const bisectorLen = Math.hypot(bisectorX, bisectorY);
-  const useMiter =
-    sinHalfAngle > 0 && 1 / sinHalfAngle <= MITER_LIMIT && bisectorLen > 1e-9;
-  const miterX = useMiter
-    ? curr[0] + (bisectorX / bisectorLen) * (halfStroke / sinHalfAngle)
-    : curr[0];
-  const miterY = useMiter
-    ? curr[1] + (bisectorY / bisectorLen) * (halfStroke / sinHalfAngle)
-    : curr[1];
-  return {
-    xMin: Math.min(curr[0] - halfStroke, miterX),
-    xMax: Math.max(curr[0] + halfStroke, miterX),
-    yMin: Math.min(curr[1] - halfStroke, miterY),
-    yMax: Math.max(curr[1] + halfStroke, miterY),
-  };
-}
-
-/** Computes exact SVG miter-expanded stroke bounds for a projected polygon. */
-export function getCatchmentPolygonStrokeBounds(
-  polygon: readonly Point2D[],
-  halfStroke: number,
-): StockObstacleBox {
-  const projected: Point2D[] = polygon.map(([x, y]) => {
-    return [70 + x * 4.8, 160 + y * 2.8];
-  });
-  const boxes = projected.map((curr, index) => {
-    const prev = projected[(index - 1 + projected.length) % projected.length];
-    const next = projected[(index + 1) % projected.length];
-    return _getVertexMiterBox(prev, curr, next, halfStroke);
-  });
-  return {
-    xMin: Math.min(
-      ...boxes.map((box) => {
-        return box.xMin;
-      }),
-    ),
-    xMax: Math.max(
-      ...boxes.map((box) => {
-        return box.xMax;
-      }),
-    ),
-    yMin: Math.min(
-      ...boxes.map((box) => {
-        return box.yMin;
-      }),
-    ),
-    yMax: Math.max(
-      ...boxes.map((box) => {
-        return box.yMax;
-      }),
-    ),
-  };
 }
 
 /** Computes exact gable-roof interior bounds for a household glyph number. */

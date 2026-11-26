@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getCatchmentPolygonStrokeBoxes } from "../presets/CatchmentUnionGaps/getCatchmentUnionTextSlots/getCatchmentPolygonStrokeBoxes";
 import { stockContracts } from "../registry/stockContracts";
 import { BoundaryBoundedCarbonCatchmentFixtures as fixtures } from "./BoundaryBoundedCarbonCatchmentFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -73,20 +74,24 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("catchment union rejects two-digit house indices that clip the pitched gable roof", () => {
+test("catchment union rejects two-digit house indices in isolation when earlier slots pass", () => {
   const denseInput = stockContracts[preset].fixtures[2].input;
   const figtree = fixtures.theme("figtreeStudio");
   const report = fixtures.report(preset, denseInput, figtree);
   assert.equal(report.ok, false);
-  assert.ok(
-    _hasIssue(report, "households.9.index", "word-overflow") &&
-      _hasIssue(report, "households.11.index", "word-overflow"),
+  const failedIds = new Set(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+  );
+  assert.deepEqual(
+    [...failedIds].sort(),
+    ["households.11.index", "households.9.index"],
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, denseInput, figtree, 150);
-  }, /households\.(9|11)\.index/);
-
+    return fixtures.renderDirect(preset, denseInput, figtree, 150);
+  }, /households\.9\.index/);
   const nineHouseholds: Input = {
     ...denseInput,
     households: denseInput.households.slice(0, 9),
@@ -98,10 +103,7 @@ test("catchment union enforces obstacle-free vertical clearance between covered 
   const base = stockContracts[preset].defaultInput;
   const wrappedCoveredInput: Input = {
     ...base,
-    copy: {
-      ...base.copy,
-      covered: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWg",
-    },
+    copy: { ...base.copy, covered: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWg" },
   };
   const compactSource = fixtures.patchDataText({
     font: "inter",
@@ -113,7 +115,6 @@ test("catchment union enforces obstacle-free vertical clearance between covered 
     lineHeight: 2,
     weight: 700,
   });
-
   const passReport = fixtures.report(
     preset,
     wrappedCoveredInput,
@@ -132,39 +133,85 @@ test("catchment union enforces obstacle-free vertical clearance between covered 
   }, /copy\.covered|summary\.coveredCount/);
 });
 
-test("catchment union applies SVG miter bounds on sharp footprint vertices and clears gap outline", () => {
-  const base = stockContracts[preset].defaultInput;
-  const sharpInput: Input = {
-    ...base,
-    catchments: [
-      {
-        id: "sharp",
-        label: "Sharp footprint apex",
-        polygon: [
-          [10, 0],
-          [20, 60],
-          [0, 60],
-        ],
+test("catchment union enforces same-theme transitive clearance across blank first household labels", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const baseFourCatchments: Input = {
+    ...stockContracts[preset].defaultInput,
+    catchments: dense.catchments.map((catchment, index) => {
+      return { ...catchment, label: `C${index}` };
+    }),
+    households: stockContracts[preset].defaultInput.households.map(
+      (home, index) => {
+        return index === 0 ? { ...home, label: "   " } : home;
       },
-    ],
+    ),
   };
-  const heavyStroke = fixtures.patchTheme({
-    font: "figtreeStudio",
-    patch: {
-      other: {
-        video: {
-          atomic: { multiplier: { heavy: 4 } },
-          semantic: { stroke: { scale: "$atomic.multiplier.heavy" } },
-        },
-      },
-    },
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 3.5,
+    weight: 700,
+    letterSpacing: 0.2,
   });
-  const labelBounds = _getBounds(sharpInput, heavyStroke, "catchments.0.label");
-  assert.ok(
-    labelBounds.y + labelBounds.height < 150,
-    `expected sharp miter above map top 150, got ${labelBounds.y + labelBounds.height}`,
+  const collidingInput: Input = {
+    ...baseFourCatchments,
+    catchments: baseFourCatchments.catchments.map((catchment, index) => {
+      return index === 3
+        ? { ...catchment, label: "WWWWWWWW WWWWWWWW WWWWWWWWWg" }
+        : catchment;
+    }),
+  };
+  assert.equal(
+    fixtures.report(preset, baseFourCatchments, sameTheme).ok,
+    true,
+    JSON.stringify(
+      fixtures.report(preset, baseFourCatchments, sameTheme).issues,
+    ),
   );
+  const failReport = fixtures.report(preset, collidingInput, sameTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "catchments.3.label", "height-overflow") &&
+      _hasIssue(failReport, "households.1.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+});
 
+test("catchment union computes 4-vertex SVG miter quads and 3-vertex bevel fallbacks", () => {
+  const miterBoxes = getCatchmentPolygonStrokeBoxes(
+    [
+      [50, 0],
+      [60, 40],
+      [40, 40],
+    ],
+    2.1,
+  );
+  const minMiterY = Math.min(
+    ...miterBoxes.map((box) => {
+      return box.yMin;
+    }),
+  );
+  assert.ok(minMiterY < 155, `expected miter tip above 155, got ${minMiterY}`);
+  const bevelBoxes = getCatchmentPolygonStrokeBoxes(
+    [
+      [50, 0],
+      [52, 80],
+      [48, 80],
+    ],
+    2.1,
+  );
+  const minBevelY = Math.min(
+    ...bevelBoxes.map((box) => {
+      return box.yMin;
+    }),
+  );
+  assert.ok(
+    minBevelY > 157 && minBevelY <= 160,
+    `expected bevel fallback clamped near apex 160, got ${minBevelY}`,
+  );
+});
+
+test("catchment union clears uncovered gap outlines including the 12th protruding roster box", () => {
+  const base = stockContracts[preset].defaultInput;
   const uncoveredLabelBounds = _getBounds(
     base,
     fixtures.theme("figtreeStudio"),
@@ -173,6 +220,31 @@ test("catchment union applies SVG miter bounds on sharp footprint vertices and c
   assert.ok(
     Math.abs(uncoveredLabelBounds.x - 650.5) < 1e-6,
     `expected uncovered household label right of gap outline 650.5, got ${uncoveredLabelBounds.x}`,
+  );
+  const dense = stockContracts[preset].fixtures[2].input;
+  const denseUncovered: Input = {
+    ...dense,
+    copy: {
+      ...dense.copy,
+      households: "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    },
+    households: dense.households.map((home, index) => {
+      return index === 11 ? { ...home, x: 92, y: 90 } : home;
+    }),
+  };
+  const wideTheme = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const measureBounds = _getBounds(
+    denseUncovered,
+    wideTheme,
+    "copy.households",
+  );
+  assert.ok(
+    Math.abs(measureBounds.y - 453.5) < 1e-6,
+    `expected 12th uncovered gap outline at 453.5, got ${measureBounds.y}`,
   );
 });
 
@@ -189,7 +261,6 @@ test("catchment union clamps extreme post-clearance bounds without emitting inva
       );
     }),
   );
-
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
   assert.ok(

@@ -1,11 +1,11 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
-  STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   getStockRawSlot,
 } from "../../../primitives/stockTextSlots";
 import {
+  CATCHMENT_CANVAS_EDGES,
   CATCHMENT_UNION_ITEM,
   createCatchmentNeighbor,
   getCatchmentHouseInteriorBounds,
@@ -21,46 +21,44 @@ import type {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../CatchmentUnionGaps.schema";
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+/** Separated house-glyph shape and uncovered gap-outline box obstacles. */
+export type CatchmentRosterObstacles = Readonly<{
+  glyphBoxes: readonly StockObstacleBox[];
+  gapBoxes: readonly StockObstacleBox[];
+}>;
 
-function _getRowGlyphObstacles(
-  railY: number,
-  covered: boolean,
-): StockObstacleBox[] {
-  const houseBox: StockObstacleBox = {
-    xMin: 629.5,
-    xMax: 646.5,
-    yMin: railY - 8.5,
-    yMax: railY + 9.5,
-  };
-  if (covered) {
-    return [houseBox];
-  }
-  return [
-    houseBox,
-    {
-      xMin: 625.5,
-      xMax: 650.5,
-      yMin: railY - 11.5,
-      yMax: railY + 13.5,
-    },
-  ];
+/** Collects house glyph and uncovered gap outline boxes for all roster rows. */
+export function getCatchmentRosterObstacles(
+  input: Readonly<Input>,
+): CatchmentRosterObstacles {
+  const glyphBoxes = input.households.map((_household, index) => {
+    const railY = 154 + index * 26;
+    return {
+      xMin: 629.5,
+      xMax: 646.5,
+      yMin: railY - 8.5,
+      yMax: railY + 9.5,
+    };
+  });
+  const gapBoxes = input.households.flatMap((household, index) => {
+    if (isCatchmentHouseholdCovered(input, household)) {
+      return [];
+    }
+    const railY = 154 + index * 26;
+    return [
+      {
+        xMin: 625.5,
+        xMax: 650.5,
+        yMin: railY - 11.5,
+        yMax: railY + 13.5,
+      },
+    ];
+  });
+  return { glyphBoxes, gapBoxes };
 }
 
-function _buildHouseholdRowSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  household: Readonly<Input["households"][number]>,
-  index: number,
-): TextSlot[] {
-  const railY = 154 + index * 26;
-  const covered = isCatchmentHouseholdCovered(input, household);
-  const diagnostic = getCatchmentSlotDiagnostic({
+function _getRowDiagnostic(theme: ResolvedVideoTheme, covered: boolean) {
+  return getCatchmentSlotDiagnostic({
     theme,
     boxNeighbor: !covered
       ? createCatchmentNeighbor("households.gapOutline", "sketch.box")
@@ -70,7 +68,15 @@ function _buildHouseholdRowSlots(
       ? createCatchmentNeighbor("households.gapReveal", "motion.travel.easing")
       : undefined,
   });
-  const indexBase: SingleLineTextSlot = getStockRawSlot(theme, {
+}
+
+function _createHouseholdIndexSlot(
+  theme: ResolvedVideoTheme,
+  index: number,
+  railY: number,
+  covered: boolean,
+): SingleLineTextSlot {
+  const indexBase = getStockRawSlot(theme, {
     item: CATCHMENT_UNION_ITEM,
     slotId: `households.${index}.index`,
     fieldPath: ["households", index],
@@ -81,12 +87,22 @@ function _buildHouseholdRowSlots(
     anchor: "middle",
     nativeAttributes: true,
   });
-  const indexSlot: SingleLineTextSlot = {
+  return {
     ...indexBase,
     availableBounds: getCatchmentHouseInteriorBounds(indexBase, railY),
-    ...diagnostic,
+    ..._getRowDiagnostic(theme, covered),
   };
-  const labelBase: WrappedTextSlot = getStockLabelSlot(
+}
+
+function _createHouseholdLabelSlot(
+  theme: ResolvedVideoTheme,
+  household: Readonly<Input["households"][number]>,
+  index: number,
+  railY: number,
+  covered: boolean,
+  rosterObstacles: Readonly<CatchmentRosterObstacles>,
+): WrappedTextSlot {
+  const labelBase = getStockLabelSlot(
     theme,
     CATCHMENT_UNION_ITEM,
     ["households", index, "label"],
@@ -97,24 +113,52 @@ function _buildHouseholdRowSlots(
     12,
     1,
   );
-  const labelSlot: WrappedTextSlot = {
+  return {
     ...labelBase,
     availableBounds: getBoundsClearedOfObstacles({
       bands: getStockSlotLineBounds(labelBase),
-      initial: CANVAS_EDGES,
-      obstacles: _getRowGlyphObstacles(railY, covered),
+      initial: CATCHMENT_CANVAS_EDGES,
+      obstacles: [...rosterObstacles.glyphBoxes, ...rosterObstacles.gapBoxes],
     }),
-    ...diagnostic,
+    ..._getRowDiagnostic(theme, covered),
   };
-  return [indexSlot, labelSlot];
+}
+
+function _createHouseholdRowSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  household: Readonly<Input["households"][number]>,
+  index: number,
+  rosterObstacles: Readonly<CatchmentRosterObstacles>,
+): TextSlot[] {
+  const railY = 154 + index * 26;
+  const covered = isCatchmentHouseholdCovered(input, household);
+  return [
+    _createHouseholdIndexSlot(theme, index, railY, covered),
+    _createHouseholdLabelSlot(
+      theme,
+      household,
+      index,
+      railY,
+      covered,
+      rosterObstacles,
+    ),
+  ];
 }
 
 /** Declares household index numbers and labels along the right-hand roster. */
 export function getCatchmentHouseholdSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
+  rosterObstacles: Readonly<CatchmentRosterObstacles>,
 ): TextSlot[] {
   return input.households.flatMap((household, index) => {
-    return _buildHouseholdRowSlots(input, theme, household, index);
+    return _createHouseholdRowSlots(
+      input,
+      theme,
+      household,
+      index,
+      rosterObstacles,
+    );
   });
 }
