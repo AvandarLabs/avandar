@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./BoundedLocationDisplacement.controls";
 import {
   DEFAULT_INPUT,
@@ -14,6 +15,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./BoundedLocationDisplacement.schema";
+import { getBoundedLocationTextSlots } from "./getBoundedLocationTextSlots/getBoundedLocationTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
 export const boundedLocationDisplacementContract = {
@@ -28,6 +30,10 @@ export const boundedLocationDisplacementContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getBoundedLocationTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

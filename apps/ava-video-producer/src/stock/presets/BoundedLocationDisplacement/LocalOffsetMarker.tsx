@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./BoundedLocationDisplacement.schema";
@@ -62,6 +63,7 @@ export function LocalOffsetMarker({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slot = useStockRawTextSlot(`locations.${index}.localIndex`);
   const offset = _getOffsetGeometry({ location, frame, motion });
   return (
     <g>
@@ -89,7 +91,12 @@ export function LocalOffsetMarker({
         strokeWidth={scales.stroke(tokens.stroke.hairline)}
         opacity={offset.progress}
       />
-      <Text x={offset.displaced.cx} y={offset.displaced.cy + 4} role="data">
+      <Text
+        x={offset.displaced.cx}
+        y={offset.displaced.cy + 4}
+        role="data"
+        slotContext={slot}
+      >
         {index + 1}
       </Text>
     </g>
