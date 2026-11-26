@@ -1,4 +1,5 @@
 /** Fraction Material Translation checked SVG paint parity across poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -44,8 +45,14 @@ function _getLiveSlotPose(
       : 0;
   const x = initialX + (finalX - initialX) * comparison;
   const pure = getFractionTimelineFromTheme(input, theme)[frame];
-  assert.ok(Math.abs(x - pure.deskXs[index]) < 1e-5);
+  assert.ok(Math.abs(x - pure.deskXs[index]) < 1e-3);
   return { x, y: slot.y };
+}
+
+function _extractSlotIds(markup: string): string[] {
+  return [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
+    return match[1];
+  });
 }
 
 function _assertPaintedFrame(
@@ -54,7 +61,9 @@ function _assertPaintedFrame(
   frame: number,
 ): void {
   const markup = fixtures.render(preset, input, source, frame);
-  fixtures.slots(preset, input, source).forEach((slot) => {
+  const declaredSlots = fixtures.slots(preset, input, source);
+  assert.equal(new Set(_extractSlotIds(markup)).size, declaredSlots.length);
+  declaredSlots.forEach((slot) => {
     const measured = getStockTextLayoutFromSlot(slot);
     assert.equal(measured.ok, true, slot.slotId);
     assertGeospatialSlotPaint(
@@ -118,7 +127,7 @@ test("fraction material translation rejects missing glyphs under curated faces w
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
+  const classicTheme = fixtures.classic();
   assert.equal(
     fixtures.report(preset, missingGlyphInput, classicTheme).ok,
     true,

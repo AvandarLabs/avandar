@@ -1,4 +1,5 @@
 /** Shared Reading Circles slot inventory and shipped fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -30,15 +31,17 @@ test("shared reading circles declares heading, count, book, reader, roster, and 
     ],
   );
 
-  const defaultSlotIds = fixtures
-    .slots(preset, stockContracts[preset].defaultInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
-  assert.equal(defaultSlotIds.includes("counts.books"), true);
-  assert.equal(defaultSlotIds.includes("counts.learners"), true);
-  assert.equal(defaultSlotIds.includes("readingGroups.0.groupCount"), true);
-  assert.equal(defaultSlotIds.includes("readingGroups.1.groupCount"), true);
+  const defaultSlotIds = new Set(
+    fixtures
+      .slots(preset, stockContracts[preset].defaultInput, fixtures.theme())
+      .map((slot) => {
+        return slot.slotId;
+      }),
+  );
+  assert.equal(defaultSlotIds.has("counts.books"), true);
+  assert.equal(defaultSlotIds.has("counts.learners"), true);
+  assert.equal(defaultSlotIds.has("readingGroups.0.groupCount"), true);
+  assert.equal(defaultSlotIds.has("readingGroups.1.groupCount"), true);
 });
 
 test("shared reading circles admits every shipped Latin fixture across Classic and curated faces", () => {

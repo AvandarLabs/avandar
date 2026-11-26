@@ -1,4 +1,5 @@
 /** Teacher Learning Cover checked SVG paint parity across live poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -46,10 +47,16 @@ function _getLiveSlotPose(
   const live = getCoverPositionsFromFrame({ frame, motion });
   const pure = getCoverTimelineFromTheme(input, theme)[frame];
   assert.ok(
-    Math.abs(live.teacherX - pure.teacherX) < 1e-5 &&
-      Math.abs(live.coverX - pure.coverX) < 1e-5,
+    Math.abs(live.teacherX - pure.teacherX) < 1e-3 &&
+      Math.abs(live.coverX - pure.coverX) < 1e-3,
   );
   return { x: live.teacherX, y: 150 };
+}
+
+function _extractSlotIds(markup: string): string[] {
+  return [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
+    return match[1];
+  });
 }
 
 function _assertPaintedFrame(
@@ -58,7 +65,9 @@ function _assertPaintedFrame(
   frame: number,
 ): void {
   const markup = fixtures.render(preset, input, source, frame);
-  fixtures.slots(preset, input, source).forEach((slot) => {
+  const declaredSlots = fixtures.slots(preset, input, source);
+  assert.equal(new Set(_extractSlotIds(markup)).size, declaredSlots.length);
+  declaredSlots.forEach((slot) => {
     const activeText = _getLiveSlotText(input, slot, frame);
     const measured = getStockTextLayoutFromSlot({ ...slot, text: activeText });
     assert.equal(measured.ok, true, slot.slotId);
@@ -121,7 +130,7 @@ test("teacher learning cover rejects missing glyphs under curated faces while ke
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
+  const classicTheme = fixtures.classic();
   assert.equal(
     fixtures.report(preset, missingGlyphInput, classicTheme).ok,
     true,

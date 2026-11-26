@@ -70,29 +70,24 @@ function _getRowGroups(
   };
 }
 
-function _getLowerRowRelations(rows: RowGroups): StockTextNeighbors[] {
-  const { paperIds, activityRowIds, kindRowIds } = rows;
+function _getVerticalBands(
+  input: Readonly<Input>,
+  mountedActivityIndices: readonly number[],
+): ReadonlyArray<readonly string[]> {
+  const rows = _getRowGroups(input, mountedActivityIndices);
   return [
-    {
-      slotId: "people.teacher",
-      above: paperIds,
-      below: [...activityRowIds, ...kindRowIds, "caption"],
-    },
-    ..._buildRowRelations(
-      activityRowIds,
-      ["people.teacher"],
-      [...kindRowIds, "caption"],
-    ),
-    ..._buildRowRelations(
-      kindRowIds,
-      ["people.teacher", ...activityRowIds],
-      ["caption"],
-    ),
-    {
-      slotId: "caption",
-      above: ["people.teacher", ...activityRowIds, ...kindRowIds],
-    },
-  ];
+    ["periodLabels"],
+    ["activityLabels.retained"],
+    rows.priorRowIds,
+    rows.portfolioRowIds,
+    rows.paperIds,
+    ["people.teacher"],
+    rows.activityRowIds,
+    rows.kindRowIds,
+    ["caption"],
+  ].filter((band) => {
+    return band.length > 0;
+  });
 }
 
 /**
@@ -103,27 +98,10 @@ export function getReturningLearnerWorktableClearanceRelations(
   input: Readonly<Input>,
   mountedActivityIndices: readonly number[],
 ): StockTextNeighbors[] {
-  const rows = _getRowGroups(input, mountedActivityIndices);
-  const { priorRowIds, portfolioRowIds, paperIds } = rows;
-  return [
-    {
-      slotId: "periodLabels",
-      below: ["activityLabels.retained", ...priorRowIds],
-    },
-    {
-      slotId: "activityLabels.retained",
-      above: ["periodLabels"],
-      below: priorRowIds,
-    },
-    ..._buildRowRelations(
-      priorRowIds,
-      ["periodLabels", "activityLabels.retained"],
-      portfolioRowIds,
-    ),
-    ..._buildRowRelations(portfolioRowIds, priorRowIds, paperIds),
-    ...paperIds.map((slotId) => {
-      return { slotId, above: portfolioRowIds, below: ["people.teacher"] };
-    }),
-    ..._getLowerRowRelations(rows),
-  ];
+  const bands = _getVerticalBands(input, mountedActivityIndices);
+  return bands.flatMap((rowIds, bandIndex) => {
+    const above = bands.slice(0, bandIndex).flat();
+    const below = bands.slice(bandIndex + 1).flat();
+    return _buildRowRelations(rowIds, above, below);
+  });
 }

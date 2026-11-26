@@ -10,23 +10,20 @@ import {
   createReadingNeighbor,
   getReadingSlotDiagnostic,
 } from "../SharedReadingCirclesTextGeometry";
-import {
-  getReadingBookObstacleBoxes,
-  getReadingLearnerObstacleBoxes,
-} from "./getReadingObstacleBoxes";
 import { shiftReadingObstacleBoxes } from "./readingShapeHelpers";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockBoundsEdges } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { ReadingBuildContext } from "./getReadingBookSlots";
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _getReaderBadgeBounds(
   baseSlot: WrappedTextSlot,
@@ -35,36 +32,35 @@ function _getReaderBadgeBounds(
   canonicalY: number,
   context: Readonly<ReadingBuildContext>,
 ): StockTextRectangle {
-  const { timeline, metrics } = context;
+  const { timeline, bookObstaclesByPose, learnerObstaclesByPose } = context;
   const bands = getStockSlotLineBounds(baseSlot);
-  return timeline.reduce<StockTextRectangle>((currentBounds, pose) => {
-    const self = pose.learners[index];
-    const deltaX = self.x - canonicalX;
-    const deltaY = self.y - canonicalY;
-    const poseCanvas: StockTextRectangle = {
-      x: STOCK_TEXT_CANVAS.x - deltaX,
-      y: STOCK_TEXT_CANVAS.y - deltaY,
-      width: STOCK_TEXT_CANVAS.width,
-      height: STOCK_TEXT_CANVAS.height,
-    };
-    const worldObstacles = [
-      ...pose.books.flatMap((book) => {
-        return getReadingBookObstacleBoxes(book, metrics);
-      }),
-      ...pose.learners.flatMap((learner) => {
-        return getReadingLearnerObstacleBoxes(learner, metrics);
-      }),
-    ];
-    const cleared = getBoundsClearedOfObstacles({
-      bands,
-      initial: CANVAS_EDGES,
-      obstacles: shiftReadingObstacleBoxes(worldObstacles, deltaX, deltaY),
-    });
-    return getIntersectedStockBounds(
-      currentBounds,
-      getIntersectedStockBounds(cleared, poseCanvas),
-    );
-  }, STOCK_TEXT_CANVAS);
+  return timeline.reduce<StockTextRectangle>(
+    (currentBounds, pose, poseIndex) => {
+      const self = pose.learners[index];
+      const deltaX = self.x - canonicalX;
+      const deltaY = self.y - canonicalY;
+      const poseCanvas: StockTextRectangle = {
+        x: STOCK_TEXT_CANVAS.x - deltaX,
+        y: STOCK_TEXT_CANVAS.y - deltaY,
+        width: STOCK_TEXT_CANVAS.width,
+        height: STOCK_TEXT_CANVAS.height,
+      };
+      const worldObstacles = [
+        ...bookObstaclesByPose[poseIndex].flat(),
+        ...learnerObstaclesByPose[poseIndex],
+      ];
+      const cleared = getBoundsClearedOfObstacles({
+        bands,
+        initial: CANVAS_EDGES,
+        obstacles: shiftReadingObstacleBoxes(worldObstacles, deltaX, deltaY),
+      });
+      return getIntersectedStockBounds(
+        currentBounds,
+        getIntersectedStockBounds(cleared, poseCanvas),
+      );
+    },
+    STOCK_TEXT_CANVAS,
+  );
 }
 
 function _getLearnerBadgeSlot(
@@ -107,14 +103,39 @@ function _getLearnerBadgeSlot(
   };
 }
 
+function _getRosterShelfDiagnostic(
+  theme: ReadingBuildContext["theme"],
+): ReturnType<typeof getReadingSlotDiagnostic> {
+  return getReadingSlotDiagnostic({
+    theme,
+    shapeNeighbor: createReadingNeighbor("readingShelf", "sketch.shape"),
+    motionKinds: ["exit"],
+    motionNeighbor: createReadingNeighbor(
+      "readingShelf.exit",
+      "motion.exit.easing",
+    ),
+  });
+}
+
 function _getRosterSlots(
   context: Readonly<ReadingBuildContext>,
   index: number,
 ): WrappedTextSlot[] {
-  const { input, theme } = context;
+  const { input, theme, shelfObstacles } = context;
   const learner = input.learners[index];
   const column = index % 4;
   const row = Math.floor(index / 4);
+  const labelBase = getStockLabelSlot(
+    theme,
+    SHARED_READING_ITEM,
+    ["learners", index, "label"],
+    learner.label,
+    62 + column * 230,
+    125 + row * 45,
+    200,
+    12,
+    2,
+  );
   return [
     getStockLabelSlot(
       theme,
@@ -127,17 +148,15 @@ function _getRosterSlots(
       12,
       1,
     ),
-    getStockLabelSlot(
-      theme,
-      SHARED_READING_ITEM,
-      ["learners", index, "label"],
-      learner.label,
-      62 + column * 230,
-      125 + row * 45,
-      200,
-      12,
-      2,
-    ),
+    {
+      ...labelBase,
+      availableBounds: getBoundsClearedOfObstacles({
+        bands: getStockSlotLineBounds(labelBase),
+        initial: CANVAS_EDGES,
+        obstacles: shelfObstacles,
+      }),
+      ..._getRosterShelfDiagnostic(theme),
+    },
   ];
 }
 

@@ -1,4 +1,5 @@
 /** Returning Learner Worktable face, clearance, trail, and stroke bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -88,6 +89,60 @@ test("returning learner worktable admits JetBrains Mono and rejects Inter on obs
   }, /returnActivities\.0\.(label|kindLabel)/);
 });
 
+function _makeTallActivityInput(reviewLabel: string, newLabel: string): Input {
+  const base = stockContracts[preset].defaultInput;
+  return {
+    ...base,
+    activityLabels: {
+      ...base.activityLabels,
+      review: reviewLabel,
+      new: newLabel,
+    },
+    returnActivities: [
+      {
+        ...base.returnActivities[0],
+        label: `${"W".repeat(11)} ${"W".repeat(11)} WWWg`,
+      },
+      ...base.returnActivities.slice(1),
+    ],
+  };
+}
+
+test("returning learner worktable enforces obstacle-free vertical text clearance between activity label and kind label", () => {
+  const base = stockContracts[preset].defaultInput;
+  const themeSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.2,
+    weight: 700,
+    letterSpacing: 0.2,
+  });
+  const whitespaceInput = _makeTallActivityInput("   ", "   ");
+  const collidingInput = _makeTallActivityInput(
+    base.activityLabels.review,
+    "   ",
+  );
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "returnActivities.0.label", "height-overflow") &&
+      _hasIssue(failReport, "returnActivities.0.kindLabel", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "returnActivities.0.label").height <
+      _getBounds(whitespaceInput, themeSource, "returnActivities.0.label")
+        .height,
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, themeSource, 150);
+  }, /returnActivities\.0\.(label|kindLabel)/);
+});
+
 test("returning learner worktable tightens moving learner top when portfolio trail is shown", () => {
   const base = stockContracts[preset].defaultInput;
   const shownBounds = _getBounds(
@@ -106,15 +161,15 @@ test("returning learner worktable tightens moving learner top when portfolio tra
   );
 });
 
-test("returning learner worktable tightens teacher and paper badge bounds under scaled strokes", () => {
+test("returning learner worktable tightens learner and paper badge bounds under scaled strokes", () => {
   const input = stockContracts[preset].defaultInput;
   const baseSource = _patchStrokeScale(1);
   const heavySource = _patchStrokeScale(3);
-  const teacherBase = _getBounds(input, baseSource, "people.teacher");
-  const teacherHeavy = _getBounds(input, heavySource, "people.teacher");
+  const learnerBase = _getBounds(input, baseSource, "people.learner");
+  const learnerHeavy = _getBounds(input, heavySource, "people.learner");
   assert.ok(
-    teacherHeavy.y > teacherBase.y,
-    `expected scaled worktable leg stroke to tighten teacher top: ${teacherHeavy.y} vs ${teacherBase.y}`,
+    learnerHeavy.height < learnerBase.height,
+    `expected scaled person stroke to tighten learner height: ${learnerHeavy.height} vs ${learnerBase.height}`,
   );
   const paperBase = _getBounds(
     input,
@@ -129,6 +184,29 @@ test("returning learner worktable tightens teacher and paper badge bounds under 
   assert.ok(
     paperHeavy.y > paperBase.y,
     `expected scaled ActivityGlyph stroke to tighten paper badge top: ${paperHeavy.y} vs ${paperBase.y}`,
+  );
+});
+
+test("returning learner worktable clamps extreme-theme post-clearance bounds without invalid-input issues", () => {
+  const input = stockContracts[preset].defaultInput;
+  const extremeSource = fixtures.extremeTheme();
+  const slots = fixtures.slots(preset, input, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+  const report = fixtures.report(preset, input, extremeSource);
+  assert.equal(
+    report.issues.some((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    false,
+    JSON.stringify(report.issues),
   );
 });
 

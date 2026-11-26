@@ -51,31 +51,17 @@ export function getFractionClearanceRelations(
         return `representations.${index}.fractionNotation`;
       })
     : [];
-  const headerIds = input.showFractionNotation
-    ? ["lessonLabel", "fractionNotation"]
-    : ["lessonLabel"];
-  return [
-    {
-      slotId: "lessonLabel",
-      below: input.showFractionNotation
-        ? ["fractionNotation", ...learnerIds]
-        : learnerIds,
-    },
-    ...(input.showFractionNotation
-      ? [
-          {
-            slotId: "fractionNotation",
-            above: ["lessonLabel"],
-            below: learnerIds,
-          },
-        ]
-      : []),
-    ..._buildRowRelations(learnerIds, headerIds, materialIds),
-    ..._buildRowRelations(materialIds, learnerIds, [...notationIds, "caption"]),
-    ..._buildRowRelations(notationIds, materialIds, ["caption"]),
-    {
-      slotId: "caption",
-      above: [...materialIds, ...notationIds],
-    },
+  const bands: ReadonlyArray<readonly string[]> = [
+    ["lessonLabel"],
+    ...(input.showFractionNotation ? [["fractionNotation"]] : []),
+    learnerIds,
+    materialIds,
+    ...(notationIds.length > 0 ? [notationIds] : []),
+    ["caption"],
   ];
+  return bands.flatMap((rowIds, bandIndex) => {
+    const above = bands.slice(0, bandIndex).flat();
+    const below = bands.slice(bandIndex + 1).flat();
+    return _buildRowRelations(rowIds, above, below);
+  });
 }

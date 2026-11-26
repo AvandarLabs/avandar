@@ -39,7 +39,8 @@ type CoverDiagnosticOptions = {
   motionNeighbor?: TextSlotIdentity;
 };
 
-type CoverSlotDiagnostic = Pick<
+/** Diagnostic fields returned for unsupported Teacher Cover geometry. */
+export type CoverSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;

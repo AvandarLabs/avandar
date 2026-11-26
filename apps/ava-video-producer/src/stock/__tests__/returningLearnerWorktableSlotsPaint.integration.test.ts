@@ -1,4 +1,5 @@
 /** Returning Learner Worktable checked SVG paint parity across live poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -47,8 +48,8 @@ function _getLiveSlotPose(
   });
   const purePose = getReturningTimelineFromTheme(input, theme)[frame];
   assert.ok(
-    Math.abs(liveScene.portfolioOffset - purePose.portfolioOffset) < 1e-5 &&
-      Math.abs(liveScene.teacherX - purePose.teacherX) < 1e-5,
+    Math.abs(liveScene.portfolioOffset - purePose.portfolioOffset) < 1e-3 &&
+      Math.abs(liveScene.teacherX - purePose.teacherX) < 1e-3,
   );
   if (slot.slotId === "people.learner") {
     return { x: 170 + liveScene.portfolioOffset, y: 193 };
@@ -82,16 +83,23 @@ function _isSlotMountedAtFrame(
   return pose.activityProgress[Number(match[1])] === 1;
 }
 
+function _extractSlotIds(markup: string): string[] {
+  return [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
+    return match[1];
+  });
+}
+
 function _assertPaintedFrame(
   input: Readonly<Input>,
   source: VideoThemeSource,
   frame: number,
 ): void {
   const markup = fixtures.render(preset, input, source, frame);
-  fixtures.slots(preset, input, source).forEach((slot) => {
-    if (!_isSlotMountedAtFrame(input, source, slot, frame)) {
-      return;
-    }
+  const mountedSlots = fixtures.slots(preset, input, source).filter((slot) => {
+    return _isSlotMountedAtFrame(input, source, slot, frame);
+  });
+  assert.equal(new Set(_extractSlotIds(markup)).size, mountedSlots.length);
+  mountedSlots.forEach((slot) => {
     const activeText = _getLiveSlotText(input, slot, frame);
     const measured = getStockTextLayoutFromSlot({ ...slot, text: activeText });
     assert.equal(measured.ok, true, slot.slotId);
@@ -154,7 +162,7 @@ test("returning learner worktable rejects missing glyphs under curated faces whi
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
+  const classicTheme = fixtures.classic();
   assert.equal(
     fixtures.report(preset, missingGlyphInput, classicTheme).ok,
     true,

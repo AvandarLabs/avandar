@@ -1,4 +1,5 @@
 /** Shared Reading Circles face, clearance, stroke, and shelf bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -83,6 +84,78 @@ test("shared reading circles admits JetBrains Mono and rejects Inter on obstacle
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
   }, /readingGroups\.0\.(bookLabel|pageLabel)/);
+});
+
+function _makeTallBookInput(firstPageLabel: string): Input {
+  const base = stockContracts[preset].defaultInput;
+  return {
+    ...base,
+    books: base.books.map((book, index) => {
+      return index === 0
+        ? {
+            ...book,
+            label: `${"W".repeat(8)} ${"W".repeat(8)} WWWg`,
+            pageLabel: firstPageLabel,
+          }
+        : { ...book, pageLabel: "   " };
+    }),
+  };
+}
+
+test("shared reading circles enforces obstacle-free vertical text clearance between book label and page label", () => {
+  const base = stockContracts[preset].defaultInput;
+  const themeSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+    letterSpacing: 0.15,
+  });
+  const whitespaceInput = _makeTallBookInput("   ");
+  const collidingInput = _makeTallBookInput(base.books[0].pageLabel);
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "readingGroups.0.bookLabel", "height-overflow") &&
+      _hasIssue(failReport, "readingGroups.0.pageLabel", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "readingGroups.0.bookLabel")
+      .height <
+      _getBounds(whitespaceInput, themeSource, "readingGroups.0.bookLabel")
+        .height,
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, themeSource, 150);
+  }, /readingGroups\.0\.(bookLabel|pageLabel)/);
+});
+
+test("shared reading circles clamps extreme-theme post-clearance bounds without invalid-input issues", () => {
+  const input = stockContracts[preset].defaultInput;
+  const extremeSource = fixtures.extremeTheme();
+  const slots = fixtures.slots(preset, input, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+  const report = fixtures.report(preset, input, extremeSource);
+  assert.equal(
+    report.issues.some((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    false,
+    JSON.stringify(report.issues),
+  );
 });
 
 test("shared reading circles tightens group count and reader badge bounds under scaled strokes", () => {

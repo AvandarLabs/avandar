@@ -1,4 +1,5 @@
 /** Fraction Material Translation face, notation, and arrangement bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -101,6 +102,75 @@ test("fraction material translation admits the same tall material label when sho
   assert.doesNotThrow(() => {
     return fixtures.render(preset, hiddenInput, tallTheme, 150);
   });
+});
+
+test("fraction material translation enforces obstacle-free vertical text clearance between material label and caption", () => {
+  const base = _makeTallMaterialInput();
+  const themeSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 3.4,
+    weight: 700,
+    letterSpacing: 0.35,
+  });
+  const whitespaceInput: Input = {
+    ...base,
+    showFractionNotation: false,
+    caption: "   ",
+  };
+  const collidingInput: Input = {
+    ...whitespaceInput,
+    caption: base.caption,
+  };
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(
+      failReport,
+      "representations.0.materialLabel",
+      "height-overflow",
+    ) && _hasIssue(failReport, "caption", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "representations.0.materialLabel")
+      .height <
+      _getBounds(
+        whitespaceInput,
+        themeSource,
+        "representations.0.materialLabel",
+      ).height,
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, themeSource, 150);
+  }, /representations\.0\.materialLabel|caption/);
+});
+
+test("fraction material translation clamps extreme-theme post-clearance bounds without invalid-input issues", () => {
+  const input = stockContracts[preset].defaultInput;
+  const extremeSource = fixtures.extremeTheme();
+  const slots = fixtures.slots(preset, input, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+  const report = fixtures.report(preset, input, extremeSource);
+  assert.equal(
+    report.issues.some((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    false,
+    JSON.stringify(report.issues),
+  );
 });
 
 test("fraction material translation tightens material top under shared-table descent and tighter column spacing", () => {

@@ -5,6 +5,7 @@ import {
   type ReturningThemeMetrics,
 } from "../ReturningLearnerWorktableTextGeometry";
 import {
+  getClosedPolygonObstacleBoxes,
   getPolylineObstacleBoxes,
   getQuadBezierObstacleBox,
   getStandingPersonObstacleBoxes,
@@ -12,21 +13,85 @@ import {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ReturningLearnerWorktable.schema";
 
+const WRITING_BARS: ReadonlyArray<readonly [number, number, number]> = [
+  [-12, 12, 247],
+  [-12, 7, 255],
+  [-12, 12, 263],
+  [-12, 2, 271],
+];
+
+const NUMBER_WORK_BARS: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [-12, -12, 248, 258],
+  [-6, -6, 248, 258],
+  [4, 14, 253, 253],
+  [9, 9, 248, 258],
+  [-12, 14, 267, 267],
+];
+
+function _getSampleMarkBoxes(
+  form: Input["priorWork"][number]["form"],
+  centerX: number,
+  outlineHalf: number,
+): StockObstacleBox[] {
+  if (form === "drawing") {
+    return [
+      ...getClosedPolygonObstacleBoxes(
+        [
+          { x: centerX - 12, y: 265 },
+          { x: centerX, y: 247 },
+          { x: centerX + 12, y: 265 },
+        ],
+        outlineHalf,
+      ),
+      ...getPolylineObstacleBoxes(
+        [
+          { x: centerX - 7, y: 270 },
+          { x: centerX + 7, y: 270 },
+        ],
+        outlineHalf,
+      ),
+    ];
+  }
+  if (form === "writing") {
+    return WRITING_BARS.map(([minX, maxX, y]) => {
+      return {
+        xMin: centerX + minX,
+        xMax: centerX + maxX,
+        yMin: y - outlineHalf,
+        yMax: y + outlineHalf,
+      };
+    });
+  }
+  return NUMBER_WORK_BARS.map(([minX, maxX, minY, maxY]) => {
+    const padX = minX === maxX ? outlineHalf : 0;
+    const padY = minY === maxY ? outlineHalf : 0;
+    return {
+      xMin: centerX + minX - padX,
+      xMax: centerX + maxX + padX,
+      yMin: minY - padY,
+      yMax: maxY + padY,
+    };
+  });
+}
+
 function _getSampleCardBoxes(
   input: Readonly<Input>,
   offset: number,
   outlineHalf: number,
 ): StockObstacleBox[] {
-  const markHalfX = Math.max(20 + RETURNING_UNIT_HALF_STROKE, 14 + outlineHalf);
-  const markHalfY = Math.max(26 + RETURNING_UNIT_HALF_STROKE, 13 + outlineHalf);
-  return input.priorWork.map((_work, index) => {
+  return input.priorWork.flatMap((work, index) => {
     const centerX = 280 + index * 50 + offset;
-    return {
-      xMin: centerX - markHalfX,
-      xMax: centerX + markHalfX,
-      yMin: 260 - markHalfY,
-      yMax: 260 + markHalfY,
-    };
+    return [
+      {
+        xMin: centerX - 20 - RETURNING_UNIT_HALF_STROKE,
+        xMax: centerX + 20 + RETURNING_UNIT_HALF_STROKE,
+        yMin: 260 - 26 - RETURNING_UNIT_HALF_STROKE,
+        yMax: 260 + 26 + RETURNING_UNIT_HALF_STROKE,
+      },
+      ..._getSampleMarkBoxes(work.form, centerX, outlineHalf),
+    ];
   });
 }
 
@@ -151,25 +216,33 @@ export function getReturningActivityGlyphObstacles(
   ];
 }
 
-/** Returns world obstacle box for one visible `ActivityPaper` card + link. */
+/** Returns world obstacle boxes for one visible `ActivityPaper` card + link. */
 export function getReturningActivityCardObstaclesForPose(
   input: Readonly<Input>,
   pose: Readonly<ReturningFramePose>,
   index: number,
+  metrics: Readonly<ReturningThemeMetrics>,
 ): StockObstacleBox[] {
   if (!pose.activityVisible[index]) {
     return [];
   }
   const activity = input.returnActivities[index];
   const centerX = pose.activityX[index];
-  const cardBox: StockObstacleBox = {
-    xMin: centerX - 22 - RETURNING_UNIT_HALF_STROKE,
-    xMax: centerX + 22 + RETURNING_UNIT_HALF_STROKE,
-    yMin: 342 - RETURNING_UNIT_HALF_STROKE,
-    yMax: 388 + RETURNING_UNIT_HALF_STROKE,
-  };
+  const cardAndGlyph: StockObstacleBox[] = [
+    {
+      xMin: centerX - 22 - RETURNING_UNIT_HALF_STROKE,
+      xMax: centerX + 22 + RETURNING_UNIT_HALF_STROKE,
+      yMin: 342 - RETURNING_UNIT_HALF_STROKE,
+      yMax: 388 + RETURNING_UNIT_HALF_STROKE,
+    },
+    ...getReturningActivityGlyphObstacles(
+      centerX,
+      activity.kind === "review",
+      metrics,
+    ),
+  ];
   if (activity.kind !== "review" || pose.activityProgress[index] !== 1) {
-    return [cardBox];
+    return cardAndGlyph;
   }
   const priorIndex = input.priorWork.findIndex(
     propEq("id", activity.priorWorkId),
@@ -177,7 +250,7 @@ export function getReturningActivityCardObstaclesForPose(
   const priorX = 280 + priorIndex * 50;
   const midY = 318 + index * 5;
   return [
-    cardBox,
+    ...cardAndGlyph,
     ...getPolylineObstacleBoxes(
       [
         { x: centerX, y: 342 },

@@ -16,18 +16,17 @@ import {
   type ReadingThemeMetrics,
 } from "../SharedReadingCirclesTextGeometry";
 import { getReadingBookCaptionSlots } from "./getReadingBookCaptionSlots";
-import {
-  getReadingBookObstacleBoxes,
-  getReadingLearnerObstacleBoxes,
-  getReadingTableOuterBox,
-} from "./getReadingObstacleBoxes";
+import { getReadingTableOuterBox } from "./getReadingObstacleBoxes";
 import { shiftReadingObstacleBoxes } from "./readingShapeHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { ObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../SharedReadingCircles.schema";
 
 /** Shared theme, timeline, and obstacle context for Shared Reading slots. */
@@ -36,14 +35,20 @@ export type ReadingBuildContext = {
   theme: ResolvedVideoTheme;
   timeline: readonly ReadingFramePose[];
   metrics: ReadingThemeMetrics;
+  bookObstaclesByPose: ReadonlyArray<
+    ReadonlyArray<readonly StockObstacleBox[]>
+  >;
+  learnerObstaclesByPose: ReadonlyArray<readonly StockObstacleBox[]>;
+  tableObstacles: readonly StockObstacleBox[];
+  shelfObstacles: readonly StockObstacleBox[];
 };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _getBookKeyCircleInnerBounds(
   baseSlot: WrappedTextSlot,
@@ -73,40 +78,39 @@ function _getBookKeyAvailableBounds(
 ): StockTextRectangle {
   const circleInner = _getBookKeyCircleInnerBounds(baseSlot, tableX);
   const bands = getStockSlotLineBounds(baseSlot);
-  const initial = {
+  const initial: StockBoundsEdges = {
     left: circleInner.x,
     top: circleInner.y,
     right: circleInner.x + circleInner.width,
     bottom: circleInner.y + circleInner.height,
   };
-  return context.timeline.reduce<StockTextRectangle>((currentBounds, pose) => {
-    const book = pose.books[groupIndex];
-    const deltaX = book.bookX - tableX;
-    const deltaY = book.bookY - 330;
-    const poseCanvas: StockTextRectangle = {
-      x: STOCK_TEXT_CANVAS.x - deltaX,
-      y: STOCK_TEXT_CANVAS.y - deltaY,
-      width: STOCK_TEXT_CANVAS.width,
-      height: STOCK_TEXT_CANVAS.height,
-    };
-    const foreground = [
-      ...pose.learners.flatMap((learner) => {
-        return getReadingLearnerObstacleBoxes(learner, context.metrics);
-      }),
-      ...pose.books.slice(groupIndex + 1).flatMap((laterBook) => {
-        return getReadingBookObstacleBoxes(laterBook, context.metrics);
-      }),
-    ];
-    const cleared = getBoundsClearedOfObstacles({
-      bands,
-      initial,
-      obstacles: shiftReadingObstacleBoxes(foreground, deltaX, deltaY),
-    });
-    return getIntersectedStockBounds(
-      currentBounds,
-      getIntersectedStockBounds(cleared, poseCanvas),
-    );
-  }, circleInner);
+  return context.timeline.reduce<StockTextRectangle>(
+    (currentBounds, pose, poseIndex) => {
+      const book = pose.books[groupIndex];
+      const deltaX = book.bookX - tableX;
+      const deltaY = book.bookY - 330;
+      const poseCanvas: StockTextRectangle = {
+        x: STOCK_TEXT_CANVAS.x - deltaX,
+        y: STOCK_TEXT_CANVAS.y - deltaY,
+        width: STOCK_TEXT_CANVAS.width,
+        height: STOCK_TEXT_CANVAS.height,
+      };
+      const foreground = [
+        ...context.learnerObstaclesByPose[poseIndex],
+        ...context.bookObstaclesByPose[poseIndex].slice(groupIndex + 1).flat(),
+      ];
+      const cleared = getBoundsClearedOfObstacles({
+        bands,
+        initial,
+        obstacles: shiftReadingObstacleBoxes(foreground, deltaX, deltaY),
+      });
+      return getIntersectedStockBounds(
+        currentBounds,
+        getIntersectedStockBounds(cleared, poseCanvas),
+      );
+    },
+    circleInner,
+  );
 }
 
 function _getBookKeySlot(
@@ -154,18 +158,14 @@ function _getBookKeySlot(
 function _getGroupCountObstacles(
   context: Readonly<ReadingBuildContext>,
   tableX: number,
-): ObstacleBox[] {
-  const mountedPoses =
+): StockObstacleBox[] {
+  const mountedObstacles =
     context.input.startingShelf === "front"
-      ? context.timeline
-      : context.timeline.slice(118);
+      ? context.learnerObstaclesByPose
+      : context.learnerObstaclesByPose.slice(118);
   return [
     getReadingTableOuterBox(tableX, context.metrics),
-    ...mountedPoses.flatMap((pose) => {
-      return pose.learners.flatMap((learner) => {
-        return getReadingLearnerObstacleBoxes(learner, context.metrics);
-      });
-    }),
+    ...mountedObstacles.flat(),
   ];
 }
 

@@ -11,26 +11,24 @@ import {
   getReadingCaptionX,
   getReadingSlotDiagnostic,
 } from "../SharedReadingCirclesTextGeometry";
-import { getReadingLearnerObstacleBoxes } from "./getReadingObstacleBoxes";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { ObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { ReadingBuildContext } from "./getReadingBookSlots";
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
-function _getLearnerObstacleBoxes(
+function _getCaptionObstacles(
   context: Readonly<ReadingBuildContext>,
-): ObstacleBox[] {
-  return context.timeline.flatMap((pose) => {
-    return pose.learners.flatMap((learner) => {
-      return getReadingLearnerObstacleBoxes(learner, context.metrics);
-    });
-  });
+): StockObstacleBox[] {
+  return [...context.tableObstacles, ...context.learnerObstaclesByPose.flat()];
 }
 
 function _getGroupBook(
@@ -101,6 +99,22 @@ function _createBookLabelSlots(
   ];
 }
 
+function _clearCaptionSlot(
+  baseSlot: WrappedTextSlot,
+  obstacles: readonly StockObstacleBox[],
+  diagnostic: ReturnType<typeof getReadingSlotDiagnostic>,
+): WrappedTextSlot {
+  return {
+    ...baseSlot,
+    availableBounds: getBoundsClearedOfObstacles({
+      bands: getStockSlotLineBounds(baseSlot),
+      initial: CANVAS_EDGES,
+      obstacles,
+    }),
+    ...diagnostic,
+  };
+}
+
 /** Declares reading group number, book title, and page-label slots. */
 export function getReadingBookCaptionSlots(
   context: Readonly<ReadingBuildContext>,
@@ -113,7 +127,9 @@ export function getReadingBookCaptionSlots(
     groupIndex,
     captionX,
   );
-  const learnerObstacles = _getLearnerObstacleBoxes(context);
+  const obstacles = _getCaptionObstacles(context);
+  const isBookLabelBlank =
+    _getGroupBook(context, groupIndex).label.trim().length === 0;
   const seatDiagnostic = getReadingSlotDiagnostic({
     theme: context.theme,
     shapeNeighbor: createReadingNeighbor("readingSeats", "sketch.shape"),
@@ -124,24 +140,12 @@ export function getReadingBookCaptionSlots(
     ),
   });
   return [
-    {
-      ...numberBase,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(numberBase),
-        initial: CANVAS_EDGES,
-        obstacles: learnerObstacles,
-      }),
-      ...seatDiagnostic,
-    },
-    {
-      ...labelBase,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(labelBase),
-        initial: CANVAS_EDGES,
-        obstacles: learnerObstacles,
-      }),
-      ...seatDiagnostic,
-    },
-    pageBase,
+    _clearCaptionSlot(numberBase, obstacles, seatDiagnostic),
+    _clearCaptionSlot(labelBase, obstacles, seatDiagnostic),
+    _clearCaptionSlot(
+      pageBase,
+      obstacles,
+      isBookLabelBlank ? seatDiagnostic : undefined,
+    ),
   ];
 }

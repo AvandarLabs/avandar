@@ -1,4 +1,5 @@
 /** Fraction Material Translation slot inventory and fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";

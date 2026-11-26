@@ -1,4 +1,5 @@
 /** Teacher Learning Cover motion easing, tempo, and rough-profile checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -152,4 +153,21 @@ test("teacher learning cover attributes rough box to MentorBoard and rough shape
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 80);
   });
+});
+
+test("teacher learning cover attributes rough box to phaseLabels when intervening session label is whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankSessionInput = {
+    ...base,
+    session: { ...base.session, label: "   " },
+  };
+  const roughBox = fixtures.report(
+    preset,
+    blankSessionInput,
+    _patchRoughSketch("box"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(roughBox, "phaseLabels", "sketch.box"),
+    JSON.stringify(roughBox.issues),
+  );
 });

@@ -1,10 +1,16 @@
+import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
+import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
+  STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
   SHARED_READING_ITEM,
+  createReadingNeighbor,
+  getReadingSlotDiagnostic,
+  getReadingTableX,
   getReadingThemeMetrics,
   getReadingTimelineFromTheme,
 } from "../SharedReadingCirclesTextGeometry";
@@ -14,11 +20,19 @@ import {
 } from "./getReadingBookSlots";
 import { getReadingClearanceRelations } from "./getReadingClearanceRelations";
 import { getReadingLearnerSlots } from "./getReadingLearnerSlots";
+import {
+  getReadingBookObstacleBoxes,
+  getReadingLearnerObstacleBoxes,
+  getReadingShelfObstacleBoxes,
+  getReadingTableOuterBox,
+} from "./getReadingObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
+import type { StockBoundsEdges } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../SharedReadingCircles.schema";
 
 type CenteredHeadingSlotOptions = {
@@ -28,8 +42,15 @@ type CenteredHeadingSlotOptions = {
   x: number;
   y: number;
   maxWidth: number;
-  size: number;
+  size: FitTextSize;
   maxLines: number;
+};
+
+const CANVAS_EDGES: StockBoundsEdges = {
+  left: STOCK_TEXT_CANVAS.x,
+  top: STOCK_TEXT_CANVAS.y,
+  right: STOCK_TEXT_CANVAS.width,
+  bottom: STOCK_TEXT_CANVAS.height,
 };
 
 function _createCenteredHeadingSlot(
@@ -82,10 +103,48 @@ function _getTopCountSlots(
   ];
 }
 
+function _getReadersSlot(
+  context: Readonly<ReadingBuildContext>,
+): WrappedTextSlot {
+  const { input, theme, shelfObstacles } = context;
+  const readersBase = _createCenteredHeadingSlot({
+    theme,
+    path: ["labels", "readers"],
+    text: input.labels.readers,
+    x: 480,
+    y: 103,
+    maxWidth: 850,
+    size: 14,
+    maxLines: 1,
+  });
+  const hasBlankRoster = input.learners.some((learner) => {
+    return learner.label.trim().length === 0;
+  });
+  return hasBlankRoster
+    ? {
+        ...readersBase,
+        availableBounds: getBoundsClearedOfObstacles({
+          bands: getStockSlotLineBounds(readersBase),
+          initial: CANVAS_EDGES,
+          obstacles: shelfObstacles,
+        }),
+        ...getReadingSlotDiagnostic({
+          theme,
+          shapeNeighbor: createReadingNeighbor("readingShelf", "sketch.shape"),
+          motionKinds: ["exit"],
+          motionNeighbor: createReadingNeighbor(
+            "readingShelf.exit",
+            "motion.exit.easing",
+          ),
+        }),
+      }
+    : readersBase;
+}
+
 function _getHeadingSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
+  context: Readonly<ReadingBuildContext>,
 ): WrappedTextSlot[] {
+  const { input, theme } = context;
   return [
     _createCenteredHeadingSlot({
       theme,
@@ -108,24 +167,15 @@ function _getHeadingSlots(
       maxLines: 2,
     }),
     ..._getTopCountSlots(input, theme),
-    _createCenteredHeadingSlot({
-      theme,
-      path: ["labels", "readers"],
-      text: input.labels.readers,
-      x: 480,
-      y: 103,
-      maxWidth: 850,
-      size: 14,
-      maxLines: 1,
-    }),
+    _getReadersSlot(context),
   ];
 }
 
 function _getCaptionSlot(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
+  context: Readonly<ReadingBuildContext>,
 ): WrappedTextSlot {
-  return {
+  const { input, theme, tableObstacles, learnerObstaclesByPose } = context;
+  const captionBase: WrappedTextSlot = {
     ...getStockLabelSlot(
       theme,
       SHARED_READING_ITEM,
@@ -138,6 +188,31 @@ function _getCaptionSlot(
       1,
     ),
     anchor: "middle",
+  };
+  const hasInterveningText =
+    input.showGroupCounts ||
+    input.books.some((book) => {
+      return book.label.trim().length > 0 || book.pageLabel.trim().length > 0;
+    });
+  if (hasInterveningText) {
+    return captionBase;
+  }
+  return {
+    ...captionBase,
+    availableBounds: getBoundsClearedOfObstacles({
+      bands: getStockSlotLineBounds(captionBase),
+      initial: CANVAS_EDGES,
+      obstacles: [...tableObstacles, ...learnerObstaclesByPose.flat()],
+    }),
+    ...getReadingSlotDiagnostic({
+      theme,
+      shapeNeighbor: createReadingNeighbor("readingSeats", "sketch.shape"),
+      motionKinds: ["travel"],
+      motionNeighbor: createReadingNeighbor(
+        "readingGroups.motion",
+        "motion.travel.easing",
+      ),
+    }),
   };
 }
 
@@ -153,6 +228,37 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
     : slot;
 }
 
+function _createBuildContext(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): ReadingBuildContext {
+  const timeline = getReadingTimelineFromTheme(input, theme);
+  const metrics = getReadingThemeMetrics(theme);
+  return {
+    input,
+    theme,
+    timeline,
+    metrics,
+    bookObstaclesByPose: timeline.map((pose) => {
+      return pose.books.map((book) => {
+        return getReadingBookObstacleBoxes(book, metrics);
+      });
+    }),
+    learnerObstaclesByPose: timeline.map((pose) => {
+      return pose.learners.flatMap((learner) => {
+        return getReadingLearnerObstacleBoxes(learner, metrics);
+      });
+    }),
+    tableObstacles: input.readingGroups.map((_group, groupIndex) => {
+      return getReadingTableOuterBox(
+        getReadingTableX(input, groupIndex),
+        metrics,
+      );
+    }),
+    shelfObstacles: getReadingShelfObstacleBoxes(input.startingShelf, metrics),
+  };
+}
+
 /**
  * Declares heading, optional count, book key, book caption, moving learner
  * badge, roster, and footer slots for `shared-reading-circles`.
@@ -164,17 +270,12 @@ export function getSharedReadingCirclesTextSlots({
   input: Input;
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
-  const context: ReadingBuildContext = {
-    input,
-    theme,
-    timeline: getReadingTimelineFromTheme(input, theme),
-    metrics: getReadingThemeMetrics(theme),
-  };
+  const context = _createBuildContext(input, theme);
   const slots = [
-    ..._getHeadingSlots(input, theme),
+    ..._getHeadingSlots(context),
     ...getReadingBookSlots(context),
     ...getReadingLearnerSlots(context),
-    _getCaptionSlot(input, theme),
+    _getCaptionSlot(context),
   ];
   return withStockTextClearance(slots, getReadingClearanceRelations(input)).map(
     _clampClearedSlot,

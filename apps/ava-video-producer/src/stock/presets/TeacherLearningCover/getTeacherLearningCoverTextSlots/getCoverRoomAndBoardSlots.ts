@@ -12,17 +12,16 @@ import {
   type CoverFramePose,
   type CoverThemeMetrics,
 } from "../TeacherLearningCoverTextGeometry";
-import {
-  getCoverLearnerObstacles,
-  getCoverMentorBoardOuterBox,
-  getCoverRoomWallObstacles,
-} from "./getTeacherLearningCoverObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
+import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../TeacherLearningCover.schema";
 
 /** Shared theme, timeline, and obstacle context for Teacher Cover slots. */
@@ -33,17 +32,18 @@ export type CoverBuildContext = {
   metrics: CoverThemeMetrics;
   wallObstacles: readonly StockObstacleBox[];
   learnerObstacles: readonly StockObstacleBox[];
+  dynamicObstaclesByPose: ReadonlyArray<readonly StockObstacleBox[]>;
   boardOuterBox: StockObstacleBox;
 };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
-function _getEnvelopeLineBounds(slot: WrappedTextSlot) {
+function _getEnvelopeLineBounds(slot: WrappedTextSlot): StockSlotLineBox[] {
   return [slot.text, ...(slot.envelopeTexts ?? [])].flatMap((text) => {
     return getStockSlotLineBounds({
       ...slot,
@@ -53,39 +53,84 @@ function _getEnvelopeLineBounds(slot: WrappedTextSlot) {
   });
 }
 
+type RoomHeadingSpec = Readonly<{
+  key: "classroom" | "supportSpace";
+  text: string;
+  x: number;
+  maxWidth: number;
+  maxLines: 2 | 3;
+  isStaffBlank: boolean;
+}>;
+
+function _createClearedRoomSlot(
+  spec: RoomHeadingSpec,
+  context: Readonly<CoverBuildContext>,
+): WrappedTextSlot {
+  const baseSlot: WrappedTextSlot = {
+    ...getStockLabelSlot(
+      context.theme,
+      TEACHER_COVER_ITEM,
+      ["roomLabels", spec.key],
+      spec.text,
+      spec.x,
+      57,
+      spec.maxWidth,
+      18,
+      spec.maxLines,
+    ),
+    anchor: "middle",
+  };
+  return {
+    ...baseSlot,
+    availableBounds: getBoundsClearedOfObstacles({
+      bands: getStockSlotLineBounds(baseSlot),
+      initial: CANVAS_EDGES,
+      obstacles: context.wallObstacles,
+    }),
+    ...getCoverSlotDiagnostic({
+      theme: context.theme,
+      shapeNeighbor: spec.isStaffBlank
+        ? createCoverNeighbor("rooms.outline", "sketch.shape")
+        : undefined,
+      motionKinds: ["travel"],
+      motionNeighbor: createCoverNeighbor(
+        "staff.travel",
+        "motion.travel.easing",
+      ),
+    }),
+  };
+}
+
 function _getRoomHeadingSlots(
   context: Readonly<CoverBuildContext>,
 ): WrappedTextSlot[] {
-  const { input, theme } = context;
+  const { input } = context;
+  const isTeacherBlank = input.staff.teacher.label.trim().length === 0;
   return [
-    {
-      ...getStockLabelSlot(
-        theme,
-        TEACHER_COVER_ITEM,
-        ["roomLabels", "classroom"],
-        input.roomLabels.classroom,
-        305,
-        57,
-        440,
-        18,
-        2,
-      ),
-      anchor: "middle",
-    },
-    {
-      ...getStockLabelSlot(
-        theme,
-        TEACHER_COVER_ITEM,
-        ["roomLabels", "supportSpace"],
-        input.roomLabels.supportSpace,
-        750,
-        57,
-        340,
-        18,
-        3,
-      ),
-      anchor: "middle",
-    },
+    _createClearedRoomSlot(
+      {
+        key: "classroom",
+        text: input.roomLabels.classroom,
+        x: 305,
+        maxWidth: 440,
+        maxLines: 2,
+        isStaffBlank:
+          isTeacherBlank && input.staff.cover.label.trim().length === 0,
+      },
+      context,
+    ),
+    _createClearedRoomSlot(
+      {
+        key: "supportSpace",
+        text: input.roomLabels.supportSpace,
+        x: 750,
+        maxWidth: 340,
+        maxLines: 3,
+        isStaffBlank:
+          isTeacherBlank && input.staff.mentor.label.trim().length === 0,
+      },
+      context,
+    ),
   ];
 }
 
@@ -131,7 +176,9 @@ function _getMentorBoardPromptSlot(
   };
 }
 
-function _getSupportEdges(metrics: Readonly<CoverThemeMetrics>) {
+function _getSupportEdges(
+  metrics: Readonly<CoverThemeMetrics>,
+): StockBoundsEdges {
   return {
     left: 570 + metrics.defaultHalf,
     top: 200 + metrics.defaultHalf,
@@ -194,6 +241,7 @@ function _getPhaseSlot(context: Readonly<CoverBuildContext>): WrappedTextSlot {
       input.phaseLabels.return,
     ],
   };
+  const isSessionBlank = input.session.label.trim().length === 0;
   return {
     ...phaseBase,
     availableBounds: getBoundsClearedOfObstacles({
@@ -203,74 +251,27 @@ function _getPhaseSlot(context: Readonly<CoverBuildContext>): WrappedTextSlot {
     }),
     ...getCoverSlotDiagnostic({
       theme,
+      ...(isSessionBlank
+        ? { boxNeighbor: createCoverNeighbor("mentorBoard", "sketch.box") }
+        : {}),
       shapeNeighbor: createCoverNeighbor("supportRoom", "sketch.shape"),
     }),
   };
 }
 
-function _getCaptionSlot(
-  context: Readonly<CoverBuildContext>,
-): WrappedTextSlot {
-  const captionBase: WrappedTextSlot = {
-    ...getStockLabelSlot(
-      context.theme,
-      TEACHER_COVER_ITEM,
-      ["caption"],
-      context.input.caption,
-      480,
-      580,
-      850,
-      14,
-      1,
-    ),
-    anchor: "middle",
-  };
-  return {
-    ...captionBase,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(captionBase),
-      initial: CANVAS_EDGES,
-      obstacles: context.wallObstacles,
-    }),
-    ...getCoverSlotDiagnostic({
-      theme: context.theme,
-      shapeNeighbor: createCoverNeighbor("rooms.outline", "sketch.shape"),
-    }),
-  };
-}
-
-/** Builds shared static room/learner/board context for Teacher Cover slots. */
-export function createCoverBuildContext(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  timeline: readonly CoverFramePose[],
-  metrics: Readonly<CoverThemeMetrics>,
-): CoverBuildContext {
-  return {
-    input,
-    theme,
-    timeline,
-    metrics,
-    wallObstacles: getCoverRoomWallObstacles(metrics),
-    learnerObstacles: getCoverLearnerObstacles(input, metrics),
-    boardOuterBox: getCoverMentorBoardOuterBox(metrics),
-  };
-}
-
-/** Declares room headings, MentorBoard copy, phase labels, and caption. */
+/** Declares room headings, MentorBoard copy, and phase labels. */
 export function getCoverRoomAndBoardSlots(
   context: Readonly<CoverBuildContext>,
 ): {
   roomSlots: WrappedTextSlot[];
-  boardAndFooterSlots: WrappedTextSlot[];
+  boardSlots: WrappedTextSlot[];
 } {
   return {
     roomSlots: _getRoomHeadingSlots(context),
-    boardAndFooterSlots: [
+    boardSlots: [
       _getMentorBoardPromptSlot(context),
       _getSessionSlot(context),
       _getPhaseSlot(context),
-      _getCaptionSlot(context),
     ],
   };
 }

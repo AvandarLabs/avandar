@@ -69,24 +69,23 @@ function _getRowIds(input: Readonly<Input>): ReadingRowIds {
   };
 }
 
-function _getLowerRelations(rows: ReadingRowIds): StockTextNeighbors[] {
-  const { groupCountIds, bookLabelRowIds, pageLabelIds } = rows;
+function _getVerticalBands(
+  input: Readonly<Input>,
+): ReadonlyArray<readonly string[]> {
+  const rows = _getRowIds(input);
   return [
-    ..._buildRowRelations(groupCountIds, [], [...bookLabelRowIds, "caption"]),
-    ..._buildRowRelations(bookLabelRowIds, groupCountIds, [
-      ...pageLabelIds,
-      "caption",
-    ]),
-    ..._buildRowRelations(
-      pageLabelIds,
-      [...groupCountIds, ...bookLabelRowIds],
-      ["caption"],
-    ),
-    {
-      slotId: "caption",
-      above: [...groupCountIds, ...bookLabelRowIds, ...pageLabelIds],
-    },
-  ];
+    ["labels.books", "labels.class"],
+    rows.topCountIds,
+    ["labels.readers"],
+    rows.rosterRow0Ids,
+    rows.rosterRow1Ids,
+    rows.groupCountIds,
+    rows.bookLabelRowIds,
+    rows.pageLabelIds,
+    ["caption"],
+  ].filter((band) => {
+    return band.length > 0;
+  });
 }
 
 /**
@@ -96,23 +95,10 @@ function _getLowerRelations(rows: ReadingRowIds): StockTextNeighbors[] {
 export function getReadingClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  const rows = _getRowIds(input);
-  const { topCountIds, rosterRow0Ids, rosterRow1Ids } = rows;
-  const headerIds = ["labels.books", "labels.class"];
-  return [
-    ..._buildRowRelations(headerIds, [], [...topCountIds, "labels.readers"]),
-    ..._buildRowRelations(topCountIds, headerIds, ["labels.readers"]),
-    {
-      slotId: "labels.readers",
-      above: [...headerIds, ...topCountIds],
-      below: [...rosterRow0Ids, ...rosterRow1Ids],
-    },
-    ..._buildRowRelations(rosterRow0Ids, ["labels.readers"], rosterRow1Ids),
-    ..._buildRowRelations(
-      rosterRow1Ids,
-      ["labels.readers", ...rosterRow0Ids],
-      [],
-    ),
-    ..._getLowerRelations(rows),
-  ];
+  const bands = _getVerticalBands(input);
+  return bands.flatMap((rowIds, bandIndex) => {
+    const above = bands.slice(0, bandIndex).flat();
+    const below = bands.slice(bandIndex + 1).flat();
+    return _buildRowRelations(rowIds, above, below);
+  });
 }

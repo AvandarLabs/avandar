@@ -1,6 +1,5 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -8,73 +7,37 @@ import {
 } from "../../../primitives/stockTextSlots";
 import {
   RETURNING_LEARNER_ITEM,
-  RETURNING_UNIT_HALF_STROKE,
   createReturningNeighbor,
   getReturningSlotDiagnostic,
-  type ReturningFramePose,
-  type ReturningThemeMetrics,
+  type ReturningBuildContext,
 } from "../ReturningLearnerWorktableTextGeometry";
 import {
-  getReturningActivityCardObstaclesForPose,
   getReturningActivityGlyphObstacles,
   getReturningWorktableObstacles,
   shiftReturningObstacleBoxes,
 } from "./getReturningLearnerWorktableObstacleBoxes";
+import {
+  getReturningForegroundActivityObstacles,
+  getReturningPaperCardInnerBounds,
+} from "./getReturningMovingSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
-import type { Input } from "../ReturningLearnerWorktable.schema";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 
-/** Shared theme, timeline, and obstacle context for Returning Learner slots. */
-export type ReturningBuildContext = {
-  input: Input;
-  theme: ResolvedVideoTheme;
-  timeline: readonly ReturningFramePose[];
-  metrics: ReturningThemeMetrics;
-};
+export type { ReturningBuildContext };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
-
-function _getPaperCardInnerBounds(
-  baseSlot: WrappedTextSlot,
-  canonicalX: number,
-  activityRadius: number,
-): StockTextRectangle {
-  const inset = getRoundedRectInsetFromTextSlot({
-    slot: baseSlot,
-    width: 44,
-    height: 46,
-    radius: activityRadius,
-    stroke: RETURNING_UNIT_HALF_STROKE,
-    top: 342,
-  });
-  return {
-    x: canonicalX - 22 + RETURNING_UNIT_HALF_STROKE + inset,
-    y: 342 + RETURNING_UNIT_HALF_STROKE,
-    width: Math.max(0.01, 44 - (RETURNING_UNIT_HALF_STROKE + inset) * 2),
-    height: Math.max(0.01, 46 - RETURNING_UNIT_HALF_STROKE * 2),
-  };
-}
-
-function _getForegroundActivityObstacles(
-  input: Readonly<Input>,
-  pose: Readonly<ReturningFramePose>,
-  index: number,
-): StockObstacleBox[] {
-  return input.returnActivities.flatMap((_laterActivity, laterIndex) => {
-    return laterIndex > index
-      ? getReturningActivityCardObstaclesForPose(input, pose, laterIndex)
-      : [];
-  });
-}
+};
 
 function _getPaperPoseBounds(
   baseSlot: WrappedTextSlot,
@@ -94,7 +57,7 @@ function _getPaperPoseBounds(
     return pose.activityVisible[index];
   });
   const poses = visible.length > 0 ? visible : [timeline[179]];
-  const initial = {
+  const initial: StockBoundsEdges = {
     left: cardInner.x,
     top: cardInner.y,
     right: cardInner.x + cardInner.width,
@@ -109,7 +72,7 @@ function _getPaperPoseBounds(
     const obstacles = [
       ...glyphObstacles,
       ...shiftReturningObstacleBoxes(
-        _getForegroundActivityObstacles(input, pose, index),
+        getReturningForegroundActivityObstacles(context, pose, index),
         deltaX,
       ),
     ];
@@ -140,7 +103,7 @@ function _getPaperNumberSlot(
     ),
     anchor: "middle",
   };
-  const cardInner = _getPaperCardInnerBounds(
+  const cardInner = getReturningPaperCardInnerBounds(
     baseSlot,
     canonicalX,
     context.metrics.activityRadius,
@@ -177,6 +140,32 @@ function _clearTableSlot(
   });
 }
 
+function _makeCenteredActivitySlot(
+  theme: ResolvedVideoTheme,
+  index: number,
+  field: "label" | "kindLabel",
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  fontSize: 12 | 14,
+): WrappedTextSlot {
+  return {
+    ...getStockLabelSlot(
+      theme,
+      RETURNING_LEARNER_ITEM,
+      ["returnActivities", index, field],
+      text,
+      x,
+      y,
+      maxWidth,
+      fontSize,
+      3,
+    ),
+    anchor: "middle",
+  };
+}
+
 function _getActivityLabelBaseSlots(
   context: Readonly<ReturningBuildContext>,
   index: number,
@@ -195,43 +184,67 @@ function _getActivityLabelBaseSlots(
     14,
     1,
   );
-  const label = getStockLabelSlot(
-    theme,
-    RETURNING_LEARNER_ITEM,
-    ["returnActivities", index, "label"],
-    activity.label,
-    labelX,
-    460,
-    245,
-    14,
-    3,
-  );
-  const kind = getStockLabelSlot(
-    theme,
-    RETURNING_LEARNER_ITEM,
-    ["returnActivities", index, "kindLabel"],
-    input.activityLabels[activity.kind],
-    labelX,
-    526,
-    260,
-    12,
-    3,
-  );
-  return [num, { ...label, anchor: "middle" }, { ...kind, anchor: "middle" }];
+  return [
+    num,
+    _makeCenteredActivitySlot(
+      theme,
+      index,
+      "label",
+      activity.label,
+      labelX,
+      460,
+      245,
+      14,
+    ),
+    _makeCenteredActivitySlot(
+      theme,
+      index,
+      "kindLabel",
+      input.activityLabels[activity.kind],
+      labelX,
+      526,
+      260,
+      12,
+    ),
+  ];
+}
+
+function _getKindLabelDiagnostic(
+  context: Readonly<ReturningBuildContext>,
+  index: number,
+  travelNeighbor: ReturnType<typeof createReturningNeighbor>,
+): ReturnType<typeof getReturningSlotDiagnostic> {
+  const isLabelBlank =
+    context.input.returnActivities[index].label.trim().length === 0;
+  return getReturningSlotDiagnostic({
+    theme: context.theme,
+    ...(isLabelBlank
+      ? {
+          boxNeighbor: createReturningNeighbor(
+            `returnActivities.${index}.paper`,
+            "sketch.box",
+          ),
+          shapeNeighbor: createReturningNeighbor("worktables", "sketch.shape"),
+        }
+      : {}),
+    motionNeighbor: travelNeighbor,
+  });
 }
 
 function _getMountedActivityLabelSlots(
   context: Readonly<ReturningBuildContext>,
   index: number,
 ): WrappedTextSlot[] {
-  const { input, theme, metrics } = context;
-  const tableObstacles = getReturningWorktableObstacles(input, metrics);
+  const tableObstacles = getReturningWorktableObstacles(
+    context.input,
+    context.metrics,
+  );
   const travelNeighbor = createReturningNeighbor(
     "returnActivities.travel",
     "motion.travel.easing",
   );
   const upperDiagnostic = getReturningSlotDiagnostic({
-    theme,
+    theme: context.theme,
     shapeNeighbor: createReturningNeighbor("worktables", "sketch.shape"),
     motionNeighbor: travelNeighbor,
   });
@@ -252,8 +265,8 @@ function _getMountedActivityLabelSlots(
     },
     {
       ...kindBase,
-      availableBounds: STOCK_TEXT_CANVAS,
-      ...getReturningSlotDiagnostic({ theme, motionNeighbor: travelNeighbor }),
+      availableBounds: _clearTableSlot(kindBase, tableObstacles),
+      ..._getKindLabelDiagnostic(context, index, travelNeighbor),
     },
   ];
 }
@@ -262,7 +275,7 @@ function _getMountedActivityLabelSlots(
  * Declares every activity paper badge slot plus conditionally mounted return
  * activity caption rows for activities that complete arrival within `0..179`.
  */
-export function getReturningActivitySlots(
+export function getReturningLearnerWorktableActivitySlots(
   context: Readonly<ReturningBuildContext>,
   mountedActivityIndices: readonly number[],
 ): WrappedTextSlot[] {

@@ -12,6 +12,7 @@ import {
   getFractionDeskRange,
   getFractionSlotDiagnostic,
   type FractionFramePose,
+  type FractionSlotDiagnostic,
   type FractionThemeMetrics,
 } from "../FractionMaterialTranslationTextGeometry";
 import { shiftFractionObstacleBoxes } from "./fractionShapeHelpers";
@@ -20,7 +21,10 @@ import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../FractionMaterialTranslation.schema";
 
 /** Shared theme, timeline, and pose-obstacle context for Fraction slots. */
@@ -32,12 +36,12 @@ export type FractionBuildContext = {
   obstaclesByPose: ReadonlyArray<readonly StockObstacleBox[]>;
 };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _paintBox(slot: WrappedTextSlot): StockObstacleBox | undefined {
   const paint = getStockTextPaint(slot);
@@ -55,7 +59,7 @@ function _getColumnDiagnostic(
   theme: ResolvedVideoTheme,
   index: number,
   hasBox: boolean,
-) {
+): FractionSlotDiagnostic | undefined {
   return getFractionSlotDiagnostic({
     theme,
     ...(hasBox
@@ -213,17 +217,13 @@ export function getFractionMaterialLabelSlots(
   });
 }
 
-/** Declares optional moving fraction notation labels below each material. */
-export function getFractionColumnNotationSlots(
-  context: Readonly<FractionBuildContext>,
+function _getNotationBaseSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
 ): WrappedTextSlot[] {
-  const { input, theme } = context;
-  if (!input.showFractionNotation) {
-    return [];
-  }
   const count = input.representations.length;
   const text = `${input.fraction.numerator} / ${input.fraction.denominator}`;
-  const bases = input.representations.map((_rep, index) => {
+  return input.representations.map((_rep, index) => {
     const { initialX } = getFractionDeskRange(count, index);
     return {
       ...getStockLabelSlot(
@@ -240,7 +240,18 @@ export function getFractionColumnNotationSlots(
       anchor: "middle" as const,
     };
   });
-  const diagnostic = getFractionSlotDiagnostic({
+}
+
+/** Declares optional moving fraction notation labels below each material. */
+export function getFractionColumnNotationSlots(
+  context: Readonly<FractionBuildContext>,
+): WrappedTextSlot[] {
+  const { input, theme } = context;
+  if (!input.showFractionNotation) {
+    return [];
+  }
+  const bases = _getNotationBaseSlots(input, theme);
+  const travelDiagnostic = getFractionSlotDiagnostic({
     theme,
     motionKinds: ["travel"],
     motionNeighbor: createFractionNeighbor(
@@ -249,10 +260,19 @@ export function getFractionColumnNotationSlots(
     ),
   });
   return bases.map((baseSlot, index) => {
+    const representation = input.representations[index];
+    const isMaterialBlank = representation.materialLabel.trim().length === 0;
+    const slotDiagnostic = isMaterialBlank
+      ? _getColumnDiagnostic(
+          theme,
+          index,
+          representation.material !== "counters",
+        )
+      : travelDiagnostic;
     return {
       ...baseSlot,
       availableBounds: _getMovingDeskBounds(baseSlot, index, bases, context),
-      ...diagnostic,
+      ...slotDiagnostic,
     };
   });
 }

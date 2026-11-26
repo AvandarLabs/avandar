@@ -1,4 +1,5 @@
 /** Shared Reading Circles motion easing, tempo, and rough-shape checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -153,4 +154,25 @@ test("shared reading circles attributes rough shape only to shape-bounded slots 
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 100);
   });
+});
+
+test("shared reading circles attributes rough shape to pageLabel when intervening book label is whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankBookLabelInput = {
+    ...base,
+    books: [{ ...base.books[0], label: "   " }, ...base.books.slice(1)],
+  };
+  const roughShape = fixtures.report(
+    preset,
+    blankBookLabelInput,
+    _patchRoughSketch("shape"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      roughShape,
+      "readingGroups.0.pageLabel",
+      "sketch.shape",
+    ),
+    JSON.stringify(roughShape.issues),
+  );
 });

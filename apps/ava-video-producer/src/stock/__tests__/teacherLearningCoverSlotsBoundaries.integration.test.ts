@@ -1,4 +1,5 @@
 /** Teacher Learning Cover face, clearance, board inset, and stroke bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -107,6 +108,75 @@ test("teacher learning cover tightens prompt, session, learner, and caption boun
   assert.ok(
     sessionHeavy.y > sessionBase.y,
     `expected scaled board bottom stroke to tighten session top: ${sessionHeavy.y} vs ${sessionBase.y}`,
+  );
+});
+
+test("teacher learning cover enforces obstacle-free vertical text clearance between support room heading and mentor label", () => {
+  const base = stockContracts[preset].defaultInput;
+  const themeSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.3,
+    weight: 700,
+    letterSpacing: 0.3,
+  });
+  const whitespaceInput: Input = {
+    ...base,
+    staff: {
+      ...base.staff,
+      teacher: { ...base.staff.teacher, label: "   " },
+      mentor: { ...base.staff.mentor, label: "   " },
+    },
+    roomLabels: {
+      ...base.roomLabels,
+      supportSpace: `${"W".repeat(6)} ${"W".repeat(8)} ${"W".repeat(7)}g`,
+    },
+  };
+  const collidingInput: Input = {
+    ...whitespaceInput,
+    staff: { ...whitespaceInput.staff, mentor: base.staff.mentor },
+  };
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "roomLabels.supportSpace", "height-overflow") &&
+      _hasIssue(failReport, "staff.mentor.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "roomLabels.supportSpace").height <
+      _getBounds(whitespaceInput, themeSource, "roomLabels.supportSpace")
+        .height,
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, themeSource, 150);
+  }, /roomLabels\.supportSpace|staff\.mentor\.label/);
+});
+
+test("teacher learning cover clamps extreme-theme post-clearance bounds without invalid-input issues", () => {
+  const input = stockContracts[preset].defaultInput;
+  const extremeSource = fixtures.extremeTheme();
+  const slots = fixtures.slots(preset, input, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+  const report = fixtures.report(preset, input, extremeSource);
+  assert.equal(
+    report.issues.some((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    false,
+    JSON.stringify(report.issues),
   );
 });
 

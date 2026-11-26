@@ -26,45 +26,91 @@ function _getButtSegmentBox(
   };
 }
 
+function _getOuterCorner(
+  vertex: Point2D,
+  unitEdge: Point2D,
+  unitBisector: Point2D,
+  halfStroke: number,
+): Point2D {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
+}
+
+function _getBoxFromPoints(points: readonly Point2D[]): StockObstacleBox {
+  const xs = points.map((point) => {
+    return point.x;
+  });
+  const ys = points.map((point) => {
+    return point.y;
+  });
+  return {
+    xMin: Math.min(...xs),
+    xMax: Math.max(...xs),
+    yMin: Math.min(...ys),
+    yMax: Math.max(...ys),
+  };
+}
+
+function _getUnitDirection(
+  origin: Point2D,
+  target: Point2D,
+): Point2D | undefined {
+  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
+  return length > 1e-9
+    ? { x: (target.x - origin.x) / length, y: (target.y - origin.y) / length }
+    : undefined;
+}
+
 function _getMiterCornerBox(
   previous: Point2D,
   vertex: Point2D,
   next: Point2D,
   halfStroke: number,
 ): StockObstacleBox | undefined {
-  const inX = previous.x - vertex.x;
-  const inY = previous.y - vertex.y;
-  const outX = next.x - vertex.x;
-  const outY = next.y - vertex.y;
-  const inLength = Math.hypot(inX, inY);
-  const outLength = Math.hypot(outX, outY);
-  if (inLength <= 0 || outLength <= 0) {
+  const unitIn = _getUnitDirection(vertex, previous);
+  const unitOut = _getUnitDirection(vertex, next);
+  if (!unitIn || !unitOut) {
     return undefined;
   }
-  const unitInX = inX / inLength;
-  const unitInY = inY / inLength;
-  const unitOutX = outX / outLength;
-  const unitOutY = outY / outLength;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (
-    bisectorLength <= 0 ||
-    sinHalfAngle <= 0 ||
-    1 / sinHalfAngle > SVG_MITER_LIMIT
-  ) {
+  const bisectorLength = Math.hypot(
+    -(unitIn.x + unitOut.x),
+    -(unitIn.y + unitOut.y),
+  );
+  const sinHalfAngle =
+    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  if (bisectorLength <= 1e-9 || sinHalfAngle <= 1e-9) {
     return undefined;
+  }
+  const unitBisector = {
+    x: -(unitIn.x + unitOut.x) / bisectorLength,
+    y: -(unitIn.y + unitOut.y) / bisectorLength,
+  };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  if (1 / sinHalfAngle > SVG_MITER_LIMIT) {
+    return _getBoxFromPoints([vertex, firstCorner, secondCorner]);
   }
   const miterDistance = halfStroke / sinHalfAngle;
-  const tipX = vertex.x + (bisectorX / bisectorLength) * miterDistance;
-  const tipY = vertex.y + (bisectorY / bisectorLength) * miterDistance;
-  return {
-    xMin: Math.min(vertex.x, tipX),
-    xMax: Math.max(vertex.x, tipX),
-    yMin: Math.min(vertex.y, tipY),
-    yMax: Math.max(vertex.y, tipY),
-  };
+  return _getBoxFromPoints([
+    vertex,
+    firstCorner,
+    {
+      x: vertex.x + unitBisector.x * miterDistance,
+      y: vertex.y + unitBisector.y * miterDistance,
+    },
+    secondCorner,
+  ]);
 }
 
 function _getQuadExtrema(
@@ -86,7 +132,7 @@ function _getQuadExtrema(
   return [first, end, value];
 }
 
-/** Returns butt-cap and miter-join obstacle boxes for an open polyline. */
+/** Returns butt-cap and miter/bevel obstacle boxes for an open polyline. */
 export function getPolylineObstacleBoxes(
   points: readonly Point2D[],
   halfStroke: number,
@@ -99,6 +145,27 @@ export function getPolylineObstacleBoxes(
       points[index],
       vertex,
       points[index + 2],
+      halfStroke,
+    );
+    return corner ? [corner] : [];
+  });
+  return [...segments, ...miters];
+}
+
+/** Returns segment and miter/bevel-join obstacle boxes for a closed polygon. */
+export function getClosedPolygonObstacleBoxes(
+  points: readonly Point2D[],
+  halfStroke: number,
+): StockObstacleBox[] {
+  const count = points.length;
+  const segments = points.map((point, index) => {
+    return _getButtSegmentBox(point, points[(index + 1) % count], halfStroke);
+  });
+  const miters = points.flatMap((vertex, index) => {
+    const corner = _getMiterCornerBox(
+      points[(index + count - 1) % count],
+      vertex,
+      points[(index + 1) % count],
       halfStroke,
     );
     return corner ? [corner] : [];

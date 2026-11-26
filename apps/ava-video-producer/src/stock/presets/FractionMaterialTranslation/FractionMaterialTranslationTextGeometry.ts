@@ -41,7 +41,8 @@ type FractionDiagnosticOptions = {
   motionNeighbor?: TextSlotIdentity;
 };
 
-type FractionSlotDiagnostic = Pick<
+/** Diagnostic fields returned for unsupported Fraction geometry. */
+export type FractionSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;

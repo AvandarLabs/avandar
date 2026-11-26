@@ -1,4 +1,5 @@
 /** Returning Learner Worktable motion, stagger, and rough-profile checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -120,15 +121,21 @@ test("returning learner worktable guards travel easing and omits unmounted activ
     JSON.stringify(overshootReport.issues),
   );
 
-  const largeStaggerSource = _patchTempoStagger(0.8, 5);
-  const slotIds = fixtures
-    .slots(preset, input, largeStaggerSource)
-    .map((slot) => {
-      return slot.slotId;
-    });
-  assert.equal(slotIds.includes("returnActivities.0.label"), true);
-  assert.equal(slotIds.includes("returnActivities.1.label"), false);
-  assert.equal(fixtures.report(preset, input, largeStaggerSource).ok, true);
+  const largeStaggerSource = _patchTempoStagger(0.8, 3);
+  const threeActivityInput = stockContracts[preset].fixtures[3].input;
+  const slotIds = new Set(
+    fixtures
+      .slots(preset, threeActivityInput, largeStaggerSource)
+      .map((slot) => {
+        return slot.slotId;
+      }),
+  );
+  assert.equal(slotIds.has("returnActivities.0.label"), true);
+  assert.equal(slotIds.has("returnActivities.2.label"), false);
+  assert.equal(
+    fixtures.report(preset, threeActivityInput, largeStaggerSource).ok,
+    true,
+  );
 });
 
 test("returning learner worktable detects foreground card occlusion at zero stagger while admitting single activity", () => {
@@ -182,4 +189,38 @@ test("returning learner worktable attributes rough box and shape profiles honest
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 96);
   });
+});
+
+test("returning learner worktable attributes rough box and shape to kindLabel when activity label is whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankActivityInput = {
+    ...base,
+    returnActivities: [
+      { ...base.returnActivities[0], label: "   " },
+      ...base.returnActivities.slice(1),
+    ],
+  };
+  const roughBox = fixtures.report(
+    preset,
+    blankActivityInput,
+    _patchRoughSketch("box"),
+  );
+  const roughShape = fixtures.report(
+    preset,
+    blankActivityInput,
+    _patchRoughSketch("shape"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      roughBox,
+      "returnActivities.0.kindLabel",
+      "sketch.box",
+    ) &&
+      _hasUnsupportedGeometry(
+        roughShape,
+        "returnActivities.0.kindLabel",
+        "sketch.shape",
+      ),
+    JSON.stringify([roughBox.issues, roughShape.issues]),
+  );
 });

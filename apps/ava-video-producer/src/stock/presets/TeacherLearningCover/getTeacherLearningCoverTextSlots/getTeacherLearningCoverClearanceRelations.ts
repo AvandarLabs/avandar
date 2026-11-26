@@ -39,6 +39,17 @@ function _buildLearnerRow(
   });
 }
 
+const STAFF_ROW_IDS = [
+  "staff.cover.label",
+  "staff.teacher.label",
+  "staff.mentor.label",
+] as const;
+const SUPPORT_COLUMN_IDS = [
+  "session.prompt",
+  "session.label",
+  "phaseLabels",
+] as const;
+
 function _buildLearnerRelations(input: Readonly<Input>): StockTextNeighbors[] {
   const row0Ids = input.learners.slice(0, 3).map((_learner, index) => {
     return `learners.${index}.label`;
@@ -46,30 +57,22 @@ function _buildLearnerRelations(input: Readonly<Input>): StockTextNeighbors[] {
   const row1Ids = input.learners.slice(3).map((_learner, index) => {
     return `learners.${index + 3}.label`;
   });
+  const classroomAbove = [
+    "roomLabels.classroom",
+    "staff.cover.label",
+    "staff.teacher.label",
+  ];
   return [
-    ..._buildLearnerRow(
-      row0Ids,
-      ["staff.cover.label", "staff.teacher.label"],
-      [...row1Ids, "caption"],
-    ),
-    ..._buildLearnerRow(
-      row1Ids,
-      ["staff.cover.label", "staff.teacher.label", ...row0Ids],
-      ["caption"],
-    ),
+    ..._buildLearnerRow(row0Ids, classroomAbove, [...row1Ids, "caption"]),
+    ..._buildLearnerRow(row1Ids, [...classroomAbove, ...row0Ids], ["caption"]),
   ];
 }
 
 function _buildStaffRelations(
   learnerIds: readonly string[],
 ): StockTextNeighbors[] {
-  const staffRowIds = [
-    "staff.cover.label",
-    "staff.teacher.label",
-    "staff.mentor.label",
-  ];
-  const staffMap = _getRowNeighborMap(staffRowIds);
-  return staffRowIds.map((slotId) => {
+  const staffMap = _getRowNeighborMap(STAFF_ROW_IDS);
+  return STAFF_ROW_IDS.map((slotId) => {
     return {
       slotId,
       above:
@@ -80,8 +83,8 @@ function _buildStaffRelations(
             : ["roomLabels.classroom", "roomLabels.supportSpace"],
       below:
         slotId === "staff.mentor.label"
-          ? ["session.prompt"]
-          : [...learnerIds, "session.prompt"],
+          ? [...SUPPORT_COLUMN_IDS, "caption"]
+          : [...learnerIds, ...SUPPORT_COLUMN_IDS, "caption"],
       ...staffMap.get(slotId),
     };
   });
@@ -90,33 +93,35 @@ function _buildStaffRelations(
 function _buildBoardAndFooterRelations(
   learnerIds: readonly string[],
 ): StockTextNeighbors[] {
-  const staffRowIds = [
-    "staff.cover.label",
-    "staff.teacher.label",
-    "staff.mentor.label",
-  ];
+  const supportAbove = ["roomLabels.supportSpace", ...STAFF_ROW_IDS];
   return [
     {
       slotId: "session.prompt",
-      above: staffRowIds,
+      above: supportAbove,
       below: ["session.label", "phaseLabels", "caption"],
       left: learnerIds,
     },
     {
       slotId: "session.label",
-      above: ["session.prompt"],
+      above: [...supportAbove, "session.prompt"],
       below: ["phaseLabels", "caption"],
       left: learnerIds,
     },
     {
       slotId: "phaseLabels",
-      above: ["session.prompt", "session.label"],
+      above: [...supportAbove, "session.prompt", "session.label"],
       below: ["caption"],
       left: learnerIds,
     },
     {
       slotId: "caption",
-      above: [...learnerIds, "session.prompt", "session.label", "phaseLabels"],
+      above: [
+        "roomLabels.classroom",
+        "roomLabels.supportSpace",
+        ...STAFF_ROW_IDS,
+        ...learnerIds,
+        ...SUPPORT_COLUMN_IDS,
+      ],
     },
   ];
 }
@@ -135,12 +140,22 @@ export function getTeacherLearningCoverClearanceRelations(
     {
       slotId: "roomLabels.classroom",
       right: ["roomLabels.supportSpace"],
-      below: ["staff.cover.label", "staff.teacher.label"],
+      below: [
+        "staff.cover.label",
+        "staff.teacher.label",
+        ...learnerIds,
+        "caption",
+      ],
     },
     {
       slotId: "roomLabels.supportSpace",
       left: ["roomLabels.classroom"],
-      below: ["staff.teacher.label", "staff.mentor.label"],
+      below: [
+        "staff.teacher.label",
+        "staff.mentor.label",
+        ...SUPPORT_COLUMN_IDS,
+        "caption",
+      ],
     },
     ..._buildStaffRelations(learnerIds),
     ..._buildLearnerRelations(input),

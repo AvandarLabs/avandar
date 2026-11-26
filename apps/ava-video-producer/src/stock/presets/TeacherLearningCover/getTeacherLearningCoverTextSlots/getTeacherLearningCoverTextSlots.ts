@@ -14,15 +14,20 @@ import {
   getCoverThemeMetrics,
   getCoverTimelineFromTheme,
 } from "../TeacherLearningCoverTextGeometry";
-import { getCoverLearnerSlots } from "./getCoverLearnerSlots";
 import {
-  createCoverBuildContext,
+  getCoverCaptionSlot,
+  getCoverLearnerSlots,
+} from "./getCoverLearnerSlots";
+import {
   getCoverRoomAndBoardSlots,
   type CoverBuildContext,
 } from "./getCoverRoomAndBoardSlots";
 import { getTeacherLearningCoverClearanceRelations } from "./getTeacherLearningCoverClearanceRelations";
 import {
   getCoverDynamicObstaclesForPose,
+  getCoverLearnerObstacles,
+  getCoverMentorBoardOuterBox,
+  getCoverRoomWallObstacles,
   shiftCoverObstacleBoxes,
 } from "./getTeacherLearningCoverObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -31,15 +36,18 @@ import type {
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../TeacherLearningCover.schema";
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _paintBox(slot: WrappedTextSlot): StockObstacleBox[] {
   const paint = getStockTextPaint(slot);
@@ -97,29 +105,32 @@ function _getMovingTeacherBounds(
   peerBoxes: readonly StockObstacleBox[],
   context: Readonly<CoverBuildContext>,
 ): StockTextRectangle {
-  const { input, timeline, metrics, wallObstacles } = context;
+  const { timeline, wallObstacles, dynamicObstaclesByPose } = context;
   const bands = getStockSlotLineBounds(teacherBase);
-  return timeline.reduce<StockTextRectangle>((currentBounds, pose) => {
-    const deltaX = pose.teacherX - 360;
-    const poseCanvas: StockTextRectangle = {
-      ...STOCK_TEXT_CANVAS,
-      x: STOCK_TEXT_CANVAS.x - deltaX,
-    };
-    const worldObstacles = [
-      ...wallObstacles,
-      ...peerBoxes,
-      ...getCoverDynamicObstaclesForPose(input, pose, metrics),
-    ];
-    const cleared = getBoundsClearedOfObstacles({
-      bands,
-      initial: CANVAS_EDGES,
-      obstacles: shiftCoverObstacleBoxes(worldObstacles, deltaX),
-    });
-    return getIntersectedStockBounds(
-      currentBounds,
-      getIntersectedStockBounds(cleared, poseCanvas),
-    );
-  }, STOCK_TEXT_CANVAS);
+  return timeline.reduce<StockTextRectangle>(
+    (currentBounds, pose, poseIndex) => {
+      const deltaX = pose.teacherX - 360;
+      const poseCanvas: StockTextRectangle = {
+        ...STOCK_TEXT_CANVAS,
+        x: STOCK_TEXT_CANVAS.x - deltaX,
+      };
+      const worldObstacles = [
+        ...wallObstacles,
+        ...peerBoxes,
+        ...dynamicObstaclesByPose[poseIndex],
+      ];
+      const cleared = getBoundsClearedOfObstacles({
+        bands,
+        initial: CANVAS_EDGES,
+        obstacles: shiftCoverObstacleBoxes(worldObstacles, deltaX),
+      });
+      return getIntersectedStockBounds(
+        currentBounds,
+        getIntersectedStockBounds(cleared, poseCanvas),
+      );
+    },
+    STOCK_TEXT_CANVAS,
+  );
 }
 
 function _getStaticStaffBounds(
@@ -127,17 +138,14 @@ function _getStaticStaffBounds(
   teacherPaint: readonly StockObstacleBox[],
   context: Readonly<CoverBuildContext>,
 ): StockTextRectangle {
-  const { input, timeline, metrics, wallObstacles } = context;
+  const { timeline, wallObstacles, dynamicObstaclesByPose } = context;
   const bands = getStockSlotLineBounds(baseSlot);
-  const dynamicObstacles = timeline.flatMap((pose) => {
+  const dynamicObstacles = timeline.flatMap((pose, poseIndex) => {
     const shiftedTeacher = shiftCoverObstacleBoxes(
       teacherPaint,
       -(pose.teacherX - 360),
     );
-    return [
-      ...shiftedTeacher,
-      ...getCoverDynamicObstaclesForPose(input, pose, metrics),
-    ];
+    return [...shiftedTeacher, ...dynamicObstaclesByPose[poseIndex]];
   });
   return getBoundsClearedOfObstacles({
     bands,
@@ -146,48 +154,84 @@ function _getStaticStaffBounds(
   });
 }
 
-function _getStaffSlots(
+function _clearRoomsAgainstMovingTeacher(
+  roomSlots: readonly WrappedTextSlot[],
+  teacherPaint: readonly StockObstacleBox[],
   context: Readonly<CoverBuildContext>,
 ): WrappedTextSlot[] {
-  const { input, theme } = context;
-  const bases = _getStaffBaseSlots(input, theme);
-  const teacherPaint = _paintBox(bases.teacher);
-  const peerBoxes = [..._paintBox(bases.cover), ..._paintBox(bases.mentor)];
-  const diagnostic = getCoverSlotDiagnostic({
+  if (teacherPaint.length === 0) {
+    return [...roomSlots];
+  }
+  const sweptTeacher = context.timeline.flatMap((pose) => {
+    return shiftCoverObstacleBoxes(teacherPaint, -(pose.teacherX - 360));
+  });
+  return roomSlots.map((slot) => {
+    const cleared = getBoundsClearedOfObstacles({
+      bands: getStockSlotLineBounds(slot),
+      initial: CANVAS_EDGES,
+      obstacles: sweptTeacher,
+    });
+    return {
+      ...slot,
+      availableBounds: slot.availableBounds
+        ? getIntersectedStockBounds(slot.availableBounds, cleared)
+        : cleared,
+    };
+  });
+}
+
+function _getStaffDiagnostic(
+  theme: ResolvedVideoTheme,
+): ReturnType<typeof getCoverSlotDiagnostic> {
+  return getCoverSlotDiagnostic({
     theme,
     shapeNeighbor: createCoverNeighbor("rooms.outline", "sketch.shape"),
     motionKinds: ["travel", "entrance"],
     motionNeighbor: createCoverNeighbor("staff.travel", "motion.travel.easing"),
   });
-  return [
-    {
-      ...bases.teacher,
-      availableBounds: _getMovingTeacherBounds(
-        bases.teacher,
-        peerBoxes,
-        context,
-      ),
-      ...diagnostic,
-    },
-    {
-      ...bases.cover,
-      availableBounds: _getStaticStaffBounds(
-        bases.cover,
-        teacherPaint,
-        context,
-      ),
-      ...diagnostic,
-    },
-    {
-      ...bases.mentor,
-      availableBounds: _getStaticStaffBounds(
-        bases.mentor,
-        teacherPaint,
-        context,
-      ),
-      ...diagnostic,
-    },
+}
+
+function _getStaffSlots(
+  context: Readonly<CoverBuildContext>,
+  roomSlots: readonly WrappedTextSlot[],
+): {
+  clearedRoomSlots: WrappedTextSlot[];
+  staffSlots: WrappedTextSlot[];
+} {
+  const bases = _getStaffBaseSlots(context.input, context.theme);
+  const teacherPaint = _paintBox(bases.teacher);
+  const peerBoxes = [
+    ..._paintBox(bases.cover),
+    ..._paintBox(bases.mentor),
+    ...roomSlots.flatMap(_paintBox),
   ];
+  const diagnostic = _getStaffDiagnostic(context.theme);
+  const staticStaff = [bases.cover, bases.mentor].map((baseSlot) => {
+    return {
+      ...baseSlot,
+      availableBounds: _getStaticStaffBounds(baseSlot, teacherPaint, context),
+      ...diagnostic,
+    };
+  });
+  return {
+    clearedRoomSlots: _clearRoomsAgainstMovingTeacher(
+      roomSlots,
+      teacherPaint,
+      context,
+    ),
+    staffSlots: [
+      {
+        ...bases.teacher,
+        availableBounds: _getMovingTeacherBounds(
+          bases.teacher,
+          peerBoxes,
+          context,
+        ),
+        ...diagnostic,
+      },
+      ...staticStaff,
+    ],
+  };
 }
 
 function _clampClearedSlot(slot: TextSlot): TextSlot {
@@ -202,6 +246,26 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
     : slot;
 }
 
+function _createBuildContext(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): CoverBuildContext {
+  const timeline = getCoverTimelineFromTheme(input, theme);
+  const metrics = getCoverThemeMetrics(theme);
+  return {
+    input,
+    theme,
+    timeline,
+    metrics,
+    wallObstacles: getCoverRoomWallObstacles(metrics),
+    learnerObstacles: getCoverLearnerObstacles(input, metrics),
+    dynamicObstaclesByPose: timeline.map((pose) => {
+      return getCoverDynamicObstaclesForPose(input, pose, metrics);
+    }),
+    boardOuterBox: getCoverMentorBoardOuterBox(metrics),
+  };
+}
+
 /**
  * Declares room heading, moving/static staff, classroom learner, MentorBoard
  * prompt, session, phase, and caption slots for `teacher-learning-cover`.
@@ -213,15 +277,15 @@ export function getTeacherLearningCoverTextSlots({
   input: Input;
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
-  const timeline = getCoverTimelineFromTheme(input, theme);
-  const metrics = getCoverThemeMetrics(theme);
-  const context = createCoverBuildContext(input, theme, timeline, metrics);
-  const { roomSlots, boardAndFooterSlots } = getCoverRoomAndBoardSlots(context);
+  const context = _createBuildContext(input, theme);
+  const { roomSlots, boardSlots } = getCoverRoomAndBoardSlots(context);
+  const { clearedRoomSlots, staffSlots } = _getStaffSlots(context, roomSlots);
   const slots = [
-    ...roomSlots,
-    ..._getStaffSlots(context),
+    ...clearedRoomSlots,
+    ...staffSlots,
     ...getCoverLearnerSlots(context),
-    ...boardAndFooterSlots,
+    ...boardSlots,
+    getCoverCaptionSlot(context),
   ];
   return withStockTextClearance(
     slots,

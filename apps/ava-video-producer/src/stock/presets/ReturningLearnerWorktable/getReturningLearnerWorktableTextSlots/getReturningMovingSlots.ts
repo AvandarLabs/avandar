@@ -1,5 +1,6 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
+import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -7,8 +8,11 @@ import {
 } from "../../../primitives/stockTextSlots";
 import {
   RETURNING_LEARNER_ITEM,
+  RETURNING_UNIT_HALF_STROKE,
   createReturningNeighbor,
   getReturningSlotDiagnostic,
+  type ReturningBuildContext,
+  type ReturningFramePose,
 } from "../ReturningLearnerWorktableTextGeometry";
 import {
   getReturningActivityCardObstaclesForPose,
@@ -21,15 +25,17 @@ import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
-import type { ReturningBuildContext } from "./getReturningLearnerWorktableActivitySlots";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _getMovingSlotClearedBounds(
   baseSlot: WrappedTextSlot,
@@ -138,7 +144,12 @@ function _getTeacherWorldObstacles(
   tableObstacles: readonly StockObstacleBox[],
 ): StockObstacleBox[] {
   const cards = context.input.returnActivities.flatMap((_activity, index) => {
-    return getReturningActivityCardObstaclesForPose(context.input, pose, index);
+    return getReturningActivityCardObstaclesForPose(
+      context.input,
+      pose,
+      index,
+      context.metrics,
+    );
   });
   return [
     ...tableObstacles,
@@ -187,6 +198,46 @@ function _getTeacherSlot(
       ),
     }),
   };
+}
+
+/** Returns the inner rounded-rect text bounds for one `ActivityPaper` card. */
+export function getReturningPaperCardInnerBounds(
+  baseSlot: WrappedTextSlot,
+  canonicalX: number,
+  activityRadius: number,
+): StockTextRectangle {
+  const inset = getRoundedRectInsetFromTextSlot({
+    slot: baseSlot,
+    width: 44,
+    height: 46,
+    radius: activityRadius,
+    stroke: RETURNING_UNIT_HALF_STROKE,
+    top: 342,
+  });
+  return {
+    x: canonicalX - 22 + RETURNING_UNIT_HALF_STROKE + inset,
+    y: 342 + RETURNING_UNIT_HALF_STROKE,
+    width: Math.max(0.01, 44 - (RETURNING_UNIT_HALF_STROKE + inset) * 2),
+    height: Math.max(0.01, 46 - RETURNING_UNIT_HALF_STROKE * 2),
+  };
+}
+
+/** Returns foreground activity card + glyph obstacles for later activities. */
+export function getReturningForegroundActivityObstacles(
+  context: Readonly<ReturningBuildContext>,
+  pose: Readonly<ReturningFramePose>,
+  index: number,
+): StockObstacleBox[] {
+  return context.input.returnActivities.flatMap((_item, laterIndex) => {
+    return laterIndex > index
+      ? getReturningActivityCardObstaclesForPose(
+          context.input,
+          pose,
+          laterIndex,
+          context.metrics,
+        )
+      : [];
+  });
 }
 
 /** Declares moving learner, portfolio badge, and teacher slots. */

@@ -14,7 +14,7 @@ import {
   getReturningTimelineFromTheme,
 } from "../ReturningLearnerWorktableTextGeometry";
 import {
-  getReturningActivitySlots,
+  getReturningLearnerWorktableActivitySlots,
   type ReturningBuildContext,
 } from "./getReturningLearnerWorktableActivitySlots";
 import { getReturningLearnerWorktableClearanceRelations } from "./getReturningLearnerWorktableClearanceRelations";
@@ -25,14 +25,15 @@ import type {
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockBoundsEdges } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ReturningLearnerWorktable.schema";
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _getPriorWorkBaseSlots(
   input: Readonly<Input>,
@@ -95,10 +96,60 @@ function _getPriorWorkSlots(
   });
 }
 
+function _getExposedHeaderDiagnostic(
+  theme: ResolvedVideoTheme,
+): ReturnType<typeof getReturningSlotDiagnostic> {
+  return getReturningSlotDiagnostic({
+    theme,
+    boxNeighbor: createReturningNeighbor("priorWork.card", "sketch.box"),
+    shapeNeighbor: createReturningNeighbor("worktables", "sketch.shape"),
+    motionNeighbor: createReturningNeighbor(
+      "portfolio.travel",
+      "motion.travel.easing",
+    ),
+  });
+}
+
+function _getRetainedSlot(
+  context: Readonly<ReturningBuildContext>,
+  hasBlankPriorLabel: boolean,
+): WrappedTextSlot {
+  const { input, theme, metrics } = context;
+  const retainedBase: WrappedTextSlot = {
+    ...getStockLabelSlot(
+      theme,
+      RETURNING_LEARNER_ITEM,
+      ["activityLabels", "retained"],
+      input.activityLabels.retained,
+      480,
+      82,
+      850,
+      14,
+      1,
+    ),
+    anchor: "middle",
+  };
+  return hasBlankPriorLabel
+    ? {
+        ...retainedBase,
+        availableBounds: getBoundsClearedOfObstacles({
+          bands: getStockSlotLineBounds(retainedBase),
+          initial: CANVAS_EDGES,
+          obstacles: getReturningWorktableObstacles(input, metrics),
+        }),
+        ..._getExposedHeaderDiagnostic(theme),
+      }
+    : retainedBase;
+}
+
 function _getHeaderSlots(
   context: Readonly<ReturningBuildContext>,
 ): WrappedTextSlot[] {
   const { input, theme } = context;
+  const hasBlankPriorLabel = input.priorWork.some((work) => {
+    return work.label.trim().length === 0;
+  });
+  const isRetainedBlank = input.activityLabels.retained.trim().length === 0;
   const periodSlot: WrappedTextSlot = {
     ...getStockLabelSlot(
       theme,
@@ -117,22 +168,15 @@ function _getHeaderSlots(
       input.periodLabels.interruption,
       input.periodLabels.return,
     ],
+    ...(isRetainedBlank && hasBlankPriorLabel
+      ? _getExposedHeaderDiagnostic(theme)
+      : {}),
   };
-  const retainedSlot: WrappedTextSlot = {
-    ...getStockLabelSlot(
-      theme,
-      RETURNING_LEARNER_ITEM,
-      ["activityLabels", "retained"],
-      input.activityLabels.retained,
-      480,
-      82,
-      850,
-      14,
-      1,
-    ),
-    anchor: "middle",
-  };
-  return [periodSlot, retainedSlot, ..._getPriorWorkSlots(context)];
+  return [
+    periodSlot,
+    _getRetainedSlot(context, hasBlankPriorLabel),
+    ..._getPriorWorkSlots(context),
+  ];
 }
 
 function _clampClearedSlot(slot: TextSlot): TextSlot {
@@ -163,10 +207,11 @@ function _getMountedActivityIndices(
 }
 
 function _getCaptionSlot(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
+  context: Readonly<ReturningBuildContext>,
+  mountedIndices: readonly number[],
 ): WrappedTextSlot {
-  return {
+  const { input, theme, metrics } = context;
+  const captionBase: WrappedTextSlot = {
     ...getStockLabelSlot(
       theme,
       RETURNING_LEARNER_ITEM,
@@ -180,6 +225,24 @@ function _getCaptionSlot(
     ),
     anchor: "middle",
   };
+  const hasInterveningText = mountedIndices.some((index) => {
+    const activity = input.returnActivities[index];
+    return (
+      activity.label.trim().length > 0 ||
+      input.activityLabels[activity.kind].trim().length > 0
+    );
+  });
+  return hasInterveningText
+    ? captionBase
+    : {
+        ...captionBase,
+        availableBounds: getBoundsClearedOfObstacles({
+          bands: getStockSlotLineBounds(captionBase),
+          initial: CANVAS_EDGES,
+          obstacles: getReturningWorktableObstacles(input, metrics),
+        }),
+        ..._getExposedHeaderDiagnostic(theme),
+      };
 }
 
 /**
@@ -204,8 +267,8 @@ export function getReturningLearnerWorktableTextSlots({
   const slots = [
     ..._getHeaderSlots(context),
     ...getReturningMovingSlots(context),
-    ...getReturningActivitySlots(context, mountedIndices),
-    _getCaptionSlot(input, theme),
+    ...getReturningLearnerWorktableActivitySlots(context, mountedIndices),
+    _getCaptionSlot(context, mountedIndices),
   ];
   return withStockTextClearance(
     slots,

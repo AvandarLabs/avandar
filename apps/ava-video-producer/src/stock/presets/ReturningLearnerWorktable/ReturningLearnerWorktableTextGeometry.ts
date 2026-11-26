@@ -25,6 +25,14 @@ export type ReturningThemeMetrics = {
   activityRadius: number;
 };
 
+/** Shared theme, timeline, and obstacle context for Returning Learner slots. */
+export type ReturningBuildContext = {
+  input: Input;
+  theme: ResolvedVideoTheme;
+  timeline: readonly ReturningFramePose[];
+  metrics: ReturningThemeMetrics;
+};
+
 /** Frame-sampled positions and visibility for Returning Learner Worktable. */
 export type ReturningFramePose = {
   frame: number;
@@ -43,7 +51,8 @@ type ReturningDiagnosticOptions = {
   motionNeighbor?: TextSlotIdentity;
 };
 
-type ReturningSlotDiagnostic = Pick<
+/** Diagnostic fields returned for unsupported Returning Learner geometry. */
+export type ReturningSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;

@@ -1,4 +1,5 @@
 /** Fraction Material Translation motion, tempo, and rough-profile checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -166,4 +167,38 @@ test("fraction material translation attributes rough box only to box materials a
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 96);
   });
+});
+
+test("fraction material translation attributes rough box and shape to notation when material label is whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankMaterialInput = {
+    ...base,
+    representations: [
+      { ...base.representations[0], materialLabel: "   " },
+      ...base.representations.slice(1),
+    ],
+  };
+  const roughBox = fixtures.report(
+    preset,
+    blankMaterialInput,
+    _patchRoughSketch("box"),
+  );
+  const roughShape = fixtures.report(
+    preset,
+    blankMaterialInput,
+    _patchRoughSketch("shape"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      roughBox,
+      "representations.0.fractionNotation",
+      "sketch.box",
+    ) &&
+      _hasUnsupportedGeometry(
+        roughShape,
+        "representations.0.fractionNotation",
+        "sketch.shape",
+      ),
+    JSON.stringify([roughBox.issues, roughShape.issues]),
+  );
 });

@@ -22,41 +22,49 @@ export type ReadingThemeMetrics = {
 };
 
 /** Frame-sampled pose for one reading group's physical book. */
-export type ReadingBookPose = {
+export type ReadingBookPose = Readonly<{
   tableX: number;
   bookX: number;
   bookY: number;
   halfWidth: number;
   pageTurn: number;
-};
-
+}>;
 /** Frame-sampled pose for one learner and rotated chair. */
-export type ReadingLearnerPose = {
+export type ReadingLearnerPose = Readonly<{
   x: number;
   y: number;
   isCarrying: boolean;
   seatAngle: number;
   seatProgress: number;
-};
-
+}>;
 /** Complete sampled scene pose at one loop frame `0..179`. */
-export type ReadingFramePose = {
+export type ReadingFramePose = Readonly<{
   frame: number;
   books: readonly ReadingBookPose[];
   learners: readonly ReadingLearnerPose[];
-};
-
+}>;
 type ReadingDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   shapeNeighbor?: TextSlotIdentity;
   motionKinds?: ReadonlyArray<"travel" | "entrance" | "exit">;
   motionNeighbor?: TextSlotIdentity;
 };
-
-type ReadingSlotDiagnostic = Pick<
+/** Diagnostic fields returned for unsupported Shared Reading geometry. */
+export type ReadingSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
+type SideCarrierPose = Readonly<{
+  x: number;
+  y: number;
+  bookX: number;
+  bookY: number;
+  isCarrying: boolean;
+}>;
+type LearnerGroupAssignment = Readonly<{
+  groupIndex: number;
+  memberIndex: number;
+}>;
 
 const PERSON_BASE_STROKE = 2.5;
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
@@ -88,7 +96,7 @@ function _getSideCarrierPose(
   frame: number,
   groupIndex: number,
   tableX: number,
-): { x: number; y: number; bookX: number; bookY: number; isCarrying: boolean } {
+): SideCarrierPose {
   const elapsed = frame - (24 + groupIndex * 18);
   const pickupY = 210 + groupIndex * 55;
   const lift = _progress(theme, "travel", elapsed, 4, 3);
@@ -146,13 +154,10 @@ function _getSeatPosition(
     tableX + (memberIndex % 2 === 0 ? -60 : 60) * (isSide ? 1 : -1);
   const targetY = memberIndex < 2 ? 265 : 395;
   if (!isSide) {
+    const startY = memberIndex < 2 ? 330 : 395;
     return {
       x: targetX,
-      y: _mix(
-        _progress(theme, "travel", frame, 44, 50),
-        memberIndex < 2 ? 330 : 395,
-        targetY,
-      ),
+      y: _mix(_progress(theme, "travel", frame, 44, 50), startY, targetY),
     };
   }
   const initialX =
@@ -163,18 +168,25 @@ function _getSeatPosition(
   };
 }
 
+function _buildLearnerAssignments(
+  input: Readonly<Input>,
+): ReadonlyMap<string, LearnerGroupAssignment> {
+  return new Map(
+    input.readingGroups.flatMap((group, groupIndex) => {
+      return group.learnerIds.map((learnerId, memberIndex) => {
+        return [learnerId, { groupIndex, memberIndex }] as const;
+      });
+    }),
+  );
+}
+
 function _getLearnerPoseAtFrame(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   frame: number,
-  learnerId: string,
+  { groupIndex, memberIndex }: LearnerGroupAssignment,
   books: readonly ReadingBookPose[],
 ): ReadingLearnerPose {
-  const groupIndex = input.readingGroups.findIndex((group) => {
-    return group.learnerIds.includes(learnerId);
-  });
-  const memberIndex =
-    input.readingGroups[groupIndex].learnerIds.indexOf(learnerId);
   const isSide = input.startingShelf === "side";
   const { tableX, bookY } = books[groupIndex];
   const seat = _getSeatPosition(theme, frame, memberIndex, tableX, isSide);
@@ -183,16 +195,15 @@ function _getLearnerPoseAtFrame(
     frame < 44
       ? _mix(_progress(theme, "travel", frame, 24, 20), 330, 210)
       : _mix(_progress(theme, "travel", frame, 94, 14), bookY - 40, 265);
+  const targetY = memberIndex < 2 ? 265 : 395;
+  const seatDx = (memberIndex % 2 === 0 ? 60 : -60) * (isSide ? 1 : -1);
   return {
     x: memberIndex === 0 ? (isSide ? side.x : tableX + 60) : seat.x,
     y: memberIndex === 0 ? (isSide ? side.y : frontY) : seat.y,
     isCarrying:
       memberIndex === 0 &&
       (isSide ? side.isCarrying : frame >= 44 && frame <= 94),
-    seatAngle: Math.atan2(
-      330 - (memberIndex < 2 ? 265 : 395),
-      (memberIndex % 2 === 0 ? 60 : -60) * (isSide ? 1 : -1),
-    ),
+    seatAngle: Math.atan2(330 - targetY, seatDx),
     seatProgress: _progress(theme, "travel", frame, 44, 64),
   };
 }
@@ -237,12 +248,7 @@ export function createReadingNeighbor(
   slotId: string,
   tokenPath: string,
 ): TextSlotIdentity {
-  return {
-    item: SHARED_READING_ITEM,
-    slotId,
-    fieldPath: [],
-    tokenPath,
-  };
+  return { item: SHARED_READING_ITEM, slotId, fieldPath: [], tokenPath };
 }
 
 /** Returns rough-shape or uncertified motion easing diagnostics. */
@@ -271,12 +277,19 @@ export function getReadingTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): ReadingFramePose[] {
+  const assignments = _buildLearnerAssignments(input);
   return LOOP_FRAMES.map((frame) => {
     const books = input.readingGroups.map((_group, groupIndex) => {
       return _getBookPoseAtFrame(input, theme, frame, groupIndex);
     });
     const learners = input.learners.map((learner) => {
-      return _getLearnerPoseAtFrame(input, theme, frame, learner.id, books);
+      return _getLearnerPoseAtFrame(
+        input,
+        theme,
+        frame,
+        assignments.get(learner.id)!,
+        books,
+      );
     });
     return { frame, books, learners };
   });

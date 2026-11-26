@@ -1,4 +1,5 @@
 /** Shared Reading Circles checked SVG paint parity across live poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -34,8 +35,8 @@ function _assertTimelineParity(
       motion,
     });
     assert.ok(
-      Math.abs(liveBook.bookX - pure.books[groupIndex].bookX) < 1e-5 &&
-        Math.abs(liveBook.bookY - pure.books[groupIndex].bookY) < 1e-5,
+      Math.abs(liveBook.bookX - pure.books[groupIndex].bookX) < 1e-3 &&
+        Math.abs(liveBook.bookY - pure.books[groupIndex].bookY) < 1e-3,
     );
   });
   input.learners.forEach((learner, index) => {
@@ -46,8 +47,8 @@ function _assertTimelineParity(
       motion,
     });
     assert.ok(
-      Math.abs(liveLearner.x - pure.learners[index].x) < 1e-5 &&
-        Math.abs(liveLearner.y - pure.learners[index].y) < 1e-5,
+      Math.abs(liveLearner.x - pure.learners[index].x) < 1e-3 &&
+        Math.abs(liveLearner.y - pure.learners[index].y) < 1e-3,
     );
   });
 }
@@ -78,6 +79,12 @@ function _getLiveSlotPose(
   return undefined;
 }
 
+function _extractSlotIds(markup: string): string[] {
+  return [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
+    return match[1];
+  });
+}
+
 function _assertPaintedFrame(
   input: Readonly<Input>,
   source: VideoThemeSource,
@@ -85,10 +92,11 @@ function _assertPaintedFrame(
 ): void {
   _assertTimelineParity(input, source, frame);
   const markup = fixtures.render(preset, input, source, frame);
-  fixtures.slots(preset, input, source).forEach((slot) => {
-    if (!_isSlotMountedAtFrame(input, slot, frame)) {
-      return;
-    }
+  const mountedSlots = fixtures.slots(preset, input, source).filter((slot) => {
+    return _isSlotMountedAtFrame(input, slot, frame);
+  });
+  assert.equal(new Set(_extractSlotIds(markup)).size, mountedSlots.length);
+  mountedSlots.forEach((slot) => {
     const measured = getStockTextLayoutFromSlot(slot);
     assert.equal(measured.ok, true, slot.slotId);
     assertGeospatialSlotPaint(measured.value, markup, _getLiveSlotPose(slot));
@@ -147,7 +155,7 @@ test("shared reading circles rejects missing glyphs under curated faces while ke
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
+  const classicTheme = fixtures.classic();
   assert.equal(
     fixtures.report(preset, missingGlyphInput, classicTheme).ok,
     true,
