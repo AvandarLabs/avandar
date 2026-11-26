@@ -23,10 +23,16 @@ export function SatchelWorksurface(options: Readonly<Props>): ReactNode {
         stroke={options.presentation.tokens.color.line}
       />
       {options.presentation.expenses.map((expense, index) => {
+        const originalIndex = options.props.input.expenses.findIndex(
+          (candidate) => {
+            return candidate.id === expense.id;
+          },
+        );
         return (
           <SatchelExpense
             key={expense.id}
             expense={expense}
+            originalIndex={originalIndex}
             index={index}
             numExpenses={options.presentation.expenses.length}
             total={options.presentation.total}

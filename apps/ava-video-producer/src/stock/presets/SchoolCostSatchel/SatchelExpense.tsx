@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   expense: Input["expenses"][number];
+  originalIndex: number;
   index: number;
   numExpenses: number;
   total: number;
@@ -17,6 +18,7 @@ type Props = {
 /** One unfolded physical object, its amount and its derived cost share. */
 export function SatchelExpense({
   expense,
+  originalIndex,
   index,
   numExpenses,
   total,
@@ -47,7 +49,14 @@ export function SatchelExpense({
         <ExpenseObject kind={expense.object} color={accent} />
       </g>
       {revealed ? (
-        <ExpenseAmounts {...{ expense, targetX, total, accent, showShares }} />
+        <ExpenseAmounts
+          expense={expense}
+          originalIndex={originalIndex}
+          targetX={targetX}
+          total={total}
+          accent={accent}
+          showShares={showShares}
+        />
       ) : undefined}
     </g>
   );

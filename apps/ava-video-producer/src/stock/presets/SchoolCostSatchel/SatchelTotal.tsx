@@ -1,17 +1,11 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneText } from "./SceneText";
-import type { Input } from "./SchoolCostSatchel.schema";
+import { SatchelCheckedLabel } from "./SatchelCheckedLabel";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string; total: number };
+type Props = { frame: number; accent: string };
 /** Draws the scene's SatchelTotal group with fixed authored geometry. */
-export function SatchelTotal({
-  input,
-  frame,
-  accent,
-  total,
-}: Readonly<Props>): ReactNode {
+export function SatchelTotal({ frame, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
@@ -25,15 +19,8 @@ export function SatchelTotal({
             stroke={accent}
           />
         </g>
-        <SceneText
-          text={input.sceneLabels.total}
-          slot={[95, 505, 230, 16, 3]}
-        />
-        <SceneText
-          text={String(total)}
-          anchor="middle"
-          slot={[624, 538, 240, 28, 1]}
-        />
+        <SatchelCheckedLabel slotId="sceneLabels.total" />
+        <SatchelCheckedLabel slotId="total" />
       </g>
     </>
   );
