@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getStreetShadeInstallationTextSlots } from "./getStreetShadeInstallationTextSlots/getStreetShadeInstallationTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./StreetShadeInstallation.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const streetShadeInstallationContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getStreetShadeInstallationTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

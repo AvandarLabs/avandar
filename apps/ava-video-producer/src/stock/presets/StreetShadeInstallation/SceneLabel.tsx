@@ -1,34 +1,28 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { ReactNode } from "react";
 
 type Props = {
-  text: string;
-  x: number;
-  y: number;
-  width?: number;
-  lines?: number;
+  slotId: string;
   color?: string;
 };
-/** Fixed readable labels keep exact authored copy in aria. */
-export function SceneLabel({
-  text,
-  x,
-  y,
-  width = 400,
-  lines = 3,
-  color,
-}: Readonly<Props>): ReactNode {
+
+/** Fixed readable checked labels keep exact authored copy in aria. */
+export function SceneLabel({ slotId, color }: Readonly<Props>): ReactNode {
+  const slot = useStockWrappedTextSlot(slotId);
   return (
     <FitText
-      text={text}
-      x={x}
-      y={y}
-      width={width}
-      maxLines={lines}
-      fontSize={12}
+      slotContext={slot}
+      text={slot.text}
+      x={slot.x}
+      y={slot.y}
+      width={slot.width}
+      maxLines={slot.maxLines}
+      fontSize={slot.fontSize as FitTextSize}
       color={color}
-      normalizeWhitespace
-      breakLongWords
+      normalizeWhitespace={slot.normalizeWhitespace}
+      breakLongWords={slot.breakLongWords}
     />
   );
 }
