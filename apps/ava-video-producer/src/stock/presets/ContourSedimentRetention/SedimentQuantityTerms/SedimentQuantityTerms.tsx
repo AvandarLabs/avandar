@@ -1,39 +1,21 @@
 import { SceneLabel } from "../SceneLabel";
-import type { Input } from "../ContourSedimentRetention.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  exported: number;
-};
+const TERM_SLOTS = [
+  { labelId: "copy.mobilized", valueId: "sediment.mobilizedValue" },
+  { labelId: "copy.retained", valueId: "sediment.retainedValue" },
+  { labelId: "copy.exported", valueId: "sediment.exportedValue" },
+] as const;
 
-/** Renders the label label with authored geometry. */
-export function SedimentQuantityTerms({
-  input,
-  exported,
-}: Readonly<Props>): ReactNode {
+/** Renders the mobilized, retained, and exported label/value pairs. */
+export function SedimentQuantityTerms(): ReactNode {
   return (
     <>
-      {[
-        { label: input.copy.mobilized, value: input.sediment.mobilizedKg },
-        { label: input.copy.retained, value: input.sediment.retainedKg },
-        { label: input.copy.exported, value: exported },
-      ].map(({ label, value }, index) => {
+      {TERM_SLOTS.map(({ labelId, valueId }, index) => {
         return (
           <g key={index}>
-            <SceneLabel
-              text={label}
-              x={45 + index * 300}
-              y={470}
-              width={265}
-              lines={3}
-            />
-            <SceneLabel
-              text={`${value} ${input.copy.unit}`}
-              x={45 + index * 300}
-              y={520}
-              width={265}
-            />
+            <SceneLabel slotId={labelId} />
+            <SceneLabel slotId={valueId} />
           </g>
         );
       })}
