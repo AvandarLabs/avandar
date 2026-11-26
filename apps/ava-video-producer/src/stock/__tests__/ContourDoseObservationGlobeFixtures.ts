@@ -20,7 +20,10 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId = "contour-sediment-retention" | "dose-cohort-return-paths";
+type PresetId =
+  | "contour-sediment-retention"
+  | "dose-cohort-return-paths"
+  | "environmental-observation-gaps";
 
 type PatchThemeOptions = {
   font?: string;
@@ -191,7 +194,8 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `contour-sediment-retention` and `dose-cohort-return-paths`.
+ * `contour-sediment-retention`, `dose-cohort-return-paths`, and
+ * `environmental-observation-gaps`.
  */
 export const ContourDoseObservationGlobeFixtures = {
   /**
@@ -236,10 +240,15 @@ export const ContourDoseObservationGlobeFixtures = {
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          );
+        : preset === "dose-cohort-return-paths"
+          ? createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            )
+          : createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

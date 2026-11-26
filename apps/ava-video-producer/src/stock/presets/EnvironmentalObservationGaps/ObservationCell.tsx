@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 type PropsCell = { x: number; y: number; width: number; height: number };
 type Props = {
   cell: Input["cells"][number] & PropsCell;
+  cellIndex: number;
   metric: Input["metric"];
   accent: string;
   patternId: string;
@@ -20,6 +21,7 @@ const OBSERVED_TINT_RANGE = 0.36;
 /** Unknown values keep their hatch, independently of all point observations. */
 export function ObservationCell({
   cell,
+  cellIndex,
   metric,
   accent,
   patternId,
@@ -38,13 +40,17 @@ export function ObservationCell({
   return (
     <g data-observation-cell={cell.id}>
       <ObservationCellMissingCell
-        {...{ value, cell, patternId, accent, scales }}
+        value={value}
+        cell={cell}
+        patternId={patternId}
+        accent={accent}
+        scales={scales}
         observedTintFloor={OBSERVED_TINT_FLOOR}
         strength={strength}
         observedTintRange={OBSERVED_TINT_RANGE}
         tokens={tokens}
       />
-      <ObservationCellCopy cell={cell} value={value} />
+      <ObservationCellCopy cellIndex={cellIndex} />
     </g>
   );
 }

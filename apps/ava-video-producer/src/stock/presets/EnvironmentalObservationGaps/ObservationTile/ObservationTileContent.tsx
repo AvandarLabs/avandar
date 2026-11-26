@@ -45,11 +45,12 @@ export function ObservationTileContent(options: Readonly<Props>): ReactNode {
         scales={options.scales}
         patternId={options.patternId}
       />
-      {options.cells.map((cell) => {
+      {options.cells.map((cell, cellIndex) => {
         return (
           <ObservationCell
             key={cell.id}
             cell={cell}
+            cellIndex={cellIndex}
             metric={options.input.metric}
             accent={options.accent}
             patternId={options.patternId}

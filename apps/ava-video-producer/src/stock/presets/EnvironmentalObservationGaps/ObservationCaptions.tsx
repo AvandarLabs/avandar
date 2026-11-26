@@ -1,4 +1,4 @@
-import { propEq, propNotEq, isDefined } from "@avandar/utils";
+import { propEq, propNotEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ObservationCaptionsCoverage } from "./ObservationCaptionsCoverage/ObservationCaptionsCoverage";
 import { ObservationCaptionSlots } from "./ObservationCaptionSlots/ObservationCaptionSlots";
@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 /** Inputs for ObservationCaptions. */
 type Props = { input: Input };
+
 /** Point labels and area totals explicitly retain their different supports. */
 export function ObservationCaptions({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -16,40 +17,23 @@ export function ObservationCaptions({ input }: Readonly<Props>): ReactNode {
     input.metric.cellAreaHa;
   const missing =
     input.cells.filter(propEq("value", null)).length * input.metric.cellAreaHa;
-  const labels = [
-    { text: input.copy.disclaimer, x: 32, y: 252, width: 190, maxLines: 6 },
-    {
-      text: input.decision.actorLabel,
-      x: 270,
-      y: 426,
-      width: 310,
-      maxLines: 3,
-    },
-    {
-      text: input.decision.actionLabel,
-      x: 600,
-      y: 426,
-      width: 328,
-      maxLines: 3,
-    },
-    input.fieldChecks.length
-      ? { text: input.copy.fieldCheck, x: 32, y: 347, width: 190, maxLines: 4 }
-      : undefined,
-    input.fieldChecks.length
-      ? {
-          text: input.copy.pointSupport,
-          x: 32,
-          y: 409,
-          width: 190,
-          maxLines: 4,
-        }
-      : undefined,
-  ].filter(isDefined);
+  const slotIds = [
+    "copy.disclaimer",
+    "decision.actorLabel",
+    "decision.actionLabel",
+    ...(input.fieldChecks.length
+      ? ["copy.fieldCheck", "copy.pointSupport"]
+      : []),
+  ];
   return (
     <g>
-      <ObservationCaptionSlots labels={labels} />
+      <ObservationCaptionSlots slotIds={slotIds} />
       <ObservationFieldCheckValues input={input} tokens={tokens} />
-      <ObservationCaptionsCoverage {...{ input, observed, missing }} />
+      <ObservationCaptionsCoverage
+        input={input}
+        observed={observed}
+        missing={missing}
+      />
     </g>
   );
 }
