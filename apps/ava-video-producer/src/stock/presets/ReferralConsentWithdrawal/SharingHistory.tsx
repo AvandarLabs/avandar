@@ -12,7 +12,10 @@ export function SharingHistory({ input }: Readonly<Props>): ReactNode {
   return (
     <g data-history="retained">
       <g>
-        <ConsentCheckedLabel slotId="labels.history" />
+        <ConsentCheckedLabel
+          slotId="labels.history"
+          text={input.labels.history}
+        />
       </g>
       {input.priorRecords.map((record, index) => {
         return (
@@ -27,9 +30,18 @@ export function SharingHistory({ input }: Readonly<Props>): ReactNode {
               stroke={tokens.color.line}
             />
             <g>
-              <ConsentCheckedLabel slotId={`priorRecords.${index}.recipient`} />
-              <ConsentCheckedLabel slotId={`priorRecords.${index}.dateLabel`} />
-              <ConsentCheckedLabel slotId={`priorRecords.${index}.summary`} />
+              <ConsentCheckedLabel
+                slotId={`priorRecords.${index}.recipient`}
+                text={record.recipient}
+              />
+              <ConsentCheckedLabel
+                slotId={`priorRecords.${index}.dateLabel`}
+                text={record.dateLabel}
+              />
+              <ConsentCheckedLabel
+                slotId={`priorRecords.${index}.summary`}
+                text={record.summary}
+              />
             </g>
           </g>
         );

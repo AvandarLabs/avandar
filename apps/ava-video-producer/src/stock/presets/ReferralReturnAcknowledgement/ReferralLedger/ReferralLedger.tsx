@@ -10,14 +10,17 @@ export function ReferralLedger(props: Readonly<Props>): ReactNode {
 
   return (
     <g>
-      {presentation.rows.map(({ state, value }) => {
+      {presentation.rows.map(({ state, value, label }) => {
         return (
           <g key={state} data-referral-category={state} data-quantity={value}>
             <ReferralReturnCheckedLabel
               slotId={`ledger.${state}.value`}
               text={String(value)}
             />
-            <ReferralReturnCheckedLabel slotId={`ledger.${state}.label`} />
+            <ReferralReturnCheckedLabel
+              slotId={`ledger.${state}.label`}
+              text={label}
+            />
           </g>
         );
       })}

@@ -27,8 +27,12 @@ export function GoodQuantityText({
   quantity,
 }: Readonly<Props>): ReactNode {
   const slot = useStockRawTextSlot(`goods.${index}.quantity`);
-  const secondary = GraphicThemeHooks.useGraphicTokens().text.graphic.secondary;
   const quantityText = String(quantity);
+  const allowedTexts = new Set([slot.text, ...(slot.envelopeTexts ?? [])]);
+  if (!allowedTexts.has(quantityText)) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
+  const secondary = GraphicThemeHooks.useGraphicTokens().text.graphic.secondary;
   const measured = getStockTextLayoutFromSlot({ ...slot, text: quantityText });
   if (!measured.ok) {
     throw new Error(_formatQuantityIssues(measured.issues));

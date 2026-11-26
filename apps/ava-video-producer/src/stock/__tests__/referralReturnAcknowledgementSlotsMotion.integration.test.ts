@@ -3,7 +3,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
@@ -11,32 +10,133 @@ import {
   fixtures,
 } from "../presets/ReferralReturnAcknowledgement/ReferralReturnAcknowledgement.fixtures";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
-const { patchTheme, report } = ConsentReturnBallotShelfFixtures;
+const { classic, patchTheme, report } = ConsentReturnBallotShelfFixtures;
 const PRESET = "referral-return-acknowledgement";
 
-test("referral-return-acknowledgement guards overshooting reveal and travel easing", () => {
-  const overshootReveal = patchTheme({
+function _patchOvershoot(
+  kind: "reveal" | "travel",
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
+  return patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.2, -0.4, 0.8, 1.4] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
-              reveal: { easing: "$atomic.easing.overshoot" },
+              [kind]: { easing: "$atomic.easing.overshoot" },
             },
           },
         },
       },
     },
   });
-  const checked = report(PRESET, fixtures[1].input, overshootReveal);
-  assert.equal(checked.ok, false);
-  assert.ok(
-    checked.issues.every((issue) => {
-      return issue.reason === "unsupported-geometry";
+}
+
+const OVERSHOOT_CURVES: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [0.3, 2, 0.6, 2],
+  [0.3, -1, 0.6, -1],
+];
+
+test("referral-return-acknowledgement guards positive and negative overshoot reveal easing", () => {
+  OVERSHOOT_CURVES.forEach((curve) => {
+    const revealReport = report(
+      PRESET,
+      fixtures[1].input,
+      _patchOvershoot("reveal", curve),
+    );
+    assert.equal(revealReport.ok, false);
+    assert.ok(
+      revealReport.issues.every((issue) => {
+        return issue.reason === "unsupported-geometry";
+      }),
+    );
+  });
+});
+
+test("referral-return-acknowledgement guards positive and negative travel easing differentially", () => {
+  const attendedInput = {
+    ...fixtures[1].input,
+    referrals: [
+      { id: "r1", personLabel: "AA", attended: true, acknowledged: true },
+    ],
+  };
+  const staticLedger = new Set([
+    "ledger.waiting.label",
+    "ledger.attendedOpen.label",
+    "ledger.closed.label",
+  ]);
+  OVERSHOOT_CURVES.forEach((curve) => {
+    assert.equal(
+      report(PRESET, fixtures[1].input, _patchOvershoot("travel", curve)).ok,
+      true,
+    );
+    const travelReport = report(
+      PRESET,
+      attendedInput,
+      _patchOvershoot("travel", curve),
+    );
+    assert.equal(travelReport.ok, false);
+    assert.ok(
+      travelReport.issues.some((issue) => {
+        return (
+          issue.slotId === "referrals.0.personLabel" &&
+          issue.reason === "unsupported-geometry"
+        );
+      }),
+    );
+    assert.ok(
+      travelReport.issues.every((issue) => {
+        return !staticLedger.has(issue.slotId);
+      }),
+    );
+  });
+});
+
+test("referral-return-acknowledgement spares whitespace slots under rough sketch and overshoot", () => {
+  const source = patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              reveal: { easing: "$atomic.easing.overshoot" },
+              travel: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankInput = {
+    ...fixtures[1].input,
+    sceneLabel: "   ",
+    services: { referring: "   ", receiving: "   " },
+    copy: { ...fixtures[1].input.copy, waiting: "   " },
+  };
+  const blankIds = new Set([
+    "sceneLabel",
+    "services.referring",
+    "services.receiving",
+    "ledger.waiting.label",
+  ]);
+  const checked = report(PRESET, blankInput, source);
+  assert.deepEqual(
+    checked.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
     }),
+    [],
   );
 });
 
@@ -56,7 +156,7 @@ test("referral-return-acknowledgement remains valid across slow and fast tempo e
   });
 });
 
-test("referral-return-acknowledgement attributes rough box and shape honestly", () => {
+test("referral-return-acknowledgement attributes rough box differentially", () => {
   const roughBox = report(
     PRESET,
     fixtures[1].input,
@@ -85,6 +185,9 @@ test("referral-return-acknowledgement attributes rough box and shape honestly", 
     }),
     false,
   );
+});
+
+test("referral-return-acknowledgement attributes rough shape differentially", () => {
   const roughShape = report(
     PRESET,
     fixtures[1].input,
@@ -100,7 +203,7 @@ test("referral-return-acknowledgement attributes rough box and shape honestly", 
   assert.ok(
     roughShape.issues.some((issue) => {
       return (
-        issue.slotId === "ledger.waiting.value" &&
+        issue.slotId === "ledger.attendedOpen.value" &&
         issue.reason === "unsupported-geometry"
       );
     }),
@@ -141,9 +244,6 @@ test("referral-return-acknowledgement admits extreme Classic overrides without r
     },
     overrideIds: [],
   });
-  assert.equal(
-    makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).id,
-    "classic",
-  );
+  assert.equal(makeResolvedVideoThemeFromSource(classic()).id, "classic");
   assert.equal(report(PRESET, DEFAULT_INPUT, source).ok, true);
 });

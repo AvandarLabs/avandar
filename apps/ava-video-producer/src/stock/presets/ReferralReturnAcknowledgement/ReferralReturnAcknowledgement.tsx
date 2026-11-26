@@ -25,7 +25,10 @@ export function ReferralReturnAcknowledgement({
   return (
     <StockTextSlotsContext.Provider value={slots}>
       <g opacity={motion.ramp(frame, 12, motion.hero, motion.reveal.easing)}>
-        <ReferralReturnCheckedLabel slotId="sceneLabel" />
+        <ReferralReturnCheckedLabel
+          slotId="sceneLabel"
+          text={input.sceneLabel}
+        />
         <SketchedShape
           shape={{
             kind: "path",
@@ -35,7 +38,10 @@ export function ReferralReturnAcknowledgement({
           stroke={tokens.color.line}
           fill="none"
         />
-        <ReferralReturnCheckedLabel slotId="services.referring" />
+        <ReferralReturnCheckedLabel
+          slotId="services.referring"
+          text={input.services.referring}
+        />
         <ReceivingServiceAndGuide input={input} frame={frame} accent={accent} />
         {input.showLedger ? (
           <ReferralLedger input={input} frame={frame} />

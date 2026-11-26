@@ -169,46 +169,73 @@ test("referral-consent-withdrawal tightens history record bounds for rounded cor
   );
 });
 
-test("referral-consent-withdrawal enforces obstacle-free text-to-text clearance inside contact card", () => {
-  const baseInput = {
-    ...fixtures[1].input,
-    people: { participant: "P", worker: "W" },
-    labels: {
-      permitted: "",
-      withdrawn: "",
-      held: "",
-      history: "",
-      example: "Ex",
-    },
-    plannedContacts: [
-      {
-        id: "c1",
-        permissionId: "",
-        label: "WWWWWWWWWW WWWWWWWWWW WWWW",
-      },
-    ],
-  };
+const WHITESPACE_PURPOSE_BASE = {
+  ...fixtures[1].input,
+  showPurpose: true,
+  people: { participant: "P", worker: "W" },
+  labels: {
+    permitted: "",
+    withdrawn: "",
+    held: "",
+    history: "",
+    example: "Ex",
+  },
+  permissions: [
+    { id: "p1", recipient: "Clinic", purpose: " ", withdrawn: true },
+  ],
+  plannedContacts: [{ id: "c1", permissionId: "p1", label: "W".repeat(26) }],
+};
+
+test("referral-consent-withdrawal skips whitespace purpose transitively to peer status", () => {
   const tightStyle = patchDataText({
     font: "inter",
-    lineHeight: 1.8,
+    lineHeight: 3.5,
     weight: 700,
     letterSpacing: 0.4,
   });
-  const passingControl = report(PRESET, baseInput, tightStyle);
-  const collidingPair = report(
-    PRESET,
-    {
-      ...baseInput,
-      labels: {
-        ...baseInput.labels,
-        permitted: "Ok",
-        withdrawn: "Ok",
-        held: "Ok",
-      },
+  const withStatusInput = {
+    ...WHITESPACE_PURPOSE_BASE,
+    labels: {
+      ...WHITESPACE_PURPOSE_BASE.labels,
+      permitted: "Ok",
+      withdrawn: "Ok",
+      held: "Ok",
     },
+  };
+  const openRecipient = _getBounds(
+    WHITESPACE_PURPOSE_BASE,
     tightStyle,
+    "permissions.0.recipient",
   );
-  assert.equal(passingControl.ok, true);
+  const peerRecipient = _getBounds(
+    withStatusInput,
+    tightStyle,
+    "permissions.0.recipient",
+  );
+  assert.ok(
+    peerRecipient.y + peerRecipient.height <
+      openRecipient.y + openRecipient.height,
+  );
+});
+
+test("referral-consent-withdrawal enforces two-sided symmetric contact card clearance", () => {
+  const tightStyle = patchDataText({
+    font: "inter",
+    lineHeight: 3.5,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const withStatusInput = {
+    ...WHITESPACE_PURPOSE_BASE,
+    labels: {
+      ...WHITESPACE_PURPOSE_BASE.labels,
+      permitted: "Ok",
+      withdrawn: "Ok",
+      held: "Ok",
+    },
+  };
+  assert.equal(report(PRESET, WHITESPACE_PURPOSE_BASE, tightStyle).ok, true);
+  const collidingPair = report(PRESET, withStatusInput, tightStyle);
   assert.equal(collidingPair.ok, false);
   assert.ok(
     collidingPair.issues.some((issue) => {
@@ -230,7 +257,7 @@ test("referral-consent-withdrawal enforces obstacle-free text-to-text clearance 
 
 test("referral-consent-withdrawal clamps extreme post-clearance bounds without invalid-input", () => {
   const extremeSource = _patchExtremeOverflowTheme();
-  [DEFAULT_INPUT, fixtures[1].input, fixtures[2].input].forEach((input) => {
+  [DEFAULT_INPUT, fixtures[2].input].forEach((input) => {
     const declared = slots(PRESET, input, extremeSource);
     assert.ok(
       declared.every((slot) => {

@@ -17,7 +17,10 @@ type Props = {
 export function ReceivingServiceAndGuide(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <ReferralReturnCheckedLabel slotId="services.receiving" />
+      <ReferralReturnCheckedLabel
+        slotId="services.receiving"
+        text={options.input.services.receiving}
+      />
       {options.input.referrals.map((referral, index) => {
         return (
           <ReferralLane

@@ -1,16 +1,5 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
-import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { getReferralLedgerLayout } from "../ReferralLedger/getReferralLedgerLayout";
-import {
-  createReturnNeighbor,
-  getReturnSlotDiagnostic,
-} from "../ReferralReturnAcknowledgementTextGeometry";
-import {
-  createReturnBaseSlot,
-  getReturnDividerObstacle,
-  getReturnSlotLineBands,
-  returnRectangleToEdges,
-} from "./getReturnSlotHelpers";
+import { createReturnBaseSlot } from "./getReturnSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
@@ -34,22 +23,15 @@ function _getLedgerValueStates(input: Readonly<Input>): string[][] {
   });
 }
 
-/** Declares ledger counter and label slots when `showLedger` is enabled. */
-export function getReturnLedgerSlots(
-  input: Readonly<Input>,
+function _createLedgerPairForColumn(
+  row: Readonly<{ state: string; label: string }>,
+  index: number,
+  values: readonly string[],
   theme: ResolvedVideoTheme,
 ): WrappedTextSlot[] {
-  if (!input.showLedger) {
-    return [];
-  }
-  const valueStates = _getLedgerValueStates(input);
-  const rows = getReferralLedgerLayout({ input, frame: 0 }).rows;
-  const lastLaneY = 162 + (input.referrals.length - 1) * 58;
-  const dividerObstacle = getReturnDividerObstacle(lastLaneY, true);
-  return rows.flatMap((row, index) => {
-    const x = 45 + index * 150;
-    const values = valueStates[index];
-    const valueBase = createReturnBaseSlot(
+  const x = 45 + index * 150;
+  return [
+    createReturnBaseSlot(
       {
         fieldPath: ["ledger", row.state, "value"],
         text: values[0],
@@ -62,28 +44,8 @@ export function getReturnLedgerSlots(
         breakLongWords: false,
       },
       theme,
-      getReturnSlotDiagnostic({
-        theme,
-        shapeNeighbor: createReturnNeighbor(
-          "referrals.lastDivider",
-          "sketch.shape",
-        ),
-        motionKinds: ["reveal"],
-        motionNeighbor: createReturnNeighbor(
-          "root.reveal",
-          "motion.reveal.easing",
-        ),
-      }),
-    );
-    const valueSlot: WrappedTextSlot = {
-      ...valueBase,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getReturnSlotLineBands(valueBase),
-        initial: returnRectangleToEdges(STOCK_TEXT_CANVAS),
-        obstacles: [dividerObstacle],
-      }),
-    };
-    const labelSlot = createReturnBaseSlot(
+    ),
+    createReturnBaseSlot(
       {
         fieldPath: ["ledger", row.state, "label"],
         text: row.label,
@@ -95,15 +57,21 @@ export function getReturnLedgerSlots(
         breakLongWords: true,
       },
       theme,
-      getReturnSlotDiagnostic({
-        theme,
-        motionKinds: ["reveal"],
-        motionNeighbor: createReturnNeighbor(
-          "root.reveal",
-          "motion.reveal.easing",
-        ),
-      }),
-    );
-    return [valueSlot, labelSlot];
+    ),
+  ];
+}
+
+/** Declares un-cleared ledger counter and label slots when enabled. */
+export function getReturnLedgerBaseSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): WrappedTextSlot[] {
+  if (!input.showLedger) {
+    return [];
+  }
+  const valueStates = _getLedgerValueStates(input);
+  const rows = getReferralLedgerLayout({ input, frame: 0 }).rows;
+  return rows.flatMap((row, index) => {
+    return _createLedgerPairForColumn(row, index, valueStates[index], theme);
   });
 }

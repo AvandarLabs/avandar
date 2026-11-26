@@ -7,6 +7,7 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockObstacleBox } from "../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "./ReferralReturnAcknowledgement.schema";
 
 /** Stock preset identity for Referral Return Acknowledgement text slots. */
@@ -14,6 +15,41 @@ export const REFERRAL_RETURN_ITEM = "referral-return-acknowledgement";
 
 /** Half-width of unscaled 1 px SVG strokes in referral return scenes. */
 export const RETURN_UNIT_HALF_STROKE = 0.5;
+
+/** A 2D point in Referral Return Acknowledgement viewBox coordinates. */
+export type ReturnPoint = Readonly<{ x: number; y: number }>;
+
+/** Motion easing categories that animate referral return geometry. */
+export type ReturnMotionKind = "reveal" | "travel";
+
+type ReturnBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: "box" | "shape" | "static";
+  motions: readonly ReturnMotionKind[];
+}>;
+
+type ReturnPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly ReturnPoint[];
+  kind: "box" | "shape" | "static";
+  motions: readonly ReturnMotionKind[];
+}>;
+
+type ReturnCircleObstacle = Readonly<{
+  shape: "circle";
+  cx: number;
+  cy: number;
+  radius: number;
+  kind: "box" | "shape" | "static";
+  motions: readonly ReturnMotionKind[];
+}>;
+
+/** Obstacles with exact geometry, sketch kind, and motion tags. */
+export type ReturnObstacle =
+  | ReturnBoxObstacle
+  | ReturnPolygonObstacle
+  | ReturnCircleObstacle;
 
 /** Scaled stroke half-widths and corner radii for referral return geometry. */
 export type ReturnThemeMetrics = {
@@ -27,6 +63,7 @@ export type ReturnLanePose = {
   x: number;
   y: number;
   returned: boolean;
+  receiptProgress: number;
   receiptX: number;
   state: "closed" | "attendedOpen" | "waiting";
 };
@@ -47,7 +84,7 @@ type ReturnDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: ReadonlyArray<"reveal" | "travel">;
+  motionKinds?: readonly ReturnMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
 
@@ -75,13 +112,15 @@ function _getLanePoseAtFrame(
   const x = 180 + (650 - 180) * travel;
   const y = 162 + index * (input.showLedger ? 58 : 72);
   const returned = referral.acknowledged && frame >= 82 + index * 2;
-  const receiptProgress = getMotionEasingProgressFromTheme({
-    theme,
-    kind: "travel",
-    frame,
-    startFrame: 82 + index * listStagger,
-    authoredFrames: 23,
-  });
+  const receiptProgress = returned
+    ? getMotionEasingProgressFromTheme({
+        theme,
+        kind: "travel",
+        frame,
+        startFrame: 82 + index * listStagger,
+        authoredFrames: 23,
+      })
+    : 0;
   const receiptX = 616 + (228 - 616) * receiptProgress;
   const state: ReturnLanePose["state"] =
     returned && frame >= 105 + index * 2
@@ -89,7 +128,7 @@ function _getLanePoseAtFrame(
       : travel === 1
         ? "attendedOpen"
         : "waiting";
-  return { travel, x, y, returned, receiptX, state };
+  return { travel, x, y, returned, receiptProgress, receiptX, state };
 }
 
 /** Returns scaled stroke half-widths and radii for referral return geometry. */
@@ -124,7 +163,7 @@ export function getReturnSlotDiagnostic(
     theme,
     boxNeighbor,
     shapeNeighbor,
-    motionKinds = ["reveal"],
+    motionKinds = [],
     motionNeighbor,
   } = options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
@@ -139,7 +178,7 @@ export function getReturnSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionNeighbor) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({

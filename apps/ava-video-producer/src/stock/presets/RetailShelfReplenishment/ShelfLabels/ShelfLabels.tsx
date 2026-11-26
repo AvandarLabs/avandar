@@ -25,9 +25,12 @@ export function ShelfLabels({
           />
         );
       })}
-      <RetailerAndShopperLabels />
-      <DeliveryAndUnitLabels />
-      <ShelfCheckedLabel slotId="scenarioCaption" />
+      <RetailerAndShopperLabels input={input} />
+      <DeliveryAndUnitLabels input={input} />
+      <ShelfCheckedLabel
+        slotId="scenarioCaption"
+        text={input.scenarioCaption}
+      />
     </g>
   );
 }

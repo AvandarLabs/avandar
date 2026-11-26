@@ -31,6 +31,10 @@ export function TallyTotal({
   isAbstention,
 }: Readonly<Props>): ReactNode {
   const slot = useStockRawTextSlot(slotId);
+  const totalText = String(total);
+  if (totalText !== slot.text) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const measured = getStockTextLayoutFromSlot(slot);
   if (!measured.ok) {
@@ -41,6 +45,7 @@ export function TallyTotal({
     return (
       <GenericTallyTotal
         slot={slot}
+        text={totalText}
         x={x}
         y={y}
         fill={fill}

@@ -22,12 +22,18 @@ export function ResidentBudgetBallots({
     <StockTextSlotsContext.Provider value={slots}>
       <g>
         <g>
-          <BallotCheckedLabel slotId="labels.example" />
-          <BallotCheckedLabel slotId="labels.choices" />
-          <BallotCheckedLabel slotId="labels.box" />
-          <BallotCheckedLabel slotId="labels.tally" />
-          <BallotCheckedLabel slotId="labels.unit" />
-          <BallotCheckedLabel slotId="closingNote" />
+          <BallotCheckedLabel
+            slotId="labels.example"
+            text={input.labels.example}
+          />
+          <BallotCheckedLabel
+            slotId="labels.choices"
+            text={input.labels.choices}
+          />
+          <BallotCheckedLabel slotId="labels.box" text={input.labels.box} />
+          <BallotCheckedLabel slotId="labels.tally" text={input.labels.tally} />
+          <BallotCheckedLabel slotId="labels.unit" text={input.labels.unit} />
+          <BallotCheckedLabel slotId="closingNote" text={input.closingNote} />
         </g>
         <BallotPapers frame={frame} input={input} accent={accent} />
         <BallotBox frame={frame} />

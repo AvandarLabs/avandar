@@ -1,34 +1,41 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   STOCK_TEXT_CANVAS,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
-  CONSENT_UNIT_HALF_STROKE,
   createConsentNeighbor,
   getConsentSlotDiagnostic,
   getConsentThemeMetrics,
   getConsentTimelineFromTheme,
-  type ConsentThemeMetrics,
 } from "../ReferralConsentWithdrawalTextGeometry";
+import {
+  clearConsentObstacleBands,
+  doesConsentCategoryContribute,
+  doesConsentMotionStrictlyTighten,
+  type ConsentObstacle,
+} from "./clearConsentObstacleBands";
 import { getConsentClearanceRelations } from "./getConsentClearanceRelations";
-import { getConsentContactSlots } from "./getConsentContactSlots";
 import {
-  getConsentHistorySlots,
-  getConsentPermissionSlots,
+  clearConsentContactSlot,
+  getConsentContactBaseSlots,
+  type ConsentContactContext,
+} from "./getConsentContactSlots";
+import {
+  clearConsentHistoryRecordSlot,
+  clearConsentPermissionSlot,
+  getConsentHistoryBaseSlots,
+  getConsentPermissionBaseSlots,
 } from "./getConsentPermissionAndHistorySlots";
+import { getConsentSceneObstacles } from "./getConsentSceneObstacles";
 import {
-  consentRectangleToEdges,
   createConsentBaseSlot,
   getConsentSlotLineBands,
-  getPhoneHandsetObstacle,
+  isBlankConsentSlot,
 } from "./getConsentSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -39,170 +46,139 @@ type ConsentSlotsOptions = {
   theme: ResolvedVideoTheme;
 };
 
-function _getParticipantObstacles(
-  metrics: Readonly<ConsentThemeMetrics>,
-): StockObstacleBox[] {
-  const { personHalf, heavyHalf } = metrics;
-  return [
-    {
-      xMin: 190 - personHalf,
-      xMax: 210 + personHalf,
-      yMin: 129 - personHalf,
-      yMax: 175 + personHalf,
-    },
-    {
-      xMin: 200 - heavyHalf,
-      xMax: 200 + heavyHalf,
-      yMin: 150 - heavyHalf,
-      yMax: 150 + heavyHalf,
-    },
-    {
-      xMin: 48 - CONSENT_UNIT_HALF_STROKE,
-      xMax: 508 + CONSENT_UNIT_HALF_STROKE,
-      yMin: 190 - CONSENT_UNIT_HALF_STROKE,
-      yMax: 286 + CONSENT_UNIT_HALF_STROKE,
-    },
-  ];
-}
-
-function _getWorkerObstacles(
-  metrics: Readonly<ConsentThemeMetrics>,
-): StockObstacleBox[] {
-  const { personHalf, emphasisHalf, heavyHalf, phoneHandsetHalf } = metrics;
-  return [
-    {
-      xMin: 750 - personHalf,
-      xMax: 779 + personHalf,
-      yMin: 129 - personHalf,
-      yMax: 175 + personHalf,
-    },
-    {
-      xMin: 760 - heavyHalf,
-      xMax: 760 + heavyHalf,
-      yMin: 150 - heavyHalf,
-      yMax: 150 + heavyHalf,
-    },
-    {
-      xMin: 390,
-      xMax: 910,
-      yMin: 175 - emphasisHalf,
-      yMax: 175 + emphasisHalf,
-    },
-    {
-      xMin: 850 - CONSENT_UNIT_HALF_STROKE,
-      xMax: 898 + CONSENT_UNIT_HALF_STROKE,
-      yMin: 135 - CONSENT_UNIT_HALF_STROKE,
-      yMax: 163 + CONSENT_UNIT_HALF_STROKE,
-    },
-    getPhoneHandsetObstacle(phoneHandsetHalf),
-  ];
-}
-
-function _createParticipantSlot(
+function _getTopBaseSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  metrics: Readonly<ConsentThemeMetrics>,
-): WrappedTextSlot {
-  const base = createConsentBaseSlot(
-    {
-      fieldPath: ["people", "participant"],
-      text: input.people.participant,
-      x: 48,
-      y: 80,
-      width: 300,
-      fontSize: 14,
-      maxLines: 3,
-    },
-    theme,
-    getConsentSlotDiagnostic({
-      theme,
-      boxNeighbor: createConsentNeighbor("permissions.0.slip", "sketch.box"),
-      shapeNeighbor: createConsentNeighbor(
-        "consentTurningHand",
-        "sketch.shape",
-      ),
-    }),
-  );
-  return {
-    ...base,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getConsentSlotLineBands(base),
-      initial: consentRectangleToEdges(STOCK_TEXT_CANVAS),
-      obstacles: _getParticipantObstacles(metrics),
-    }),
-  };
-}
-
-function _createWorkerSlot(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  metrics: Readonly<ConsentThemeMetrics>,
-): WrappedTextSlot {
-  const base = createConsentBaseSlot(
-    {
-      fieldPath: ["people", "worker"],
-      text: input.people.worker,
-      x: 610,
-      y: 80,
-      width: 300,
-      fontSize: 14,
-      maxLines: 3,
-    },
-    theme,
-    getConsentSlotDiagnostic({
-      theme,
-      boxNeighbor: createConsentNeighbor("consentDesk.phone", "sketch.box"),
-      shapeNeighbor: createConsentNeighbor(
-        "consentDesk.handset",
-        "sketch.shape",
-      ),
-    }),
-  );
-  return {
-    ...base,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getConsentSlotLineBands(base),
-      initial: consentRectangleToEdges(STOCK_TEXT_CANVAS),
-      obstacles: _getWorkerObstacles(metrics),
-    }),
-  };
-}
-
-function _getTopSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  metrics: Readonly<ConsentThemeMetrics>,
 ): WrappedTextSlot[] {
-  const example = createConsentBaseSlot(
-    {
-      fieldPath: ["labels", "example"],
-      text: input.labels.example,
-      x: 48,
-      y: 38,
-      width: 864,
-      fontSize: 18,
-      maxLines: 1,
-    },
-    theme,
-    undefined,
-  );
   return [
-    example,
-    _createParticipantSlot(input, theme, metrics),
-    _createWorkerSlot(input, theme, metrics),
+    createConsentBaseSlot(
+      {
+        fieldPath: ["labels", "example"],
+        text: input.labels.example,
+        x: 48,
+        y: 38,
+        width: 864,
+        fontSize: 18,
+        maxLines: 1,
+      },
+      theme,
+    ),
+    createConsentBaseSlot(
+      {
+        fieldPath: ["people", "participant"],
+        text: input.people.participant,
+        x: 48,
+        y: 80,
+        width: 300,
+        fontSize: 14,
+        maxLines: 3,
+      },
+      theme,
+    ),
+    createConsentBaseSlot(
+      {
+        fieldPath: ["people", "worker"],
+        text: input.people.worker,
+        x: 610,
+        y: 80,
+        width: 300,
+        fontSize: 14,
+        maxLines: 3,
+      },
+      theme,
+    ),
   ];
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _getFreeSlotDiagnostic(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly ConsentObstacle[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+): ReturnType<typeof getConsentSlotDiagnostic> {
+  const bands = getConsentSlotLineBands(slot);
+  const boxRect = clearConsentObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.kind === "box";
+    }),
+  );
+  const shapeRect = clearConsentObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.kind === "shape";
+    }),
+  );
+  const withoutMotion = clearConsentObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.motions.length === 0;
+    }),
+  );
+  const hasMotion = doesConsentMotionStrictlyTighten(withoutMotion, allRect);
+  return getConsentSlotDiagnostic({
+    theme,
+    boxNeighbor: doesConsentCategoryContribute(baseRect, allRect, boxRect)
+      ? createConsentNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: doesConsentCategoryContribute(baseRect, allRect, shapeRect)
+      ? createConsentNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds: hasMotion ? ["entrance"] : [],
+    motionNeighbor: hasMotion
+      ? createConsentNeighbor(slot.slotId, "motion.entrance.easing")
+      : undefined,
+  });
+}
+
+function _clearConsentFreeSlot(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly ConsentObstacle[],
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (isBlankConsentSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = getConsentSlotLineBands(slot);
+  const allRect = clearConsentObstacleBands(bands, baseRect, obstacles);
+  const diagnostic = _getFreeSlotDiagnostic(
+    slot,
+    theme,
+    obstacles,
+    baseRect,
+    allRect,
+  );
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
+}
+
+function _clearOneConsentSlot(
+  slot: Readonly<WrappedTextSlot>,
+  context: Readonly<ConsentContactContext>,
+  sceneObstacles: readonly ConsentObstacle[],
+): WrappedTextSlot {
+  const [group, rawIndex] = slot.fieldPath;
+  if (group === "permissions" && typeof rawIndex === "number") {
+    return clearConsentPermissionSlot(slot, rawIndex, context);
+  }
+  if (group === "plannedContacts" && typeof rawIndex === "number") {
+    return clearConsentContactSlot(slot, rawIndex, context);
+  }
+  if (group === "priorRecords" && typeof rawIndex === "number") {
+    return clearConsentHistoryRecordSlot(slot, rawIndex, context);
+  }
+  return _clearConsentFreeSlot(slot, context.theme, sceneObstacles);
 }
 
 /**
@@ -215,15 +191,22 @@ export function getReferralConsentWithdrawalTextSlots({
 }: Readonly<ConsentSlotsOptions>): TextSlot[] {
   const metrics = getConsentThemeMetrics(theme);
   const timeline = getConsentTimelineFromTheme(input, theme);
-  const context = { input, theme, metrics, timeline };
-  const rawSlots = [
-    ..._getTopSlots(input, theme, metrics),
-    ...getConsentPermissionSlots(context),
-    ...getConsentContactSlots(context),
-    ...getConsentHistorySlots(context),
+  const context: ConsentContactContext = { input, theme, metrics, timeline };
+  const baseSlots = [
+    ..._getTopBaseSlots(input, theme),
+    ...getConsentPermissionBaseSlots(context),
+    ...getConsentContactBaseSlots(context),
+    ...getConsentHistoryBaseSlots(context),
   ];
+  const sceneObstacles = getConsentSceneObstacles(input, timeline, metrics);
   return withStockTextClearance(
-    rawSlots,
+    baseSlots,
     getConsentClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return _clearOneConsentSlot(
+      slot as WrappedTextSlot,
+      context,
+      sceneObstacles,
+    );
+  });
 }

@@ -1,102 +1,135 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../ResidentBudgetBallots.schema";
 
-function _getTallyLabelRelations(input: Readonly<Input>): StockTextNeighbors[] {
+type RelationEdge = Readonly<{
+  first: string;
+  second: string;
+  axis: "vertical" | "horizontal";
+}>;
+
+const HEADER_RANGES: ReadonlyArray<
+  Readonly<{ slotId: string; xMin: number; xMax: number }>
+> = [
+  { slotId: "labels.choices", xMin: 48, xMax: 318 },
+  { slotId: "labels.box", xMin: 350, xMax: 610 },
+  { slotId: "labels.tally", xMin: 650, xMax: 912 },
+];
+
+function _createChainEdges(
+  orderedIds: readonly string[],
+  axis: "vertical" | "horizontal",
+): RelationEdge[] {
+  return orderedIds.flatMap((first, firstIndex) => {
+    return orderedIds.slice(firstIndex + 1).map((second) => {
+      return { first, second, axis };
+    });
+  });
+}
+
+function _getColumnVerticalEdges(input: Readonly<Input>): RelationEdge[] {
+  const columnCount = input.projects.length + 1;
+  const columnWidth = 864 / columnCount;
+  return Array.from({ length: columnCount }, (_unused, columnIndex) => {
+    const colMin = 48 + columnIndex * columnWidth;
+    const colMax = colMin + columnWidth - 16;
+    const labelId =
+      columnIndex < input.projects.length
+        ? `projects.${columnIndex}.label`
+        : "labels.abstained";
+    const totalId =
+      columnIndex < input.projects.length
+        ? `projects.${columnIndex}.total`
+        : "abstained.total";
+    const columnNodes = [
+      ...(input.showTotals ? [totalId] : []),
+      labelId,
+      "labels.unit",
+      "closingNote",
+    ];
+    const matchingHeaders = HEADER_RANGES.filter((header) => {
+      return header.xMin < colMax && header.xMax > colMin;
+    });
+    return matchingHeaders.flatMap((header) => {
+      return _createChainEdges(
+        ["labels.example", header.slotId, ...columnNodes],
+        "vertical",
+      );
+    });
+  }).flat();
+}
+
+function _createSymmetricNeighbors(
+  slotIds: readonly string[],
+  edges: readonly RelationEdge[],
+): StockTextNeighbors[] {
+  return slotIds.map((slotId) => {
+    const above = new Set<string>();
+    const below = new Set<string>();
+    const left = new Set<string>();
+    const right = new Set<string>();
+    edges.forEach((edge) => {
+      if (edge.axis === "vertical") {
+        if (edge.first === slotId) {
+          below.add(edge.second);
+        }
+        if (edge.second === slotId) {
+          above.add(edge.first);
+        }
+        return;
+      }
+      if (edge.first === slotId) {
+        right.add(edge.second);
+      }
+      if (edge.second === slotId) {
+        left.add(edge.first);
+      }
+    });
+    return {
+      slotId,
+      above: [...above],
+      below: [...below],
+      left: [...left],
+      right: [...right],
+    };
+  });
+}
+
+/** Returns symmetric transitive clearance relations for ballot slots. */
+export function getBallotClearanceRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
   const labelIds = [
     ...input.projects.map((_project, index) => {
       return `projects.${index}.label`;
     }),
     "labels.abstained",
   ];
-  return labelIds.map((slotId, index) => {
-    const totalId =
-      index < input.projects.length
-        ? `projects.${index}.total`
-        : "abstained.total";
-    const above = [
-      ...(index === labelIds.length - 1 ? ["labels.tally"] : []),
-      ...(input.showTotals ? [totalId] : []),
-    ];
-    return {
-      slotId,
-      above,
-      left: index > 0 ? [labelIds[index - 1]] : [],
-      right: index + 1 < labelIds.length ? [labelIds[index + 1]] : [],
-      below: ["labels.unit"],
-    };
-  });
-}
-
-function _getTallyTotalRelations(input: Readonly<Input>): StockTextNeighbors[] {
-  if (!input.showTotals) {
-    return [];
-  }
-  const totalIds = [
-    ...input.projects.map((_project, index) => {
-      return `projects.${index}.total`;
-    }),
-    "abstained.total",
+  const totalIds = input.showTotals
+    ? [
+        ...input.projects.map((_project, index) => {
+          return `projects.${index}.total`;
+        }),
+        "abstained.total",
+      ]
+    : [];
+  const allIds = [
+    "labels.example",
+    "labels.choices",
+    "labels.box",
+    "labels.tally",
+    "labels.unit",
+    "closingNote",
+    ...labelIds,
+    ...totalIds,
   ];
-  return totalIds.map((slotId, index) => {
-    const labelId =
-      index < input.projects.length
-        ? `projects.${index}.label`
-        : "labels.abstained";
-    return {
-      slotId,
-      above: index === totalIds.length - 1 ? ["labels.tally"] : [],
-      left: index > 0 ? [totalIds[index - 1]] : [],
-      right: index + 1 < totalIds.length ? [totalIds[index + 1]] : [],
-      below: [labelId],
-    };
-  });
-}
-
-/** Returns symmetric local clearance relations for resident ballot slots. */
-export function getBallotClearanceRelations(
-  input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const tallyBelow = input.showTotals
-    ? ["abstained.total", "labels.abstained"]
-    : ["labels.abstained"];
-  const allTallyLabels = [
-    ...input.projects.map((_project, index) => {
-      return `projects.${index}.label`;
-    }),
-    "labels.abstained",
+  const edges: RelationEdge[] = [
+    ..._createChainEdges(
+      ["labels.choices", "labels.box", "labels.tally"],
+      "horizontal",
+    ),
+    ..._createChainEdges(labelIds, "horizontal"),
+    ..._createChainEdges(totalIds, "horizontal"),
+    ..._getColumnVerticalEdges(input),
   ];
-  return [
-    {
-      slotId: "labels.example",
-      below: ["labels.choices", "labels.box", "labels.tally"],
-    },
-    {
-      slotId: "labels.choices",
-      above: ["labels.example"],
-      right: ["labels.box"],
-    },
-    {
-      slotId: "labels.box",
-      above: ["labels.example"],
-      left: ["labels.choices"],
-      right: ["labels.tally"],
-    },
-    {
-      slotId: "labels.tally",
-      above: ["labels.example"],
-      left: ["labels.box"],
-      below: tallyBelow,
-    },
-    {
-      slotId: "labels.unit",
-      above: allTallyLabels,
-      below: ["closingNote"],
-    },
-    {
-      slotId: "closingNote",
-      above: ["labels.unit"],
-    },
-    ..._getTallyLabelRelations(input),
-    ..._getTallyTotalRelations(input),
-  ];
+  return _createSymmetricNeighbors(allIds, edges);
 }

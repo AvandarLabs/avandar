@@ -36,7 +36,11 @@ export function ProjectTally({
         <ProjectSymbol symbol={project.symbol} x={x + 30} y={191 + offset} />
       ) : undefined}
       <g>
-        <BallotCheckedLabel slotId={labelSlotId} y={224 + offset} />
+        <BallotCheckedLabel
+          slotId={labelSlotId}
+          text={project ? project.label : input.labels.abstained}
+          y={224 + offset}
+        />
       </g>
       {input.showTotals ? (
         <TallyTotal

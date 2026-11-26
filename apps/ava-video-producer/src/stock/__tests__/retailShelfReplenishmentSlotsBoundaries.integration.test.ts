@@ -18,9 +18,11 @@ function _patchStroke(
   token: "default" | "emphasis",
   width: number,
   scale: number,
+  lineHeight = 1.5,
 ): VideoThemeSource {
   return patchTheme({
     font: "inter",
+    lineHeight,
     patch: {
       other: {
         video: {
@@ -138,8 +140,11 @@ test("retail-shelf-replenishment rejects shelf upright and basket stroke collisi
   );
   const heavyBasket = report(
     PRESET,
-    DEFAULT_INPUT,
-    _patchStroke("default", 12, 3),
+    {
+      ...DEFAULT_INPUT,
+      labels: { ...DEFAULT_INPUT.labels, shopper: "W".repeat(24) },
+    },
+    _patchStroke("default", 12, 3, 2),
   );
   assert.equal(heavyBasket.ok, false);
   assert.ok(
@@ -151,27 +156,64 @@ test("retail-shelf-replenishment rejects shelf upright and basket stroke collisi
   );
 });
 
-test("retail-shelf-replenishment enforces obstacle-free clearance between good label and quantity", () => {
-  const baseInput = {
-    ...MINIMUM_INPUT,
-    goods: [
-      {
-        ...MINIMUM_INPUT.goods[0],
-        label: "W".repeat(24),
-      },
-    ],
-    showQuantityLabels: false,
-  };
+const WHITESPACE_GOOD_INPUT = {
+  ...MINIMUM_INPUT,
+  showQuantityLabels: false,
+  showOrderSlip: false,
+  labels: {
+    retailer: "R",
+    shopper: "S",
+    order: "O",
+    delivery: "D",
+    unit: "U",
+  },
+  scenarioCaption: "C",
+  goods: [
+    {
+      ...MINIMUM_INPUT.goods[0],
+      id: "g0",
+      label: "WWWW WWWW WWWW WWWW WWWW",
+      openingUnits: 1,
+      incomingUnits: 1,
+      selectedUnits: 1,
+    },
+    {
+      ...MINIMUM_INPUT.goods[0],
+      id: "g1",
+      label: " ",
+      openingUnits: 1,
+      incomingUnits: 0,
+      selectedUnits: 0,
+    },
+    {
+      ...MINIMUM_INPUT.goods[0],
+      id: "g2",
+      label: "",
+      openingUnits: 1,
+      incomingUnits: 0,
+      selectedUnits: 0,
+    },
+  ],
+};
+
+test("retail-shelf-replenishment enforces symmetric two-sided clearance across whitespace good label", () => {
   const tightStyle = patchDataText({
     font: "inter",
-    lineHeight: 2,
-    weight: 400,
+    lineHeight: 4.8,
+    weight: 700,
     letterSpacing: 0.25,
   });
-  const passingControl = report(PRESET, baseInput, tightStyle);
+  const passingControl = report(PRESET, WHITESPACE_GOOD_INPUT, tightStyle);
   const collidingPair = report(
     PRESET,
-    { ...baseInput, showQuantityLabels: true },
+    {
+      ...WHITESPACE_GOOD_INPUT,
+      goods: [
+        WHITESPACE_GOOD_INPUT.goods[0],
+        WHITESPACE_GOOD_INPUT.goods[1],
+        { ...WHITESPACE_GOOD_INPUT.goods[2], label: "Peer" },
+      ],
+    },
     tightStyle,
   );
   assert.equal(passingControl.ok, true);
@@ -186,8 +228,7 @@ test("retail-shelf-replenishment enforces obstacle-free clearance between good l
   assert.ok(
     collidingPair.issues.some((issue) => {
       return (
-        issue.slotId === "goods.0.quantity" &&
-        issue.reason === "height-overflow"
+        issue.slotId === "goods.2.label" && issue.reason === "height-overflow"
       );
     }),
   );

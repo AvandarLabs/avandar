@@ -1,87 +1,161 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../ReferralConsentWithdrawal.schema";
 
-function _getPermissionRelations(input: Readonly<Input>): StockTextNeighbors[] {
+type RelationEdge = Readonly<{
+  first: string;
+  second: string;
+  axis: "vertical" | "horizontal";
+}>;
+
+function _createChainEdges(
+  orderedIds: readonly string[],
+  axis: "vertical" | "horizontal",
+): RelationEdge[] {
+  return orderedIds.flatMap((first, firstIndex) => {
+    return orderedIds.slice(firstIndex + 1).map((second) => {
+      return { first, second, axis };
+    });
+  });
+}
+
+function _getPermissionColumnIds(input: Readonly<Input>): string[] {
   return input.permissions.flatMap((_permission, index) => {
-    const recipient = `permissions.${index}.recipient`;
-    const purpose = `permissions.${index}.purpose`;
-    const status = `permissions.${index}.status`;
-    if (input.showPurpose) {
-      return [
-        { slotId: recipient, below: [purpose, status] },
-        { slotId: purpose, above: [recipient], below: [status] },
-        { slotId: status, above: [recipient, purpose] },
-      ];
-    }
     return [
-      { slotId: recipient, below: [status] },
-      { slotId: status, above: [recipient] },
+      `permissions.${index}.recipient`,
+      ...(input.showPurpose ? [`permissions.${index}.purpose`] : []),
+      `permissions.${index}.status`,
     ];
   });
 }
 
-function _getContactRelations(input: Readonly<Input>): StockTextNeighbors[] {
+function _getContactColumnIds(input: Readonly<Input>): string[] {
   return input.plannedContacts.flatMap((_contact, index) => {
-    const label = `plannedContacts.${index}.label`;
-    const status = `plannedContacts.${index}.status`;
     return [
-      { slotId: label, below: [status] },
-      { slotId: status, above: [label] },
+      `plannedContacts.${index}.label`,
+      `plannedContacts.${index}.status`,
     ];
   });
 }
 
-function _getHistoryRelations(input: Readonly<Input>): StockTextNeighbors[] {
+function _getHistoryColumnIds(
+  input: Readonly<Input>,
+  side: "left" | "right",
+): string[] {
   if (input.priorRecords.length === 0) {
     return [];
   }
-  const heading: StockTextNeighbors = {
-    slotId: "labels.history",
-    below: ["priorRecords.0.recipient", "priorRecords.0.dateLabel"],
-  };
-  const records = input.priorRecords.flatMap((_record, index) => {
-    const recipient = `priorRecords.${index}.recipient`;
-    const dateLabel = `priorRecords.${index}.dateLabel`;
-    const summary = `priorRecords.${index}.summary`;
-    const above =
-      index === 0 ? ["labels.history"] : [`priorRecords.${index - 1}.summary`];
-    const below =
-      index + 1 < input.priorRecords.length
-        ? [
-            `priorRecords.${index + 1}.recipient`,
-            `priorRecords.${index + 1}.dateLabel`,
-          ]
-        : [];
-    return [
-      { slotId: recipient, above, right: [dateLabel], below: [summary] },
-      { slotId: dateLabel, above, left: [recipient], below: [summary] },
-      { slotId: summary, above: [recipient, dateLabel], below },
-    ];
-  });
-  return [heading, ...records];
+  const field = side === "left" ? "recipient" : "dateLabel";
+  return [
+    "labels.history",
+    ...input.priorRecords.flatMap((_record, index) => {
+      return [
+        `priorRecords.${index}.${field}`,
+        `priorRecords.${index}.summary`,
+      ];
+    }),
+  ];
 }
 
-/** Returns symmetric local clearance relations for consent slots. */
+function _getAllConsentSlotIds(
+  input: Readonly<Input>,
+  permissionIds: readonly string[],
+  contactIds: readonly string[],
+): string[] {
+  const historyIds = input.priorRecords.flatMap((_record, index) => {
+    return [
+      `priorRecords.${index}.recipient`,
+      `priorRecords.${index}.dateLabel`,
+      `priorRecords.${index}.summary`,
+    ];
+  });
+  return [
+    "labels.example",
+    "people.participant",
+    "people.worker",
+    ...permissionIds,
+    ...contactIds,
+    ...(input.priorRecords.length > 0 ? ["labels.history"] : []),
+    ...historyIds,
+  ];
+}
+
+function _createSymmetricNeighbors(
+  slotIds: readonly string[],
+  edges: readonly RelationEdge[],
+): StockTextNeighbors[] {
+  return slotIds.map((slotId) => {
+    const above = new Set<string>();
+    const below = new Set<string>();
+    const left = new Set<string>();
+    const right = new Set<string>();
+    edges.forEach((edge) => {
+      if (edge.axis === "vertical") {
+        if (edge.first === slotId) {
+          below.add(edge.second);
+        }
+        if (edge.second === slotId) {
+          above.add(edge.first);
+        }
+        return;
+      }
+      if (edge.first === slotId) {
+        right.add(edge.second);
+      }
+      if (edge.second === slotId) {
+        left.add(edge.first);
+      }
+    });
+    return {
+      slotId,
+      above: [...above],
+      below: [...below],
+      left: [...left],
+      right: [...right],
+    };
+  });
+}
+
+/** Returns symmetric transitive clearance relations for consent slots. */
 export function getConsentClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  return [
+  const permissionIds = _getPermissionColumnIds(input);
+  const contactIds = _getContactColumnIds(input);
+  const allIds = _getAllConsentSlotIds(input, permissionIds, contactIds);
+  const horizontalEdges: RelationEdge[] = [
     {
-      slotId: "labels.example",
-      below: ["people.participant", "people.worker"],
+      first: "people.participant",
+      second: "people.worker",
+      axis: "horizontal",
     },
-    {
-      slotId: "people.participant",
-      above: ["labels.example"],
-      right: ["people.worker"],
-    },
-    {
-      slotId: "people.worker",
-      above: ["labels.example"],
-      left: ["people.participant"],
-    },
-    ..._getPermissionRelations(input),
-    ..._getContactRelations(input),
-    ..._getHistoryRelations(input),
+    ...input.priorRecords.map((_record, index): RelationEdge => {
+      return {
+        first: `priorRecords.${index}.recipient`,
+        second: `priorRecords.${index}.dateLabel`,
+        axis: "horizontal",
+      };
+    }),
   ];
+  const edges: RelationEdge[] = [
+    ..._createChainEdges(
+      [
+        "labels.example",
+        "people.participant",
+        ...permissionIds,
+        ..._getHistoryColumnIds(input, "left"),
+      ],
+      "vertical",
+    ),
+    ..._createChainEdges(
+      [
+        "labels.example",
+        "people.worker",
+        ...contactIds,
+        ..._getHistoryColumnIds(input, "right"),
+      ],
+      "vertical",
+    ),
+    ...horizontalEdges,
+  ];
+  return _createSymmetricNeighbors(allIds, edges);
 }

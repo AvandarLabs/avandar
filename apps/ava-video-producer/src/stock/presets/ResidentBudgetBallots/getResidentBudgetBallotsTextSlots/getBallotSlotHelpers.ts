@@ -3,25 +3,25 @@ import {
   getStockSlotLineBounds,
   type StockSlotLineBox,
 } from "../../../primitives/getStockSlotLineBounds";
-import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
+import {
+  getStockLabelSlot,
+  getStockTextPaint,
+} from "../../../primitives/stockTextSlots";
 import {
   BALLOT_UNIT_HALF_STROKE,
-  getSvgMiterOutset,
   RESIDENT_BALLOTS_ITEM,
   type BallotFramePose,
-  type BallotSlotDiagnostic,
+  type BallotMotionKind,
   type BallotThemeMetrics,
 } from "../ResidentBudgetBallotsTextGeometry";
+import { getBallotPolylinePolygons } from "./getBallotPolylinePolygons";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
-  StockTextRectangle,
+  TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type {
-  StockBoundsEdges,
-  StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
+import type { BallotObstacle } from "./clearBallotObstacleBands";
 
 /** Seed fields for one wrapped Resident Budget Ballots label slot. */
 export type BallotBaseSlotSeed = {
@@ -34,13 +34,97 @@ export type BallotBaseSlotSeed = {
   maxLines: number;
 };
 
-/** Creates a normalized wrapped slot with optional geometry diagnostics. */
+/** Rounded container box fields for computing ballot paper corner inset. */
+export type BallotPaperBox = {
+  width: number;
+  height: number;
+  radius: number;
+  top: number;
+};
+
+function _createStaticBox(
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number,
+  motions: readonly BallotMotionKind[],
+): BallotObstacle {
+  return {
+    shape: "box",
+    box: { xMin, xMax, yMin, yMax },
+    kind: "static",
+    motions,
+  };
+}
+
+function _getBooksObstacles(
+  x: number,
+  y: number,
+  halfStroke: number,
+  motions: readonly BallotMotionKind[],
+): BallotObstacle[] {
+  const tiltedBook = getBallotPolylinePolygons({
+    points: [
+      { x: x + 10, y: y - 10 },
+      { x: x + 20, y: y - 13 },
+      { x: x + 27, y: y + 13 },
+      { x: x + 17, y: y + 16 },
+    ],
+    halfStroke,
+    kind: "static",
+    motions,
+    closed: true,
+  });
+  return [
+    _createStaticBox(
+      x - 20 - halfStroke,
+      x + 5 + halfStroke,
+      y - 18 - halfStroke,
+      y + 15 + halfStroke,
+      motions,
+    ),
+    ...tiltedBook,
+  ];
+}
+
+function _getBallotBoxLidObstacles(
+  pose: Readonly<BallotFramePose>,
+  heavyHalf: number,
+  lidMotions: readonly BallotMotionKind[],
+): BallotObstacle[] {
+  const lidPoints = [
+    { x: 420, y: 250 },
+    { x: 540, y: 250 - pose.boxLift },
+    { x: 540, y: 264 - pose.boxLift },
+    { x: 420, y: 264 },
+  ];
+  return [
+    { shape: "polygon", points: lidPoints, kind: "shape", motions: lidMotions },
+    ...getBallotPolylinePolygons({
+      points: lidPoints,
+      halfStroke: BALLOT_UNIT_HALF_STROKE,
+      kind: "shape",
+      motions: lidMotions,
+      closed: true,
+    }),
+    ...getBallotPolylinePolygons({
+      points: [
+        { x: 440, y: 257 - pose.boxLift / 6 },
+        { x: 520, y: 257 - (pose.boxLift * 5) / 6 },
+      ],
+      halfStroke: heavyHalf,
+      kind: "shape",
+      motions: lidMotions,
+    }),
+  ];
+}
+
+/** Creates a normalized wrapped slot without premature diagnostics. */
 export function createBallotBaseSlot(
   seed: Readonly<BallotBaseSlotSeed>,
   theme: ResolvedVideoTheme,
-  diagnostic: BallotSlotDiagnostic | undefined,
 ): WrappedTextSlot {
-  const base = getStockLabelSlot(
+  return getStockLabelSlot(
     theme,
     RESIDENT_BALLOTS_ITEM,
     seed.fieldPath,
@@ -51,23 +135,31 @@ export function createBallotBaseSlot(
     seed.fontSize,
     seed.maxLines,
   );
-  return {
-    ...base,
-    ...(diagnostic ?? {}),
-  };
 }
 
-/** Measures per-line stroked bands for a wrapped ballot label slot. */
+/** Returns true when a slot has only empty or whitespace text. */
+export function isBlankBallotSlot(slot: Readonly<TextSlot>): boolean {
+  const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
+  return texts.every((text) => {
+    return text.trim().length === 0;
+  });
+}
+
+/** Measures per-line stroked bands for wrapped or raw ballot slots. */
 export function getBallotSlotLineBands(
-  slot: WrappedTextSlot,
+  slot: Readonly<TextSlot>,
 ): StockSlotLineBox[] {
+  if (slot.policy === "single-line") {
+    const paint = getStockTextPaint(slot);
+    return paint ? [paint] : [];
+  }
   return getStockSlotLineBounds(slot);
 }
 
 /** Returns the horizontal rounded-corner inset for a ballot paper slot. */
 export function getBallotPaperInset(
-  slot: WrappedTextSlot,
-  box: Readonly<{ width: number; height: number; radius: number; top: number }>,
+  slot: Readonly<WrappedTextSlot>,
+  box: Readonly<BallotPaperBox>,
 ): number {
   return getRoundedRectInsetFromTextSlot({
     slot,
@@ -79,97 +171,60 @@ export function getBallotPaperInset(
   });
 }
 
-/** Converts a rectangle into four directional edges for obstacle clearance. */
-export function ballotRectangleToEdges(
-  rectangle: Readonly<StockTextRectangle>,
-): StockBoundsEdges {
-  return {
-    left: rectangle.x,
-    top: rectangle.y,
-    right: rectangle.x + rectangle.width,
-    bottom: rectangle.y + rectangle.height,
-  };
-}
-
-/** Returns exact stroked bounds for `ProjectSymbol` (bench, books, garden). */
-export function getProjectSymbolObstacle(
+/** Returns stroked obstacles for `ProjectSymbol` (bench, books, garden). */
+export function getProjectSymbolObstacles(
   symbol: "bench" | "books" | "garden",
   x: number,
   y: number,
   halfStroke: number,
-): StockObstacleBox {
+  motions: readonly BallotMotionKind[],
+): BallotObstacle[] {
   if (symbol === "bench") {
-    return {
-      xMin: x - 22,
-      xMax: x + 22,
-      yMin: y - 15 - halfStroke,
-      yMax: y + 16,
-    };
+    return [
+      _createStaticBox(x - 22, x + 22, y - 15 - halfStroke, y + 16, motions),
+    ];
   }
   if (symbol === "books") {
-    const tiltMiter = getSvgMiterOutset({
-      inX: 10,
-      inY: -3,
-      outX: 7,
-      outY: 26,
-      halfStroke,
-    });
-    return {
-      xMin: x - 20 - halfStroke,
-      xMax: x + 27 + tiltMiter,
-      yMin: y - 18 - halfStroke,
-      yMax: y + 16 + tiltMiter,
-    };
+    return _getBooksObstacles(x, y, halfStroke, motions);
   }
-  const leafMiter = getSvgMiterOutset({
-    inX: 9,
-    inY: -15,
-    outX: 16,
-    outY: 0,
-    halfStroke,
-  });
-  return {
-    xMin: x - 20,
-    xMax: x + 25 + halfStroke,
-    yMin: y - 15 - leafMiter,
-    yMax: y + 18 + halfStroke,
-  };
+  return [
+    _createStaticBox(
+      x - 20 - halfStroke,
+      x + 25 + halfStroke,
+      y - 16 - halfStroke,
+      y + 18 + halfStroke,
+      motions,
+    ),
+  ];
 }
 
-/** Returns stroked obstacle boxes for `BallotBox` while `boxOpacity > 0`. */
+/** Returns stroked obstacles for `BallotBox` while `boxOpacity > 0`. */
 export function getBallotBoxObstacles(
   pose: Readonly<BallotFramePose>,
   metrics: Readonly<BallotThemeMetrics>,
-): StockObstacleBox[] {
+): BallotObstacle[] {
   if (pose.boxOpacity <= 0) {
     return [];
   }
-  const lidMiter = getSvgMiterOutset({
-    inX: 120,
-    inY: -pose.boxLift,
-    outX: 0,
-    outY: 14,
-    halfStroke: BALLOT_UNIT_HALF_STROKE,
-  });
+  const boxMotions: readonly BallotMotionKind[] =
+    pose.boxOpacity < 1 ? ["exit"] : [];
+  const lidMotions: readonly BallotMotionKind[] = [
+    ...(pose.boxLift !== 0 ? (["travel"] as const) : []),
+    ...(pose.boxOpacity < 1 ? (["exit"] as const) : []),
+  ];
   return [
     {
-      xMin: 420 - BALLOT_UNIT_HALF_STROKE,
-      xMax: 540 + BALLOT_UNIT_HALF_STROKE,
-      yMin: 250 - BALLOT_UNIT_HALF_STROKE,
-      yMax: 314 + BALLOT_UNIT_HALF_STROKE,
+      shape: "box",
+      box: {
+        xMin: 420 - BALLOT_UNIT_HALF_STROKE,
+        xMax: 540 + BALLOT_UNIT_HALF_STROKE,
+        yMin: 250 - BALLOT_UNIT_HALF_STROKE,
+        yMax: 314 + BALLOT_UNIT_HALF_STROKE,
+      },
+      kind: "box",
+      motions: boxMotions,
     },
-    {
-      xMin: 420 - lidMiter,
-      xMax: 540 + lidMiter,
-      yMin: 250 - pose.boxLift - lidMiter,
-      yMax: 264 + lidMiter,
-    },
-    {
-      xMin: 440 - metrics.heavyHalf,
-      xMax: 520 + metrics.heavyHalf,
-      yMin: 257 - (pose.boxLift * 5) / 6 - metrics.heavyHalf,
-      yMax: 257 - pose.boxLift / 6 + metrics.heavyHalf,
-    },
+    ..._getBallotBoxLidObstacles(pose, metrics.heavyHalf, lidMotions),
   ];
 }
 
@@ -177,27 +232,60 @@ export function getBallotBoxObstacles(
 export function getBallotResidentObstacles(
   pose: Readonly<BallotFramePose>,
   metrics: Readonly<BallotThemeMetrics>,
-): StockObstacleBox[] {
+): BallotObstacle[] {
   const { personHalf } = metrics;
   const scale = 28 / 48;
   return pose.papers.flatMap((paper) => {
     const personX = paper.sourceX - 10;
-    const personBox: StockObstacleBox = {
-      xMin: personX - 10 * scale - personHalf,
-      xMax: personX + 10 * scale + personHalf,
-      yMin: 136 - 21 * scale - personHalf,
-      yMax: 136 + 25 * scale + personHalf,
-    };
-    const screenBox: StockObstacleBox[] = paper.hasPrivacyScreen
+    const personBox = _createStaticBox(
+      personX - 10 * scale - personHalf,
+      personX + 10 * scale + personHalf,
+      136 - 21 * scale - personHalf,
+      136 + 25 * scale + personHalf,
+      [],
+    );
+    const screenBox: BallotObstacle[] = paper.hasPrivacyScreen
       ? [
           {
-            xMin: paper.sourceX - 2 - BALLOT_UNIT_HALF_STROKE,
-            xMax: paper.sourceX + 40 + BALLOT_UNIT_HALF_STROKE,
-            yMin: 118 - BALLOT_UNIT_HALF_STROKE,
-            yMax: 164 + BALLOT_UNIT_HALF_STROKE,
+            shape: "box",
+            box: {
+              xMin: paper.sourceX - 2 - BALLOT_UNIT_HALF_STROKE,
+              xMax: paper.sourceX + 40 + BALLOT_UNIT_HALF_STROKE,
+              yMin: 118 - BALLOT_UNIT_HALF_STROKE,
+              yMax: 164 + BALLOT_UNIT_HALF_STROKE,
+            },
+            kind: "box",
+            motions: [],
           },
         ]
       : [];
     return [personBox, ...screenBox];
   });
+}
+
+/** Shifts any ballot obstacle vertically by `-deltaY` into slot coords. */
+export function shiftBallotObstacleY(
+  obstacle: BallotObstacle,
+  deltaY: number,
+): BallotObstacle {
+  if (obstacle.shape === "box") {
+    return {
+      ...obstacle,
+      box: {
+        xMin: obstacle.box.xMin,
+        xMax: obstacle.box.xMax,
+        yMin: obstacle.box.yMin - deltaY,
+        yMax: obstacle.box.yMax - deltaY,
+      },
+    };
+  }
+  if (obstacle.shape === "polygon") {
+    return {
+      ...obstacle,
+      points: obstacle.points.map((point) => {
+        return { x: point.x, y: point.y - deltaY };
+      }),
+    };
+  }
+  return { ...obstacle, cy: obstacle.cy - deltaY };
 }

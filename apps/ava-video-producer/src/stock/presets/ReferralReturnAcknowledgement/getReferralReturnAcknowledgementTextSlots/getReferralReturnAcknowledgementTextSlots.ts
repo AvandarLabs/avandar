@@ -1,37 +1,35 @@
+import { withStockTextClearance } from "../../../primitives/stockTextSlots";
 import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import {
-  STOCK_TEXT_CANVAS,
-  withStockTextClearance,
-} from "../../../primitives/stockTextSlots";
-import {
-  createReturnNeighbor,
-  getReturnSlotDiagnostic,
   getReturnThemeMetrics,
   getReturnTimelineFromTheme,
   type ReturnFramePose,
+  type ReturnMotionKind,
+  type ReturnObstacle,
   type ReturnThemeMetrics,
 } from "../ReferralReturnAcknowledgementTextGeometry";
 import { getReturnClearanceRelations } from "./getReturnClearanceRelations";
-import { getReturnLaneSlots } from "./getReturnLaneSlots";
-import { getReturnLedgerSlots } from "./getReturnLedgerSlots";
+import { getReturnLaneDynamicObstacles } from "./getReturnLaneObstacles";
+import {
+  clearReturnPersonSlot,
+  clearReturnStateCaptionSlot,
+  clearReturnStaticSlot,
+  getReturnLaneBaseSlots,
+  type ReturnLaneContext,
+} from "./getReturnLaneSlots";
+import { getReturnLedgerBaseSlots } from "./getReturnLedgerSlots";
 import {
   createReturnBaseSlot,
-  getReturnPersonObstacle,
-  getReturnSlipObstacle,
+  getReturnDividerObstacle,
   getReturnSlotLineBands,
   RETURN_BRACKET_OBSTACLES,
-  returnRectangleToEdges,
+  type ReturnBaseSlotSeed,
 } from "./getReturnSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
-  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
 
 type ReturnSlotsOptions = {
@@ -39,173 +37,147 @@ type ReturnSlotsOptions = {
   theme: ResolvedVideoTheme;
 };
 
-function _getHeaderLaneObstacles(
-  timeline: readonly ReturnFramePose[],
-  metrics: Readonly<ReturnThemeMetrics>,
-): StockObstacleBox[] {
-  const firstFrame = timeline[0].lanes[0];
-  const lastFrame = timeline[timeline.length - 1].lanes[0];
-  return [
-    getReturnPersonObstacle(
-      firstFrame.x,
-      firstFrame.y,
-      false,
-      metrics.personHalf,
-    ),
-    getReturnSlipObstacle(firstFrame.x, firstFrame.y),
-    getReturnPersonObstacle(
-      lastFrame.x,
-      lastFrame.y,
-      false,
-      metrics.personHalf,
-    ),
-    getReturnSlipObstacle(lastFrame.x, lastFrame.y),
-  ];
-}
+type HeaderObstacleContext = {
+  input: Input;
+  timeline: readonly ReturnFramePose[];
+  metrics: ReturnThemeMetrics;
+  firstPersonBands: readonly StockSlotLineBox[];
+};
 
-function _getClearedHeaderSlot(
-  slot: WrappedTextSlot,
-  obstacles: readonly StockObstacleBox[],
-): WrappedTextSlot {
-  return {
-    ...slot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getReturnSlotLineBands(slot),
-      initial: returnRectangleToEdges(STOCK_TEXT_CANVAS),
-      obstacles,
-    }),
-  };
-}
-
-function _createSceneLabelSlot(
+function _getHeaderBaseSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-): WrappedTextSlot {
-  return _getClearedHeaderSlot(
-    createReturnBaseSlot(
-      {
-        fieldPath: ["sceneLabel"],
-        text: input.sceneLabel,
-        x: 50,
-        y: 38,
-        width: 850,
-        fontSize: 14,
-        maxLines: 2,
-        breakLongWords: true,
-      },
-      theme,
-      getReturnSlotDiagnostic({
-        theme,
-        shapeNeighbor: createReturnNeighbor(
-          "services.brackets",
-          "sketch.shape",
-        ),
-        motionKinds: ["reveal"],
-        motionNeighbor: createReturnNeighbor(
-          "root.reveal",
-          "motion.reveal.easing",
-        ),
-      }),
-    ),
-    RETURN_BRACKET_OBSTACLES,
-  );
-}
-
-function _createServiceSlot(
-  options: Readonly<{
-    field: "referring" | "receiving";
-    text: string;
-    x: number;
-    width: number;
-    hasBoxNeighbor: boolean;
-    hasTravelMotion: boolean;
-  }>,
-  theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
-): WrappedTextSlot {
-  return _getClearedHeaderSlot(
-    createReturnBaseSlot(
-      {
-        fieldPath: ["services", options.field],
-        text: options.text,
-        x: options.x,
-        y: 95,
-        width: options.width,
-        fontSize: 16,
-        maxLines: 3,
-        breakLongWords: true,
-      },
-      theme,
-      getReturnSlotDiagnostic({
-        theme,
-        boxNeighbor: options.hasBoxNeighbor
-          ? createReturnNeighbor("referrals.0.slip", "sketch.box")
-          : undefined,
-        shapeNeighbor: createReturnNeighbor(
-          "services.brackets",
-          "sketch.shape",
-        ),
-        motionKinds: options.hasTravelMotion
-          ? ["reveal", "travel"]
-          : ["reveal"],
-        motionNeighbor: createReturnNeighbor(
-          "root.reveal",
-          "motion.reveal.easing",
-        ),
-      }),
-    ),
-    obstacles,
-  );
-}
-
-function _getHeaderSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  metrics: Readonly<ReturnThemeMetrics>,
-  timeline: readonly ReturnFramePose[],
 ): WrappedTextSlot[] {
-  const serviceObstacles = [
-    ...RETURN_BRACKET_OBSTACLES,
-    ..._getHeaderLaneObstacles(timeline, metrics),
+  const seeds: ReturnBaseSlotSeed[] = [
+    {
+      fieldPath: ["sceneLabel"],
+      text: input.sceneLabel,
+      x: 50,
+      y: 38,
+      width: 850,
+      fontSize: 14,
+      maxLines: 2,
+      breakLongWords: true,
+    },
+    {
+      fieldPath: ["services", "referring"],
+      text: input.services.referring,
+      x: 85,
+      y: 95,
+      width: 230,
+      fontSize: 16,
+      maxLines: 3,
+      breakLongWords: true,
+    },
+    {
+      fieldPath: ["services", "receiving"],
+      text: input.services.receiving,
+      x: 600,
+      y: 95,
+      width: 275,
+      fontSize: 16,
+      maxLines: 3,
+      breakLongWords: true,
+    },
   ];
-  return [
-    _createSceneLabelSlot(input, theme),
-    _createServiceSlot(
-      {
-        field: "referring",
-        text: input.services.referring,
-        x: 85,
-        width: 230,
-        hasBoxNeighbor: true,
-        hasTravelMotion: false,
-      },
-      theme,
-      serviceObstacles,
-    ),
-    _createServiceSlot(
-      {
-        field: "receiving",
-        text: input.services.receiving,
-        x: 600,
-        width: 275,
-        hasBoxNeighbor: input.referrals[0].attended,
-        hasTravelMotion: input.referrals[0].attended,
-      },
-      theme,
-      serviceObstacles,
-    ),
-  ];
+  return seeds.map((seed) => {
+    return createReturnBaseSlot(seed, theme);
+  });
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  if (!slot.availableBounds) {
-    return slot;
-  }
-  const clamped: StockTextRectangle = getIntersectedStockBounds(
-    slot.availableBounds,
-    slot.availableBounds,
+function _getServiceObstacles(
+  context: Readonly<HeaderObstacleContext>,
+  includeMovedPersonText: boolean,
+): ReturnObstacle[] {
+  const laneZeroDivider = getReturnDividerObstacle(
+    162,
+    context.input.showLedger,
   );
-  return { ...slot, availableBounds: clamped };
+  const dynamicObstacles = context.timeline.flatMap((pose) => {
+    const lanePose = pose.lanes[0];
+    const deltaX = lanePose.x - 180;
+    const motions: readonly ReturnMotionKind[] =
+      lanePose.travel !== 0 ? ["travel"] : [];
+    const personText: ReturnObstacle[] =
+      includeMovedPersonText && deltaX > 0
+        ? context.firstPersonBands.map((band) => {
+            return {
+              shape: "box",
+              box: {
+                xMin: band.xMin + deltaX,
+                xMax: band.xMax + deltaX,
+                yMin: band.yMin,
+                yMax: band.yMax,
+              },
+              kind: "static",
+              motions,
+            };
+          })
+        : [];
+    return [
+      ...getReturnLaneDynamicObstacles(lanePose, context.metrics.personHalf),
+      ...personText,
+    ];
+  });
+  return [...RETURN_BRACKET_OBSTACLES, laneZeroDivider, ...dynamicObstacles];
+}
+
+function _getLedgerObstacles(input: Readonly<Input>): ReturnObstacle[] {
+  const lastLaneY = 162 + (input.referrals.length - 1) * 58;
+  return [getReturnDividerObstacle(lastLaneY, true)];
+}
+
+function _getSlotBandsById(
+  slots: readonly WrappedTextSlot[],
+): Map<string, StockSlotLineBox[]> {
+  return new Map(
+    slots.map((slot) => {
+      return [slot.slotId, getReturnSlotLineBands(slot)];
+    }),
+  );
+}
+
+function _clearOneReturnSlot(
+  slot: Readonly<WrappedTextSlot>,
+  bandsById: ReadonlyMap<string, readonly StockSlotLineBox[]>,
+  context: Readonly<ReturnLaneContext>,
+  ledgerObstacles: readonly ReturnObstacle[],
+): WrappedTextSlot {
+  const [group, rawIndex, field] = slot.fieldPath;
+  if (slot.slotId === "sceneLabel") {
+    return clearReturnStaticSlot(slot, context.theme, RETURN_BRACKET_OBSTACLES);
+  }
+  if (group === "services") {
+    const headerContext: HeaderObstacleContext = {
+      input: context.input,
+      timeline: context.timeline,
+      metrics: context.metrics,
+      firstPersonBands: bandsById.get("referrals.0.personLabel") ?? [],
+    };
+    return clearReturnStaticSlot(
+      slot,
+      context.theme,
+      _getServiceObstacles(headerContext, slot.slotId === "services.receiving"),
+    );
+  }
+  if (group === "referrals" && typeof rawIndex === "number") {
+    if (field === "personLabel") {
+      const captionBands =
+        bandsById.get(`referrals.${rawIndex}.stateCaption`) ?? [];
+      const receivingBands =
+        rawIndex === 0 ? (bandsById.get("services.receiving") ?? []) : [];
+      return clearReturnPersonSlot(
+        slot,
+        rawIndex,
+        [...captionBands, ...receivingBands],
+        context,
+      );
+    }
+    const personBands =
+      bandsById.get(`referrals.${rawIndex}.personLabel`) ?? [];
+    return clearReturnStateCaptionSlot(slot, rawIndex, personBands, context);
+  }
+  return clearReturnStaticSlot(slot, context.theme, ledgerObstacles);
 }
 
 /**
@@ -218,13 +190,23 @@ export function getReferralReturnAcknowledgementTextSlots({
 }: Readonly<ReturnSlotsOptions>): TextSlot[] {
   const metrics = getReturnThemeMetrics(theme);
   const timeline = getReturnTimelineFromTheme(input, theme);
-  const rawSlots = [
-    ..._getHeaderSlots(input, theme, metrics, timeline),
-    ...getReturnLaneSlots({ input, theme, metrics, timeline }),
-    ...getReturnLedgerSlots(input, theme),
+  const context: ReturnLaneContext = { input, theme, metrics, timeline };
+  const baseSlots = [
+    ..._getHeaderBaseSlots(input, theme),
+    ...getReturnLaneBaseSlots(context),
+    ...getReturnLedgerBaseSlots(input, theme),
   ];
+  const bandsById = _getSlotBandsById(baseSlots);
+  const ledgerObstacles = _getLedgerObstacles(input);
   return withStockTextClearance(
-    rawSlots,
+    baseSlots,
     getReturnClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return _clearOneReturnSlot(
+      slot as WrappedTextSlot,
+      bandsById,
+      context,
+      ledgerObstacles,
+    );
+  });
 }

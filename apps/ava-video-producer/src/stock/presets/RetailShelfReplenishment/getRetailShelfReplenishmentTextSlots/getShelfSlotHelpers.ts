@@ -2,7 +2,10 @@ import {
   getStockSlotLineBounds,
   type StockSlotLineBox,
 } from "../../../primitives/getStockSlotLineBounds";
-import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
+import {
+  getStockLabelSlot,
+  getStockTextPaint,
+} from "../../../primitives/stockTextSlots";
 import {
   RETAIL_SHELF_ITEM,
   type ShelfSlotDiagnostic,
@@ -10,11 +13,10 @@ import {
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
-  StockTextRectangle,
+  TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type { StockBoundsEdges } from "../../../primitives/getBoundsClearedOfObstacles";
 
 /** Seed fields for one wrapped Retail Shelf Replenishment label slot. */
 export type ShelfBaseSlotSeed = {
@@ -27,13 +29,23 @@ export type ShelfBaseSlotSeed = {
   maxLines: number;
 };
 
-/** Creates a normalized wrapped slot with optional geometry diagnostics. */
+/** Seed fields for one raw secondary shelf quantity counter slot. */
+export type ShelfSecondaryRawSeed = {
+  fieldPath: ReadonlyArray<string | number>;
+  text: string;
+  envelopeTexts?: readonly string[];
+  x: number;
+  y: number;
+  width: number;
+  diagnostic?: ShelfSlotDiagnostic;
+};
+
+/** Creates a normalized wrapped slot without premature geometry diagnostics. */
 export function createShelfBaseSlot(
   seed: Readonly<ShelfBaseSlotSeed>,
   theme: ResolvedVideoTheme,
-  diagnostic: ShelfSlotDiagnostic | undefined,
 ): WrappedTextSlot {
-  const base = getStockLabelSlot(
+  return getStockLabelSlot(
     theme,
     RETAIL_SHELF_ITEM,
     seed.fieldPath,
@@ -44,23 +56,11 @@ export function createShelfBaseSlot(
     seed.fontSize,
     seed.maxLines,
   );
-  return {
-    ...base,
-    ...(diagnostic ?? {}),
-  };
 }
 
 /** Creates a raw single-line slot using the `text.graphic.secondary` role. */
 export function createShelfSecondaryRawSlot(
-  options: Readonly<{
-    fieldPath: ReadonlyArray<string | number>;
-    text: string;
-    envelopeTexts?: readonly string[];
-    x: number;
-    y: number;
-    width: number;
-    diagnostic?: ShelfSlotDiagnostic;
-  }>,
+  options: Readonly<ShelfSecondaryRawSeed>,
   theme: ResolvedVideoTheme,
 ): SingleLineTextSlot {
   const secondary = theme.semantic.text.graphic.secondary;
@@ -92,21 +92,21 @@ export function createShelfSecondaryRawSlot(
   };
 }
 
-/** Measures per-line stroked bands for a wrapped shelf label slot. */
-export function getShelfSlotLineBands(
-  slot: WrappedTextSlot,
-): StockSlotLineBox[] {
-  return getStockSlotLineBounds(slot);
+/** Returns true when a shelf slot and envelope texts are blank. */
+export function isBlankShelfSlot(slot: Readonly<TextSlot>): boolean {
+  const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
+  return texts.every((text) => {
+    return text.trim().length === 0;
+  });
 }
 
-/** Converts a rectangle into four directional edges for obstacle clearance. */
-export function shelfRectangleToEdges(
-  rectangle: Readonly<StockTextRectangle>,
-): StockBoundsEdges {
-  return {
-    left: rectangle.x,
-    top: rectangle.y,
-    right: rectangle.x + rectangle.width,
-    bottom: rectangle.y + rectangle.height,
-  };
+/** Measures per-line stroked bands for wrapped or raw shelf slots. */
+export function getShelfSlotLineBands(
+  slot: Readonly<TextSlot>,
+): StockSlotLineBox[] {
+  if (slot.policy === "single-line") {
+    const paint = getStockTextPaint(slot);
+    return paint ? [paint] : [];
+  }
+  return getStockSlotLineBounds(slot);
 }

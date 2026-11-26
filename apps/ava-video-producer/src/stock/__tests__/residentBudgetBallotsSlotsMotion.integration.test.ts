@@ -3,7 +3,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
@@ -11,53 +10,145 @@ import {
   fixtures,
 } from "../presets/ResidentBudgetBallots/ResidentBudgetBallots.fixtures";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
-const { patchTheme, report } = ConsentReturnBallotShelfFixtures;
+const { classic, patchTheme, report } = ConsentReturnBallotShelfFixtures;
 const PRESET = "resident-budget-ballots";
 
 const CLEAN_BALLOT_INPUT = {
   ...fixtures[1].input,
+  tallyArrangement: "rows" as const,
   projects: [
     { id: "bench", label: "Bench", symbol: "bench" as const },
     { id: "books", label: "Books", symbol: "books" as const },
+    { id: "garden", label: "", symbol: "garden" as const },
   ],
   ballots: [
     { id: "b1", projectId: "bench" },
-    { id: "b2", projectId: null },
+    { id: "b2", projectId: "bench" },
   ],
-  showTotals: false,
+  showTotals: true,
 };
 
-test("resident-budget-ballots guards overshooting travel and exit easing", () => {
-  const source = patchTheme({
+function _patchOvershoot(
+  kind: "travel" | "exit",
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
+  return patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.2, -0.4, 0.8, 1.4] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
-              travel: { easing: "$atomic.easing.overshoot" },
+              [kind]: { easing: "$atomic.easing.overshoot" },
             },
           },
         },
       },
     },
   });
-  const checked = report(PRESET, CLEAN_BALLOT_INPUT, source);
-  assert.equal(checked.ok, false);
-  assert.ok(
-    checked.issues.some((issue) => {
-      return (
-        issue.slotId === "ballots.0.id" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
+}
+
+test("resident-budget-ballots guards positive and negative travel overshoot differentially", () => {
+  const posTravel = report(
+    PRESET,
+    CLEAN_BALLOT_INPUT,
+    _patchOvershoot("travel", [0.3, 2, 0.6, 2]),
+  );
+  const negTravel = report(
+    PRESET,
+    CLEAN_BALLOT_INPUT,
+    _patchOvershoot("travel", [0.3, -1, 0.6, -1]),
+  );
+  [posTravel, negTravel].forEach((checked) => {
+    assert.equal(checked.ok, false);
+    assert.ok(
+      checked.issues.some((issue) => {
+        return (
+          issue.slotId === "ballots.0.id" &&
+          issue.reason === "unsupported-geometry"
+        );
+      }),
+    );
+    assert.equal(
+      checked.issues.some((issue) => {
+        return issue.slotId === "closingNote";
+      }),
+      false,
+    );
+  });
+});
+
+test("resident-budget-ballots guards positive and negative exit overshoot differentially", () => {
+  const posExit = report(
+    PRESET,
+    CLEAN_BALLOT_INPUT,
+    _patchOvershoot("exit", [0.3, 2, 0.6, 2]),
+  );
+  const negExit = report(
+    PRESET,
+    CLEAN_BALLOT_INPUT,
+    _patchOvershoot("exit", [0.3, -1, 0.6, -1]),
   );
   assert.ok(
-    checked.issues.every((issue) => {
-      return issue.reason === "unsupported-geometry";
+    posExit.issues.some((issue) => {
+      return issue.slotId === "labels.example";
     }),
+  );
+  assert.equal(
+    posExit.issues.some((issue) => {
+      return issue.slotId === "closingNote";
+    }),
+    false,
+  );
+  assert.ok(
+    negExit.issues.some((issue) => {
+      return issue.slotId === "closingNote";
+    }),
+  );
+  assert.equal(
+    negExit.issues.some((issue) => {
+      return issue.slotId === "labels.example";
+    }),
+    false,
+  );
+});
+
+test("resident-budget-ballots spares whitespace slots under rough sketch and overshoot", () => {
+  const source = patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, -1, 0.6, -1] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              travel: { easing: "$atomic.easing.overshoot" },
+              exit: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankInput = {
+    ...CLEAN_BALLOT_INPUT,
+    labels: { ...CLEAN_BALLOT_INPUT.labels, unit: "   ", abstained: "   " },
+    closingNote: "   ",
+  };
+  const blankIds = new Set(["labels.unit", "labels.abstained", "closingNote"]);
+  const checked = report(PRESET, blankInput, source);
+  assert.deepEqual(
+    checked.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
   );
 });
 
@@ -77,7 +168,7 @@ test("resident-budget-ballots remains valid across slow and fast tempo extremes"
   });
 });
 
-test("resident-budget-ballots attributes rough box and shape honestly", () => {
+test("resident-budget-ballots attributes rough box differentially", () => {
   const roughBox = report(
     PRESET,
     CLEAN_BALLOT_INPUT,
@@ -106,6 +197,9 @@ test("resident-budget-ballots attributes rough box and shape honestly", () => {
     }),
     false,
   );
+});
+
+test("resident-budget-ballots attributes rough shape differentially", () => {
   const roughShape = report(
     PRESET,
     CLEAN_BALLOT_INPUT,
@@ -121,7 +215,7 @@ test("resident-budget-ballots attributes rough box and shape honestly", () => {
   assert.ok(
     roughShape.issues.some((issue) => {
       return (
-        issue.slotId === "projects.0.label" &&
+        issue.slotId === "labels.abstained" &&
         issue.reason === "unsupported-geometry"
       );
     }),
@@ -164,9 +258,6 @@ test("resident-budget-ballots admits extreme Classic theme overrides without rej
     },
     overrideIds: [],
   });
-  assert.equal(
-    makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).id,
-    "classic",
-  );
+  assert.equal(makeResolvedVideoThemeFromSource(classic()).id, "classic");
   assert.equal(report(PRESET, DEFAULT_INPUT, source).ok, true);
 });

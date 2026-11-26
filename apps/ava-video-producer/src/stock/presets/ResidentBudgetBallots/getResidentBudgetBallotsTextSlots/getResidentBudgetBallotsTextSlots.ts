@@ -1,36 +1,45 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   STOCK_TEXT_CANVAS,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
-  BALLOT_UNIT_HALF_STROKE,
   createBallotNeighbor,
   getBallotSlotDiagnostic,
   getBallotThemeMetrics,
   getBallotTimelineFromTheme,
-  type BallotFramePose,
-  type BallotThemeMetrics,
+  type BallotMotionKind,
 } from "../ResidentBudgetBallotsTextGeometry";
-import { getBallotClearanceRelations } from "./getBallotClearanceRelations";
-import { getBallotPaperSlots } from "./getBallotPaperSlots";
 import {
-  ballotRectangleToEdges,
+  clearBallotObstacleBands,
+  doesBallotCategoryContribute,
+  doesBallotMotionStrictlyTighten,
+  type BallotObstacle,
+} from "./clearBallotObstacleBands";
+import { getBallotClearanceRelations } from "./getBallotClearanceRelations";
+import {
+  clearBallotPaperSlot,
+  getBallotPaperBaseSlots,
+} from "./getBallotPaperSlots";
+import {
   createBallotBaseSlot,
-  getBallotResidentObstacles,
   getBallotSlotLineBands,
-  type BallotBaseSlotSeed,
+  isBlankBallotSlot,
 } from "./getBallotSlotHelpers";
-import { getBallotTallySlots } from "./getBallotTallySlots";
+import { getBallotStaticSceneObstacles } from "./getBallotStaticSceneObstacles";
+import {
+  clearBallotTallySlot,
+  getBallotTallyBaseSlots,
+  type BallotTallyContext,
+} from "./getBallotTallySlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
+import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../ResidentBudgetBallots.schema";
 
 type BallotSlotsOptions = {
@@ -38,176 +47,168 @@ type BallotSlotsOptions = {
   theme: ResolvedVideoTheme;
 };
 
-function _getHeaderObstacles(
-  timeline: readonly BallotFramePose[],
-  metrics: Readonly<BallotThemeMetrics>,
-): StockObstacleBox[] {
-  return getBallotResidentObstacles(timeline[0], metrics);
-}
+type StaticHeaderTuple = readonly [
+  ReadonlyArray<string | number>,
+  string,
+  number,
+  number,
+  number,
+  FitTextSize,
+  number,
+];
 
-function _getFooterObstacles(
-  timeline: readonly BallotFramePose[],
-): StockObstacleBox[] {
-  const settled = timeline[timeline.length - 1];
-  return settled.papers.map((paper) => {
-    return {
-      xMin: paper.x - BALLOT_UNIT_HALF_STROKE,
-      xMax: paper.x + paper.width + BALLOT_UNIT_HALF_STROKE,
-      yMin: paper.y - BALLOT_UNIT_HALF_STROKE,
-      yMax: paper.y + paper.height + BALLOT_UNIT_HALF_STROKE,
-    };
+const STATIC_SLOT_IDS = new Set([
+  "labels.example",
+  "labels.choices",
+  "labels.box",
+  "labels.tally",
+  "labels.unit",
+  "closingNote",
+]);
+
+const STATIC_MOTION_KINDS: readonly BallotMotionKind[] = ["travel", "exit"];
+
+function _getHeaderBaseSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): WrappedTextSlot[] {
+  const rows: readonly StaticHeaderTuple[] = [
+    [["labels", "example"], input.labels.example, 48, 28, 864, 16, 1],
+    [["labels", "choices"], input.labels.choices, 48, 65, 270, 14, 3],
+    [["labels", "box"], input.labels.box, 350, 65, 260, 14, 3],
+    [["labels", "tally"], input.labels.tally, 650, 65, 262, 14, 3],
+    [["labels", "unit"], input.labels.unit, 48, 560, 864, 12, 1],
+    [["closingNote"], input.closingNote, 48, 590, 864, 16, 1],
+  ];
+  return rows.map(([fieldPath, text, x, y, width, fontSize, maxLines]) => {
+    return createBallotBaseSlot(
+      { fieldPath, text, x, y, width, fontSize, maxLines },
+      theme,
+    );
   });
 }
 
-function _createClearedStaticSlot(
-  seed: Readonly<BallotBaseSlotSeed>,
+function _getStaticMotionKinds(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly BallotObstacle[],
+): BallotMotionKind[] {
+  return STATIC_MOTION_KINDS.filter((kind) => {
+    const withoutKind = clearBallotObstacleBands(
+      bands,
+      baseRect,
+      obstacles.filter((item) => {
+        return !item.motions.some((motion) => {
+          return motion === kind;
+        });
+      }),
+    );
+    return doesBallotMotionStrictlyTighten(withoutKind, allRect);
+  });
+}
+
+function _getStaticSlotDiagnostic(
+  slot: Readonly<WrappedTextSlot>,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
-  boxNeighborId?: string,
-): WrappedTextSlot {
-  const diagnostic = boxNeighborId
-    ? getBallotSlotDiagnostic({
-        theme,
-        boxNeighbor: createBallotNeighbor(boxNeighborId, "sketch.box"),
-      })
-    : undefined;
-  const base = createBallotBaseSlot(seed, theme, diagnostic);
-  return {
-    ...base,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getBallotSlotLineBands(base),
-      initial: ballotRectangleToEdges(STOCK_TEXT_CANVAS),
-      obstacles,
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly BallotObstacle[],
+): ReturnType<typeof getBallotSlotDiagnostic> {
+  const boxRect = clearBallotObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.kind === "box";
     }),
+  );
+  const shapeRect = clearBallotObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.kind === "shape";
+    }),
+  );
+  const motionKinds = _getStaticMotionKinds(
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return getBallotSlotDiagnostic({
+    theme,
+    boxNeighbor: doesBallotCategoryContribute(baseRect, allRect, boxRect)
+      ? createBallotNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: doesBallotCategoryContribute(baseRect, allRect, shapeRect)
+      ? createBallotNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createBallotNeighbor(slot.slotId, `motion.${motionKinds[0]}.easing`)
+        : undefined,
+  });
+}
+
+function _clearStaticBallotSlot(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly BallotObstacle[],
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (isBlankBallotSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = getBallotSlotLineBands(slot);
+  const allRect = clearBallotObstacleBands(bands, baseRect, obstacles);
+  const diagnostic = _getStaticSlotDiagnostic(
+    slot,
+    theme,
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
   };
 }
 
-function _getHeaderStaticSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
-): WrappedTextSlot[] {
-  return [
-    _createClearedStaticSlot(
-      {
-        fieldPath: ["labels", "example"],
-        text: input.labels.example,
-        x: 48,
-        y: 28,
-        width: 864,
-        fontSize: 16,
-        maxLines: 1,
-      },
-      theme,
-      [],
-    ),
-    _createClearedStaticSlot(
-      {
-        fieldPath: ["labels", "choices"],
-        text: input.labels.choices,
-        x: 48,
-        y: 65,
-        width: 270,
-        fontSize: 14,
-        maxLines: 3,
-      },
-      theme,
-      obstacles,
-      "ballots.0.privacyScreen",
-    ),
-    _createClearedStaticSlot(
-      {
-        fieldPath: ["labels", "box"],
-        text: input.labels.box,
-        x: 350,
-        y: 65,
-        width: 260,
-        fontSize: 14,
-        maxLines: 3,
-      },
-      theme,
-      obstacles,
-      input.ballots.length >= 4 ? "ballots.3.privacyScreen" : undefined,
-    ),
-    _createClearedStaticSlot(
-      {
-        fieldPath: ["labels", "tally"],
-        text: input.labels.tally,
-        x: 650,
-        y: 65,
-        width: 262,
-        fontSize: 14,
-        maxLines: 3,
-      },
-      theme,
-      obstacles,
-      input.ballots.length >= 7 ? "ballots.6.privacyScreen" : undefined,
-    ),
-  ];
-}
-
-function _getFooterStaticSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
-): WrappedTextSlot[] {
-  return [
-    _createClearedStaticSlot(
-      {
-        fieldPath: ["labels", "unit"],
-        text: input.labels.unit,
-        x: 48,
-        y: 560,
-        width: 864,
-        fontSize: 12,
-        maxLines: 1,
-      },
-      theme,
-      obstacles,
-      "ballots.settledPaper",
-    ),
-    _createClearedStaticSlot(
-      {
-        fieldPath: ["closingNote"],
-        text: input.closingNote,
-        x: 48,
-        y: 590,
-        width: 864,
-        fontSize: 16,
-        maxLines: 1,
-      },
-      theme,
-      [],
-    ),
-  ];
-}
-
-function _getStaticSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  metrics: Readonly<BallotThemeMetrics>,
-  timeline: readonly BallotFramePose[],
-): WrappedTextSlot[] {
-  return [
-    ..._getHeaderStaticSlots(
-      input,
-      theme,
-      _getHeaderObstacles(timeline, metrics),
-    ),
-    ..._getFooterStaticSlots(input, theme, _getFooterObstacles(timeline)),
-  ];
-}
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _clearOneBallotSlot(
+  slot: Readonly<TextSlot>,
+  staticTextBands: readonly StockSlotLineBox[],
+  tallyBands: readonly StockSlotLineBox[],
+  staticObstacles: readonly BallotObstacle[],
+  context: Readonly<BallotTallyContext>,
+): TextSlot {
+  if (STATIC_SLOT_IDS.has(slot.slotId)) {
+    return _clearStaticBallotSlot(
+      slot as WrappedTextSlot,
+      context.theme,
+      staticObstacles,
+    );
+  }
+  const [group, rawIndex] = slot.fieldPath;
+  if (group === "ballots" && typeof rawIndex === "number") {
+    return clearBallotPaperSlot(
+      slot as WrappedTextSlot,
+      rawIndex,
+      tallyBands,
+      context,
+    );
+  }
+  const columnIndex =
+    group === "projects" && typeof rawIndex === "number"
+      ? rawIndex
+      : context.input.projects.length;
+  return clearBallotTallySlot(slot, columnIndex, staticTextBands, context);
 }
 
 /**
@@ -220,14 +221,28 @@ export function getResidentBudgetBallotsTextSlots({
 }: Readonly<BallotSlotsOptions>): TextSlot[] {
   const metrics = getBallotThemeMetrics(theme);
   const timeline = getBallotTimelineFromTheme(input, theme);
-  const context = { input, theme, metrics, timeline };
-  const rawSlots = [
-    ..._getStaticSlots(input, theme, metrics, timeline),
-    ...getBallotPaperSlots(context),
-    ...getBallotTallySlots(context),
-  ];
+  const context: BallotTallyContext = { input, theme, metrics, timeline };
+  const staticBase = _getHeaderBaseSlots(input, theme);
+  const paperBase = getBallotPaperBaseSlots(context);
+  const tallyBase = getBallotTallyBaseSlots(context);
+  const staticTextBands = staticBase.flatMap(getBallotSlotLineBands);
+  const tallyBands = tallyBase.flatMap(getBallotSlotLineBands);
+  const staticObstacles = getBallotStaticSceneObstacles(
+    input,
+    timeline,
+    metrics,
+    tallyBands,
+  );
   return withStockTextClearance(
-    rawSlots,
+    [...staticBase, ...paperBase, ...tallyBase],
     getBallotClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return _clearOneBallotSlot(
+      slot,
+      staticTextBands,
+      tallyBands,
+      staticObstacles,
+      context,
+    );
+  });
 }

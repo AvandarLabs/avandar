@@ -10,15 +10,23 @@ import type { ReactNode } from "react";
 
 type Props = {
   slotId: string;
+  text: string;
   y?: number;
 };
 
 /**
- * Paints one checked `resident-budget-ballots` label at its static or live
- * tally offset while preserving Classic SVG markup.
+ * Paints one checked `resident-budget-ballots` label after verifying its live
+ * text matches the declared slot without changing Classic SVG markup.
  */
-export function BallotCheckedLabel({ slotId, y }: Readonly<Props>): ReactNode {
+export function BallotCheckedLabel({
+  slotId,
+  text,
+  y,
+}: Readonly<Props>): ReactNode {
   const slot = useStockWrappedTextSlot(slotId);
+  if (text !== slot.text) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const fitted = getFittedStockTextLayout({
     role: data,
@@ -26,7 +34,7 @@ export function BallotCheckedLabel({ slotId, y }: Readonly<Props>): ReactNode {
     x: slot.x,
     y: slot.y,
     anchor: slot.anchor,
-    text: slot.text,
+    text,
     width: slot.width,
     fontSize: slot.fontSize as FitTextSize,
     maxLines: slot.maxLines,

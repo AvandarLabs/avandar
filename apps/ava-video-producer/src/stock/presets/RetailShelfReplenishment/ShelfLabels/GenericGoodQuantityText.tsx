@@ -22,6 +22,10 @@ export function GenericGoodQuantityText({
   style,
   run,
 }: Readonly<Props>): ReactNode {
+  const allowedTexts = new Set([slot.text, ...(slot.envelopeTexts ?? [])]);
+  if (!allowedTexts.has(quantityText)) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
   const presentation = getTextPresentationFromRun({ style, run });
   return (
     <text

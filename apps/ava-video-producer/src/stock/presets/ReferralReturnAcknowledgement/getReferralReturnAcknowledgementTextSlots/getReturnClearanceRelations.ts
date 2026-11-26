@@ -1,6 +1,12 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
 
+type RelationEdge = Readonly<{
+  first: string;
+  second: string;
+  axis: "vertical" | "horizontal";
+}>;
+
 const LEDGER_STATES = [
   "waiting",
   "attendedOpen",
@@ -10,82 +16,153 @@ const LEDGER_STATES = [
   "returned",
 ] as const;
 
-function _getLedgerRelations(showLedger: boolean): StockTextNeighbors[] {
+function _createChainEdges(
+  orderedIds: readonly string[],
+  axis: "vertical" | "horizontal",
+): RelationEdge[] {
+  return orderedIds.flatMap((first, firstIndex) => {
+    return orderedIds.slice(firstIndex + 1).map((second) => {
+      return { first, second, axis };
+    });
+  });
+}
+
+function _getLedgerColumnChains(
+  personIds: readonly string[],
+): ReadonlyArray<readonly string[]> {
+  return [
+    [
+      "sceneLabel",
+      "services.referring",
+      "ledger.waiting.value",
+      "ledger.waiting.label",
+    ],
+    [
+      "sceneLabel",
+      "services.referring",
+      ...personIds,
+      "ledger.attendedOpen.value",
+      "ledger.attendedOpen.label",
+    ],
+    ["sceneLabel", ...personIds, "ledger.closed.value", "ledger.closed.label"],
+    [
+      "sceneLabel",
+      "services.receiving",
+      "ledger.referrals.value",
+      "ledger.referrals.label",
+    ],
+    [
+      "sceneLabel",
+      "services.receiving",
+      "ledger.attendance.value",
+      "ledger.attendance.label",
+    ],
+    [
+      "sceneLabel",
+      "services.receiving",
+      "ledger.returned.value",
+      "ledger.returned.label",
+    ],
+  ];
+}
+
+function _getLedgerEdges(
+  showLedger: boolean,
+  personIds: readonly string[],
+): RelationEdge[] {
   if (!showLedger) {
     return [];
   }
-  return LEDGER_STATES.flatMap((state, index) => {
-    const valueId = `ledger.${state}.value`;
-    const labelId = `ledger.${state}.label`;
-    const leftState = index > 0 ? LEDGER_STATES[index - 1] : undefined;
-    const rightState =
-      index + 1 < LEDGER_STATES.length ? LEDGER_STATES[index + 1] : undefined;
-    return [
-      {
-        slotId: valueId,
-        left: leftState ? [`ledger.${leftState}.value`] : [],
-        right: rightState ? [`ledger.${rightState}.value`] : [],
-        below: [labelId],
-      },
-      {
-        slotId: labelId,
-        above: [valueId],
-        left: leftState ? [`ledger.${leftState}.label`] : [],
-        right: rightState ? [`ledger.${rightState}.label`] : [],
-      },
-    ];
+  const valueIds = LEDGER_STATES.map((state) => {
+    return `ledger.${state}.value`;
+  });
+  const labelIds = LEDGER_STATES.map((state) => {
+    return `ledger.${state}.label`;
+  });
+  const verticalColumns = _getLedgerColumnChains(personIds).flatMap((chain) => {
+    return _createChainEdges(chain, "vertical");
+  });
+  return [
+    ...verticalColumns,
+    ..._createChainEdges(valueIds, "horizontal"),
+    ..._createChainEdges(labelIds, "horizontal"),
+  ];
+}
+
+function _createSymmetricNeighbors(
+  slotIds: readonly string[],
+  edges: readonly RelationEdge[],
+): StockTextNeighbors[] {
+  return slotIds.map((slotId) => {
+    const above = new Set<string>();
+    const below = new Set<string>();
+    const left = new Set<string>();
+    const right = new Set<string>();
+    edges.forEach((edge) => {
+      if (edge.axis === "vertical") {
+        if (edge.first === slotId) {
+          below.add(edge.second);
+        }
+        if (edge.second === slotId) {
+          above.add(edge.first);
+        }
+        return;
+      }
+      if (edge.first === slotId) {
+        right.add(edge.second);
+      }
+      if (edge.second === slotId) {
+        left.add(edge.first);
+      }
+    });
+    return {
+      slotId,
+      above: [...above],
+      below: [...below],
+      left: [...left],
+      right: [...right],
+    };
   });
 }
 
-function _getLaneRelations(input: Readonly<Input>): StockTextNeighbors[] {
-  return input.referrals.flatMap((_referral, index) => {
-    const personId = `referrals.${index}.personLabel`;
-    const abovePerson =
-      index === 0
-        ? ["services.referring"]
-        : [`referrals.${index - 1}.personLabel`];
-    const belowPerson =
-      index + 1 < input.referrals.length
-        ? [`referrals.${index + 1}.personLabel`]
-        : [];
-    if (input.showLedger) {
-      return [{ slotId: personId, above: abovePerson, below: belowPerson }];
-    }
-    const captionId = `referrals.${index}.stateCaption`;
-    const aboveCaption =
-      index > 0 ? [`referrals.${index - 1}.stateCaption`] : [];
-    const belowCaption =
-      index + 1 < input.referrals.length
-        ? [`referrals.${index + 1}.stateCaption`]
-        : [];
-    return [
-      { slotId: personId, above: abovePerson, below: belowPerson },
-      { slotId: captionId, above: aboveCaption, below: belowCaption },
-    ];
-  });
-}
-
-/** Returns symmetric local clearance relations for referral return slots. */
+/** Returns symmetric transitive clearance relations for return slots. */
 export function getReturnClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  return [
-    {
-      slotId: "sceneLabel",
-      below: ["services.referring", "services.receiving"],
-    },
-    {
-      slotId: "services.referring",
-      above: ["sceneLabel"],
-      right: ["services.receiving"],
-      below: ["referrals.0.personLabel"],
-    },
-    {
-      slotId: "services.receiving",
-      above: ["sceneLabel"],
-      left: ["services.referring"],
-    },
-    ..._getLaneRelations(input),
-    ..._getLedgerRelations(input.showLedger),
+  const personIds = input.referrals.map((_referral, index) => {
+    return `referrals.${index}.personLabel`;
+  });
+  const captionIds = input.showLedger
+    ? []
+    : input.referrals.map((_referral, index) => {
+        return `referrals.${index}.stateCaption`;
+      });
+  const ledgerIds = input.showLedger
+    ? LEDGER_STATES.flatMap((state) => {
+        return [`ledger.${state}.value`, `ledger.${state}.label`];
+      })
+    : [];
+  const allIds = [
+    "sceneLabel",
+    "services.referring",
+    "services.receiving",
+    ...personIds,
+    ...captionIds,
+    ...ledgerIds,
   ];
+  const edges: RelationEdge[] = [
+    ..._createChainEdges(
+      ["sceneLabel", "services.referring", ...personIds],
+      "vertical",
+    ),
+    ..._createChainEdges(["sceneLabel", "services.receiving"], "vertical"),
+    ..._createChainEdges(["sceneLabel", ...captionIds], "vertical"),
+    {
+      first: "services.referring",
+      second: "services.receiving",
+      axis: "horizontal",
+    },
+    ..._getLedgerEdges(input.showLedger, personIds),
+  ];
+  return _createSymmetricNeighbors(allIds, edges);
 }

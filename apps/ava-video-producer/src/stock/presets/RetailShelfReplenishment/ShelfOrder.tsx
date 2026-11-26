@@ -38,7 +38,7 @@ export function ShelfOrder({ input, frame }: Readonly<Props>): ReactNode {
         </g>
       ) : undefined}
       {input.showOrderSlip ? (
-        <ShelfCheckedLabel slotId="labels.order" />
+        <ShelfCheckedLabel slotId="labels.order" text={input.labels.order} />
       ) : undefined}
     </g>
   );

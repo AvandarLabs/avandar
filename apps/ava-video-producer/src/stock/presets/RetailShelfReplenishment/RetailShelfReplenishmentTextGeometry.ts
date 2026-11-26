@@ -5,12 +5,48 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockObstacleBox } from "../../primitives/getBoundsClearedOfObstacles";
 
 /** Stock preset identity for Retail Shelf Replenishment text slots. */
 export const RETAIL_SHELF_ITEM = "retail-shelf-replenishment";
 
 /** Half-width of unscaled 1 px SVG strokes in Retail Shelf Replenishment. */
 export const SHELF_UNIT_HALF_STROKE = 0.5;
+
+/** A 2D point in Retail Shelf Replenishment viewBox coordinates. */
+export type ShelfPoint = Readonly<{ x: number; y: number }>;
+
+/** Motion easing kinds animating retail shelf geometry. */
+export type ShelfMotionKind = "travel";
+
+type ShelfBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: "box" | "shape" | "static";
+  motions: readonly ShelfMotionKind[];
+}>;
+
+type ShelfPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly ShelfPoint[];
+  kind: "box" | "shape" | "static";
+  motions: readonly ShelfMotionKind[];
+}>;
+
+type ShelfCircleObstacle = Readonly<{
+  shape: "circle";
+  cx: number;
+  cy: number;
+  radius: number;
+  kind: "box" | "shape" | "static";
+  motions: readonly ShelfMotionKind[];
+}>;
+
+/** Obstacles with exact geometry, sketch kind, and motion tags. */
+export type ShelfObstacle =
+  | ShelfBoxObstacle
+  | ShelfPolygonObstacle
+  | ShelfCircleObstacle;
 
 /** Scaled stroke half-widths for shelf structure, basket, and actors. */
 export type ShelfThemeMetrics = {
@@ -25,6 +61,7 @@ export type ShelfUnitPose = {
   goodIndex: number;
   x: number;
   y: number;
+  isMoving: boolean;
   owner: "trolley" | "retailer-hand" | "shelf" | "shopper-hand" | "basket";
 };
 
@@ -34,14 +71,17 @@ export type ShelfActorPose = {
   y: number;
   handX: number;
   handY: number;
+  isMoving: boolean;
 };
 
 /** Complete carrier, order slip, unit, actor, and count state at one frame. */
 export type ShelfFramePose = {
   frame: number;
   carrierX: number;
+  carrierMoved: boolean;
   orderSlipX: number;
   orderSlipY: number;
+  slipMoved: boolean;
   units: ShelfUnitPose[];
   shelfQuantities: number[];
   retailer: ShelfActorPose;
@@ -58,6 +98,7 @@ type ShelfDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
+  motionKinds?: readonly ShelfMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
 
@@ -91,7 +132,13 @@ export function createShelfNeighbor(
 export function getShelfSlotDiagnostic(
   options: Readonly<ShelfDiagnosticOptions>,
 ): ShelfSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionNeighbor } = options;
+  const {
+    theme,
+    boxNeighbor,
+    shapeNeighbor,
+    motionKinds = [],
+    motionNeighbor,
+  } = options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
@@ -104,12 +151,12 @@ export function getShelfSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionNeighbor) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["travel"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
 }

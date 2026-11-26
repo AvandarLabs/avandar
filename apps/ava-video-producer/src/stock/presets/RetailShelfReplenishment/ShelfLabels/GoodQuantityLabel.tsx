@@ -16,7 +16,10 @@ type Props = {
 export function GoodQuantityLabel(options: Readonly<Props>): ReactNode {
   return (
     <g key={options.good.id}>
-      <ShelfCheckedLabel slotId={`goods.${options.index}.label`} />
+      <ShelfCheckedLabel
+        slotId={`goods.${options.index}.label`}
+        text={options.good.label}
+      />
       {options.input.showQuantityLabels ? (
         <GoodQuantityText
           index={options.index}

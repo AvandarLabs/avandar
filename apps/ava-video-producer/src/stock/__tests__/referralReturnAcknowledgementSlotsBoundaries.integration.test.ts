@@ -8,42 +8,22 @@ import {
 } from "../presets/ReferralReturnAcknowledgement/ReferralReturnAcknowledgement.fixtures";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const { patchDataText, patchTheme, report, slots } =
   ConsentReturnBallotShelfFixtures;
 const PRESET = "referral-return-acknowledgement";
 
-function _patchDataStroke(
-  font: string,
-  lineHeight: number,
-  strokeWidth: number,
-): VideoThemeSource {
-  return patchTheme({
-    font,
-    lineHeight,
-    patch: {
-      lineHeights: { selected: String(lineHeight) },
-      other: {
-        video: {
-          atomic: { strokeWidth: { textStroke: strokeWidth } },
-          semantic: {
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.regular",
-                  lineHeight: "$lineHeights.selected",
-                  stroke: "$atomic.strokeWidth.textStroke",
-                  color: "$color.text",
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+function _getBounds(
+  input: unknown,
+  source: VideoThemeSource,
+  slotId: string,
+): StockTextRectangle {
+  const slot = slots(PRESET, input, source).find((candidate) => {
+    return candidate.slotId === slotId;
   });
+  assert.ok(slot?.availableBounds, slotId);
+  return slot.availableBounds;
 }
 
 function _patchExtremeOverflowTheme(): VideoThemeSource {
@@ -167,32 +147,35 @@ test("referral-return-acknowledgement detects attended person label crossing sta
   );
 });
 
-test("referral-return-acknowledgement enforces obstacle-free text-to-text clearance under referring service", () => {
-  const baseInput = {
-    ...fixtures[1].input,
-    services: { referring: "W".repeat(24), receiving: "Service" },
+const REFERRING_CLEARANCE_BASE = {
+  ...fixtures[1].input,
+  services: { referring: "W".repeat(24), receiving: "Service" },
+  referrals: [
+    { id: "r1", personLabel: " ", attended: false, acknowledged: false },
+  ],
+};
+
+test("referral-return-acknowledgement enforces two-sided referring-to-person clearance", () => {
+  const stroked = patchDataText({
+    font: "inter",
+    lineHeight: 1.5,
+    weight: 700,
+    letterSpacing: 0.25,
+    strokeWidth: 8,
+  });
+  const collidingInput = {
+    ...REFERRING_CLEARANCE_BASE,
     referrals: [
-      { id: "r1", personLabel: "", attended: false, acknowledged: false },
+      {
+        id: "r1",
+        personLabel: "Person A",
+        attended: false,
+        acknowledged: false,
+      },
     ],
   };
-  const stroked = _patchDataStroke("inter", 1.5, 6);
-  const passingControl = report(PRESET, baseInput, stroked);
-  const collidingPair = report(
-    PRESET,
-    {
-      ...baseInput,
-      referrals: [
-        {
-          id: "r1",
-          personLabel: "Person A",
-          attended: false,
-          acknowledged: false,
-        },
-      ],
-    },
-    stroked,
-  );
-  assert.equal(passingControl.ok, true);
+  assert.equal(report(PRESET, REFERRING_CLEARANCE_BASE, stroked).ok, true);
+  const collidingPair = report(PRESET, collidingInput, stroked);
   assert.equal(collidingPair.ok, false);
   assert.ok(
     collidingPair.issues.some((issue) => {
@@ -210,6 +193,24 @@ test("referral-return-acknowledgement enforces obstacle-free text-to-text cleara
       );
     }),
   );
+});
+
+test("referral-return-acknowledgement skips whitespace ledger peer transitively", () => {
+  const ledgerSource = patchDataText({ font: "inter", weight: 400 });
+  const denseLedger = _getBounds(
+    fixtures[1].input,
+    ledgerSource,
+    "ledger.waiting.label",
+  );
+  const skippedLedger = _getBounds(
+    {
+      ...fixtures[1].input,
+      copy: { ...fixtures[1].input.copy, attendedOpen: " " },
+    },
+    ledgerSource,
+    "ledger.waiting.label",
+  );
+  assert.ok(skippedLedger.width > denseLedger.width + 100);
 });
 
 test("referral-return-acknowledgement clamps extreme post-clearance bounds without invalid-input", () => {

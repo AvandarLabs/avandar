@@ -52,7 +52,7 @@ export function BallotPaper({
       />
       {unfold === 1 ? (
         <g>
-          <BallotCheckedLabel slotId={`ballots.${index}.id`} />
+          <BallotCheckedLabel slotId={`ballots.${index}.id`} text={ballot.id} />
         </g>
       ) : undefined}
     </g>

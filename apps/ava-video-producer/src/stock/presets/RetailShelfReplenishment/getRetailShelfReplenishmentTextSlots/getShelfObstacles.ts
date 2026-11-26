@@ -2,68 +2,197 @@ import {
   SHELF_UNIT_HALF_STROKE,
   type ShelfActorPose,
   type ShelfFramePose,
+  type ShelfMotionKind,
+  type ShelfObstacle,
+  type ShelfPoint,
   type ShelfThemeMetrics,
 } from "../RetailShelfReplenishmentTextGeometry";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import { getShelfPolylinePolygons } from "./getShelfPolylinePolygons";
 import type { Input } from "../RetailShelfReplenishment.schema";
 
-function _getShelfMiterOutset(
-  options: Readonly<{
-    inX: number;
-    inY: number;
-    outX: number;
-    outY: number;
-    halfStroke: number;
-  }>,
-): number {
-  const { inX, inY, outX, outY, halfStroke } = options;
-  const inLen = Math.hypot(inX, inY);
-  const outLen = Math.hypot(outX, outY);
-  if (inLen === 0 || outLen === 0) {
-    return halfStroke;
-  }
-  const sinHalfAngle =
-    Math.hypot(inX / inLen - outX / outLen, inY / inLen - outY / outLen) / 2;
-  return sinHalfAngle > 0 && 1 / sinHalfAngle <= 4
-    ? halfStroke / sinHalfAngle
-    : halfStroke;
+const BASKET_HANDLE_STEPS = Array.from({ length: 7 }, (_unused, index) => {
+  return index / 6;
+});
+
+function _getBasketHandlePoints(): ShelfPoint[] {
+  return BASKET_HANDLE_STEPS.map((ratio) => {
+    const inverse = 1 - ratio;
+    return {
+      x:
+        inverse * inverse * 715 +
+        2 * inverse * ratio * 770 +
+        ratio * ratio * 825,
+      y:
+        inverse * inverse * 463 +
+        2 * inverse * ratio * 428 +
+        ratio * ratio * 463,
+    };
+  });
 }
 
 function _getActorObstacles(
   actor: Readonly<ShelfActorPose>,
   isWorker: boolean,
   metrics: Readonly<ShelfThemeMetrics>,
-): StockObstacleBox[] {
+): ShelfObstacle[] {
   const { personHalf, emphasisHalf } = metrics;
   const scale = 40 / 48;
-  const elbowX = (actor.x + actor.handX) / 2;
-  const elbowY = actor.handY + 16;
-  const elbowMiter = _getShelfMiterOutset({
-    inX: elbowX - actor.x,
-    inY: elbowY - actor.y,
-    outX: actor.handX - elbowX,
-    outY: actor.handY - elbowY,
+  const motions: readonly ShelfMotionKind[] = actor.isMoving ? ["travel"] : [];
+  const elbow = { x: (actor.x + actor.handX) / 2, y: actor.handY + 16 };
+  const arm = getShelfPolylinePolygons({
+    points: [
+      { x: actor.x, y: actor.y },
+      elbow,
+      { x: actor.handX, y: actor.handY },
+    ],
     halfStroke: emphasisHalf,
+    kind: "shape",
+    motions,
+    roundCaps: true,
   });
   return [
     {
-      xMin: actor.x - 10 * scale - personHalf,
-      xMax: actor.x + (isWorker ? 19 : 10) * scale + personHalf,
-      yMin: actor.y - 21 * scale - personHalf,
-      yMax: actor.y + 25 * scale + personHalf,
+      shape: "box",
+      box: {
+        xMin: actor.x - 10 * scale - personHalf,
+        xMax: actor.x + (isWorker ? 19 : 10) * scale + personHalf,
+        yMin: actor.y - 21 * scale - personHalf,
+        yMax: actor.y + 25 * scale + personHalf,
+      },
+      kind: "static",
+      motions,
+    },
+    ...arm,
+    {
+      shape: "circle",
+      cx: actor.handX,
+      cy: actor.handY,
+      radius: 3.5,
+      kind: "static",
+      motions,
+    },
+  ];
+}
+
+function _getBayGuideObstacles(count: number, index: number): ShelfObstacle[] {
+  return Array.from({ length: count }, (_unused, slotIndex) => {
+    return {
+      shape: "box",
+      box: {
+        xMin: 166 + slotIndex * 56 - SHELF_UNIT_HALF_STROKE,
+        xMax: 194 + slotIndex * 56 + SHELF_UNIT_HALF_STROKE,
+        yMin: 183 + index * 105 - SHELF_UNIT_HALF_STROKE,
+        yMax: 217 + index * 105 + SHELF_UNIT_HALF_STROKE,
+      },
+      kind: "box",
+      motions: [],
+    };
+  });
+}
+
+function _getBayStaticObstacles(
+  good: Readonly<Input["goods"][number]>,
+  index: number,
+  emphasisHalf: number,
+): ShelfObstacle[] {
+  const baseY = 221 + index * 105;
+  return [
+    {
+      shape: "box",
+      box: {
+        xMin: 155 - emphasisHalf,
+        xMax: 480,
+        yMin: baseY - emphasisHalf,
+        yMax: baseY + emphasisHalf,
+      },
+      kind: "shape",
+      motions: [],
     },
     {
-      xMin: Math.min(actor.x, elbowX, actor.handX) - elbowMiter,
-      xMax: Math.max(actor.x, elbowX, actor.handX) + elbowMiter,
-      yMin: Math.min(actor.y, elbowY, actor.handY) - emphasisHalf,
-      yMax: Math.max(actor.y, elbowY, actor.handY) + elbowMiter,
+      shape: "box",
+      box: {
+        xMin: 155 - emphasisHalf,
+        xMax: 155 + emphasisHalf,
+        yMin: 187 + index * 105,
+        yMax: baseY + emphasisHalf,
+      },
+      kind: "shape",
+      motions: [],
     },
-    {
-      xMin: actor.handX - 3.5,
-      xMax: actor.handX + 3.5,
-      yMin: actor.handY - 3.5,
-      yMax: actor.handY + 3.5,
-    },
+    ..._getBayGuideObstacles(good.openingUnits + good.incomingUnits, index),
+  ];
+}
+
+function _getCarrierFrameObstacles(
+  shift: number,
+  emphasisHalf: number,
+  motions: readonly ShelfMotionKind[],
+): ShelfObstacle[] {
+  return [
+    ...getShelfPolylinePolygons({
+      points: [
+        { x: 680 + shift, y: 354 },
+        { x: 680 + shift, y: 424 },
+        { x: 814 + shift, y: 424 },
+        { x: 814 + shift, y: 344 },
+      ],
+      halfStroke: emphasisHalf,
+      kind: "shape",
+      motions,
+    }),
+    ...getShelfPolylinePolygons({
+      points: [
+        { x: 680 + shift, y: 424 },
+        { x: 665 + shift, y: 330 },
+      ],
+      halfStroke: emphasisHalf,
+      kind: "shape",
+      motions,
+    }),
+  ];
+}
+
+function _getCarrierObstacles(
+  input: Readonly<Input>,
+  pose: Readonly<ShelfFramePose>,
+  metrics: Readonly<ShelfThemeMetrics>,
+): ShelfObstacle[] {
+  const { defaultHalf, emphasisHalf } = metrics;
+  const wheelRadius = input.deliveryMode === "cargo-bike" ? 20 : 10;
+  const motions: readonly ShelfMotionKind[] = pose.carrierMoved
+    ? ["travel"]
+    : [];
+  const shift = pose.carrierX;
+  const wheels: ShelfObstacle[] = [700, 800].map((cx) => {
+    return {
+      shape: "circle",
+      cx: cx + shift,
+      cy: 424,
+      radius: wheelRadius + emphasisHalf,
+      kind: "shape",
+      motions,
+    };
+  });
+  const bike =
+    input.deliveryMode === "cargo-bike"
+      ? getShelfPolylinePolygons({
+          points: [
+            { x: 700 + shift, y: 424 },
+            { x: 730 + shift, y: 344 },
+            { x: 765 + shift, y: 424 },
+            { x: 700 + shift, y: 424 },
+            { x: 750 + shift, y: 370 },
+            { x: 790 + shift, y: 370 },
+          ],
+          halfStroke: defaultHalf,
+          kind: "shape",
+          motions,
+        })
+      : [];
+  return [
+    ..._getCarrierFrameObstacles(shift, emphasisHalf, motions),
+    ...wheels,
+    ...bike,
   ];
 }
 
@@ -71,58 +200,43 @@ function _getActorObstacles(
 export function getShelfStaticObstacles(
   input: Readonly<Input>,
   metrics: Readonly<ShelfThemeMetrics>,
-): StockObstacleBox[] {
+): ShelfObstacle[] {
   const { defaultHalf, emphasisHalf, heavyHalf } = metrics;
-  const basketCornerMiter = _getShelfMiterOutset({
-    inX: 10,
-    inY: 35,
-    outX: 120,
-    outY: 0,
-    halfStroke: defaultHalf,
+  const shelfBays = input.goods.flatMap((good, index) => {
+    return _getBayStaticObstacles(good, index, emphasisHalf);
   });
-  const shelfRails = input.goods.flatMap((good, index) => {
-    const baseY = 221 + index * 105;
-    const guides = Array.from(
-      { length: good.openingUnits + good.incomingUnits },
-      (_unused, slotIndex) => {
-        return {
-          xMin: 166 + slotIndex * 56 - SHELF_UNIT_HALF_STROKE,
-          xMax: 194 + slotIndex * 56 + SHELF_UNIT_HALF_STROKE,
-          yMin: 183 + index * 105 - SHELF_UNIT_HALF_STROKE,
-          yMax: 217 + index * 105 + SHELF_UNIT_HALF_STROKE,
-        };
-      },
-    );
-    return [
-      {
-        xMin: 155 - emphasisHalf,
-        xMax: 480,
-        yMin: baseY - emphasisHalf,
-        yMax: baseY + emphasisHalf,
-      },
-      {
-        xMin: 155 - emphasisHalf,
-        xMax: 155 + emphasisHalf,
-        yMin: 187 + index * 105,
-        yMax: baseY + emphasisHalf,
-      },
-      ...guides,
-    ];
+  const basketBody = getShelfPolylinePolygons({
+    points: [
+      { x: 700, y: 463 },
+      { x: 710, y: 498 },
+      { x: 830, y: 498 },
+      { x: 840, y: 463 },
+    ],
+    halfStroke: defaultHalf,
+    kind: "shape",
+    motions: [],
+  });
+  const basketHandle = getShelfPolylinePolygons({
+    points: _getBasketHandlePoints(),
+    halfStroke: defaultHalf,
+    kind: "shape",
+    motions: [],
   });
   return [
-    ...shelfRails,
+    ...shelfBays,
     {
-      xMin: 565,
-      xMax: 670,
-      yMin: 292 - heavyHalf,
-      yMax: 292 + heavyHalf,
+      shape: "box",
+      box: {
+        xMin: 565,
+        xMax: 670,
+        yMin: 292 - heavyHalf,
+        yMax: 292 + heavyHalf,
+      },
+      kind: "shape",
+      motions: [],
     },
-    {
-      xMin: 700 - defaultHalf,
-      xMax: 840 + defaultHalf,
-      yMin: 445.5 - defaultHalf,
-      yMax: 498 + basketCornerMiter,
-    },
+    ...basketBody,
+    ...basketHandle,
   ];
 }
 
@@ -131,35 +245,37 @@ export function getShelfDynamicObstacles(
   input: Readonly<Input>,
   pose: Readonly<ShelfFramePose>,
   metrics: Readonly<ShelfThemeMetrics>,
-): StockObstacleBox[] {
-  const { defaultHalf, emphasisHalf } = metrics;
-  const wheelRadius = input.deliveryMode === "cargo-bike" ? 20 : 10;
-  const carrierBox: StockObstacleBox = {
-    xMin: 665 + pose.carrierX - emphasisHalf,
-    xMax: 800 + pose.carrierX + wheelRadius + emphasisHalf,
-    yMin: 330 - emphasisHalf,
-    yMax: 424 + wheelRadius + emphasisHalf,
-  };
-  const slipBoxes: StockObstacleBox[] = input.showOrderSlip
+): ShelfObstacle[] {
+  const slipBoxes: ShelfObstacle[] = input.showOrderSlip
     ? [
         {
-          xMin: pose.orderSlipX - SHELF_UNIT_HALF_STROKE,
-          xMax: pose.orderSlipX + 72 + SHELF_UNIT_HALF_STROKE,
-          yMin: pose.orderSlipY - SHELF_UNIT_HALF_STROKE,
-          yMax: pose.orderSlipY + 24 + SHELF_UNIT_HALF_STROKE,
+          shape: "box",
+          box: {
+            xMin: pose.orderSlipX - SHELF_UNIT_HALF_STROKE,
+            xMax: pose.orderSlipX + 72 + SHELF_UNIT_HALF_STROKE,
+            yMin: pose.orderSlipY - SHELF_UNIT_HALF_STROKE,
+            yMax: pose.orderSlipY + 24 + SHELF_UNIT_HALF_STROKE,
+          },
+          kind: "box",
+          motions: pose.slipMoved ? ["travel"] : [],
         },
       ]
     : [];
-  const unitBoxes: StockObstacleBox[] = pose.units.map((unit) => {
+  const unitBoxes: ShelfObstacle[] = pose.units.map((unit) => {
     return {
-      xMin: unit.x - 12 - defaultHalf,
-      xMax: unit.x + 12 + defaultHalf,
-      yMin: unit.y - 14 - defaultHalf,
-      yMax: unit.y + 14 + defaultHalf,
+      shape: "box",
+      box: {
+        xMin: unit.x - 12 - metrics.defaultHalf,
+        xMax: unit.x + 12 + metrics.defaultHalf,
+        yMin: unit.y - 14 - metrics.defaultHalf,
+        yMax: unit.y + 14 + metrics.defaultHalf,
+      },
+      kind: "box",
+      motions: unit.isMoving ? ["travel"] : [],
     };
   });
   return [
-    carrierBox,
+    ..._getCarrierObstacles(input, pose, metrics),
     ...slipBoxes,
     ...unitBoxes,
     ..._getActorObstacles(pose.retailer, true, metrics),

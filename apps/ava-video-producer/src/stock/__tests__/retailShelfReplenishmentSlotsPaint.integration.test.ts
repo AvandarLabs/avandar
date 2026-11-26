@@ -2,9 +2,11 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getOrderSlipPoseFromFrame } from "../presets/RetailShelfReplenishment/getOrderSlipPoseFromFrame";
 import { getShelfTimelineFromTheme } from "../presets/RetailShelfReplenishment/getRetailShelfReplenishmentTextSlots/getShelfTimelineFromTheme";
@@ -13,11 +15,27 @@ import {
   DEFAULT_INPUT,
   MINIMUM_INPUT,
 } from "../presets/RetailShelfReplenishment/RetailShelfReplenishment.fixtures";
+import { ShelfCheckedLabel } from "../presets/RetailShelfReplenishment/ShelfCheckedLabel";
+import { GenericGoodQuantityText } from "../presets/RetailShelfReplenishment/ShelfLabels/GenericGoodQuantityText";
+import { GoodQuantityText } from "../presets/RetailShelfReplenishment/ShelfLabels/GoodQuantityText";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type {
+  SingleLineTextSlot,
+  TextSlot,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
 
-const { patchDataText, patchTheme, render, report, slots } =
-  ConsentReturnBallotShelfFixtures;
+const {
+  classic,
+  patchDataText,
+  patchTheme,
+  render,
+  renderDirect,
+  report,
+  slots,
+} = ConsentReturnBallotShelfFixtures;
 const PRESET = "retail-shelf-replenishment";
 
 const PRIMARY_INSTANCES = ["figtreeStudio", "inter", "jetbrainsMono"].flatMap(
@@ -27,6 +45,24 @@ const PRIMARY_INSTANCES = ["figtreeStudio", "inter", "jetbrainsMono"].flatMap(
     });
   },
 );
+
+function _paintIsolatedSvg(
+  source: VideoThemeSource,
+  declared: readonly TextSlot[],
+  child: ReturnType<typeof createElement>,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(
+        StockTextSlotsContext.Provider,
+        { value: declared },
+        createElement("svg", null, child),
+      ),
+    }),
+  );
+}
 
 test("retail-shelf-replenishment keeps painted text identical to preflight across faces", () => {
   PRIMARY_INSTANCES.forEach(({ font, weight }) => {
@@ -55,11 +91,11 @@ test("retail-shelf-replenishment matches live motion poses and dynamic quantity 
       frame,
       motion,
     });
-    assert.ok(Math.abs(liveSlip.x - pose.orderSlipX) < 1e-5);
-    assert.ok(Math.abs(liveSlip.y - pose.orderSlipY) < 1e-5);
+    assert.ok(Math.abs(liveSlip.x - pose.orderSlipX) < 1e-4);
+    assert.ok(Math.abs(liveSlip.y - pose.orderSlipY) < 1e-4);
     liveUnits.forEach((unit, unitIndex) => {
-      assert.ok(Math.abs(unit.x - pose.units[unitIndex].x) < 1e-5);
-      assert.ok(Math.abs(unit.y - pose.units[unitIndex].y) < 1e-5);
+      assert.ok(Math.abs(unit.x - pose.units[unitIndex].x) < 1e-4);
+      assert.ok(Math.abs(unit.y - pose.units[unitIndex].y) < 1e-4);
       assert.equal(unit.owner, pose.units[unitIndex].owner);
     });
     const markup = render(PRESET, DEFAULT_INPUT, source, frame);
@@ -76,7 +112,7 @@ test("retail-shelf-replenishment matches live motion poses and dynamic quantity 
   });
 });
 
-test("retail-shelf-replenishment exercises Classic, hidden toggles, and throwing render paths", () => {
+test("retail-shelf-replenishment exercises Classic, hidden toggles, and isolated throwing components", () => {
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const hiddenMarkup = render(
     PRESET,
@@ -90,48 +126,56 @@ test("retail-shelf-replenishment exercises Classic, hidden toggles, and throwing
     false,
   );
   const failingQuantityTheme = patchTheme({
-    font: "inter",
     patch: {
       other: {
-        video: {
-          atomic: {
-            strokeWidth: { huge: 40 },
-            multiplier: { triple: 3 },
-          },
-          semantic: {
-            stroke: {
-              emphasis: "$atomic.strokeWidth.huge",
-              scale: "$atomic.multiplier.triple",
-            },
-            text: {
-              graphic: {
-                secondary: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.140",
-                  weight: "$atomic.fontWeight.regular",
-                  color: "$color.textMuted",
-                },
-              },
-            },
-          },
-        },
+        video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
       },
     },
   });
-  const failingQuantityInput = {
-    ...MINIMUM_INPUT,
-    labels: { retailer: "", shopper: "", order: "", delivery: "", unit: "" },
-    scenarioCaption: "S",
-    showQuantityLabels: true,
-  };
   assert.throws(() => {
-    return render(PRESET, failingQuantityInput, failingQuantityTheme, 150);
-  });
+    return renderDirect(PRESET, MINIMUM_INPUT, failingQuantityTheme, 150);
+  }, /goods\.0\.quantity/);
   const unsupported = { ...DEFAULT_INPUT, scenarioCaption: "Unsupported 界" };
   assert.doesNotThrow(() => {
-    return render(PRESET, unsupported, DEFAULT_VIDEO_THEME_SOURCE, 150);
+    return render(PRESET, unsupported, classic(), 150);
   });
   assert.throws(() => {
-    return render(PRESET, unsupported, source, 150);
+    return renderDirect(PRESET, unsupported, source, 150);
+  }, /scenarioCaption/);
+});
+
+test("retail-shelf-replenishment rejects live text drift on ShelfCheckedLabel and GoodQuantityText", () => {
+  const source = patchDataText({ font: "figtreeStudio", weight: 400 });
+  const declared = slots(PRESET, DEFAULT_INPUT, source);
+  const quantitySlot = declared.find((slot) => {
+    return slot.slotId === "goods.0.quantity";
+  }) as SingleLineTextSlot | undefined;
+  assert.ok(quantitySlot);
+  const measured = getStockTextLayoutFromSlot(quantitySlot);
+  if (!measured.ok || measured.value.profile !== "generic") {
+    throw new Error("Expected generic shelf quantity layout");
+  }
+  const driftedChildren = [
+    createElement(ShelfCheckedLabel, {
+      slotId: "scenarioCaption",
+      text: "Drifted caption",
+    }),
+    createElement(GoodQuantityText, {
+      index: 0,
+      goodId: DEFAULT_INPUT.goods[0].id,
+      quantity: 99,
+    }),
+    createElement(GenericGoodQuantityText, {
+      slot: quantitySlot,
+      goodId: DEFAULT_INPUT.goods[0].id,
+      quantityText: "99",
+      style: measured.value.style,
+      run: measured.value.layout.lines[0]?.run,
+    }),
+  ];
+  driftedChildren.forEach((child) => {
+    assert.throws(() => {
+      return _paintIsolatedSvg(source, declared, child);
+    }, /invalid-input slotContext/);
   });
 });

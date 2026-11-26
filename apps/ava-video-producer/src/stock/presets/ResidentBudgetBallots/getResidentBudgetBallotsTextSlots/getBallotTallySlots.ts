@@ -1,11 +1,6 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockRawSlot,
-  getStockTextPaint,
   STOCK_TEXT_CANVAS,
 } from "../../../primitives/stockTextSlots";
 import {
@@ -14,15 +9,23 @@ import {
   getBallotSlotDiagnostic,
   RESIDENT_BALLOTS_ITEM,
   type BallotFramePose,
+  type BallotMotionKind,
   type BallotThemeMetrics,
 } from "../ResidentBudgetBallotsTextGeometry";
 import {
-  ballotRectangleToEdges,
+  clearBallotObstacleBands,
+  doesBallotCategoryContribute,
+  doesBallotMotionStrictlyTighten,
+  type BallotObstacle,
+} from "./clearBallotObstacleBands";
+import {
   createBallotBaseSlot,
   getBallotBoxObstacles,
   getBallotResidentObstacles,
   getBallotSlotLineBands,
-  getProjectSymbolObstacle,
+  getProjectSymbolObstacles,
+  isBlankBallotSlot,
+  shiftBallotObstacleY,
 } from "./getBallotSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -34,95 +37,84 @@ import type {
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../ResidentBudgetBallots.schema";
 
-type BallotTallyContext = {
+/** Shared context for Resident Budget Ballots tally slot clearing. */
+export type BallotTallyContext = {
   input: Input;
   theme: ResolvedVideoTheme;
   metrics: BallotThemeMetrics;
   timeline: readonly BallotFramePose[];
 };
 
-function _shiftObstacleY(
-  obstacle: Readonly<StockObstacleBox>,
-  deltaY: number,
-): StockObstacleBox {
-  return {
-    xMin: obstacle.xMin,
-    xMax: obstacle.xMax,
-    yMin: obstacle.yMin - deltaY,
-    yMax: obstacle.yMax - deltaY,
-  };
-}
+type TallyDiagnosticInput = Readonly<{
+  poseCanvasBase: StockTextRectangle;
+  allRect: StockTextRectangle;
+  bands: readonly StockSlotLineBox[];
+  obstacles: readonly BallotObstacle[];
+  theme: ResolvedVideoTheme;
+}>;
+
+const TALLY_MOTION_KINDS: readonly BallotMotionKind[] = ["exit", "travel"];
 
 function _getWorldObstaclesAtPose(
   pose: Readonly<BallotFramePose>,
+  staticTextBands: readonly StockSlotLineBox[],
   context: Readonly<BallotTallyContext>,
-): StockObstacleBox[] {
-  const papers: StockObstacleBox[] = pose.papers.map((paper) => {
+): BallotObstacle[] {
+  const papers: BallotObstacle[] = pose.papers.map((paper) => {
+    const moves: readonly BallotMotionKind[] =
+      paper.cast !== 0 || paper.lift !== 0 || paper.unfold !== 0
+        ? ["travel"]
+        : [];
     return {
-      xMin: paper.x - BALLOT_UNIT_HALF_STROKE,
-      xMax: paper.x + paper.width + BALLOT_UNIT_HALF_STROKE,
-      yMin: paper.y - BALLOT_UNIT_HALF_STROKE,
-      yMax: paper.y + paper.height + BALLOT_UNIT_HALF_STROKE,
+      shape: "box",
+      box: {
+        xMin: paper.x - BALLOT_UNIT_HALF_STROKE,
+        xMax: paper.x + paper.width + BALLOT_UNIT_HALF_STROKE,
+        yMin: paper.y - BALLOT_UNIT_HALF_STROKE,
+        yMax: paper.y + paper.height + BALLOT_UNIT_HALF_STROKE,
+      },
+      kind: "box",
+      motions: moves,
     };
+  });
+  const staticText: BallotObstacle[] = staticTextBands.map((band) => {
+    return { shape: "box", box: band, kind: "static", motions: [] };
   });
   return [
     ...getBallotBoxObstacles(pose, context.metrics),
     ...getBallotResidentObstacles(pose, context.metrics),
     ...papers,
+    ...staticText,
   ];
 }
 
-function _getTallyBoundsAcrossPoses(
-  bands: readonly StockSlotLineBox[],
-  symbolBox: StockObstacleBox | undefined,
-  context: Readonly<BallotTallyContext>,
+function _getTallyPoseCanvasBase(
+  baseRect: Readonly<StockTextRectangle>,
+  timeline: readonly BallotFramePose[],
 ): StockTextRectangle {
-  return context.timeline.reduce<StockTextRectangle>((bounds, pose) => {
-    const deltaY = pose.displayOffset;
-    const shiftedCanvas: StockTextRectangle = {
+  return timeline.reduce<StockTextRectangle>((bounds, pose) => {
+    return getIntersectedStockBounds(bounds, {
       x: STOCK_TEXT_CANVAS.x,
-      y: STOCK_TEXT_CANVAS.y - deltaY,
+      y: STOCK_TEXT_CANVAS.y - pose.displayOffset,
       width: STOCK_TEXT_CANVAS.width,
       height: STOCK_TEXT_CANVAS.height,
-    };
-    const obstacles = [
-      ...(symbolBox ? [symbolBox] : []),
-      ..._getWorldObstaclesAtPose(pose, context).map((box) => {
-        return _shiftObstacleY(box, deltaY);
-      }),
-    ];
-    const poseBounds = getBoundsClearedOfObstacles({
-      bands,
-      initial: ballotRectangleToEdges(shiftedCanvas),
-      obstacles,
     });
-    return getIntersectedStockBounds(bounds, poseBounds);
-  }, STOCK_TEXT_CANVAS);
+  }, baseRect);
 }
 
-function _createTallyLabelSlot(
+function _createTallyBaseForColumn(
   columnIndex: number,
   columnWidth: number,
   project: Input["projects"][number] | null,
   context: Readonly<BallotTallyContext>,
-): WrappedTextSlot {
+): TextSlot[] {
   const colX = 48 + columnIndex * columnWidth;
-  const fieldPath = project
+  const labelField = project
     ? (["projects", columnIndex, "label"] as const)
     : (["labels", "abstained"] as const);
-  const diagnostic = getBallotSlotDiagnostic({
-    theme: context.theme,
-    boxNeighbor: createBallotNeighbor("ballotBox.body", "sketch.box"),
-    shapeNeighbor: createBallotNeighbor("ballotBox.lid", "sketch.shape"),
-    motionKinds: ["travel", "exit"],
-    motionNeighbor: createBallotNeighbor(
-      "projectDisplay",
-      "motion.exit.easing",
-    ),
-  });
-  const base = createBallotBaseSlot(
+  const labelSlot: WrappedTextSlot = createBallotBaseSlot(
     {
-      fieldPath,
+      fieldPath: labelField,
       text: project ? project.label : context.input.labels.abstained,
       x: colX,
       y: 224,
@@ -131,53 +123,20 @@ function _createTallyLabelSlot(
       maxLines: 4,
     },
     context.theme,
-    diagnostic,
   );
-  const symbolBox = project
-    ? getProjectSymbolObstacle(
-        project.symbol,
-        colX + 30,
-        191,
-        context.metrics.emphasisHalf,
-      )
-    : undefined;
-  return {
-    ...base,
-    availableBounds: _getTallyBoundsAcrossPoses(
-      getBallotSlotLineBands(base),
-      symbolBox,
-      context,
-    ),
-  };
-}
-
-function _createTallyTotalSlot(
-  columnIndex: number,
-  columnWidth: number,
-  project: Input["projects"][number] | null,
-  context: Readonly<BallotTallyContext>,
-): SingleLineTextSlot {
-  const colX = 48 + columnIndex * columnWidth;
+  if (!context.input.showTotals) {
+    return [labelSlot];
+  }
   const total = context.input.ballots.filter((ballot) => {
     return ballot.projectId === (project?.id ?? null);
   }).length;
-  const fieldPath = project
+  const totalField = project
     ? (["projects", columnIndex, "total"] as const)
     : (["abstained", "total"] as const);
-  const diagnostic = getBallotSlotDiagnostic({
-    theme: context.theme,
-    boxNeighbor: createBallotNeighbor("ballotBox.body", "sketch.box"),
-    shapeNeighbor: createBallotNeighbor("ballotBox.lid", "sketch.shape"),
-    motionKinds: ["travel", "exit"],
-    motionNeighbor: createBallotNeighbor(
-      "projectDisplay",
-      "motion.exit.easing",
-    ),
-  });
-  const base = getStockRawSlot(context.theme, {
+  const totalSlot: SingleLineTextSlot = getStockRawSlot(context.theme, {
     item: RESIDENT_BALLOTS_ITEM,
-    slotId: fieldPath.join("."),
-    fieldPath,
+    slotId: totalField.join("."),
+    fieldPath: totalField,
     text: String(total),
     x: colX + (project ? 100 : 30),
     y: 200,
@@ -185,26 +144,98 @@ function _createTallyTotalSlot(
     anchor: "start",
     roleName: "body",
     nativeAttributes: true,
-    ...(diagnostic ?? {}),
   });
-  const paint = getStockTextPaint(base);
-  const bands: StockSlotLineBox[] = paint ? [paint] : [];
-  const symbolBox = project
-    ? getProjectSymbolObstacle(
-        project.symbol,
-        colX + 30,
-        191,
-        context.metrics.emphasisHalf,
-      )
-    : undefined;
-  return {
-    ...base,
-    availableBounds: _getTallyBoundsAcrossPoses(bands, symbolBox, context),
-  };
+  return [labelSlot, totalSlot];
 }
 
-/** Declares moving project/abstention labels and optional raw total slots. */
-export function getBallotTallySlots(
+function _getActiveTallyMotions(
+  input: TallyDiagnosticInput,
+): BallotMotionKind[] {
+  const active = TALLY_MOTION_KINDS.filter((kind) => {
+    const withoutKind = clearBallotObstacleBands(
+      input.bands,
+      input.poseCanvasBase,
+      input.obstacles.filter((item) => {
+        return !item.motions.some((motion) => {
+          return motion === kind;
+        });
+      }),
+    );
+    return doesBallotMotionStrictlyTighten(withoutKind, input.allRect);
+  });
+  return [...new Set(["exit" as const, ...active])];
+}
+
+function _getTallyDiagnostic(
+  input: TallyDiagnosticInput,
+): ReturnType<typeof getBallotSlotDiagnostic> {
+  const { poseCanvasBase, allRect, bands, obstacles, theme } = input;
+  const boxRect = clearBallotObstacleBands(
+    bands,
+    poseCanvasBase,
+    obstacles.filter((item) => {
+      return item.kind === "box";
+    }),
+  );
+  const shapeRect = clearBallotObstacleBands(
+    bands,
+    poseCanvasBase,
+    obstacles.filter((item) => {
+      return item.kind === "shape";
+    }),
+  );
+  const motionKinds = _getActiveTallyMotions(input);
+  return getBallotSlotDiagnostic({
+    theme,
+    boxNeighbor: doesBallotCategoryContribute(poseCanvasBase, allRect, boxRect)
+      ? createBallotNeighbor("ballotBox.body", "sketch.box")
+      : undefined,
+    shapeNeighbor: doesBallotCategoryContribute(
+      poseCanvasBase,
+      allRect,
+      shapeRect,
+    )
+      ? createBallotNeighbor("ballotBox.lid", "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor: createBallotNeighbor(
+      "projectDisplay",
+      `motion.${motionKinds[0]}.easing`,
+    ),
+  });
+}
+
+function _getTallyObstaclesAcrossPoses(
+  columnIndex: number,
+  staticTextBands: readonly StockSlotLineBox[],
+  context: Readonly<BallotTallyContext>,
+): BallotObstacle[] {
+  const columnWidth = 864 / (context.input.projects.length + 1);
+  const project =
+    columnIndex < context.input.projects.length
+      ? context.input.projects[columnIndex]
+      : null;
+  const symbolObstacles = project
+    ? getProjectSymbolObstacles(
+        project.symbol,
+        48 + columnIndex * columnWidth + 30,
+        191,
+        context.metrics.emphasisHalf,
+        [],
+      )
+    : [];
+  const worldObstacles = context.timeline.flatMap((pose) => {
+    return _getWorldObstaclesAtPose(pose, staticTextBands, context).map(
+      (item) => {
+        return shiftBallotObstacleY(item, pose.displayOffset);
+      },
+    );
+  });
+  return [...symbolObstacles, ...worldObstacles];
+}
+
+/** Declares un-cleared tally label and optional raw total slots. */
+export function getBallotTallyBaseSlots(
   context: Readonly<BallotTallyContext>,
 ): TextSlot[] {
   const columnWidth = 864 / (context.input.projects.length + 1);
@@ -213,18 +244,52 @@ export function getBallotTallySlots(
     null,
   ];
   return columns.flatMap((project, columnIndex) => {
-    const label = _createTallyLabelSlot(
+    return _createTallyBaseForColumn(
       columnIndex,
       columnWidth,
       project,
       context,
     );
-    if (!context.input.showTotals) {
-      return [label];
-    }
-    return [
-      label,
-      _createTallyTotalSlot(columnIndex, columnWidth, project, context),
-    ];
   });
+}
+
+/** Clears one moving tally label or total slot across all 180 display poses. */
+export function clearBallotTallySlot(
+  slot: Readonly<TextSlot>,
+  columnIndex: number,
+  staticTextBands: readonly StockSlotLineBox[],
+  context: Readonly<BallotTallyContext>,
+): TextSlot {
+  const poseCanvasBase = _getTallyPoseCanvasBase(
+    slot.availableBounds ?? STOCK_TEXT_CANVAS,
+    context.timeline,
+  );
+  if (isBlankBallotSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(
+        poseCanvasBase,
+        poseCanvasBase,
+      ),
+    };
+  }
+  const bands = getBallotSlotLineBands(slot);
+  const obstacles = _getTallyObstaclesAcrossPoses(
+    columnIndex,
+    staticTextBands,
+    context,
+  );
+  const allRect = clearBallotObstacleBands(bands, poseCanvasBase, obstacles);
+  const diagnostic = _getTallyDiagnostic({
+    poseCanvasBase,
+    allRect,
+    bands,
+    obstacles,
+    theme: context.theme,
+  });
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }

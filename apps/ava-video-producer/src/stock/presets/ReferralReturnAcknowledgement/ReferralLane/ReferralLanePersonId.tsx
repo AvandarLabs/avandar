@@ -48,6 +48,7 @@ export function ReferralLanePersonId(options: Readonly<Props>): ReactNode {
       />
       <ReferralReturnCheckedLabel
         slotId={`referrals.${options.index}.personLabel`}
+        text={options.referral.personLabel}
         x={options.x + 22}
       />
     </g>

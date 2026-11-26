@@ -14,15 +14,17 @@ const { patchDataText, patchTheme, report, slots } =
   ConsentReturnBallotShelfFixtures;
 const PRESET = "resident-budget-ballots";
 
-const CLEAN_TWO_PROJECT_INPUT = {
+const CLEAN_BALLOT_INPUT = {
   ...fixtures[1].input,
+  tallyArrangement: "rows" as const,
   projects: [
     { id: "bench", label: "Bench", symbol: "bench" as const },
     { id: "books", label: "Books", symbol: "books" as const },
+    { id: "garden", label: "", symbol: "garden" as const },
   ],
   ballots: [
     { id: "b1", projectId: "bench" },
-    { id: "b2", projectId: null },
+    { id: "b2", projectId: "bench" },
   ],
   showTotals: false,
 };
@@ -37,39 +39,6 @@ function _getBounds(
   });
   assert.ok(slot?.availableBounds, slotId);
   return slot.availableBounds;
-}
-
-function _patchClearanceTheme(): VideoThemeSource {
-  return patchTheme({
-    font: "inter",
-    lineHeight: 5,
-    patch: {
-      lineHeights: { selected: "5" },
-      other: {
-        video: {
-          atomic: {
-            letterSpacing: { selected: 0.4 },
-            strokeWidth: { textStroke: 10 },
-          },
-          semantic: {
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.bold",
-                  lineHeight: "$lineHeights.selected",
-                  letterSpacing: "$atomic.letterSpacing.selected",
-                  stroke: "$atomic.strokeWidth.textStroke",
-                  color: "$color.text",
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
 }
 
 function _patchExtremeOverflowTheme(): VideoThemeSource {
@@ -115,7 +84,7 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
 
 test("resident-budget-ballots separates faces on closing note line width", () => {
   const input = {
-    ...CLEAN_TWO_PROJECT_INPUT,
+    ...CLEAN_BALLOT_INPUT,
     closingNote: "W".repeat(46),
   };
   const figtree = report(
@@ -137,9 +106,36 @@ test("resident-budget-ballots separates faces on closing note line width", () =>
   );
 });
 
-test("resident-budget-ballots tightens paper corners and rejects symbol stroke collisions", () => {
+const WHITESPACE_UNIT_INPUT = {
+  ...fixtures[1].input,
+  tallyArrangement: "stacks" as const,
+  showTotals: false,
+  projects: [
+    {
+      id: "p0",
+      label: "WWWWWWWWWW WWWWWWWWWW WWWW",
+      symbol: "bench" as const,
+    },
+    { id: "p1", label: "", symbol: "books" as const },
+  ],
+  ballots: [
+    { id: "b0", projectId: null },
+    { id: "b1", projectId: null },
+  ],
+  labels: {
+    choices: "C",
+    box: "B",
+    tally: "T",
+    abstained: "",
+    unit: " ",
+    example: "E",
+  },
+  closingNote: " ",
+};
+
+test("resident-budget-ballots tightens paper corners under corner scale", () => {
   const squarePaper = _getBounds(
-    CLEAN_TWO_PROJECT_INPUT,
+    CLEAN_BALLOT_INPUT,
     patchTheme({
       font: "inter",
       patch: {
@@ -154,7 +150,7 @@ test("resident-budget-ballots tightens paper corners and rejects symbol stroke c
     "ballots.0.id",
   );
   const roundedPaper = _getBounds(
-    CLEAN_TWO_PROJECT_INPUT,
+    CLEAN_BALLOT_INPUT,
     patchTheme({
       font: "inter",
       patch: {
@@ -169,9 +165,12 @@ test("resident-budget-ballots tightens paper corners and rejects symbol stroke c
     "ballots.0.id",
   );
   assert.ok(roundedPaper.x > squarePaper.x);
+});
+
+test("resident-budget-ballots rejects symbol stroke collisions", () => {
   const heavySymbol = report(
     PRESET,
-    CLEAN_TWO_PROJECT_INPUT,
+    CLEAN_BALLOT_INPUT,
     patchTheme({
       font: "inter",
       patch: {
@@ -203,31 +202,17 @@ test("resident-budget-ballots tightens paper corners and rejects symbol stroke c
   );
 });
 
-test("resident-budget-ballots enforces obstacle-free text-to-text clearance between tally and abstained", () => {
-  const baseInput = {
-    ...CLEAN_TWO_PROJECT_INPUT,
-    ballots: [
-      { id: "b1", projectId: null },
-      { id: "b2", projectId: null },
-    ],
-    labels: {
-      choices: "C",
-      box: "B",
-      tally: "WWWWWWWW WWWWWWWW WWWWWWWW",
-      abstained: "",
-      unit: "U",
-      example: "E",
-    },
-    closingNote: "N",
-  };
-  const clearanceTheme = _patchClearanceTheme();
-  const passingControl = report(PRESET, baseInput, clearanceTheme);
+test("resident-budget-ballots enforces symmetric two-sided clearance across whitespace unit", () => {
+  const clearanceTheme = patchDataText({
+    font: "inter",
+    lineHeight: 3.8,
+    weight: 700,
+    letterSpacing: 0.35,
+  });
+  const passingControl = report(PRESET, WHITESPACE_UNIT_INPUT, clearanceTheme);
   const collidingPair = report(
     PRESET,
-    {
-      ...baseInput,
-      labels: { ...baseInput.labels, abstained: "Abstained" },
-    },
+    { ...WHITESPACE_UNIT_INPUT, closingNote: "Peer" },
     clearanceTheme,
   );
   assert.equal(passingControl.ok, true);
@@ -235,15 +220,15 @@ test("resident-budget-ballots enforces obstacle-free text-to-text clearance betw
   assert.ok(
     collidingPair.issues.some((issue) => {
       return (
-        issue.slotId === "labels.tally" && issue.reason === "height-overflow"
+        issue.slotId === "projects.0.label" &&
+        issue.reason === "height-overflow"
       );
     }),
   );
   assert.ok(
     collidingPair.issues.some((issue) => {
       return (
-        issue.slotId === "labels.abstained" &&
-        issue.reason === "height-overflow"
+        issue.slotId === "closingNote" && issue.reason === "height-overflow"
       );
     }),
   );

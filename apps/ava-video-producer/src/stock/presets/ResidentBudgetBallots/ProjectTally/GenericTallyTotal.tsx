@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   slot: SingleLineTextSlot;
+  text: string;
   x: number;
   y: number;
   fill: string;
@@ -18,17 +19,21 @@ type Props = {
 /** Paints checked generic tally total spans at their live display offset. */
 export function GenericTallyTotal({
   slot,
+  text,
   x,
   y,
   fill,
   style,
   run,
 }: Readonly<Props>): ReactNode {
+  if (text !== slot.text) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
   const presentation = getTextPresentationFromRun({ style, run });
   return (
     <text
       data-text-slot={slot.slotId}
-      aria-label={slot.text}
+      aria-label={text}
       style={presentation.attributes}
       textAnchor="start"
       fill={fill}

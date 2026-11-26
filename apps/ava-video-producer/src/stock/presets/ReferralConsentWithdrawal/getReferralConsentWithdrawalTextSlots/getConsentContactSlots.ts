@@ -1,7 +1,3 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import {
@@ -12,12 +8,17 @@ import {
   type ConsentThemeMetrics,
 } from "../ReferralConsentWithdrawalTextGeometry";
 import {
-  consentRectangleToEdges,
+  clearConsentObstacleBands,
+  doesConsentCategoryContribute,
+  doesConsentMotionStrictlyTighten,
+  type ConsentObstacle,
+} from "./clearConsentObstacleBands";
+import { getConsentContactObstaclesAcrossPoses } from "./getConsentSceneObstacles";
+import {
   createConsentBaseSlot,
   getConsentSlotLineBands,
   getConsentSlotMaxInset,
-  getStrokedSegmentObstacleForBand,
-  type ConsentBaseSlotSeed,
+  isBlankConsentSlot,
 } from "./getConsentSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -27,137 +28,60 @@ import type {
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../ReferralConsentWithdrawal.schema";
 
-type ConsentContactContext = {
+/** Shared context for Referral Consent Withdrawal contact slot clearing. */
+export type ConsentContactContext = {
   input: Input;
   theme: ResolvedVideoTheme;
   metrics: ConsentThemeMetrics;
   timeline: readonly ConsentFramePose[];
 };
 
-function _shiftObstacle(
-  obstacle: Readonly<StockObstacleBox>,
-  deltaX: number,
-  deltaY: number,
-): StockObstacleBox {
-  return {
-    xMin: obstacle.xMin - deltaX,
-    xMax: obstacle.xMax - deltaX,
-    yMin: obstacle.yMin - deltaY,
-    yMax: obstacle.yMax - deltaY,
-  };
-}
+type ContactDiagnosticInput = Readonly<{
+  contactIndex: number;
+  poseCanvasBase: StockTextRectangle;
+  allRect: StockTextRectangle;
+  cardInner: StockTextRectangle;
+  bands: readonly StockSlotLineBox[];
+  obstacles: readonly ConsentObstacle[];
+  context: ConsentContactContext;
+}>;
 
-function _getLaterContactObstacles(
+function _getContactPoseCanvasBase(
+  baseRect: Readonly<StockTextRectangle>,
   contactIndex: number,
-  pose: Readonly<ConsentFramePose>,
-  context: Readonly<ConsentContactContext>,
-  liveBands: readonly StockSlotLineBox[],
-): StockObstacleBox[] {
-  const { emphasisHalf, heavyHalf } = context.metrics;
-  return pose.contacts.slice(contactIndex + 1).flatMap((later, offset) => {
-    const laterIndex = contactIndex + 1 + offset;
-    const cardBox: StockObstacleBox = {
-      xMin: later.x - CONSENT_UNIT_HALF_STROKE,
-      xMax: later.x + 350 + CONSENT_UNIT_HALF_STROKE,
-      yMin: later.y - CONSENT_UNIT_HALF_STROKE,
-      yMax: later.y + 100 + CONSENT_UNIT_HALF_STROKE,
-    };
-    const trayTop = 281 + laterIndex * 102;
-    const trayBox: StockObstacleBox = {
-      xMin: 550 - emphasisHalf,
-      xMax: 916 + emphasisHalf,
-      yMin: trayTop,
-      yMax: trayTop + 16 + emphasisHalf,
-    };
-    const laterHand = later.hand;
-    const handBoxes = laterHand
-      ? liveBands.flatMap((band) => {
-          const clipped = getStrokedSegmentObstacleForBand(
-            laterHand,
-            heavyHalf,
-            band,
-          );
-          return clipped ? [clipped] : [];
-        })
-      : [];
-    const hasTray = context.input.permissions.some((permission) => {
-      return (
-        permission.id ===
-          context.input.plannedContacts[laterIndex].permissionId &&
-        permission.withdrawn
-      );
-    });
-    return hasTray ? [cardBox, trayBox, ...handBoxes] : [cardBox, ...handBoxes];
-  });
-}
-
-function _getHistoryObstacles(input: Readonly<Input>): StockObstacleBox[] {
-  return input.priorRecords.map((_record, index) => {
-    const top = 524 + index * 38;
-    return {
-      xMin: 48 - CONSENT_UNIT_HALF_STROKE,
-      xMax: 912 + CONSENT_UNIT_HALF_STROKE,
-      yMin: top - CONSENT_UNIT_HALF_STROKE,
-      yMax: top + 34 + CONSENT_UNIT_HALF_STROKE,
-    };
-  });
-}
-
-function _getContactBoundsForAllPoses(
-  slot: WrappedTextSlot,
-  contactIndex: number,
-  context: Readonly<ConsentContactContext>,
+  timeline: readonly ConsentFramePose[],
 ): StockTextRectangle {
-  const restX = 520;
+  const restY = 194 + contactIndex * 102;
+  return timeline.reduce<StockTextRectangle>((bounds, pose) => {
+    const contactPose = pose.contacts[contactIndex];
+    return getIntersectedStockBounds(bounds, {
+      x: STOCK_TEXT_CANVAS.x - (contactPose.x - 520),
+      y: STOCK_TEXT_CANVAS.y - (contactPose.y - restY),
+      width: STOCK_TEXT_CANVAS.width,
+      height: STOCK_TEXT_CANVAS.height,
+    });
+  }, baseRect);
+}
+
+function _getCardInnerRect(
+  slot: Readonly<WrappedTextSlot>,
+  contactIndex: number,
+  metrics: Readonly<ConsentThemeMetrics>,
+): StockTextRectangle {
   const restY = 194 + contactIndex * 102;
   const inset = getConsentSlotMaxInset(slot, {
     width: 350,
     height: 100,
-    radius: context.metrics.contactRadius,
+    radius: metrics.contactRadius,
     stroke: CONSENT_UNIT_HALF_STROKE,
     top: restY,
   });
-  const cardInner: StockTextRectangle = {
-    x: restX + CONSENT_UNIT_HALF_STROKE + inset,
+  return {
+    x: 520 + CONSENT_UNIT_HALF_STROKE + inset,
     y: restY + CONSENT_UNIT_HALF_STROKE,
     width: Math.max(0.01, 350 - 2 * (CONSENT_UNIT_HALF_STROKE + inset)),
     height: Math.max(0.01, 100 - 2 * CONSENT_UNIT_HALF_STROKE),
   };
-  const restBands = getConsentSlotLineBands(slot);
-  const historyBoxes = _getHistoryObstacles(context.input);
-  return context.timeline.reduce<StockTextRectangle>((bounds, pose) => {
-    const contactPose = pose.contacts[contactIndex];
-    const deltaX = contactPose.x - restX;
-    const deltaY = contactPose.y - restY;
-    const shiftedCanvas: StockTextRectangle = {
-      x: STOCK_TEXT_CANVAS.x - deltaX,
-      y: STOCK_TEXT_CANVAS.y - deltaY,
-      width: STOCK_TEXT_CANVAS.width,
-      height: STOCK_TEXT_CANVAS.height,
-    };
-    const liveBands = restBands.map((band) => {
-      return {
-        xMin: band.xMin + deltaX,
-        xMax: band.xMax + deltaX,
-        yMin: band.yMin + deltaY,
-        yMax: band.yMax + deltaY,
-      };
-    });
-    const obstacles = [
-      ..._getLaterContactObstacles(contactIndex, pose, context, liveBands),
-      ...historyBoxes,
-    ].map((box) => {
-      return _shiftObstacle(box, deltaX, deltaY);
-    });
-    const poseBounds = getBoundsClearedOfObstacles({
-      bands: restBands,
-      initial: consentRectangleToEdges(
-        getIntersectedStockBounds(cardInner, shiftedCanvas),
-      ),
-      obstacles,
-    });
-    return getIntersectedStockBounds(bounds, poseBounds);
-  }, cardInner);
 }
 
 function _getContactStatusTexts(
@@ -180,54 +104,93 @@ function _getContactStatusTexts(
   return [...new Set(seen)];
 }
 
-function _createContactSlot(
-  seed: Readonly<ConsentBaseSlotSeed>,
-  contactIndex: number,
-  hasLaterAffectedContact: boolean,
-  context: Readonly<ConsentContactContext>,
-): WrappedTextSlot {
-  const diagnostic = getConsentSlotDiagnostic({
-    theme: context.theme,
-    boxNeighbor: createConsentNeighbor(
-      `plannedContacts.${contactIndex}.card`,
-      "sketch.box",
+function _hasContactMotionContribution(input: ContactDiagnosticInput): boolean {
+  const ownMoves = input.context.timeline.some((pose) => {
+    return pose.contacts[input.contactIndex].progress !== 0;
+  });
+  if (ownMoves) {
+    return true;
+  }
+  const withoutMotion = getIntersectedStockBounds(
+    clearConsentObstacleBands(
+      input.bands,
+      input.poseCanvasBase,
+      input.obstacles.filter((item) => {
+        return item.motions.length === 0;
+      }),
     ),
-    shapeNeighbor: hasLaterAffectedContact
+    input.cardInner,
+  );
+  return doesConsentMotionStrictlyTighten(withoutMotion, input.allRect);
+}
+
+function _getContactCategoryRect(
+  input: ContactDiagnosticInput,
+  kind: "box" | "shape",
+): StockTextRectangle {
+  const filtered = input.obstacles.filter((item) => {
+    return item.kind === kind;
+  });
+  const cleared = clearConsentObstacleBands(
+    input.bands,
+    input.poseCanvasBase,
+    filtered,
+  );
+  return kind === "box"
+    ? getIntersectedStockBounds(cleared, input.cardInner)
+    : cleared;
+}
+
+function _getContactDiagnostic(
+  input: ContactDiagnosticInput,
+): ReturnType<typeof getConsentSlotDiagnostic> {
+  const { contactIndex, poseCanvasBase, allRect } = input;
+  const boxRect = _getContactCategoryRect(input, "box");
+  const shapeRect = _getContactCategoryRect(input, "shape");
+  const hasMotion = _hasContactMotionContribution(input);
+  const boxHits = doesConsentCategoryContribute(
+    poseCanvasBase,
+    allRect,
+    boxRect,
+  );
+  const shapeHits = doesConsentCategoryContribute(
+    poseCanvasBase,
+    allRect,
+    shapeRect,
+  );
+  return getConsentSlotDiagnostic({
+    theme: input.context.theme,
+    boxNeighbor: boxHits
+      ? createConsentNeighbor(
+          `plannedContacts.${contactIndex}.card`,
+          "sketch.box",
+        )
+      : undefined,
+    shapeNeighbor: shapeHits
       ? createConsentNeighbor(
           `plannedContacts.${contactIndex}.foregroundHandling`,
           "sketch.shape",
         )
       : undefined,
-    motionNeighbor: createConsentNeighbor(
-      `plannedContacts.${contactIndex}.move`,
-      "motion.entrance.easing",
-    ),
+    motionKinds: hasMotion ? ["entrance"] : [],
+    motionNeighbor: hasMotion
+      ? createConsentNeighbor(
+          `plannedContacts.${contactIndex}.move`,
+          "motion.entrance.easing",
+        )
+      : undefined,
   });
-  const base = createConsentBaseSlot(seed, context.theme, diagnostic);
-  return {
-    ...base,
-    availableBounds: _getContactBoundsForAllPoses(base, contactIndex, context),
-  };
 }
 
-/** Declares label and status slots for every prepared or held contact card. */
-export function getConsentContactSlots(
+/** Declares un-cleared base label and status slots for every contact card. */
+export function getConsentContactBaseSlots(
   context: Readonly<ConsentContactContext>,
 ): WrappedTextSlot[] {
   return context.input.plannedContacts.flatMap((contact, index) => {
     const restY = 194 + index * 102;
     const statusTexts = _getContactStatusTexts(index, context);
-    const hasLaterAffected = context.input.plannedContacts
-      .slice(index + 1)
-      .some((later) => {
-        return Boolean(
-          context.input.permissions.find((permission) => {
-            return permission.id === later.permissionId;
-          })?.withdrawn,
-        );
-      });
     return [
-      _createContactSlot(
+      createConsentBaseSlot(
         {
           fieldPath: ["plannedContacts", index, "label"],
           text: contact.label,
@@ -237,11 +200,9 @@ export function getConsentContactSlots(
           fontSize: 12,
           maxLines: 3,
         },
-        index,
-        hasLaterAffected,
-        context,
+        context.theme,
       ),
-      _createContactSlot(
+      createConsentBaseSlot(
         {
           fieldPath: ["plannedContacts", index, "status"],
           text: statusTexts[0],
@@ -252,10 +213,51 @@ export function getConsentContactSlots(
           fontSize: 12,
           maxLines: 3,
         },
-        index,
-        hasLaterAffected,
-        context,
+        context.theme,
       ),
     ];
   });
+}
+
+/** Clears one contact slot post-clearance with differential attribution. */
+export function clearConsentContactSlot(
+  slot: Readonly<WrappedTextSlot>,
+  contactIndex: number,
+  context: Readonly<ConsentContactContext>,
+): WrappedTextSlot {
+  const poseCanvasBase = _getContactPoseCanvasBase(
+    slot.availableBounds ?? STOCK_TEXT_CANVAS,
+    contactIndex,
+    context.timeline,
+  );
+  if (isBlankConsentSlot(slot)) {
+    const clamped = getIntersectedStockBounds(poseCanvasBase, poseCanvasBase);
+    return { ...slot, availableBounds: clamped };
+  }
+  const bands = getConsentSlotLineBands(slot);
+  const obstacles = getConsentContactObstaclesAcrossPoses(
+    contactIndex,
+    context.input,
+    context.timeline,
+    context.metrics,
+  );
+  const cardInner = _getCardInnerRect(slot, contactIndex, context.metrics);
+  const allRect = getIntersectedStockBounds(
+    clearConsentObstacleBands(bands, poseCanvasBase, obstacles),
+    cardInner,
+  );
+  const diagnostic = _getContactDiagnostic({
+    contactIndex,
+    poseCanvasBase,
+    allRect,
+    cardInner,
+    bands,
+    obstacles,
+    context,
+  });
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }

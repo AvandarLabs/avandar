@@ -3,21 +3,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { DEFAULT_INPUT } from "../presets/ReferralConsentWithdrawal/ReferralConsentWithdrawal.fixtures";
+import {
+  DEFAULT_INPUT,
+  fixtures,
+} from "../presets/ReferralConsentWithdrawal/ReferralConsentWithdrawal.fixtures";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
-const { patchTheme, report } = ConsentReturnBallotShelfFixtures;
+const { classic, patchTheme, report } = ConsentReturnBallotShelfFixtures;
 const PRESET = "referral-consent-withdrawal";
 
-test("referral-consent-withdrawal guards overshooting entrance easing on animated slots", () => {
-  const source = patchTheme({
+function _patchOvershootEntrance(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
+  return patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.2, -0.4, 0.8, 1.4] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -28,20 +33,83 @@ test("referral-consent-withdrawal guards overshooting entrance easing on animate
       },
     },
   });
-  const checked = report(PRESET, DEFAULT_INPUT, source);
-  assert.equal(checked.ok, false);
-  assert.ok(
-    checked.issues.some((issue) => {
-      return (
-        issue.slotId === "plannedContacts.0.label" &&
-        issue.reason === "unsupported-geometry"
-      );
+}
+
+test("referral-consent-withdrawal guards positive and negative overshoot entrance easing differentially", () => {
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  const shieldedIds = new Set([
+    "labels.example",
+    "people.participant",
+    "permissions.1.recipient",
+    "plannedContacts.1.label",
+    "priorRecords.0.summary",
+  ]);
+  curves.forEach((curve) => {
+    const checked = report(
+      PRESET,
+      DEFAULT_INPUT,
+      _patchOvershootEntrance(curve),
+    );
+    assert.equal(checked.ok, false);
+    assert.ok(
+      checked.issues.some((issue) => {
+        return (
+          issue.slotId === "plannedContacts.0.label" &&
+          issue.reason === "unsupported-geometry"
+        );
+      }),
+    );
+    assert.ok(
+      checked.issues.every((issue) => {
+        return (
+          issue.reason === "unsupported-geometry" &&
+          !shieldedIds.has(issue.slotId)
+        );
+      }),
+    );
+  });
+});
+
+test("referral-consent-withdrawal spares whitespace slots under rough sketch and overshoot", () => {
+  const source = patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              entrance: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankInput = {
+    ...fixtures[1].input,
+    labels: { ...fixtures[1].input.labels, example: "   ", history: "   " },
+    people: { participant: "   ", worker: "   " },
+  };
+  const blankIds = new Set([
+    "labels.example",
+    "labels.history",
+    "people.participant",
+    "people.worker",
+  ]);
+  const checked = report(PRESET, blankInput, source);
+  assert.deepEqual(
+    checked.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
     }),
-  );
-  assert.ok(
-    checked.issues.every((issue) => {
-      return issue.reason === "unsupported-geometry";
-    }),
+    [],
   );
 });
 
@@ -61,7 +129,7 @@ test("referral-consent-withdrawal remains valid across slow and fast tempo extre
   });
 });
 
-test("referral-consent-withdrawal attributes rough box only to box-bounded slots", () => {
+test("referral-consent-withdrawal attributes rough box differentially", () => {
   const roughBox = report(
     PRESET,
     DEFAULT_INPUT,
@@ -90,7 +158,7 @@ test("referral-consent-withdrawal attributes rough box only to box-bounded slots
   );
 });
 
-test("referral-consent-withdrawal attributes rough shape only to shape-neighboring slots", () => {
+test("referral-consent-withdrawal attributes rough shape differentially", () => {
   const roughShape = report(
     PRESET,
     DEFAULT_INPUT,
@@ -151,9 +219,6 @@ test("referral-consent-withdrawal admits extreme Classic theme overrides without
     },
     overrideIds: [],
   });
-  assert.equal(
-    makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).id,
-    "classic",
-  );
+  assert.equal(makeResolvedVideoThemeFromSource(classic()).id, "classic");
   assert.equal(report(PRESET, DEFAULT_INPUT, source).ok, true);
 });

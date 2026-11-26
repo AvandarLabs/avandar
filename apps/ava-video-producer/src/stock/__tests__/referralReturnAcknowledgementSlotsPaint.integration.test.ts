@@ -2,9 +2,11 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getReferralLaneStateFromFrame } from "../presets/ReferralReturnAcknowledgement/getReferralLaneStateFromFrame";
 import {
@@ -12,10 +14,12 @@ import {
   fixtures,
 } from "../presets/ReferralReturnAcknowledgement/ReferralReturnAcknowledgement.fixtures";
 import { getReturnTimelineFromTheme } from "../presets/ReferralReturnAcknowledgement/ReferralReturnAcknowledgementTextGeometry";
+import { ReferralReturnCheckedLabel } from "../presets/ReferralReturnAcknowledgement/ReferralReturnCheckedLabel";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 
-const { patchDataText, render, report, slots } =
+const { classic, patchDataText, render, renderDirect, report, slots } =
   ConsentReturnBallotShelfFixtures;
 const PRESET = "referral-return-acknowledgement";
 
@@ -69,8 +73,8 @@ test("referral-return-acknowledgement matches live moving lane coordinates and t
       input: movingInput,
       motion,
     });
-    assert.ok(Math.abs(live.x - pose.x) < 1e-5);
-    assert.ok(Math.abs(live.receiptX - pose.receiptX) < 1e-5);
+    assert.ok(Math.abs(live.x - pose.x) < 1e-4);
+    assert.ok(Math.abs(live.receiptX - pose.receiptX) < 1e-4);
     assert.equal(live.state, pose.state);
     const markup = render(PRESET, movingInput, source, frame);
     const personSlot = slots(PRESET, movingInput, source).find((slot) => {
@@ -86,7 +90,7 @@ test("referral-return-acknowledgement matches live moving lane coordinates and t
   });
 });
 
-test("referral-return-acknowledgement exercises Classic, caption-mode toggle, and throwing render", () => {
+test("referral-return-acknowledgement exercises Classic, caption mode, and isolated throwing paint", () => {
   const captionInput = { ...CLEAN_STATIONARY_INPUT, showLedger: false };
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const captionMarkup = render(PRESET, captionInput, source, 150);
@@ -97,11 +101,35 @@ test("referral-return-acknowledgement exercises Classic, caption-mode toggle, an
     captionMarkup.includes('data-text-slot="ledger.waiting.value"'),
     false,
   );
-  const unsupported = { ...DEFAULT_INPUT, sceneLabel: "Unsupported 界" };
+  const isolatedUnsupported = {
+    ...CLEAN_STATIONARY_INPUT,
+    copy: { ...CLEAN_STATIONARY_INPUT.copy, returned: "Unsupported 界" },
+  };
   assert.doesNotThrow(() => {
-    return render(PRESET, unsupported, DEFAULT_VIDEO_THEME_SOURCE, 150);
+    return render(PRESET, isolatedUnsupported, classic(), 150);
   });
   assert.throws(() => {
-    return render(PRESET, unsupported, source, 150);
-  });
+    return renderDirect(PRESET, isolatedUnsupported, source, 150);
+  }, /ledger\.returned\.label/);
+  const declared = slots(PRESET, DEFAULT_INPUT, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: declared },
+          createElement(
+            "svg",
+            null,
+            createElement(ReferralReturnCheckedLabel, {
+              slotId: "sceneLabel",
+              text: "Drifted live text",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

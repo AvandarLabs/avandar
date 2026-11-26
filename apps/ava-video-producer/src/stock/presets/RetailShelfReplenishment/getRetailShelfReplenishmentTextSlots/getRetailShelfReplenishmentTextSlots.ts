@@ -1,7 +1,3 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -11,9 +7,15 @@ import {
   createShelfNeighbor,
   getShelfSlotDiagnostic,
   getShelfThemeMetrics,
+  type ShelfObstacle,
 } from "../RetailShelfReplenishmentTextGeometry";
+import {
+  clearShelfObstacleBands,
+  doesShelfCategoryContribute,
+  doesShelfMotionStrictlyTighten,
+} from "./clearShelfObstacleBands";
 import { getShelfClearanceRelations } from "./getShelfClearanceRelations";
-import { getShelfGoodSlots } from "./getShelfGoodSlots";
+import { getShelfGoodBaseSlots } from "./getShelfGoodSlots";
 import {
   getShelfDynamicObstacles,
   getShelfStaticObstacles,
@@ -21,16 +23,12 @@ import {
 import {
   createShelfBaseSlot,
   getShelfSlotLineBands,
-  shelfRectangleToEdges,
+  isBlankShelfSlot,
   type ShelfBaseSlotSeed,
 } from "./getShelfSlotHelpers";
 import { getShelfTimelineFromTheme } from "./getShelfTimelineFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type {
-  StockTextRectangle,
-  TextSlot,
-  WrappedTextSlot,
-} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../RetailShelfReplenishment.schema";
 
 type ShelfSlotsOptions = {
@@ -38,161 +36,146 @@ type ShelfSlotsOptions = {
   theme: ResolvedVideoTheme;
 };
 
-type RailSlotSpec = {
-  seed: ShelfBaseSlotSeed;
-  boxNeighborId?: string;
-  shapeNeighborId?: string;
-  hasTravelMotion: boolean;
-};
-
-function _getClearedRailSlot(
-  spec: Readonly<RailSlotSpec>,
-  theme: ResolvedVideoTheme,
-  staticObstacles: readonly StockObstacleBox[],
-  dynamicObstaclesByPose: ReadonlyArray<readonly StockObstacleBox[]>,
-): WrappedTextSlot {
-  const diagnostic = getShelfSlotDiagnostic({
-    theme,
-    boxNeighbor: spec.boxNeighborId
-      ? createShelfNeighbor(spec.boxNeighborId, "sketch.box")
-      : undefined,
-    shapeNeighbor: spec.shapeNeighborId
-      ? createShelfNeighbor(spec.shapeNeighborId, "sketch.shape")
-      : undefined,
-    motionNeighbor: spec.hasTravelMotion
-      ? createShelfNeighbor("shelf.travel", "motion.travel.easing")
-      : undefined,
-  });
-  const base = createShelfBaseSlot(spec.seed, theme, diagnostic);
-  const bands = getShelfSlotLineBands(base);
-  const staticBounds = getBoundsClearedOfObstacles({
-    bands,
-    initial: shelfRectangleToEdges(STOCK_TEXT_CANVAS),
-    obstacles: staticObstacles,
-  });
-  const availableBounds = dynamicObstaclesByPose.reduce<StockTextRectangle>(
-    (bounds, dynamic) => {
-      const poseBounds = getBoundsClearedOfObstacles({
-        bands,
-        initial: shelfRectangleToEdges(staticBounds),
-        obstacles: dynamic,
-      });
-      return getIntersectedStockBounds(bounds, poseBounds);
-    },
-    staticBounds,
-  );
-  return { ...base, availableBounds };
-}
-
-function _getTopRailSpecs(input: Readonly<Input>): RailSlotSpec[] {
-  const orderSpec: RailSlotSpec[] = input.showOrderSlip
+function _getTopRailSeeds(input: Readonly<Input>): ShelfBaseSlotSeed[] {
+  const orderSeed: ShelfBaseSlotSeed[] = input.showOrderSlip
     ? [
         {
-          seed: {
-            fieldPath: ["labels", "order"],
-            text: input.labels.order,
-            x: 42,
-            y: 80,
-            width: 470,
-            fontSize: 14,
-            maxLines: 2,
-          },
-          hasTravelMotion: false,
+          fieldPath: ["labels", "order"],
+          text: input.labels.order,
+          x: 42,
+          y: 80,
+          width: 470,
+          fontSize: 14,
+          maxLines: 2,
         },
       ]
     : [];
   return [
-    ...orderSpec,
+    ...orderSeed,
     {
-      seed: {
-        fieldPath: ["labels", "retailer"],
-        text: input.labels.retailer,
-        x: 570,
-        y: 70,
-        width: 340,
-        fontSize: 14,
-        maxLines: 3,
-      },
-      boxNeighborId: input.showOrderSlip ? "shelfOrder.slip" : undefined,
-      shapeNeighborId: "shelfActors.retailerArm",
-      hasTravelMotion: true,
+      fieldPath: ["labels", "retailer"],
+      text: input.labels.retailer,
+      x: 570,
+      y: 70,
+      width: 340,
+      fontSize: 14,
+      maxLines: 3,
     },
     {
-      seed: {
-        fieldPath: ["labels", "shopper"],
-        text: input.labels.shopper,
-        x: 570,
-        y: 520,
-        width: 340,
-        fontSize: 14,
-        maxLines: 3,
-      },
-      boxNeighborId: "shelfUnit.basket",
-      shapeNeighborId: "shelfBasket",
-      hasTravelMotion: true,
+      fieldPath: ["labels", "shopper"],
+      text: input.labels.shopper,
+      x: 570,
+      y: 520,
+      width: 340,
+      fontSize: 14,
+      maxLines: 3,
     },
   ];
 }
 
-function _getBottomRailSpecs(input: Readonly<Input>): RailSlotSpec[] {
+function _getBottomRailSeeds(input: Readonly<Input>): ShelfBaseSlotSeed[] {
   return [
     {
-      seed: {
-        fieldPath: ["labels", "delivery"],
-        text: input.labels.delivery,
-        x: 42,
-        y: 116,
-        width: 470,
-        fontSize: 14,
-        maxLines: 2,
-      },
-      boxNeighborId: "shelfStructure.guide",
-      shapeNeighborId: "shelfStructure.rail",
-      hasTravelMotion: false,
+      fieldPath: ["labels", "delivery"],
+      text: input.labels.delivery,
+      x: 42,
+      y: 116,
+      width: 470,
+      fontSize: 14,
+      maxLines: 2,
     },
     {
-      seed: {
-        fieldPath: ["labels", "unit"],
-        text: input.labels.unit,
-        x: 42,
-        y: 512,
-        width: 470,
-        fontSize: 14,
-        maxLines: 2,
-      },
-      boxNeighborId: "shelfStructure.guide",
-      shapeNeighborId: "shelfStructure.rail",
-      hasTravelMotion: false,
+      fieldPath: ["labels", "unit"],
+      text: input.labels.unit,
+      x: 42,
+      y: 512,
+      width: 470,
+      fontSize: 14,
+      maxLines: 2,
     },
     {
-      seed: {
-        fieldPath: ["scenarioCaption"],
-        text: input.scenarioCaption,
-        x: 42,
-        y: 576,
-        width: 870,
-        fontSize: 12,
-        maxLines: 2,
-      },
-      hasTravelMotion: false,
+      fieldPath: ["scenarioCaption"],
+      text: input.scenarioCaption,
+      x: 42,
+      y: 576,
+      width: 870,
+      fontSize: 12,
+      maxLines: 2,
     },
   ];
 }
 
-function _getRailSpecs(input: Readonly<Input>): RailSlotSpec[] {
-  return [..._getTopRailSpecs(input), ..._getBottomRailSpecs(input)];
+function _getSlotDiagnostic(
+  slot: Readonly<TextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly ShelfObstacle[],
+  baseRect: NonNullable<TextSlot["availableBounds"]>,
+  allRect: NonNullable<TextSlot["availableBounds"]>,
+): ReturnType<typeof getShelfSlotDiagnostic> {
+  const bands = getShelfSlotLineBands(slot);
+  const boxRect = clearShelfObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.kind === "box";
+    }),
+  );
+  const shapeRect = clearShelfObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.kind === "shape";
+    }),
+  );
+  const withoutTravel = clearShelfObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((item) => {
+      return item.motions.length === 0;
+    }),
+  );
+  const hasTravel = doesShelfMotionStrictlyTighten(withoutTravel, allRect);
+  return getShelfSlotDiagnostic({
+    theme,
+    boxNeighbor: doesShelfCategoryContribute(baseRect, allRect, boxRect)
+      ? createShelfNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: doesShelfCategoryContribute(baseRect, allRect, shapeRect)
+      ? createShelfNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds: hasTravel ? ["travel"] : [],
+    motionNeighbor: hasTravel
+      ? createShelfNeighbor(slot.slotId, "motion.travel.easing")
+      : undefined,
+  });
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _clearOneShelfSlot(
+  slot: Readonly<TextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly ShelfObstacle[],
+): TextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (isBlankShelfSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = getShelfSlotLineBands(slot);
+  const allRect = clearShelfObstacleBands(bands, baseRect, obstacles);
+  const diagnostic = _getSlotDiagnostic(
+    slot,
+    theme,
+    obstacles,
+    baseRect,
+    allRect,
+  );
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }
 
 /**
@@ -205,30 +188,25 @@ export function getRetailShelfReplenishmentTextSlots({
 }: Readonly<ShelfSlotsOptions>): TextSlot[] {
   const metrics = getShelfThemeMetrics(theme);
   const timeline = getShelfTimelineFromTheme(input, theme);
-  const staticObstacles = getShelfStaticObstacles(input, metrics);
-  const dynamicObstaclesByPose = timeline.map((pose) => {
-    return getShelfDynamicObstacles(input, pose, metrics);
+  const obstacles = [
+    ...getShelfStaticObstacles(input, metrics),
+    ...timeline.flatMap((pose) => {
+      return getShelfDynamicObstacles(input, pose, metrics);
+    }),
+  ];
+  const topRails = _getTopRailSeeds(input).map((seed) => {
+    return createShelfBaseSlot(seed, theme);
   });
-  const railSlots = _getRailSpecs(input).map((spec) => {
-    return _getClearedRailSlot(
-      spec,
-      theme,
-      staticObstacles,
-      dynamicObstaclesByPose,
-    );
+  const bottomRails = _getBottomRailSeeds(input).map((seed) => {
+    return createShelfBaseSlot(seed, theme);
   });
-  const goodSlots = getShelfGoodSlots({
-    input,
-    theme,
-    metrics,
-    timeline,
-    staticObstacles,
-    dynamicObstaclesByPose,
-  });
-  const orderSlot = input.showOrderSlip ? railSlots.slice(0, 1) : [];
-  const remainingRails = input.showOrderSlip ? railSlots.slice(1) : railSlots;
+  const goodSlots = getShelfGoodBaseSlots({ input, theme, timeline });
+  const orderSlot = input.showOrderSlip ? topRails.slice(0, 1) : [];
+  const remainingTop = input.showOrderSlip ? topRails.slice(1) : topRails;
   return withStockTextClearance(
-    [...orderSlot, ...goodSlots, ...remainingRails],
+    [...orderSlot, ...goodSlots, ...remainingTop, ...bottomRails],
     getShelfClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return _clearOneShelfSlot(slot, theme, obstacles);
+  });
 }

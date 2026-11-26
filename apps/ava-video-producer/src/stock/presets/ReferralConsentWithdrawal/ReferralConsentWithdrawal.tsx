@@ -27,9 +27,18 @@ export function ReferralConsentWithdrawal({
     <StockTextSlotsContext.Provider value={slots}>
       <g>
         <g>
-          <ConsentCheckedLabel slotId="labels.example" />
-          <ConsentCheckedLabel slotId="people.participant" />
-          <ConsentCheckedLabel slotId="people.worker" />
+          <ConsentCheckedLabel
+            slotId="labels.example"
+            text={input.labels.example}
+          />
+          <ConsentCheckedLabel
+            slotId="people.participant"
+            text={input.people.participant}
+          />
+          <ConsentCheckedLabel
+            slotId="people.worker"
+            text={input.people.worker}
+          />
         </g>
         <PersonGlyph x={200} y={150} color={accent} />
         <PersonGlyph

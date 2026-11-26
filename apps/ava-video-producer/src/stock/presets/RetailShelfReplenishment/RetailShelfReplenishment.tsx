@@ -16,6 +16,17 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 
+function _getShelfQuantities(
+  input: Readonly<Input>,
+  units: ReturnType<typeof getShelfUnitsFromInputAndFrame>,
+): number[] {
+  return input.goods.map((good) => {
+    return units.filter((unit) => {
+      return unit.good.id === good.id && unit.owner === "shelf";
+    }).length;
+  });
+}
+
 /**
  * Exact replenishment and shopper selection, without duplicated product units.
  */
@@ -30,11 +41,6 @@ export function RetailShelfReplenishment({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const slots = getRetailShelfReplenishmentTextSlots({ input, theme });
   const units = getShelfUnitsFromInputAndFrame({ input, frame, motion });
-  const shelfQuantities = input.goods.map((good) => {
-    return units.filter((unit) => {
-      return unit.good.id === good.id && unit.owner === "shelf";
-    }).length;
-  });
   return (
     <StockTextSlotsContext.Provider value={slots}>
       <g color={tokens.color.text}>
@@ -61,7 +67,10 @@ export function RetailShelfReplenishment({
           );
         })}
         <ShelfActors input={input} frame={frame} accent={accent} />
-        <ShelfLabels input={input} shelfQuantities={shelfQuantities} />
+        <ShelfLabels
+          input={input}
+          shelfQuantities={_getShelfQuantities(input, units)}
+        />
       </g>
     </StockTextSlotsContext.Provider>
   );

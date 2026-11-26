@@ -7,10 +7,11 @@ import {
   type ConsentFramePose,
   type ConsentThemeMetrics,
 } from "../ReferralConsentWithdrawalTextGeometry";
+import { doesConsentCategoryContribute } from "./clearConsentObstacleBands";
 import {
   createConsentBaseSlot,
   getConsentSlotMaxInset,
-  type ConsentBaseSlotSeed,
+  isBlankConsentSlot,
   type ConsentContainerBox,
 } from "./getConsentSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -20,26 +21,26 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ReferralConsentWithdrawal.schema";
 
-type PermissionAndHistoryContext = {
+/** Shared context for Referral Consent Withdrawal slip and history slots. */
+export type PermissionAndHistoryContext = {
   input: Input;
   theme: ResolvedVideoTheme;
   metrics: ConsentThemeMetrics;
   timeline: readonly ConsentFramePose[];
 };
 
-function _getBoxContainedBounds(
-  slot: WrappedTextSlot,
+function _getBoxInnerRect(
+  slot: Readonly<WrappedTextSlot>,
   leftEdge: number,
   box: Readonly<ConsentContainerBox>,
 ): StockTextRectangle {
   const inset = getConsentSlotMaxInset(slot, box);
-  const inner: StockTextRectangle = {
+  return {
     x: leftEdge + box.stroke + inset,
     y: box.top + box.stroke,
     width: Math.max(0.01, box.width - 2 * (box.stroke + inset)),
     height: Math.max(0.01, box.height - 2 * box.stroke),
   };
-  return getIntersectedStockBounds(STOCK_TEXT_CANVAS, inner);
 }
 
 function _getPermissionStatusTexts(
@@ -55,137 +56,110 @@ function _getPermissionStatusTexts(
   return [...new Set(seen)];
 }
 
-function _createPermissionSlipSlot(
-  seed: Readonly<ConsentBaseSlotSeed>,
-  slipTop: number,
-  context: Readonly<PermissionAndHistoryContext>,
+function _createPermissionBaseSlotsForIndex(
   index: number,
-): WrappedTextSlot {
-  const diagnostic = getConsentSlotDiagnostic({
-    theme: context.theme,
-    boxNeighbor: createConsentNeighbor(
-      `permissions.${index}.slip`,
-      "sketch.box",
-    ),
-    motionNeighbor: createConsentNeighbor(
-      `permissions.${index}.turn`,
-      "motion.entrance.easing",
-    ),
-  });
-  const base = createConsentBaseSlot(seed, context.theme, diagnostic);
-  return {
-    ...base,
-    availableBounds: _getBoxContainedBounds(base, 48, {
-      width: 460,
-      height: 96,
-      radius: context.metrics.slipRadius,
-      stroke: CONSENT_UNIT_HALF_STROKE,
-      top: slipTop,
-    }),
-  };
-}
-
-/** Declares recipient, purpose, and status slots for every consent slip. */
-export function getConsentPermissionSlots(
   context: Readonly<PermissionAndHistoryContext>,
 ): WrappedTextSlot[] {
-  return context.input.permissions.flatMap((permission, index) => {
-    const slipTop = 190 + index * 102;
-    const statusTexts = _getPermissionStatusTexts(
-      context.input,
-      index,
-      context.timeline,
-    );
-    const recipient = _createPermissionSlipSlot(
-      {
-        fieldPath: ["permissions", index, "recipient"],
-        text: permission.recipient,
-        x: 58,
-        y: slipTop + 18,
-        width: 440,
-        fontSize: 12,
-        maxLines: 1,
-      },
-      slipTop,
-      context,
-      index,
-    );
-    const status = _createPermissionSlipSlot(
-      {
-        fieldPath: ["permissions", index, "status"],
-        text: statusTexts[0],
-        envelopeTexts: statusTexts.length > 1 ? statusTexts : undefined,
-        x: 58,
-        y: slipTop + 76,
-        width: 440,
-        fontSize: 12,
-        maxLines: 1,
-      },
-      slipTop,
-      context,
-      index,
-    );
-    const purpose = context.input.showPurpose
+  const permission = context.input.permissions[index];
+  const slipTop = 190 + index * 102;
+  const statusTexts = _getPermissionStatusTexts(
+    context.input,
+    index,
+    context.timeline,
+  );
+  const seeds = [
+    {
+      fieldPath: ["permissions", index, "recipient"],
+      text: permission.recipient,
+      y: slipTop + 18,
+    },
+    {
+      fieldPath: ["permissions", index, "status"],
+      text: statusTexts[0],
+      envelopeTexts: statusTexts.length > 1 ? statusTexts : undefined,
+      y: slipTop + 76,
+    },
+    ...(context.input.showPurpose
       ? [
-          _createPermissionSlipSlot(
-            {
-              fieldPath: ["permissions", index, "purpose"],
-              text: permission.purpose,
-              x: 58,
-              y: slipTop + 49,
-              width: 440,
-              fontSize: 12,
-              maxLines: 1,
-            },
-            slipTop,
-            context,
-            index,
-          ),
+          {
+            fieldPath: ["permissions", index, "purpose"],
+            text: permission.purpose,
+            y: slipTop + 49,
+          },
         ]
-      : [];
-    return [recipient, status, ...purpose];
+      : []),
+  ];
+  return seeds.map((seed) => {
+    return createConsentBaseSlot(
+      { ...seed, x: 58, width: 440, fontSize: 12, maxLines: 1 },
+      context.theme,
+    );
   });
 }
 
-function _createHistoryRecordSlot(
-  seed: Readonly<ConsentBaseSlotSeed>,
-  recordTop: number,
-  context: Readonly<PermissionAndHistoryContext>,
+function _createRecordBaseSlotsForIndex(
   index: number,
-): WrappedTextSlot {
-  const diagnostic = getConsentSlotDiagnostic({
-    theme: context.theme,
-    boxNeighbor: createConsentNeighbor(
-      `priorRecords.${index}.box`,
-      "sketch.box",
+  context: Readonly<PermissionAndHistoryContext>,
+): WrappedTextSlot[] {
+  const record = context.input.priorRecords[index];
+  const rowY = 536 + index * 38;
+  return [
+    createConsentBaseSlot(
+      {
+        fieldPath: ["priorRecords", index, "recipient"],
+        text: record.recipient,
+        x: 58,
+        y: rowY,
+        width: 410,
+        fontSize: 12,
+        maxLines: 1,
+      },
+      context.theme,
     ),
-  });
-  const base = createConsentBaseSlot(seed, context.theme, diagnostic);
-  return {
-    ...base,
-    availableBounds: _getBoxContainedBounds(base, 48, {
-      width: 864,
-      height: 34,
-      radius: context.metrics.recordRadius,
-      stroke: CONSENT_UNIT_HALF_STROKE,
-      top: recordTop,
-    }),
-  };
+    createConsentBaseSlot(
+      {
+        fieldPath: ["priorRecords", index, "dateLabel"],
+        text: record.dateLabel,
+        x: 490,
+        y: rowY,
+        width: 410,
+        fontSize: 12,
+        maxLines: 1,
+      },
+      context.theme,
+    ),
+    createConsentBaseSlot(
+      {
+        fieldPath: ["priorRecords", index, "summary"],
+        text: record.summary,
+        x: 58,
+        y: 552 + index * 38,
+        width: 844,
+        fontSize: 12,
+        maxLines: 1,
+      },
+      context.theme,
+    ),
+  ];
 }
 
-/** Declares sharing history heading and record slots when present. */
-export function getConsentHistorySlots(
+/** Declares un-cleared base slots for all permission slips. */
+export function getConsentPermissionBaseSlots(
+  context: Readonly<PermissionAndHistoryContext>,
+): WrappedTextSlot[] {
+  return context.input.permissions.flatMap((_permission, index) => {
+    return _createPermissionBaseSlotsForIndex(index, context);
+  });
+}
+
+/** Declares un-cleared base slots for sharing history heading and records. */
+export function getConsentHistoryBaseSlots(
   context: Readonly<PermissionAndHistoryContext>,
 ): WrappedTextSlot[] {
   if (context.input.priorRecords.length === 0) {
     return [];
   }
-  const headingDiagnostic = getConsentSlotDiagnostic({
-    theme: context.theme,
-    boxNeighbor: createConsentNeighbor("priorRecords.0.box", "sketch.box"),
-    shapeNeighbor: createConsentNeighbor("consentDesk", "sketch.shape"),
-  });
-  const headingBase = createConsentBaseSlot(
+  const heading = createConsentBaseSlot(
     {
       fieldPath: ["labels", "history"],
       text: context.input.labels.history,
@@ -196,63 +170,85 @@ export function getConsentHistorySlots(
       maxLines: 1,
     },
     context.theme,
-    headingDiagnostic,
   );
-  const heading: WrappedTextSlot = {
-    ...headingBase,
-    availableBounds: getIntersectedStockBounds(STOCK_TEXT_CANVAS, {
-      x: 0,
-      y: 480,
-      width: STOCK_TEXT_CANVAS.width,
-      height: Math.max(0.01, 524 - CONSENT_UNIT_HALF_STROKE - 480),
-    }),
-  };
-  const recordSlots = context.input.priorRecords.flatMap((record, index) => {
-    const recordTop = 524 + index * 38;
-    return [
-      _createHistoryRecordSlot(
-        {
-          fieldPath: ["priorRecords", index, "recipient"],
-          text: record.recipient,
-          x: 58,
-          y: 536 + index * 38,
-          width: 410,
-          fontSize: 12,
-          maxLines: 1,
-        },
-        recordTop,
-        context,
-        index,
-      ),
-      _createHistoryRecordSlot(
-        {
-          fieldPath: ["priorRecords", index, "dateLabel"],
-          text: record.dateLabel,
-          x: 490,
-          y: 536 + index * 38,
-          width: 410,
-          fontSize: 12,
-          maxLines: 1,
-        },
-        recordTop,
-        context,
-        index,
-      ),
-      _createHistoryRecordSlot(
-        {
-          fieldPath: ["priorRecords", index, "summary"],
-          text: record.summary,
-          x: 58,
-          y: 552 + index * 38,
-          width: 844,
-          fontSize: 12,
-          maxLines: 1,
-        },
-        recordTop,
-        context,
-        index,
-      ),
-    ];
+  const records = context.input.priorRecords.flatMap((_record, index) => {
+    return _createRecordBaseSlotsForIndex(index, context);
   });
-  return [heading, ...recordSlots];
+  return [heading, ...records];
+}
+
+/** Clears one permission slip slot post-clearance with differential checks. */
+export function clearConsentPermissionSlot(
+  slot: Readonly<WrappedTextSlot>,
+  index: number,
+  context: Readonly<PermissionAndHistoryContext>,
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (isBlankConsentSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const inner = _getBoxInnerRect(slot, 48, {
+    width: 460,
+    height: 96,
+    radius: context.metrics.slipRadius,
+    stroke: CONSENT_UNIT_HALF_STROKE,
+    top: 190 + index * 102,
+  });
+  const allRect = getIntersectedStockBounds(baseRect, inner);
+  const isWithdrawn = context.input.permissions[index].withdrawn;
+  const diagnostic = getConsentSlotDiagnostic({
+    theme: context.theme,
+    boxNeighbor: doesConsentCategoryContribute(baseRect, allRect, allRect)
+      ? createConsentNeighbor(`permissions.${index}.slip`, "sketch.box")
+      : undefined,
+    motionKinds: isWithdrawn ? ["entrance"] : [],
+    motionNeighbor: isWithdrawn
+      ? createConsentNeighbor(
+          `permissions.${index}.turn`,
+          "motion.entrance.easing",
+        )
+      : undefined,
+  });
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
+}
+
+/** Clears one prior-record slot post-clearance inside its rounded box. */
+export function clearConsentHistoryRecordSlot(
+  slot: Readonly<WrappedTextSlot>,
+  index: number,
+  context: Readonly<PermissionAndHistoryContext>,
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (isBlankConsentSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const inner = _getBoxInnerRect(slot, 48, {
+    width: 864,
+    height: 34,
+    radius: context.metrics.recordRadius,
+    stroke: CONSENT_UNIT_HALF_STROKE,
+    top: 524 + index * 38,
+  });
+  const allRect = getIntersectedStockBounds(baseRect, inner);
+  const diagnostic = getConsentSlotDiagnostic({
+    theme: context.theme,
+    boxNeighbor: doesConsentCategoryContribute(baseRect, allRect, allRect)
+      ? createConsentNeighbor(`priorRecords.${index}.box`, "sketch.box")
+      : undefined,
+  });
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }

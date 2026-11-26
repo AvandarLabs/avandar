@@ -15,6 +15,9 @@ export const REFERRAL_CONSENT_ITEM = "referral-consent-withdrawal";
 /** Half-width of unscaled 1 px SVG strokes in Referral Consent Withdrawal. */
 export const CONSENT_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing kinds animating consent withdrawal geometry. */
+export type ConsentMotionKind = "entrance";
+
 /** Scaled stroke half-widths and corner radii for consent scene geometry. */
 export type ConsentThemeMetrics = {
   emphasisHalf: number;
@@ -33,6 +36,7 @@ export type ConsentSegment = Readonly<{
   y1: number;
   x2: number;
   y2: number;
+  isMoving: boolean;
 }>;
 
 /** Prepared contact pose and optional worker hand segment at one frame. */
@@ -63,6 +67,7 @@ type ConsentDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
+  motionKinds?: readonly ConsentMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
 
@@ -118,6 +123,7 @@ function _getTurningHandAtFrame(
     y1: 150,
     x2: handX,
     y2: 190 + targetIndex * 102 + 45,
+    isMoving: activeTurn !== 0,
   };
 }
 
@@ -152,9 +158,27 @@ function _getContactPoseAtFrame(
     isHeld: progress === 1,
     isHandling,
     hand: isHandling
-      ? { x1: 760, y1: 150, x2: x + 350, y2: y + 28 }
+      ? { x1: 760, y1: 150, x2: x + 350, y2: y + 28, isMoving: progress !== 0 }
       : undefined,
   };
+}
+
+function _getHeldContactOrders(input: Readonly<Input>): number[] {
+  const withdrawnSet = new Set(
+    input.permissions
+      .filter((permission) => {
+        return permission.withdrawn;
+      })
+      .map((permission) => {
+        return permission.id;
+      }),
+  );
+  const flags = input.plannedContacts.map((contact) => {
+    return withdrawnSet.has(contact.permissionId);
+  });
+  return flags.map((isHeld, index) => {
+    return isHeld ? flags.slice(0, index).filter(Boolean).length : -1;
+  });
 }
 
 /** Returns scaled stroke half-widths and corner radii for the consent scene. */
@@ -179,19 +203,20 @@ export function createConsentNeighbor(
   slotId: string,
   tokenPath: string,
 ): TextSlotIdentity {
-  return {
-    item: REFERRAL_CONSENT_ITEM,
-    slotId,
-    fieldPath: [],
-    tokenPath,
-  };
+  return { item: REFERRAL_CONSENT_ITEM, slotId, fieldPath: [], tokenPath };
 }
 
 /** Returns rough-box, rough-shape, or uncertified motion easing diagnostics. */
 export function getConsentSlotDiagnostic(
   options: Readonly<ConsentDiagnosticOptions>,
 ): ConsentSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionNeighbor } = options;
+  const {
+    theme,
+    boxNeighbor,
+    shapeNeighbor,
+    motionKinds = [],
+    motionNeighbor,
+  } = options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
@@ -204,12 +229,12 @@ export function getConsentSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionNeighbor) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["entrance"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
 }
@@ -229,20 +254,7 @@ export function getConsentTimelineFromTheme(
     .map((permission) => {
       return permission.id;
     });
-  const heldContactIndices = input.plannedContacts.map((contact) => {
-    const isWithdrawn = Boolean(
-      input.permissions.find((permission) => {
-        return permission.id === contact.permissionId;
-      })?.withdrawn,
-    );
-    return isWithdrawn;
-  });
-  const heldOrders = input.plannedContacts.map((_contact, index) => {
-    if (!heldContactIndices[index]) {
-      return -1;
-    }
-    return heldContactIndices.slice(0, index).filter(Boolean).length;
-  });
+  const heldOrders = _getHeldContactOrders(input);
   return LOOP_FRAMES.map((frame) => {
     return {
       frame,

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useConsentSlipPresentation>,
-  "turn" | "index" | "input"
+  "turn" | "index" | "input" | "permission"
 >;
 /** Render the consent slip copy. */
 export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
@@ -15,7 +15,10 @@ export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
   return (
     <g opacity={Math.abs(2 * props.turn - 1)}>
       <g>
-        <ConsentCheckedLabel slotId={`permissions.${props.index}.recipient`} />
+        <ConsentCheckedLabel
+          slotId={`permissions.${props.index}.recipient`}
+          text={props.permission.recipient}
+        />
         <ConsentCheckedLabel
           slotId={`permissions.${props.index}.status`}
           text={statusText}
@@ -23,7 +26,10 @@ export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
       </g>
       {props.input.showPurpose ? (
         <g>
-          <ConsentCheckedLabel slotId={`permissions.${props.index}.purpose`} />
+          <ConsentCheckedLabel
+            slotId={`permissions.${props.index}.purpose`}
+            text={props.permission.purpose}
+          />
         </g>
       ) : undefined}
     </g>

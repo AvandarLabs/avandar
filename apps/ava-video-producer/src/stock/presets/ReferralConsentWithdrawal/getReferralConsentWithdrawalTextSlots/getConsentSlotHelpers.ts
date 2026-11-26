@@ -4,21 +4,11 @@ import {
   type StockSlotLineBox,
 } from "../../../primitives/getStockSlotLineBounds";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
-import {
-  REFERRAL_CONSENT_ITEM,
-  type ConsentSegment,
-  type ConsentSlotDiagnostic,
-} from "../ReferralConsentWithdrawalTextGeometry";
+import { REFERRAL_CONSENT_ITEM } from "../ReferralConsentWithdrawalTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type {
-  StockTextRectangle,
-  WrappedTextSlot,
-} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type {
-  StockBoundsEdges,
-  StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
+import type { ConsentObstacle } from "./clearConsentObstacleBands";
 
 const PHONE_HANDSET_NORMAL_LENGTH = Math.hypot(16, 13);
 
@@ -43,11 +33,10 @@ export type ConsentContainerBox = {
   top: number;
 };
 
-/** Creates a normalized wrapped slot with optional geometry diagnostics. */
+/** Creates a normalized wrapped slot without premature geometry diagnostics. */
 export function createConsentBaseSlot(
   seed: Readonly<ConsentBaseSlotSeed>,
   theme: ResolvedVideoTheme,
-  diagnostic: ConsentSlotDiagnostic | undefined,
 ): WrappedTextSlot {
   const base = getStockLabelSlot(
     theme,
@@ -63,13 +52,20 @@ export function createConsentBaseSlot(
   return {
     ...base,
     ...(seed.envelopeTexts ? { envelopeTexts: seed.envelopeTexts } : {}),
-    ...(diagnostic ?? {}),
   };
+}
+
+/** Returns true when a slot and all its envelope texts are blank/whitespace. */
+export function isBlankConsentSlot(slot: Readonly<WrappedTextSlot>): boolean {
+  const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
+  return texts.every((text) => {
+    return text.trim().length === 0;
+  });
 }
 
 /** Measures per-line stroked bands across primary and envelope texts. */
 export function getConsentSlotLineBands(
-  slot: WrappedTextSlot,
+  slot: Readonly<WrappedTextSlot>,
 ): StockSlotLineBox[] {
   const texts = [...new Set([slot.text, ...(slot.envelopeTexts ?? [])])];
   return texts.flatMap((text) => {
@@ -83,7 +79,7 @@ export function getConsentSlotLineBands(
 
 /** Returns the maximum rounded-corner inset across every witness text. */
 export function getConsentSlotMaxInset(
-  slot: WrappedTextSlot,
+  slot: Readonly<WrappedTextSlot>,
   box: Readonly<ConsentContainerBox>,
 ): number {
   const texts = [...new Set([slot.text, ...(slot.envelopeTexts ?? [])])];
@@ -100,61 +96,54 @@ export function getConsentSlotMaxInset(
   }, 0);
 }
 
-/** Converts a rectangle into four directional edges for obstacle clearance. */
-export function consentRectangleToEdges(
-  rectangle: Readonly<StockTextRectangle>,
-): StockBoundsEdges {
-  return {
-    left: rectangle.x,
-    top: rectangle.y,
-    right: rectangle.x + rectangle.width,
-    bottom: rectangle.y + rectangle.height,
-  };
-}
-
 /**
- * Returns the exact stroked bounding box of the idle phone handset arc
+ * Returns the exact stroked obstacle of the idle phone handset arc
  * `M858 145 Q874 132 890 145` including butt-cap normal expansion.
  */
-export function getPhoneHandsetObstacle(halfStroke: number): StockObstacleBox {
+export function getPhoneHandsetObstacle(halfStroke: number): ConsentObstacle {
   const normalX = (13 / PHONE_HANDSET_NORMAL_LENGTH) * halfStroke;
   const normalY = (16 / PHONE_HANDSET_NORMAL_LENGTH) * halfStroke;
   return {
-    xMin: 858 - normalX,
-    xMax: 890 + normalX,
-    yMin: 138.5 - halfStroke,
-    yMax: 145 + normalY,
+    shape: "box",
+    box: {
+      xMin: 858 - normalX,
+      xMax: 890 + normalX,
+      yMin: 138.5 - halfStroke,
+      yMax: 145 + normalY,
+    },
+    kind: "shape",
+    motions: [],
   };
 }
 
-/**
- * Clips a round-capped line segment capsule to one text line's vertical band,
- * returning its exact horizontal span inside that band or `undefined`.
- */
-export function getStrokedSegmentObstacleForBand(
-  segment: ConsentSegment,
-  halfStroke: number,
-  band: Readonly<StockSlotLineBox>,
-): StockObstacleBox | undefined {
-  const minY = Math.min(segment.y1, segment.y2) - halfStroke;
-  const maxY = Math.max(segment.y1, segment.y2) + halfStroke;
-  if (band.yMax <= minY || band.yMin >= maxY) {
-    return undefined;
+/** Shifts a consent obstacle by `(-deltaX, -deltaY)` to slot coords. */
+export function shiftConsentObstacle(
+  obstacle: ConsentObstacle,
+  deltaX: number,
+  deltaY: number,
+): ConsentObstacle {
+  if (obstacle.shape === "box") {
+    return {
+      ...obstacle,
+      box: {
+        xMin: obstacle.box.xMin - deltaX,
+        xMax: obstacle.box.xMax - deltaX,
+        yMin: obstacle.box.yMin - deltaY,
+        yMax: obstacle.box.yMax - deltaY,
+      },
+    };
   }
-  const deltaY = segment.y2 - segment.y1;
-  const deltaX = segment.x2 - segment.x1;
-  const rawLow =
-    deltaY === 0 ? 0 : (band.yMin - halfStroke - segment.y1) / deltaY;
-  const rawHigh =
-    deltaY === 0 ? 1 : (band.yMax + halfStroke - segment.y1) / deltaY;
-  const tLow = Math.max(0, Math.min(1, Math.min(rawLow, rawHigh)));
-  const tHigh = Math.max(0, Math.min(1, Math.max(rawLow, rawHigh)));
-  const xLow = segment.x1 + deltaX * tLow;
-  const xHigh = segment.x1 + deltaX * tHigh;
+  if (obstacle.shape === "polygon") {
+    return {
+      ...obstacle,
+      points: obstacle.points.map((point) => {
+        return { x: point.x - deltaX, y: point.y - deltaY };
+      }),
+    };
+  }
   return {
-    xMin: Math.min(xLow, xHigh) - halfStroke,
-    xMax: Math.max(xLow, xHigh) + halfStroke,
-    yMin: Math.max(minY, band.yMin),
-    yMax: Math.min(maxY, band.yMax),
+    ...obstacle,
+    cx: obstacle.cx - deltaX,
+    cy: obstacle.cy - deltaY,
   };
 }

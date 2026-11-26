@@ -15,6 +15,9 @@ export const RESIDENT_BALLOTS_ITEM = "resident-budget-ballots";
 /** Half-width of unscaled 1 px SVG strokes in Resident Budget Ballots. */
 export const BALLOT_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing categories that animate Resident Budget Ballots geometry. */
+export type BallotMotionKind = "travel" | "exit" | "entrance";
+
 /** Scaled stroke half-widths and corner radii for ballot scene geometry. */
 export type BallotThemeMetrics = {
   emphasisHalf: number;
@@ -32,7 +35,9 @@ export type BallotPaperPose = {
   height: number;
   sourceX: number;
   cast: number;
+  lift: number;
   unfold: number;
+  markOpacity: number;
   isHandling: boolean;
   hasPrivacyScreen: boolean;
 };
@@ -43,6 +48,7 @@ export type BallotFramePose = {
   boxLift: number;
   boxOpacity: number;
   displayOffset: number;
+  exitProgress: number;
   papers: BallotPaperPose[];
 };
 
@@ -56,7 +62,7 @@ type BallotDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: ReadonlyArray<"travel" | "exit" | "entrance">;
+  motionKinds?: readonly BallotMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
 
@@ -65,6 +71,13 @@ type BallotTallyTarget = {
   targetY: number;
   targetWidth: number;
   targetHeight: number;
+};
+
+type PaperMotionRamps = {
+  cast: number;
+  lift: number;
+  unfold: number;
+  markOpacity: number;
 };
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
@@ -96,37 +109,32 @@ function _getBallotTallyTarget(
   };
 }
 
-function _getPaperPoseAtFrame(
-  input: Readonly<Input>,
+function _getPaperMotionRamps(
+  isAbstained: boolean,
   index: number,
   frame: number,
   theme: ResolvedVideoTheme,
-  scales: Readonly<{ scaleStagger: (frames: number) => number }>,
-): BallotPaperPose {
-  const ballot = input.ballots[index];
-  const target = _getBallotTallyTarget(input, index);
-  const sourceX = 60 + index * 106;
-  const listStagger = scales.scaleStagger(theme.semantic.motion.stagger.list);
-  const cast =
-    ballot.projectId === null
-      ? 0
-      : getMotionEasingProgressFromTheme({
-          theme,
-          kind: "travel",
-          frame,
-          startFrame: 40 + index * scales.scaleStagger(3),
-          authoredFrames: 14,
-        });
-  const lift =
-    ballot.projectId === null
-      ? 0
-      : getMotionEasingProgressFromTheme({
-          theme,
-          kind: "travel",
-          frame,
-          startFrame: 84 + index * listStagger,
-          authoredFrames: theme.semantic.motion.whip,
-        });
+  scaleStagger: (frames: number) => number,
+): PaperMotionRamps {
+  const listStagger = scaleStagger(theme.semantic.motion.stagger.list);
+  const cast = isAbstained
+    ? 0
+    : getMotionEasingProgressFromTheme({
+        theme,
+        kind: "travel",
+        frame,
+        startFrame: 40 + index * scaleStagger(3),
+        authoredFrames: 14,
+      });
+  const lift = isAbstained
+    ? 0
+    : getMotionEasingProgressFromTheme({
+        theme,
+        kind: "travel",
+        frame,
+        startFrame: 84 + index * listStagger,
+        authoredFrames: theme.semantic.motion.whip,
+      });
   const unfold = getMotionEasingProgressFromTheme({
     theme,
     kind: "travel",
@@ -134,6 +142,32 @@ function _getPaperPoseAtFrame(
     startFrame: 112 + index * listStagger,
     authoredFrames: 10,
   });
+  const markRamp = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "entrance",
+    frame,
+    startFrame: 18 + index * listStagger,
+    authoredFrames: theme.semantic.motion.press,
+  });
+  return { cast, lift, unfold, markOpacity: markRamp * (1 - unfold) };
+}
+
+function _getPaperPoseAtFrame(
+  input: Readonly<Input>,
+  index: number,
+  frame: number,
+  theme: ResolvedVideoTheme,
+  scaleStagger: (frames: number) => number,
+): BallotPaperPose {
+  const target = _getBallotTallyTarget(input, index);
+  const sourceX = 60 + index * 106;
+  const { cast, lift, unfold, markOpacity } = _getPaperMotionRamps(
+    input.ballots[index].projectId === null,
+    index,
+    frame,
+    theme,
+    scaleStagger,
+  );
   const castX = sourceX + (440 + index * 4 - sourceX) * cast;
   const castY = 118 + (264 - 118) * cast;
   const liftedY = castY + (206 - castY) * lift;
@@ -144,7 +178,9 @@ function _getPaperPoseAtFrame(
     height: 40 + (target.targetHeight - 40) * unfold,
     sourceX,
     cast,
+    lift,
     unfold,
+    markOpacity,
     isHandling: frame >= 16 + index * 2 && frame <= 54 + index * 3,
     hasPrivacyScreen: cast === 0 && frame < 40 + index * 3,
   };
@@ -185,7 +221,7 @@ export function getBallotSlotDiagnostic(
     theme,
     boxNeighbor,
     shapeNeighbor,
-    motionKinds = ["travel", "exit"],
+    motionKinds = [],
     motionNeighbor,
   } = options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
@@ -200,7 +236,7 @@ export function getBallotSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionNeighbor) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({
@@ -210,42 +246,14 @@ export function getBallotSlotDiagnostic(
   });
 }
 
-/**
- * Computes exact SVG miter half-stroke outset (`strokeMiterlimit="4"`) for a
- * corner formed by incoming vector `(inX, inY)` and outgoing `(outX, outY)`.
- */
-export function getSvgMiterOutset(
-  options: Readonly<{
-    inX: number;
-    inY: number;
-    outX: number;
-    outY: number;
-    halfStroke: number;
-  }>,
-): number {
-  const { inX, inY, outX, outY, halfStroke } = options;
-  const inLen = Math.hypot(inX, inY);
-  const outLen = Math.hypot(outX, outY);
-  if (inLen === 0 || outLen === 0) {
-    return halfStroke;
-  }
-  const unitInX = inX / inLen;
-  const unitInY = inY / inLen;
-  const unitOutX = outX / outLen;
-  const unitOutY = outY / outLen;
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (sinHalfAngle <= 0 || 1 / sinHalfAngle > 4) {
-    return halfStroke;
-  }
-  return halfStroke / sinHalfAngle;
-}
-
 /** Samples box lid lift, tally offset, and paper poses across 180 frames. */
 export function getBallotTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): BallotFramePose[] {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const { scaleStagger } = createVideoMotionScalesFromTokens(
+    theme.semantic.motion,
+  );
   return LOOP_FRAMES.map((frame) => {
     const boxLift =
       48 *
@@ -256,32 +264,28 @@ export function getBallotTimelineFromTheme(
         startFrame: 76,
         authoredFrames: theme.semantic.motion.whip,
       });
-    const boxOpacity =
-      1 -
-      getMotionEasingProgressFromTheme({
-        theme,
-        kind: "exit",
-        frame,
-        startFrame: 108,
-        authoredFrames: theme.semantic.motion.press,
-      });
-    const displayOffset =
-      256 *
-      (1 -
-        getMotionEasingProgressFromTheme({
-          theme,
-          kind: "exit",
-          frame,
-          startFrame: 84,
-          authoredFrames: 24,
-        }));
+    const boxExit = getMotionEasingProgressFromTheme({
+      theme,
+      kind: "exit",
+      frame,
+      startFrame: 108,
+      authoredFrames: theme.semantic.motion.press,
+    });
+    const exitProgress = getMotionEasingProgressFromTheme({
+      theme,
+      kind: "exit",
+      frame,
+      startFrame: 84,
+      authoredFrames: 24,
+    });
     return {
       frame,
       boxLift,
-      boxOpacity,
-      displayOffset,
+      boxOpacity: 1 - boxExit,
+      displayOffset: 256 * (1 - exitProgress),
+      exitProgress,
       papers: input.ballots.map((_ballot, index) => {
-        return _getPaperPoseAtFrame(input, index, frame, theme, scales);
+        return _getPaperPoseAtFrame(input, index, frame, theme, scaleStagger);
       }),
     };
   });

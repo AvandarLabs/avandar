@@ -40,6 +40,7 @@ export function ContactCard({
       <g>
         <ConsentCheckedLabel
           slotId={`plannedContacts.${index}.label`}
+          text={contact.label}
           x={x + 10}
           y={y + 16}
         />
