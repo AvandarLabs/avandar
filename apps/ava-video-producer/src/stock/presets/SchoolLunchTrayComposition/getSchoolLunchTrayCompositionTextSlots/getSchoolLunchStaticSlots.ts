@@ -130,25 +130,26 @@ function _getLegendSlots(
     const hasSketchedRight = _isSketchedFoodSymbol(
       components[index + 1]?.symbol,
     );
+    const isBlankLabel = component.label.trim().length === 0;
     const [indexSlot, labelSlot] = _buildLegendPair(
       context.theme,
       component,
       index,
     );
     return [
-      { baseSlot: indexSlot, includeShapeNeighbor: isSketched },
-      {
-        baseSlot: labelSlot,
-        includeShapeNeighbor: isSketched || hasSketchedRight,
-      },
-    ].map(({ baseSlot, includeShapeNeighbor }) => {
-      return _finalizeStaticSlot({
+      _finalizeStaticSlot({
         context,
-        baseSlot,
+        baseSlot: indexSlot,
         isVisible: _alwaysVisible,
-        includeShapeNeighbor,
-      });
-    });
+        includeShapeNeighbor: isSketched || (hasSketchedRight && isBlankLabel),
+      }),
+      _finalizeStaticSlot({
+        context,
+        baseSlot: labelSlot,
+        isVisible: _alwaysVisible,
+        includeShapeNeighbor: isSketched || hasSketchedRight,
+      }),
+    ];
   });
 }
 
@@ -231,42 +232,39 @@ function _getEdgeSlots(
   hasSketchedLegendSymbol: boolean,
 ): { planSlot: WrappedTextSlot; captionSlot: WrappedTextSlot } {
   const { input, theme } = context;
-  const planBase = getStockLabelSlot(
-    theme,
-    SCHOOL_LUNCH_ITEM,
-    ["labels", "plan"],
-    input.labels.plan,
-    48,
-    34,
-    864,
-    20,
-    1,
-  );
-  const captionBase = getStockLabelSlot(
-    theme,
-    SCHOOL_LUNCH_ITEM,
-    ["caption"],
-    input.caption,
-    48,
-    589,
-    864,
-    12,
-    1,
-  );
-  return {
-    planSlot: _finalizeStaticSlot({
-      context,
-      baseSlot: planBase,
-      isVisible: _alwaysVisible,
-      includeShapeNeighbor: hasSketchedLegendSymbol,
-    }),
-    captionSlot: _finalizeStaticSlot({
-      context,
-      baseSlot: captionBase,
-      isVisible: _alwaysVisible,
-      includeShapeNeighbor: false,
-    }),
-  };
+  const planSlot = _finalizeStaticSlot({
+    context,
+    baseSlot: getStockLabelSlot(
+      theme,
+      SCHOOL_LUNCH_ITEM,
+      ["labels", "plan"],
+      input.labels.plan,
+      48,
+      34,
+      864,
+      20,
+      1,
+    ),
+    isVisible: _alwaysVisible,
+    includeShapeNeighbor: hasSketchedLegendSymbol,
+  });
+  const captionSlot = _finalizeStaticSlot({
+    context,
+    baseSlot: getStockLabelSlot(
+      theme,
+      SCHOOL_LUNCH_ITEM,
+      ["caption"],
+      input.caption,
+      48,
+      589,
+      864,
+      12,
+      1,
+    ),
+    isVisible: _alwaysVisible,
+    includeShapeNeighbor: false,
+  });
+  return { planSlot, captionSlot };
 }
 
 /** Declares non-compartment plan, legend, learner, tally, and caption slots. */
@@ -278,7 +276,6 @@ export function getSchoolLunchStaticSlots(
       return _isSketchedFoodSymbol(symbol);
     },
   );
-  const { planSlot, captionSlot } = _getEdgeSlots(context, hasSketchedLegend);
   const tallySlots = _buildTallyBaseSlots(context.input, context.theme).map(
     (baseSlot) => {
       return _finalizeStaticSlot({
@@ -290,10 +287,9 @@ export function getSchoolLunchStaticSlots(
     },
   );
   return {
-    planSlot,
+    ..._getEdgeSlots(context, hasSketchedLegend),
     legendSlots: _getLegendSlots(context),
     learnerSlots: _getLearnerSlots(context, hasSketchedLegend),
     tallySlots,
-    captionSlot,
   };
 }

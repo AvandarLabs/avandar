@@ -181,3 +181,47 @@ test("school lunch attributes rough box and rough shape honestly while admitting
     return fixtures.render(preset, input, classicExtreme, 92);
   });
 });
+
+test("school lunch attributes rough shape to legend index across whitespace component labels", () => {
+  const base = stockContracts[preset].defaultInput;
+  const roughShape = _patchRoughSketch("shape");
+  (["fruit", "vegetables"] as const).forEach((symbol) => {
+    const emptyTrays = base.trays.map((tray) => {
+      return { ...tray, componentIds: [] };
+    });
+    const whitespaceInput = {
+      ...base,
+      plannedComponents: [
+        { id: "g", label: " ", symbol: "grain" as const },
+        { id: "s", label: "Produce", symbol },
+      ],
+      trays: emptyTrays,
+    };
+    const blankReport = fixtures.report(preset, whitespaceInput, roughShape);
+    assert.equal(blankReport.ok, false);
+    assert.ok(
+      _hasUnsupportedGeometry(
+        blankReport,
+        "plannedComponents.0.index",
+        "sketch.shape",
+      ),
+      `${symbol}:${JSON.stringify(blankReport.issues)}`,
+    );
+    const labeledInput = {
+      ...whitespaceInput,
+      plannedComponents: [
+        { ...whitespaceInput.plannedComponents[0], label: "Grain" },
+        whitespaceInput.plannedComponents[1],
+      ],
+    };
+    const labeledReport = fixtures.report(preset, labeledInput, roughShape);
+    assert.ok(
+      !_hasUnsupportedGeometry(
+        labeledReport,
+        "plannedComponents.0.index",
+        "sketch.shape",
+      ),
+      `${symbol}:${JSON.stringify(labeledReport.issues)}`,
+    );
+  });
+});

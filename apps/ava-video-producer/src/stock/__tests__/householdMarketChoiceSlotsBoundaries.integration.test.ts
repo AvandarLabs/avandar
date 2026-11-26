@@ -47,6 +47,32 @@ function _patchValueRoleSize(
   });
 }
 
+function _patchProductOutlineStroke(
+  outlineWidth: number,
+  strokeScale: number,
+): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "figtreeStudio",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            strokeWidth: { thin: 1, heavy: outlineWidth },
+            multiplier: { stroke: strokeScale },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.thin",
+              outline: "$atomic.strokeWidth.heavy",
+              scale: "$atomic.multiplier.stroke",
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("household market admits JetBrains Mono and rejects Inter when product label hits its price", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
@@ -161,6 +187,39 @@ test("household market enforces obstacle-free vertical clearance between remaini
     fixtures.render(preset, hiddenInput, tallSource, 150),
     /data-balance=/,
   );
+});
+
+test("household market rejects protruding vegetable symbol outline miter hitting shopper label", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input: Input = {
+    ...base,
+    products: [
+      {
+        id: "v",
+        label: "Greens",
+        symbol: "vegetables",
+        price: 2,
+        chosen: true,
+      },
+      { id: "g", label: "Grain", symbol: "grain", price: 3, chosen: false },
+    ],
+    labels: { ...base.labels, shopper: "Household shopper" },
+  };
+  const thinSource = _patchProductOutlineStroke(1, 1);
+  assert.equal(fixtures.report(preset, input, thinSource).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, thinSource, 41);
+  });
+  const heavySource = _patchProductOutlineStroke(12, 2.5);
+  const report = fixtures.report(preset, input, heavySource);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "labels.shopper", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, input, heavySource, 41);
+  }, /labels\.shopper/);
 });
 
 test("household market clamps collapsed post-clearance bounds without invalid-input issues", () => {

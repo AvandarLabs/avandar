@@ -4,6 +4,9 @@ import {
   type MarketThemeMetrics,
 } from "../HouseholdMarketChoiceTextGeometry";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import type { Input } from "../HouseholdMarketChoice.schema";
+
+type MarketProductSymbol = Input["products"][number]["symbol"];
 
 type MarketPoint2D = {
   x: number;
@@ -186,22 +189,79 @@ function _getShopperBoxes(
   ];
 }
 
+const PRODUCT_SYMBOL_SPANS = {
+  beans: {
+    xMin: -12.372695,
+    xMax: 18.118024,
+    yMin: -11.522735,
+    yMax: 11.781918,
+  },
+  soap: { xMin: -13, xMax: 13, yMin: -11.5, yMax: 11.5 },
+  vegetables: { xMin: -400 / 31, xMax: 400 / 31, yMin: -12.5, yMax: 15 },
+} as const;
+
+function _getProductSymbolBoxes(
+  symbol: MarketProductSymbol,
+  centerX: number,
+  centerY: number,
+  half: number,
+): StockObstacleBox[] {
+  if (symbol === "grain") {
+    const diag = half * Math.SQRT1_2;
+    return [
+      {
+        xMin: centerX + Math.min(-half, -9 - diag),
+        xMax: centerX + Math.max(half, 9 + diag),
+        yMin: centerY + Math.min(-13, -12 - diag),
+        yMax: centerY + Math.max(12, 1 + diag),
+      },
+    ];
+  }
+  const span = PRODUCT_SYMBOL_SPANS[symbol];
+  const baseBox: StockObstacleBox = {
+    xMin: centerX + span.xMin - half,
+    xMax: centerX + span.xMax + half,
+    yMin: centerY + span.yMin - half,
+    yMax: centerY + span.yMax + half,
+  };
+  if (symbol !== "vegetables") {
+    return [baseBox];
+  }
+  const bottomMiter = _getMiterCornerBox({
+    before: { x: centerX + 9, y: centerY },
+    vertex: { x: centerX, y: centerY + 15 },
+    after: { x: centerX - 9, y: centerY },
+    halfStroke: half,
+  });
+  return bottomMiter ? [baseBox, bottomMiter] : [baseBox];
+}
+
 /**
- * Collects shelf, retailer, basket, product card, shopper, arm miter/bevel,
- * and tender obstacle boxes at `pose` for all static market labels and numbers.
+ * Collects shelf, retailer, basket, product card and symbol outline, shopper,
+ * arm miter/bevel, and tender obstacle boxes at `pose` for all static labels.
  */
 export function getMarketObstacleBoxes(
+  input: Readonly<Input>,
   pose: Readonly<MarketFramePose>,
   metrics: Readonly<MarketThemeMetrics>,
 ): StockObstacleBox[] {
   const productHalf = metrics.defaultHalfStroke;
-  const productBoxes = pose.products.map((product) => {
-    return {
+  const productBoxes = pose.products.flatMap((product, index) => {
+    const cardBox: StockObstacleBox = {
       xMin: product.x - 23 - productHalf,
       xMax: product.x + 23 + productHalf,
       yMin: product.y - 24 - productHalf,
       yMax: product.y + 24 + productHalf,
     };
+    return [
+      cardBox,
+      ..._getProductSymbolBoxes(
+        input.products[index].symbol,
+        product.x,
+        product.y,
+        metrics.outlineHalfStroke,
+      ),
+    ];
   });
   const tenderBox: StockObstacleBox = {
     xMin: pose.tenderX - 33 - HOUSEHOLD_MARKET_UNIT_HALF_STROKE,

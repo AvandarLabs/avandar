@@ -19,9 +19,9 @@ function _finalizeWrappedSlot(
   context: Readonly<MarketBuildContext>,
   baseSlot: WrappedTextSlot,
 ): WrappedTextSlot {
-  const { theme, timeline, metrics } = context;
+  const { input, theme, timeline, metrics } = context;
   const obstacles = timeline.flatMap((pose) => {
-    return getMarketObstacleBoxes(pose, metrics);
+    return getMarketObstacleBoxes(input, pose, metrics);
   });
   return {
     ...baseSlot,

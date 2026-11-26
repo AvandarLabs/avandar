@@ -20,6 +20,7 @@ export const HOUSEHOLD_MARKET_UNIT_HALF_STROKE = 0.5;
 export type MarketThemeMetrics = {
   defaultHalfStroke: number;
   emphasisHalfStroke: number;
+  outlineHalfStroke: number;
   personHalfStroke: number;
 };
 
@@ -172,6 +173,7 @@ export function getMarketThemeMetrics(
   return {
     defaultHalfStroke: scales.stroke(stroke.default) / 2,
     emphasisHalfStroke: scales.stroke(stroke.emphasis) / 2,
+    outlineHalfStroke: scales.stroke(stroke.outline) / 2,
     personHalfStroke: scales.stroke(2.5) / 2,
   };
 }

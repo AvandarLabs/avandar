@@ -51,9 +51,9 @@ function _finalizeRawStaticSlot(
   includeShapeNeighbor: boolean,
   motionKinds: ReadonlyArray<"travel" | "reveal">,
 ): SingleLineTextSlot {
-  const { theme, timeline, metrics } = context;
+  const { input, theme, timeline, metrics } = context;
   const obstacles = timeline.flatMap((pose) => {
-    return getMarketObstacleBoxes(pose, metrics);
+    return getMarketObstacleBoxes(input, pose, metrics);
   });
   return {
     ...baseSlot,
