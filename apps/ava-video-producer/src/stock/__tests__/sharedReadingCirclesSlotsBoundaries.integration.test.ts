@@ -202,3 +202,45 @@ test("shared reading circles admits side-shelf four-reader group when showGroupC
     });
   });
 });
+
+test("shared reading circles rejects two-book side-shelf collision on readingGroups.0.bookLabel", () => {
+  const twoBookSideInput: Input = {
+    ...stockContracts[preset].defaultInput,
+    startingShelf: "side",
+  };
+  const source = fixtures.theme("figtreeStudio");
+  const report = fixtures.report(preset, twoBookSideInput, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "readingGroups.0.bookLabel", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, twoBookSideInput, source, 0);
+  }, /readingGroups\.0\.bookLabel/);
+});
+
+test("shared reading circles rejects roster label colliding with carrier PersonGlyph head at frame 44", () => {
+  const base = stockContracts[preset].defaultInput;
+  const collidingRosterInput: Input = {
+    ...base,
+    learners: base.learners.map((learner, index) => {
+      return index === 4 ? { ...learner, label: "WWWWWW WWWWWWWW" } : learner;
+    }),
+  };
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+    letterSpacing: 0.3,
+  });
+  const report = fixtures.report(preset, collidingRosterInput, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "learners.4.label", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingRosterInput, source, 44);
+  }, /learners\.4\.label/);
+});

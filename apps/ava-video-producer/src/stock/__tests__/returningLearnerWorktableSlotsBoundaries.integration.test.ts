@@ -223,3 +223,28 @@ test("returning learner worktable declares all three period heading states in en
     input.periodLabels.return,
   ]);
 });
+
+test("returning learner worktable rejects moving learner label colliding with ReturningTeacher head at frame 60", () => {
+  const base = stockContracts[preset].defaultInput;
+  const collidingLearnerInput: Input = {
+    ...base,
+    showPortfolioTrail: false,
+    people: { ...base.people, learner: "WWWWWt WWWWWt WWWWWt" },
+  };
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 3.55,
+    weight: 700,
+    letterSpacing: 0.1,
+    shapeScale: 0.5,
+  });
+  const report = fixtures.report(preset, collidingLearnerInput, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "people.learner", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingLearnerInput, source, 60);
+  }, /people\.learner/);
+});

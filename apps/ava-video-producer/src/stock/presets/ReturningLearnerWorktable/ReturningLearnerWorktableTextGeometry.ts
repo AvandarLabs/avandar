@@ -51,8 +51,7 @@ type ReturningDiagnosticOptions = {
   motionNeighbor?: TextSlotIdentity;
 };
 
-/** Diagnostic fields returned for unsupported Returning Learner geometry. */
-export type ReturningSlotDiagnostic = Pick<
+type ReturningSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;

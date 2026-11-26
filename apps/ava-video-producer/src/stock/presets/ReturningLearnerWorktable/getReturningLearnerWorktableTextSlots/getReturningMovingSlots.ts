@@ -103,6 +103,26 @@ function _getPortfolioBaseSlots(
   return [learnerBase, ...sampleBases];
 }
 
+function _getTeacherWorldObstacles(
+  context: Readonly<ReturningBuildContext>,
+  pose: ReturningBuildContext["timeline"][number],
+  tableObstacles: readonly StockObstacleBox[],
+): StockObstacleBox[] {
+  const cards = context.input.returnActivities.flatMap((_activity, index) => {
+    return getReturningActivityCardObstaclesForPose(
+      context.input,
+      pose,
+      index,
+      context.metrics,
+    );
+  });
+  return [
+    ...tableObstacles,
+    ...getReturningTeacherObstaclesForPose(pose, context.metrics),
+    ...cards,
+  ];
+}
+
 function _getPortfolioSlots(
   context: Readonly<ReturningBuildContext>,
 ): WrappedTextSlot[] {
@@ -128,7 +148,7 @@ function _getPortfolioSlots(
         },
         (pose) => {
           return [
-            ...tableObstacles,
+            ..._getTeacherWorldObstacles(context, pose, tableObstacles),
             ...getReturningPortfolioObstaclesForPose(input, pose, metrics),
           ];
         },
@@ -136,26 +156,6 @@ function _getPortfolioSlots(
       ...diagnostic,
     };
   });
-}
-
-function _getTeacherWorldObstacles(
-  context: Readonly<ReturningBuildContext>,
-  pose: ReturningBuildContext["timeline"][number],
-  tableObstacles: readonly StockObstacleBox[],
-): StockObstacleBox[] {
-  const cards = context.input.returnActivities.flatMap((_activity, index) => {
-    return getReturningActivityCardObstaclesForPose(
-      context.input,
-      pose,
-      index,
-      context.metrics,
-    );
-  });
-  return [
-    ...tableObstacles,
-    ...getReturningTeacherObstaclesForPose(pose, context.metrics),
-    ...cards,
-  ];
 }
 
 function _getTeacherSlot(

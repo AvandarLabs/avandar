@@ -22,49 +22,48 @@ export type ReadingThemeMetrics = {
 };
 
 /** Frame-sampled pose for one reading group's physical book. */
-export type ReadingBookPose = Readonly<{
+export type ReadingBookPose = {
   tableX: number;
   bookX: number;
   bookY: number;
   halfWidth: number;
   pageTurn: number;
-}>;
+};
 /** Frame-sampled pose for one learner and rotated chair. */
-export type ReadingLearnerPose = Readonly<{
+export type ReadingLearnerPose = {
   x: number;
   y: number;
   isCarrying: boolean;
   seatAngle: number;
   seatProgress: number;
-}>;
+};
 /** Complete sampled scene pose at one loop frame `0..179`. */
-export type ReadingFramePose = Readonly<{
+export type ReadingFramePose = {
   frame: number;
   books: readonly ReadingBookPose[];
   learners: readonly ReadingLearnerPose[];
-}>;
+};
 type ReadingDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   shapeNeighbor?: TextSlotIdentity;
   motionKinds?: ReadonlyArray<"travel" | "entrance" | "exit">;
   motionNeighbor?: TextSlotIdentity;
 };
-/** Diagnostic fields returned for unsupported Shared Reading geometry. */
-export type ReadingSlotDiagnostic = Pick<
+type ReadingSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
-type SideCarrierPose = Readonly<{
+type SideCarrierPose = {
   x: number;
   y: number;
   bookX: number;
   bookY: number;
   isCarrying: boolean;
-}>;
-type LearnerGroupAssignment = Readonly<{
+};
+type LearnerGroupAssignment = {
   groupIndex: number;
   memberIndex: number;
-}>;
+};
 
 const PERSON_BASE_STROKE = 2.5;
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
@@ -283,13 +282,11 @@ export function getReadingTimelineFromTheme(
       return _getBookPoseAtFrame(input, theme, frame, groupIndex);
     });
     const learners = input.learners.map((learner) => {
-      return _getLearnerPoseAtFrame(
-        input,
-        theme,
-        frame,
-        assignments.get(learner.id)!,
-        books,
-      );
+      const assignment = assignments.get(learner.id);
+      if (!assignment) {
+        throw new Error(`Missing reading assignment ${learner.id}`);
+      }
+      return _getLearnerPoseAtFrame(input, theme, frame, assignment, books);
     });
     return { frame, books, learners };
   });

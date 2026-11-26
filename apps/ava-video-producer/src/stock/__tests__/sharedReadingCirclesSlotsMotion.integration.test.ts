@@ -176,3 +176,50 @@ test("shared reading circles attributes rough shape to pageLabel when intervenin
     JSON.stringify(roughShape.issues),
   );
 });
+
+test("shared reading circles attributes rough shape and travel/exit easing to roster numbers and book labels", () => {
+  const base = stockContracts[preset].defaultInput;
+  const roughShape = fixtures.report(preset, base, _patchRoughSketch("shape"));
+  const travel = fixtures.report(preset, base, _patchOvershoot("travel"));
+  const exit = fixtures.report(preset, base, _patchOvershoot("exit"));
+  assert.ok(
+    _hasUnsupportedGeometry(roughShape, "learners.0.number", "sketch.shape") &&
+      _hasUnsupportedGeometry(
+        travel,
+        "learners.0.number",
+        "motion.travel.easing",
+      ) &&
+      _hasUnsupportedGeometry(
+        exit,
+        "readingGroups.0.bookLabel",
+        "motion.exit.easing",
+      ),
+    JSON.stringify([roughShape.issues, travel.issues, exit.issues]),
+  );
+});
+
+test("shared reading circles attributes rough shape and travel easing to readers heading when roster label is whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankRosterInput = {
+    ...base,
+    learners: [
+      { ...base.learners[0], label: "   " },
+      ...base.learners.slice(1),
+    ],
+  };
+  const rough = fixtures.report(
+    preset,
+    blankRosterInput,
+    _patchRoughSketch("shape"),
+  );
+  const travel = fixtures.report(
+    preset,
+    blankRosterInput,
+    _patchOvershoot("travel"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(rough, "labels.readers", "sketch.shape") &&
+      _hasUnsupportedGeometry(travel, "labels.readers", "motion.travel.easing"),
+    JSON.stringify([rough.issues, travel.issues]),
+  );
+});

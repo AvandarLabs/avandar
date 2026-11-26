@@ -106,7 +106,7 @@ function _getTopCountSlots(
 function _getReadersSlot(
   context: Readonly<ReadingBuildContext>,
 ): WrappedTextSlot {
-  const { input, theme, shelfObstacles } = context;
+  const { input, theme } = context;
   const readersBase = _createCenteredHeadingSlot({
     theme,
     path: ["labels", "readers"],
@@ -120,25 +120,31 @@ function _getReadersSlot(
   const hasBlankRoster = input.learners.some((learner) => {
     return learner.label.trim().length === 0;
   });
-  return hasBlankRoster
-    ? {
-        ...readersBase,
-        availableBounds: getBoundsClearedOfObstacles({
-          bands: getStockSlotLineBounds(readersBase),
-          initial: CANVAS_EDGES,
-          obstacles: shelfObstacles,
-        }),
-        ...getReadingSlotDiagnostic({
-          theme,
-          shapeNeighbor: createReadingNeighbor("readingShelf", "sketch.shape"),
-          motionKinds: ["exit"],
-          motionNeighbor: createReadingNeighbor(
-            "readingShelf.exit",
-            "motion.exit.easing",
-          ),
-        }),
-      }
-    : readersBase;
+  if (!hasBlankRoster) {
+    return readersBase;
+  }
+  const obstacles = [
+    ...context.shelfObstacles,
+    ...context.learnerObstaclesByPose.flat(),
+    ...context.bookObstaclesByPose.flat(2),
+  ];
+  return {
+    ...readersBase,
+    availableBounds: getBoundsClearedOfObstacles({
+      bands: getStockSlotLineBounds(readersBase),
+      initial: CANVAS_EDGES,
+      obstacles,
+    }),
+    ...getReadingSlotDiagnostic({
+      theme,
+      shapeNeighbor: createReadingNeighbor("readingShelf", "sketch.shape"),
+      motionKinds: ["travel", "entrance", "exit"],
+      motionNeighbor: createReadingNeighbor(
+        "learners.motion",
+        "motion.travel.easing",
+      ),
+    }),
+  };
 }
 
 function _getHeadingSlots(

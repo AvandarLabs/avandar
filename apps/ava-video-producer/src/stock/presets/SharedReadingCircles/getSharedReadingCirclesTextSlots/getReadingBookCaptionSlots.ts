@@ -27,8 +27,13 @@ const CANVAS_EDGES: StockBoundsEdges = {
 
 function _getCaptionObstacles(
   context: Readonly<ReadingBuildContext>,
+  includeShelf: boolean,
 ): StockObstacleBox[] {
-  return [...context.tableObstacles, ...context.learnerObstaclesByPose.flat()];
+  return [
+    ...context.tableObstacles,
+    ...(includeShelf ? context.shelfObstacles : []),
+    ...context.learnerObstaclesByPose.flat(),
+  ];
 }
 
 function _getGroupBook(
@@ -115,6 +120,21 @@ function _clearCaptionSlot(
   };
 }
 
+function _getCaptionDiagnostic(
+  theme: ReadingBuildContext["theme"],
+  includeExit: boolean,
+): ReturnType<typeof getReadingSlotDiagnostic> {
+  return getReadingSlotDiagnostic({
+    theme,
+    shapeNeighbor: createReadingNeighbor("readingSeats", "sketch.shape"),
+    motionKinds: includeExit ? ["travel", "exit"] : ["travel"],
+    motionNeighbor: createReadingNeighbor(
+      "readingGroups.motion",
+      "motion.travel.easing",
+    ),
+  });
+}
+
 /** Declares reading group number, book title, and page-label slots. */
 export function getReadingBookCaptionSlots(
   context: Readonly<ReadingBuildContext>,
@@ -127,25 +147,24 @@ export function getReadingBookCaptionSlots(
     groupIndex,
     captionX,
   );
-  const obstacles = _getCaptionObstacles(context);
+  const isFrontShelf = context.input.startingShelf === "front";
+  const obstaclesWithShelf = _getCaptionObstacles(context, true);
+  const pageObstacles = isFrontShelf
+    ? obstaclesWithShelf
+    : _getCaptionObstacles(context, false);
   const isBookLabelBlank =
     _getGroupBook(context, groupIndex).label.trim().length === 0;
-  const seatDiagnostic = getReadingSlotDiagnostic({
-    theme: context.theme,
-    shapeNeighbor: createReadingNeighbor("readingSeats", "sketch.shape"),
-    motionKinds: ["travel"],
-    motionNeighbor: createReadingNeighbor(
-      "readingGroups.motion",
-      "motion.travel.easing",
-    ),
-  });
+  const captionDiagnostic = _getCaptionDiagnostic(context.theme, true);
+  const pageDiagnostic = isFrontShelf
+    ? captionDiagnostic
+    : _getCaptionDiagnostic(context.theme, false);
   return [
-    _clearCaptionSlot(numberBase, obstacles, seatDiagnostic),
-    _clearCaptionSlot(labelBase, obstacles, seatDiagnostic),
+    _clearCaptionSlot(numberBase, obstaclesWithShelf, captionDiagnostic),
+    _clearCaptionSlot(labelBase, obstaclesWithShelf, captionDiagnostic),
     _clearCaptionSlot(
       pageBase,
-      obstacles,
-      isBookLabelBlank ? seatDiagnostic : undefined,
+      pageObstacles,
+      isBookLabelBlank ? pageDiagnostic : undefined,
     ),
   ];
 }

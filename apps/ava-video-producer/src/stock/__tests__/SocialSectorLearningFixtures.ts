@@ -235,9 +235,7 @@ function _createGraphicElement(
   return createElement(StockGraphic, props);
 }
 
-/**
- * Preflight and checked SSR render harness for Unit 6f4 presets.
- */
+/** Preflight and checked SSR harness for social-sector learning presets. */
 export const SocialSectorLearningFixtures = {
   /** Returns the built-in Classic theme source. */
   classic: (): VideoThemeSource => {
