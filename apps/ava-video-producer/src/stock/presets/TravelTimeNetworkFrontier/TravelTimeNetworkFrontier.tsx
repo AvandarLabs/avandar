@@ -1,4 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getTravelTimeNetworkFrontierTextSlots } from "./getTravelTimeNetworkFrontierTextSlots/getTravelTimeNetworkFrontierTextSlots";
 import { NetworkCosts } from "./NetworkCosts";
 import { NetworkDestinations } from "./NetworkDestinations/NetworkDestinations";
 import { NetworkRoads } from "./NetworkRoads";
@@ -7,24 +10,25 @@ import type { Input } from "./TravelTimeNetworkFrontier.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
+const HEADER_SLOT_IDS = ["modeLabel", "budgetMinutes"] as const;
+
 /** Weighted schematic network reachability, independent of visual distance. */
 export function TravelTimeNetworkFrontier({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const minutes = "minutes";
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getTravelTimeNetworkFrontierTextSlots({ input, theme });
   return (
-    <g>
-      <NetworkRoads input={input} frame={frame} accent={accent} />
-      <NetworkDestinations input={input} frame={frame} accent={accent} />
-      <NetworkCosts input={input} frame={frame} />
-      <LabelSlots
-        labels={[
-          [input.modeLabel, 40, 38, 880, 20, 2],
-          [`≤ ${input.budgetMinutes} ${minutes}`, 540, 100, 380, 20, 2],
-        ]}
-      />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <NetworkRoads input={input} frame={frame} accent={accent} />
+        <NetworkDestinations input={input} frame={frame} accent={accent} />
+        <NetworkCosts input={input} frame={frame} />
+        <CheckedLabels slots={slots} ids={HEADER_SLOT_IDS} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

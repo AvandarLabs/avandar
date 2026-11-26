@@ -20,7 +20,9 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId = "surveillance-reporting-backfill";
+type PresetId =
+  | "surveillance-reporting-backfill"
+  | "travel-time-network-frontier";
 
 type PatchThemeOptions = {
   font?: string;
@@ -230,10 +232,16 @@ export const SurveillanceTravelVaccinationReunionFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic = createElement(
-      StockGraphic,
-      _createProps(preset, input, source, frame),
-    );
+    const graphic =
+      preset === "surveillance-reporting-backfill"
+        ? createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          )
+        : createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

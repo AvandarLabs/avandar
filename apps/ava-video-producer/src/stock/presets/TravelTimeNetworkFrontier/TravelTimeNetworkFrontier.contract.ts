@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getTravelTimeNetworkFrontierTextSlots } from "./getTravelTimeNetworkFrontierTextSlots/getTravelTimeNetworkFrontierTextSlots";
 import { controls } from "./TravelTimeNetworkFrontier.controls";
 import { DEFAULT_INPUT, fixtures } from "./TravelTimeNetworkFrontier.fixtures";
 import {
@@ -25,6 +27,10 @@ export const travelTimeNetworkFrontierContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getTravelTimeNetworkFrontierTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
