@@ -20,7 +20,7 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId = "saved-seed-season-return";
+type PresetId = "saved-seed-season-return" | "school-transition-rehearsal";
 
 type PatchThemeOptions = {
   font?: string;
@@ -191,7 +191,7 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `saved-seed-season-return`.
+ * `saved-seed-season-return` and `school-transition-rehearsal`.
  */
 export const SeedSchoolWorkshopShelterFixtures = {
   /**
@@ -230,10 +230,16 @@ export const SeedSchoolWorkshopShelterFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic = createElement(
-      StockGraphic,
-      _createProps(preset, input, source, frame),
-    );
+    const graphic =
+      preset === "saved-seed-season-return"
+        ? createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          )
+        : createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
