@@ -1,30 +1,28 @@
-import { SceneText } from "../SceneText";
+import { FractionCheckedLabel } from "../FractionCheckedLabel";
 import type { Input } from "../FractionMaterialTranslation.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  representation: Input["representations"][number];
+  index: number;
   input: Input;
   x: number;
 };
 /** Displays the selected material and optional fraction notation. */
 export function FractionMaterialLabels({
-  representation,
+  index,
   input,
   x,
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      <SceneText
-        text={representation.materialLabel}
-        anchor="middle"
-        slot={[x, 462, 220, 14, 3]}
+      <FractionCheckedLabel
+        slotId={`representations.${index}.materialLabel`}
+        x={x}
       />
       {input.showFractionNotation ? (
-        <SceneText
-          text={`${input.fraction.numerator} / ${input.fraction.denominator}`}
-          anchor="middle"
-          slot={[x, 540, 220, 18, 1]}
+        <FractionCheckedLabel
+          slotId={`representations.${index}.fractionNotation`}
+          x={x}
         />
       ) : undefined}
     </>

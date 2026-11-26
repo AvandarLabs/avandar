@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -14,6 +15,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./FractionMaterialTranslation.schema";
+import { getFractionMaterialTranslationTextSlots } from "./getFractionMaterialTranslationTextSlots/getFractionMaterialTranslationTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free scene contract. */
 export const fractionMaterialTranslationContract = {
@@ -29,6 +31,10 @@ export const fractionMaterialTranslationContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getFractionMaterialTranslationTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
