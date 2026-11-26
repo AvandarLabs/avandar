@@ -1,4 +1,7 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CorridorDecision } from "./CorridorDecision/CorridorDecision";
+import { getHabitatCorridorReconnectionTextSlots } from "./getHabitatCorridorReconnectionTextSlots/getHabitatCorridorReconnectionTextSlots";
 import { HabitatCaptions } from "./HabitatCaptions";
 import { HabitatLandBalance } from "./HabitatLandBalance";
 import { HabitatPlan } from "./HabitatPlan";
@@ -19,17 +22,21 @@ export function HabitatCorridorReconnection({
   background,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getHabitatCorridorReconnectionTextSlots({ input, theme });
   return (
-    <g>
-      <HabitatCaptions input={input} />
-      <CorridorDecision frame={frame} input={input} />
-      <HabitatPlan
-        frame={frame}
-        accent={accent}
-        background={background}
-        input={input}
-      />
-      <HabitatLandBalance frame={frame} accent={accent} input={input} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <HabitatCaptions input={input} />
+        <CorridorDecision frame={frame} input={input} />
+        <HabitatPlan
+          frame={frame}
+          accent={accent}
+          background={background}
+          input={input}
+        />
+        <HabitatLandBalance frame={frame} accent={accent} input={input} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
