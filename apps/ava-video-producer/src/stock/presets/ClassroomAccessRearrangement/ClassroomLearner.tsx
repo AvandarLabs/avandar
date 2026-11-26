@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClassroomCheckedLabel } from "./ClassroomCheckedLabel";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 import type { ReactNode } from "react";
@@ -90,14 +90,14 @@ function _getEnteringPosition({
 }>): Position {
   const column = index % 3;
   const lane = [210, 550, 600][column];
-  let x = Motion.mix({
+  const laneX = Motion.mix({
     t: motion.ramp(frame, 80, motion.press.duration, motion.travel.easing),
     from: 110 + index * 90,
     to: lane,
   });
-  x = Motion.mix({
+  const x = Motion.mix({
     t: motion.ramp(frame, 90, motion.chip, motion.travel.easing),
-    from: x,
+    from: laneX,
     to: 210 + column * 170,
   });
   const y = Motion.mix({
@@ -192,15 +192,7 @@ export function ClassroomLearner({
           <circle cx={-3} cy={13} r={11} />
         </g>
       )}
-      <FitText
-        text={String(index + 1)}
-        x={-25}
-        y={-19}
-        width={18}
-        fontSize={12}
-        maxLines={1}
-        normalizeWhitespace
-      />
+      <ClassroomCheckedLabel slotId={`learners.${index}.key`} x={-25} y={-19} />
     </g>
   );
 }
