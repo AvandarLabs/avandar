@@ -53,6 +53,30 @@ function _getCardInnerRect(
   };
 }
 
+function _getCircleInnerBounds(
+  slot: TextSlot,
+  centerX: number,
+  centerY: number,
+  radius: number,
+  strokeHalf: number,
+): StockTextRectangle {
+  const inset = getRoundedRectInsetFromTextSlot({
+    slot,
+    width: radius * 2,
+    height: radius * 2,
+    radius,
+    stroke: strokeHalf,
+    top: centerY - radius,
+  });
+  const totalInset = strokeHalf + inset;
+  return {
+    x: centerX - radius + totalInset,
+    y: centerY - radius + strokeHalf,
+    width: Math.max(0.01, radius * 2 - totalInset * 2),
+    height: Math.max(0.01, radius * 2 - strokeHalf * 2),
+  };
+}
+
 function _createPlaceKeySlot(
   theme: ResolvedVideoTheme,
   index: number,
@@ -69,7 +93,7 @@ function _createPlaceKeySlot(
     anchor: "middle",
     nativeAttributes: true,
   });
-  const bounds = getCoordinationCircleInnerBounds(
+  const bounds = _getCircleInnerBounds(
     base,
     25,
     rowY - 4,
@@ -135,26 +159,12 @@ function _createPlaceRequestSlot(
 /** Computes inner bounds for a single-line glyph centered inside a circle. */
 export function getCoordinationCircleInnerBounds(
   slot: TextSlot,
-  cx: number,
-  cy: number,
+  centerX: number,
+  centerY: number,
   radius: number,
   strokeHalf: number,
 ): StockTextRectangle {
-  const inset = getRoundedRectInsetFromTextSlot({
-    slot,
-    width: radius * 2,
-    height: radius * 2,
-    radius,
-    stroke: strokeHalf,
-    top: cy - radius,
-  });
-  const totalInset = strokeHalf + inset;
-  return {
-    x: cx - radius + totalInset,
-    y: cy - radius + strokeHalf,
-    width: Math.max(0.01, radius * 2 - totalInset * 2),
-    height: Math.max(0.01, radius * 2 - strokeHalf * 2),
-  };
+  return _getCircleInnerBounds(slot, centerX, centerY, radius, strokeHalf);
 }
 
 /** Declares place key, place name, and request-card slots for the left rail. */

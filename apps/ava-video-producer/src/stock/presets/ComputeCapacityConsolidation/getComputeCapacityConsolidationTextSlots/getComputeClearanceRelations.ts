@@ -92,6 +92,7 @@ function _getVerticalColumnEdges(
   options: ComputeClearanceOptions,
 ): RelationEdge[] {
   const columnCount = Math.max(
+    3,
     input.hosts.length,
     Math.min(4, input.jobs.length),
   );

@@ -88,15 +88,15 @@ function _getCornerJoinBox({
   }
   const bisectorX = -(unitIn.x + unitOut.x);
   const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLen = Math.hypot(bisectorX, bisectorY);
+  const bisectorLength = Math.hypot(bisectorX, bisectorY);
   const sinHalfAngle =
     Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (sinHalfAngle <= 1e-9 || bisectorLen <= 1e-9) {
+  if (sinHalfAngle <= 1e-9 || bisectorLength <= 1e-9) {
     return undefined;
   }
   const unitBisector = {
-    x: bisectorX / bisectorLen,
-    y: bisectorY / bisectorLen,
+    x: bisectorX / bisectorLength,
+    y: bisectorY / bisectorLength,
   };
   const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
   const secondCorner = _getOuterCorner(

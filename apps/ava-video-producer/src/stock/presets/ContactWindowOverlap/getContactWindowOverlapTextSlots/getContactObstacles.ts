@@ -166,8 +166,7 @@ function _getStencilBorders(
   });
 }
 
-/** Returns the stroked bounding box of the venue building ObjectGlyph. */
-export function getContactBuildingObstacle(
+function _getBuildingObstacle(
   metrics: Readonly<ContactThemeMetrics>,
 ): ContactObstacle {
   const scale = 44 / 48;
@@ -183,8 +182,7 @@ export function getContactBuildingObstacle(
   );
 }
 
-/** Returns the stroked box of the horizontal axis line at y = 180. */
-export function getContactAxisLineObstacle(): ContactObstacle {
+function _getAxisLineObstacle(): ContactObstacle {
   const unit = CONTACT_UNIT_HALF_STROKE;
   return _tag(
     {
@@ -198,15 +196,12 @@ export function getContactAxisLineObstacle(): ContactObstacle {
 }
 
 /** Returns all static and dynamic obstacles active across a slice of poses. */
-export function getContactPoseObstacles(
+export function getContactObstacles(
   input: Readonly<Input>,
   metrics: Readonly<ContactThemeMetrics>,
   poses: readonly ContactFramePose[],
 ): ContactObstacle[] {
-  const staticShapes = [
-    getContactBuildingObstacle(metrics),
-    getContactAxisLineObstacle(),
-  ];
+  const staticShapes = [_getBuildingObstacle(metrics), _getAxisLineObstacle()];
   return [
     ...staticShapes,
     ...poses.flatMap((pose) => {

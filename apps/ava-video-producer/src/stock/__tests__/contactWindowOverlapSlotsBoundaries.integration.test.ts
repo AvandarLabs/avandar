@@ -62,6 +62,33 @@ function _patchExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _patchOversizedAxisTheme(pixelSize: number): VideoThemeSource {
+  return harness.patchTheme({
+    font: "inter",
+    lineHeight: 1.5,
+    patch: {
+      fontSizes: { oversized: `${pixelSize}px` },
+      other: {
+        video: {
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.oversized",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("contact-window-overlap separates JetBrains Mono from proportional faces at stencil edge", () => {
   const boundaryInput: Input = {
     ...CHANGED_INPUT,
@@ -154,6 +181,44 @@ test("contact-window-overlap flags stencil left-border overlap on default while 
   assert.ok(
     _hasIssue(blocked, "investigationWindow.label", "word-overflow"),
     JSON.stringify(blocked.issues),
+  );
+});
+
+test("contact-window-overlap clears copy.denominator against axis.start across whitespace right headers", () => {
+  const source = _patchOversizedAxisTheme(115);
+  const controlInput: Input = {
+    ...CHANGED_INPUT,
+    showOverlapFractions: false,
+    sceneLabel: "S",
+    axis: { ...CHANGED_INPUT.axis, venueLabel: " ", unitLabel: "U" },
+    investigationWindow: { ...CHANGED_INPUT.investigationWindow, label: " " },
+    copy: { ...CHANGED_INPUT.copy, denominator: "D" },
+  };
+  const collidingInput: Input = {
+    ...controlInput,
+    copy: {
+      ...controlInput.copy,
+      denominator: `${"W".repeat(18)} ${"W".repeat(18)}`,
+    },
+  };
+  const tallAxisFailed = harness.report(
+    PRESET,
+    {
+      ...controlInput,
+      copy: { ...controlInput.copy, denominator: "W".repeat(25) },
+    },
+    _patchOversizedAxisTheme(140),
+  );
+  assert.equal(harness.report(PRESET, controlInput, source).ok, true);
+  const failed = harness.report(PRESET, collidingInput, source);
+  assert.equal(failed.ok, false);
+  assert.equal(tallAxisFailed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "copy.denominator", "height-overflow") &&
+      _hasIssue(failed, "axis.start", "height-overflow") &&
+      _hasIssue(tallAxisFailed, "copy.denominator", "height-overflow") &&
+      _hasIssue(tallAxisFailed, "axis.start", "height-overflow"),
+    JSON.stringify({ failed: failed.issues, tall: tallAxisFailed.issues }),
   );
 });
 

@@ -169,6 +169,7 @@ export function getContactClearanceRelations(
   return _collectBySlot([
     ..._pairVerticalBands(_getLeftColumnBands(input, options)),
     ..._pairVerticalBands(_getRightColumnBands(input, options)),
+    ..._pairVertical("copy.denominator", "axis.start"),
     ..._getHorizontalEdges(input, options.hasLedger),
   ]);
 }

@@ -23,8 +23,7 @@ function _tag(
   return motion ? { ...box, kind, motion } : { ...box, kind };
 }
 
-/** Returns the four stroked border bars of one host bay rectangle. */
-export function getComputeHostBayBorders(
+function _getHostBayBorders(
   bay: ComputeHostBayState,
   hairlineHalf: number,
 ): ComputeObstacle[] {
@@ -62,8 +61,7 @@ export function getComputeHostBayBorders(
   });
 }
 
-/** Returns optional dashed capacity guide lines across all hosts. */
-export function getComputeCapacityGuides(
+function _getCapacityGuides(
   input: Readonly<Input>,
   metrics: Readonly<ComputeThemeMetrics>,
 ): ComputeObstacle[] {
@@ -86,10 +84,7 @@ export function getComputeCapacityGuides(
   });
 }
 
-/** Returns static legend swatch boxes beside the job legend labels. */
-export function getComputeLegendSwatchObstacles(
-  input: Readonly<Input>,
-): ComputeObstacle[] {
+function _getLegendSwatchObstacles(input: Readonly<Input>): ComputeObstacle[] {
   return input.jobs.map((_job, index) => {
     const legendX = 55 + (index % 4) * 215;
     const legendY = 437 + Math.floor(index / 4) * 44;
@@ -105,10 +100,7 @@ export function getComputeLegendSwatchObstacles(
   });
 }
 
-/** Converts opaque job blocks at one pose into obstacle boxes. */
-export function getComputeJobObstacles(
-  jobs: readonly ComputeJobBox[],
-): ComputeObstacle[] {
+function _getJobObstacles(jobs: readonly ComputeJobBox[]): ComputeObstacle[] {
   return jobs.map((job) => {
     return _tag(
       {
@@ -124,21 +116,21 @@ export function getComputeJobObstacles(
 }
 
 /** Returns bay borders, capacity guides, and job blocks for a frame slice. */
-export function getComputeDynamicObstacles(
+export function getComputeObstacles(
   input: Readonly<Input>,
   metrics: Readonly<ComputeThemeMetrics>,
   poses: readonly ComputeFramePose[],
 ): ComputeObstacle[] {
-  const guides = getComputeCapacityGuides(input, metrics);
-  const swatches = getComputeLegendSwatchObstacles(input);
+  const guides = _getCapacityGuides(input, metrics);
+  const swatches = _getLegendSwatchObstacles(input);
   return [
     ...guides,
     ...swatches,
     ...poses.flatMap((pose) => {
       const borders = pose.bays.flatMap((bay) => {
-        return getComputeHostBayBorders(bay, metrics.hairlineHalf);
+        return _getHostBayBorders(bay, metrics.hairlineHalf);
       });
-      return [...borders, ...getComputeJobObstacles(pose.jobs)];
+      return [...borders, ..._getJobObstacles(pose.jobs)];
     }),
   ];
 }

@@ -25,13 +25,6 @@ type Props = {
   run: Readonly<TextRun> | undefined;
 };
 
-function _getDataAttributes(
-  dataAttribute: CoordinationKeyDataAttribute,
-  dataValue?: string,
-): Readonly<Record<string, string | boolean>> {
-  return { [`data-${dataAttribute}`]: dataValue ?? true };
-}
-
 /** Paints checked generic key or ordinal spans at exact baseline coords. */
 export function GenericCoordinationKey({
   slot,
@@ -45,7 +38,7 @@ export function GenericCoordinationKey({
 }: Readonly<Props>): ReactNode {
   const presentation = getTextPresentationFromRun({ style, run });
   const anchorOffset = (run?.advance ?? 0) / 2;
-  const dataProps = _getDataAttributes(dataAttribute, dataValue);
+  const dataProps = { [`data-${dataAttribute}`]: dataValue ?? true };
   return (
     <text
       {...dataProps}

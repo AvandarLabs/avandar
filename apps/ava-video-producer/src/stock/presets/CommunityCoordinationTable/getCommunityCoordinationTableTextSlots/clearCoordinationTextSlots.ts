@@ -97,29 +97,6 @@ function _getPlanOrOpenObstaclePlan(
   return undefined;
 }
 
-function _getSlotObstaclePlan(
-  slotId: string,
-  context: Readonly<CoordinationSlotContext>,
-  dynamic: DynamicSlices,
-): SlotObstaclePlan {
-  const topPlan = _getPlanOrOpenObstaclePlan(slotId, context, dynamic);
-  if (topPlan) {
-    return topPlan;
-  }
-  const { obstacles } = context;
-  if (slotId === "communityLabel" || slotId === "scenarioCaption") {
-    return {
-      obstacles: [
-        obstacles.tableSurface,
-        ...obstacles.placeCards,
-        ...obstacles.teamAssignmentShapes,
-        ...dynamic.all,
-      ],
-    };
-  }
-  return _getRailObstaclePlan(slotId, context, dynamic.all);
-}
-
 function _getRailObstaclePlan(
   slotId: string,
   context: Readonly<CoordinationSlotContext>,
@@ -163,6 +140,29 @@ function _getRailObstaclePlan(
       ...dynamicAll,
     ],
   };
+}
+
+function _getSlotObstaclePlan(
+  slotId: string,
+  context: Readonly<CoordinationSlotContext>,
+  dynamic: DynamicSlices,
+): SlotObstaclePlan {
+  const topPlan = _getPlanOrOpenObstaclePlan(slotId, context, dynamic);
+  if (topPlan) {
+    return topPlan;
+  }
+  const { obstacles } = context;
+  if (slotId === "communityLabel" || slotId === "scenarioCaption") {
+    return {
+      obstacles: [
+        obstacles.tableSurface,
+        ...obstacles.placeCards,
+        ...obstacles.teamAssignmentShapes,
+        ...dynamic.all,
+      ],
+    };
+  }
+  return _getRailObstaclePlan(slotId, context, dynamic.all);
 }
 
 function _doesTighten(

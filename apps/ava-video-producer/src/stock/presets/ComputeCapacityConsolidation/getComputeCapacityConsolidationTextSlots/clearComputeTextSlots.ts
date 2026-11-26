@@ -12,7 +12,7 @@ import {
   type ComputeSlotDiagnostic,
 } from "../ComputeCapacityConsolidationTextGeometry";
 import {
-  getComputeDynamicObstacles,
+  getComputeObstacles,
   type ComputeObstacle,
 } from "./getComputeObstacles";
 import type {
@@ -183,17 +183,17 @@ export function clearComputeTextSlots(
 ): TextSlot[] {
   const { input, metrics, timeline } = context;
   const sets: ComputeObstacleSets = {
-    all: getComputeDynamicObstacles(input, metrics, timeline),
-    before: getComputeDynamicObstacles(input, metrics, timeline.slice(0, 108)),
-    after: getComputeDynamicObstacles(input, metrics, timeline.slice(108)),
-    action: getComputeDynamicObstacles(
+    all: getComputeObstacles(input, metrics, timeline),
+    before: getComputeObstacles(input, metrics, timeline.slice(0, 108)),
+    after: getComputeObstacles(input, metrics, timeline.slice(108)),
+    action: getComputeObstacles(
       input,
       metrics,
       timeline.filter((pose) => {
         return pose.actionVisible;
       }),
     ),
-    empty: getComputeDynamicObstacles(
+    empty: getComputeObstacles(
       input,
       metrics,
       timeline.filter((pose) => {

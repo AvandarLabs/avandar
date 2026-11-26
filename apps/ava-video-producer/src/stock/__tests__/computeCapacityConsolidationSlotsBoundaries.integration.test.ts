@@ -77,6 +77,29 @@ function _patchExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _createShortSwapInput(): Input {
+  return {
+    ...SWAP_INPUT,
+    windowLabel: "W",
+    decision: { actorLabel: "A", actionLabel: "B" },
+    hosts: SWAP_INPUT.hosts.map((host, index) => {
+      return { ...host, label: `H${index}` };
+    }),
+    jobs: SWAP_INPUT.jobs.map((job, index) => {
+      return { ...job, label: `J${index}` };
+    }),
+    copy: {
+      ...SWAP_INPUT.copy,
+      before: "B",
+      after: "A",
+      work: "W",
+      occupied: "O",
+      sleep: "S",
+      disclaimer: "D",
+    },
+  };
+}
+
 test("compute-capacity-consolidation separates Figtree Studio from Inter on header clearance", () => {
   const boundaryInput: Input = {
     ...SWAP_INPUT,
@@ -175,6 +198,48 @@ test("compute-capacity-consolidation flags folded bay capacity overlap while pas
   assert.ok(
     _hasIssue(folded, "hosts.2.capacity", "height-overflow"),
     JSON.stringify(folded.issues),
+  );
+});
+
+test("compute-capacity-consolidation enforces right-column vertical clearance on 2x2 inputs", () => {
+  const source = harness.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 2.5,
+    letterSpacing: 0.4,
+  });
+  const controlInput = _createShortSwapInput();
+  const wideLabel = `${"W".repeat(14)} ${"W".repeat(13)}`;
+  const collidingInput: Input = {
+    ...controlInput,
+    decision: { actorLabel: "A", actionLabel: "Action Label Right Column" },
+    copy: {
+      ...controlInput.copy,
+      before: wideLabel,
+      after: wideLabel,
+      occupied: wideLabel,
+      sleep: "W".repeat(12),
+      disclaimer: "W".repeat(48),
+    },
+  };
+  const blankActionInput: Input = {
+    ...collidingInput,
+    decision: { actorLabel: "A", actionLabel: " " },
+  };
+  assert.equal(harness.report(PRESET, controlInput, source).ok, true);
+  const failed = harness.report(PRESET, collidingInput, source);
+  const blankFailed = harness.report(PRESET, blankActionInput, source);
+  assert.equal(failed.ok, false);
+  assert.equal(blankFailed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "copy.before", "height-overflow") &&
+      _hasIssue(failed, "copy.after", "height-overflow") &&
+      _hasIssue(failed, "decision.actionLabel", "height-overflow") &&
+      _hasIssue(failed, "summary.occupied", "height-overflow") &&
+      _hasIssue(failed, "copy.disclaimer", "height-overflow") &&
+      _hasIssue(blankFailed, "summary.occupied", "height-overflow") &&
+      _hasIssue(blankFailed, "copy.disclaimer", "height-overflow"),
+    JSON.stringify({ failed: failed.issues, blank: blankFailed.issues }),
   );
 });
 

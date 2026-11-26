@@ -15,7 +15,7 @@ import {
   type ContactSlotDiagnostic,
 } from "../ContactWindowOverlapTextGeometry";
 import {
-  getContactPoseObstacles,
+  getContactObstacles,
   type ContactObstacle,
 } from "./getContactObstacles";
 import type {
@@ -193,8 +193,8 @@ export function clearContactTextSlots(
 ): TextSlot[] {
   const { input, metrics, timeline } = context;
   const sets: ContactObstacleSets = {
-    all: getContactPoseObstacles(input, metrics, timeline),
-    ledger: getContactPoseObstacles(
+    all: getContactObstacles(input, metrics, timeline),
+    ledger: getContactObstacles(
       input,
       metrics,
       timeline.filter((pose) => {
@@ -206,7 +206,7 @@ export function clearContactTextSlots(
         const poses = timeline.filter((pose) => {
           return pose.ribbonVisible[index];
         });
-        return [index, getContactPoseObstacles(input, metrics, poses)];
+        return [index, getContactObstacles(input, metrics, poses)];
       }),
     ),
   };
