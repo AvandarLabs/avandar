@@ -1,5 +1,6 @@
 import {
   getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -15,7 +16,6 @@ import {
   type AquiferThemeMetrics,
 } from "../AquiferAllocationBalanceTextGeometry";
 import { buildAquiferOwnershipKeySlot } from "./buildAquiferOwnershipKeySlot";
-import { getAquiferObstacleBoxes } from "./getAquiferObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../AquiferAllocationBalance.schema";
@@ -37,12 +37,12 @@ type BudgetTermSpec = {
   valuePath: ReadonlyArray<string | number>;
 };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _getRow0TermSpecs(input: Readonly<Input>): BudgetTermSpec[] {
   const { copy, aquifer, flows } = input;
@@ -192,11 +192,11 @@ function _buildBudgetTermSlots(
   context: Readonly<AquiferBuildContext>,
   term: Readonly<BudgetTermSpec>,
   index: number,
+  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
-  const { input, theme, timeline, metrics } = context;
+  const { input, theme } = context;
   const columnX = (index % 4) * 232;
   const rowY = Math.floor(index / 4) * 75;
-  const obstacles = getAquiferObstacleBoxes({ input, timeline, metrics });
   const includeBox = term.owner === "initial" && input.showUnallocatedRequest;
   const labelBase = _createTermLabelBase(theme, term, columnX, rowY);
   const valueBase = _createTermValueBase(theme, term, columnX, rowY);
@@ -220,12 +220,13 @@ function _buildBudgetTermSlots(
 /** Declares budget label, value, and ownership-key slots for Aquifer. */
 export function getAquiferBudgetSlots(
   context: Readonly<AquiferBuildContext>,
+  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   const specs = [
     ..._getRow0TermSpecs(context.input),
     ..._getRow1TermSpecs(context.input),
   ];
   return specs.flatMap((term, index) => {
-    return _buildBudgetTermSlots(context, term, index);
+    return _buildBudgetTermSlots(context, term, index, obstacles);
   });
 }

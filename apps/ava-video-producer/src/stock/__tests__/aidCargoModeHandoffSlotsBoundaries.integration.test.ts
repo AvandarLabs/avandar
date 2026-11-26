@@ -122,42 +122,48 @@ test("aid cargo mode handoff admits single-parcel transfer and catches foregroun
   }, /parcels\.0\.ordinal/);
 });
 
-test("aid cargo mode handoff enforces obstacle-free vertical clearance between scenarioCaption and receivingLabel", () => {
+function _createPeerClearanceInput(receivingLabel: string): Input {
   const singleParcel = _createSingleParcelInput();
-  const collisionInput: Input = {
+  return {
     ...singleParcel,
     scenarioCaption: `${"W".repeat(24)} ${"W".repeat(23)}`,
-    receivingLabel: "Receiving team",
+    receivingLabel,
     carriers: singleParcel.carriers.map((carrier, index) => {
       return { ...carrier, handoffLabel: `Dock ${index + 1}` };
     }),
     parcels: [{ ...singleParcel.parcels[0], label: "Food" }],
   };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.4,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
-  const tallSource = fixtures.patchDataText({
+}
+
+test("aid cargo mode handoff enforces obstacle-free vertical clearance between scenarioCaption and receivingLabel", () => {
+  const themeSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 3.8,
     weight: 700,
     letterSpacing: 0.25,
   });
+  const whitespaceInput = _createPeerClearanceInput("   ");
+  const collidingInput = _createPeerClearanceInput("Receiving team");
 
-  const passReport = fixtures.report(preset, collisionInput, compactSource);
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
 
-  const failReport = fixtures.report(preset, collisionInput, tallSource);
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "scenarioCaption", "height-overflow") &&
       _hasIssue(failReport, "receivingLabel", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "scenarioCaption").height <
+      _getBounds(whitespaceInput, themeSource, "scenarioCaption").height,
+  );
   assert.throws(() => {
-    return fixtures.render(preset, collisionInput, tallSource, 150);
+    return fixtures.render(preset, collidingInput, themeSource, 150);
   }, /scenarioCaption|receivingLabel/);
 });
 

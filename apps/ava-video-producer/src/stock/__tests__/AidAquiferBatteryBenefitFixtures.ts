@@ -5,7 +5,10 @@ import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedV
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
@@ -39,6 +42,15 @@ type PatchDataTextOptions = {
   letterSpacing?: number;
 };
 
+type GraphicRolePatch = {
+  family: string;
+  size: string;
+  weight: string;
+  lineHeight: string;
+  color: string;
+  letterSpacing?: string;
+};
+
 function _createProps<Id extends PresetId>(
   preset: Id,
   input: unknown,
@@ -61,21 +73,48 @@ function _createProps<Id extends PresetId>(
 }
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
-  const parsed = VideoThemeSchemas.parseVideoThemeDocument({
-    schemaVersion: 1,
-    id: "aid-aquifer-battery-benefit",
-    label: "Aid Aquifer Battery Benefit",
-    extends: "classic",
-    ...patch,
-  });
   const {
     schemaVersion: _schemaVersion,
     id: _id,
     label: _label,
     extends: _extends,
     ...validatedPatch
-  } = parsed;
+  } = VideoThemeSchemas.parseVideoThemeDocument({
+    schemaVersion: 1,
+    id: "aid-aquifer-battery-benefit",
+    label: "Aid Aquifer Battery Benefit",
+    extends: "classic",
+    ...patch,
+  });
   return validatedPatch;
+}
+
+function _graphicRole(
+  size: string,
+  color: string,
+  weight = "$atomic.fontWeight.regular",
+  letterSpacing?: string,
+): GraphicRolePatch {
+  return {
+    family: "$atomic.fontFamily.selected",
+    size,
+    weight,
+    lineHeight: "$lineHeights.selected",
+    color,
+    ...(letterSpacing ? { letterSpacing } : {}),
+  };
+}
+
+function _buildGraphicRoles(
+  weight: string,
+  letterSpacing: string | undefined,
+): Record<string, GraphicRolePatch> {
+  return {
+    body: _graphicRole("$fontSizes.2xl", "$color.text", weight),
+    data: _graphicRole("$fontSizes.3xs", "$color.text", weight, letterSpacing),
+    secondary: _graphicRole("$fontSizes.md", "$color.textMuted", weight),
+    value: _graphicRole("$fontSizes.xs", "$color.text", weight),
+  };
 }
 
 function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
@@ -88,34 +127,21 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     other: {
       video: {
         atomic: {
-          fontFamily: {
-            arial: font,
-            courier: font,
-            selected: font,
-          },
+          fontFamily: { arial: font, courier: font, selected: font },
         },
         semantic: {
           text: {
-            graphic: {
-              data: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.3xs",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                color: "$color.text",
-              },
-            },
+            graphic: _buildGraphicRoles(
+              "$atomic.fontWeight.regular",
+              undefined,
+            ),
           },
         },
       },
     },
   });
   return VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: document.id,
-      patches: [],
-      documents: [document],
-    },
+    snapshot: { themeId: document.id, patches: [], documents: [document] },
     overrideIds: [],
   });
 }
@@ -137,6 +163,8 @@ function _patchDataText({
   weight = 400,
   letterSpacing,
 }: Readonly<PatchDataTextOptions>): VideoThemeSource {
+  const tracking =
+    letterSpacing !== undefined ? "$atomic.letterSpacing.selected" : undefined;
   return _patchTheme({
     font,
     lineHeight,
@@ -153,18 +181,10 @@ function _patchDataText({
           },
           semantic: {
             text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.selected",
-                  lineHeight: "$lineHeights.selected",
-                  ...(letterSpacing !== undefined
-                    ? { letterSpacing: "$atomic.letterSpacing.selected" }
-                    : {}),
-                  color: "$color.text",
-                },
-              },
+              graphic: _buildGraphicRoles(
+                "$atomic.fontWeight.selected",
+                tracking,
+              ),
             },
           },
         },
@@ -185,44 +205,26 @@ function _slots(
     ...capability.getSlots({
       input,
       theme: makeResolvedVideoThemeFromSource(source),
-      canvas: {
-        width: STOCK_TEXT_CANVAS.width,
-        height: STOCK_TEXT_CANVAS.height,
-      },
+      canvas: STOCK_TEXT_CANVAS,
     }),
   ];
 }
 
-function _render(
+function _createGraphicElement(
   preset: PresetId,
   input: unknown,
-  source: VideoThemeSource = _theme(),
-  frame = 150,
-): string {
-  const graphic =
+  source: VideoThemeSource,
+  frame: number,
+): ReturnType<typeof createElement> {
+  const props =
     preset === "aid-cargo-mode-handoff"
-      ? createElement(StockGraphic, _createProps(preset, input, source, frame))
+      ? _createProps(preset, input, source, frame)
       : preset === "aquifer-allocation-balance"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
+        ? _createProps(preset, input, source, frame)
         : preset === "battery-dispatch-balance"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
-  return renderToStaticMarkup(
-    createElement(VideoThemeProvider, {
-      source,
-      element: "none",
-      children: graphic,
-    }),
-  );
+          ? _createProps(preset, input, source, frame)
+          : _createProps(preset, input, source, frame);
+  return createElement(StockGraphic, props);
 }
 
 /**
@@ -231,6 +233,13 @@ function _render(
  * `battery-dispatch-balance`, and `benefit-shortfall-correction` suites.
  */
 export const AidAquiferBatteryBenefitFixtures = {
+  /** Returns the built-in Classic theme source. */
+  classic: (): VideoThemeSource => {
+    return VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    });
+  },
   /**
    * Returns a schema-validated theme source with every graphic text role
    * bound to the selected face and line height.
@@ -243,7 +252,8 @@ export const AidAquiferBatteryBenefitFixtures = {
   patchTheme: _patchTheme,
   /**
    * Validates a graphic typography override through `VideoThemeSchemas`,
-   * aligning `data` and regular-weight raw roles to the selected face/weight.
+   * aligning `body`, `data`, `secondary`, and `value` to the selected face,
+   * weight, and line height.
    */
   patchDataText: _patchDataText,
   /** Returns declared text slots for one preset and theme source. */
@@ -261,5 +271,18 @@ export const AidAquiferBatteryBenefitFixtures = {
     });
   },
   /** Renders one checked SVG frame of the preset under the given theme. */
-  render: _render,
+  render: (
+    preset: PresetId,
+    input: unknown,
+    source: VideoThemeSource = _theme(),
+    frame = 150,
+  ): string => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: _createGraphicElement(preset, input, source, frame),
+      }),
+    );
+  },
 };

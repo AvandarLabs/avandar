@@ -7,6 +7,18 @@ import type {
 } from "../BenefitShortfallCorrectionTextGeometry";
 
 const SWATCH_INDICES = [0, 1, 2, 3] as const;
+const SWATCH_STRIPE_LENGTH = Math.hypot(13, 12);
+
+function _getCorrectionSwatchStripeBox(emphasisHalf: number): StockObstacleBox {
+  const offsetX = (12 / SWATCH_STRIPE_LENGTH) * emphasisHalf;
+  const offsetY = (13 / SWATCH_STRIPE_LENGTH) * emphasisHalf;
+  return {
+    xMin: 498 - offsetX,
+    xMax: 511 + offsetX,
+    yMin: 190 - offsetY,
+    yMax: 202 + offsetY,
+  };
+}
 
 function _getPersonObstacles(
   metrics: Readonly<BenefitThemeMetrics>,
@@ -99,7 +111,32 @@ function _getStaticPaymentObstacles(
       ..._getGapPointerObstacles(payment, y, metrics.heavyStrokeHalf),
     ];
   });
-  return [..._getPersonObstacles(metrics), ...swatches, ...paymentBoxes];
+  return [
+    ..._getPersonObstacles(metrics),
+    ...swatches,
+    _getCorrectionSwatchStripeBox(metrics.emphasisStrokeHalf),
+    ...paymentBoxes,
+  ];
+}
+
+function _getTokenObstacle(
+  unit: Readonly<BenefitUnitPose>,
+  emphasisHalf: number,
+): StockObstacleBox {
+  const stripeOffset = emphasisHalf / Math.SQRT2;
+  return unit.isCorrection
+    ? {
+        xMin: Math.min(unit.x - 18, unit.x - 9 - stripeOffset),
+        xMax: Math.max(unit.x + 18, unit.x + 11 + stripeOffset),
+        yMin: Math.min(unit.tokenY - 18, unit.tokenY - 9 - stripeOffset),
+        yMax: Math.max(unit.tokenY + 18, unit.tokenY + 12 + stripeOffset),
+      }
+    : {
+        xMin: unit.x - 18,
+        xMax: unit.x + 18,
+        yMin: unit.tokenY - 18,
+        yMax: unit.tokenY + 18,
+      };
 }
 
 function _getUnitDynamicObstacles(
@@ -109,12 +146,7 @@ function _getUnitDynamicObstacles(
   if (!unit.isOriginal && !unit.isCorrection) {
     return [];
   }
-  const tokenBox: StockObstacleBox = {
-    xMin: unit.x - 18,
-    xMax: unit.x + 18,
-    yMin: unit.tokenY - 18,
-    yMax: unit.tokenY + 18,
-  };
+  const tokenBox = _getTokenObstacle(unit, emphasisHalf);
   if (!unit.isHandling) {
     return [tokenBox];
   }

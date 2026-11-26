@@ -74,20 +74,20 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-function _createCapacityCollisionInput(): Input {
+function _createPeerClearanceInput(actorLabel: string): Input {
   const base = stockContracts[preset].defaultInput;
   return {
     ...base,
     orientation: "horizontal",
     windows: {
-      chargeLabel: "Charge",
+      chargeLabel: `${"W".repeat(15)} ${"W".repeat(15)}`,
       dispatchLabel: "Dispatch",
       sourceLabel: "Source",
       loadLabel: "Load",
     },
-    decision: { actorLabel: "Operator", actionLabel: "Dispatch" },
+    decision: { actorLabel, actionLabel: "Dispatch" },
     copy: {
-      capacity: `${"W".repeat(13)} ${"W".repeat(12)}`,
+      capacity: "Capacity",
       stored: "Stored",
       input: "Input",
       delivered: "Delivered",
@@ -99,66 +99,68 @@ function _createCapacityCollisionInput(): Input {
   };
 }
 
-test("battery dispatch balance enforces obstacle-free vertical clearance between copy.capacity and battery.capacityKwh", () => {
-  const collisionInput = _createCapacityCollisionInput();
-  const compactSource = fixtures.patchDataText({
+test("battery dispatch balance enforces obstacle-free vertical clearance between windows.chargeLabel and decision.actorLabel", () => {
+  const themeSource = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.4,
+    lineHeight: 4.9,
     weight: 700,
-    letterSpacing: 0.25,
+    letterSpacing: 0.35,
   });
-  const tallSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.8,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
+  const whitespaceInput = _createPeerClearanceInput("   ");
+  const collidingInput = _createPeerClearanceInput("Operator");
 
-  const passReport = fixtures.report(preset, collisionInput, compactSource);
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
 
-  const failReport = fixtures.report(preset, collisionInput, tallSource);
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
   assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(failReport, "copy.capacity", "height-overflow") &&
-      _hasIssue(failReport, "battery.capacityKwh", "height-overflow"),
+    _hasIssue(failReport, "windows.chargeLabel", "height-overflow") &&
+      _hasIssue(failReport, "decision.actorLabel", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "windows.chargeLabel").height <
+      _getBounds(whitespaceInput, themeSource, "windows.chargeLabel").height,
+  );
   assert.throws(() => {
-    return fixtures.render(preset, collisionInput, tallSource, 150);
-  }, /copy\.capacity|battery\.capacityKwh/);
+    return fixtures.render(preset, collidingInput, themeSource, 150);
+  }, /windows\.chargeLabel|decision\.actorLabel/);
 });
 
-test("battery dispatch balance bounds labels around terminal and casing in horizontal and vertical layouts", () => {
+test("battery dispatch balance bounds labels around channels and casing in horizontal and vertical layouts", () => {
   const horizontalInput = stockContracts[preset].defaultInput;
   const verticalInput: Input = { ...horizontalInput, orientation: "vertical" };
   const figtree = fixtures.theme("figtreeStudio");
-
-  const horizontalCapValue = _getBounds(
+  const horizontalSource = _getBounds(
     horizontalInput,
+    figtree,
+    "windows.sourceLabel",
+  );
+  const horizontalLoad = _getBounds(
+    horizontalInput,
+    figtree,
+    "windows.loadLabel",
+  );
+  const verticalCapValue = _getBounds(
+    verticalInput,
     figtree,
     "battery.capacityKwh",
   );
-  assert.ok(
-    horizontalCapValue.y + horizontalCapValue.height <= 220,
-    `expected horizontal capacity value above battery vessel, got ${JSON.stringify(horizontalCapValue)}`,
-  );
-
-  const verticalCap = _getBounds(verticalInput, figtree, "copy.capacity");
-  assert.ok(
-    verticalCap.x >= 484,
-    `expected vertical copy.capacity right of battery casing, got ${JSON.stringify(verticalCap)}`,
-  );
-
+  const verticalCapLabel = _getBounds(verticalInput, figtree, "copy.capacity");
   const verticalSource = _getBounds(
     verticalInput,
     figtree,
     "windows.sourceLabel",
   );
-  assert.ok(
-    verticalSource.x + verticalSource.width <= 320,
-    `expected vertical sourceLabel left of battery casing, got ${JSON.stringify(verticalSource)}`,
-  );
+  assert.ok(horizontalSource.y + horizontalSource.height <= 286.01);
+  assert.ok(horizontalLoad.y + horizontalLoad.height <= 286.01);
+  assert.ok(verticalCapValue.x >= 485);
+  assert.ok(verticalCapLabel.x >= 470);
+  assert.ok(verticalSource.x + verticalSource.width <= 396.01);
 });
 
 test("battery dispatch balance clamps extreme post-clearance bounds without emitting invalid-input", () => {

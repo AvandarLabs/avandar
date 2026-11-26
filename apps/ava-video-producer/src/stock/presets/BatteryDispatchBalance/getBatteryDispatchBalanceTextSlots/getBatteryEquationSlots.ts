@@ -1,5 +1,6 @@
 import {
   getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -30,12 +31,12 @@ type EquationTermSpec = {
   operator: string;
 };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _getLeftEquationSpecs(input: Readonly<Input>): EquationTermSpec[] {
   const { battery, cycle, copy } = input;

@@ -16,22 +16,24 @@ function _getSlotIds(input: Input): string[] {
 
 test("aquifer allocation balance declares unallocated flow key and budget slots only when shown", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const defaultIds = _getSlotIds(defaultInput);
-  assert.ok(defaultIds.includes("flowKeys.unallocated"));
-  assert.ok(defaultIds.includes("budget.unallocated.key"));
-  assert.ok(defaultIds.includes("budget.unallocated.label"));
-  assert.ok(defaultIds.includes("budget.unallocated.value"));
-  assert.equal(defaultIds.length, 30);
+  const defaultIds = new Set(_getSlotIds(defaultInput));
+  assert.ok(defaultIds.has("flowKeys.unallocated"));
+  assert.ok(defaultIds.has("budget.unallocated.key"));
+  assert.ok(defaultIds.has("budget.unallocated.label"));
+  assert.ok(defaultIds.has("budget.unallocated.value"));
+  assert.equal(defaultIds.size, 30);
 
-  const hiddenIds = _getSlotIds({
-    ...defaultInput,
-    showUnallocatedRequest: false,
-  });
-  assert.equal(hiddenIds.includes("flowKeys.unallocated"), false);
-  assert.equal(hiddenIds.includes("budget.unallocated.key"), false);
-  assert.equal(hiddenIds.includes("budget.unallocated.label"), false);
-  assert.equal(hiddenIds.includes("budget.unallocated.value"), false);
-  assert.equal(hiddenIds.length, 26);
+  const hiddenIds = new Set(
+    _getSlotIds({
+      ...defaultInput,
+      showUnallocatedRequest: false,
+    }),
+  );
+  assert.equal(hiddenIds.has("flowKeys.unallocated"), false);
+  assert.equal(hiddenIds.has("budget.unallocated.key"), false);
+  assert.equal(hiddenIds.has("budget.unallocated.label"), false);
+  assert.equal(hiddenIds.has("budget.unallocated.value"), false);
+  assert.equal(hiddenIds.size, 26);
 });
 
 test("aquifer allocation balance classifies shipped fixtures honestly across Classic and curated faces", () => {

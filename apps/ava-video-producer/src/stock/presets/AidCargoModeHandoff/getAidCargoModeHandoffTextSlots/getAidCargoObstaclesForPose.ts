@@ -1,8 +1,13 @@
+import {
+  getAidClosedPolygonObstacleBoxes,
+  getAidParcelMechanismObstacles,
+  getAidPolylineObstacleBoxes,
+  type AidCargoPoint,
+} from "./aidCargoShapeHelpers";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../AidCargoModeHandoff.schema";
 import type {
   AidCargoFramePose,
-  AidCargoParcelPose,
   AidCargoThemeMetrics,
 } from "../AidCargoModeHandoffTextGeometry";
 
@@ -13,34 +18,15 @@ const GROUND_LINE_BOX: StockObstacleBox = {
   yMin: 379.5,
   yMax: 380.5,
 };
-const BOAT_HULL_DX = 25;
-const BOAT_HULL_DY = 35;
-const BOAT_HULL_EDGE = Math.hypot(BOAT_HULL_DX, BOAT_HULL_DY);
-const BIKE_FRAME_SIN_HALF = 20 / Math.hypot(20, 30);
-const DIAG_STROKE_HALF = 0.5 / Math.SQRT2;
 
-const SYMBOL_BOXES: Readonly<
-  Record<Input["parcels"][number]["symbol"], StockObstacleBox>
-> = {
-  grain: {
-    xMin: -14 - DIAG_STROKE_HALF,
-    xMax: -4 + DIAG_STROKE_HALF,
-    yMin: -11 - DIAG_STROKE_HALF,
-    yMax: 0,
-  },
-  blanket: {
-    xMin: -14.5,
-    xMax: -3.5,
-    yMin: -10.5,
-    yMax: 0.5,
-  },
-  tool: {
-    xMin: -13 - DIAG_STROKE_HALF,
-    xMax: -1 + DIAG_STROKE_HALF,
-    yMin: -12 - DIAG_STROKE_HALF,
-    yMax: DIAG_STROKE_HALF,
-  },
-};
+function _shiftPoints(
+  points: readonly AidCargoPoint[],
+  carrierX: number,
+): AidCargoPoint[] {
+  return points.map((point) => {
+    return { x: carrierX + point.x, y: CARRIER_Y + point.y };
+  });
+}
 
 function _getPersonObstacle(
   metrics: Readonly<AidCargoThemeMetrics>,
@@ -59,21 +45,133 @@ function _getBoatObstacles(
   carrierX: number,
   strokeHalf: number,
 ): StockObstacleBox[] {
-  const miterX = (strokeHalf * (BOAT_HULL_DX + BOAT_HULL_EDGE)) / BOAT_HULL_DY;
+  const hull = getAidClosedPolygonObstacleBoxes(
+    _shiftPoints(
+      [
+        { x: -100, y: -15 },
+        { x: 100, y: -15 },
+        { x: 75, y: 20 },
+        { x: -75, y: 20 },
+      ],
+      carrierX,
+    ),
+    strokeHalf,
+  );
+  const cabin = getAidPolylineObstacleBoxes(
+    _shiftPoints(
+      [
+        { x: -90, y: -15 },
+        { x: -90, y: -46 },
+        { x: -55, y: -46 },
+        { x: -55, y: -15 },
+      ],
+      carrierX,
+    ),
+    strokeHalf,
+  );
+  // Analytical quadratic Bezier wave extrema: peaks y=25, troughs y=35.
+  const wave: StockObstacleBox = {
+    xMin: carrierX - 115.5,
+    xMax: carrierX + 120.5,
+    yMin: CARRIER_Y + 24.5,
+    yMax: CARRIER_Y + 35.5,
+  };
+  return [...hull, ...cabin, wave];
+}
+
+function _getTruckObstacles(
+  carrierX: number,
+  strokeHalf: number,
+): StockObstacleBox[] {
+  const body = getAidClosedPolygonObstacleBoxes(
+    _shiftPoints(
+      [
+        { x: -100, y: -17 },
+        { x: 62, y: -17 },
+        { x: 62, y: -39 },
+        { x: 84, y: -39 },
+        { x: 105, y: -17 },
+        { x: 105, y: 10 },
+        { x: -100, y: 10 },
+      ],
+      carrierX,
+    ),
+    strokeHalf,
+  );
+  return [
+    ...body,
+    {
+      xMin: carrierX - 84.5,
+      xMax: carrierX - 59.5,
+      yMin: CARRIER_Y + 0.5,
+      yMax: CARRIER_Y + 25.5,
+    },
+    {
+      xMin: carrierX + 64.5,
+      xMax: carrierX + 89.5,
+      yMin: CARRIER_Y + 0.5,
+      yMax: CARRIER_Y + 25.5,
+    },
+  ];
+}
+
+function _getCargoBikeWheels(carrierX: number): StockObstacleBox[] {
   return [
     {
-      xMin: carrierX - 100 - miterX,
-      xMax: carrierX + 100 + miterX,
-      yMin: CARRIER_Y - 46 - strokeHalf,
-      yMax: CARRIER_Y + 20 + strokeHalf,
+      xMin: carrierX - 88.5,
+      xMax: carrierX - 63.5,
+      yMin: CARRIER_Y + 2.5,
+      yMax: CARRIER_Y + 27.5,
     },
-    // Analytical quadratic Bezier wave extrema: peaks y=25, troughs y=35.
     {
-      xMin: carrierX - 115.5,
-      xMax: carrierX + 120.5,
-      yMin: CARRIER_Y + 24.5,
-      yMax: CARRIER_Y + 35.5,
+      xMin: carrierX + 87.5,
+      xMax: carrierX + 112.5,
+      yMin: CARRIER_Y + 2.5,
+      yMax: CARRIER_Y + 27.5,
     },
+  ];
+}
+
+function _getCargoBikeObstacles(
+  carrierX: number,
+  strokeHalf: number,
+): StockObstacleBox[] {
+  const cargoBed: StockObstacleBox = {
+    xMin: carrierX - 100 - strokeHalf,
+    xMax: carrierX + 58 + strokeHalf,
+    yMin: CARRIER_Y - 17 - strokeHalf,
+    yMax: CARRIER_Y + 6 + strokeHalf,
+  };
+  const frame = getAidPolylineObstacleBoxes(
+    _shiftPoints(
+      [
+        { x: 60, y: 10 },
+        { x: 80, y: -20 },
+        { x: 100, y: 10 },
+        { x: 60, y: 10 },
+      ],
+      carrierX,
+    ),
+    strokeHalf,
+  );
+  const topBar: StockObstacleBox = {
+    xMin: carrierX + 80,
+    xMax: carrierX + 95,
+    yMin: CARRIER_Y - 20 - strokeHalf,
+    yMax: CARRIER_Y - 20 + strokeHalf,
+  };
+  const handlebar: StockObstacleBox = {
+    xMin: carrierX + 91,
+    xMax: carrierX + 103,
+    yMin: CARRIER_Y - 26 - strokeHalf,
+    yMax: CARRIER_Y - 26 + strokeHalf,
+  };
+  return [
+    cargoBed,
+    ...frame,
+    topBar,
+    handlebar,
+    ..._getCargoBikeWheels(carrierX),
   ];
 }
 
@@ -86,94 +184,9 @@ function _getCarrierObstacles(
     return _getBoatObstacles(carrierX, strokeHalf);
   }
   if (mode === "truck") {
-    return [
-      {
-        xMin: carrierX - 100 - strokeHalf,
-        xMax: carrierX + 105 + strokeHalf,
-        yMin: CARRIER_Y - 39 - strokeHalf,
-        yMax: CARRIER_Y + 25.5,
-      },
-    ];
+    return _getTruckObstacles(carrierX, strokeHalf);
   }
-  const apexTop = Math.min(
-    -26 - strokeHalf,
-    -20 - strokeHalf / BIKE_FRAME_SIN_HALF,
-  );
-  return [
-    {
-      xMin: carrierX - 100 - strokeHalf,
-      xMax: carrierX + 112.5,
-      yMin: CARRIER_Y + apexTop,
-      yMax: CARRIER_Y + 27.5,
-    },
-  ];
-}
-
-function _getParcelMechanismObstacles(
-  parcel: Readonly<AidCargoParcelPose>,
-  strokeHalf: number,
-): StockObstacleBox[] {
-  if (parcel.mechanism === "hoist") {
-    return [
-      {
-        xMin: parcel.x - strokeHalf,
-        xMax: parcel.x + strokeHalf,
-        yMin: 175,
-        yMax: parcel.y - 17,
-      },
-    ];
-  }
-  if (parcel.mechanism === "handcart") {
-    return [
-      {
-        xMin: parcel.x - 20 - strokeHalf,
-        xMax: parcel.x + 25 + strokeHalf,
-        yMin: parcel.y + 10 - strokeHalf,
-        yMax: parcel.y + 29,
-      },
-    ];
-  }
-  return [];
-}
-
-/** Returns the local symbol obstacle box inside one parcel body. */
-export function getAidParcelSymbolObstacle(
-  symbol: Input["parcels"][number]["symbol"],
-): StockObstacleBox {
-  return SYMBOL_BOXES[symbol];
-}
-
-/**
- * Returns foreground parcel body and mechanism obstacles from later-painted
- * parcels shifted into the target parcel's local coordinate frame.
- */
-export function getAidForegroundParcelObstaclesForPose(
-  pose: Readonly<AidCargoFramePose>,
-  parcelIndex: number,
-  metrics: Readonly<AidCargoThemeMetrics>,
-): StockObstacleBox[] {
-  const target = pose.parcels[parcelIndex];
-  const strokeHalf = metrics.defaultStrokeHalf;
-  return pose.parcels.slice(parcelIndex + 1).flatMap((foreground) => {
-    const bodyBox: StockObstacleBox = {
-      xMin: foreground.x - 18 - strokeHalf - target.x,
-      xMax: foreground.x + 18 + strokeHalf - target.x,
-      yMin: foreground.y - 18 - strokeHalf - target.y,
-      yMax: foreground.y + 18 + strokeHalf - target.y,
-    };
-    const mechanismBoxes = _getParcelMechanismObstacles(
-      foreground,
-      strokeHalf,
-    ).map((box) => {
-      return {
-        xMin: box.xMin - target.x,
-        xMax: box.xMax - target.x,
-        yMin: box.yMin - target.y,
-        yMax: box.yMax - target.y,
-      };
-    });
-    return [bodyBox, ...mechanismBoxes];
-  });
+  return _getCargoBikeObstacles(carrierX, strokeHalf);
 }
 
 /**
@@ -201,7 +214,7 @@ export function getAidCargoObstaclesForPose(
         yMin: parcel.y - 18 - strokeHalf,
         yMax: parcel.y + 18 + strokeHalf,
       },
-      ..._getParcelMechanismObstacles(parcel, strokeHalf),
+      ...getAidParcelMechanismObstacles(parcel, strokeHalf),
     ];
   });
   return [

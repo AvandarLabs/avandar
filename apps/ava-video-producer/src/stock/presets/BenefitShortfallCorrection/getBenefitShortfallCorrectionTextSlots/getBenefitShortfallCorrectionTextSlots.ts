@@ -1,5 +1,6 @@
 import {
   getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
@@ -40,12 +41,12 @@ type PrimaryLabelSpec = {
   hasMotionNeighbor: boolean;
 };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _clampClearedSlot(slot: TextSlot): TextSlot {
   return slot.availableBounds
@@ -63,6 +64,9 @@ function _getLowerPrimarySpecs(
   input: Readonly<Input>,
   hasCorrection: boolean,
 ): PrimaryLabelSpec[] {
+  const rightLegendBlank =
+    input.labels.correction.trim().length === 0 ||
+    input.labels.unresolved.trim().length === 0;
   return [
     {
       fieldPath: ["people", "worker"],
@@ -72,8 +76,8 @@ function _getLowerPrimarySpecs(
       width: 330,
       fontSize: 14,
       maxLines: 3,
-      hasBoxNeighbor: false,
-      hasShapeNeighbor: hasCorrection,
+      hasBoxNeighbor: rightLegendBlank,
+      hasShapeNeighbor: hasCorrection || rightLegendBlank,
       hasMotionNeighbor: hasCorrection,
     },
     {
@@ -95,6 +99,14 @@ function _getPrimaryLabelSpecs(input: Readonly<Input>): PrimaryLabelSpec[] {
   const hasCorrection = input.payments.some((payment) => {
     return payment.correctionUnits > 0;
   });
+  const participantBlank = input.people.participant.trim().length === 0;
+  const workerBlank = input.people.worker.trim().length === 0;
+  const leftLegendBlank =
+    input.labels.stated.trim().length === 0 ||
+    input.labels.received.trim().length === 0;
+  const rightLegendBlank =
+    input.labels.correction.trim().length === 0 ||
+    input.labels.unresolved.trim().length === 0;
   return [
     {
       fieldPath: ["exampleLabel"],
@@ -104,9 +116,11 @@ function _getPrimaryLabelSpecs(input: Readonly<Input>): PrimaryLabelSpec[] {
       width: 864,
       fontSize: 18,
       maxLines: 1,
-      hasBoxNeighbor: false,
-      hasShapeNeighbor: false,
-      hasMotionNeighbor: false,
+      hasBoxNeighbor:
+        (participantBlank && leftLegendBlank) ||
+        (workerBlank && rightLegendBlank),
+      hasShapeNeighbor: participantBlank || workerBlank,
+      hasMotionNeighbor: workerBlank && hasCorrection,
     },
     {
       fieldPath: ["people", "participant"],
@@ -116,7 +130,7 @@ function _getPrimaryLabelSpecs(input: Readonly<Input>): PrimaryLabelSpec[] {
       width: 330,
       fontSize: 14,
       maxLines: 3,
-      hasBoxNeighbor: false,
+      hasBoxNeighbor: leftLegendBlank,
       hasShapeNeighbor: true,
       hasMotionNeighbor: false,
     },

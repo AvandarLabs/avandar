@@ -1,5 +1,6 @@
 import {
   getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
@@ -37,12 +38,12 @@ type WindowLabelSpec = {
   hasMotionNeighbor: boolean;
 };
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _clampClearedSlot(slot: TextSlot): TextSlot {
   return slot.availableBounds
@@ -56,35 +57,22 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
     : slot;
 }
 
-function _getHeaderSpecs(input: Readonly<Input>): WindowLabelSpec[] {
+function _isBlank(text: string): boolean {
+  return text.trim().length === 0;
+}
+
+function _getDecisionSpecs(
+  input: Readonly<Input>,
+  rightShieldBlank: boolean,
+): WindowLabelSpec[] {
   return [
-    {
-      fieldPath: ["windows", "chargeLabel"],
-      text: input.windows.chargeLabel,
-      x: 32,
-      y: 32,
-      width: 420,
-      hasBoxNeighbor: false,
-      hasShapeNeighbor: false,
-      hasMotionNeighbor: false,
-    },
-    {
-      fieldPath: ["windows", "dispatchLabel"],
-      text: input.windows.dispatchLabel,
-      x: 508,
-      y: 32,
-      width: 420,
-      hasBoxNeighbor: false,
-      hasShapeNeighbor: false,
-      hasMotionNeighbor: false,
-    },
     {
       fieldPath: ["decision", "actorLabel"],
       text: input.decision.actorLabel,
       x: 32,
       y: 95,
       width: 360,
-      hasBoxNeighbor: false,
+      hasBoxNeighbor: _isBlank(input.windows.sourceLabel),
       hasShapeNeighbor: true,
       hasMotionNeighbor: true,
     },
@@ -94,10 +82,40 @@ function _getHeaderSpecs(input: Readonly<Input>): WindowLabelSpec[] {
       x: 550,
       y: 95,
       width: 378,
-      hasBoxNeighbor: false,
+      hasBoxNeighbor: rightShieldBlank,
       hasShapeNeighbor: true,
       hasMotionNeighbor: true,
     },
+  ];
+}
+
+function _getHeaderSpecs(input: Readonly<Input>): WindowLabelSpec[] {
+  const actorBlank = _isBlank(input.decision.actorLabel);
+  const actionBlank = _isBlank(input.decision.actionLabel);
+  const rightShieldBlank =
+    _isBlank(input.copy.capacity) && _isBlank(input.windows.loadLabel);
+  return [
+    {
+      fieldPath: ["windows", "chargeLabel"],
+      text: input.windows.chargeLabel,
+      x: 32,
+      y: 32,
+      width: 420,
+      hasBoxNeighbor: actorBlank && _isBlank(input.windows.sourceLabel),
+      hasShapeNeighbor: actorBlank,
+      hasMotionNeighbor: actorBlank,
+    },
+    {
+      fieldPath: ["windows", "dispatchLabel"],
+      text: input.windows.dispatchLabel,
+      x: 508,
+      y: 32,
+      width: 420,
+      hasBoxNeighbor: actionBlank && rightShieldBlank,
+      hasShapeNeighbor: actionBlank,
+      hasMotionNeighbor: actionBlank,
+    },
+    ..._getDecisionSpecs(input, rightShieldBlank),
   ];
 }
 
@@ -130,9 +148,9 @@ function _getVesselWindowSpecs(input: Readonly<Input>): WindowLabelSpec[] {
       x: vertical ? 500 : 310,
       y: vertical ? 185 : 153,
       width: vertical ? 420 : 340,
-      hasBoxNeighbor: vertical,
-      hasShapeNeighbor: vertical,
-      hasMotionNeighbor: vertical,
+      hasBoxNeighbor: true,
+      hasShapeNeighbor: true,
+      hasMotionNeighbor: true,
     },
     {
       fieldPath: ["battery", "capacityKwh"],

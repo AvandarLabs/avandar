@@ -43,14 +43,18 @@ function _getFlowPathObstacles(
   input: Readonly<Input>,
   metrics: Readonly<AquiferThemeMetrics>,
 ): StockObstacleBox[] {
+  const activeHalf = Math.max(
+    metrics.flowStrokeHalf,
+    metrics.hairlineStrokeHalf,
+  );
   const rechargeHalf = input.flows.rechargeM3
-    ? metrics.flowStrokeHalf
+    ? activeHalf
     : metrics.hairlineStrokeHalf;
   const approvedHalf = input.flows.approvedWithdrawalM3
-    ? metrics.flowStrokeHalf
+    ? activeHalf
     : metrics.hairlineStrokeHalf;
   const naturalHalf = input.flows.naturalOutflowM3
-    ? metrics.flowStrokeHalf
+    ? activeHalf
     : metrics.hairlineStrokeHalf;
   return [
     {

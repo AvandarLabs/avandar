@@ -113,6 +113,16 @@ export function getBatterySlotDiagnostic(
     : undefined;
 }
 
+function _interpolateProgress(
+  from: number,
+  to: number,
+  progress: number,
+): number {
+  return progress >= 0 && progress <= 1
+    ? interpolateFiniteRange({ from, to, progress })
+    : from + (to - from) * progress;
+}
+
 /** Samples operator reach and stored fill height across 180 loop frames. */
 export function getBatteryTimelineFromTheme(
   input: Readonly<Input>,
@@ -128,12 +138,8 @@ export function getBatteryTimelineFromTheme(
     const charge = _getTravelProgress(theme, frame, 36, 30);
     const dispatch = _getTravelProgress(theme, frame, 80, 28);
     const stored = dispatch
-      ? interpolateFiniteRange({ from: peak, to: final, progress: dispatch })
-      : interpolateFiniteRange({
-          from: battery.initialStoredKwh,
-          to: peak,
-          progress: charge,
-        });
+      ? _interpolateProgress(peak, final, dispatch)
+      : _interpolateProgress(battery.initialStoredKwh, peak, charge);
     return {
       frame,
       handX: 449 + (480 - 449) * reach,

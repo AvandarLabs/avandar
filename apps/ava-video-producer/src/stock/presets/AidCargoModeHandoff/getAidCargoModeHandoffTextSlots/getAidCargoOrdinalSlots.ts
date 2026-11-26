@@ -1,4 +1,7 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import {
+  getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
@@ -15,7 +18,7 @@ import {
 import {
   getAidForegroundParcelObstaclesForPose,
   getAidParcelSymbolObstacle,
-} from "./getAidCargoObstaclesForPose";
+} from "./aidCargoShapeHelpers";
 import type {
   ResolvedTypeStyle,
   ResolvedVideoTheme,
@@ -117,14 +120,15 @@ function _getLocalOrdinalBounds(
       return getAidForegroundParcelObstaclesForPose(pose, parcelIndex, metrics);
     }),
   ];
+  const initialBounds: StockBoundsEdges = {
+    left: -18 + strokeHalf + inset,
+    top: -18 + strokeHalf,
+    right: 18 - strokeHalf - inset,
+    bottom: 18 - strokeHalf,
+  };
   return getBoundsClearedOfObstacles({
     bands,
-    initial: {
-      left: -18 + strokeHalf + inset,
-      top: -18 + strokeHalf,
-      right: 18 - strokeHalf - inset,
-      bottom: 18 - strokeHalf,
-    },
+    initial: initialBounds,
     obstacles,
   });
 }

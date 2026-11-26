@@ -74,9 +74,74 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("benefit shortfall correction enforces obstacle-free vertical clearance between labels.stated and totals.stated", () => {
+function _createPaymentPeerInput(secondPaymentLabel: string): Input {
   const base = stockContracts[preset].defaultInput;
-  const collisionInput: Input = {
+  return {
+    ...base,
+    exampleLabel: "Ex",
+    people: { participant: "Person", worker: "Worker" },
+    payments: [
+      {
+        id: "p1",
+        label: "WWWWWWW WWWWWWW WWWWWWWW",
+        statedUnits: 4,
+        receivedUnits: 2,
+        correctionUnits: 1,
+      },
+      {
+        id: "p2",
+        label: secondPaymentLabel,
+        statedUnits: 4,
+        receivedUnits: 3,
+        correctionUnits: 1,
+      },
+    ],
+    unitLabel: "Unit",
+    showTotals: true,
+    labels: {
+      stated: "Stated",
+      received: "Recv",
+      correction: "Corr",
+      unresolved: "Miss",
+    },
+  };
+}
+
+test("benefit shortfall correction enforces obstacle-free vertical clearance between payments.0.label and payments.1.label", () => {
+  const themeSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 4.5,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const whitespaceInput = _createPaymentPeerInput("   ");
+  const collidingInput = _createPaymentPeerInput("Month 2");
+
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
+
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "payments.0.label", "height-overflow") &&
+      _hasIssue(failReport, "payments.1.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "payments.0.label").height <
+      _getBounds(whitespaceInput, themeSource, "payments.0.label").height,
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, themeSource, 150);
+  }, /payments\.[01]\.label/);
+});
+
+test("benefit shortfall correction throws in QuantityTotal when labels.stated collides with totals.stated", () => {
+  const base = stockContracts[preset].defaultInput;
+  const collidingTotals: Input = {
     ...base,
     exampleLabel: "Ex",
     people: { participant: "Person", worker: "Worker" },
@@ -90,29 +155,16 @@ test("benefit shortfall correction enforces obstacle-free vertical clearance bet
       unresolved: "Miss",
     },
   };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.4,
-    weight: 400,
-  });
   const tallSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 3.8,
     weight: 400,
   });
-
-  const passReport = fixtures.report(preset, collisionInput, compactSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-
-  const failReport = fixtures.report(preset, collisionInput, tallSource);
-  assert.equal(failReport.ok, false);
-  assert.ok(
-    _hasIssue(failReport, "labels.stated", "height-overflow") &&
-      _hasIssue(failReport, "totals.stated", "height-overflow"),
-    JSON.stringify(failReport.issues),
-  );
+  const report = fixtures.report(preset, collidingTotals, tallSource);
+  assert.equal(report.ok, false);
+  assert.ok(_hasIssue(report, "totals.stated", "height-overflow"));
   assert.throws(() => {
-    return fixtures.render(preset, collisionInput, tallSource, 150);
+    return fixtures.render(preset, collidingTotals, tallSource, 150);
   }, /(labels|totals)\.stated/);
 });
 

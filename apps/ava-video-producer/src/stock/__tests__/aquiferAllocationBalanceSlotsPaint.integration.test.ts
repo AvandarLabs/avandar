@@ -63,6 +63,12 @@ function _assertMotionAgreement(
   );
 }
 
+function _extractSlotIds(markup: string): string[] {
+  return [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
+    return match[1];
+  });
+}
+
 function _assertPaintedFrame(
   input: Readonly<Input>,
   source: VideoThemeSource,
@@ -70,7 +76,9 @@ function _assertPaintedFrame(
 ): void {
   _assertMotionAgreement(input, source, frame);
   const markup = fixtures.render(preset, input, source, frame);
-  fixtures.slots(preset, input, source).forEach((slot) => {
+  const slots = fixtures.slots(preset, input, source);
+  assert.equal(new Set(_extractSlotIds(markup)).size, slots.length);
+  slots.forEach((slot) => {
     const measured = getStockTextLayoutFromSlot(slot);
     assert.equal(measured.ok, true, slot.slotId);
     assertGeospatialSlotPaint(measured.value, markup);
@@ -131,7 +139,7 @@ test("aquifer allocation balance rejects missing glyphs under curated faces whil
     });
   });
 
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingGlyphInput, classic, 150);

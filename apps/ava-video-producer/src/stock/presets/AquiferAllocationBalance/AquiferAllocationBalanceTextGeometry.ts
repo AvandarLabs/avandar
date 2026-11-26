@@ -115,6 +115,16 @@ export function getAquiferSlotDiagnostic(
     : undefined;
 }
 
+function _interpolateProgress(
+  from: number,
+  to: number,
+  progress: number,
+): number {
+  return progress >= 0 && progress <= 1
+    ? interpolateFiniteRange({ from, to, progress })
+    : from + (to - from) * progress;
+}
+
 /** Samples planner reach and aquifer storage height across 180 frames. */
 export function getAquiferTimelineFromTheme(
   input: Readonly<Input>,
@@ -134,12 +144,8 @@ export function getAquiferTimelineFromTheme(
     const withdraw = _getTravelProgress(theme, frame, 72, 36);
     const knobX = 220 + 100 * share * set;
     const storage = withdraw
-      ? interpolateFiniteRange({ from: peak, to: final, progress: withdraw })
-      : interpolateFiniteRange({
-          from: aquifer.initialM3,
-          to: peak,
-          progress: recharge,
-        });
+      ? _interpolateProgress(peak, final, withdraw)
+      : _interpolateProgress(aquifer.initialM3, peak, recharge);
     return {
       frame,
       knobX,

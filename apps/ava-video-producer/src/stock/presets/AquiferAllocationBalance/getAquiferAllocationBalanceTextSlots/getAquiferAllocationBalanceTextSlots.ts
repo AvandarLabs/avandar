@@ -1,7 +1,5 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
@@ -19,6 +17,7 @@ import {
   getAquiferBudgetSlots,
   type AquiferBuildContext,
 } from "./getAquiferBudgetSlots";
+import { getAquiferCaptionSlots } from "./getAquiferCaptionSlots";
 import { getAquiferClearanceRelations } from "./getAquiferClearanceRelations";
 import { getAquiferObstacleBoxes } from "./getAquiferObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -29,23 +28,6 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../AquiferAllocationBalance.schema";
 
-type CaptionSpec = {
-  fieldPath: ReadonlyArray<string | number>;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  maxLines: number;
-  hasShapeNeighbor: boolean;
-  hasMotionNeighbor: boolean;
-};
-
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
 const REQUEST_STROKE_HALF = 0.5;
 
 function _clampClearedSlot(slot: TextSlot): TextSlot {
@@ -58,127 +40,6 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
         ),
       }
     : slot;
-}
-
-function _getBoundaryCaptionSpecs(input: Readonly<Input>): CaptionSpec[] {
-  return [
-    {
-      fieldPath: ["boundary", "label"],
-      text: input.boundary.label,
-      x: 32,
-      y: 28,
-      width: 420,
-      maxLines: 3,
-      hasShapeNeighbor: false,
-      hasMotionNeighbor: false,
-    },
-    {
-      fieldPath: ["boundary", "periodLabel"],
-      text: input.boundary.periodLabel,
-      x: 500,
-      y: 28,
-      width: 428,
-      maxLines: 3,
-      hasShapeNeighbor: false,
-      hasMotionNeighbor: false,
-    },
-    {
-      fieldPath: ["boundary", "scopeLabel"],
-      text: input.boundary.scopeLabel,
-      x: 32,
-      y: 91,
-      width: 896,
-      maxLines: 1,
-      hasShapeNeighbor: false,
-      hasMotionNeighbor: false,
-    },
-  ];
-}
-
-function _getLowerCaptionSpecs(input: Readonly<Input>): CaptionSpec[] {
-  return [
-    {
-      fieldPath: ["decision", "actorLabel"],
-      text: input.decision.actorLabel,
-      x: 32,
-      y: 128,
-      width: 420,
-      maxLines: 3,
-      hasShapeNeighbor: true,
-      hasMotionNeighbor: true,
-    },
-    {
-      fieldPath: ["decision", "actionLabel"],
-      text: input.decision.actionLabel,
-      x: 500,
-      y: 128,
-      width: 428,
-      maxLines: 3,
-      hasShapeNeighbor: true,
-      hasMotionNeighbor: true,
-    },
-    {
-      fieldPath: ["copy", "unit"],
-      text: input.copy.unit,
-      x: 740,
-      y: 410,
-      width: 188,
-      maxLines: 1,
-      hasShapeNeighbor: true,
-      hasMotionNeighbor: true,
-    },
-    {
-      fieldPath: ["copy", "disclaimer"],
-      text: input.copy.disclaimer,
-      x: 32,
-      y: 589,
-      width: 896,
-      maxLines: 1,
-      hasShapeNeighbor: false,
-      hasMotionNeighbor: false,
-    },
-  ];
-}
-
-function _getCaptionSpecs(input: Readonly<Input>): CaptionSpec[] {
-  return [..._getBoundaryCaptionSpecs(input), ..._getLowerCaptionSpecs(input)];
-}
-
-function _getCaptionSlots(
-  context: Readonly<AquiferBuildContext>,
-): WrappedTextSlot[] {
-  const { input, theme, timeline, metrics } = context;
-  const obstacles = getAquiferObstacleBoxes({ input, timeline, metrics });
-  return _getCaptionSpecs(input).map((spec) => {
-    const baseSlot = getStockLabelSlot(
-      theme,
-      AQUIFER_ITEM,
-      spec.fieldPath,
-      spec.text,
-      spec.x,
-      spec.y,
-      spec.width,
-      12,
-      spec.maxLines,
-    );
-    return {
-      ...baseSlot,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(baseSlot),
-        initial: CANVAS_EDGES,
-        obstacles,
-      }),
-      ...getAquiferSlotDiagnostic({
-        theme,
-        shapeNeighbor: spec.hasShapeNeighbor
-          ? createAquiferNeighbor("aquifer.cutaway", "sketch.shape")
-          : undefined,
-        motionNeighbor: spec.hasMotionNeighbor
-          ? createAquiferNeighbor("planner.reach", "motion.travel.easing")
-          : undefined,
-      }),
-    };
-  });
 }
 
 function _getRequestedBoxSlot(
@@ -280,11 +141,16 @@ export function getAquiferAllocationBalanceTextSlots({
     timeline: getAquiferTimelineFromTheme(input, theme),
     metrics: getAquiferThemeMetrics(theme),
   };
+  const obstacles = getAquiferObstacleBoxes({
+    input,
+    timeline: context.timeline,
+    metrics: context.metrics,
+  });
   const slots: TextSlot[] = [
-    ..._getCaptionSlots(context),
+    ...getAquiferCaptionSlots(context, obstacles),
     _getRequestedBoxSlot(context),
     ..._getFlowKeySlots(context),
-    ...getAquiferBudgetSlots(context),
+    ...getAquiferBudgetSlots(context, obstacles),
   ];
   return withStockTextClearance(slots, getAquiferClearanceRelations(input)).map(
     _clampClearedSlot,

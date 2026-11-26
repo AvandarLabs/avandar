@@ -76,6 +76,7 @@ function _patchSecondaryGlow(): VideoThemeSource {
                   family: "$atomic.fontFamily.selected",
                   size: "$fontSizes.md",
                   weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
                   color: "$color.textMuted",
                   glow: "$effect.halo",
                 },
@@ -135,7 +136,7 @@ test("battery dispatch balance guards travel easing and admits tempo scaling", (
   );
   assert.throws(() => {
     return fixtures.render(preset, input, overshootSource, 76);
-  });
+  }, /decision\.actorLabel|battery\.capacityKwh|unsupported-geometry/);
 
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
@@ -175,7 +176,7 @@ test("battery dispatch balance attributes rough box accurately while admitting C
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, input, classicExtreme, 76);
+    return fixtures.render(preset, input, classicExtreme, 150);
   });
 });
 

@@ -35,14 +35,14 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _createBoundaryCollisionInput(): Input {
+function _createBoundaryCollisionInput(scopeLabel: string): Input {
   const base = stockContracts[preset].defaultInput;
   return {
     ...base,
     boundary: {
       label: `${"W".repeat(21)} ${"W".repeat(21)}`,
       periodLabel: "Period",
-      scopeLabel: "Scope",
+      scopeLabel,
     },
     decision: { actorLabel: "Planner", actionLabel: "Approve" },
     copy: {
@@ -67,6 +67,28 @@ function _patchCornerScale(scale: number): VideoThemeSource {
         video: {
           atomic: { multiplier: { selected: scale } },
           semantic: { corner: { scale: "$atomic.multiplier.selected" } },
+        },
+      },
+    },
+  });
+}
+
+function _patchThickReservoirStroke(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "figtreeStudio",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            strokeWidth: { thick: 4 },
+            multiplier: { selected: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.thick",
+              scale: "$atomic.multiplier.selected",
+            },
+          },
         },
       },
     },
@@ -114,30 +136,33 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
 }
 
 test("aquifer allocation balance enforces obstacle-free vertical clearance between boundary.label and boundary.scopeLabel", () => {
-  const collisionInput = _createBoundaryCollisionInput();
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.4,
-    weight: 400,
-  });
-  const tallSource = fixtures.patchDataText({
+  const themeSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 4.8,
     weight: 400,
   });
+  const whitespaceInput = _createBoundaryCollisionInput("   ");
+  const collidingInput = _createBoundaryCollisionInput("Scope");
 
-  const passReport = fixtures.report(preset, collisionInput, compactSource);
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, whitespaceInput, themeSource, 150);
+  });
 
-  const failReport = fixtures.report(preset, collisionInput, tallSource);
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "boundary.label", "height-overflow") &&
       _hasIssue(failReport, "boundary.scopeLabel", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "boundary.label").height <
+      _getBounds(whitespaceInput, themeSource, "boundary.label").height,
+  );
   assert.throws(() => {
-    return fixtures.render(preset, collisionInput, tallSource, 150);
+    return fixtures.render(preset, collidingInput, themeSource, 150);
   }, /boundary\.(label|scopeLabel)/);
 });
 
@@ -164,10 +189,11 @@ test("aquifer allocation balance tightens cutaway.requested under rounded corner
     `expected circular chord bounds inside r=10 badge, got ${JSON.stringify(rechargeKey)}`,
   );
 
-  const unitBounds = _getBounds(input, normalSource, "copy.unit");
+  const thickStrokeSource = _patchThickReservoirStroke();
+  const unitBounds = _getBounds(input, thickStrokeSource, "copy.unit");
   assert.ok(
-    unitBounds.x >= 721 || unitBounds.y >= 398,
-    `expected copy.unit cleared of reservoir tank, got ${JSON.stringify(unitBounds)}`,
+    unitBounds.x >= 726,
+    `expected copy.unit right of expanded reservoir tank at x=726, got ${JSON.stringify(unitBounds)}`,
   );
 });
 

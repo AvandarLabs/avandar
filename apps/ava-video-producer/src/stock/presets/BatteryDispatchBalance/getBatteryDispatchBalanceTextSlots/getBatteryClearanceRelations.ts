@@ -1,6 +1,13 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../BatteryDispatchBalance.schema";
 
+type RelationBucket = {
+  above: Set<string>;
+  below: Set<string>;
+  left: Set<string>;
+  right: Set<string>;
+};
+
 const TERM_KEYS = [
   "initialStored",
   "chargeInput",
@@ -20,28 +27,40 @@ function _addRow(ids: readonly string[]): StockTextNeighbors[] {
   });
 }
 
-function _addVertical(
-  upper: string,
-  lower: string,
-): readonly StockTextNeighbors[] {
-  return [
-    { slotId: upper, below: [lower] },
-    { slotId: lower, above: [upper] },
-  ];
+function _addVerticalChain(
+  levels: ReadonlyArray<readonly string[]>,
+): StockTextNeighbors[] {
+  return levels.flatMap((level, index) => {
+    const above = levels.slice(0, index).flat();
+    const below = levels.slice(index + 1).flat();
+    return level.map((slotId) => {
+      return { slotId, above, below };
+    });
+  });
+}
+
+function _appendBucket(
+  bucket: RelationBucket,
+  entry: Readonly<StockTextNeighbors>,
+): void {
+  (entry.above ?? []).forEach((id) => {
+    bucket.above.add(id);
+  });
+  (entry.below ?? []).forEach((id) => {
+    bucket.below.add(id);
+  });
+  (entry.left ?? []).forEach((id) => {
+    bucket.left.add(id);
+  });
+  (entry.right ?? []).forEach((id) => {
+    bucket.right.add(id);
+  });
 }
 
 function _mergeRelations(
   entries: readonly StockTextNeighbors[],
 ): StockTextNeighbors[] {
-  const buckets = new Map<
-    string,
-    {
-      above: Set<string>;
-      below: Set<string>;
-      left: Set<string>;
-      right: Set<string>;
-    }
-  >();
+  const buckets = new Map<string, RelationBucket>();
   entries.forEach((entry) => {
     const existing = buckets.get(entry.slotId) ?? {
       above: new Set<string>(),
@@ -50,18 +69,7 @@ function _mergeRelations(
       right: new Set<string>(),
     };
     buckets.set(entry.slotId, existing);
-    (entry.above ?? []).forEach((id) => {
-      existing.above.add(id);
-    });
-    (entry.below ?? []).forEach((id) => {
-      existing.below.add(id);
-    });
-    (entry.left ?? []).forEach((id) => {
-      existing.left.add(id);
-    });
-    (entry.right ?? []).forEach((id) => {
-      existing.right.add(id);
-    });
+    _appendBucket(existing, entry);
   });
   return [...buckets.entries()].map(([slotId, sets]) => {
     return {
@@ -74,37 +82,91 @@ function _mergeRelations(
   });
 }
 
-function _getOrientationWindowRelations(
-  orientation: Input["orientation"],
-): StockTextNeighbors[] {
-  if (orientation === "vertical") {
-    return [
-      ..._addRow(["windows.sourceLabel", "copy.capacity"]),
-      ..._addRow(["windows.sourceLabel", "battery.capacityKwh"]),
-      ..._addVertical("decision.actorLabel", "windows.sourceLabel"),
-      ..._addVertical("decision.actionLabel", "copy.capacity"),
-      ..._addVertical("copy.capacity", "battery.capacityKwh"),
-      ..._addVertical("copy.capacity", "windows.loadLabel"),
-      ..._addVertical("battery.capacityKwh", "windows.loadLabel"),
-      ..._addVertical("windows.sourceLabel", "copy.unit"),
-      ..._addVertical("windows.loadLabel", "equation.delivered.label"),
-      ..._addVertical("windows.loadLabel", "equation.chargeLoss.label"),
-      ..._addVertical("windows.loadLabel", "equation.dischargeLoss.label"),
-    ];
-  }
+function _getVerticalWindowRelations(): StockTextNeighbors[] {
+  return [
+    ..._addRow(["windows.sourceLabel", "copy.capacity"]),
+    ..._addRow(["windows.sourceLabel", "battery.capacityKwh"]),
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["windows.sourceLabel"],
+      ["copy.unit"],
+      ["equation.initialStored.label", "equation.chargeInput.label"],
+      ["equation.initialStored.value", "equation.chargeInput.value"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.dispatchLabel"],
+      ["decision.actionLabel"],
+      ["copy.capacity"],
+      ["battery.capacityKwh"],
+      ["windows.loadLabel"],
+      [
+        "equation.delivered.label",
+        "equation.chargeLoss.label",
+        "equation.dischargeLoss.label",
+      ],
+      [
+        "equation.delivered.value",
+        "equation.chargeLoss.value",
+        "equation.dischargeLoss.value",
+      ],
+      ["copy.disclaimer"],
+    ]),
+  ];
+}
+
+function _getHorizontalWindowRelations(): StockTextNeighbors[] {
   return [
     ..._addRow([
       "windows.sourceLabel",
       "battery.capacityKwh",
       "windows.loadLabel",
     ]),
-    ..._addVertical("decision.actorLabel", "windows.sourceLabel"),
-    ..._addVertical("decision.actorLabel", "copy.capacity"),
-    ..._addVertical("decision.actionLabel", "copy.capacity"),
-    ..._addVertical("decision.actionLabel", "windows.loadLabel"),
-    ..._addVertical("copy.capacity", "battery.capacityKwh"),
-    ..._addVertical("windows.sourceLabel", "copy.unit"),
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["windows.sourceLabel"],
+      ["copy.unit"],
+      ["equation.initialStored.label", "equation.chargeInput.label"],
+      ["equation.initialStored.value", "equation.chargeInput.value"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["copy.capacity"],
+      ["battery.capacityKwh"],
+      ["equation.finalStored.label", "equation.delivered.label"],
+      ["equation.finalStored.value", "equation.delivered.value"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.dispatchLabel"],
+      ["decision.actionLabel"],
+      ["copy.capacity"],
+      ["battery.capacityKwh"],
+      ["equation.finalStored.label", "equation.delivered.label"],
+      ["equation.finalStored.value", "equation.delivered.value"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.dispatchLabel"],
+      ["decision.actionLabel"],
+      ["windows.loadLabel"],
+      ["equation.chargeLoss.label", "equation.dischargeLoss.label"],
+      ["equation.chargeLoss.value", "equation.dischargeLoss.value"],
+      ["copy.disclaimer"],
+    ]),
   ];
+}
+
+function _getOrientationWindowRelations(
+  orientation: Input["orientation"],
+): StockTextNeighbors[] {
+  return orientation === "vertical"
+    ? _getVerticalWindowRelations()
+    : _getHorizontalWindowRelations();
 }
 
 function _getEquationRelations(): StockTextNeighbors[] {
@@ -118,20 +180,17 @@ function _getEquationRelations(): StockTextNeighbors[] {
   });
   const columnVertical = TERM_KEYS.flatMap((key, index) => {
     return [
-      ..._addVertical(`equation.${key}.label`, `equation.${key}.value`),
-      ..._addVertical(`equation.${key}.value`, "copy.disclaimer"),
+      ..._addVerticalChain([
+        [`equation.${key}.label`],
+        [`equation.${key}.value`],
+        ["copy.disclaimer"],
+      ]),
       ...(index < 5
-        ? _addVertical(`equation.${key}.operator`, "copy.disclaimer")
+        ? _addVerticalChain([[`equation.${key}.operator`], ["copy.disclaimer"]])
         : []),
     ];
   });
-  return [
-    ..._addRow(labelIds),
-    ..._addRow(valueRowIds),
-    ..._addVertical("copy.unit", "equation.initialStored.label"),
-    ..._addVertical("copy.unit", "equation.chargeInput.label"),
-    ...columnVertical,
-  ];
+  return [..._addRow(labelIds), ..._addRow(valueRowIds), ...columnVertical];
 }
 
 /**
@@ -144,8 +203,6 @@ export function getBatteryClearanceRelations(
   return _mergeRelations([
     ..._addRow(["windows.chargeLabel", "windows.dispatchLabel"]),
     ..._addRow(["decision.actorLabel", "decision.actionLabel"]),
-    ..._addVertical("windows.chargeLabel", "decision.actorLabel"),
-    ..._addVertical("windows.dispatchLabel", "decision.actionLabel"),
     ..._getOrientationWindowRelations(input.orientation),
     ..._getEquationRelations(),
   ]);

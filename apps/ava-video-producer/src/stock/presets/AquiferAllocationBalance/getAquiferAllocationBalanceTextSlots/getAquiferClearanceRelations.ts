@@ -18,14 +18,16 @@ function _getRowRelations(ids: readonly string[]): StockTextNeighbors[] {
   });
 }
 
-function _addVerticalPair(
-  upper: string,
-  lower: string,
-): readonly StockTextNeighbors[] {
-  return [
-    { slotId: upper, below: [lower] },
-    { slotId: lower, above: [upper] },
-  ];
+function _addVerticalChain(
+  levels: ReadonlyArray<readonly string[]>,
+): StockTextNeighbors[] {
+  return levels.flatMap((level, index) => {
+    const above = levels.slice(0, index).flat();
+    const below = levels.slice(index + 1).flat();
+    return level.map((slotId) => {
+      return { slotId, above, below };
+    });
+  });
 }
 
 function _appendToBucket(
@@ -71,66 +73,68 @@ function _mergeRelationMaps(
   });
 }
 
-function _getCaptionAndCutawayRelations(): StockTextNeighbors[] {
-  return [
-    ..._getRowRelations(["boundary.label", "boundary.periodLabel"]),
-    ..._getRowRelations(["decision.actorLabel", "decision.actionLabel"]),
-    ..._addVerticalPair("boundary.label", "boundary.scopeLabel"),
-    ..._addVerticalPair("boundary.periodLabel", "boundary.scopeLabel"),
-    ..._addVerticalPair("boundary.scopeLabel", "decision.actorLabel"),
-    ..._addVerticalPair("boundary.scopeLabel", "decision.actionLabel"),
-    ..._addVerticalPair("decision.actorLabel", "flowKeys.recharge"),
-    ..._addVerticalPair("flowKeys.recharge", "cutaway.requested"),
-    ..._addVerticalPair("cutaway.requested", "budget.initial.label"),
-    ..._addVerticalPair("decision.actionLabel", "flowKeys.approved"),
-    ..._addVerticalPair("flowKeys.approved", "flowKeys.natural"),
-    ..._addVerticalPair("flowKeys.natural", "copy.unit"),
-    ..._addVerticalPair("copy.unit", "budget.approved.label"),
+function _getLeftColumnChains(): StockTextNeighbors[] {
+  const col0 = [
+    ["boundary.label"],
+    ["boundary.scopeLabel"],
+    ["decision.actorLabel"],
+    ["flowKeys.recharge"],
+    ["cutaway.requested"],
+    ["budget.initial.label"],
+    ["budget.initial.value"],
+    ["budget.final.label"],
+    ["budget.final.value"],
+    ["copy.disclaimer"],
   ];
+  const col1 = [
+    ["boundary.label"],
+    ["boundary.scopeLabel"],
+    ["decision.actorLabel"],
+    ["budget.recharge.label"],
+    ["budget.recharge.key", "budget.recharge.value"],
+    ["budget.requested.label"],
+    ["budget.requested.value"],
+    ["copy.disclaimer"],
+  ];
+  return [..._addVerticalChain(col0), ..._addVerticalChain(col1)];
 }
 
-function _getBudgetVerticalPairs(input: Readonly<Input>): StockTextNeighbors[] {
-  const fixedPairs: StockTextNeighbors[] = [
-    ..._addVerticalPair("budget.initial.label", "budget.initial.value"),
-    ..._addVerticalPair("budget.initial.value", "budget.final.label"),
-    ..._addVerticalPair("budget.final.label", "budget.final.value"),
-    ..._addVerticalPair("budget.final.value", "copy.disclaimer"),
-    ..._addVerticalPair("budget.recharge.label", "budget.recharge.key"),
-    ..._addVerticalPair("budget.recharge.label", "budget.recharge.value"),
-    ..._addVerticalPair("budget.recharge.key", "budget.requested.label"),
-    ..._addVerticalPair("budget.recharge.value", "budget.requested.label"),
-    ..._addVerticalPair("budget.requested.label", "budget.requested.value"),
-    ..._addVerticalPair("budget.requested.value", "copy.disclaimer"),
-    ..._addVerticalPair("budget.natural.label", "budget.natural.key"),
-    ..._addVerticalPair("budget.natural.label", "budget.natural.value"),
-    ..._addVerticalPair("budget.approved.label", "budget.approved.key"),
-    ..._addVerticalPair("budget.approved.label", "budget.approved.value"),
-    ..._addVerticalPair("budget.approved.key", "copy.disclaimer"),
-    ..._addVerticalPair("budget.approved.value", "copy.disclaimer"),
+function _getRightColumnChains(input: Readonly<Input>): StockTextNeighbors[] {
+  const col2 = [
+    ["boundary.periodLabel"],
+    ["boundary.scopeLabel"],
+    ["decision.actionLabel"],
+    ["budget.natural.label"],
+    ["budget.natural.key", "budget.natural.value"],
+    ...(input.showUnallocatedRequest
+      ? [
+          ["budget.unallocated.label"],
+          ["budget.unallocated.key", "budget.unallocated.value"],
+        ]
+      : []),
+    ["copy.disclaimer"],
   ];
-  const unallocatedPairs: StockTextNeighbors[] = input.showUnallocatedRequest
-    ? [
-        ..._addVerticalPair("budget.natural.key", "budget.unallocated.label"),
-        ..._addVerticalPair("budget.natural.value", "budget.unallocated.label"),
-        ..._addVerticalPair(
-          "budget.unallocated.label",
-          "budget.unallocated.key",
-        ),
-        ..._addVerticalPair(
-          "budget.unallocated.label",
-          "budget.unallocated.value",
-        ),
-        ..._addVerticalPair("budget.unallocated.key", "copy.disclaimer"),
-        ..._addVerticalPair("budget.unallocated.value", "copy.disclaimer"),
-      ]
-    : [
-        ..._addVerticalPair("budget.natural.key", "copy.disclaimer"),
-        ..._addVerticalPair("budget.natural.value", "copy.disclaimer"),
-      ];
-  return [...fixedPairs, ...unallocatedPairs];
+  const col3 = [
+    ["boundary.periodLabel"],
+    ["boundary.scopeLabel"],
+    ["decision.actionLabel"],
+    ["flowKeys.approved"],
+    ["flowKeys.natural"],
+    ["copy.unit"],
+    ["budget.approved.label"],
+    ["budget.approved.key", "budget.approved.value"],
+    ["copy.disclaimer"],
+  ];
+  return [..._addVerticalChain(col2), ..._addVerticalChain(col3)];
 }
 
-function _getBudgetGridRelations(input: Readonly<Input>): StockTextNeighbors[] {
+function _getColumnChains(input: Readonly<Input>): StockTextNeighbors[] {
+  return [..._getLeftColumnChains(), ..._getRightColumnChains(input)];
+}
+
+function _getHorizontalRowRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
   const row0Labels = [
     "budget.initial.label",
     "budget.recharge.label",
@@ -159,23 +163,24 @@ function _getBudgetGridRelations(input: Readonly<Input>): StockTextNeighbors[] {
       : []),
   ];
   return [
+    ..._getRowRelations(["boundary.label", "boundary.periodLabel"]),
+    ..._getRowRelations(["decision.actorLabel", "decision.actionLabel"]),
     ..._getRowRelations(row0Labels),
     ..._getRowRelations(row0Values),
     ..._getRowRelations(row1Labels),
     ..._getRowRelations(row1Values),
-    ..._getBudgetVerticalPairs(input),
   ];
 }
 
 /**
- * Returns symmetric horizontal and vertical clearance relations across
- * captions, cutaway markers, two-row budget terms, and disclaimer.
+ * Returns symmetric transitive horizontal and vertical clearance relations
+ * across captions, cutaway markers, two-row budget terms, and disclaimer.
  */
 export function getAquiferClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
   return _mergeRelationMaps([
-    ..._getCaptionAndCutawayRelations(),
-    ..._getBudgetGridRelations(input),
+    ..._getHorizontalRowRelations(input),
+    ..._getColumnChains(input),
   ]);
 }

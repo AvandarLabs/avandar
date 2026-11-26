@@ -111,7 +111,7 @@ test("aquifer allocation balance guards travel easing and admits tempo scaling",
   );
   assert.throws(() => {
     return fixtures.render(preset, input, overshootSource, 60);
-  });
+  }, /decision\.actorLabel|cutaway\.requested|unsupported-geometry/);
 
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
@@ -156,7 +156,7 @@ test("aquifer allocation balance attributes rough box accurately while admitting
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, input, classicExtreme, 60);
+    return fixtures.render(preset, input, classicExtreme, 150);
   });
 });
 

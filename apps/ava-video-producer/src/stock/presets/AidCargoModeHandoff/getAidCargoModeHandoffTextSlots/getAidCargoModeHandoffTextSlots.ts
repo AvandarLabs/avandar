@@ -1,5 +1,6 @@
 import {
   getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
@@ -34,12 +35,26 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../AidCargoModeHandoff.schema";
 
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
+
+function _areCarriersAboveSpanBlank(
+  input: Readonly<Input>,
+  left: number,
+  right: number,
+): boolean {
+  const overlapping = input.carriers.filter((_carrier, index) => {
+    const carrierX = 60 + (index * 620) / (input.carriers.length - 1);
+    return carrierX < right && left < carrierX + 250;
+  });
+  return overlapping.every((carrier) => {
+    return carrier.handoffLabel.trim().length === 0;
+  });
+}
 
 function _toNativeRole(role: Readonly<ResolvedTypeStyle>): ResolvedTypeStyle {
   return {
@@ -147,12 +162,31 @@ function _getHeaderAndCarrierSlots(
   ];
 }
 
+function _getExposedLegendDiagnostic(
+  theme: ResolvedVideoTheme,
+  exposed: boolean,
+): ReturnType<typeof getAidCargoSlotDiagnostic> {
+  return exposed
+    ? getAidCargoSlotDiagnostic({
+        theme,
+        shapeNeighbor: createAidCargoNeighbor("handoff.track", "sketch.shape"),
+        motionNeighbor: createAidCargoNeighbor(
+          "handoff.travel",
+          "motion.travel.easing",
+        ),
+      })
+    : undefined;
+}
+
 function _buildParcelLegendOrdinalSlot(
+  input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   index: number,
   obstacles: readonly StockObstacleBox[],
 ): SingleLineTextSlot {
   const secondaryRole = _toNativeRole(theme.semantic.text.graphic.secondary);
+  const left = 40 + index * 230;
+  const exposed = _areCarriersAboveSpanBlank(input, left, left + 25);
   const ordinalBase: SingleLineTextSlot = {
     item: AID_CARGO_ITEM,
     slotId: `parcels.${index}.legendOrdinal`,
@@ -161,7 +195,7 @@ function _buildParcelLegendOrdinalSlot(
     text: String(index + 1),
     role: secondaryRole,
     fontSize: secondaryRole.fontSize,
-    x: 40 + index * 230,
+    x: left,
     y: 505,
     width: STOCK_TEXT_CANVAS.width,
     anchor: "start",
@@ -169,22 +203,24 @@ function _buildParcelLegendOrdinalSlot(
     classicValidation: { policy: "unbounded" },
   };
   const paint = getStockTextPaint(ordinalBase);
+  const bands = paint
+    ? [
+        {
+          xMin: paint.xMin,
+          xMax: paint.xMax,
+          yMin: paint.yMin,
+          yMax: paint.yMax,
+        },
+      ]
+    : [];
   return {
     ...ordinalBase,
     availableBounds: getBoundsClearedOfObstacles({
-      bands: paint
-        ? [
-            {
-              xMin: paint.xMin,
-              xMax: paint.xMax,
-              yMin: paint.yMin,
-              yMax: paint.yMax,
-            },
-          ]
-        : [],
+      bands,
       initial: CANVAS_EDGES,
       obstacles,
     }),
+    ..._getExposedLegendDiagnostic(theme, exposed),
   };
 }
 
@@ -197,19 +233,25 @@ function _getParcelLegendSlots(
     return [];
   }
   return input.parcels.flatMap((parcel, index) => {
+    const labelLeft = 65 + index * 230;
+    const exposed = _areCarriersAboveSpanBlank(
+      input,
+      labelLeft,
+      labelLeft + 195,
+    );
     const labelBase = getStockLabelSlot(
       theme,
       AID_CARGO_ITEM,
       ["parcels", index, "label"],
       parcel.label,
-      65 + index * 230,
+      labelLeft,
       505,
       195,
       14,
       4,
     );
     return [
-      _buildParcelLegendOrdinalSlot(theme, index, obstacles),
+      _buildParcelLegendOrdinalSlot(input, theme, index, obstacles),
       {
         ...labelBase,
         availableBounds: getBoundsClearedOfObstacles({
@@ -217,6 +259,7 @@ function _getParcelLegendSlots(
           initial: CANVAS_EDGES,
           obstacles,
         }),
+        ..._getExposedLegendDiagnostic(theme, exposed),
       },
     ];
   });

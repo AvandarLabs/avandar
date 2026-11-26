@@ -1,5 +1,6 @@
 import {
   getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -23,12 +24,12 @@ import type {
 import type { Input } from "../BenefitShortfallCorrection.schema";
 
 const QUANTITIES = ["stated", "received", "correction", "unresolved"] as const;
-const CANVAS_EDGES = {
+const CANVAS_EDGES: StockBoundsEdges = {
   left: STOCK_TEXT_CANVAS.x,
   top: STOCK_TEXT_CANVAS.y,
   right: STOCK_TEXT_CANVAS.width,
   bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+};
 
 function _getPaymentTotals(input: Readonly<Input>): readonly number[] {
   return input.payments.reduce(
@@ -118,7 +119,8 @@ function _buildLegendLabelSlot(
     12,
     3,
   );
-  const hasShape = quantity !== "unresolved" || hasCorrection;
+  const hasShape =
+    quantity !== "unresolved" || hasCorrection || !input.showTotals;
   return {
     ...labelBase,
     availableBounds: getBoundsClearedOfObstacles({
