@@ -96,6 +96,115 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _createBoldRow1DataRole(): Record<string, string> {
+  return {
+    family: "$atomic.fontFamily.selected",
+    size: "$fontSizes.3xs",
+    weight: "$atomic.fontWeight.bold",
+    lineHeight: "$lineHeights.selected",
+    letterSpacing: "$atomic.letterSpacing.selected",
+    color: "$color.text",
+  };
+}
+
+function _patchRow1GestureTheme(
+  mode: "overshoot" | "rough-shape",
+): VideoThemeSource {
+  const lineHeight = mode === "overshoot" ? 2.2 : 2.43;
+  const modeSemantic =
+    mode === "overshoot"
+      ? {
+          motion: {
+            easingProfile: "authored",
+            reveal: { easing: "$atomic.easing.overshoot" },
+          },
+        }
+      : { sketch: { shape: "$sketch.profile.rough" } };
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight,
+    patch: {
+      lineHeights: { selected: String(lineHeight) },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.35 },
+            strokeWidth: { emphasis: 12, hairline: 0.5 },
+            multiplier: { triple: 3 },
+            ...(mode === "overshoot"
+              ? { easing: { overshoot: [0.2, 2, 0.2, 2] } }
+              : {}),
+          },
+          semantic: {
+            stroke: {
+              emphasis: "$atomic.strokeWidth.emphasis",
+              hairline: "$atomic.strokeWidth.hairline",
+              scale: "$atomic.multiplier.triple",
+            },
+            ...modeSemantic,
+            text: { graphic: { data: _createBoldRow1DataRole() } },
+          },
+        },
+      },
+    },
+  });
+}
+
+function _createRow1Input(bubbleLayout: "paired" | "stacked"): Input {
+  const base = stockContracts[preset].defaultInput;
+  const longText = "WWWWWW WWWWWW WWWWWW WWWWWW WWWWWW WWWWWW WWWWWW";
+  return {
+    ...base,
+    bubbleLayout,
+    people: { participant: "P", worker: "W", interpreter: "I" },
+    turns:
+      bubbleLayout === "paired"
+        ? [base.turns[0], { ...base.turns[1], originalText: longText }]
+        : [{ ...base.turns[0], interpretedText: longText }, base.turns[1]],
+  };
+}
+
+test("interpreted case dialogue attributes Row 1 bubble gesture overshoot and rough shape without Row 0 false positives", () => {
+  const overshoot = fixtures.report(
+    preset,
+    _createRow1Input("paired"),
+    _patchRow1GestureTheme("overshoot"),
+  );
+  assert.equal(overshoot.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      overshoot,
+      "turns.1.original.text",
+      "motion.reveal.easing",
+    ) &&
+      !_hasUnsupportedGeometry(
+        overshoot,
+        "turns.0.original.text",
+        "motion.reveal.easing",
+      ),
+    JSON.stringify(overshoot.issues),
+  );
+  const roughShape = fixtures.report(
+    preset,
+    _createRow1Input("stacked"),
+    _patchRow1GestureTheme("rough-shape"),
+  );
+  assert.equal(roughShape.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      roughShape,
+      "turns.0.interpreted.text",
+      "sketch.shape",
+    ) &&
+      !_hasUnsupportedGeometry(
+        roughShape,
+        "turns.0.original.text",
+        "sketch.shape",
+      ),
+    JSON.stringify(roughShape.issues),
+  );
+});
+
 test("interpreted case dialogue guards positive and negative reveal overshoot differentially", () => {
   const base = stockContracts[preset].defaultInput;
   const workerUnderGesture: Input = {

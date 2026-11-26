@@ -100,6 +100,22 @@ function _getRelativeTextObstacles(
   return [...otherDistricts, ...shiftedStationary];
 }
 
+function _getPoseCanvasBase(
+  baseRect: Readonly<StockTextRectangle>,
+  entry: DistrictEntry,
+  uniquePoses: readonly UniqueLocationPose[],
+): StockTextRectangle {
+  return uniquePoses.reduce<StockTextRectangle>((currentRect, uniquePose) => {
+    const deltaY = entry.isPossible ? -8 * uniquePose.pose.lift : 0;
+    return getIntersectedStockBounds(currentRect, {
+      x: STOCK_TEXT_CANVAS.x,
+      y: STOCK_TEXT_CANVAS.y - deltaY,
+      width: STOCK_TEXT_CANVAS.width,
+      height: STOCK_TEXT_CANVAS.height,
+    });
+  }, baseRect);
+}
+
 function _clearAcrossPoses(
   options: ClearDistrictSlotOptions,
   entry: DistrictEntry,
@@ -116,7 +132,7 @@ function _clearAcrossPoses(
   const bands =
     slot.policy === "single-line" ? [] : getStockSlotLineBounds(slot);
   const filteredStatic = staticObstacles.filter(predicate);
-  return uniquePoses.reduce<StockTextRectangle>((acc, uniquePose) => {
+  return uniquePoses.reduce<StockTextRectangle>((currentRect, uniquePose) => {
     const { pose, dynamicObstacles } = uniquePose;
     const deltaY = entry.isPossible ? -8 * pose.lift : 0;
     const poseCanvas = getIntersectedStockBounds(baseRect, {
@@ -137,7 +153,7 @@ function _clearAcrossPoses(
       ).filter(predicate),
     ];
     return getIntersectedStockBounds(
-      acc,
+      currentRect,
       clearLocationObstacleBands(bands, poseCanvas, obstacles),
     );
   }, baseRect);
@@ -256,12 +272,22 @@ export function clearLocationDistrictSlot(
     slot,
   };
   const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  const poseCanvasBase = _getPoseCanvasBase(
+    baseRect,
+    entry,
+    options.uniquePoses,
+  );
   const allRect = _clearAcrossPoses(options, entry, () => {
     return true;
   });
   return {
     ...slot,
     availableBounds: getIntersectedStockBounds(allRect, allRect),
-    ..._getDistrictDiagnostic({ options, entry, baseRect, allRect }),
+    ..._getDistrictDiagnostic({
+      options,
+      entry,
+      baseRect: poseCanvasBase,
+      allRect,
+    }),
   };
 }

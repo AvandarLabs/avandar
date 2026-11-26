@@ -104,7 +104,7 @@ export function getInterpretedCaseDialogueTextSlots({
 }>): TextSlot[] {
   const metrics = getDialogueThemeMetrics(theme);
   const bubbles = getDialogueBubbleRects(input, metrics);
-  const outerObstacles = getDialogueTimelineFromTheme(theme).flatMap((pose) => {
+  const poseObstacles = getDialogueTimelineFromTheme(theme).map((pose) => {
     return getDialogueOuterObstacles(input, bubbles, pose, metrics);
   });
   const baseSlots = [
@@ -124,6 +124,6 @@ export function getInterpretedCaseDialogueTextSlots({
     theme,
     bubbles,
     cardRadius: metrics.cardRadius,
-    outerObstacles,
+    poseObstacles,
   });
 }

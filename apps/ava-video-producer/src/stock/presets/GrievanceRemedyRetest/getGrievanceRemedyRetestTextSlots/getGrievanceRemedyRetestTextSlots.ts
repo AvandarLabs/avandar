@@ -29,15 +29,15 @@ type GrievanceSlotSpec = {
   isVisible: (frame: number) => boolean;
 };
 
-const ALWAYS_VISIBLE = (): boolean => {
+function _alwaysVisible(): boolean {
   return true;
-};
+}
 
 function _createSpec(
   fieldPath: ReadonlyArray<string | number>,
   text: string,
   placement: readonly [number, number, number, FitTextSize, number],
-  isVisible: (frame: number) => boolean = ALWAYS_VISIBLE,
+  isVisible: (frame: number) => boolean = _alwaysVisible,
 ): GrievanceSlotSpec {
   const [x, y, width, fontSize, maxLines] = placement;
   return { fieldPath, text, x, y, width, fontSize, maxLines, isVisible };
@@ -101,7 +101,7 @@ function _getResponseSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
     input.labels.pending,
     [80, 559, 832, 18, 2],
     input.participantResponse === "pending"
-      ? ALWAYS_VISIBLE
+      ? _alwaysVisible
       : (frame) => {
           return frame < 120;
         },

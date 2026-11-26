@@ -174,3 +174,24 @@ test("location uncertainty boundary attributes rough box and shape differentiall
     return fixtures.render(preset, input, classicExtreme, 78);
   });
 });
+
+test("location uncertainty boundary omits sketch.box on lifted districts when header copy is blank", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankHeaderInput = {
+    ...base,
+    copy: { ...base.copy, context: "", possible: "" },
+  };
+  const report = fixtures.report(
+    preset,
+    blankHeaderInput,
+    _patchRoughSketch("box"),
+  );
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(report, "assignments.1.label", "sketch.box") &&
+      _hasUnsupportedGeometry(report, "copy.definite", "sketch.box") &&
+      !_hasUnsupportedGeometry(report, "districts.0.index", "sketch.box") &&
+      !_hasUnsupportedGeometry(report, "districts.0.label", "sketch.box"),
+    JSON.stringify(report.issues),
+  );
+});

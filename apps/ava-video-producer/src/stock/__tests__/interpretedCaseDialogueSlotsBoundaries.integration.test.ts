@@ -58,39 +58,60 @@ function _patchCornerProfile(
   });
 }
 
-function _patchExtremeOverflowTheme(): VideoThemeSource {
+type StyledStrokeOptions = Readonly<{
+  lineHeight: number;
+  letterSpacing: number;
+  emphasis: number;
+  hairline: number;
+  scale: number;
+  includeDataStroke?: boolean;
+}>;
+
+function _createBoldDataRole(
+  includeDataStroke?: boolean,
+): Record<string, string> {
+  return {
+    family: "$atomic.fontFamily.selected",
+    size: "$fontSizes.3xs",
+    weight: "$atomic.fontWeight.bold",
+    lineHeight: "$lineHeights.selected",
+    letterSpacing: "$atomic.letterSpacing.selected",
+    ...(includeDataStroke ? { stroke: "$atomic.strokeWidth.emphasis" } : {}),
+    color: "$color.text",
+  };
+}
+
+function _patchStyledStrokeTheme(
+  options: StyledStrokeOptions,
+): VideoThemeSource {
+  const { lineHeight, letterSpacing, emphasis, hairline, scale } = options;
+  const stroke = {
+    ...(options.includeDataStroke
+      ? { default: "$atomic.strokeWidth.emphasis" }
+      : {}),
+    hairline: "$atomic.strokeWidth.hairline",
+    emphasis: "$atomic.strokeWidth.emphasis",
+    scale: "$atomic.multiplier.selected",
+  };
   return fixtures.patchTheme({
     font: "inter",
-    lineHeight: 5,
+    lineHeight,
     patch: {
-      lineHeights: { selected: "5" },
+      lineHeights: { selected: String(lineHeight) },
       other: {
         video: {
           atomic: {
-            letterSpacing: { selected: 0.4 },
-            strokeWidth: { extreme: 12 },
-            multiplier: { extreme: 3 },
+            letterSpacing: { selected: letterSpacing },
+            strokeWidth: { emphasis, hairline },
+            multiplier: { selected: scale },
           },
           semantic: {
-            stroke: {
-              default: "$atomic.strokeWidth.extreme",
-              hairline: "$atomic.strokeWidth.extreme",
-              emphasis: "$atomic.strokeWidth.extreme",
-              scale: "$atomic.multiplier.extreme",
-            },
-            corner: { scale: "$atomic.multiplier.extreme" },
+            stroke,
+            ...(options.includeDataStroke
+              ? { corner: { scale: "$atomic.multiplier.selected" } }
+              : {}),
             text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.bold",
-                  lineHeight: "$lineHeights.selected",
-                  letterSpacing: "$atomic.letterSpacing.selected",
-                  stroke: "$atomic.strokeWidth.extreme",
-                  color: "$color.text",
-                },
-              },
+              graphic: { data: _createBoldDataRole(options.includeDataStroke) },
             },
           },
         },
@@ -106,25 +127,16 @@ test("interpreted case dialogue admits JetBrains Mono and rejects Inter on bubbl
     ...base,
     turns: [{ ...base.turns[0], originalText: text }, base.turns[1]],
   };
+  const shared = { lineHeight: 1.55, weight: 700, letterSpacing: 0.25 };
   const monoSource = fixtures.patchDataText({
     font: "jetbrainsMono",
-    lineHeight: 1.55,
-    weight: 700,
-    letterSpacing: 0.25,
+    ...shared,
   });
-  const interSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.55,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
+  const interSource = fixtures.patchDataText({ font: "inter", ...shared });
   assert.equal(fixtures.report(preset, boundaryInput, monoSource).ok, true);
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
-  assert.ok(
-    _hasIssue(interReport, "turns.0.original.text", "height-overflow"),
-    JSON.stringify(interReport.issues),
-  );
+  assert.ok(_hasIssue(interReport, "turns.0.original.text", "height-overflow"));
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
   }, /turns\.0\.original\.text/);
@@ -222,18 +234,51 @@ test("interpreted case dialogue clears across a whitespace language peer on the 
   );
 });
 
+test("interpreted case dialogue rejects certified heavy-emphasis gesture collision in stacked Row 1 bubble", () => {
+  const base = stockContracts[preset].defaultInput;
+  const stackedInput: Input = {
+    ...base,
+    bubbleLayout: "stacked",
+    people: { participant: "P", worker: "W", interpreter: "I" },
+    turns: [
+      { ...base.turns[0], interpretedText: "WWWWWW ".repeat(7).trim() },
+      base.turns[1],
+    ],
+  };
+  const shared = { lineHeight: 2.43, letterSpacing: 0.35, hairline: 0.5 };
+  const control = _patchStyledStrokeTheme({ ...shared, emphasis: 3, scale: 1 });
+  const heavySource = _patchStyledStrokeTheme({
+    ...shared,
+    emphasis: 12,
+    scale: 3,
+  });
+  assert.equal(fixtures.report(preset, stackedInput, control).ok, true);
+  const heavyReport = fixtures.report(preset, stackedInput, heavySource);
+  assert.equal(heavyReport.ok, false);
+  assert.ok(
+    _hasIssue(heavyReport, "turns.0.interpreted.text", "height-overflow"),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, stackedInput, heavySource, 49);
+  }, /turns\.0\.interpreted\.text/);
+});
+
 test("interpreted case dialogue clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const changed = stockContracts[preset].fixtures[3].input;
-  const extremeSource = _patchExtremeOverflowTheme();
+  const extremeSource = _patchStyledStrokeTheme({
+    lineHeight: 5,
+    letterSpacing: 0.4,
+    emphasis: 12,
+    hairline: 12,
+    scale: 3,
+    includeDataStroke: true,
+  });
   [stockContracts[preset].defaultInput, changed].forEach((input) => {
     const slots = fixtures.slots(preset, input, extremeSource);
     assert.ok(
       slots.every((slot) => {
-        return (
-          slot.availableBounds === undefined ||
-          (slot.availableBounds.width >= 0.01 &&
-            slot.availableBounds.height >= 0.01)
-        );
+        const bounds = slot.availableBounds;
+        return !bounds || (bounds.width >= 0.01 && bounds.height >= 0.01);
       }),
     );
     const report = fixtures.report(preset, input, extremeSource);

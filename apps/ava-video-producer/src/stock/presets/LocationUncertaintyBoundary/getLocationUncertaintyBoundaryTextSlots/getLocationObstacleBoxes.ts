@@ -112,8 +112,8 @@ function _getStaticDistrictObstacles(
 ): LocationObstacle[] {
   const { input, possibleDistricts, metrics } = context;
   return input.districts.flatMap((district, index) => {
-    const polygonPoints = district.polygon.map(([px, py]) => {
-      return { x: 50 + px * 3.6, y: 140 + py * 3.6 };
+    const polygonPoints = district.polygon.map(([pointX, pointY]) => {
+      return { x: 50 + pointX * 3.6, y: 140 + pointY * 3.6 };
     });
     const strokes = getLocationPolylinePolygons({
       points: polygonPoints,

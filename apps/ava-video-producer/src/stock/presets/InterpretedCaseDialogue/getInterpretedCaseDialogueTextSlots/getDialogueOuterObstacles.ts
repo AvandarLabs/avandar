@@ -25,6 +25,13 @@ type DialoguePolygonObstacle = Readonly<{
 /** Exact 2D outer obstacle primitive with sketch and reveal-motion tags. */
 export type DialogueObstacle = DialogueBoxObstacle | DialoguePolygonObstacle;
 
+/** Frame-scoped bubble and non-bubble obstacles for dialogue clearance. */
+export type DialoguePoseObstacles = Readonly<{
+  frame: number;
+  bubbleObstacles: readonly DialogueObstacle[];
+  nonBubbleObstacles: readonly DialogueObstacle[];
+}>;
+
 function _createBox(
   box: StockObstacleBox,
   kind: DialogueObstacleKind,
@@ -163,14 +170,14 @@ function _getGestureObstacles(
   ];
 }
 
-/** Collects every non-text obstacle outside bubbles active at `pose`. */
+/** Collects frame-scoped bubble and non-bubble obstacles active at `pose`. */
 export function getDialogueOuterObstacles(
   input: Readonly<Input>,
   bubbles: readonly DialogueBubbleRect[],
   pose: Readonly<DialogueFramePose>,
   metrics: Readonly<DialogueThemeMetrics>,
-): DialogueObstacle[] {
-  const mountedBubbles = bubbles
+): DialoguePoseObstacles {
+  const bubbleObstacles = bubbles
     .filter((bubble) => {
       return pose.frame > bubble.mountAfterFrame;
     })
@@ -185,11 +192,14 @@ export function getDialogueOuterObstacles(
         "box",
       );
     });
-  return [
-    ..._getLegendSwatchObstacles(),
-    ...mountedBubbles,
-    ..._getTableObstacles(input, metrics.tableHalf),
-    ..._getSeatedPeopleObstacles(metrics.personHalf),
-    ..._getGestureObstacles(pose, metrics.emphasisHalf),
-  ];
+  return {
+    frame: pose.frame,
+    bubbleObstacles,
+    nonBubbleObstacles: [
+      ..._getLegendSwatchObstacles(),
+      ..._getTableObstacles(input, metrics.tableHalf),
+      ..._getSeatedPeopleObstacles(metrics.personHalf),
+      ..._getGestureObstacles(pose, metrics.emphasisHalf),
+    ],
+  };
 }
