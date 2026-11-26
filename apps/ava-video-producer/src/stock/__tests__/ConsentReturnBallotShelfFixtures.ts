@@ -22,7 +22,8 @@ import type {
 
 type PresetId =
   | "referral-consent-withdrawal"
-  | "referral-return-acknowledgement";
+  | "referral-return-acknowledgement"
+  | "resident-budget-ballots";
 
 type PatchThemeOptions = {
   font?: string;
@@ -238,10 +239,15 @@ export const ConsentReturnBallotShelfFixtures = {
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          );
+        : preset === "referral-return-acknowledgement"
+          ? createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            )
+          : createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

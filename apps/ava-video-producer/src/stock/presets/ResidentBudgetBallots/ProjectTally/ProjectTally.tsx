@@ -1,6 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BallotCheckedLabel } from "../BallotCheckedLabel";
 import { ProjectSymbol } from "../ProjectSymbol";
 import { TallyTotal } from "./TallyTotal";
 import type { Input } from "../ResidentBudgetBallots.schema";
@@ -25,6 +24,8 @@ export function ProjectTally({
     propEq("projectId", project?.id ?? null),
   ).length;
   const x = 48 + index * columnWidth;
+  const labelSlotId = project ? `projects.${index}.label` : "labels.abstained";
+  const totalSlotId = project ? `projects.${index}.total` : "abstained.total";
   return (
     <g
       data-tally={project?.id}
@@ -34,20 +35,12 @@ export function ProjectTally({
       {project ? (
         <ProjectSymbol symbol={project.symbol} x={x + 30} y={191 + offset} />
       ) : undefined}
-      <LabelSlots
-        labels={[
-          [
-            project?.label ?? input.labels.abstained,
-            x,
-            224 + offset,
-            columnWidth - 16,
-            14,
-            4,
-          ],
-        ]}
-      />
+      <g>
+        <BallotCheckedLabel slotId={labelSlotId} y={224 + offset} />
+      </g>
       {input.showTotals ? (
         <TallyTotal
+          slotId={totalSlotId}
           total={total}
           x={x + (project ? 100 : 30)}
           y={200 + offset}
