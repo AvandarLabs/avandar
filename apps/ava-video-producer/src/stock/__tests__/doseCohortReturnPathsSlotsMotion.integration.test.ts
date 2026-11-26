@@ -23,12 +23,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchTravelOvershoot(): VideoThemeSource {
+function _patchTravelEasing(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -104,25 +106,47 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("dose cohort return paths guards travel easing overshoot and admits scaled tempo and stagger", () => {
+test("dose cohort return paths guards positive and negative travel overshoot", () => {
   const input = stockContracts[preset].defaultInput;
-  const overshootSource = _patchTravelOvershoot();
-  const report = fixtures.report(preset, input, overshootSource);
-  assert.equal(report.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(report, "visits.0.label", "motion.travel.easing") &&
+  const curves = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ] as const;
+  curves.forEach((curve) => {
+    const overshootSource = _patchTravelEasing(curve);
+    const report = fixtures.report(preset, input, overshootSource);
+    assert.equal(report.ok, false);
+    assert.ok(
       _hasUnsupportedGeometry(
         report,
-        "visits.0.fraction",
+        "visits.0.label",
         "motion.travel.easing",
       ) &&
-      !_hasUnsupportedGeometry(report, "copy.retained", "motion.travel.easing"),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, input, overshootSource, 40);
+        _hasUnsupportedGeometry(
+          report,
+          "visits.0.fraction",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "sceneLabel",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "copy.retained",
+          "motion.travel.easing",
+        ),
+      JSON.stringify(report.issues),
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, overshootSource, 40);
+    });
   });
+});
 
+test("dose cohort return paths admits scaled tempo and stagger", () => {
+  const input = stockContracts[preset].defaultInput;
   [
     [0.8, 1.5],
     [1.5, 0.5],
@@ -138,7 +162,7 @@ test("dose cohort return paths guards travel easing overshoot and admits scaled 
   });
 });
 
-test("dose cohort return paths attributes rough shape honestly without false rough-box hits", () => {
+test("dose cohort return paths attributes rough shape differentially without false rough-box hits", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBoxReport = fixtures.report(
     preset,
@@ -146,7 +170,6 @@ test("dose cohort return paths attributes rough shape honestly without false rou
     _patchRoughSketch("box"),
   );
   assert.equal(roughBoxReport.ok, true, JSON.stringify(roughBoxReport.issues));
-
   const roughShapeReport = fixtures.report(
     preset,
     input,
@@ -156,7 +179,7 @@ test("dose cohort return paths attributes rough shape honestly without false rou
   assert.ok(
     _hasUnsupportedGeometry(
       roughShapeReport,
-      "visits.0.label",
+      "visits.0.fraction",
       "sketch.shape",
     ) &&
       _hasUnsupportedGeometry(
@@ -166,12 +189,16 @@ test("dose cohort return paths attributes rough shape honestly without false rou
       ) &&
       !_hasUnsupportedGeometry(
         roughShapeReport,
+        "visits.0.label",
+        "sketch.shape",
+      ) &&
+      !_hasUnsupportedGeometry(
+        roughShapeReport,
         "copy.retained",
         "sketch.shape",
       ),
     JSON.stringify(roughShapeReport.issues),
   );
-
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

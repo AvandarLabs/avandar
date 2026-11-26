@@ -1,4 +1,3 @@
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
@@ -6,15 +5,13 @@ import {
 } from "../../../primitives/stockTextSlots";
 import {
   DOSE_COHORT_ITEM,
-  createDoseNeighbor,
-  getDoseSlotDiagnostic,
   getDoseThemeMetrics,
   getDoseTimelineFromTheme,
 } from "../DoseCohortReturnPathsTextGeometry";
+import { clearDoseTextSlots } from "./clearDoseTextSlots";
 import { getDoseClearanceRelations } from "./getDoseClearanceRelations";
 import { getDoseObstacleBoxes } from "./getDoseObstacleBoxes";
 import {
-  getDoseClearedStaticSlot,
   getDoseNativeTextRole,
   getDoseVisitSlots,
   type DoseBuildContext,
@@ -29,134 +26,83 @@ import type { Input } from "../DoseCohortReturnPaths.schema";
 
 const LEGEND_KEYS = ["recorded", "missed", "notDue", "unknown"] as const;
 
-function _getBaselineCountSlot(
-  context: Readonly<DoseBuildContext>,
-): SingleLineTextSlot {
-  const { input, theme, obstacles } = context;
+function _getBaselineCountSlot(context: DoseBuildContext): SingleLineTextSlot {
+  const { input, theme } = context;
   const labelRole = getDoseNativeTextRole(theme.semantic.text.graphic.label);
-  return getDoseClearedStaticSlot(
-    {
-      item: DOSE_COHORT_ITEM,
-      slotId: "baselineCount",
-      fieldPath: ["participants"],
-      tokenPath: "text.graphic.label",
-      text: String(input.participants.length),
-      role: labelRole,
-      fontSize: labelRole.fontSize,
-      x: 415,
-      y: 60,
-      width: STOCK_TEXT_CANVAS.width - 415,
-      policy: "single-line",
-      classicValidation: { policy: "unbounded" },
-      ...getDoseSlotDiagnostic({
-        theme,
-        motionNeighbor: createDoseNeighbor(
-          "visits.columns",
-          "motion.travel.easing",
-        ),
-      }),
-    },
-    obstacles,
-  );
+  return {
+    item: DOSE_COHORT_ITEM,
+    slotId: "baselineCount",
+    fieldPath: ["participants"],
+    tokenPath: "text.graphic.label",
+    text: String(input.participants.length),
+    role: labelRole,
+    fontSize: labelRole.fontSize,
+    x: 415,
+    y: 60,
+    width: STOCK_TEXT_CANVAS.width - 415,
+    policy: "single-line",
+    classicValidation: { policy: "unbounded" },
+    availableBounds: STOCK_TEXT_CANVAS,
+  };
 }
 
-function _getTopSlots(context: Readonly<DoseBuildContext>): TextSlot[] {
-  const { input, theme, obstacles } = context;
-  const sceneSlot = getDoseClearedStaticSlot(
-    getStockLabelSlot(
-      theme,
-      DOSE_COHORT_ITEM,
-      ["sceneLabel"],
-      input.sceneLabel,
-      32,
-      30,
-      700,
-      12,
-      3,
-    ),
-    obstacles,
+function _getTopSlots(context: DoseBuildContext): TextSlot[] {
+  const { input, theme } = context;
+  const sceneSlot = getStockLabelSlot(
+    theme,
+    DOSE_COHORT_ITEM,
+    ["sceneLabel"],
+    input.sceneLabel,
+    32,
+    30,
+    700,
+    12,
+    3,
   );
-  const baselineSlot = getDoseClearedStaticSlot(
-    {
-      ...getStockLabelSlot(
-        theme,
-        DOSE_COHORT_ITEM,
-        ["copy", "baseline"],
-        input.copy.baseline,
-        32,
-        60,
-        360,
-        12,
-        3,
-      ),
-      ...getDoseSlotDiagnostic({
-        theme,
-        motionNeighbor: createDoseNeighbor(
-          "visits.columns",
-          "motion.travel.easing",
-        ),
-      }),
-    },
-    obstacles,
+  const baselineSlot = getStockLabelSlot(
+    theme,
+    DOSE_COHORT_ITEM,
+    ["copy", "baseline"],
+    input.copy.baseline,
+    32,
+    60,
+    360,
+    12,
+    3,
   );
   return [sceneSlot, baselineSlot, _getBaselineCountSlot(context)];
 }
 
-function _getParticipantSlots(
-  context: Readonly<DoseBuildContext>,
-): WrappedTextSlot[] {
-  const { input, theme, obstacles } = context;
-  const diagnostic = getDoseSlotDiagnostic({
-    theme,
-    shapeNeighbor: createDoseNeighbor("cohort.tracks", "sketch.shape"),
-    motionNeighbor: createDoseNeighbor("cohort.people", "motion.travel.easing"),
-  });
+function _getParticipantSlots(context: DoseBuildContext): WrappedTextSlot[] {
+  const { input, theme } = context;
   return input.participants.map((participant, index) => {
-    return getDoseClearedStaticSlot(
-      {
-        ...getStockLabelSlot(
-          theme,
-          DOSE_COHORT_ITEM,
-          ["participants", index, "label"],
-          participant.label,
-          32,
-          180 + index * 40,
-          215,
-          12,
-          2,
-        ),
-        ...diagnostic,
-      },
-      obstacles,
+    return getStockLabelSlot(
+      theme,
+      DOSE_COHORT_ITEM,
+      ["participants", index, "label"],
+      participant.label,
+      32,
+      180 + index * 40,
+      215,
+      12,
+      2,
     );
   });
 }
 
-function _getLegendSlots(
-  context: Readonly<DoseBuildContext>,
-): WrappedTextSlot[] {
-  const { input, theme, obstacles } = context;
-  const diagnostic = getDoseSlotDiagnostic({
-    theme,
-    shapeNeighbor: createDoseNeighbor("legend.marks", "sketch.shape"),
-  });
+function _getLegendSlots(context: DoseBuildContext): WrappedTextSlot[] {
+  const { input, theme } = context;
   const categorySlots = LEGEND_KEYS.map((key, index) => {
-    return getDoseClearedStaticSlot(
-      {
-        ...getStockLabelSlot(
-          theme,
-          DOSE_COHORT_ITEM,
-          ["copy", key],
-          input.copy[key],
-          22 + index * 230,
-          510,
-          215,
-          12,
-          4,
-        ),
-        ...diagnostic,
-      },
-      obstacles,
+    return getStockLabelSlot(
+      theme,
+      DOSE_COHORT_ITEM,
+      ["copy", key],
+      input.copy[key],
+      22 + index * 230,
+      510,
+      215,
+      12,
+      4,
     );
   });
   if (!input.showFractions) {
@@ -164,33 +110,18 @@ function _getLegendSlots(
   }
   return [
     ...categorySlots,
-    getDoseClearedStaticSlot(
-      getStockLabelSlot(
-        theme,
-        DOSE_COHORT_ITEM,
-        ["copy", "retained"],
-        input.copy.retained,
-        32,
-        585,
-        880,
-        12,
-        1,
-      ),
-      obstacles,
+    getStockLabelSlot(
+      theme,
+      DOSE_COHORT_ITEM,
+      ["copy", "retained"],
+      input.copy.retained,
+      32,
+      585,
+      880,
+      12,
+      1,
     ),
   ];
-}
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
 }
 
 /**
@@ -213,13 +144,15 @@ export function getDoseCohortTextSlots({
     metrics,
     obstacles: getDoseObstacleBoxes(input, timeline, metrics),
   };
-  const slots = [
+  const baseSlots = [
     ..._getTopSlots(context),
     ...getDoseVisitSlots(context),
     ..._getParticipantSlots(context),
     ..._getLegendSlots(context),
   ];
-  return withStockTextClearance(slots, getDoseClearanceRelations(input)).map(
-    _clampClearedSlot,
+  const clearedByText = withStockTextClearance(
+    baseSlots,
+    getDoseClearanceRelations(input),
   );
+  return clearDoseTextSlots(clearedByText, context);
 }

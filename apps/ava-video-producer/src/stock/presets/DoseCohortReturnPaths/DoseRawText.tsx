@@ -1,6 +1,7 @@
 import { getTextPresentationFromRun } from "../../../textMetrics/theme/getTextPresentationFromRun";
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -21,6 +22,57 @@ function _formatIssues(
     .join("\n");
 }
 
+function _getOriginX(
+  slot: SingleLineTextSlot,
+  x: number | undefined,
+  advance: number,
+): number {
+  const offset =
+    slot.anchor === "middle"
+      ? advance / 2
+      : slot.anchor === "end"
+        ? advance
+        : 0;
+  return (x ?? slot.x) - offset;
+}
+
+function _getGenericPresentation(
+  slot: SingleLineTextSlot,
+  x: number | undefined,
+):
+  | Readonly<{
+      attributes: Record<string, string | number | undefined>;
+      originX: number;
+      spans: ReadonlyArray<{
+        start: number;
+        x: number;
+        y: number;
+        fontFamily: string;
+        fontWeight: number;
+        letterSpacing: number;
+        text: string;
+      }>;
+    }>
+  | undefined {
+  const measured = getStockTextLayoutFromSlot(slot);
+  if (!measured.ok) {
+    throw new Error(_formatIssues(measured.issues));
+  }
+  if (measured.value.profile === "classic") {
+    return undefined;
+  }
+  const run = measured.value.layout.lines[0]?.run;
+  const presentation = getTextPresentationFromRun({
+    style: measured.value.style,
+    run,
+  });
+  return {
+    attributes: presentation.attributes,
+    originX: _getOriginX(slot, x, run?.advance ?? 0),
+    spans: presentation.profile === "generic" ? presentation.spans : [],
+  };
+}
+
 /**
  * Paints one checked single-line `dose-cohort-return-paths` text element at
  * its static or animated x coordinate while preserving Classic SVG markup.
@@ -33,50 +85,33 @@ export function DoseRawText({
   children,
 }: Readonly<Props>): ReactNode {
   const slot = useStockRawTextSlot(slotId);
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(_formatIssues(measured.issues));
-  }
-  if (measured.value.profile === "classic") {
+  const generic = _getGenericPresentation(slot, x);
+  if (!generic) {
     return children;
   }
-  const run = measured.value.layout.lines[0]?.run;
-  const presentation = getTextPresentationFromRun({
-    style: measured.value.style,
-    run,
-  });
-  const anchorOffset =
-    slot.anchor === "middle"
-      ? (run?.advance ?? 0) / 2
-      : slot.anchor === "end"
-        ? (run?.advance ?? 0)
-        : 0;
-  const originX = x ?? slot.x;
   return (
     <text
       data-fraction={dataFraction}
       data-text-slot={slot.slotId}
       aria-label={slot.text}
-      style={presentation.attributes}
+      style={generic.attributes}
       textAnchor="start"
       fill={fill}
     >
-      {presentation.profile === "generic"
-        ? presentation.spans.map((span, spanIndex) => {
-            return (
-              <tspan
-                key={`${span.start}:${spanIndex}`}
-                x={originX - anchorOffset + span.x}
-                y={slot.y + span.y}
-                fontFamily={span.fontFamily}
-                fontWeight={span.fontWeight}
-                letterSpacing={span.letterSpacing}
-              >
-                {span.text}
-              </tspan>
-            );
-          })
-        : null}
+      {generic.spans.map((span, spanIndex) => {
+        return (
+          <tspan
+            key={`${span.start}:${spanIndex}`}
+            x={generic.originX + span.x}
+            y={slot.y + span.y}
+            fontFamily={span.fontFamily}
+            fontWeight={span.fontWeight}
+            letterSpacing={span.letterSpacing}
+          >
+            {span.text}
+          </tspan>
+        );
+      })}
     </text>
   );
 }

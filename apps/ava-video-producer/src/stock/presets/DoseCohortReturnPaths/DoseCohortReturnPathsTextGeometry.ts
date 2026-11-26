@@ -18,27 +18,28 @@ export const DOSE_COHORT_ITEM = "dose-cohort-return-paths";
 export const DOSE_UNIT_HALF_STROKE = 0.5;
 
 /** Scaled stroke half-widths for Dose Cohort Return Paths geometry. */
-export type DoseThemeMetrics = {
+export type DoseThemeMetrics = Readonly<{
   personHalf: number;
-};
+}>;
 
 /** Visit column shifts and participant positions sampled at one frame. */
-export type DoseFramePose = {
+export type DoseFramePose = Readonly<{
   frame: number;
   visitShifts: readonly number[];
   personXs: readonly number[];
-};
+}>;
+
+/** Geometry diagnostic fields attached to a dose cohort text slot. */
+export type DoseSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type DoseDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   shapeNeighbor?: TextSlotIdentity;
   motionNeighbor?: TextSlotIdentity;
 };
-
-type DoseSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 type VisitState = Input["participants"][number]["records"][number]["state"];
 
@@ -49,6 +50,9 @@ const PERSON_GLYPH_SCALE = 25 / 48;
 const PERSON_BASE_STROKE = 2.5;
 const SLASH_OUTSET = DOSE_UNIT_HALF_STROKE / Math.SQRT2;
 const NOT_DUE_HORIZONTAL_MITER = DOSE_UNIT_HALF_STROKE / Math.tan(Math.PI / 8);
+const RECORDED_JOIN_MITER =
+  DOSE_UNIT_HALF_STROKE / Math.sin(Math.atan2(9, 8) / 2 + Math.PI / 8);
+const UNKNOWN_JOIN_OUTSET = DOSE_UNIT_HALF_STROKE * 1.15;
 
 function _getPersonXAtFrame(
   input: Readonly<Input>,
@@ -102,7 +106,7 @@ export function getDoseVisitMarkBox(
       xMin: x - 6 - SLASH_OUTSET,
       xMax: x + 6 + SLASH_OUTSET,
       yMin: y - 5 - SLASH_OUTSET,
-      yMax: y + 4 + half * Math.SQRT2,
+      yMax: y + 4 + Math.max(half * Math.SQRT2, RECORDED_JOIN_MITER),
     };
   }
   if (state === "missed") {
@@ -122,8 +126,8 @@ export function getDoseVisitMarkBox(
     };
   }
   return {
-    xMin: x - 5 - half,
-    xMax: x + 5 + half,
+    xMin: x - 5 - UNKNOWN_JOIN_OUTSET,
+    xMax: x + 5 + UNKNOWN_JOIN_OUTSET,
     yMin: y - 6.5 - half,
     yMax: y + 7,
   };

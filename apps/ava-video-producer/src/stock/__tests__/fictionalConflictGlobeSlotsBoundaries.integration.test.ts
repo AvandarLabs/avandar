@@ -120,7 +120,10 @@ test("fictional conflict globe admits JetBrains Mono and rejects Inter on the sa
 });
 
 test("fictional conflict globe tightens bounds against scaled globe stroke and incident leaders", () => {
-  const input = stockContracts[preset].defaultInput;
+  const input: Input = {
+    ...stockContracts[preset].defaultInput,
+    scenarioCaption: "Fictional conflict overview spanning the globe crown",
+  };
   const baseSource = _patchStrokeScale(1);
   const heavySource = _patchStrokeScale(3);
   const baseCaption = _getBounds(input, baseSource, "scenarioCaption");
@@ -137,47 +140,59 @@ test("fictional conflict globe tightens bounds against scaled globe stroke and i
   );
 });
 
-test("fictional conflict globe enforces obstacle-free vertical clearance between adjacent incident labels", () => {
+test("fictional conflict globe enforces same-theme transitive clearance across empty incident labels", () => {
   const base = stockContracts[preset].defaultInput;
-  const stackedInput: Input = {
+  const theme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 7.5,
+    weight: 700,
+    letterSpacing: 0.25,
+  });
+  const controlInput: Input = {
     ...base,
+    incidents: [
+      { ...base.incidents[0], label: "Incident A" },
+      { ...base.incidents[1], label: "" },
+      { ...base.incidents[2], label: "Incident C" },
+    ],
+  };
+  const collidingInput: Input = {
+    ...controlInput,
     incidents: [
       {
         ...base.incidents[0],
         label: `${"W".repeat(9)} ${"W".repeat(9)} ${"W".repeat(8)}`,
       },
-      ...base.incidents.slice(1),
+      ...controlInput.incidents.slice(1),
     ],
   };
-  const compact = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.5,
-    weight: 700,
-  });
-  const tall = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 3.5,
-    weight: 700,
-  });
-  assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
-  const tallReport = fixtures.report(preset, stackedInput, tall);
-  assert.equal(tallReport.ok, false);
+  assert.equal(fixtures.report(preset, controlInput, theme).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, theme);
+  assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(tallReport, "incidents.0.label", "height-overflow") &&
-      _hasIssue(tallReport, "incidents.1.label", "height-overflow"),
-    JSON.stringify(tallReport.issues),
+    _hasIssue(failReport, "incidents.0.label", "height-overflow") &&
+      _hasIssue(failReport, "incidents.2.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, stackedInput, tall, 150);
-  }, /incidents\.[01]\.label/);
+    return fixtures.render(preset, collidingInput, theme, 150);
+  }, /incidents\.[02]\.label/);
 });
 
 test("fictional conflict globe clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const base = stockContracts[preset].defaultInput;
+  const wrappedInput: Input = {
+    ...base,
+    scenarioCaption: "W".repeat(52),
+    incidents: base.incidents.map((incident) => {
+      return {
+        ...incident,
+        label: `${"W".repeat(9)} ${"W".repeat(9)} ${"W".repeat(8)}`,
+      };
+    }),
+  };
   const extremeSource = _patchExtremeOverflowTheme();
-  [
-    stockContracts[preset].defaultInput,
-    stockContracts[preset].fixtures[2].input,
-  ].forEach((input) => {
+  [wrappedInput, stockContracts[preset].fixtures[2].input].forEach((input) => {
     const slots = fixtures.slots(preset, input, extremeSource);
     assert.ok(
       slots.every((slot) => {

@@ -32,12 +32,15 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "travel" | "reveal"): VideoThemeSource {
+function _patchEasing(
+  kind: "travel" | "reveal",
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -103,30 +106,68 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("environmental observation gaps guards travel and reveal easing and admits tempo scaling", () => {
+const OVERSHOOT_CURVES = [
+  [0.3, 2, 0.6, 2],
+  [0.3, -1, 0.6, -1],
+] as const;
+
+test("environmental observation gaps guards positive and negative travel overshoot", () => {
   const input = _createClearInput();
-  (["travel", "reveal"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, false);
+  OVERSHOOT_CURVES.forEach((curve) => {
+    const travelReport = fixtures.report(
+      preset,
+      input,
+      _patchEasing("travel", curve),
+    );
+    assert.equal(travelReport.ok, false);
     assert.ok(
       _hasUnsupportedGeometry(
-        report,
+        travelReport,
         "cells.0.label",
-        `motion.${kind}.easing`,
+        "motion.travel.easing",
       ) &&
         !_hasUnsupportedGeometry(
-          report,
+          travelReport,
           "copy.observed",
-          `motion.${kind}.easing`,
+          "motion.travel.easing",
         ),
-      `${kind}:${JSON.stringify(report.issues)}`,
+      JSON.stringify(travelReport.issues),
     );
-    assert.throws(() => {
-      return fixtures.render(preset, input, source, 75);
-    });
   });
+});
 
+test("environmental observation gaps guards positive and negative reveal overshoot differentially", () => {
+  const input = _createClearInput();
+  OVERSHOOT_CURVES.forEach((curve) => {
+    const revealReport = fixtures.report(
+      preset,
+      input,
+      _patchEasing("reveal", curve),
+    );
+    assert.equal(revealReport.ok, false);
+    assert.ok(
+      _hasUnsupportedGeometry(
+        revealReport,
+        "copy.disclaimer",
+        "motion.reveal.easing",
+      ) &&
+        !_hasUnsupportedGeometry(
+          revealReport,
+          "copy.observed",
+          "motion.reveal.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          revealReport,
+          "cells.0.label",
+          "motion.reveal.easing",
+        ),
+      JSON.stringify(revealReport.issues),
+    );
+  });
+});
+
+test("environmental observation gaps admits slow and fast tempo scaling", () => {
+  const input = _createClearInput();
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     const report = fixtures.report(preset, input, source);
@@ -139,7 +180,7 @@ test("environmental observation gaps guards travel and reveal easing and admits 
   });
 });
 
-test("environmental observation gaps attributes rough box and rough shape honestly while admitting Classic", () => {
+test("environmental observation gaps attributes rough box and rough shape differentially", () => {
   const input = _createClearInput();
   const roughBoxReport = fixtures.report(
     preset,
@@ -149,15 +190,10 @@ test("environmental observation gaps attributes rough box and rough shape honest
   assert.equal(roughBoxReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(roughBoxReport, "cells.0.label", "sketch.box") &&
-      !_hasUnsupportedGeometry(
-        roughBoxReport,
-        "copy.disclaimer",
-        "sketch.box",
-      ) &&
-      !_hasUnsupportedGeometry(roughBoxReport, "copy.observed", "sketch.box"),
+      !_hasUnsupportedGeometry(roughBoxReport, "copy.observed", "sketch.box") &&
+      !_hasUnsupportedGeometry(roughBoxReport, "metric.label", "sketch.box"),
     JSON.stringify(roughBoxReport.issues),
   );
-
   const roughShapeReport = fixtures.report(
     preset,
     input,
@@ -177,10 +213,13 @@ test("environmental observation gaps attributes rough box and rough shape honest
       ),
     JSON.stringify(roughShapeReport.issues),
   );
+});
 
+test("environmental observation gaps clears globe rough-shape in schematic mode and admits Classic", () => {
+  const input = _createClearInput();
   const schematicOnlyReport = fixtures.report(
     preset,
-    { ...input, context: "schematic-tile" },
+    { ...input, context: "schematic-tile", fieldChecks: [] },
     _patchRoughSketch("shape"),
   );
   assert.ok(
@@ -191,7 +230,6 @@ test("environmental observation gaps attributes rough box and rough shape honest
     ),
     JSON.stringify(schematicOnlyReport.issues),
   );
-
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

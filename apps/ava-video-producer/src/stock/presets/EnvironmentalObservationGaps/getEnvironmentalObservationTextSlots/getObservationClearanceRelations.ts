@@ -2,186 +2,182 @@ import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { makeObservationLayoutFromInput } from "../makeObservationLayoutFromInput";
 
-function _getHeaderAndLeftRelations(
-  input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const hasChecks = input.fieldChecks.length > 0;
-  const belowLeftColumn = hasChecks
-    ? ["fieldChecks.0.number", "fieldChecks.0.label"]
-    : input.showCoverageTotals
-      ? ["copy.observed"]
-      : undefined;
-  const checkCaptionRelations: StockTextNeighbors[] = hasChecks
-    ? [
-        {
-          slotId: "copy.fieldCheck",
-          above: ["copy.disclaimer"],
-          below: ["copy.pointSupport"],
-        },
-        {
-          slotId: "copy.pointSupport",
-          above: ["copy.fieldCheck"],
-          below: belowLeftColumn,
-        },
-      ]
-    : [];
-  return [
-    {
-      slotId: "metric.label",
-      right: ["metric.unit"],
-      below: ["copy.map", "copy.disclaimer"],
-    },
-    {
-      slotId: "metric.unit",
-      left: ["metric.label"],
-      right: ["metric.periodLabel"],
-      below: ["copy.map"],
-    },
-    {
-      slotId: "metric.periodLabel",
-      left: ["metric.unit"],
-      below: ["copy.map"],
-    },
-    {
-      slotId: "copy.map",
-      above: ["metric.label", "metric.unit", "metric.periodLabel"],
-    },
-    {
-      slotId: "copy.disclaimer",
-      above: ["metric.label"],
-      below: hasChecks ? ["copy.fieldCheck"] : belowLeftColumn,
-    },
-    ...checkCaptionRelations,
-  ];
+type OuterSlotLayout = Readonly<{
+  slotId: string;
+  xMin: number;
+  xMax: number;
+  y: number;
+  rowBand: number;
+}>;
+
+function _doHorizontalSpansOverlap(
+  first: OuterSlotLayout,
+  second: OuterSlotLayout,
+): boolean {
+  return first.xMin < second.xMax && second.xMin < first.xMax;
 }
 
-function _getDecisionAndCheckFooterRelations(
+function _getHeaderAndDecisionLayouts(
   input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const checkIds = input.fieldChecks.map((_check, index) => {
-    return {
-      numberId: `fieldChecks.${index}.number`,
-      labelId: `fieldChecks.${index}.label`,
-      valueId: `fieldChecks.${index}.value`,
-    };
-  });
-  const coverageRow = input.showCoverageTotals
-    ? ["copy.observed", "copy.missing"]
-    : [];
-  const checkRelations = checkIds.flatMap((ids, index) => {
-    const prev = checkIds[index - 1];
-    const next = checkIds[index + 1];
-    const aboveList = [
-      ...(index === 0 ? ["copy.pointSupport"] : []),
-      ...(index <= 1 ? ["decision.actorLabel"] : []),
-      ...(index >= 1 ? ["decision.actionLabel"] : []),
-    ];
-    return [
-      {
-        slotId: ids.numberId,
-        above: aboveList,
-        left: prev ? [prev.labelId] : undefined,
-        right: [ids.labelId],
-        below: input.showCoverageTotals ? coverageRow : undefined,
-      },
-      {
-        slotId: ids.labelId,
-        above: aboveList,
-        left: [ids.numberId],
-        right: next ? [next.numberId] : undefined,
-        below: [ids.valueId, ...coverageRow],
-      },
-      {
-        slotId: ids.valueId,
-        above: [ids.labelId],
-        left: prev ? [prev.valueId] : undefined,
-        right: next ? [next.valueId] : undefined,
-        below: input.showCoverageTotals ? coverageRow : undefined,
-      },
-    ];
-  });
+): OuterSlotLayout[] {
+  const checkCaptions: OuterSlotLayout[] =
+    input.fieldChecks.length > 0
+      ? [
+          {
+            slotId: "copy.fieldCheck",
+            xMin: 32,
+            xMax: 222,
+            y: 347,
+            rowBand: 347,
+          },
+          {
+            slotId: "copy.pointSupport",
+            xMin: 32,
+            xMax: 222,
+            y: 409,
+            rowBand: 426,
+          },
+        ]
+      : [];
   return [
+    { slotId: "metric.label", xMin: 32, xMax: 332, y: 27, rowBand: 27 },
+    { slotId: "metric.unit", xMin: 350, xMax: 500, y: 27, rowBand: 27 },
+    { slotId: "metric.periodLabel", xMin: 520, xMax: 928, y: 27, rowBand: 27 },
+    { slotId: "copy.map", xMin: 270, xMax: 920, y: 83, rowBand: 83 },
+    { slotId: "copy.disclaimer", xMin: 32, xMax: 222, y: 252, rowBand: 252 },
+    ...checkCaptions,
     {
       slotId: "decision.actorLabel",
-      right: ["decision.actionLabel"],
-      below: [
-        ...checkIds.slice(0, 2).flatMap((ids) => {
-          return [ids.numberId, ids.labelId];
-        }),
-        ...coverageRow,
-      ],
+      xMin: 270,
+      xMax: 580,
+      y: 426,
+      rowBand: 426,
     },
     {
       slotId: "decision.actionLabel",
-      left: ["decision.actorLabel"],
-      below: [
-        ...checkIds.slice(1).flatMap((ids) => {
-          return [ids.numberId, ids.labelId];
-        }),
-        ...coverageRow,
-      ],
+      xMin: 600,
+      xMax: 928,
+      y: 426,
+      rowBand: 426,
     },
-    ...checkRelations,
   ];
 }
 
-function _getCoverageRelations(input: Readonly<Input>): StockTextNeighbors[] {
+function _getFieldCheckFooterLayouts(
+  input: Readonly<Input>,
+): OuterSlotLayout[] {
+  return input.fieldChecks.flatMap((_check, index) => {
+    const xBase = 32 + index * 310;
+    return [
+      {
+        slotId: `fieldChecks.${index}.number`,
+        xMin: xBase,
+        xMax: xBase + 20,
+        y: 479,
+        rowBand: 479,
+      },
+      {
+        slotId: `fieldChecks.${index}.label`,
+        xMin: xBase + 20,
+        xMax: xBase + 290,
+        y: 479,
+        rowBand: 479,
+      },
+      {
+        slotId: `fieldChecks.${index}.value`,
+        xMin: xBase + 20,
+        xMax: xBase + 290,
+        y: 530,
+        rowBand: 530,
+      },
+    ];
+  });
+}
+
+function _getCoverageFooterLayouts(input: Readonly<Input>): OuterSlotLayout[] {
   if (!input.showCoverageTotals) {
     return [];
   }
-  const checkBottomIds = input.fieldChecks.flatMap((_check, index) => {
-    return [
-      `fieldChecks.${index}.number`,
-      `fieldChecks.${index}.label`,
-      `fieldChecks.${index}.value`,
-    ];
-  });
-  const aboveObserved = [
-    ...(input.fieldChecks.length === 0 ? ["copy.disclaimer"] : []),
-    "decision.actorLabel",
-    ...checkBottomIds,
-  ];
-  const aboveMissing = [
-    "decision.actorLabel",
-    "decision.actionLabel",
-    ...checkBottomIds,
-  ];
   return [
-    {
-      slotId: "copy.observed",
-      above: aboveObserved,
-      right: ["copy.missing"],
-      below: ["coverage.observedValue", "coverage.observedUnit"],
-    },
-    {
-      slotId: "copy.missing",
-      above: aboveMissing,
-      left: ["copy.observed"],
-      below: ["coverage.missingValue", "coverage.missingUnit"],
-    },
+    { slotId: "copy.observed", xMin: 32, xMax: 460, y: 546, rowBand: 546 },
+    { slotId: "copy.missing", xMin: 498, xMax: 926, y: 546, rowBand: 546 },
     {
       slotId: "coverage.observedValue",
-      above: ["copy.observed"],
-      right: ["coverage.observedUnit"],
+      xMin: 32,
+      xMax: 322,
+      y: 594,
+      rowBand: 594,
     },
     {
       slotId: "coverage.observedUnit",
-      above: ["copy.observed"],
-      left: ["coverage.observedValue"],
-      right: ["coverage.missingValue"],
+      xMin: 340,
+      xMax: 460,
+      y: 594,
+      rowBand: 594,
     },
     {
       slotId: "coverage.missingValue",
-      above: ["copy.missing"],
-      left: ["coverage.observedUnit"],
-      right: ["coverage.missingUnit"],
+      xMin: 498,
+      xMax: 788,
+      y: 594,
+      rowBand: 594,
     },
     {
       slotId: "coverage.missingUnit",
-      above: ["copy.missing"],
-      left: ["coverage.missingValue"],
+      xMin: 806,
+      xMax: 926,
+      y: 594,
+      rowBand: 594,
     },
   ];
+}
+
+function _getFooterLayouts(input: Readonly<Input>): OuterSlotLayout[] {
+  return [
+    ..._getFieldCheckFooterLayouts(input),
+    ..._getCoverageFooterLayouts(input),
+  ];
+}
+
+function _createOuterNeighborsForSlot(
+  slot: OuterSlotLayout,
+  allSlots: readonly OuterSlotLayout[],
+): StockTextNeighbors {
+  const above = allSlots
+    .filter((other) => {
+      return other.y < slot.y && _doHorizontalSpansOverlap(slot, other);
+    })
+    .map((other) => {
+      return other.slotId;
+    });
+  const below = allSlots
+    .filter((other) => {
+      return other.y > slot.y && _doHorizontalSpansOverlap(slot, other);
+    })
+    .map((other) => {
+      return other.slotId;
+    });
+  const left = allSlots
+    .filter((other) => {
+      return other.rowBand === slot.rowBand && other.xMax <= slot.xMin;
+    })
+    .map((other) => {
+      return other.slotId;
+    });
+  const right = allSlots
+    .filter((other) => {
+      return other.rowBand === slot.rowBand && other.xMin >= slot.xMax;
+    })
+    .map((other) => {
+      return other.slotId;
+    });
+  return {
+    slotId: slot.slotId,
+    ...(above.length > 0 ? { above } : {}),
+    ...(below.length > 0 ? { below } : {}),
+    ...(left.length > 0 ? { left } : {}),
+    ...(right.length > 0 ? { right } : {}),
+  };
 }
 
 function _getCellInternalRelations(
@@ -205,10 +201,10 @@ function _getCellInternalRelations(
       return {
         slotId,
         above: [valueId, labelId],
-        left: badgeIndex > 0 ? [cellBadges[badgeIndex - 1]] : undefined,
+        left: badgeIndex > 0 ? cellBadges.slice(0, badgeIndex) : undefined,
         right:
           badgeIndex + 1 < cellBadges.length
-            ? [cellBadges[badgeIndex + 1]]
+            ? cellBadges.slice(badgeIndex + 1)
             : undefined,
       };
     });
@@ -221,17 +217,21 @@ function _getCellInternalRelations(
 }
 
 /**
- * Declares symmetric directional clearance relations across context captions,
- * decision labels, field check summaries, coverage totals, and cell labels.
+ * Declares symmetric transitive directional clearance relations across context
+ * captions, decision labels, field check summaries, coverage totals, and cells.
  */
 export function getObservationClearanceRelations(
   input: Readonly<Input>,
   layout: ReturnType<typeof makeObservationLayoutFromInput>,
 ): StockTextNeighbors[] {
+  const outerLayouts = [
+    ..._getHeaderAndDecisionLayouts(input),
+    ..._getFooterLayouts(input),
+  ];
   return [
-    ..._getHeaderAndLeftRelations(input),
-    ..._getDecisionAndCheckFooterRelations(input),
-    ..._getCoverageRelations(input),
+    ...outerLayouts.map((slot) => {
+      return _createOuterNeighborsForSlot(slot, outerLayouts);
+    }),
     ..._getCellInternalRelations(input, layout),
   ];
 }

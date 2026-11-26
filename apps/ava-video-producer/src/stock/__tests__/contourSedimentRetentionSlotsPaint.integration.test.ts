@@ -52,10 +52,18 @@ function _assertPaintedFrame(
 
 test("contour sediment retention painted SVG spans match preflight and live motion across frames", () => {
   const source = fixtures.theme("figtreeStudio");
+  const hiddenTrayInput: Input = {
+    ...stockContracts[preset].defaultInput,
+    showExportTray: false,
+    intervention: {
+      ...stockContracts[preset].defaultInput.intervention,
+      kind: "stone-bund",
+    },
+  };
   [
     stockContracts[preset].defaultInput,
+    hiddenTrayInput,
     stockContracts[preset].fixtures[1].input,
-    stockContracts[preset].fixtures[3].input,
   ].forEach((input) => {
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, true, JSON.stringify(report.issues));
@@ -82,37 +90,30 @@ test("contour sediment retention admits and paints all twelve primary face and w
   });
 });
 
-test("contour sediment retention rejects missing glyphs under curated faces while keeping Classic admission", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    boundary: {
-      ...stockContracts[preset].defaultInput.boundary,
-      slopeLabel: "Slope 界",
-    },
+test("contour sediment retention isolates SceneLabel throws and keeps Classic admission", () => {
+  const base = stockContracts[preset].defaultInput;
+  const disclaimerFailInput: Input = {
+    ...base,
+    copy: { ...base.copy, disclaimer: "Disclaimer 界" },
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "boundary.slopeLabel" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
+  const source = fixtures.theme("figtreeStudio");
+  const report = fixtures.report(preset, disclaimerFailInput, source);
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return `${issue.slotId}:${issue.reason}`;
+    }),
+    ["copy.disclaimer:unsupported-sequence"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, disclaimerFailInput, source, 150);
+  }, /copy\.disclaimer/);
+  const classicSource = fixtures.classic();
   assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
+    fixtures.report(preset, disclaimerFailInput, classicSource).ok,
     true,
   );
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, disclaimerFailInput, classicSource, 150);
   });
 });

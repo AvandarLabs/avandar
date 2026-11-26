@@ -6,7 +6,6 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "./ContourSedimentRetention.schema";
 
 /** Stock preset identity for Contour Sediment Retention text slots. */
@@ -16,13 +15,13 @@ export const CONTOUR_SEDIMENT_ITEM = "contour-sediment-retention";
 export const CONTOUR_UNIT_HALF_STROKE = 0.5;
 
 /** Scaled stroke half-widths for Contour Sediment Retention geometry. */
-export type ContourThemeMetrics = {
+export type ContourThemeMetrics = Readonly<{
   defaultHalf: number;
   emphasisHalf: number;
-};
+}>;
 
 /** Treatment and sediment ribbon geometry sampled at one animation frame. */
-export type ContourFramePose = {
+export type ContourFramePose = Readonly<{
   frame: number;
   treatmentX: number;
   treatmentY: number;
@@ -31,10 +30,16 @@ export type ContourFramePose = {
   exportedX: number;
   exportedY: number;
   ribbonHeight: number;
-};
+}>;
 
-/** 2D SVG polyline point in authored viewBox coordinates. */
+/** 2D SVG point in authored viewBox coordinates. */
 export type ContourPoint = Readonly<{ x: number; y: number }>;
+
+/** Geometry diagnostic fields attached to a contour sediment text slot. */
+export type ContourSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type ContourDiagnosticOptions = {
   theme: ResolvedVideoTheme;
@@ -43,83 +48,9 @@ type ContourDiagnosticOptions = {
   motionNeighbor?: TextSlotIdentity;
 };
 
-type ContourSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
-
-type ContourPolylineOptions = {
-  points: readonly ContourPoint[];
-  halfStroke: number;
-  closed?: boolean;
-};
-
-const MITER_LIMIT = 4;
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
-
-function _getSegmentBox(
-  start: ContourPoint,
-  end: ContourPoint,
-  halfStroke: number,
-): StockObstacleBox {
-  const deltaX = end.x - start.x;
-  const deltaY = end.y - start.y;
-  const length = Math.hypot(deltaX, deltaY);
-  if (length <= 0) {
-    return {
-      xMin: start.x - halfStroke,
-      xMax: start.x + halfStroke,
-      yMin: start.y - halfStroke,
-      yMax: start.y + halfStroke,
-    };
-  }
-  const offsetX = (Math.abs(deltaY) / length) * halfStroke;
-  const offsetY = (Math.abs(deltaX) / length) * halfStroke;
-  return {
-    xMin: Math.min(start.x, end.x) - offsetX,
-    xMax: Math.max(start.x, end.x) + offsetX,
-    yMin: Math.min(start.y, end.y) - offsetY,
-    yMax: Math.max(start.y, end.y) + offsetY,
-  };
-}
-
-function _getJoinMiterBox(
-  previous: ContourPoint,
-  vertex: ContourPoint,
-  next: ContourPoint,
-  halfStroke: number,
-): StockObstacleBox | undefined {
-  const inLen = Math.hypot(previous.x - vertex.x, previous.y - vertex.y);
-  const outLen = Math.hypot(next.x - vertex.x, next.y - vertex.y);
-  if (inLen <= 0 || outLen <= 0) {
-    return undefined;
-  }
-  const unitInX = (previous.x - vertex.x) / inLen;
-  const unitInY = (previous.y - vertex.y) / inLen;
-  const unitOutX = (next.x - vertex.x) / outLen;
-  const unitOutY = (next.y - vertex.y) / outLen;
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (sinHalfAngle <= 0 || 1 / sinHalfAngle > MITER_LIMIT) {
-    return undefined;
-  }
-  const bisectorX = unitInX + unitOutX;
-  const bisectorY = unitInY + unitOutY;
-  const bisectorLen = Math.hypot(bisectorX, bisectorY);
-  if (bisectorLen <= 0) {
-    return undefined;
-  }
-  const miterDistance = halfStroke / sinHalfAngle;
-  const tipX = vertex.x - (bisectorX / bisectorLen) * miterDistance;
-  const tipY = vertex.y - (bisectorY / bisectorLen) * miterDistance;
-  return {
-    xMin: Math.min(vertex.x, tipX),
-    xMax: Math.max(vertex.x, tipX),
-    yMin: Math.min(vertex.y, tipY),
-    yMax: Math.max(vertex.y, tipY),
-  };
-}
 
 function _travelProgress(
   theme: ResolvedVideoTheme,
@@ -156,38 +87,6 @@ function _sampleContourPose(
     exportedY: frame < 70 ? 238 + 112 * bypass : 350 + 15 * outflow,
     ribbonHeight: 8 + 16 * settle,
   };
-}
-
-/** Returns stroked segment and miter-join boxes for a butt-cap SVG polyline. */
-export function getContourPolylineBoxes(
-  options: Readonly<ContourPolylineOptions>,
-): StockObstacleBox[] {
-  const { points, halfStroke, closed = false } = options;
-  if (points.length < 2) {
-    return [];
-  }
-  const segmentCount = closed ? points.length : points.length - 1;
-  const segmentBoxes = Array.from({ length: segmentCount }, (_u, index) => {
-    return _getSegmentBox(
-      points[index],
-      points[(index + 1) % points.length],
-      halfStroke,
-    );
-  });
-  const joinIndices = closed
-    ? points.map((_point, index) => {
-        return index;
-      })
-    : Array.from({ length: Math.max(0, points.length - 2) }, (_u, index) => {
-        return index + 1;
-      });
-  const miterBoxes = joinIndices.flatMap((index) => {
-    const previous = points[(index - 1 + points.length) % points.length];
-    const next = points[(index + 1) % points.length];
-    const box = _getJoinMiterBox(previous, points[index], next, halfStroke);
-    return box ? [box] : [];
-  });
-  return [...segmentBoxes, ...miterBoxes];
 }
 
 /** Returns scaled stroke half-widths from the active theme. */

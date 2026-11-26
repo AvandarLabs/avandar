@@ -25,7 +25,7 @@ function _getPersonPosition({
   index,
   frame,
   motion,
-}: GetPersonPositionOptions) {
+}: GetPersonPositionOptions): number {
   return input.visits.reduce((position, visit, visitIndex) => {
     return participant.records.find(propEq("visitId", visit.id))?.state ===
       "recorded"

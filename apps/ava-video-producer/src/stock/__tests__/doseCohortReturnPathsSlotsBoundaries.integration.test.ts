@@ -147,46 +147,55 @@ test("dose cohort return paths shifts moving visit columns and checks VisitArch 
   );
 });
 
-test("dose cohort return paths enforces obstacle-free vertical clearance between adjacent participant labels", () => {
+test("dose cohort return paths enforces same-theme transitive clearance across empty participant labels", () => {
   const base = stockContracts[preset].defaultInput;
-  const stackedInput: Input = {
+  const theme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 6.5,
+    weight: 700,
+    letterSpacing: 0.1,
+  });
+  const controlInput: Input = {
     ...base,
     participants: [
-      { ...base.participants[0], label: `${"W".repeat(10)} ${"W".repeat(7)}` },
-      ...base.participants.slice(1),
+      { ...base.participants[0], label: "Person A" },
+      { ...base.participants[1], label: "" },
+      ...base.participants.slice(2),
     ],
   };
-  const compact = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.8,
-    weight: 700,
-    letterSpacing: 0.1,
-  });
-  const tall = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.8,
-    weight: 700,
-    letterSpacing: 0.1,
-  });
-  assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
-  const tallReport = fixtures.report(preset, stackedInput, tall);
-  assert.equal(tallReport.ok, false);
+  const collidingInput: Input = {
+    ...controlInput,
+    participants: [
+      { ...base.participants[0], label: `${"W".repeat(10)} ${"W".repeat(7)}` },
+      ...controlInput.participants.slice(1),
+    ],
+  };
+  assert.equal(fixtures.report(preset, controlInput, theme).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, theme);
+  assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(tallReport, "participants.0.label", "height-overflow") &&
-      _hasIssue(tallReport, "participants.1.label", "height-overflow"),
-    JSON.stringify(tallReport.issues),
+    _hasIssue(failReport, "participants.0.label", "height-overflow") &&
+      _hasIssue(failReport, "participants.2.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, stackedInput, tall, 150);
-  }, /participants\.[01]\.label/);
+    return fixtures.render(preset, collidingInput, theme, 150);
+  }, /participants\.[02]\.label/);
 });
 
 test("dose cohort return paths clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const base = stockContracts[preset].defaultInput;
+  const wrappedInput: Input = {
+    ...base,
+    visits: base.visits.map((visit) => {
+      return { ...visit, label: "W".repeat(18) };
+    }),
+    participants: base.participants.map((participant) => {
+      return { ...participant, label: `${"W".repeat(9)} ${"W".repeat(8)}` };
+    }),
+  };
   const extremeSource = _patchExtremeOverflowTheme();
-  [
-    stockContracts[preset].defaultInput,
-    stockContracts[preset].fixtures[4].input,
-  ].forEach((input) => {
+  [wrappedInput, stockContracts[preset].fixtures[2].input].forEach((input) => {
     const slots = fixtures.slots(preset, input, extremeSource);
     assert.ok(
       slots.every((slot) => {

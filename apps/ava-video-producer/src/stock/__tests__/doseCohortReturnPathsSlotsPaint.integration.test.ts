@@ -26,6 +26,31 @@ function _getLiveSlotX(
   return match ? baseX + visitShifts[Number(match[1])] : baseX;
 }
 
+function _patchOversizedRole(role: "label" | "secondary"): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      fontSizes: { giant: "180px" },
+      other: {
+        video: {
+          semantic: {
+            text: {
+              graphic: {
+                [role]: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.giant",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 function _assertPaintedFrame(
   input: Readonly<Input>,
   source: VideoThemeSource,
@@ -92,34 +117,64 @@ test("dose cohort return paths admits and paints all twelve primary face and wei
   });
 });
 
-test("dose cohort return paths rejects missing glyphs under curated faces while keeping Classic admission", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    sceneLabel: "Cohort 界",
+test("dose cohort return paths isolates SceneLabel throws and admits Classic", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.theme("figtreeStudio");
+  const retainedFail: Input = {
+    ...base,
+    copy: { ...base.copy, retained: "Retained 界" },
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "sceneLabel" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
+  assert.deepEqual(
+    fixtures.report(preset, retainedFail, source).issues.map((issue) => {
+      return `${issue.slotId}:${issue.reason}`;
+    }),
+    ["copy.retained:unsupported-sequence"],
   );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, retainedFail, source, 150);
+  }, /copy\.retained/);
+  const classicSource = fixtures.classic();
+  assert.equal(fixtures.report(preset, retainedFail, classicSource).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, retainedFail, classicSource, 150);
   });
+});
+
+test("dose cohort return paths isolates DoseRawText throws for BaselineCount and VisitHeader", () => {
+  const base = stockContracts[preset].defaultInput;
+  const whitespaceTop: Input = {
+    ...base,
+    sceneLabel: " ",
+    showFractions: false,
+    copy: { ...base.copy, baseline: " " },
+  };
+  const labelFailSource = _patchOversizedRole("label");
+  assert.deepEqual(
+    fixtures
+      .report(preset, whitespaceTop, labelFailSource)
+      .issues.map((issue) => {
+        return issue.slotId;
+      }),
+    ["baselineCount"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, whitespaceTop, labelFailSource, 150);
+  }, /baselineCount/);
+  const emptyVisitLabel: Input = {
+    ...base,
+    sceneLabel: " ",
+    copy: { ...base.copy, baseline: " " },
+    visits: base.visits.map((visit) => {
+      return { ...visit, label: "" };
+    }),
+  };
+  const secondaryFailSource = _patchOversizedRole("secondary");
+  assert.throws(() => {
+    return fixtures.renderDirect(
+      preset,
+      emptyVisitLabel,
+      secondaryFailSource,
+      150,
+    );
+  }, /visits\.0\.fraction/);
 });

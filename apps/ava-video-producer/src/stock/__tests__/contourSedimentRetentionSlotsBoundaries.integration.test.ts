@@ -119,17 +119,32 @@ test("contour sediment retention admits JetBrains Mono and rejects Inter on the 
   }, /copy\.mobilized/);
 });
 
-test("contour sediment retention tightens actor and mobilized bounds against scaled steward and slope strokes", () => {
+test("contour sediment retention clips diagonal slope and boundary bounds without AABB false clipping", () => {
   const base = stockContracts[preset].defaultInput;
-  const baseSource = _patchStrokeScale(1);
-  const heavySource = _patchStrokeScale(3);
-  const mobilizedBase = _getBounds(base, baseSource, "copy.mobilized");
-  const mobilizedHeavy = _getBounds(base, heavySource, "copy.mobilized");
+  const mobilizedBase = _getBounds(
+    base,
+    _patchStrokeScale(1),
+    "copy.mobilized",
+  );
+  const mobilizedHeavy = _getBounds(
+    base,
+    _patchStrokeScale(3),
+    "copy.mobilized",
+  );
   assert.ok(
     mobilizedHeavy.y > mobilizedBase.y &&
       Math.abs(mobilizedHeavy.y - 418) < 1e-6,
     `expected heavy slope bottom 418, got ${mobilizedHeavy.y}`,
   );
+  const boundaryBox = _getBounds(base, _patchStrokeScale(1), "copy.boundary");
+  assert.ok(
+    boundaryBox.x < 500,
+    `expected exact diagonal slope clearance x < 500, got ${boundaryBox.x}`,
+  );
+});
+
+test("contour sediment retention detects actorLabel collision with steward and slope", () => {
+  const base = stockContracts[preset].defaultInput;
   const twoLineActor: Input = {
     ...base,
     decision: {
@@ -162,36 +177,37 @@ test("contour sediment retention tightens actor and mobilized bounds against sca
   );
 });
 
-test("contour sediment retention enforces obstacle-free vertical clearance between slopeLabel and actorLabel", () => {
+test("contour sediment retention enforces same-theme transitive clearance across whitespace peers", () => {
   const base = stockContracts[preset].defaultInput;
-  const stackedInput: Input = {
+  const theme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 9.0,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const controlInput: Input = {
     ...base,
+    boundary: { ...base.boundary, periodLabel: "Period" },
+    decision: { ...base.decision, actionLabel: " " },
+  };
+  const collidingInput: Input = {
+    ...controlInput,
     boundary: {
       ...base.boundary,
-      slopeLabel: `${"W".repeat(20)} ${"W".repeat(20)}`,
+      periodLabel: `${"W".repeat(13)} ${"W".repeat(13)} ${"W".repeat(13)}`,
     },
   };
-  const compact = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.8,
-    weight: 700,
-  });
-  const tall = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 3.2,
-    weight: 700,
-  });
-  assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
-  const tallReport = fixtures.report(preset, stackedInput, tall);
-  assert.equal(tallReport.ok, false);
+  assert.equal(fixtures.report(preset, controlInput, theme).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, theme);
+  assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(tallReport, "boundary.slopeLabel", "height-overflow") &&
-      _hasIssue(tallReport, "decision.actorLabel", "height-overflow"),
-    JSON.stringify(tallReport.issues),
+    _hasIssue(failReport, "boundary.periodLabel", "height-overflow") &&
+      _hasIssue(failReport, "copy.boundary", "height-overflow"),
+    JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, stackedInput, tall, 150);
-  }, /boundary\.slopeLabel|decision\.actorLabel/);
+    return fixtures.render(preset, collidingInput, theme, 150);
+  }, /boundary\.periodLabel|copy\.boundary/);
 });
 
 test("contour sediment retention clamps extreme post-clearance bounds without emitting invalid-input", () => {

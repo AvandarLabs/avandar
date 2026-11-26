@@ -16,43 +16,47 @@ export const OBSERVATION_GAPS_ITEM = "environmental-observation-gaps";
 export const OBSERVATION_UNIT_HALF_STROKE = 0.5;
 
 /** Scaled stroke half-widths for Environmental Observation Gaps geometry. */
-export type ObservationThemeMetrics = {
+export type ObservationThemeMetrics = Readonly<{
   defaultHalf: number;
   hairlineHalf: number;
   personHalf: number;
   cloudStrokeHalf: number;
-};
+}>;
 
 /** Field monitoring team pose sampled at one animation frame. */
-export type ObservationTeamPose = {
+export type ObservationTeamPose = Readonly<{
   visible: boolean;
   x: number;
   y: number;
   handX: number;
   reach: number;
-};
+}>;
 
 /** Tile unfold, cloud lift, and team pose sampled at one animation frame. */
-export type ObservationFramePose = {
+export type ObservationFramePose = Readonly<{
   frame: number;
   unfold: number;
   deltaY: number;
   lift: number;
   team: ObservationTeamPose | undefined;
-};
+}>;
+
+/** Geometry diagnostic fields attached to an observation text slot. */
+export type ObservationSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
+type GraphicRoleName = "body" | "label" | "data" | "secondary" | "value";
 
 type ObservationDiagnosticOptions = {
   theme: ResolvedVideoTheme;
+  textEffectRole?: GraphicRoleName;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
   motionNeighbor?: TextSlotIdentity;
   motionKinds?: ReadonlyArray<"travel" | "reveal">;
 };
-
-type ObservationSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -161,17 +165,27 @@ export function createObservationNeighbor(
   };
 }
 
-/** Returns rough-box, rough-shape, or uncertified motion diagnostics. */
+/** Returns text-effect, rough-box, rough-shape, or motion diagnostics. */
 export function getObservationSlotDiagnostic(
   options: Readonly<ObservationDiagnosticOptions>,
 ): ObservationSlotDiagnostic | undefined {
   const {
     theme,
+    textEffectRole,
     boxNeighbor,
     shapeNeighbor,
     motionNeighbor,
     motionKinds = ["travel"],
   } = options;
+  if (textEffectRole) {
+    const role = theme.semantic.text.graphic[textEffectRole];
+    if ((role.textShadow?.alpha ?? 0) > 0 || (role.glow?.opacity ?? 0) > 0) {
+      return {
+        unsupportedGeometry: "text-effect",
+        unsupportedGeometryField: `text.graphic.${textEffectRole}`,
+      };
+    }
+  }
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
@@ -184,7 +198,7 @@ export function getObservationSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionNeighbor) {
+  if (!motionNeighbor || motionKinds.length === 0) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({

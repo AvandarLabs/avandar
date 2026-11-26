@@ -1,26 +1,21 @@
 import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
-  STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
   OBSERVATION_GAPS_ITEM,
-  createObservationNeighbor,
-  getObservationSlotDiagnostic,
   getObservationThemeMetrics,
   getObservationTimelineFromTheme,
 } from "../EnvironmentalObservationGapsTextGeometry";
 import { makeObservationLayoutFromInput } from "../makeObservationLayoutFromInput";
+import { clearObservationTextSlots } from "./clearObservationTextSlots";
 import { getObservationCaptionSlots } from "./getObservationCaptionSlots";
 import { getObservationClearanceRelations } from "./getObservationClearanceRelations";
 import { getObservationFooterSlots } from "./getObservationFooterSlots";
-import { getObservationOuterObstacles } from "./getObservationObstacleBoxes";
+import {
+  getObservationOuterObstacles,
+  getObservationTileInnerObstacles,
+} from "./getObservationObstacleBoxes";
 import { getObservationTileSlots } from "./getObservationTileSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -32,80 +27,44 @@ import type { Input } from "../EnvironmentalObservationGaps.schema";
 function _getContextSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
-  const mapDiagnostic = getObservationSlotDiagnostic({
-    theme,
-    boxNeighbor: createObservationNeighbor("tile.cells", "sketch.box"),
-    shapeNeighbor: createObservationNeighbor("tile.cloud", "sketch.shape"),
-    motionNeighbor: createObservationNeighbor(
-      "tile.cloud",
-      "motion.travel.easing",
-    ),
-  });
   const specs = [
     {
       path: ["metric", "label"],
       text: input.metric.label,
       x: 32,
       y: 27,
-      w: 300,
+      width: 300,
     },
     {
       path: ["metric", "unit"],
       text: input.metric.unit,
       x: 350,
       y: 27,
-      w: 150,
+      width: 150,
     },
     {
       path: ["metric", "periodLabel"],
       text: input.metric.periodLabel,
       x: 520,
       y: 27,
-      w: 408,
+      width: 408,
     },
-    { path: ["copy", "map"], text: input.copy.map, x: 270, y: 83, w: 650 },
+    { path: ["copy", "map"], text: input.copy.map, x: 270, y: 83, width: 650 },
   ];
-  return specs.map((spec, index) => {
-    const baseSlot = getStockLabelSlot(
+  return specs.map((spec) => {
+    return getStockLabelSlot(
       theme,
       OBSERVATION_GAPS_ITEM,
       spec.path,
       spec.text,
       spec.x,
       spec.y,
-      spec.w,
+      spec.width,
       12,
       3,
     );
-    return {
-      ...baseSlot,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(baseSlot),
-        initial: {
-          left: STOCK_TEXT_CANVAS.x,
-          top: STOCK_TEXT_CANVAS.y,
-          right: STOCK_TEXT_CANVAS.width,
-          bottom: STOCK_TEXT_CANVAS.height,
-        },
-        obstacles,
-      }),
-      ...(index === 3 ? mapDiagnostic : undefined),
-    };
   });
-}
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
 }
 
 /**
@@ -123,14 +82,25 @@ export function getEnvironmentalObservationTextSlots({
   const timeline = getObservationTimelineFromTheme(input, theme);
   const metrics = getObservationThemeMetrics(theme);
   const outerObstacles = getObservationOuterObstacles(input, timeline, metrics);
-  const slots = [
-    ..._getContextSlots(input, theme, outerObstacles),
-    ...getObservationCaptionSlots(input, theme, outerObstacles),
-    ...getObservationFooterSlots(input, theme, outerObstacles),
-    ...getObservationTileSlots({ input, layout, theme, timeline, metrics }),
+  const tileObstacles = getObservationTileInnerObstacles(
+    layout.checks,
+    timeline,
+    metrics,
+  );
+  const baseSlots = [
+    ..._getContextSlots(input, theme),
+    ...getObservationCaptionSlots(input, theme),
+    ...getObservationFooterSlots(input, theme),
+    ...getObservationTileSlots({ layout, theme, timeline }),
   ];
-  return withStockTextClearance(
-    slots,
+  const clearedByText = withStockTextClearance(
+    baseSlots,
     getObservationClearanceRelations(input, layout),
-  ).map(_clampClearedSlot);
+  );
+  return clearObservationTextSlots({
+    slots: clearedByText,
+    theme,
+    outerObstacles,
+    tileObstacles,
+  });
 }

@@ -23,12 +23,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchTravelOvershoot(): VideoThemeSource {
+function _patchTravelEasing(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -93,28 +95,38 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("contour sediment retention guards travel easing overshoot and admits slow and fast tempos", () => {
+test("contour sediment retention guards positive and negative travel overshoot while admitting tempo scaling", () => {
   const input = stockContracts[preset].defaultInput;
-  const overshootSource = _patchTravelOvershoot();
-  const report = fixtures.report(preset, input, overshootSource);
-  assert.equal(report.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      report,
-      "decision.actorLabel",
-      "motion.travel.easing",
-    ) &&
-      !_hasUnsupportedGeometry(
+  const curves = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ] as const;
+  curves.forEach((curve) => {
+    const overshootSource = _patchTravelEasing(curve);
+    const report = fixtures.report(preset, input, overshootSource);
+    assert.equal(report.ok, false);
+    assert.ok(
+      _hasUnsupportedGeometry(
         report,
-        "copy.disclaimer",
+        "copy.boundary",
         "motion.travel.easing",
-      ),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, input, overshootSource, 60);
+      ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "copy.disclaimer",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "sediment.balance",
+          "motion.travel.easing",
+        ),
+      JSON.stringify(report.issues),
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, overshootSource, 60);
+    });
   });
-
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     const tempoReport = fixtures.report(preset, input, source);
@@ -127,7 +139,7 @@ test("contour sediment retention guards travel easing overshoot and admits slow 
   });
 });
 
-test("contour sediment retention attributes rough box and rough shape accurately while admitting Classic", () => {
+test("contour sediment retention attributes rough box and rough shape differentially without false positives", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBoxReport = fixtures.report(
     preset,
@@ -136,11 +148,7 @@ test("contour sediment retention attributes rough box and rough shape accurately
   );
   assert.equal(roughBoxReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(
-      roughBoxReport,
-      "decision.actorLabel",
-      "sketch.box",
-    ) &&
+    _hasUnsupportedGeometry(roughBoxReport, "copy.boundary", "sketch.box") &&
       !_hasUnsupportedGeometry(
         roughBoxReport,
         "intervention.label",
@@ -163,11 +171,20 @@ test("contour sediment retention attributes rough box and rough shape accurately
     ) &&
       !_hasUnsupportedGeometry(
         roughShapeReport,
+        "boundary.slopeLabel",
+        "sketch.shape",
+      ) &&
+      !_hasUnsupportedGeometry(
+        roughShapeReport,
         "copy.disclaimer",
         "sketch.shape",
       ),
     JSON.stringify(roughShapeReport.issues),
   );
+});
+
+test("contour sediment retention admits Classic under combined rough and overshoot overrides", () => {
+  const input = stockContracts[preset].defaultInput;
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

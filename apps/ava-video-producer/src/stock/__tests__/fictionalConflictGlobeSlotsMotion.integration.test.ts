@@ -23,12 +23,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchTravelOvershoot(): VideoThemeSource {
+function _patchTravelEasing(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -93,33 +95,38 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("fictional conflict globe guards travel easing overshoot and admits slow and fast tempos", () => {
+test("fictional conflict globe guards positive and negative travel overshoot while admitting tempo scaling", () => {
   const input = stockContracts[preset].defaultInput;
-  const overshootSource = _patchTravelOvershoot();
-  const report = fixtures.report(preset, input, overshootSource);
-  assert.equal(report.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      report,
-      "scenarioCaption",
-      "motion.travel.easing",
-    ) &&
+  const curves = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ] as const;
+  curves.forEach((curve) => {
+    const overshootSource = _patchTravelEasing(curve);
+    const report = fixtures.report(preset, input, overshootSource);
+    assert.equal(report.ok, false);
+    assert.ok(
       _hasUnsupportedGeometry(
         report,
         "incidents.0.index",
         "motion.travel.easing",
       ) &&
-      !_hasUnsupportedGeometry(
-        report,
-        "incidents.count",
-        "motion.travel.easing",
-      ),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, input, overshootSource, 72);
+        !_hasUnsupportedGeometry(
+          report,
+          "scenarioCaption",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "incidents.count",
+          "motion.travel.easing",
+        ),
+      JSON.stringify(report.issues),
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, overshootSource, 72);
+    });
   });
-
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     const tempoReport = fixtures.report(preset, input, source);
@@ -132,7 +139,7 @@ test("fictional conflict globe guards travel easing overshoot and admits slow an
   });
 });
 
-test("fictional conflict globe attributes rough shape honestly without false rough-box hits", () => {
+test("fictional conflict globe attributes rough shape differentially without false rough-box hits", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBoxReport = fixtures.report(
     preset,
@@ -140,7 +147,6 @@ test("fictional conflict globe attributes rough shape honestly without false rou
     _patchRoughSketch("box"),
   );
   assert.equal(roughBoxReport.ok, true, JSON.stringify(roughBoxReport.issues));
-
   const roughShapeReport = fixtures.report(
     preset,
     input,
@@ -165,7 +171,6 @@ test("fictional conflict globe attributes rough shape honestly without false rou
       ),
     JSON.stringify(roughShapeReport.issues),
   );
-
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

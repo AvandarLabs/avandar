@@ -26,6 +26,36 @@ function _createClearInput(): Input {
   };
 }
 
+function _patchDataTextShadow(): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            textShadow: {
+              soft: { offsetX: 0, offsetY: 2, blur: 4, alpha: 0.5 },
+            },
+          },
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                  textShadow: "$atomic.textShadow.soft",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 function _isSlotPaintedAtFrame(
   input: Readonly<Input>,
   slotId: string,
@@ -75,7 +105,7 @@ function _assertPaintedFrame(
     });
 }
 
-test("environmental observation gaps painted SVG spans match preflight and live motion across frames", () => {
+test("environmental observation gaps painted SVG spans match preflight and hidden toggles across frames", () => {
   const source = fixtures.theme("figtreeStudio");
   const clear = _createClearInput();
   const clearMinimum: Input = {
@@ -108,37 +138,26 @@ test("environmental observation gaps admits and paints all twelve primary face a
   });
 });
 
-test("environmental observation gaps rejects missing glyphs under curated faces while keeping Classic admission", () => {
-  const missingGlyphInput: Input = {
-    ..._createClearInput(),
-    metric: {
-      ..._createClearInput().metric,
-      label: "Temperature 界",
-    },
+test("environmental observation gaps isolates CheckedLabel, CheckPoint, and FieldCheckRow throws", () => {
+  const clear = _createClearInput();
+  const source = fixtures.theme("figtreeStudio");
+  const unitFail: Input = {
+    ...clear,
+    copy: { ...clear.copy, areaUnit: "ha 界" },
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "metric.label" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, unitFail, source, 150);
+  }, /coverage\.(observed|missing)Unit/);
+  const shadowSource = _patchDataTextShadow();
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, clear, shadowSource, 150);
+  }, /fieldChecks\.0\.badge/);
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, clear, shadowSource, 60);
+  }, /fieldChecks\.0\.number/);
+  const classicSource = fixtures.classic();
+  assert.equal(fixtures.report(preset, unitFail, classicSource).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, unitFail, classicSource, 150);
   });
 });

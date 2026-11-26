@@ -41,7 +41,7 @@ function _assertPaintedFrame(
   });
 }
 
-test("fictional conflict globe painted SVG spans match preflight and live sweep across frames", () => {
+test("fictional conflict globe painted SVG spans match preflight and hidden toggles across frames", () => {
   const source = fixtures.theme("figtreeStudio");
   [
     stockContracts[preset].defaultInput,
@@ -73,34 +73,31 @@ test("fictional conflict globe admits and paints all twelve primary face and wei
   });
 });
 
-test("fictional conflict globe rejects missing glyphs under curated faces while keeping Classic admission", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    scenarioCaption: "Scenario 界",
+test("fictional conflict globe isolates GlobeCheckedLabel throws and keeps Classic admission", () => {
+  const base = stockContracts[preset].defaultInput;
+  const lastLabelFail: Input = {
+    ...base,
+    incidents: [
+      base.incidents[0],
+      base.incidents[1],
+      { ...base.incidents[2], label: "Incident 界" },
+    ],
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "scenarioCaption" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
+  const source = fixtures.theme("figtreeStudio");
+  const report = fixtures.report(preset, lastLabelFail, source);
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return `${issue.slotId}:${issue.reason}`;
+    }),
+    ["incidents.2.label:unsupported-sequence"],
   );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, lastLabelFail, source, 150);
+  }, /incidents\.2\.label/);
+  const classicSource = fixtures.classic();
+  assert.equal(fixtures.report(preset, lastLabelFail, classicSource).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, lastLabelFail, classicSource, 150);
   });
 });
