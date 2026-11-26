@@ -23,7 +23,8 @@ import type {
 type PresetId =
   | "referral-consent-withdrawal"
   | "referral-return-acknowledgement"
-  | "resident-budget-ballots";
+  | "resident-budget-ballots"
+  | "retail-shelf-replenishment";
 
 type PatchThemeOptions = {
   font?: string;
@@ -194,7 +195,8 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `referral-consent-withdrawal`.
+ * `referral-consent-withdrawal`, `referral-return-acknowledgement`,
+ * `resident-budget-ballots`, and `retail-shelf-replenishment`.
  */
 export const ConsentReturnBallotShelfFixtures = {
   /**
@@ -244,10 +246,15 @@ export const ConsentReturnBallotShelfFixtures = {
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+          : preset === "resident-budget-ballots"
+            ? createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              )
+            : createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

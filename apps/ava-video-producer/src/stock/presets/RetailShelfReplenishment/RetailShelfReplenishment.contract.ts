@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getRetailShelfReplenishmentTextSlots } from "./getRetailShelfReplenishmentTextSlots/getRetailShelfReplenishmentTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./RetailShelfReplenishment.fixtures";
 import {
   METADATA,
@@ -28,4 +30,8 @@ export const retailShelfReplenishmentContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getRetailShelfReplenishmentTextSlots,
+  }),
 } satisfies StockContract<Input>;
