@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getStormwaterStorageSpillTextSlots } from "./getStormwaterStorageSpillTextSlots/getStormwaterStorageSpillTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./StormwaterStorageSpill.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const stormwaterStorageSpillContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getStormwaterStorageSpillTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

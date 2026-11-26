@@ -1,5 +1,8 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BasinCaption } from "./BasinCaption";
 import { BasinWater } from "./BasinWater";
+import { getStormwaterStorageSpillTextSlots } from "./getStormwaterStorageSpillTextSlots/getStormwaterStorageSpillTextSlots";
 import { OutletOperator } from "./OutletOperator";
 import { SceneLabel } from "./SceneLabel";
 import { WaterDestinations } from "./WaterDestinations";
@@ -16,32 +19,21 @@ export function StormwaterStorageSpill({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getStormwaterStorageSpillTextSlots({ input, theme });
   return (
-    <g>
-      <SceneLabel
-        text={input.boundary.locationLabel}
-        x={55}
-        y={34}
-        width={420}
-      />
-      <SceneLabel
-        text={input.boundary.periodLabel}
-        x={500}
-        y={34}
-        width={405}
-      />
-      <SceneLabel text={input.decision.actorLabel} x={55} y={78} width={400} />
-      <SceneLabel
-        text={input.decision.actionLabel}
-        x={500}
-        y={78}
-        width={405}
-      />
-      <SceneLabel text={input.copy.inflow} x={500} y={145} width={215} />
-      <BasinCaption input={input} />
-      <BasinWater input={input} frame={frame} accent={accent} />
-      <OutletOperator frame={frame} accent={accent} />
-      <WaterDestinations input={input} frame={frame} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <SceneLabel slotId="boundary.locationLabel" />
+        <SceneLabel slotId="boundary.periodLabel" />
+        <SceneLabel slotId="decision.actorLabel" />
+        <SceneLabel slotId="decision.actionLabel" />
+        <SceneLabel slotId="copy.inflow" />
+        <BasinCaption />
+        <BasinWater input={input} frame={frame} accent={accent} />
+        <OutletOperator frame={frame} accent={accent} />
+        <WaterDestinations input={input} frame={frame} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

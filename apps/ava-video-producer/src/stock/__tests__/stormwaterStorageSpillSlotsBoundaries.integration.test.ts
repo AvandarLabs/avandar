@@ -1,0 +1,254 @@
+/** Stormwater Storage Spill face, obstacle, stroke, and clearance bounds. */
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { stockContracts } from "../registry/stockContracts";
+import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type {
+  StockTextRectangle,
+  TextFitReport,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/StormwaterStorageSpill/StormwaterStorageSpill.schema";
+
+const preset = "stormwater-storage-spill";
+
+type PassRejectOptions = {
+  input: Readonly<Input>;
+  failInput?: Readonly<Input>;
+  passSource: VideoThemeSource;
+  failSource: VideoThemeSource;
+  expectedSlots: readonly string[];
+  frame: number;
+};
+
+function _hasIssue(
+  report: TextFitReport,
+  slotId: string,
+  reason: string,
+): boolean {
+  return report.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === reason;
+  });
+}
+
+function _getBounds(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+  slotId: string,
+): StockTextRectangle {
+  const slot = fixtures.slots(preset, input, source).find((candidate) => {
+    return candidate.slotId === slotId;
+  });
+  assert.ok(slot?.availableBounds, slotId);
+  return slot.availableBounds;
+}
+
+function _patchBasinStroke(scale: number, emphasis: number): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 1.8,
+    patch: {
+      lineHeights: { selected: "1.8" },
+      other: {
+        video: {
+          atomic: {
+            multiplier: { selected: scale },
+            strokeWidth: { emphasisSelected: emphasis },
+            letterSpacing: { selected: 0.4 },
+          },
+          semantic: {
+            stroke: {
+              scale: "$atomic.multiplier.selected",
+              emphasis: "$atomic.strokeWidth.emphasisSelected",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+function _patchExtremeTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 5,
+    patch: {
+      lineHeights: { selected: "5" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              emphasis: "$atomic.strokeWidth.extreme",
+              heavy: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+function _assertPassAndReject(options: Readonly<PassRejectOptions>): void {
+  const { input, passSource, failSource, expectedSlots, frame } = options;
+  const failInput = options.failInput ?? input;
+  const passReport = fixtures.report(preset, input, passSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, passSource, frame);
+  });
+  const failReport = fixtures.report(preset, failInput, failSource);
+  assert.equal(failReport.ok, false);
+  expectedSlots.forEach((slotId) => {
+    assert.ok(
+      _hasIssue(failReport, slotId, "height-overflow"),
+      JSON.stringify(failReport.issues),
+    );
+  });
+  const pattern = expectedSlots
+    .map((id) => {
+      return id.replaceAll(".", "\\.");
+    })
+    .join("|");
+  assert.throws(() => {
+    return fixtures.render(preset, failInput, failSource, frame);
+  }, new RegExp(pattern));
+}
+
+test("stormwater storage spill admits JetBrains Mono and rejects Inter on the location header face boundary", () => {
+  const base = stockContracts[preset].defaultInput;
+  const boundaryInput: Input = {
+    ...base,
+    boundary: { ...base.boundary, locationLabel: "W".repeat(42) },
+  };
+  _assertPassAndReject({
+    input: boundaryInput,
+    passSource: fixtures.patchDataText({
+      font: "jetbrainsMono",
+      weight: 700,
+      lineHeight: 3.0,
+    }),
+    failSource: fixtures.patchDataText({
+      font: "inter",
+      weight: 700,
+      lineHeight: 3.0,
+    }),
+    expectedSlots: ["boundary.locationLabel", "decision.actorLabel"],
+    frame: 150,
+  });
+});
+
+test("stormwater storage spill enforces obstacle-free vertical clearance between destination label and amount", () => {
+  const base = stockContracts[preset].defaultInput;
+  const tallLabelInput: Input = {
+    ...base,
+    copy: { ...base.copy, infiltration: "W".repeat(30) },
+  };
+  _assertPassAndReject({
+    input: tallLabelInput,
+    passSource: fixtures.patchDataText({
+      font: "inter",
+      weight: 700,
+      letterSpacing: 0.35,
+      lineHeight: 1.5,
+    }),
+    failSource: fixtures.patchDataText({
+      font: "inter",
+      weight: 700,
+      letterSpacing: 0.35,
+      lineHeight: 2.0,
+    }),
+    expectedSlots: ["copy.infiltration", "destinations.infiltration.amount"],
+    frame: 150,
+  });
+});
+
+test("stormwater storage spill rejects capacity text colliding with scaled basin wall while admitting standard stroke", () => {
+  const base = stockContracts[preset].defaultInput;
+  const wrappedCapacityInput: Input = {
+    ...base,
+    detentionCapacityM3: 10000,
+    copy: { ...base.copy, unit: "WWWWWWWW" },
+  };
+  const lightStroke = _patchBasinStroke(1, 3);
+  const heavyStroke = _patchBasinStroke(3, 4);
+  const lightBounds = _getBounds(
+    wrappedCapacityInput,
+    lightStroke,
+    "detentionCapacityM3",
+  );
+  const heavyBounds = _getBounds(
+    wrappedCapacityInput,
+    heavyStroke,
+    "detentionCapacityM3",
+  );
+  assert.ok(
+    heavyBounds.y + heavyBounds.height < lightBounds.y + lightBounds.height &&
+      heavyBounds.y + heavyBounds.height <= 224,
+    JSON.stringify({ lightBounds, heavyBounds }),
+  );
+  _assertPassAndReject({
+    input: wrappedCapacityInput,
+    passSource: lightStroke,
+    failSource: heavyStroke,
+    expectedSlots: ["detentionCapacityM3"],
+    frame: 150,
+  });
+});
+
+test("stormwater storage spill clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const extremeSource = _patchExtremeTheme();
+  const slots = fixtures.slots(preset, dense, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+  const report = fixtures.report(preset, dense, extremeSource);
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    [],
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, dense, extremeSource, 150);
+  });
+});
