@@ -35,14 +35,23 @@ function _getSlot(
   return slot;
 }
 
-function _patchCornerScale(scale: number): VideoThemeSource {
+function _patchCornerProfile(
+  cardRadius: string,
+  scale: number,
+): VideoThemeSource {
   return fixtures.patchTheme({
     font: "figtreeStudio",
     patch: {
+      radius: { selectedCard: cardRadius },
       other: {
         video: {
           atomic: { multiplier: { selected: scale } },
-          semantic: { corner: { scale: "$atomic.multiplier.selected" } },
+          semantic: {
+            corner: {
+              card: "$radius.selectedCard",
+              scale: "$atomic.multiplier.selected",
+            },
+          },
         },
       },
     },
@@ -124,8 +133,8 @@ test("interpreted case dialogue admits JetBrains Mono and rejects Inter on bubbl
 test("interpreted case dialogue applies rounded-rect corner inset and switches paired vs stacked coordinates", () => {
   const pairedInput = stockContracts[preset].defaultInput;
   const stackedInput: Input = { ...pairedInput, bubbleLayout: "stacked" };
-  const baseSource = _patchCornerScale(1);
-  const wideCornerSource = _patchCornerScale(4);
+  const baseSource = _patchCornerProfile("8px", 1);
+  const wideCornerSource = _patchCornerProfile("40px", 3);
   const pairedInterp = _getSlot(
     pairedInput,
     baseSource,
@@ -181,6 +190,36 @@ test("interpreted case dialogue enforces symmetric obstacle-free clearance betwe
   assert.throws(() => {
     return fixtures.render(preset, stackedSpeakerInput, tall, 150);
   }, /turns\.0\.original\.speaker|turns\.0\.original\.language/);
+});
+
+test("interpreted case dialogue clears across a whitespace language peer on the same theme", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 5.5,
+    weight: 700,
+    letterSpacing: 0.35,
+  });
+  const passingControl: Input = {
+    ...base,
+    languages: { ...base.languages, participant: " " },
+    people: { ...base.people, participant: "Short" },
+  };
+  const failingPeer: Input = {
+    ...passingControl,
+    people: {
+      ...passingControl.people,
+      participant: `${"W".repeat(12)} ${"W".repeat(11)}`,
+    },
+  };
+  assert.equal(fixtures.report(preset, passingControl, source).ok, true);
+  const failed = fixtures.report(preset, failingPeer, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "turns.0.original.speaker", "height-overflow") &&
+      _hasIssue(failed, "turns.0.original.text", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
 });
 
 test("interpreted case dialogue clamps extreme post-clearance bounds without emitting invalid-input", () => {

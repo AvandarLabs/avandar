@@ -6,7 +6,6 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "./GrievanceRemedyRetest.schema";
 
 /** Stock preset identity for Grievance Remedy Retest text slots. */
@@ -14,6 +13,9 @@ export const GRIEVANCE_REMEDY_ITEM = "grievance-remedy-retest";
 
 /** Half-width of unscaled 1 px SVG strokes in Grievance Remedy Retest. */
 export const GRIEVANCE_UNIT_HALF_STROKE = 0.5;
+
+/** 2D point in authored viewBox coordinates. */
+export type GrievancePoint = Readonly<{ x: number; y: number }>;
 
 /** Scaled stroke half-widths derived from the active theme. */
 export type GrievanceThemeMetrics = Readonly<{
@@ -40,116 +42,36 @@ export type GrievanceFramePose = Readonly<{
   complaint: number;
 }>;
 
-type GrievanceDiagnosticOptions = {
-  theme: ResolvedVideoTheme;
-  boxNeighbor?: TextSlotIdentity;
-  shapeNeighbor?: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
-};
-
-type GrievanceSlotDiagnostic = Pick<
+/** Geometry diagnostic fields attached to a grievance text slot. */
+export type GrievanceSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
 
-type Point2D = Readonly<{ x: number; y: number }>;
+type GrievanceDiagnosticOptions = {
+  theme: ResolvedVideoTheme;
+  boxNeighbor?: TextSlotIdentity;
+  shapeNeighbor?: TextSlotIdentity;
+  motionNeighbor?: TextSlotIdentity;
+};
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 
-const MITER_LIMIT = 4;
-
-function _getUnitVector(from: Point2D, to: Point2D): Point2D | undefined {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy);
-  return length > 0 ? { x: dx / length, y: dy / length } : undefined;
-}
-
-function _getNormalOffsets(
-  vertex: Point2D,
-  unit: Point2D,
-  halfStroke: number,
-): Point2D[] {
-  return [
-    { x: vertex.x - unit.y * halfStroke, y: vertex.y + unit.x * halfStroke },
-    { x: vertex.x + unit.y * halfStroke, y: vertex.y - unit.x * halfStroke },
-  ];
-}
-
-function _getCornerOutsetPoints(
-  previous: Point2D,
-  vertex: Point2D,
-  next: Point2D,
-  halfStroke: number,
-): Point2D[] {
-  const unitIn = _getUnitVector(vertex, previous);
-  const unitOut = _getUnitVector(vertex, next);
-  if (!unitIn || !unitOut) {
-    return [vertex];
-  }
-  const basePoints = [
-    ..._getNormalOffsets(vertex, unitIn, halfStroke),
-    ..._getNormalOffsets(vertex, unitOut, halfStroke),
-  ];
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  if (
-    sinHalfAngle <= 0 ||
-    1 / sinHalfAngle > MITER_LIMIT ||
-    bisectorLength === 0
-  ) {
-    return basePoints;
-  }
-  const miterLength = halfStroke / sinHalfAngle;
-  return [
-    ...basePoints,
-    {
-      x: vertex.x + (bisectorX / bisectorLength) * miterLength,
-      y: vertex.y + (bisectorY / bisectorLength) * miterLength,
-    },
-  ];
-}
-
-/**
- * Computes an exact axis-aligned stroke bounding box for a closed SVG polygon
- * using the SVG miter join formula with default `strokeMiterlimit="4"`.
- */
-export function getGrievancePolygonBox(
-  points: readonly Point2D[],
-  halfStroke: number,
-): StockObstacleBox {
-  const samples = points.flatMap((vertex, index) => {
-    const previous = points[(index - 1 + points.length) % points.length];
-    const next = points[(index + 1) % points.length];
-    return _getCornerOutsetPoints(previous, vertex, next, halfStroke);
+function _sampleReveal(
+  theme: ResolvedVideoTheme,
+  frame: number,
+  startFrame: number,
+  authoredFrames: number,
+): number {
+  return getMotionEasingProgressFromTheme({
+    theme,
+    kind: "reveal",
+    frame,
+    startFrame,
+    authoredFrames,
   });
-  return {
-    xMin: Math.min(
-      ...samples.map((point) => {
-        return point.x;
-      }),
-    ),
-    xMax: Math.max(
-      ...samples.map((point) => {
-        return point.x;
-      }),
-    ),
-    yMin: Math.min(
-      ...samples.map((point) => {
-        return point.y;
-      }),
-    ),
-    yMax: Math.max(
-      ...samples.map((point) => {
-        return point.y;
-      }),
-    ),
-  };
 }
 
 /** Returns scaled stroke half-widths from the active video theme. */
@@ -196,26 +118,13 @@ export function getGrievanceSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  return getUncertifiedMotionEasingFromTheme({
-    theme,
-    kinds: ["reveal"],
-    neighbors: [motionNeighbor],
-  });
-}
-
-function _sampleReveal(
-  theme: ResolvedVideoTheme,
-  frame: number,
-  startFrame: number,
-  authoredFrames: number,
-): number {
-  return getMotionEasingProgressFromTheme({
-    theme,
-    kind: "reveal",
-    frame,
-    startFrame,
-    authoredFrames,
-  });
+  return motionNeighbor
+    ? getUncertifiedMotionEasingFromTheme({
+        theme,
+        kinds: ["reveal"],
+        neighbors: [motionNeighbor],
+      })
+    : undefined;
 }
 
 /** Samples object, repair, and complaint motion across all 180 frames. */

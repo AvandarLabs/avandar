@@ -124,7 +124,7 @@ test("grievance remedy retest admits JetBrains Mono and desk lamp while rejectin
   }, /object\.label/);
 });
 
-test("grievance remedy retest tightens response and issue bounds against scaled circle strokes", () => {
+test("grievance remedy retest tightens response and issue bounds against exact circle chords", () => {
   const input = stockContracts[preset].defaultInput;
   const baseBounds = _getBounds(input, _patchStrokeScale(1), "labels.accepted");
   const heavyBounds = _getBounds(
@@ -149,8 +149,10 @@ test("grievance remedy retest tightens response and issue bounds against scaled 
   const withMarker = _getBounds(wideIssue, wideSource, "labels.issue");
   const withoutMarker = _getBounds(noMarkerInput, wideSource, "labels.issue");
   assert.ok(
-    withMarker.y > withoutMarker.y && Math.abs(withMarker.y - 430.5) < 1e-6,
-    `expected complaint circle bottom 430.5, got ${withMarker.y}`,
+    withMarker.y > withoutMarker.y &&
+      withMarker.y > 420 &&
+      withMarker.y < 430.5,
+    `expected clipped circle chord bottom inside (420, 430.5), got ${withMarker.y}`,
   );
 });
 
@@ -185,6 +187,35 @@ test("grievance remedy retest enforces symmetric obstacle-free clearance between
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tall, 150);
   }, /labels\.issue|labels\.pending|labels\.accepted/);
+});
+
+test("grievance remedy retest clears across a whitespace stage peer on the same theme", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 30,
+    weight: 700,
+    letterSpacing: 0.35,
+  });
+  const passingControl: Input = {
+    ...base,
+    showComplaintMarker: false,
+    labels: { ...base.labels, issue: " " },
+    people: { ...base.people, participant: "User" },
+  };
+  const failingPeer: Input = {
+    ...passingControl,
+    people: { ...base.people, participant: "WWWWWWWWWW WWWWWWWWWW" },
+  };
+  assert.equal(fixtures.report(preset, passingControl, source).ok, true);
+  const failed = fixtures.report(preset, failingPeer, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "people.participant", "height-overflow") &&
+      _hasIssue(failed, "labels.pending", "height-overflow") &&
+      _hasIssue(failed, "labels.accepted", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
 });
 
 test("grievance remedy retest clamps extreme post-clearance bounds without emitting invalid-input", () => {

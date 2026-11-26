@@ -210,6 +210,37 @@ test("location uncertainty boundary enforces symmetric obstacle-free clearance b
   }, /copy\.definite|summary\.definite/);
 });
 
+test("location uncertainty boundary clears across a whitespace district label on the same theme", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 3.6,
+    weight: 700,
+    letterSpacing: 0.35,
+  });
+  const passingControl: Input = {
+    ...base,
+    focusedLocationId: "a",
+    districts: [{ ...base.districts[0], label: " " }, base.districts[1]],
+    copy: { ...base.copy, possible: "Possible" },
+  };
+  const failingPeer: Input = {
+    ...passingControl,
+    copy: {
+      ...passingControl.copy,
+      possible: `${"W".repeat(13)} ${"W".repeat(13)} ${"W".repeat(12)}`,
+    },
+  };
+  assert.equal(fixtures.report(preset, passingControl, source).ok, true);
+  const failed = fixtures.report(preset, failingPeer, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "copy.possible", "height-overflow") &&
+      _hasIssue(failed, "districts.1.label", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
+});
+
 test("location uncertainty boundary clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const dense = stockContracts[preset].fixtures[2].input;
   const extremeSource = _patchExtremeOverflowTheme();

@@ -14,6 +14,9 @@ export const INTERPRETED_DIALOGUE_ITEM = "interpreted-case-dialogue";
 /** Half-width of unscaled 1 px SVG strokes in Interpreted Case Dialogue. */
 export const DIALOGUE_UNIT_HALF_STROKE = 0.5;
 
+/** 2D point in authored viewBox coordinates. */
+export type DialoguePoint = Readonly<{ x: number; y: number }>;
+
 /** Scaled stroke half-widths and card corner radius from the active theme. */
 export type DialogueThemeMetrics = Readonly<{
   defaultHalf: number;
@@ -44,17 +47,18 @@ export type DialogueFramePose = Readonly<{
   second: number;
 }>;
 
+/** Geometry diagnostic fields attached to a dialogue text slot. */
+export type DialogueSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
 type DialogueDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
   motionNeighbor?: TextSlotIdentity;
 };
-
-type DialogueSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;

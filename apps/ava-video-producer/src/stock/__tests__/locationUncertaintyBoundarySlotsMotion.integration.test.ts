@@ -23,12 +23,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchRevealOvershoot(): VideoThemeSource {
+function _patchRevealCurve(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -93,28 +95,47 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("location uncertainty boundary guards reveal easing and certifies valid tempos", () => {
+test("location uncertainty boundary guards positive and negative reveal overshoot differentially", () => {
   const input = stockContracts[preset].defaultInput;
-  const overshootSource = _patchRevealOvershoot();
-  const overshootReport = fixtures.report(preset, input, overshootSource);
-  assert.equal(overshootReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      overshootReport,
-      "districts.0.label",
-      "motion.reveal.easing",
-    ) &&
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const source = _patchRevealCurve(curve);
+    const report = fixtures.report(preset, input, source);
+    assert.equal(report.ok, false);
+    assert.ok(
       _hasUnsupportedGeometry(
-        overshootReport,
-        "assignments.1.label",
+        report,
+        "districts.0.label",
         "motion.reveal.easing",
-      ),
-    JSON.stringify(overshootReport.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, input, overshootSource, 78);
+      ) &&
+        _hasUnsupportedGeometry(
+          report,
+          "copy.nominal",
+          "motion.reveal.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "copy.context",
+          "motion.reveal.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "summary.total",
+          "motion.reveal.easing",
+        ),
+      JSON.stringify(report.issues),
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, source, 78);
+    });
   });
+});
 
+test("location uncertainty boundary certifies slow and fast tempo scaling", () => {
+  const input = stockContracts[preset].defaultInput;
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     const report = fixtures.report(preset, input, source);
@@ -127,22 +148,22 @@ test("location uncertainty boundary guards reveal easing and certifies valid tem
   });
 });
 
-test("location uncertainty boundary attributes rough box and shape honestly while admitting Classic", () => {
+test("location uncertainty boundary attributes rough box and shape differentially while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
   const box = fixtures.report(preset, input, _patchRoughSketch("box"));
   assert.equal(box.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(box, "copy.nominal", "sketch.box") &&
-      _hasUnsupportedGeometry(box, "assignments.1.label", "sketch.box") &&
+    _hasUnsupportedGeometry(box, "assignments.1.label", "sketch.box") &&
+      _hasUnsupportedGeometry(box, "copy.definite", "sketch.box") &&
       !_hasUnsupportedGeometry(box, "copy.context", "sketch.box") &&
-      !_hasUnsupportedGeometry(box, "districts.0.label", "sketch.box"),
+      !_hasUnsupportedGeometry(box, "summary.total", "sketch.box"),
     JSON.stringify(box.issues),
   );
   const shape = fixtures.report(preset, input, _patchRoughSketch("shape"));
   assert.equal(shape.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(shape, "districts.0.label", "sketch.shape") &&
-      _hasUnsupportedGeometry(shape, "assignments.1.label", "sketch.shape") &&
+      _hasUnsupportedGeometry(shape, "copy.nominal", "sketch.shape") &&
       !_hasUnsupportedGeometry(shape, "copy.context", "sketch.shape") &&
       !_hasUnsupportedGeometry(shape, "summary.total", "sketch.shape"),
     JSON.stringify(shape.issues),

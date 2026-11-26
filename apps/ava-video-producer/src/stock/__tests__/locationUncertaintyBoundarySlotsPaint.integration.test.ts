@@ -52,10 +52,34 @@ function _assertPaintedFrame(
   });
 }
 
-test("location uncertainty boundary painted SVG spans match preflight across animation phases", () => {
+function _assertIsolatedThrow(
+  input: Readonly<Input>,
+  slotId: string,
+  source: VideoThemeSource,
+): void {
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return `${issue.slotId}:${issue.reason}`;
+    }),
+    [`${slotId}:unsupported-sequence`],
+  );
+  assert.throws(
+    () => {
+      return fixtures.renderDirect(preset, input, source, 150);
+    },
+    new RegExp(slotId.replaceAll(".", "\\.")),
+  );
+}
+
+test("location uncertainty boundary painted SVG spans match preflight across phases and toggles", () => {
   const source = fixtures.theme("figtreeStudio");
+  const base = stockContracts[preset].defaultInput;
+  const hiddenFootprints: Input = { ...base, showOtherFootprints: false };
   [
-    stockContracts[preset].defaultInput,
+    base,
+    hiddenFootprints,
     stockContracts[preset].fixtures[1].input,
     stockContracts[preset].fixtures[3].input,
   ].forEach((input) => {
@@ -84,37 +108,42 @@ test("location uncertainty boundary admits and paints all twelve primary face an
   });
 });
 
-test("location uncertainty boundary rejects missing glyphs on curated faces while admitting Classic", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    copy: {
-      ...stockContracts[preset].defaultInput.copy,
-      context: "Bounds 界",
+test("location uncertainty boundary isolates every checked label component and keeps Classic", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.theme("figtreeStudio");
+  const cases: ReadonlyArray<{ input: Input; slotId: string }> = [
+    {
+      input: { ...base, copy: { ...base.copy, unit: "Unit 界" } },
+      slotId: "copy.unit",
     },
-  };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "copy.context" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
+    {
+      input: {
+        ...base,
+        districts: [
+          base.districts[0],
+          { ...base.districts[1], label: "D2 界" },
+        ],
+      },
+      slotId: "districts.1.label",
+    },
+    {
+      input: {
+        ...base,
+        locations: [
+          base.locations[0],
+          base.locations[1],
+          { ...base.locations[2], label: "Site 界" },
+        ],
+      },
+      slotId: "assignments.2.label",
+    },
+  ];
+  cases.forEach(({ input, slotId }) => {
+    _assertIsolatedThrow(input, slotId, source);
   });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const classicSource = fixtures.classic();
+  assert.equal(fixtures.report(preset, cases[0].input, classicSource).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, cases[0].input, classicSource, 150);
   });
 });

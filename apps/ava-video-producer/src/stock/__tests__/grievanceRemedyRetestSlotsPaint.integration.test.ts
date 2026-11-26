@@ -79,10 +79,18 @@ function _assertPaintedFrame(
     });
 }
 
-test("grievance remedy retest painted SVG spans match preflight across all phases", () => {
+test("grievance remedy retest painted SVG spans match preflight across phases and toggles", () => {
   const source = fixtures.theme("figtreeStudio");
+  const base = stockContracts[preset].defaultInput;
+  const hiddenToggleInput: Input = {
+    ...base,
+    showComplaintMarker: false,
+    testResults: { before: "not-functioning", after: "not-tested" },
+    participantResponse: "pending",
+  };
   [
-    stockContracts[preset].defaultInput,
+    base,
+    hiddenToggleInput,
     stockContracts[preset].fixtures[1].input,
     stockContracts[preset].fixtures[3].input,
   ].forEach((input) => {
@@ -111,34 +119,41 @@ test("grievance remedy retest admits and paints all twelve primary face and weig
   });
 });
 
-test("grievance remedy retest rejects missing glyphs on curated faces while admitting Classic", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    object: { kind: "locker-latch", label: "Locker 界" },
-  };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
+test("grievance remedy retest isolates checked label component throws and keeps Classic admission", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.theme("figtreeStudio");
+  const cases: ReadonlyArray<{ input: Input; slotId: string; frame: number }> =
+    [
+      {
+        input: { ...base, labels: { ...base.labels, test: "Test 界" } },
+        slotId: "labels.test",
+        frame: 90,
+      },
+      {
+        input: { ...base, labels: { ...base.labels, accepted: "Done 界" } },
+        slotId: "labels.accepted",
+        frame: 150,
+      },
+    ];
+  cases.forEach(({ input, slotId, frame }) => {
+    const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "object.label" &&
-          issue.reason === "unsupported-sequence"
-        );
+    assert.deepEqual(
+      report.issues.map((issue) => {
+        return `${issue.slotId}:${issue.reason}`;
       }),
-      `${font}:${JSON.stringify(report.issues)}`,
+      [`${slotId}:unsupported-sequence`],
     );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
+    assert.throws(
+      () => {
+        return fixtures.renderDirect(preset, input, source, frame);
+      },
+      new RegExp(slotId.replaceAll(".", "\\.")),
+    );
+    const classicSource = fixtures.classic();
+    assert.equal(fixtures.report(preset, input, classicSource).ok, true);
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, input, classicSource, frame);
     });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
   });
 });

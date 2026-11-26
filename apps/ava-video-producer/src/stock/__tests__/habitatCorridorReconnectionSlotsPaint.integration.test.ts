@@ -71,10 +71,39 @@ function _assertPaintedFrame(
   });
 }
 
-test("habitat corridor reconnection painted SVG spans match preflight across phases", () => {
+function _assertIsolatedThrow(
+  input: Readonly<Input>,
+  slotId: string,
+  source: VideoThemeSource,
+): void {
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return `${issue.slotId}:${issue.reason}`;
+    }),
+    [`${slotId}:unsupported-sequence`],
+  );
+  assert.throws(
+    () => {
+      return fixtures.renderDirect(preset, input, source, 150);
+    },
+    new RegExp(slotId.replaceAll(".", "\\.")),
+  );
+}
+
+test("habitat corridor reconnection painted SVG spans match preflight across phases and toggles", () => {
   const source = fixtures.theme("figtreeStudio");
+  const base = stockContracts[preset].defaultInput;
+  const implementedHidden: Input = {
+    ...base,
+    showLandBalance: false,
+    showIllustrativeTraversal: false,
+    decision: { ...base.decision, stage: "implemented" },
+  };
   [
-    stockContracts[preset].defaultInput,
+    base,
+    implementedHidden,
     stockContracts[preset].fixtures[1].input,
     stockContracts[preset].fixtures[3].input,
   ].forEach((input) => {
@@ -103,37 +132,47 @@ test("habitat corridor reconnection admits and paints all twelve primary face an
   });
 });
 
-test("habitat corridor reconnection rejects missing glyphs on curated faces while admitting Classic", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    corridor: {
-      ...stockContracts[preset].defaultInput.corridor,
-      label: "Corridor 界",
+test("habitat corridor reconnection isolates every checked label component and keeps Classic", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.theme("figtreeStudio");
+  const cases: ReadonlyArray<{ input: Input; slotId: string }> = [
+    {
+      input: { ...base, copy: { ...base.copy, disclaimer: "Note 界" } },
+      slotId: "copy.disclaimer",
     },
-  };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "corridor.label" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
+    {
+      input: {
+        ...base,
+        decision: { ...base.decision, actionLabel: "Act 界" },
+      },
+      slotId: "decision.actionLabel",
+    },
+    {
+      input: {
+        ...base,
+        patches: [base.patches[0], { ...base.patches[1], label: "East 界" }],
+      },
+      slotId: "patches.1.label",
+    },
+    {
+      input: { ...base, copy: { ...base.copy, areaUnit: "ha 界" } },
+      slotId: "copy.areaUnit",
+    },
+    {
+      input: {
+        ...base,
+        showLandBalance: false,
+        copy: { ...base.copy, areaUnit: "ha 界" },
+      },
+      slotId: "copy.areaUnit",
+    },
+  ];
+  cases.forEach(({ input, slotId }) => {
+    _assertIsolatedThrow(input, slotId, source);
   });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const classicSource = fixtures.classic();
+  assert.equal(fixtures.report(preset, cases[0].input, classicSource).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, cases[0].input, classicSource, 150);
   });
 });

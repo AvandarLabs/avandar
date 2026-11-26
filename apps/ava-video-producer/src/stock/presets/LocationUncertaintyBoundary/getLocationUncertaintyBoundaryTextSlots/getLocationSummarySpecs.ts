@@ -10,66 +10,27 @@ export type LocationSummarySpec = Readonly<{
   width: number;
   fontSize: FitTextSize;
   maxLines: number;
-  hasBoxNeighbor: boolean;
-  hasShapeNeighbor: boolean;
-  hasMotionNeighbor: boolean;
-  checksDistrictLift: boolean;
 }>;
 
-function _spec(
+function _createSpec(
   fieldPath: ReadonlyArray<string | number>,
   text: string,
   placement: readonly [number, number, number, FitTextSize, number],
-  flags: readonly [boolean, boolean, boolean, boolean],
 ): LocationSummarySpec {
   const [x, y, width, fontSize, maxLines] = placement;
-  const [
-    hasBoxNeighbor,
-    hasShapeNeighbor,
-    hasMotionNeighbor,
-    checksDistrictLift,
-  ] = flags;
-  return {
-    fieldPath,
-    text,
-    x,
-    y,
-    width,
-    fontSize,
-    maxLines,
-    hasBoxNeighbor,
-    hasShapeNeighbor,
-    hasMotionNeighbor,
-    checksDistrictLift,
-  };
+  return { fieldPath, text, x, y, width, fontSize, maxLines };
 }
 
 function _getHeaderSpecs(input: Readonly<Input>): LocationSummarySpec[] {
   return [
-    _spec(
-      ["copy", "context"],
-      input.copy.context,
-      [50, 30, 850, 16, 2],
-      [false, false, false, false],
-    ),
-    _spec(
-      ["copy", "nominal"],
-      input.copy.nominal,
-      [50, 95, 360, 14, 3],
-      [true, true, true, false],
-    ),
-    _spec(
+    _createSpec(["copy", "context"], input.copy.context, [50, 30, 850, 16, 2]),
+    _createSpec(["copy", "nominal"], input.copy.nominal, [50, 95, 360, 14, 3]),
+    _createSpec(
       ["copy", "possible"],
       input.copy.possible,
       [480, 67, 420, 14, 3],
-      [false, true, true, true],
     ),
-    _spec(
-      ["copy", "unit"],
-      input.copy.unit,
-      [480, 282, 420, 12, 3],
-      [true, true, true, true],
-    ),
+    _createSpec(["copy", "unit"], input.copy.unit, [480, 282, 420, 12, 3]),
   ];
 }
 
@@ -78,41 +39,31 @@ function _getFooterSpecs(
   definiteCount: number,
 ): LocationSummarySpec[] {
   return [
-    _spec(
+    _createSpec(
       ["copy", "definite"],
       input.copy.definite,
       [50, 535, 270, 12, 3],
-      [true, true, true, false],
     ),
-    _spec(
+    _createSpec(
       ["summary", "definite"],
       String(definiteCount),
       [50, 586, 270, 16, 1],
-      [false, false, false, false],
     ),
-    _spec(
+    _createSpec(
       ["copy", "unresolved"],
       input.copy.unresolved,
       [350, 535, 270, 12, 3],
-      [true, true, true, false],
     ),
-    _spec(
+    _createSpec(
       ["summary", "unresolved"],
       String(input.locations.length - definiteCount),
       [350, 586, 270, 16, 1],
-      [false, false, false, false],
     ),
-    _spec(
-      ["copy", "total"],
-      input.copy.total,
-      [650, 520, 250, 12, 4],
-      [false, false, false, false],
-    ),
-    _spec(
+    _createSpec(["copy", "total"], input.copy.total, [650, 520, 250, 12, 4]),
+    _createSpec(
       ["summary", "total"],
       String(input.locations.length),
       [650, 586, 48, 16, 1],
-      [false, false, false, false],
     ),
   ];
 }

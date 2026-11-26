@@ -11,37 +11,78 @@ function _getResponseSlotIds(input: Readonly<Input>): string[] {
   return ["labels.pending"];
 }
 
-function _getUpperRelations(hasTest: boolean): StockTextNeighbors[] {
+function _getUpperRelations(
+  hasTest: boolean,
+  stageIds: readonly string[],
+  responseIds: readonly string[],
+): StockTextNeighbors[] {
   return [
     {
       slotId: "labels.example",
-      below: ["people.participant", "object.label", "people.worker"],
+      below: [
+        "people.participant",
+        "object.label",
+        "people.worker",
+        ...stageIds,
+        ...responseIds,
+      ],
     },
     {
       slotId: "people.participant",
       above: ["labels.example"],
       right: ["object.label", "people.worker"],
-      below: ["labels.issue"],
+      below: ["labels.issue", ...responseIds],
     },
     {
       slotId: "object.label",
       above: ["labels.example"],
       left: ["people.participant"],
       right: ["people.worker"],
-      below: ["labels.repair"],
+      below: ["labels.repair", ...responseIds],
     },
     {
       slotId: "people.worker",
       above: ["labels.example"],
       left: ["people.participant", "object.label"],
-      below: hasTest ? ["labels.test"] : undefined,
+      below: [...(hasTest ? ["labels.test"] : []), ...responseIds],
     },
+  ];
+}
+
+function _getStageRelations(
+  hasTest: boolean,
+  responseIds: readonly string[],
+): StockTextNeighbors[] {
+  return [
+    {
+      slotId: "labels.issue",
+      above: ["labels.example", "people.participant"],
+      right: hasTest ? ["labels.repair", "labels.test"] : ["labels.repair"],
+      below: responseIds,
+    },
+    {
+      slotId: "labels.repair",
+      above: ["labels.example", "object.label"],
+      left: ["labels.issue"],
+      right: hasTest ? ["labels.test"] : undefined,
+      below: responseIds,
+    },
+    ...(hasTest
+      ? [
+          {
+            slotId: "labels.test",
+            above: ["labels.example", "people.worker"],
+            left: ["labels.issue", "labels.repair"],
+            below: responseIds,
+          },
+        ]
+      : []),
   ];
 }
 
 /**
  * Declares symmetric, transitive text-to-text clearance relations among all
- * coexisting `grievance-remedy-retest` slots.
+ * coexisting `grievance-remedy-retest` slots across empty or whitespace peers.
  */
 export function getGrievanceClearanceRelations(
   input: Readonly<Input>,
@@ -51,33 +92,18 @@ export function getGrievanceClearanceRelations(
     ? ["labels.issue", "labels.repair", "labels.test"]
     : ["labels.issue", "labels.repair"];
   const responseIds = _getResponseSlotIds(input);
+  const responseAbove = [
+    "labels.example",
+    "people.participant",
+    "object.label",
+    "people.worker",
+    ...stageIds,
+  ];
   return [
-    ..._getUpperRelations(hasTest),
-    {
-      slotId: "labels.issue",
-      above: ["people.participant"],
-      right: hasTest ? ["labels.repair", "labels.test"] : ["labels.repair"],
-      below: responseIds,
-    },
-    {
-      slotId: "labels.repair",
-      above: ["object.label"],
-      left: ["labels.issue"],
-      right: hasTest ? ["labels.test"] : undefined,
-      below: responseIds,
-    },
-    ...(hasTest
-      ? [
-          {
-            slotId: "labels.test",
-            above: ["people.worker"],
-            left: ["labels.issue", "labels.repair"],
-            below: responseIds,
-          },
-        ]
-      : []),
+    ..._getUpperRelations(hasTest, stageIds, responseIds),
+    ..._getStageRelations(hasTest, responseIds),
     ...responseIds.map((slotId) => {
-      return { slotId, above: stageIds };
+      return { slotId, above: responseAbove };
     }),
   ];
 }

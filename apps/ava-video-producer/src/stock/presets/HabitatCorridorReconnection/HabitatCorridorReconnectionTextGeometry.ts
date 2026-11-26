@@ -16,6 +16,9 @@ export const HABITAT_CORRIDOR_ITEM = "habitat-corridor-reconnection";
 /** Half-width of unscaled 1 px SVG strokes in Habitat Corridor Reconnection. */
 export const HABITAT_UNIT_HALF_STROKE = 0.5;
 
+/** 2D point in authored viewBox coordinates. */
+export type HabitatPoint = Readonly<{ x: number; y: number }>;
+
 /** Scaled stroke half-widths derived from the active video theme. */
 export type HabitatThemeMetrics = Readonly<{
   personHalf: number;
@@ -38,17 +41,18 @@ export type HabitatFramePose = Readonly<{
   balanceProgress: number;
 }>;
 
+/** Geometry diagnostic fields attached to a habitat text slot. */
+export type HabitatSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
 type HabitatDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
+  motionNeighbor?: TextSlotIdentity;
 };
-
-type HabitatSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -74,11 +78,12 @@ function _getRouteWaypoints(
   raisedY: number,
 ): Array<{ x: number; y: number }> {
   const width = STOCK_TEXT_CANVAS.width;
+  const clampedY = Math.min(width, Math.max(0, raisedY));
   const forward = [
     { x: 240 / width, y: 300 / width },
     { x: 410 / width, y: 300 / width },
-    { x: 440 / width, y: raisedY / width },
-    { x: 520 / width, y: raisedY / width },
+    { x: 440 / width, y: clampedY / width },
+    { x: 520 / width, y: clampedY / width },
     { x: 550 / width, y: 300 / width },
     { x: 720 / width, y: 300 / width },
   ];
@@ -131,11 +136,13 @@ export function getHabitatSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  return getUncertifiedMotionEasingFromTheme({
-    theme,
-    kinds: ["travel"],
-    neighbors: [motionNeighbor],
-  });
+  return motionNeighbor
+    ? getUncertifiedMotionEasingFromTheme({
+        theme,
+        kinds: ["travel"],
+        neighbors: [motionNeighbor],
+      })
+    : undefined;
 }
 
 /** Samples decision hand, bridge elevation, traversal, and land balance. */
@@ -151,9 +158,10 @@ export function getHabitatTimelineFromTheme(
     const crossing = _sampleTravel(theme, frame, 58, 20);
     const raisedY = 300 + (250 - 300) * crossing;
     const progress = _sampleTravel(theme, frame, 82, 26);
+    const clampedProgress = Math.min(1, Math.max(0, progress));
     const marker = getRoutePointFromProgress({
       points: _getRouteWaypoints(input, raisedY),
-      progress,
+      progress: clampedProgress,
     });
     return {
       frame,

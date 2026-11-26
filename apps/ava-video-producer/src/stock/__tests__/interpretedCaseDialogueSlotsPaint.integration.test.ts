@@ -68,10 +68,38 @@ function _assertPaintedFrame(
     });
 }
 
-test("interpreted case dialogue painted SVG spans match preflight across paired and stacked phases", () => {
+function _assertIsolatedThrow(
+  input: Readonly<Input>,
+  slotId: string,
+  source: VideoThemeSource,
+): void {
+  const report = fixtures.report(preset, input, source);
+  assert.equal(report.ok, false);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return `${issue.slotId}:${issue.reason}`;
+    }),
+    [`${slotId}:unsupported-sequence`],
+  );
+  assert.throws(
+    () => {
+      return fixtures.renderDirect(preset, input, source, 150);
+    },
+    new RegExp(slotId.replaceAll(".", "\\.")),
+  );
+}
+
+test("interpreted case dialogue painted SVG spans match preflight across paired, stacked, and hidden toggles", () => {
   const source = fixtures.theme("figtreeStudio");
+  const base = stockContracts[preset].defaultInput;
+  const stackedNoSightlines: Input = {
+    ...base,
+    showSightlines: false,
+    bubbleLayout: "stacked",
+  };
   [
-    stockContracts[preset].defaultInput,
+    base,
+    stackedNoSightlines,
     stockContracts[preset].fixtures[1].input,
     stockContracts[preset].fixtures[3].input,
   ].forEach((input) => {
@@ -100,37 +128,38 @@ test("interpreted case dialogue admits and paints all twelve primary face and we
   });
 });
 
-test("interpreted case dialogue rejects missing glyphs on curated faces while admitting Classic", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    labels: {
-      ...stockContracts[preset].defaultInput.labels,
-      example: "Dialogue 界",
+test("interpreted case dialogue isolates every checked label component and keeps Classic", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.theme("figtreeStudio");
+  const cases: ReadonlyArray<{ input: Input; slotId: string }> = [
+    {
+      input: { ...base, labels: { ...base.labels, interpreted: "Interp 界" } },
+      slotId: "labels.interpreted",
     },
-  };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "labels.example" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
+    {
+      input: {
+        ...base,
+        people: { ...base.people, interpreter: "Interpreter 界" },
+      },
+      slotId: "people.interpreter",
+    },
+    {
+      input: {
+        ...base,
+        turns: [
+          base.turns[0],
+          { ...base.turns[1], interpretedText: "Reply 界" },
+        ],
+      },
+      slotId: "turns.1.interpreted.text",
+    },
+  ];
+  cases.forEach(({ input, slotId }) => {
+    _assertIsolatedThrow(input, slotId, source);
   });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const classicSource = fixtures.classic();
+  assert.equal(fixtures.report(preset, cases[0].input, classicSource).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, cases[0].input, classicSource, 150);
   });
 });

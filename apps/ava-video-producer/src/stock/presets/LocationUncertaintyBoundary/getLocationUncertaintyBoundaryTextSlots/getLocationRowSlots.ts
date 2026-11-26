@@ -1,18 +1,11 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
 } from "../../../primitives/stockTextSlots";
 import {
   LOCATION_BOUNDARY_ITEM,
-  createLocationNeighbor,
-  getLocationSlotDiagnostic,
   type LocationThemeMetrics,
 } from "../LocationUncertaintyBoundaryTextGeometry";
 import type {
@@ -24,15 +17,63 @@ import type { LocationBuildContext } from "./getLocationDistrictSlots";
 const FOCUSED_WIDTH = 370;
 const FOCUSED_HEIGHT = 25;
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+function _createCellSlot(
+  context: Readonly<LocationBuildContext>,
+  fieldPath: ReadonlyArray<string | number>,
+  text: string,
+  placement: readonly [number, number, number],
+): WrappedTextSlot {
+  const [x, y, width] = placement;
+  return getStockLabelSlot(
+    context.theme,
+    LOCATION_BOUNDARY_ITEM,
+    fieldPath,
+    text,
+    x,
+    y,
+    width,
+    12,
+    1,
+  );
+}
 
-function _getFocusedInteriorBounds(
-  slot: WrappedTextSlot,
+function _createRowGroup(
+  context: Readonly<LocationBuildContext>,
+  index: number,
+): WrappedTextSlot[] {
+  const location = context.assignments[index];
+  const y = 332 + index * 31;
+  const districtText =
+    location.district < 0 ? "?" : String(location.district + 1);
+  return [
+    _createCellSlot(
+      context,
+      ["locations", index, "pinIndex"],
+      String(index + 1),
+      [444, y, 24],
+    ),
+    _createCellSlot(
+      context,
+      ["assignments", index, "rowIndex"],
+      String(index + 1),
+      [480, y, 24],
+    ),
+    _createCellSlot(context, ["assignments", index, "label"], location.label, [
+      515,
+      y,
+      280,
+    ]),
+    _createCellSlot(context, ["assignments", index, "district"], districtText, [
+      815,
+      y,
+      24,
+    ]),
+  ];
+}
+
+/** Computes rounded-rect interior bounds for one slot in the focused row. */
+export function getFocusedRowInteriorBounds(
+  slot: Readonly<WrappedTextSlot>,
   rowIndex: number,
   metrics: Readonly<LocationThemeMetrics>,
 ): StockTextRectangle {
@@ -57,123 +98,11 @@ function _getFocusedInteriorBounds(
   });
 }
 
-function _getRowBaseSlots(
-  context: Readonly<LocationBuildContext>,
-  index: number,
-): WrappedTextSlot[] {
-  const location = context.assignments[index];
-  const y = 332 + index * 31;
-  return [
-    getStockLabelSlot(
-      context.theme,
-      LOCATION_BOUNDARY_ITEM,
-      ["assignments", index, "rowIndex"],
-      String(index + 1),
-      480,
-      y,
-      24,
-      12,
-      1,
-    ),
-    getStockLabelSlot(
-      context.theme,
-      LOCATION_BOUNDARY_ITEM,
-      ["assignments", index, "label"],
-      location.label,
-      515,
-      y,
-      280,
-      12,
-      1,
-    ),
-    getStockLabelSlot(
-      context.theme,
-      LOCATION_BOUNDARY_ITEM,
-      ["assignments", index, "district"],
-      location.district < 0 ? "?" : String(location.district + 1),
-      815,
-      y,
-      24,
-      12,
-      1,
-    ),
-  ];
-}
-
-function _buildRowDiagnostic(
-  context: Readonly<LocationBuildContext>,
-): ReturnType<typeof getLocationSlotDiagnostic> {
-  return getLocationSlotDiagnostic({
-    theme: context.theme,
-    boxNeighbor: createLocationNeighbor("assignments.focusedBox", "sketch.box"),
-    shapeNeighbor: createLocationNeighbor(
-      "assignments.brackets",
-      "sketch.shape",
-    ),
-    motionNeighbor: createLocationNeighbor(
-      "assignments.motion",
-      "motion.reveal.easing",
-    ),
-  });
-}
-
-function _buildRowGroup(
-  context: Readonly<LocationBuildContext>,
-  index: number,
-  obstaclesWithFocus: readonly StockObstacleBox[],
-  obstaclesWithoutFocus: readonly StockObstacleBox[],
-): WrappedTextSlot[] {
-  const isFocused = index === context.focusedIndex;
-  const diagnostic = _buildRowDiagnostic(context);
-  const pinSlot = getStockLabelSlot(
-    context.theme,
-    LOCATION_BOUNDARY_ITEM,
-    ["locations", index, "pinIndex"],
-    String(index + 1),
-    444,
-    332 + index * 31,
-    24,
-    12,
-    1,
-  );
-  const clearedPin: WrappedTextSlot = {
-    ...pinSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(pinSlot),
-      initial: CANVAS_EDGES,
-      obstacles: obstaclesWithFocus,
-    }),
-    ...diagnostic,
-  };
-  const rowSlots = _getRowBaseSlots(context, index).map((slot) => {
-    const cleared = getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(slot),
-      initial: CANVAS_EDGES,
-      obstacles: isFocused ? obstaclesWithoutFocus : obstaclesWithFocus,
-    });
-    const availableBounds = isFocused
-      ? getIntersectedStockBounds(
-          cleared,
-          _getFocusedInteriorBounds(slot, index, context.metrics),
-        )
-      : cleared;
-    return { ...slot, availableBounds, ...diagnostic };
-  });
-  return [clearedPin, ...rowSlots];
-}
-
-/** Builds pin index and assignment-row slots with focused rounded bounds. */
+/** Creates base pin index and assignment-row slots before text clearance. */
 export function getLocationRowSlots(
   context: Readonly<LocationBuildContext>,
-  obstaclesWithFocus: readonly StockObstacleBox[],
-  obstaclesWithoutFocus: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   return context.assignments.flatMap((_location, index) => {
-    return _buildRowGroup(
-      context,
-      index,
-      obstaclesWithFocus,
-      obstaclesWithoutFocus,
-    );
+    return _createRowGroup(context, index);
   });
 }

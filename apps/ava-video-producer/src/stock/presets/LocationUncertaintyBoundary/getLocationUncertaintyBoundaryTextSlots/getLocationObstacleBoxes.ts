@@ -1,9 +1,13 @@
 import {
   LOCATION_UNIT_HALF_STROKE,
-  getLocationPolylineBox,
   type LocationFramePose,
+  type LocationPoint,
   type LocationThemeMetrics,
 } from "../LocationUncertaintyBoundaryTextGeometry";
+import {
+  getLocationBracketPolygons,
+  getLocationPolylinePolygons,
+} from "./getLocationPolylinePolygons";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { getAssignmentsFromLocations } from "../getAssignmentsFromLocations";
 import type { Input } from "../LocationUncertaintyBoundary.schema";
@@ -20,167 +24,255 @@ type LocationObstacleContext = {
   metrics: LocationThemeMetrics;
 };
 
-function _getDistrictBoxes(
+type LocationObstacleKind = "box" | "shape" | "plain";
+type LocationBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: LocationObstacleKind;
+  motion?: "reveal";
+}>;
+type LocationPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly LocationPoint[];
+  kind: LocationObstacleKind;
+  motion?: "reveal";
+}>;
+type LocationCircleObstacle = Readonly<{
+  shape: "circle";
+  cx: number;
+  cy: number;
+  radius: number;
+  kind: LocationObstacleKind;
+  motion?: "reveal";
+}>;
+
+/** Exact 2D obstacle primitive with sketch and reveal-motion tags. */
+export type LocationObstacle =
+  | LocationBoxObstacle
+  | LocationPolygonObstacle
+  | LocationCircleObstacle;
+
+function _createBox(
+  box: StockObstacleBox,
+  kind: LocationObstacleKind,
+  motion?: "reveal",
+): LocationObstacle {
+  return { shape: "box", box, kind, motion };
+}
+
+function _createPolygons(
+  polygons: ReadonlyArray<readonly LocationPoint[]>,
+  kind: LocationObstacleKind,
+  motion?: "reveal",
+): LocationObstacle[] {
+  return polygons.map((points) => {
+    return { shape: "polygon", points, kind, motion };
+  });
+}
+
+function _createBracketQuads(
+  bracketX: number,
+  bracketY: number,
+  motion?: "reveal",
+): LocationObstacle[] {
+  return _createPolygons(
+    getLocationBracketPolygons(bracketX, bracketY, LOCATION_UNIT_HALF_STROKE),
+    "shape",
+    motion,
+  );
+}
+
+function _createRuledOutDistrictParts(
+  anchor: LocationPoint,
+  index: number,
+  metrics: Readonly<LocationThemeMetrics>,
+): LocationObstacle[] {
+  const connectorY = 120 + index * 40;
+  const markY = 124 + index * 40;
+  const connector = getLocationPolylinePolygons({
+    points: [anchor, { x: 430, y: connectorY }, { x: 474, y: connectorY }],
+    halfStroke: metrics.connectorHalf,
+  });
+  return [
+    ..._createPolygons(connector, "shape"),
+    _createBox(
+      {
+        xMin: 918,
+        xMax: 930,
+        yMin: markY - metrics.defaultHalf,
+        yMax: markY + metrics.defaultHalf,
+      },
+      "shape",
+    ),
+  ];
+}
+
+function _getStaticDistrictObstacles(
   context: Readonly<LocationObstacleContext>,
-  pose: Readonly<LocationFramePose>,
-): StockObstacleBox[] {
+): LocationObstacle[] {
   const { input, possibleDistricts, metrics } = context;
-  const unitHalf = LOCATION_UNIT_HALF_STROKE;
   return input.districts.flatMap((district, index) => {
-    const isPossible = possibleDistricts.has(index);
-    const deltaY = isPossible ? -8 * pose.lift : 0;
     const polygonPoints = district.polygon.map(([px, py]) => {
       return { x: 50 + px * 3.6, y: 140 + py * 3.6 };
     });
-    const connectorY = 120 + index * 40 + deltaY;
-    const connectorBox = getLocationPolylineBox(
-      [polygonPoints[0], { x: 430, y: connectorY }, { x: 474, y: connectorY }],
-      metrics.connectorHalf,
-      false,
-    );
-    const markY = 124 + index * 40 + deltaY;
-    const markBox = isPossible
-      ? getLocationPolylineBox(
-          [
-            { x: 918, y: markY },
-            { x: 922, y: markY + 4 },
-            { x: 930, y: markY - 6 },
-          ],
-          metrics.defaultHalf,
-          false,
-        )
-      : {
-          xMin: 918,
-          xMax: 930,
-          yMin: markY - metrics.defaultHalf,
-          yMax: markY + metrics.defaultHalf,
-        };
+    const strokes = getLocationPolylinePolygons({
+      points: polygonPoints,
+      halfStroke: LOCATION_UNIT_HALF_STROKE,
+      closed: true,
+    });
+    const ruledOut = possibleDistricts.has(index)
+      ? []
+      : _createRuledOutDistrictParts(polygonPoints[0], index, metrics);
     return [
-      getLocationPolylineBox(polygonPoints, unitHalf, true),
-      connectorBox,
-      markBox,
+      { shape: "polygon", points: polygonPoints, kind: "shape" },
+      ..._createPolygons(strokes, "shape"),
+      ...ruledOut,
     ];
   });
 }
 
-function _getPinAndFootprintBoxes(
+function _getDynamicDistrictObstacles(
   context: Readonly<LocationObstacleContext>,
   pose: Readonly<LocationFramePose>,
-  location: Readonly<LocationAssignment>,
-  isFocused: boolean,
-): StockObstacleBox[] {
-  const { input, metrics } = context;
-  const x = 50 + location.x * 3.6;
-  const y = 140 + location.y * 3.6;
-  const radius = location.radius * 3.6 * pose.footprintRamp;
-  const footprintBox: StockObstacleBox[] =
-    (isFocused || input.showOtherFootprints) && radius > 0
-      ? [
-          {
-            xMin: x - radius - metrics.outlineHalf,
-            xMax: x + radius + metrics.outlineHalf,
-            yMin: y - radius - metrics.outlineHalf,
-            yMax: y + radius + metrics.outlineHalf,
-          },
-        ]
-      : [];
-  const pinRadius = isFocused ? 5 + metrics.defaultHalf : 3;
-  return [
-    ...footprintBox,
-    {
-      xMin: x - pinRadius,
-      xMax: x + pinRadius,
-      yMin: y - pinRadius,
-      yMax: y + pinRadius,
-    },
-  ];
-}
-
-function _getOneLocationBoxes(
-  context: Readonly<LocationObstacleContext>,
-  pose: Readonly<LocationFramePose>,
-  location: Readonly<LocationAssignment>,
-  index: number,
-): StockObstacleBox[] {
-  const isFocused = index === context.focusedIndex;
-  const x = 50 + location.x * 3.6;
-  const y = 140 + location.y * 3.6;
-  const connectorBox = getLocationPolylineBox(
-    [
-      { x, y },
-      { x: 420, y: 328 + index * 31 },
-      { x: 440, y: 328 + index * 31 },
-    ],
-    isFocused ? context.metrics.defaultHalf : context.metrics.connectorHalf,
-    false,
-  );
-  const bracketX = location.district < 0 ? 850 + 30 * pose.bracketRamp : 850;
-  const bracketY = 318 + index * 31;
-  const bracketBox = getLocationPolylineBox(
-    [
-      { x: bracketX, y: bracketY },
-      { x: bracketX + 12, y: bracketY },
-      { x: bracketX + 12, y: bracketY + 20 },
-      { x: bracketX, y: bracketY + 20 },
-    ],
-    LOCATION_UNIT_HALF_STROKE,
-    false,
-  );
-  return [
-    ..._getPinAndFootprintBoxes(context, pose, location, isFocused),
-    connectorBox,
-    bracketBox,
-  ];
-}
-
-/** Shifts obstacle boxes vertically by `offsetY` for moving slot frames. */
-export function shiftLocationObstaclesY(
-  obstacles: readonly StockObstacleBox[],
-  offsetY: number,
-): StockObstacleBox[] {
-  if (offsetY === 0) {
-    return [...obstacles];
-  }
-  return obstacles.map((box) => {
-    return {
-      xMin: box.xMin,
-      xMax: box.xMax,
-      yMin: box.yMin + offsetY,
-      yMax: box.yMax + offsetY,
+): LocationObstacle[] {
+  const { input, possibleDistricts, metrics } = context;
+  return input.districts.flatMap((district, index) => {
+    if (!possibleDistricts.has(index)) {
+      return [];
+    }
+    const deltaY = -8 * pose.lift;
+    const anchor = {
+      x: 50 + district.polygon[0][0] * 3.6,
+      y: 140 + district.polygon[0][1] * 3.6,
     };
+    const connectorY = 120 + index * 40 + deltaY;
+    const markY = 124 + index * 40 + deltaY;
+    const connector = getLocationPolylinePolygons({
+      points: [anchor, { x: 430, y: connectorY }, { x: 474, y: connectorY }],
+      halfStroke: metrics.connectorHalf,
+    });
+    const mark = getLocationPolylinePolygons({
+      points: [
+        { x: 918, y: markY },
+        { x: 922, y: markY + 4 },
+        { x: 930, y: markY - 6 },
+      ],
+      halfStroke: metrics.defaultHalf,
+    });
+    return [
+      ..._createPolygons(connector, "shape", "reveal"),
+      ..._createPolygons(mark, "shape", "reveal"),
+    ];
   });
 }
 
-/** Collects painted map, district, pin, and bracket obstacles at `pose`. */
-export function getLocationObstacleBoxes(
+function _getStaticLocationObstacles(
+  context: Readonly<LocationObstacleContext>,
+): LocationObstacle[] {
+  return context.assignments.flatMap((location, index) => {
+    const isFocused = index === context.focusedIndex;
+    const x = 50 + location.x * 3.6;
+    const y = 140 + location.y * 3.6;
+    const connector = getLocationPolylinePolygons({
+      points: [
+        { x, y },
+        { x: 420, y: 328 + index * 31 },
+        { x: 440, y: 328 + index * 31 },
+      ],
+      halfStroke: isFocused
+        ? context.metrics.defaultHalf
+        : context.metrics.connectorHalf,
+    });
+    const bracket =
+      location.district >= 0 ? _createBracketQuads(850, 318 + index * 31) : [];
+    return [
+      {
+        shape: "circle",
+        cx: x,
+        cy: y,
+        radius: isFocused ? 5 + context.metrics.defaultHalf : 3,
+        kind: isFocused ? "shape" : "plain",
+      },
+      ..._createPolygons(connector, "shape"),
+      ...bracket,
+    ];
+  });
+}
+
+function _getDynamicLocationObstacles(
   context: Readonly<LocationObstacleContext>,
   pose: Readonly<LocationFramePose>,
+): LocationObstacle[] {
+  return context.assignments.flatMap((location, index) => {
+    const isFocused = index === context.focusedIndex;
+    const x = 50 + location.x * 3.6;
+    const y = 140 + location.y * 3.6;
+    const radius = location.radius * 3.6 * pose.footprintRamp;
+    const footprint: LocationObstacle[] =
+      (isFocused || context.input.showOtherFootprints) && radius > 0
+        ? [
+            {
+              shape: "circle",
+              cx: x,
+              cy: y,
+              radius: radius + context.metrics.outlineHalf,
+              kind: "shape",
+              motion: "reveal",
+            },
+          ]
+        : [];
+    const bracket =
+      location.district < 0
+        ? _createBracketQuads(
+            850 + 30 * pose.bracketRamp,
+            318 + index * 31,
+            "reveal",
+          )
+        : [];
+    return [...footprint, ...bracket];
+  });
+}
+
+/** Collects every stationary map, polygon, pin, and static bracket obstacle. */
+export function getLocationStaticObstacles(
+  context: Readonly<LocationObstacleContext>,
   includeFocusedBox: boolean,
-): StockObstacleBox[] {
+): LocationObstacle[] {
   const half = LOCATION_UNIT_HALF_STROKE;
-  const mapFrame: StockObstacleBox = {
-    xMin: 50 - half,
-    xMax: 410 + half,
-    yMin: 140 - half,
-    yMax: 500 + half,
-  };
-  const focusedBox: StockObstacleBox[] = includeFocusedBox
+  const mapFrame = _createBox(
+    { xMin: 50 - half, xMax: 410 + half, yMin: 140 - half, yMax: 500 + half },
+    "box",
+  );
+  const focusHalf = context.metrics.defaultHalf;
+  const focusY = 315 + context.focusedIndex * 31;
+  const focusedBox: LocationObstacle[] = includeFocusedBox
     ? [
-        {
-          xMin: 472 - context.metrics.defaultHalf,
-          xMax: 842 + context.metrics.defaultHalf,
-          yMin: 315 + context.focusedIndex * 31 - context.metrics.defaultHalf,
-          yMax: 340 + context.focusedIndex * 31 + context.metrics.defaultHalf,
-        },
+        _createBox(
+          {
+            xMin: 472 - focusHalf,
+            xMax: 842 + focusHalf,
+            yMin: focusY - focusHalf,
+            yMax: focusY + 25 + focusHalf,
+          },
+          "box",
+        ),
       ]
     : [];
-  const locationBoxes = context.assignments.flatMap((location, index) => {
-    return _getOneLocationBoxes(context, pose, location, index);
-  });
   return [
     mapFrame,
     ...focusedBox,
-    ..._getDistrictBoxes(context, pose),
-    ...locationBoxes,
+    ..._getStaticDistrictObstacles(context),
+    ..._getStaticLocationObstacles(context),
+  ];
+}
+
+/** Collects only the animated obstacles active at `pose`. */
+export function getLocationObstacleBoxes(
+  context: Readonly<LocationObstacleContext>,
+  pose: Readonly<LocationFramePose>,
+): LocationObstacle[] {
+  return [
+    ..._getDynamicDistrictObstacles(context, pose),
+    ..._getDynamicLocationObstacles(context, pose),
   ];
 }

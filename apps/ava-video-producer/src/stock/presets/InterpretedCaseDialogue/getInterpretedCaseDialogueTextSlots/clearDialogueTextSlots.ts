@@ -1,0 +1,241 @@
+import {
+  getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
+} from "../../../primitives/getBoundsClearedOfObstacles";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
+import {
+  getStockSlotLineBounds,
+  type StockSlotLineBox,
+} from "../../../primitives/getStockSlotLineBounds";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
+import {
+  createDialogueNeighbor,
+  getDialogueSlotDiagnostic,
+  type DialogueBubbleRect,
+  type DialogueSlotDiagnostic,
+} from "../InterpretedCaseDialogueTextGeometry";
+import { getDialogueBubbleInteriorBounds } from "./getDialogueBubbleSlots";
+import { sliceDialoguePolygonForBand } from "./sliceDialoguePolygonForBand";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
+import type {
+  StockTextRectangle,
+  TextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { DialogueObstacle } from "./getDialogueOuterObstacles";
+
+type ClearDialogueOptions = Readonly<{
+  slots: readonly TextSlot[];
+  theme: ResolvedVideoTheme;
+  bubbles: readonly DialogueBubbleRect[];
+  cardRadius: number;
+  outerObstacles: readonly DialogueObstacle[];
+}>;
+
+type DialogueDiagnosticCheck = Readonly<{
+  slotId: string;
+  theme: ResolvedVideoTheme;
+  bands: readonly StockSlotLineBox[];
+  baseRect: StockTextRectangle;
+  allRect: StockTextRectangle;
+  obstacles: readonly DialogueObstacle[];
+}>;
+
+function _createEdgesFromRect(
+  rect: Readonly<StockTextRectangle>,
+): StockBoundsEdges {
+  return {
+    left: rect.x,
+    top: rect.y,
+    right: rect.x + rect.width,
+    bottom: rect.y + rect.height,
+  };
+}
+
+function _clearBandsAgainstObstacles(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  obstacles: readonly DialogueObstacle[],
+): StockTextRectangle {
+  if (bands.length === 0 || obstacles.length === 0) {
+    return baseRect;
+  }
+  return bands.reduce<StockTextRectangle>((currentRect, band) => {
+    const slicedBoxes = obstacles.flatMap((obstacle) => {
+      return obstacle.shape === "box"
+        ? [obstacle.box]
+        : sliceDialoguePolygonForBand(obstacle.points, band);
+    });
+    return getBoundsClearedOfObstacles({
+      bands: [band],
+      initial: _createEdgesFromRect(currentRect),
+      obstacles: slicedBoxes,
+    });
+  }, baseRect);
+}
+
+function _contributesToEdge(
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  categoryRect: Readonly<StockTextRectangle>,
+): boolean {
+  const baseEdges = _createEdgesFromRect(baseRect);
+  const allEdges = _createEdgesFromRect(allRect);
+  const categoryEdges = _createEdgesFromRect(categoryRect);
+  return (
+    (allEdges.left > baseEdges.left + 1e-6 &&
+      Math.abs(categoryEdges.left - allEdges.left) < 1e-6) ||
+    (allEdges.top > baseEdges.top + 1e-6 &&
+      Math.abs(categoryEdges.top - allEdges.top) < 1e-6) ||
+    (allEdges.right < baseEdges.right - 1e-6 &&
+      Math.abs(categoryEdges.right - allEdges.right) < 1e-6) ||
+    (allEdges.bottom < baseEdges.bottom - 1e-6 &&
+      Math.abs(categoryEdges.bottom - allEdges.bottom) < 1e-6)
+  );
+}
+
+function _matchesCategoryEdge(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly DialogueObstacle[],
+  predicate: (obstacle: DialogueObstacle) => boolean,
+): boolean {
+  return _contributesToEdge(
+    baseRect,
+    allRect,
+    _clearBandsAgainstObstacles(bands, baseRect, obstacles.filter(predicate)),
+  );
+}
+
+function _isBoxObstacle(item: DialogueObstacle): boolean {
+  return item.kind === "box";
+}
+
+function _isShapeObstacle(item: DialogueObstacle): boolean {
+  return item.kind === "shape";
+}
+
+function _isRevealObstacle(item: DialogueObstacle): boolean {
+  return item.motion === "reveal";
+}
+
+function _getOuterDiagnostic(
+  check: DialogueDiagnosticCheck,
+): DialogueSlotDiagnostic | undefined {
+  const { slotId, theme, bands, baseRect, allRect, obstacles } = check;
+  const { sketch } = theme.semantic;
+  const revealNeighbor = createDialogueNeighbor(slotId, "motion.reveal.easing");
+  const needsReveal =
+    getDialogueSlotDiagnostic({ theme, motionNeighbor: revealNeighbor }) !==
+    undefined;
+  if (
+    sketch.box.roughness <= 0 &&
+    sketch.shape.roughness <= 0 &&
+    !needsReveal
+  ) {
+    return undefined;
+  }
+  const hasBox =
+    sketch.box.roughness > 0 &&
+    _matchesCategoryEdge(bands, baseRect, allRect, obstacles, _isBoxObstacle);
+  const hasShape =
+    sketch.shape.roughness > 0 &&
+    _matchesCategoryEdge(bands, baseRect, allRect, obstacles, _isShapeObstacle);
+  const hasReveal =
+    needsReveal &&
+    _matchesCategoryEdge(
+      bands,
+      baseRect,
+      allRect,
+      obstacles,
+      _isRevealObstacle,
+    );
+  return getDialogueSlotDiagnostic({
+    theme,
+    boxNeighbor: hasBox
+      ? createDialogueNeighbor(slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: hasShape
+      ? createDialogueNeighbor(slotId, "sketch.shape")
+      : undefined,
+    motionNeighbor: hasReveal ? revealNeighbor : undefined,
+  });
+}
+
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
+function _findContainingBubble(
+  slotId: string,
+  bubbles: readonly DialogueBubbleRect[],
+): DialogueBubbleRect | undefined {
+  return bubbles.find((bubble) => {
+    return slotId.startsWith(`${bubble.slotPrefix}.`);
+  });
+}
+
+function _clearOneSlot(
+  slot: TextSlot,
+  options: ClearDialogueOptions,
+): TextSlot {
+  if (slot.policy === "single-line" || slot.text.trim().length === 0) {
+    return _clampClearedSlot(slot);
+  }
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  const bubble = _findContainingBubble(slot.slotId, options.bubbles);
+  if (bubble) {
+    const interior = getDialogueBubbleInteriorBounds(
+      slot,
+      bubble,
+      options.cardRadius,
+    );
+    return _clampClearedSlot({
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, interior),
+      ...getDialogueSlotDiagnostic({
+        theme: options.theme,
+        boxNeighbor: createDialogueNeighbor(bubble.slotPrefix, "sketch.box"),
+      }),
+    });
+  }
+  const bands = getStockSlotLineBounds(slot);
+  const allRect = _clearBandsAgainstObstacles(
+    bands,
+    baseRect,
+    options.outerObstacles,
+  );
+  return _clampClearedSlot({
+    ...slot,
+    availableBounds: allRect,
+    ..._getOuterDiagnostic({
+      slotId: slot.slotId,
+      theme: options.theme,
+      bands,
+      baseRect,
+      allRect,
+      obstacles: options.outerObstacles,
+    }),
+  });
+}
+
+/**
+ * Clears post-text-clearance `interpreted-case-dialogue` slots against rounded
+ * bubbles, legend swatches, table, people, and animated gesture obstacles with
+ * differential sketch and reveal-motion attribution.
+ */
+export function clearDialogueTextSlots(
+  options: ClearDialogueOptions,
+): TextSlot[] {
+  return options.slots.map((slot) => {
+    return _clearOneSlot(slot, options);
+  });
+}

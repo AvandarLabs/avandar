@@ -12,14 +12,11 @@ export function DistrictLabels({
   focus,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const possibleDistricts = new Set(focus.possible);
   return (
     <g>
       {input.districts.map((district, index) => {
-        // At most four district indices are tested. The bounded
-        // lookup benchmark including Set construction favors array
-        // scanning.
-        // react-doctor-disable-next-line js-set-map-lookups
-        const isPossible = focus.possible.includes(index);
+        const isPossible = possibleDistricts.has(index);
         return (
           <g
             key={district.id}

@@ -1,54 +1,95 @@
+import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
-import type { DialogueBubbleRect } from "../InterpretedCaseDialogueTextGeometry";
 
-function _getBubbleInternalRelations(
-  bubble: Readonly<DialogueBubbleRect>,
-): StockTextNeighbors[] {
-  const speaker = `${bubble.slotPrefix}.speaker`;
-  const language = `${bubble.slotPrefix}.language`;
-  const text = `${bubble.slotPrefix}.text`;
-  return [
-    { slotId: speaker, below: [language, text] },
-    { slotId: language, above: [speaker], below: [text] },
-    { slotId: text, above: [speaker, language] },
-  ];
+type SlotBox = Readonly<{
+  slotId: string;
+  x: number;
+  y: number;
+  width: number;
+}>;
+
+const SAME_ROW_DELTA_Y = 20;
+
+function _doRangesOverlap(
+  firstMin: number,
+  firstMax: number,
+  secondMin: number,
+  secondMax: number,
+): boolean {
+  return firstMin < secondMax && secondMin < firstMax;
+}
+
+function _isVerticalPeer(first: SlotBox, second: SlotBox): boolean {
+  return (
+    Math.abs(first.y - second.y) >= SAME_ROW_DELTA_Y &&
+    _doRangesOverlap(
+      first.x,
+      first.x + first.width,
+      second.x,
+      second.x + second.width,
+    )
+  );
+}
+
+function _isHorizontalPeer(first: SlotBox, second: SlotBox): boolean {
+  return Math.abs(first.y - second.y) < SAME_ROW_DELTA_Y;
+}
+
+function _selectPeerIds(
+  entry: SlotBox,
+  allEntries: readonly SlotBox[],
+  predicate: (other: SlotBox) => boolean,
+): string[] {
+  return allEntries
+    .filter((other) => {
+      return other.slotId !== entry.slotId && predicate(other);
+    })
+    .map((other) => {
+      return other.slotId;
+    });
+}
+
+function _createRelationForSlot(
+  entry: SlotBox,
+  allEntries: readonly SlotBox[],
+): StockTextNeighbors {
+  const above = _selectPeerIds(entry, allEntries, (other) => {
+    return _isVerticalPeer(entry, other) && other.y < entry.y;
+  });
+  const below = _selectPeerIds(entry, allEntries, (other) => {
+    return _isVerticalPeer(entry, other) && other.y > entry.y;
+  });
+  const left = _selectPeerIds(entry, allEntries, (other) => {
+    return _isHorizontalPeer(entry, other) && other.x < entry.x;
+  });
+  const right = _selectPeerIds(entry, allEntries, (other) => {
+    return _isHorizontalPeer(entry, other) && other.x > entry.x;
+  });
+  return {
+    slotId: entry.slotId,
+    ...(above.length > 0 ? { above } : {}),
+    ...(below.length > 0 ? { below } : {}),
+    ...(left.length > 0 ? { left } : {}),
+    ...(right.length > 0 ? { right } : {}),
+  };
 }
 
 /**
- * Declares symmetric, transitive text-to-text clearance relations across
+ * Declares symmetric, transitive text-to-text clearance relations across all
  * legend, people, and in-bubble slots of `interpreted-case-dialogue`.
  */
 export function getDialogueClearanceRelations(
-  bubbles: readonly DialogueBubbleRect[],
+  slots: readonly TextSlot[],
 ): StockTextNeighbors[] {
-  return [
-    {
-      slotId: "labels.example",
-      below: ["labels.original", "labels.interpreted"],
-    },
-    {
-      slotId: "labels.original",
-      above: ["labels.example"],
-      right: ["labels.interpreted"],
-    },
-    {
-      slotId: "labels.interpreted",
-      above: ["labels.example"],
-      left: ["labels.original"],
-    },
-    {
-      slotId: "people.participant",
-      right: ["people.interpreter", "people.worker"],
-    },
-    {
-      slotId: "people.interpreter",
-      left: ["people.participant"],
-      right: ["people.worker"],
-    },
-    {
-      slotId: "people.worker",
-      left: ["people.participant", "people.interpreter"],
-    },
-    ...bubbles.flatMap(_getBubbleInternalRelations),
-  ];
+  const boxes: readonly SlotBox[] = slots.map((slot) => {
+    return {
+      slotId: slot.slotId,
+      x: slot.x,
+      y: slot.y,
+      width: slot.width ?? 0,
+    };
+  });
+  return boxes.map((box) => {
+    return _createRelationForSlot(box, boxes);
+  });
 }

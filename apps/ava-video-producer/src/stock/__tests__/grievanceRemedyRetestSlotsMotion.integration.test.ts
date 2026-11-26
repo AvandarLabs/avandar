@@ -23,12 +23,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchRevealOvershoot(): VideoThemeSource {
+function _patchRevealCurve(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -93,28 +95,52 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("grievance remedy retest guards reveal easing and certifies valid tempos", () => {
+test("grievance remedy retest guards positive and negative reveal overshoot differentially", () => {
   const input = stockContracts[preset].defaultInput;
-  const overshootSource = _patchRevealOvershoot();
-  const overshootReport = fixtures.report(preset, input, overshootSource);
-  assert.equal(overshootReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      overshootReport,
-      "object.label",
-      "motion.reveal.easing",
-    ) &&
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const source = _patchRevealCurve(curve);
+    const report = fixtures.report(preset, input, source);
+    assert.equal(report.ok, false);
+    assert.ok(
       _hasUnsupportedGeometry(
-        overshootReport,
-        "labels.repair",
+        report,
+        "people.worker",
         "motion.reveal.easing",
-      ),
-    JSON.stringify(overshootReport.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, input, overshootSource, 60);
+      ) &&
+        _hasUnsupportedGeometry(
+          report,
+          "labels.issue",
+          "motion.reveal.easing",
+        ) &&
+        _hasUnsupportedGeometry(
+          report,
+          "labels.repair",
+          "motion.reveal.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "labels.example",
+          "motion.reveal.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "labels.pending",
+          "motion.reveal.easing",
+        ),
+      JSON.stringify(report.issues),
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, source, 60);
+    });
   });
+});
 
+test("grievance remedy retest certifies slow and fast tempo scaling", () => {
+  const input = stockContracts[preset].defaultInput;
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     const report = fixtures.report(preset, input, source);
@@ -127,47 +153,24 @@ test("grievance remedy retest guards reveal easing and certifies valid tempos", 
   });
 });
 
-test("grievance remedy retest attributes rough box and shape honestly while admitting Classic", () => {
+test("grievance remedy retest attributes rough box and shape differentially while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughBoxReport = fixtures.report(
-    preset,
-    input,
-    _patchRoughSketch("box"),
-  );
-  assert.equal(roughBoxReport.ok, false);
+  const box = fixtures.report(preset, input, _patchRoughSketch("box"));
+  assert.equal(box.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughBoxReport, "object.label", "sketch.box") &&
-      _hasUnsupportedGeometry(roughBoxReport, "labels.repair", "sketch.box") &&
-      !_hasUnsupportedGeometry(
-        roughBoxReport,
-        "labels.example",
-        "sketch.box",
-      ) &&
-      !_hasUnsupportedGeometry(roughBoxReport, "labels.pending", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
+    _hasUnsupportedGeometry(box, "object.label", "sketch.box") &&
+      !_hasUnsupportedGeometry(box, "labels.example", "sketch.box") &&
+      !_hasUnsupportedGeometry(box, "labels.pending", "sketch.box"),
+    JSON.stringify(box.issues),
   );
-
-  const roughShapeReport = fixtures.report(
-    preset,
-    input,
-    _patchRoughSketch("shape"),
-  );
-  assert.equal(roughShapeReport.ok, false);
+  const shape = fixtures.report(preset, input, _patchRoughSketch("shape"));
+  assert.equal(shape.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughShapeReport, "labels.issue", "sketch.shape") &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "labels.pending",
-        "sketch.shape",
-      ) &&
-      !_hasUnsupportedGeometry(
-        roughShapeReport,
-        "labels.example",
-        "sketch.shape",
-      ),
-    JSON.stringify(roughShapeReport.issues),
+    _hasUnsupportedGeometry(shape, "labels.issue", "sketch.shape") &&
+      _hasUnsupportedGeometry(shape, "labels.pending", "sketch.shape") &&
+      !_hasUnsupportedGeometry(shape, "labels.example", "sketch.shape"),
+    JSON.stringify(shape.issues),
   );
-
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

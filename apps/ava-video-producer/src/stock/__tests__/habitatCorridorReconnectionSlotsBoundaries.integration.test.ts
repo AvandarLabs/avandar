@@ -195,6 +195,41 @@ test("habitat corridor reconnection enforces symmetric obstacle-free clearance b
   }, /copy\.habitat|landBalance\.habitat/);
 });
 
+test("habitat corridor reconnection clears across a whitespace traversal peer on the same theme", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 3.1,
+    weight: 700,
+    letterSpacing: 0.25,
+  });
+  const passingControl: Input = {
+    ...base,
+    showLandBalance: false,
+    showIllustrativeTraversal: true,
+    copy: {
+      ...base.copy,
+      traversal: " ",
+      barrier: "WWWWWWWWWW WWWWWWWWWW",
+    },
+  };
+  const failingPeer: Input = {
+    ...passingControl,
+    copy: {
+      ...passingControl.copy,
+      barrier: "WWWWWWWWW WWWWWWWWW WWWWWWWW",
+    },
+  };
+  assert.equal(fixtures.report(preset, passingControl, source).ok, true);
+  const failed = fixtures.report(preset, failingPeer, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "copy.barrier", "height-overflow") &&
+      _hasIssue(failed, "copy.areaUnit", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
+});
+
 test("habitat corridor reconnection clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const changed = stockContracts[preset].fixtures[3].input;
   const extremeSource = _patchExtremeOverflowTheme();

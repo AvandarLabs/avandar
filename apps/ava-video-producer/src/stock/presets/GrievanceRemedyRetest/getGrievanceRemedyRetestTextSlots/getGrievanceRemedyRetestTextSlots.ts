@@ -1,20 +1,13 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
-  STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
   GRIEVANCE_REMEDY_ITEM,
-  createGrievanceNeighbor,
-  getGrievanceSlotDiagnostic,
   getGrievanceThemeMetrics,
   getGrievanceTimelineFromTheme,
-  type GrievanceFramePose,
-  type GrievanceThemeMetrics,
 } from "../GrievanceRemedyRetestTextGeometry";
+import { clearGrievanceTextSlots } from "./clearGrievanceTextSlots";
 import { getGrievanceClearanceRelations } from "./getGrievanceClearanceRelations";
 import { getGrievanceObstacleBoxes } from "./getGrievanceObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -33,77 +26,44 @@ type GrievanceSlotSpec = {
   width: number;
   fontSize: FitTextSize;
   maxLines: number;
-  hasBoxNeighbor: boolean;
-  hasShapeNeighbor: boolean;
   isVisible: (frame: number) => boolean;
 };
-
-type GrievanceBuildContext = {
-  input: Readonly<Input>;
-  theme: ResolvedVideoTheme;
-  timeline: readonly GrievanceFramePose[];
-  metrics: GrievanceThemeMetrics;
-};
-
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
 
 const ALWAYS_VISIBLE = (): boolean => {
   return true;
 };
 
-function _spec(
+function _createSpec(
   fieldPath: ReadonlyArray<string | number>,
   text: string,
   placement: readonly [number, number, number, FitTextSize, number],
-  neighbors: readonly [boolean, boolean],
   isVisible: (frame: number) => boolean = ALWAYS_VISIBLE,
 ): GrievanceSlotSpec {
   const [x, y, width, fontSize, maxLines] = placement;
-  const [hasBoxNeighbor, hasShapeNeighbor] = neighbors;
-  return {
-    fieldPath,
-    text,
-    x,
-    y,
-    width,
-    fontSize,
-    maxLines,
-    hasBoxNeighbor,
-    hasShapeNeighbor,
-    isVisible,
-  };
+  return { fieldPath, text, x, y, width, fontSize, maxLines, isVisible };
 }
 
 function _getHeaderSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
   return [
-    _spec(
+    _createSpec(
       ["labels", "example"],
       input.labels.example,
       [48, 38, 864, 18, 1],
-      [false, false],
     ),
-    _spec(
+    _createSpec(
       ["people", "participant"],
       input.people.participant,
       [48, 130, 300, 14, 3],
-      [false, true],
     ),
-    _spec(
+    _createSpec(
       ["people", "worker"],
       input.people.worker,
       [612, 130, 300, 14, 3],
-      [false, true],
     ),
-    _spec(
+    _createSpec(
       ["object", "label"],
       input.object.label,
       [350, 165, 260, 16, 3],
-      [true, true],
     ),
   ];
 }
@@ -111,28 +71,21 @@ function _getHeaderSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
 function _getStageSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
   const hasTest = input.testResults.after !== "not-tested";
   return [
-    _spec(
-      ["labels", "issue"],
-      input.labels.issue,
-      [48, 466, 260, 14, 3],
-      [false, true],
-    ),
-    _spec(
+    _createSpec(["labels", "issue"], input.labels.issue, [48, 466, 260, 14, 3]),
+    _createSpec(
       ["labels", "repair"],
       input.labels.repair,
       [350, 466, 260, 14, 3],
-      [true, true],
       (frame) => {
         return frame >= 78;
       },
     ),
     ...(hasTest
       ? [
-          _spec(
+          _createSpec(
             ["labels", "test"],
             input.labels.test,
             [652, 466, 260, 14, 3],
-            [false, true],
             (frame) => {
               return frame >= 88;
             },
@@ -143,11 +96,10 @@ function _getStageSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
 }
 
 function _getResponseSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
-  const pendingSpec = _spec(
+  const pendingSpec = _createSpec(
     ["labels", "pending"],
     input.labels.pending,
     [80, 559, 832, 18, 2],
-    [false, true],
     input.participantResponse === "pending"
       ? ALWAYS_VISIBLE
       : (frame) => {
@@ -161,11 +113,10 @@ function _getResponseSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
     input.participantResponse === "accepted" ? "accepted" : "notAccepted";
   return [
     pendingSpec,
-    _spec(
+    _createSpec(
       ["labels", finalField],
       input.labels[finalField],
       [80, 559, 832, 18, 2],
-      [false, true],
       (frame) => {
         return frame >= 120;
       },
@@ -173,12 +124,11 @@ function _getResponseSpecs(input: Readonly<Input>): GrievanceSlotSpec[] {
   ];
 }
 
-function _buildGrievanceSlot(
-  context: Readonly<GrievanceBuildContext>,
+function _createBaseSlot(
+  theme: ResolvedVideoTheme,
   spec: Readonly<GrievanceSlotSpec>,
 ): WrappedTextSlot {
-  const { input, theme, timeline, metrics } = context;
-  const baseSlot = getStockLabelSlot(
+  return getStockLabelSlot(
     theme,
     GRIEVANCE_REMEDY_ITEM,
     spec.fieldPath,
@@ -189,46 +139,6 @@ function _buildGrievanceSlot(
     spec.fontSize,
     spec.maxLines,
   );
-  const obstacles = timeline
-    .filter((pose) => {
-      return spec.isVisible(pose.frame);
-    })
-    .flatMap((pose) => {
-      return getGrievanceObstacleBoxes(input, pose, metrics);
-    });
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...getGrievanceSlotDiagnostic({
-      theme,
-      boxNeighbor: spec.hasBoxNeighbor
-        ? createGrievanceNeighbor("remedy.objectBox", "sketch.box")
-        : undefined,
-      shapeNeighbor: spec.hasShapeNeighbor
-        ? createGrievanceNeighbor("remedy.shape", "sketch.shape")
-        : undefined,
-      motionNeighbor: createGrievanceNeighbor(
-        "remedy.motion",
-        "motion.reveal.easing",
-      ),
-    }),
-  };
-}
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
 }
 
 /**
@@ -242,22 +152,33 @@ export function getGrievanceRemedyRetestTextSlots({
   input: Input;
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
-  const context: GrievanceBuildContext = {
-    input,
-    theme,
-    timeline: getGrievanceTimelineFromTheme(input, theme),
-    metrics: getGrievanceThemeMetrics(theme),
-  };
+  const timeline = getGrievanceTimelineFromTheme(input, theme);
+  const metrics = getGrievanceThemeMetrics(theme);
+  const poseObstacles = timeline.map((pose) => {
+    return {
+      frame: pose.frame,
+      obstacles: getGrievanceObstacleBoxes(input, pose, metrics),
+    };
+  });
   const specs = [
     ..._getHeaderSpecs(input),
     ..._getStageSpecs(input),
     ..._getResponseSpecs(input),
   ];
-  const slots = specs.map((spec) => {
-    return _buildGrievanceSlot(context, spec);
-  });
-  return withStockTextClearance(
-    slots,
+  const clearedTextSlots = withStockTextClearance(
+    specs.map((spec) => {
+      return _createBaseSlot(theme, spec);
+    }),
     getGrievanceClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  );
+  return clearGrievanceTextSlots(
+    clearedTextSlots.map((slot, index) => {
+      const spec = specs[index];
+      const obstacles = poseObstacles.flatMap((entry) => {
+        return spec.isVisible(entry.frame) ? entry.obstacles : [];
+      });
+      return { slot, obstacles };
+    }),
+    theme,
+  );
 }

@@ -1,231 +1,289 @@
 import {
   GRIEVANCE_UNIT_HALF_STROKE,
-  getGrievancePolygonBox,
   type GrievanceFramePose,
+  type GrievancePoint,
   type GrievanceThemeMetrics,
 } from "../GrievanceRemedyRetestTextGeometry";
+import { getGrievancePolylinePolygons } from "./getGrievancePolylinePolygons";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../GrievanceRemedyRetest.schema";
+
+type GrievanceObstacleKind = "box" | "shape" | "plain";
+type GrievanceBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: GrievanceObstacleKind;
+  motion?: "reveal";
+}>;
+type GrievancePolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly GrievancePoint[];
+  kind: GrievanceObstacleKind;
+  motion?: "reveal";
+}>;
+type GrievanceCircleObstacle = Readonly<{
+  shape: "circle";
+  cx: number;
+  cy: number;
+  radius: number;
+  kind: GrievanceObstacleKind;
+  motion?: "reveal";
+}>;
+
+/** Exact 2D obstacle primitive with sketch and motion attribution tags. */
+export type GrievanceObstacle =
+  | GrievanceBoxObstacle
+  | GrievancePolygonObstacle
+  | GrievanceCircleObstacle;
+
+const LAMP_FRAME_POINTS: readonly GrievancePoint[] = [
+  { x: 495, y: 402 },
+  { x: 495, y: 284 },
+  { x: 540, y: 251 },
+  { x: 570, y: 281 },
+  { x: 520, y: 297 },
+];
+const LAMP_LIGHT_CONE_POINTS: readonly GrievancePoint[] = [
+  { x: 522, y: 300 },
+  { x: 440, y: 388 },
+  { x: 610, y: 388 },
+  { x: 565, y: 295 },
+];
 
 function _mix(progress: number, from: number, to: number): number {
   return from + (to - from) * progress;
 }
 
-function _getButtSegmentBox(
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
+function _createBox(
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number,
+  kind: GrievanceObstacleKind,
+  motion?: "reveal",
+): GrievanceObstacle {
+  return { shape: "box", box: { xMin, xMax, yMin, yMax }, kind, motion };
+}
+
+function _createPolygons(
+  polygons: ReadonlyArray<readonly GrievancePoint[]>,
+  kind: GrievanceObstacleKind,
+  motion?: "reveal",
+): GrievanceObstacle[] {
+  return polygons.map((points) => {
+    return { shape: "polygon", points, kind, motion };
+  });
+}
+
+function _createCircle(
+  cx: number,
+  cy: number,
+  radius: number,
+  kind: GrievanceObstacleKind,
+  motion?: "reveal",
+): GrievanceObstacle {
+  return { shape: "circle", cx, cy, radius, kind, motion };
+}
+
+function _createSegment(
+  start: GrievancePoint,
+  end: GrievancePoint,
   halfStroke: number,
-): StockObstacleBox {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const length = Math.hypot(dx, dy);
-  if (length === 0) {
-    return { xMin: x1, xMax: x1, yMin: y1, yMax: y1 };
+  roundCaps: boolean,
+): GrievanceObstacle[] {
+  const quads = getGrievancePolylinePolygons({
+    points: [start, end],
+    halfStroke,
+  });
+  const base = _createPolygons(quads, "shape", "reveal");
+  if (!roundCaps) {
+    return base;
   }
-  const normalX = (Math.abs(dy) / length) * halfStroke;
-  const normalY = (Math.abs(dx) / length) * halfStroke;
-  return {
-    xMin: Math.min(x1, x2) - normalX,
-    xMax: Math.max(x1, x2) + normalX,
-    yMin: Math.min(y1, y2) - normalY,
-    yMax: Math.max(y1, y2) + normalY,
-  };
-}
-
-function _getRoundSegmentBox(
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  halfStroke: number,
-): StockObstacleBox {
-  return {
-    xMin: Math.min(x1, x2) - halfStroke,
-    xMax: Math.max(x1, x2) + halfStroke,
-    yMin: Math.min(y1, y2) - halfStroke,
-    yMax: Math.max(y1, y2) + halfStroke,
-  };
-}
-
-function _getPeopleBoxes(personHalf: number): StockObstacleBox[] {
   return [
-    {
-      xMin: 190 - personHalf,
-      xMax: 210 + personHalf,
-      yMin: 289 - personHalf,
-      yMax: 335 + personHalf,
-    },
-    {
-      xMin: 750 - personHalf,
-      xMax: 779 + personHalf,
-      yMin: 289 - personHalf,
-      yMax: 335 + personHalf,
-    },
+    ...base,
+    _createCircle(start.x, start.y, halfStroke, "shape", "reveal"),
+    _createCircle(end.x, end.y, halfStroke, "shape", "reveal"),
   ];
 }
 
-function _getLampBoxes(
+function _getPeopleObstacles(personHalf: number): GrievanceObstacle[] {
+  const specs: ReadonlyArray<readonly [number, number]> = [
+    [190, 210],
+    [750, 779],
+  ];
+  return specs.map(([minX, maxX]) => {
+    return _createBox(
+      minX - personHalf,
+      maxX + personHalf,
+      289 - personHalf,
+      335 + personHalf,
+      "plain",
+    );
+  });
+}
+
+function _getLampObstacles(
   pose: Readonly<GrievanceFramePose>,
   metrics: Readonly<GrievanceThemeMetrics>,
-): StockObstacleBox[] {
-  const lampFrame = getGrievancePolygonBox(
-    [
-      { x: 495, y: 402 },
-      { x: 495, y: 284 },
-      { x: 540, y: 251 },
-      { x: 570, y: 281 },
-      { x: 520, y: 297 },
-    ],
-    metrics.handHalf,
-  );
-  const lampBase: StockObstacleBox = {
-    xMin: 425,
-    xMax: 565,
-    yMin: 404 - metrics.handHalf,
-    yMax: 404 + metrics.handHalf,
-  };
-  const lampSwitch: StockObstacleBox = {
-    xMin: 550 - GRIEVANCE_UNIT_HALF_STROKE,
-    xMax: 574 + GRIEVANCE_UNIT_HALF_STROKE,
-    yMin: 318 - GRIEVANCE_UNIT_HALF_STROKE,
-    yMax: 342 + GRIEVANCE_UNIT_HALF_STROKE,
-  };
-  const lightCone: StockObstacleBox[] =
+): GrievanceObstacle[] {
+  const strokes = getGrievancePolylinePolygons({
+    points: LAMP_FRAME_POINTS,
+    halfStroke: metrics.handHalf,
+    closed: true,
+  });
+  const unit = GRIEVANCE_UNIT_HALF_STROKE;
+  const cone: GrievanceObstacle[] =
     pose.functioning > 0
-      ? [{ xMin: 440, xMax: 610, yMin: 295, yMax: 388 }]
-      : [];
-  return [lampFrame, lampBase, lampSwitch, ...lightCone];
-}
-
-function _getObjectBoxes(
-  input: Readonly<Input>,
-  pose: Readonly<GrievanceFramePose>,
-  metrics: Readonly<GrievanceThemeMetrics>,
-): StockObstacleBox[] {
-  if (input.object.kind === "desk-lamp") {
-    return _getLampBoxes(pose, metrics);
-  }
-  const lockerBody: StockObstacleBox = {
-    xMin: 400 - metrics.emphasisHalf,
-    xMax: 580 + metrics.emphasisHalf,
-    yMin: 230 - metrics.emphasisHalf,
-    yMax: 410 + metrics.emphasisHalf,
-  };
-  const doorX = _mix(pose.functioning, 490, 574);
-  const doorTopY = _mix(pose.functioning, 260, 237);
-  const doorBottomY = _mix(pose.functioning, 430, 403);
-  const lockerDoor = getGrievancePolygonBox(
-    [
-      { x: 406, y: 237 },
-      { x: doorX, y: doorTopY },
-      { x: doorX, y: doorBottomY },
-      { x: 406, y: 403 },
-    ],
-    metrics.emphasisHalf,
-  );
-  return [lockerBody, lockerDoor];
-}
-
-function _getPartsAndHandleBoxes(
-  input: Readonly<Input>,
-  pose: Readonly<GrievanceFramePose>,
-  metrics: Readonly<GrievanceThemeMetrics>,
-): StockObstacleBox[] {
-  const oldX = _mix(pose.replacement, 560, 615);
-  const oldY = _mix(pose.replacement, 322, 410);
-  const oldPart = _getButtSegmentBox(
-    oldX,
-    oldY,
-    oldX - 10,
-    oldY + 16,
-    metrics.oldPartHalf,
-  );
-  const replacementBox: StockObstacleBox[] = pose.replacementVisible
-    ? [
-        {
-          xMin: _mix(pose.replacement, 730, 550),
-          xMax: _mix(pose.replacement, 730, 550) + 24,
-          yMin: _mix(pose.replacement, 365, 321),
-          yMax: _mix(pose.replacement, 365, 321) + 18,
-        },
-      ]
-    : [];
-  const handleDx = input.object.kind === "desk-lamp" ? 12 : 14;
-  const handleDy = _mix(pose.functioning, 12, 0) - pose.attempt;
-  const handle = _getButtSegmentBox(
-    560,
-    330,
-    560 + handleDx,
-    330 + handleDy,
-    metrics.heavyHalf,
-  );
-  return [oldPart, ...replacementBox, handle];
-}
-
-function _getActionBoxes(
-  pose: Readonly<GrievanceFramePose>,
-  metrics: Readonly<GrievanceThemeMetrics>,
-): StockObstacleBox[] {
-  const reachBox: StockObstacleBox[] =
-    pose.isInitialReach || pose.isRetestReach
       ? [
-          _getRoundSegmentBox(
-            200,
-            310,
-            _mix(pose.reach, 220, 560),
-            _mix(pose.reach, 325, 330),
-            metrics.handHalf,
-          ),
+          {
+            shape: "polygon",
+            points: LAMP_LIGHT_CONE_POINTS,
+            kind: "plain",
+            motion: "reveal",
+          },
         ]
       : [];
-  const workerHandBox: StockObstacleBox[] = pose.isWorkerHandMounted
+  return [
+    { shape: "polygon", points: LAMP_FRAME_POINTS, kind: "shape" },
+    ..._createPolygons(strokes, "shape"),
+    _createBox(
+      425,
+      565,
+      404 - metrics.handHalf,
+      404 + metrics.handHalf,
+      "shape",
+    ),
+    _createBox(550 - unit, 574 + unit, 318 - unit, 342 + unit, "box"),
+    ...cone,
+  ];
+}
+
+function _getObjectObstacles(
+  input: Readonly<Input>,
+  pose: Readonly<GrievanceFramePose>,
+  metrics: Readonly<GrievanceThemeMetrics>,
+): GrievanceObstacle[] {
+  if (input.object.kind === "desk-lamp") {
+    return _getLampObstacles(pose, metrics);
+  }
+  const half = metrics.emphasisHalf;
+  const doorX = _mix(pose.functioning, 490, 574);
+  const doorPoints: readonly GrievancePoint[] = [
+    { x: 406, y: 237 },
+    { x: doorX, y: _mix(pose.functioning, 260, 237) },
+    { x: doorX, y: _mix(pose.functioning, 430, 403) },
+    { x: 406, y: 403 },
+  ];
+  const motion =
+    input.testResults.after === "functioning" ? "reveal" : undefined;
+  const doorStroke = getGrievancePolylinePolygons({
+    points: doorPoints,
+    halfStroke: half,
+    closed: true,
+  });
+  return [
+    _createBox(400 - half, 580 + half, 230 - half, 410 + half, "box"),
+    { shape: "polygon", points: doorPoints, kind: "shape", motion },
+    ..._createPolygons(doorStroke, "shape", motion),
+  ];
+}
+
+function _getPartsAndHandleObstacles(
+  input: Readonly<Input>,
+  pose: Readonly<GrievanceFramePose>,
+  metrics: Readonly<GrievanceThemeMetrics>,
+): GrievanceObstacle[] {
+  const oldX = _mix(pose.replacement, 560, 615);
+  const oldY = _mix(pose.replacement, 322, 410);
+  const repX = _mix(pose.replacement, 730, 550);
+  const repY = _mix(pose.replacement, 365, 321);
+  const handleDx = input.object.kind === "desk-lamp" ? 12 : 14;
+  const handleDy = _mix(pose.functioning, 12, 0) - pose.attempt;
+  return [
+    ..._createSegment(
+      { x: oldX, y: oldY },
+      { x: oldX - 10, y: oldY + 16 },
+      metrics.oldPartHalf,
+      false,
+    ),
+    ...(pose.replacementVisible
+      ? [_createBox(repX, repX + 24, repY, repY + 18, "plain", "reveal")]
+      : []),
+    ..._createSegment(
+      { x: 560, y: 330 },
+      { x: 560 + handleDx, y: 330 + handleDy },
+      metrics.heavyHalf,
+      false,
+    ),
+  ];
+}
+
+function _getComplaintObstacles(
+  pose: Readonly<GrievanceFramePose>,
+  metrics: Readonly<GrievanceThemeMetrics>,
+): GrievanceObstacle[] {
+  const complaintX = _mix(pose.complaint, 220, 320);
+  const complaintY = _mix(pose.complaint, 325, 415);
+  const complaintCircle = pose.isComplaintMounted
     ? [
-        _getRoundSegmentBox(
-          760,
-          310,
-          _mix(pose.replacement, 742, 562),
-          _mix(pose.replacement, 374, 330),
-          metrics.handHalf,
+        _createCircle(
+          complaintX,
+          complaintY,
+          14 + metrics.emphasisHalf,
+          "shape",
+          "reveal",
         ),
       ]
     : [];
-  const complaintX = _mix(pose.complaint, 220, 320);
-  const complaintY = _mix(pose.complaint, 325, 415);
-  const complaintCircle: StockObstacleBox[] = pose.isComplaintMounted
-    ? [
-        {
-          xMin: complaintX - 14 - metrics.emphasisHalf,
-          xMax: complaintX + 14 + metrics.emphasisHalf,
-          yMin: complaintY - 14 - metrics.emphasisHalf,
-          yMax: complaintY + 14 + metrics.emphasisHalf,
-        },
-      ]
+  const complaintHand = pose.isComplaintHandMounted
+    ? _createSegment(
+        { x: 200, y: 310 },
+        { x: complaintX, y: complaintY },
+        metrics.heavyHalf,
+        false,
+      )
     : [];
-  const complaintHand: StockObstacleBox[] = pose.isComplaintHandMounted
-    ? [_getButtSegmentBox(200, 310, complaintX, complaintY, metrics.heavyHalf)]
-    : [];
-  return [...reachBox, ...workerHandBox, ...complaintCircle, ...complaintHand];
+  return [...complaintCircle, ...complaintHand];
 }
 
-/** Collects every painted non-text obstacle box active at `pose`. */
+function _getActionObstacles(
+  pose: Readonly<GrievanceFramePose>,
+  metrics: Readonly<GrievanceThemeMetrics>,
+): GrievanceObstacle[] {
+  const reach =
+    pose.isInitialReach || pose.isRetestReach
+      ? _createSegment(
+          { x: 200, y: 310 },
+          { x: _mix(pose.reach, 220, 560), y: _mix(pose.reach, 325, 330) },
+          metrics.handHalf,
+          true,
+        )
+      : [];
+  const workerHand = pose.isWorkerHandMounted
+    ? _createSegment(
+        { x: 760, y: 310 },
+        {
+          x: _mix(pose.replacement, 742, 562),
+          y: _mix(pose.replacement, 374, 330),
+        },
+        metrics.handHalf,
+        true,
+      )
+    : [];
+  return [...reach, ...workerHand, ..._getComplaintObstacles(pose, metrics)];
+}
+
+/** Collects every painted non-text obstacle primitive active at `pose`. */
 export function getGrievanceObstacleBoxes(
   input: Readonly<Input>,
   pose: Readonly<GrievanceFramePose>,
   metrics: Readonly<GrievanceThemeMetrics>,
-): StockObstacleBox[] {
-  const responseCircle: StockObstacleBox = {
-    xMin: 49 - metrics.emphasisHalf,
-    xMax: 69 + metrics.emphasisHalf,
-    yMin: 542 - metrics.emphasisHalf,
-    yMax: 562 + metrics.emphasisHalf,
-  };
+): GrievanceObstacle[] {
   return [
-    ..._getPeopleBoxes(metrics.personHalf),
-    ..._getObjectBoxes(input, pose, metrics),
-    ..._getPartsAndHandleBoxes(input, pose, metrics),
-    ..._getActionBoxes(pose, metrics),
-    responseCircle,
+    ..._getPeopleObstacles(metrics.personHalf),
+    ..._getObjectObstacles(input, pose, metrics),
+    ..._getPartsAndHandleObstacles(input, pose, metrics),
+    ..._getActionObstacles(pose, metrics),
+    _createCircle(59, 552, 10 + metrics.emphasisHalf, "shape"),
   ];
 }
