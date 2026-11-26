@@ -1,15 +1,26 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 
-type Props = { cell: Input["cells"][number]; showValues: boolean };
+type Props = {
+  cell: Input["cells"][number];
+  index: number;
+  showValues: boolean;
+  slots: readonly TextSlot[];
+};
 /** Immutable atomic cells retain their original positions and quantities. */
-export function AtomicCell({ cell, showValues }: Readonly<Props>): ReactNode {
+export function AtomicCell({
+  cell,
+  index,
+  showValues,
+  slots,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const x = 60 + cell.column * 120,
-    y = 150 + cell.row * 110;
+  const x = 60 + cell.column * 120;
+  const y = 150 + cell.row * 110;
   return (
     <g>
       <StockRect
@@ -21,20 +32,9 @@ export function AtomicCell({ cell, showValues }: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <LabelSlots labels={[[cell.label, x + 10, y + 25, 100, 12, 4]]} />
+      <CheckedLabels slots={slots} ids={[`cells.${index}.label`]} />
       {showValues ? (
-        <LabelSlots
-          labels={[
-            [
-              `${cell.records} / ${cell.population}`,
-              x + 10,
-              y + 90,
-              100,
-              12,
-              1,
-            ],
-          ]}
-        />
+        <CheckedLabels slots={slots} ids={[`cells.${index}.values`]} />
       ) : undefined}
     </g>
   );

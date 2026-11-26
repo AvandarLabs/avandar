@@ -1,5 +1,8 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AtomicCell } from "./AtomicCell";
+import { getBoundaryRegroupingTextSlots } from "./getBoundaryRegroupingTextSlots/getBoundaryRegroupingTextSlots";
 import { GroupingLedger } from "./GroupingLedger";
 import { GroupingSeams } from "./GroupingSeams/GroupingSeams";
 import { GroupingTotals } from "./GroupingTotals";
@@ -17,6 +20,8 @@ export function BoundaryRegroupingEffect({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getBoundaryRegroupingTextSlots({ input, theme });
   const records = input.cells.reduce((total, cell) => {
     return total + cell.records;
   }, 0);
@@ -24,20 +29,29 @@ export function BoundaryRegroupingEffect({
     return total + cell.population;
   }, 0);
   return (
-    <g data-overall-records={records} data-overall-population={population}>
-      <LabelSlots labels={[[input.copy.context, 60, 32, 840, 16, 2]]} />
-      {input.cells.map((cell) => {
-        return (
-          <AtomicCell
-            key={cell.id}
-            cell={cell}
-            showValues={input.showCellValues}
-          />
-        );
-      })}
-      <GroupingSeams input={input} frame={frame} accent={accent} />
-      <GroupingLedger input={input} frame={frame} accent={accent} />
-      <GroupingTotals input={input} records={records} population={population} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g data-overall-records={records} data-overall-population={population}>
+        <CheckedLabels slots={slots} ids={["copy.context"]} />
+        {input.cells.map((cell, index) => {
+          return (
+            <AtomicCell
+              key={cell.id}
+              cell={cell}
+              index={index}
+              showValues={input.showCellValues}
+              slots={slots}
+            />
+          );
+        })}
+        <GroupingSeams input={input} frame={frame} accent={accent} />
+        <GroupingLedger
+          input={input}
+          frame={frame}
+          accent={accent}
+          slots={slots}
+        />
+        <GroupingTotals input={input} slots={slots} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
