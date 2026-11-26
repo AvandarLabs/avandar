@@ -1,8 +1,10 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getReferralReturnAcknowledgementTextSlots } from "./getReferralReturnAcknowledgementTextSlots/getReferralReturnAcknowledgementTextSlots";
 import { ReceivingServiceAndGuide } from "./ReceivingServiceAndGuide";
 import { ReferralLedger } from "./ReferralLedger/ReferralLedger";
+import { ReferralReturnCheckedLabel } from "./ReferralReturnCheckedLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ReferralReturnAcknowledgement.schema";
 import type { ReactNode } from "react";
@@ -16,43 +18,29 @@ export function ReferralReturnAcknowledgement({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getReferralReturnAcknowledgementTextSlots({ input, theme });
   return (
-    <g opacity={motion.ramp(frame, 12, motion.hero, motion.reveal.easing)}>
-      <FitText
-        text={input.sceneLabel}
-        x={50}
-        y={38}
-        width={850}
-        fontSize={14}
-        maxLines={2}
-        breakLongWords
-        normalizeWhitespace
-      />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: "M70 138 V74 H325 V138 M570 138 V74 H890 V138",
-        }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.line}
-        fill="none"
-      />
-      <FitText
-        text={input.services.referring}
-        x={85}
-        y={95}
-        width={230}
-        fontSize={16}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
-      <ReceivingServiceAndGuide input={input} frame={frame} accent={accent} />
-      {input.showLedger ? (
-        <ReferralLedger input={input} frame={frame} />
-      ) : undefined}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g opacity={motion.ramp(frame, 12, motion.hero, motion.reveal.easing)}>
+        <ReferralReturnCheckedLabel slotId="sceneLabel" />
+        <SketchedShape
+          shape={{
+            kind: "path",
+            d: "M70 138 V74 H325 V138 M570 138 V74 H890 V138",
+          }}
+          profile={tokens.sketch.shape}
+          stroke={tokens.color.line}
+          fill="none"
+        />
+        <ReferralReturnCheckedLabel slotId="services.referring" />
+        <ReceivingServiceAndGuide input={input} frame={frame} accent={accent} />
+        {input.showLedger ? (
+          <ReferralLedger input={input} frame={frame} />
+        ) : undefined}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

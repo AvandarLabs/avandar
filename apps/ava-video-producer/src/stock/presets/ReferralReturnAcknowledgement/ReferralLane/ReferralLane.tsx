@@ -30,6 +30,7 @@ export function ReferralLane({
     getReferralLaneStateFromFrame({ referral, index, frame, input, motion });
   const drawing = {
     referral,
+    index,
     input,
     accent,
     tokens,

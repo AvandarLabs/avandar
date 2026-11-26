@@ -1,5 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
+import { ReferralReturnCheckedLabel } from "../ReferralReturnCheckedLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getReferralLaneStateFromFrame } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
@@ -15,6 +15,7 @@ type ParentProps = {
 
 type Props = {
   referral: Readonly<ParentProps>["referral"];
+  index: Readonly<ParentProps>["index"];
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
@@ -45,15 +46,9 @@ export function ReferralLanePersonId(options: Readonly<Props>): ReactNode {
           options.travel > 0 && options.travel < 1 ? "walking" : "standing"
         }
       />
-      <FitText
-        text={options.referral.personLabel}
+      <ReferralReturnCheckedLabel
+        slotId={`referrals.${options.index}.personLabel`}
         x={options.x + 22}
-        y={options.y - 5}
-        width={145}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
       />
     </g>
   );

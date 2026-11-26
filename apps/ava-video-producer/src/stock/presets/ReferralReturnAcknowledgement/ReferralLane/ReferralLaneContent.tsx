@@ -26,6 +26,7 @@ type Props = {
   y: ReturnType<typeof getReferralLaneStateFromFrame>["y"];
   drawing: {
     referral: Readonly<ParentProps>["referral"];
+    index: Readonly<ParentProps>["index"];
     input: Readonly<ParentProps>["input"];
     accent: Readonly<ParentProps>["accent"];
     tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;

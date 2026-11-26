@@ -20,7 +20,9 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId = "referral-consent-withdrawal";
+type PresetId =
+  | "referral-consent-withdrawal"
+  | "referral-return-acknowledgement";
 
 type PatchThemeOptions = {
   font?: string;
@@ -230,10 +232,16 @@ export const ConsentReturnBallotShelfFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic = createElement(
-      StockGraphic,
-      _createProps(preset, input, source, frame),
-    );
+    const graphic =
+      preset === "referral-consent-withdrawal"
+        ? createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          )
+        : createElement(
+            StockGraphic,
+            _createProps(preset, input, source, frame),
+          );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

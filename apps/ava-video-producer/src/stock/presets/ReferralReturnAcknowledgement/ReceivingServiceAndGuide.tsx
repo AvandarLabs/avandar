@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { ReferralLane } from "./ReferralLane/ReferralLane";
+import { ReferralReturnCheckedLabel } from "./ReferralReturnCheckedLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ReferralReturnAcknowledgement.schema";
 import type { ReactNode } from "react";
@@ -17,16 +17,7 @@ type Props = {
 export function ReceivingServiceAndGuide(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <FitText
-        text={options.input.services.receiving}
-        x={600}
-        y={95}
-        width={275}
-        fontSize={16}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <ReferralReturnCheckedLabel slotId="services.receiving" />
       {options.input.referrals.map((referral, index) => {
         return (
           <ReferralLane
