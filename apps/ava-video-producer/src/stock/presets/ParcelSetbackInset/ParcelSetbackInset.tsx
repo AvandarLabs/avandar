@@ -1,3 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getParcelSetbackInsetTextSlots } from "./getParcelSetbackInsetTextSlots/getParcelSetbackInsetTextSlots";
 import { ParcelCopy } from "./ParcelCopy";
 import { ParcelGeometry } from "./ParcelGeometry";
 import { ParcelLedger } from "./ParcelLedger";
@@ -14,11 +17,15 @@ export function ParcelSetbackInset({
   id,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getParcelSetbackInsetTextSlots({ input, theme });
   return (
-    <g>
-      <ParcelGeometry input={input} frame={frame} accent={accent} id={id} />
-      <ParcelLedger input={input} />
-      <ParcelCopy input={input} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <ParcelGeometry input={input} frame={frame} accent={accent} id={id} />
+        <ParcelLedger input={input} />
+        <ParcelCopy input={input} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

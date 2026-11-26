@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { ParcelCheckedLabel } from "./ParcelCheckedLabel";
 import { ParcelMeasurements } from "./ParcelMeasurements";
 import type { Input } from "./ParcelSetbackInset.schema";
 import type { ReactNode } from "react";
@@ -14,9 +14,9 @@ export function ParcelLedger({ input }: Readonly<Props>): ReactNode {
       {input.parcels.map((parcel, index) => {
         return (
           <g key={parcel.id}>
-            <LabelSlots
-              labels={[[parcel.label, 640, 162 + index * 140, 290, 12, 1]]}
-            />
+            <g>
+              <ParcelCheckedLabel slotId={`parcels.${index}.label`} />
+            </g>
             <ParcelMeasurements parcel={parcel} index={index} input={input} />
           </g>
         );
