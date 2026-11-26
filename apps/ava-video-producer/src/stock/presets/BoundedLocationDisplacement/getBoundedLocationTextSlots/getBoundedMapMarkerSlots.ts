@@ -12,6 +12,7 @@ import {
   getBoundedCircleBounds,
   getBoundedSegmentBox,
   getBoundedSlotDiagnostic,
+  type BoundedSlotDiagnostic,
   type BoundedThemeMetrics,
 } from "../BoundedLocationDisplacementTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -119,6 +120,7 @@ function _createLocalIndexSlots(
   const localEdges = createBoundedEdgesFromRect(LOCAL_MAP_INNER);
   const diagnostic = getBoundedSlotDiagnostic({
     theme,
+    checkDataTextEffect: true,
     boxNeighbor: createBoundedNeighbor("localMap.frame", "sketch.box"),
     shapeNeighbor: createBoundedNeighbor("localMap.marker", "sketch.shape"),
     motionKinds: ["travel"],
@@ -142,9 +144,12 @@ function _createLocalIndexSlots(
   });
 }
 
-function _getPublicSlotDiagnostic(theme: ResolvedVideoTheme) {
+function _getPublicSlotDiagnostic(
+  theme: ResolvedVideoTheme,
+): BoundedSlotDiagnostic | undefined {
   return getBoundedSlotDiagnostic({
     theme,
+    checkDataTextEffect: true,
     boxNeighbor: createBoundedNeighbor("publicMap.frame", "sketch.box"),
     motionKinds: ["reveal"],
     motionNeighbor: createBoundedNeighbor(
@@ -196,15 +201,6 @@ function _createOnePublicIndexSlot(
   };
 }
 
-function _createPublicIndexSlots(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-): SingleLineTextSlot[] {
-  return input.locations.map((location, index) => {
-    return _createOnePublicIndexSlot(input, theme, location, index);
-  });
-}
-
 /** Declares local and public map marker index slots for Bounded Location. */
 export function getBoundedMapMarkerSlots(
   input: Readonly<Input>,
@@ -213,6 +209,8 @@ export function getBoundedMapMarkerSlots(
 ): SingleLineTextSlot[] {
   return [
     ..._createLocalIndexSlots(input, theme, metrics),
-    ..._createPublicIndexSlots(input, theme),
+    ...input.locations.map((location, index) => {
+      return _createOnePublicIndexSlot(input, theme, location, index);
+    }),
   ];
 }

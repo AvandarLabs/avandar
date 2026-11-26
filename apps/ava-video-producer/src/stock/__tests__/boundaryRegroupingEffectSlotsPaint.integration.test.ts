@@ -116,7 +116,7 @@ test("boundary regrouping rejects missing glyphs under curated faces while admit
     });
   });
 
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingGlyphInput, classic, 150);

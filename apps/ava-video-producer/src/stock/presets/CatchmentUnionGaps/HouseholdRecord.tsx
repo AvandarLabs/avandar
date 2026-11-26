@@ -2,7 +2,7 @@ import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HouseholdAnchor } from "./HouseholdAnchor";
-import { HouseholdGlyph } from "./HouseholdGlyph";
+import { HouseholdGlyph } from "./HouseholdGlyph/HouseholdGlyph";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { ReactNode } from "react";

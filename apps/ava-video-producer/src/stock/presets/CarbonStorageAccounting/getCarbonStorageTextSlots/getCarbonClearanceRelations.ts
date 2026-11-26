@@ -1,6 +1,12 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../CarbonStorageAccounting.schema";
 
+const BANNER_ABOVE = [
+  "boundary.includedActivities",
+  "boundary.periodLabel",
+  "boundary.label",
+] as const;
+
 const NET_ROW_IDS = [
   "net.retained",
   "net.subtractionMark",
@@ -62,7 +68,7 @@ function _createOneEmissionRowRelations(
   const netBelow = input.showNetAccounting
     ? ["copy.net", ...NET_ROW_IDS, "copy.accountingUnit", "copy.disclaimer"]
     : ["copy.disclaimer"];
-  const headerAbove = ["boundary.includedActivities", "copy.operations"];
+  const headerAbove = [...BANNER_ABOVE, "copy.operations"];
   const valueAbove = [
     ...headerAbove,
     ..._getEmissionFieldIds(above, ["tonnesCO2e", "unit"]),
@@ -141,7 +147,7 @@ function _getTopPhysicalRelations(
   const topAbove = [
     "decision.actionLabel",
     "decision.actorLabel",
-    "boundary.includedActivities",
+    ...BANNER_ABOVE,
   ];
   return [
     {
@@ -190,26 +196,31 @@ function _getLowerPhysicalRelations(): StockTextNeighbors[] {
 function _getBoundaryBannerRelations(
   emissionTargets: readonly string[],
 ): StockTextNeighbors[] {
+  const bannerBelow = [
+    "decision.actorLabel",
+    "decision.actionLabel",
+    "copy.operations",
+    ...TOP_PHYSICAL_IDS,
+    ...emissionTargets,
+  ];
   return [
     {
       slotId: "boundary.label",
-      below: ["boundary.periodLabel", "boundary.includedActivities"],
+      below: [
+        "boundary.periodLabel",
+        "boundary.includedActivities",
+        ...bannerBelow,
+      ],
     },
     {
       slotId: "boundary.periodLabel",
       above: ["boundary.label"],
-      below: ["boundary.includedActivities"],
+      below: ["boundary.includedActivities", ...bannerBelow],
     },
     {
       slotId: "boundary.includedActivities",
       above: ["boundary.periodLabel", "boundary.label"],
-      below: [
-        "decision.actorLabel",
-        "decision.actionLabel",
-        "copy.operations",
-        ...TOP_PHYSICAL_IDS,
-        ...emissionTargets,
-      ],
+      below: bannerBelow,
     },
   ];
 }
@@ -221,19 +232,19 @@ function _getDecisionAndOperationsRelations(
   return [
     {
       slotId: "decision.actorLabel",
-      above: ["boundary.includedActivities"],
+      above: [...BANNER_ABOVE],
       below: ["decision.actionLabel", ...TOP_PHYSICAL_IDS],
       right: ["copy.operations"],
     },
     {
       slotId: "decision.actionLabel",
-      above: ["decision.actorLabel", "boundary.includedActivities"],
+      above: ["decision.actorLabel", ...BANNER_ABOVE],
       below: TOP_PHYSICAL_IDS,
       right: ["copy.operations"],
     },
     {
       slotId: "copy.operations",
-      above: ["boundary.includedActivities"],
+      above: [...BANNER_ABOVE],
       left: ["decision.actorLabel", "decision.actionLabel"],
       below: [
         ...emissionTargets,

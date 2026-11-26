@@ -35,18 +35,22 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _patchExtremeOverflowTheme(): VideoThemeSource {
+function _patchStrokeAndDataTheme(
+  lineHeight: number,
+  scale: number,
+  includeTextStroke: boolean,
+): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
-    lineHeight: 6,
+    lineHeight,
     patch: {
-      lineHeights: { selected: "6" },
+      lineHeights: { selected: String(lineHeight) },
       other: {
         video: {
           atomic: {
             letterSpacing: { selected: 0.4 },
             strokeWidth: { extreme: 12 },
-            multiplier: { extreme: 3 },
+            multiplier: { extreme: scale },
           },
           semantic: {
             stroke: {
@@ -63,7 +67,9 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
                   weight: "$atomic.fontWeight.bold",
                   lineHeight: "$lineHeights.selected",
                   letterSpacing: "$atomic.letterSpacing.selected",
-                  stroke: "$atomic.strokeWidth.extreme",
+                  ...(includeTextStroke
+                    ? { stroke: "$atomic.strokeWidth.extreme" }
+                    : {}),
                   color: "$color.text",
                 },
               },
@@ -164,33 +170,103 @@ test("carbon storage enforces same-theme transitive clearance across blank decis
   );
 });
 
-test("carbon storage keeps net quantities and operators inside the U-bracket below net heading", () => {
-  const input = stockContracts[preset].defaultInput;
-  const source = fixtures.theme("figtreeStudio");
-  const retainedBounds = _getBounds(input, source, "net.retained");
-  assert.ok(
-    retainedBounds.x >= 536 &&
-      retainedBounds.x + retainedBounds.width <= 658 &&
-      retainedBounds.y + retainedBounds.height <= 549,
-    `expected net.retained inside U-bracket left of minus, got ${JSON.stringify(retainedBounds)}`,
+test("carbon storage enforces same-theme transitive clearance across blank boundary rows", () => {
+  const base = stockContracts[preset].fixtures[1].input;
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 6,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const passingControl: Input = {
+    ...base,
+    boundary: { label: "Site", periodLabel: "2025", includedActivities: " " },
+    decision: { actorLabel: "Op", actionLabel: "Act" },
+    copy: { ...base.copy, retained: "Retained" },
+  };
+  const collidingInput: Input = {
+    ...passingControl,
+    boundary: {
+      ...passingControl.boundary,
+      periodLabel: "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWW",
+    },
+  };
+  assert.equal(
+    fixtures.report(preset, passingControl, sameTheme).ok,
+    true,
+    JSON.stringify(fixtures.report(preset, passingControl, sameTheme).issues),
   );
-  const minusBounds = _getBounds(input, source, "net.subtractionMark");
+  const failReport = fixtures.report(preset, collidingInput, sameTheme);
+  assert.equal(failReport.ok, false);
   assert.ok(
-    minusBounds.y > 445 && minusBounds.y + minusBounds.height <= 549,
-    `expected net.subtractionMark bounded below copy.net and above U-bracket, got ${JSON.stringify(minusBounds)}`,
+    _hasIssue(failReport, "boundary.periodLabel", "height-overflow") &&
+      _hasIssue(failReport, "decision.actorLabel", "height-overflow"),
+    JSON.stringify(failReport.issues),
   );
-  const resultBounds = _getBounds(input, source, "net.result");
+});
+
+test("carbon storage clears exposed action and disclaimer slots of obstacles", () => {
+  const base = stockContracts[preset].defaultInput;
+  const actionTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 8.5,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const exposedAction: Input = {
+    ...base,
+    decision: {
+      ...base.decision,
+      actionLabel: "WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWW",
+    },
+    copy: { ...base.copy, air: "", capture: "", released: "" },
+  };
   assert.ok(
-    resultBounds.x >= 802 &&
-      resultBounds.x + resultBounds.width <= 924 &&
-      resultBounds.y + resultBounds.height <= 549,
-    `expected net.result inside U-bracket right of equals, got ${JSON.stringify(resultBounds)}`,
+    _hasIssue(
+      fixtures.report(preset, exposedAction, actionTheme),
+      "decision.actionLabel",
+      "height-overflow",
+    ),
+  );
+  const exposedDisclaimer: Input = {
+    ...base,
+    copy: {
+      ...base.copy,
+      accountingUnit: "",
+      massUnit: "",
+      disclaimer: "W".repeat(48),
+    },
+  };
+  const disclaimerBounds = _getBounds(
+    exposedDisclaimer,
+    fixtures.theme("figtreeStudio"),
+    "copy.disclaimer",
+  );
+  assert.ok(Math.abs(disclaimerBounds.y - 551) < 1e-6);
+});
+
+test("carbon storage clears exposed boundary slot of the right accounting bracket", () => {
+  const base = stockContracts[preset].defaultInput;
+  const exposedBoundary: Input = {
+    ...base,
+    showNetAccounting: false,
+    boundary: { ...base.boundary, includedActivities: "W".repeat(44) },
+    decision: { actorLabel: " ", actionLabel: " " },
+    copy: { ...base.copy, operations: "" },
+  };
+  const bracketTheme = _patchStrokeAndDataTheme(5.8, 1.4, false);
+  assert.ok(
+    _hasIssue(
+      fixtures.report(preset, exposedBoundary, bracketTheme),
+      "boundary.includedActivities",
+      "height-overflow",
+    ),
   );
 });
 
 test("carbon storage clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const denseInput = stockContracts[preset].fixtures[2].input;
-  const extremeSource = _patchExtremeOverflowTheme();
+  const extremeSource = _patchStrokeAndDataTheme(6, 3, true);
   const slots = fixtures.slots(preset, denseInput, extremeSource);
   assert.ok(
     slots.every((slot) => {

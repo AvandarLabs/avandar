@@ -169,6 +169,38 @@ export function getCarbonReleasedRibbonObstacles(
   });
 }
 
+/** Collects animated operator arm and physical flow ribbon obstacles. */
+export function getCarbonPhysicalMotionObstacles(
+  timeline: readonly CarbonFramePose[],
+  metrics: Readonly<CarbonThemeMetrics>,
+): StockObstacleBox[] {
+  return timeline.flatMap((pose) => {
+    return [
+      ..._getOperatorArmObstacles(pose, metrics.emphasisHalf),
+      ..._getRetainedRibbonObstacles(
+        pose.transferProgress,
+        metrics.retainedHalf,
+      ),
+      ..._getReleasedRibbonObstaclesForPose(
+        pose.transferProgress,
+        metrics.releasedHalf,
+      ),
+    ];
+  });
+}
+
+/** Collects static and animated sketched-shape obstacles in physical column. */
+export function getCarbonPhysicalShapeObstacles(
+  input: Readonly<Input>,
+  timeline: readonly CarbonFramePose[],
+  metrics: Readonly<CarbonThemeMetrics>,
+): StockObstacleBox[] {
+  return [
+    ..._getStaticShapeObstacles(input, metrics),
+    ...getCarbonPhysicalMotionObstacles(timeline, metrics),
+  ];
+}
+
 /** Collects static equipment and animated physical flow obstacles for poses. */
 export function getCarbonPhysicalObstacles(
   input: Readonly<Input>,
@@ -177,20 +209,7 @@ export function getCarbonPhysicalObstacles(
 ): StockObstacleBox[] {
   return [
     ...getCarbonPhysicalBoxObstacles(metrics),
-    ..._getStaticShapeObstacles(input, metrics),
-    ...timeline.flatMap((pose) => {
-      return [
-        ..._getOperatorArmObstacles(pose, metrics.emphasisHalf),
-        ..._getRetainedRibbonObstacles(
-          pose.transferProgress,
-          metrics.retainedHalf,
-        ),
-        ..._getReleasedRibbonObstaclesForPose(
-          pose.transferProgress,
-          metrics.releasedHalf,
-        ),
-      ];
-    }),
+    ...getCarbonPhysicalShapeObstacles(input, timeline, metrics),
   ];
 }
 

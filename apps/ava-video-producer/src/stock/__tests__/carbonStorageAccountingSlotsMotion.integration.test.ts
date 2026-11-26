@@ -131,7 +131,7 @@ test("carbon storage guards travel easing on ribbon-adjacent slots and admits sl
   });
 });
 
-test("carbon storage attributes rough box and rough shape honestly while admitting Classic", () => {
+test("carbon storage attributes rough box and rough shape honestly", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBoxReport = fixtures.report(
     preset,
@@ -150,7 +150,6 @@ test("carbon storage attributes rough box and rough shape honestly while admitti
       !_hasUnsupportedGeometry(roughBoxReport, "net.retained", "sketch.box"),
     JSON.stringify(roughBoxReport.issues),
   );
-
   const roughShapeReport = fixtures.report(
     preset,
     input,
@@ -171,7 +170,55 @@ test("carbon storage attributes rough box and rough shape honestly while admitti
       ),
     JSON.stringify(roughShapeReport.issues),
   );
+});
 
+test("carbon storage attributes rough and travel obstacles on exposed action and disclaimer slots", () => {
+  const base = stockContracts[preset].defaultInput;
+  const exposedAction = {
+    ...base,
+    decision: {
+      ...base.decision,
+      actionLabel: "WWWWWWWWWWWWWWWWWWWWWW WWWWWWWWW",
+    },
+    copy: { ...base.copy, air: "", capture: "", released: "" },
+  };
+  assert.ok(
+    _hasUnsupportedGeometry(
+      fixtures.report(preset, exposedAction, _patchSketchProfile("box")),
+      "decision.actionLabel",
+      "sketch.box",
+    ) &&
+      _hasUnsupportedGeometry(
+        fixtures.report(preset, exposedAction, _patchSketchProfile("shape")),
+        "decision.actionLabel",
+        "sketch.shape",
+      ) &&
+      _hasUnsupportedGeometry(
+        fixtures.report(preset, exposedAction, _patchTravelOvershoot()),
+        "decision.actionLabel",
+        "motion.travel.easing",
+      ),
+  );
+  const exposedDisclaimer = {
+    ...base,
+    copy: {
+      ...base.copy,
+      accountingUnit: "",
+      massUnit: "",
+      disclaimer: "W".repeat(48),
+    },
+  };
+  assert.ok(
+    _hasUnsupportedGeometry(
+      fixtures.report(preset, exposedDisclaimer, _patchSketchProfile("shape")),
+      "copy.disclaimer",
+      "sketch.shape",
+    ),
+  );
+});
+
+test("carbon storage admits Classic under extreme rough and easing tokens", () => {
+  const input = stockContracts[preset].defaultInput;
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

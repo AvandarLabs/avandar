@@ -8,6 +8,7 @@ import {
   getCarbonThemeMetrics,
   getCarbonTimelineFromTheme,
 } from "../CarbonStorageAccountingTextGeometry";
+import { clearCarbonExposedCanvasSlots } from "./clearCarbonExposedCanvasSlots";
 import { getCarbonAccountingSlots } from "./getCarbonAccountingSlots";
 import { getCarbonClearanceRelations } from "./getCarbonClearanceRelations";
 import {
@@ -138,7 +139,9 @@ export function getCarbonStorageTextSlots({
     ...getCarbonPhysicalSlots(context),
     ...getCarbonAccountingSlots(context),
   ];
-  return withStockTextClearance(slots, getCarbonClearanceRelations(input)).map(
-    _clampClearedSlot,
+  const cleared = withStockTextClearance(
+    slots,
+    getCarbonClearanceRelations(input),
   );
+  return clearCarbonExposedCanvasSlots(context, cleared).map(_clampClearedSlot);
 }

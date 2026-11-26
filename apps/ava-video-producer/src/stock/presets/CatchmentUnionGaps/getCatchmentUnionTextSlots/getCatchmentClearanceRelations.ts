@@ -7,6 +7,16 @@ function _getIndices(count: number): number[] {
   });
 }
 
+function _getRightCatchmentIds(input: Readonly<Input>): string[] {
+  return _getIndices(input.catchments.length)
+    .filter((index) => {
+      return index >= 2;
+    })
+    .map((index) => {
+      return `catchments.${index}.label`;
+    });
+}
+
 function _getCatchmentLabelRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
@@ -35,7 +45,16 @@ function _getCatchmentLabelRelations(
       above: ["copy.context"],
       left: left.length > 0 ? left : undefined,
       right: right.length > 0 ? right : undefined,
-      below: index >= 2 ? [...householdLabels, measureSlotId] : [measureSlotId],
+      below:
+        index >= 2
+          ? [
+              ...householdLabels,
+              measureSlotId,
+              "copy.total",
+              "summary.denominatorCount",
+              "copy.overlap",
+            ]
+          : [measureSlotId],
     };
   });
 }
@@ -45,13 +64,7 @@ function _getHouseholdLabelRelations(
 ): StockTextNeighbors[] {
   const measureSlotId = `copy.${input.measure}`;
   const indices = _getIndices(input.households.length);
-  const rightCatchments = _getIndices(input.catchments.length)
-    .filter((index) => {
-      return index >= 2;
-    })
-    .map((index) => {
-      return `catchments.${index}.label`;
-    });
+  const rightCatchments = _getRightCatchmentIds(input);
   return indices.map((index) => {
     const aboveHouseholds = indices
       .filter((other) => {
@@ -75,6 +88,7 @@ function _getHouseholdLabelRelations(
         measureSlotId,
         "copy.total",
         "summary.denominatorCount",
+        "copy.overlap",
       ],
     };
   });
@@ -87,6 +101,7 @@ function _getSummaryCaptionRelations(
   const householdLabels = _getIndices(input.households.length).map((index) => {
     return `households.${index}.label`;
   });
+  const rightCatchments = _getRightCatchmentIds(input);
   return [
     {
       slotId: "copy.covered",
@@ -103,7 +118,7 @@ function _getSummaryCaptionRelations(
     },
     {
       slotId: "copy.total",
-      above: [measureSlotId, ...householdLabels],
+      above: [measureSlotId, ...householdLabels, ...rightCatchments],
       left: ["copy.uncovered", "copy.covered"],
       below: ["summary.denominatorCount"],
     },
@@ -117,6 +132,7 @@ function _getSummaryCountRelations(
   const householdLabels = _getIndices(input.households.length).map((index) => {
     return `households.${index}.label`;
   });
+  const rightCatchments = _getRightCatchmentIds(input);
   return [
     {
       slotId: "summary.coveredCount",
@@ -133,7 +149,12 @@ function _getSummaryCountRelations(
     },
     {
       slotId: "summary.denominatorCount",
-      above: ["copy.total", measureSlotId, ...householdLabels],
+      above: [
+        "copy.total",
+        measureSlotId,
+        ...householdLabels,
+        ...rightCatchments,
+      ],
       left: ["summary.uncoveredCount", "summary.coveredCount"],
       below: ["copy.overlap"],
     },
@@ -143,6 +164,8 @@ function _getSummaryCountRelations(
         "summary.coveredCount",
         "summary.uncoveredCount",
         "summary.denominatorCount",
+        ...householdLabels,
+        ...rightCatchments,
       ],
     },
   ];

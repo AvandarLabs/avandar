@@ -47,7 +47,8 @@ type CatchmentDiagnosticOptions = {
   motionNeighbor?: TextSlotIdentity;
 };
 
-type CatchmentSlotDiagnostic = Pick<
+/** Optional unsupported-geometry diagnostic fields for Catchment Union. */
+export type CatchmentSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;

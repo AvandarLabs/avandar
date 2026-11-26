@@ -242,18 +242,6 @@ function _createZoneLedgerSlots(
   ];
 }
 
-function _getZoneSlots(
-  context: Readonly<BoundaryBuildContext>,
-  groupingIndex: 0 | 1,
-  zone: Readonly<ZoneSummary>,
-): WrappedTextSlot[] {
-  const prefix = ["groupings", groupingIndex, "zones", zone.zoneIndex] as const;
-  return [
-    _createZoneCellKeySlot(context, prefix, zone),
-    ..._createZoneLedgerSlots(context, prefix, zone),
-  ];
-}
-
 /** Declares heading, zone badge, and ledger slots for both groupings. */
 export function getBoundaryGroupingSlots(
   context: Readonly<BoundaryBuildContext>,
@@ -266,7 +254,16 @@ export function getBoundaryGroupingSlots(
     return [
       _getGroupingHeadingSlot(context, groupingIndex),
       ...zones.flatMap((zone) => {
-        return _getZoneSlots(context, groupingIndex, zone);
+        const prefix = [
+          "groupings",
+          groupingIndex,
+          "zones",
+          zone.zoneIndex,
+        ] as const;
+        return [
+          _createZoneCellKeySlot(context, prefix, zone),
+          ..._createZoneLedgerSlots(context, prefix, zone),
+        ];
       }),
     ];
   });

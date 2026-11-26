@@ -1,10 +1,14 @@
+import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
+  CATCHMENT_CANVAS_EDGES,
   CATCHMENT_UNION_ITEM,
   isCatchmentHouseholdCovered,
 } from "../CatchmentUnionGapsTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../CatchmentUnionGaps.schema";
 
 function _createLabel(
@@ -31,6 +35,7 @@ function _createLabel(
 export function getCatchmentSummaryCounterSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
+  mapPanelObstacle: Readonly<StockObstacleBox>,
 ): WrappedTextSlot[] {
   const weight = (home: Input["households"][number]) => {
     return input.measure === "members" ? home.members : 1;
@@ -48,7 +53,7 @@ export function getCatchmentSummaryCounterSlots(
       ["denominatorCount", denominator, 660],
     ] as const
   ).map(([key, value, x]) => {
-    return {
+    const baseSlot: WrappedTextSlot = {
       ..._createLabel(theme, ["summary", key], String(value), [
         x,
         544,
@@ -57,6 +62,14 @@ export function getCatchmentSummaryCounterSlots(
         1,
       ]),
       fieldPath: ["households"],
+    };
+    return {
+      ...baseSlot,
+      availableBounds: getBoundsClearedOfObstacles({
+        bands: getStockSlotLineBounds(baseSlot),
+        initial: CATCHMENT_CANVAS_EDGES,
+        obstacles: [mapPanelObstacle],
+      }),
     };
   });
 }

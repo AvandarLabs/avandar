@@ -106,7 +106,7 @@ test("catchment union rejects missing glyphs only in the active measure slot whi
     return fixtures.render(preset, inactiveMembers, figtree, 150);
   });
 
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingMembers, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingMembers, classic, 150);

@@ -1,7 +1,12 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import {
+  getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
+  type StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
+  STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
@@ -28,8 +33,13 @@ import type {
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../BoundaryRegroupingEffect.schema";
+
+const GRID_BELOW_SLOT_IDS: ReadonlySet<string> = new Set([
+  "copy.total",
+  "totals.records",
+  "copy.records",
+]);
 
 function _clampClearedSlot(slot: TextSlot): TextSlot {
   return slot.availableBounds
@@ -55,6 +65,17 @@ function _boundsMatch(
   );
 }
 
+function _createEdgesFromRect(
+  rect: Readonly<StockTextRectangle>,
+): StockBoundsEdges {
+  return {
+    left: rect.x,
+    top: rect.y,
+    right: rect.x + rect.width,
+    bottom: rect.y + rect.height,
+  };
+}
+
 function _getGridObstacles(
   context: Readonly<BoundaryBuildContext>,
 ): StockObstacleBox[] {
@@ -71,26 +92,28 @@ function _getGridObstacles(
   });
 }
 
-function _clearOfGrid(
+function _clearOneGridBelowSlot(
   context: Readonly<BoundaryBuildContext>,
-  baseSlot: WrappedTextSlot,
+  slot: TextSlot,
   gridObstacles: readonly StockObstacleBox[],
-): WrappedTextSlot {
-  const bands = getStockSlotLineBounds(baseSlot);
+): TextSlot {
+  if (
+    slot.policy === "single-line" ||
+    !GRID_BELOW_SLOT_IDS.has(slot.slotId) ||
+    slot.text.trim().length === 0
+  ) {
+    return slot;
+  }
+  const current = slot.availableBounds ?? STOCK_TEXT_CANVAS;
   const cleared = getBoundsClearedOfObstacles({
-    bands,
-    initial: BOUNDARY_CANVAS_EDGES,
+    bands: getStockSlotLineBounds(slot),
+    initial: _createEdgesFromRect(current),
     obstacles: gridObstacles,
   });
-  const baseline = getBoundsClearedOfObstacles({
-    bands,
-    initial: BOUNDARY_CANVAS_EDGES,
-    obstacles: [],
-  });
   return {
-    ...baseSlot,
+    ...slot,
     availableBounds: cleared,
-    ...(_boundsMatch(cleared, baseline)
+    ...(_boundsMatch(cleared, current)
       ? {}
       : getBoundarySlotDiagnostic({
           theme: context.theme,
@@ -98,6 +121,10 @@ function _clearOfGrid(
           shapeNeighbor: createBoundaryNeighbor(
             "seams.outlines",
             "sketch.shape",
+          ),
+          motionNeighbor: createBoundaryNeighbor(
+            "seams.lift",
+            "motion.reveal.easing",
           ),
         })),
   };
@@ -128,40 +155,27 @@ function _getTotalGridClearedSlots(
   records: number,
 ): WrappedTextSlot[] {
   const { input, theme } = context;
-  const grid = _getGridObstacles(context);
   return [
-    _clearOfGrid(
-      context,
-      _createLabel(
-        theme,
-        ["copy", "total"],
-        input.copy.total,
-        [60, 520, 270, 14, 4],
-      ),
-      grid,
+    _createLabel(
+      theme,
+      ["copy", "total"],
+      input.copy.total,
+      [60, 520, 270, 14, 4],
     ),
-    _clearOfGrid(
-      context,
-      {
-        ..._createLabel(
-          theme,
-          ["totals", "records"],
-          String(records),
-          [360, 510, 260, 18, 1],
-        ),
-        fieldPath: ["cells"],
-      },
-      grid,
-    ),
-    _clearOfGrid(
-      context,
-      _createLabel(
+    {
+      ..._createLabel(
         theme,
-        ["copy", "records"],
-        input.copy.records,
-        [360, 536, 260, 12, 4],
+        ["totals", "records"],
+        String(records),
+        [360, 510, 260, 18, 1],
       ),
-      grid,
+      fieldPath: ["cells"],
+    },
+    _createLabel(
+      theme,
+      ["copy", "records"],
+      input.copy.records,
+      [360, 536, 260, 12, 4],
     ),
   ];
 }
@@ -273,8 +287,10 @@ export function getBoundaryRegroupingTextSlots({
     ..._getCountTotalSlots(context),
     ..._getNormalizedRateSlots(context),
   ];
-  return withStockTextClearance(
-    slots,
-    getBoundaryClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  const gridObstacles = _getGridObstacles(context);
+  return withStockTextClearance(slots, getBoundaryClearanceRelations(input))
+    .map((slot) => {
+      return _clearOneGridBelowSlot(context, slot, gridObstacles);
+    })
+    .map(_clampClearedSlot);
 }

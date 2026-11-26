@@ -11,6 +11,7 @@ import {
   getCatchmentHouseInteriorBounds,
   getCatchmentSlotDiagnostic,
   isCatchmentHouseholdCovered,
+  type CatchmentSlotDiagnostic,
 } from "../CatchmentUnionGapsTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -57,7 +58,10 @@ export function getCatchmentRosterObstacles(
   return { glyphBoxes, gapBoxes };
 }
 
-function _getRowDiagnostic(theme: ResolvedVideoTheme, covered: boolean) {
+function _getRowDiagnostic(
+  theme: ResolvedVideoTheme,
+  covered: boolean,
+): CatchmentSlotDiagnostic | undefined {
   return getCatchmentSlotDiagnostic({
     theme,
     boxNeighbor: !covered

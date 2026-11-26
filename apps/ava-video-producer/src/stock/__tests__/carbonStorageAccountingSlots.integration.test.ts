@@ -4,9 +4,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
 import { BoundaryBoundedCarbonCatchmentFixtures as fixtures } from "./BoundaryBoundedCarbonCatchmentFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/CarbonStorageAccounting/CarbonStorageAccounting.schema";
 
 const preset = "carbon-storage-accounting";
+
+function _getBounds(
+  input: Input,
+  source: VideoThemeSource,
+  slotId: string,
+): StockTextRectangle {
+  const slot = fixtures.slots(preset, input, source).find((candidate) => {
+    return candidate.slotId === slotId;
+  });
+  assert.ok(slot?.availableBounds, slotId);
+  return slot.availableBounds;
+}
 
 function _getSlotIds(input: Input): string[] {
   return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
@@ -39,18 +53,18 @@ test("carbon storage declares net accounting slots only when showNetAccounting i
 });
 
 test("carbon storage classifies shipped fixtures honestly across Classic and curated faces", () => {
-  const expectedFail: Readonly<Record<string, readonly string[]>> = {
-    arial: [],
-    figtreeStudio: ["dense", "fractionalNegative"],
-    inter: ["dense", "fractionalNegative"],
-    jetbrainsMono: [],
+  const expectedFail: Readonly<Record<string, ReadonlySet<string>>> = {
+    arial: new Set(),
+    figtreeStudio: new Set(["dense", "fractionalNegative"]),
+    inter: new Set(["dense", "fractionalNegative"]),
+    jetbrainsMono: new Set(),
   };
   (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
     (font) => {
       const source = fixtures.theme(font);
       stockContracts[preset].fixtures.forEach((fixture) => {
         const report = fixtures.report(preset, fixture.input, source);
-        const shouldPass = !expectedFail[font].includes(fixture.id);
+        const shouldPass = !expectedFail[font].has(fixture.id);
         assert.equal(
           report.ok,
           shouldPass,
@@ -75,5 +89,29 @@ test("carbon storage classifies shipped fixtures honestly across Classic and cur
         }
       });
     },
+  );
+});
+
+test("carbon storage keeps net quantities and operators inside the U-bracket below net heading", () => {
+  const input = stockContracts[preset].defaultInput;
+  const source = fixtures.theme("figtreeStudio");
+  const retainedBounds = _getBounds(input, source, "net.retained");
+  assert.ok(
+    retainedBounds.x >= 536 &&
+      retainedBounds.x + retainedBounds.width <= 658 &&
+      retainedBounds.y + retainedBounds.height <= 549,
+    `expected net.retained inside U-bracket left of minus, got ${JSON.stringify(retainedBounds)}`,
+  );
+  const minusBounds = _getBounds(input, source, "net.subtractionMark");
+  assert.ok(
+    minusBounds.y > 445 && minusBounds.y + minusBounds.height <= 549,
+    `expected net.subtractionMark bounded below copy.net and above U-bracket, got ${JSON.stringify(minusBounds)}`,
+  );
+  const resultBounds = _getBounds(input, source, "net.result");
+  assert.ok(
+    resultBounds.x >= 802 &&
+      resultBounds.x + resultBounds.width <= 924 &&
+      resultBounds.y + resultBounds.height <= 549,
+    `expected net.result inside U-bracket right of equals, got ${JSON.stringify(resultBounds)}`,
   );
 });

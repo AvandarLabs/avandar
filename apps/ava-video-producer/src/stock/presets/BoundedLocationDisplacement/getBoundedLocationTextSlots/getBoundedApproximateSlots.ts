@@ -68,7 +68,10 @@ function _createApproxIndexSlot(
     roleName: "data",
   });
   if (index > 0) {
-    return rawIndex;
+    return {
+      ...rawIndex,
+      ...getBoundedSlotDiagnostic({ theme, checkDataTextEffect: true }),
+    };
   }
   const rawPaint = getStockTextPaint(rawIndex);
   return {
@@ -80,6 +83,7 @@ function _createApproxIndexSlot(
     }),
     ...getBoundedSlotDiagnostic({
       theme,
+      checkDataTextEffect: true,
       boxNeighbor: createBoundedNeighbor("publicMap.frame", "sketch.box"),
     }),
   };

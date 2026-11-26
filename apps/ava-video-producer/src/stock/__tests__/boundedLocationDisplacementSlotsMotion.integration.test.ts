@@ -64,6 +64,32 @@ function _patchSketchProfile(kind: "box" | "shape"): VideoThemeSource {
   });
 }
 
+function _patchDataGlow(font = "figtreeStudio"): VideoThemeSource {
+  return fixtures.patchTheme({
+    font,
+    patch: {
+      other: {
+        video: {
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                  glow: "$effect.halo",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 function _createClassicExtremeTheme(): VideoThemeSource {
   return fixtures.patchTheme({
     font: "arial",
@@ -92,7 +118,7 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("bounded location guards travel and reveal easing on matching marker slots and admits slow and fast tempos", () => {
+test("bounded location guards travel and reveal easing on matching marker slots", () => {
   const input = stockContracts[preset].defaultInput;
   const travelReport = fixtures.report(
     preset,
@@ -113,7 +139,6 @@ test("bounded location guards travel and reveal easing on matching marker slots 
       ),
     JSON.stringify(travelReport.issues),
   );
-
   const revealReport = fixtures.report(
     preset,
     input,
@@ -133,7 +158,10 @@ test("bounded location guards travel and reveal easing on matching marker slots 
       ),
     JSON.stringify(revealReport.issues),
   );
+});
 
+test("bounded location admits slow and fast tempos across all marker frames", () => {
+  const input = stockContracts[preset].defaultInput;
   [0.8, 1.5].forEach((tempo) => {
     const tempoSource = _patchTempo(tempo);
     const tempoReport = fixtures.report(preset, input, tempoSource);
@@ -146,7 +174,35 @@ test("bounded location guards travel and reveal easing on matching marker slots 
   });
 });
 
-test("bounded location attributes rough box and rough shape honestly while admitting Classic", () => {
+test("bounded location rejects data text effects on all marker and approximate index slots", () => {
+  const input = stockContracts[preset].defaultInput;
+  const glowSource = _patchDataGlow();
+  const report = fixtures.report(preset, input, glowSource);
+  assert.equal(report.ok, false);
+  [
+    "locations.0.localIndex",
+    "locations.1.localIndex",
+    "locations.0.publicIndex",
+    "locations.1.publicIndex",
+    "locations.0.approximateIndex",
+    "locations.1.approximateIndex",
+  ].forEach((slotId) => {
+    assert.ok(
+      _hasUnsupportedGeometry(report, slotId, "text.graphic.data"),
+      `${slotId}: ${JSON.stringify(report.issues)}`,
+    );
+  });
+  assert.throws(() => {
+    return fixtures.render(preset, input, glowSource, 150);
+  });
+  const classicGlow = _patchDataGlow("arial");
+  assert.equal(fixtures.report(preset, input, classicGlow).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, input, classicGlow, 150);
+  });
+});
+
+test("bounded location attributes rough box and rough shape honestly", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBoxReport = fixtures.report(
     preset,
@@ -164,7 +220,6 @@ test("bounded location attributes rough box and rough shape honestly while admit
       !_hasUnsupportedGeometry(roughBoxReport, "copy.context", "sketch.box"),
     JSON.stringify(roughBoxReport.issues),
   );
-
   const roughShapeReport = fixtures.report(
     preset,
     input,
@@ -185,7 +240,10 @@ test("bounded location attributes rough box and rough shape honestly while admit
       !_hasUnsupportedGeometry(roughShapeReport, "copy.before", "sketch.shape"),
     JSON.stringify(roughShapeReport.issues),
   );
+});
 
+test("bounded location admits Classic under extreme rough and easing tokens", () => {
+  const input = stockContracts[preset].defaultInput;
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

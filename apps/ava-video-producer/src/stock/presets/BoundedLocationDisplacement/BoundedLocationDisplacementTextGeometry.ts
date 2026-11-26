@@ -63,13 +63,15 @@ export type BoundedFramePose = {
 
 type BoundedDiagnosticOptions = {
   theme: ResolvedVideoTheme;
+  checkDataTextEffect?: boolean;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
   motionKinds?: ReadonlyArray<"reveal" | "travel">;
   motionNeighbor?: TextSlotIdentity;
 };
 
-type BoundedSlotDiagnostic = Pick<
+/** Optional unsupported-geometry diagnostic fields for Bounded Location. */
+export type BoundedSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
@@ -151,12 +153,27 @@ export function createBoundedNeighbor(
   };
 }
 
-/** Returns rough-box, rough-shape, or uncertified motion diagnostics. */
+/** Returns text-effect, rough-box, rough-shape, or motion diagnostics. */
 export function getBoundedSlotDiagnostic(
   options: Readonly<BoundedDiagnosticOptions>,
 ): BoundedSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionKinds, motionNeighbor } =
-    options;
+  const {
+    theme,
+    checkDataTextEffect,
+    boxNeighbor,
+    shapeNeighbor,
+    motionKinds,
+    motionNeighbor,
+  } = options;
+  const dataRole = theme.semantic.text.graphic.data;
+  const hasDataEffect =
+    (dataRole.textShadow?.alpha ?? 0) > 0 || (dataRole.glow?.opacity ?? 0) > 0;
+  if (checkDataTextEffect && hasDataEffect) {
+    return {
+      unsupportedGeometry: "text-effect",
+      unsupportedGeometryField: "text.graphic.data",
+    };
+  }
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",

@@ -271,7 +271,7 @@ export function getCatchmentUnionTextSlots({
     ...getCatchmentHouseholdSlots(input, theme, roster),
     contextSlot,
     ..._getSummaryCaptionSlots(input, theme, shapeObstacles, roster.gapBoxes),
-    ...getCatchmentSummaryCounterSlots(input, theme),
+    ...getCatchmentSummaryCounterSlots(input, theme, MAP_PANEL_OBSTACLE),
     measureSlot,
     overlapSlot,
   ];

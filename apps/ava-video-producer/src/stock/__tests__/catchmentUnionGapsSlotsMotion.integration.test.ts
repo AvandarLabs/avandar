@@ -126,7 +126,7 @@ test("catchment union guards travel easing on uncovered household rows and admit
   });
 });
 
-test("catchment union attributes rough box and rough shape honestly while admitting Classic", () => {
+test("catchment union attributes rough box honestly", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBoxReport = fixtures.report(
     preset,
@@ -152,7 +152,10 @@ test("catchment union attributes rough box and rough shape honestly while admitt
       ),
     JSON.stringify(roughBoxReport.issues),
   );
+});
 
+test("catchment union attributes rough shape honestly", () => {
+  const input = stockContracts[preset].defaultInput;
   const roughShapeReport = fixtures.report(
     preset,
     input,
@@ -177,7 +180,10 @@ test("catchment union attributes rough box and rough shape honestly while admitt
       ),
     JSON.stringify(roughShapeReport.issues),
   );
+});
 
+test("catchment union admits Classic under extreme rough and easing tokens", () => {
+  const input = stockContracts[preset].defaultInput;
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

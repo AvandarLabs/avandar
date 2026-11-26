@@ -122,7 +122,23 @@ test("boundary regrouping guards reveal easing overshoot and admits slow and fas
   });
 });
 
-test("boundary regrouping attributes rough box and rough shape honestly while admitting Classic", () => {
+test("boundary regrouping attributes reveal overshoot on total and dense records below the grid", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const report = fixtures.report(preset, denseInput, _patchRevealOvershoot());
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(report, "copy.total", "motion.reveal.easing") &&
+      _hasUnsupportedGeometry(
+        report,
+        "totals.records",
+        "motion.reveal.easing",
+      ) &&
+      !_hasUnsupportedGeometry(report, "copy.records", "motion.reveal.easing"),
+    JSON.stringify(report.issues),
+  );
+});
+
+test("boundary regrouping attributes rough box honestly", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBoxReport = fixtures.report(
     preset,
@@ -149,7 +165,10 @@ test("boundary regrouping attributes rough box and rough shape honestly while ad
       ),
     JSON.stringify(roughBoxReport.issues),
   );
+});
 
+test("boundary regrouping attributes rough shape honestly", () => {
+  const input = stockContracts[preset].defaultInput;
   const roughShapeReport = fixtures.report(
     preset,
     input,
@@ -174,7 +193,10 @@ test("boundary regrouping attributes rough box and rough shape honestly while ad
       ),
     JSON.stringify(roughShapeReport.issues),
   );
+});
 
+test("boundary regrouping admits Classic under extreme rough and easing tokens", () => {
+  const input = stockContracts[preset].defaultInput;
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

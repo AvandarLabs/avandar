@@ -27,14 +27,6 @@ export type BoundaryBuildContext = {
   metrics: Readonly<BoundaryThemeMetrics>;
 };
 
-function _getAllZoneKeyObstacles(input: Readonly<Input>): StockObstacleBox[] {
-  return ([0, 1] as const).flatMap((groupingIndex) => {
-    return getGroupingFromCells({ input, index: groupingIndex }).map((zone) => {
-      return getBoundaryZoneKeyObstacle(getBoundaryZoneFirstCell(zone.cells));
-    });
-  });
-}
-
 function _finalizeCellSlot(
   context: Readonly<BoundaryBuildContext>,
   baseSlot: WrappedTextSlot,
@@ -127,7 +119,14 @@ function _createOneCellSlots(
 export function getBoundaryCellSlots(
   context: Readonly<BoundaryBuildContext>,
 ): WrappedTextSlot[] {
-  const keyObstacles = _getAllZoneKeyObstacles(context.input);
+  const keyObstacles = ([0, 1] as const).flatMap((groupingIndex) => {
+    return getGroupingFromCells({
+      input: context.input,
+      index: groupingIndex,
+    }).map((zone) => {
+      return getBoundaryZoneKeyObstacle(getBoundaryZoneFirstCell(zone.cells));
+    });
+  });
   return context.input.cells.flatMap((cell, index) => {
     return _createOneCellSlots(context, cell, index, keyObstacles);
   });
