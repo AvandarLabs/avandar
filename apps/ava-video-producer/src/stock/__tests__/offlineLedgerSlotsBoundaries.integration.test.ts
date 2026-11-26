@@ -1,4 +1,5 @@
 /** Offline Ledger face, laptop base, slash, stroke, and clearance bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -42,6 +43,45 @@ function _patchStrokeScale(scale: number): VideoThemeSource {
         video: {
           atomic: { multiplier: { selected: scale } },
           semantic: { stroke: { scale: "$atomic.multiplier.selected" } },
+        },
+      },
+    },
+  });
+}
+
+function _patchExtremeOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 5,
+    patch: {
+      lineHeights: { selected: "5" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.extreme",
+              emphasis: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -114,10 +154,17 @@ test("offline ledger tightens bounds against scaled casing stroke and offline co
     weight: 700,
     letterSpacing: 0.25,
   });
+  const slashBounds = _getBounds(wideSurface, wideSource, "surfaceLabel");
+  const clearBounds = _getBounds(input, wideSource, "surfaceLabel");
+  assert.ok(
+    slashBounds.y > clearBounds.y &&
+      Math.abs(slashBounds.y - (138 + 0.5 / Math.SQRT2)) < 1e-6,
+    `expected slash bottom ${138 + 0.5 / Math.SQRT2}, got ${slashBounds.y}`,
+  );
   const slashReport = fixtures.report(preset, wideSurface, wideSource);
   assert.equal(slashReport.ok, false);
   assert.ok(
-    _hasIssue(slashReport, "surfaceLabel", "word-overflow"),
+    _hasIssue(slashReport, "surfaceLabel", "height-overflow"),
     JSON.stringify(slashReport.issues),
   );
 });
@@ -128,7 +175,7 @@ test("offline ledger enforces symmetric vertical clearance between storage and r
     ...base,
     copy: {
       ...base.copy,
-      storage: "WWWWWWWWWWWWWWWWWW WWWWWWWWWWW",
+      storage: `${"W".repeat(16)} ${"W".repeat(15)}`,
     },
   };
   const compact = fixtures.patchDataText({
@@ -154,4 +201,29 @@ test("offline ledger enforces symmetric vertical clearance between storage and r
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tall, 150);
   }, /copy\.storage|copy\.retained/);
+});
+
+test("offline ledger clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const extremeSource = _patchExtremeOverflowTheme();
+  [stockContracts[preset].defaultInput, dense].forEach((input) => {
+    const slots = fixtures.slots(preset, input, extremeSource);
+    assert.ok(
+      slots.every((slot) => {
+        return (
+          slot.availableBounds === undefined ||
+          (slot.availableBounds.width >= 0.01 &&
+            slot.availableBounds.height >= 0.01)
+        );
+      }),
+    );
+    const report = fixtures.report(preset, input, extremeSource);
+    assert.equal(report.ok, false);
+    assert.deepEqual(
+      report.issues.filter((issue) => {
+        return issue.reason === "invalid-input";
+      }),
+      [],
+    );
+  });
 });

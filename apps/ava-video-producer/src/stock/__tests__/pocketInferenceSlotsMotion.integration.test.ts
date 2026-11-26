@@ -1,3 +1,5 @@
+/** Pocket Inference motion easing, tempo, rough sketch, and Classic checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -42,7 +44,14 @@ test("pocket-inference guards overshooting reveal easing even without cutaway", 
 test("pocket-inference remains valid across slow and fast tempo extremes", () => {
   [0.8, 1.5].forEach((tempo) => {
     const source = patchTheme({
-      patch: { other: { video: { semantic: { motion: { tempo } } } } },
+      patch: {
+        other: {
+          video: {
+            atomic: { tempo: { selected: tempo } },
+            semantic: { motion: { tempo: "$atomic.tempo.selected" } },
+          },
+        },
+      },
     });
     assert.equal(report("pocket-inference", DEFAULT_INPUT, source).ok, true);
   });
@@ -55,7 +64,7 @@ test("pocket-inference attributes rough box only to box-bounded slots", () => {
     patchTheme({
       patch: {
         other: {
-          video: { semantic: { sketch: { box: { roughness: 0.6 } } } },
+          video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
         },
       },
     }),
@@ -81,7 +90,7 @@ test("pocket-inference attributes rough shape only to shape-neighboring slots", 
   const roughShapeSource = patchTheme({
     patch: {
       other: {
-        video: { semantic: { sketch: { shape: { roughness: 0.6 } } } },
+        video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
       },
     },
   });
@@ -120,13 +129,14 @@ test("pocket-inference admits extreme Classic theme overrides without rejection"
     extends: "classic",
     other: {
       video: {
+        atomic: { multiplier: { triple: 3 } },
         semantic: {
           sketch: {
-            box: { roughness: 1 },
-            shape: { roughness: 1 },
+            box: "$sketch.profile.rough",
+            shape: "$sketch.profile.rough",
           },
-          stroke: { multiplier: 3 },
-          corner: { multiplier: 3 },
+          stroke: { scale: "$atomic.multiplier.triple" },
+          corner: { scale: "$atomic.multiplier.triple" },
         },
       },
     },

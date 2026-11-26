@@ -1,8 +1,12 @@
 /** Linked Parameter Rehearsal checked SVG paint parity across phases. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { evaluateAffineRule } from "../presets/LinkedParameterRehearsal/evaluateAffineRule";
+import { getRehearsalStateFromInputAndFrame } from "../presets/LinkedParameterRehearsal/getRehearsalStateFromInputAndFrame";
 import { getRehearsalTimelineFromTheme } from "../presets/LinkedParameterRehearsal/LinkedParameterRehearsalTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -37,13 +41,14 @@ function _isSlotPaintedAtFrame(slotId: string, frame: number): boolean {
 
 function _getLiveSlotText(
   slotId: string,
-  pose: ReturnType<typeof getRehearsalTimelineFromTheme>[number],
+  sourceValue: number,
+  outputValues: readonly number[],
 ): string | undefined {
   if (slotId === "source.value") {
-    return String(pose.sourceValue);
+    return String(sourceValue);
   }
   const match = slotId.match(/^outputs\.(\d+)\.value$/);
-  return match ? String(pose.outputValues[Number(match[1])]) : undefined;
+  return match ? String(outputValues[Number(match[1])]) : undefined;
 }
 
 function _assertPaintedFrame(
@@ -52,17 +57,35 @@ function _assertPaintedFrame(
   frame: number,
 ): void {
   const markup = fixtures.render(preset, input, source, frame);
-  const pose = getRehearsalTimelineFromTheme(
+  const resolved = makeResolvedVideoThemeFromSource(source);
+  const pose = getRehearsalTimelineFromTheme(input, resolved)[frame];
+  const liveState = getRehearsalStateFromInputAndFrame({
+    frame,
     input,
-    makeResolvedVideoThemeFromSource(source),
-  )[frame];
+    motion: makeVideoMotionFromTokens(resolved.semantic.motion),
+  });
+  const liveOutputs = input.outputs.map((output) => {
+    return evaluateAffineRule({
+      source: liveState.value,
+      multiplier: output.multiplier,
+      offset: output.offset,
+    });
+  });
+  assert.ok(Math.abs(liveState.value - pose.sourceValue) < 1e-5);
+  liveOutputs.forEach((value, index) => {
+    assert.ok(Math.abs(value - pose.outputValues[index]) < 1e-5);
+  });
   fixtures
     .slots(preset, input, source)
     .filter((slot) => {
       return _isSlotPaintedAtFrame(slot.slotId, frame);
     })
     .forEach((slot) => {
-      const liveText = _getLiveSlotText(slot.slotId, pose);
+      const liveText = _getLiveSlotText(
+        slot.slotId,
+        liveState.value,
+        liveOutputs,
+      );
       const effectiveSlot = liveText ? { ...slot, text: liveText } : slot;
       const measured = getStockTextLayoutFromSlot(effectiveSlot);
       assert.equal(measured.ok, true, slot.slotId);

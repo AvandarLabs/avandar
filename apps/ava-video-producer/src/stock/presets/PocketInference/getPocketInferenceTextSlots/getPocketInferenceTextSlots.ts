@@ -1,4 +1,5 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -139,6 +140,18 @@ function _getCopySlots(
   });
 }
 
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
 /**
  * Declares every painted text slot in `pocket-inference` from authored input
  * and resolved theme tokens without importing React or renderer motion hooks.
@@ -159,7 +172,8 @@ export function getPocketInferenceTextSlots({
     ...getPocketInputSlots(context),
     ...getPocketResponseSlots(context),
   ];
-  return [
-    ...withStockTextClearance(rawSlots, getPocketClearanceRelations(input)),
-  ];
+  return withStockTextClearance(
+    rawSlots,
+    getPocketClearanceRelations(input),
+  ).map(_clampClearedSlot);
 }

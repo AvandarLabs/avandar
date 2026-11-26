@@ -16,11 +16,11 @@ export function ResponseWriting({ input, accent }: Readonly<Props>): ReactNode {
       {input.showLabels ? (
         <>
           <PocketCheckedLabel slotId="response.label" color={accent} />
-          {input.response.lines.map((_text, index) => {
+          {input.response.lines.map((text, index) => {
             const slotId = `response.lines.${index}`;
             return (
               <PocketCheckedLabel
-                key={slotId}
+                key={`${378 + index * 34}:${text}`}
                 slotId={slotId}
                 color={tokens.color.text}
               />

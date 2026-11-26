@@ -1,4 +1,5 @@
 /** Linked Parameter Rehearsal face, coupling, ruler, and marker bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -67,6 +68,45 @@ function _patchRulerStroke(
   });
 }
 
+function _patchExtremeOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 5,
+    patch: {
+      lineHeights: { selected: "5" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.extreme",
+              emphasis: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("linked parameter rehearsal admits JetBrains Mono and rejects Inter on the same coupling-cleared rule boundary", () => {
   const base = _createClearInput();
   const boundaryInput: Input = {
@@ -113,11 +153,11 @@ test("linked parameter rehearsal detects horizontal coupling overlap on source.m
 
 test("linked parameter rehearsal tightens bounds against baseline markers and scaled ruler strokes", () => {
   const base = _createClearInput();
-  const widePhase: Input = {
+  const minBaseline: Input = {
     ...base,
-    phaseLabels: { ...base.phaseLabels, baseline: "A".repeat(36) },
+    source: { ...base.source, baseline: base.source.min },
   };
-  const withoutMarkers: Input = { ...widePhase, showBaselineMarkers: false };
+  const withoutMarkers: Input = { ...minBaseline, showBaselineMarkers: false };
   const baseSource = _patchRulerStroke(2, 1);
   const heavySource = _patchRulerStroke(12, 2);
   const minBase = _getBounds(withoutMarkers, baseSource, "outputs.0.min");
@@ -126,16 +166,13 @@ test("linked parameter rehearsal tightens bounds against baseline markers and sc
     minHeavy.y > minBase.y && Math.abs(minHeavy.y - 264) < 1e-6,
     `expected heavy ruler track bottom 264, got ${minHeavy.y}`,
   );
-  const phaseWith = _getBounds(widePhase, baseSource, "phaseLabels.baseline");
-  const phaseWithout = _getBounds(
-    withoutMarkers,
-    baseSource,
-    "phaseLabels.baseline",
-  );
+  const sourceMinWith = _getBounds(minBaseline, baseSource, "source.min");
+  const sourceMinWithout = _getBounds(withoutMarkers, baseSource, "source.min");
   assert.ok(
-    phaseWith.y + phaseWith.height < phaseWithout.y + phaseWithout.height &&
-      Math.abs(phaseWith.y + phaseWith.height - 159.5) < 1e-6,
-    "source baseline marker circle tightens phase label lower bound to 159.5",
+    sourceMinWith.y > sourceMinWithout.y &&
+      Math.abs(sourceMinWith.y - 180.5) < 1e-6 &&
+      Math.abs(sourceMinWithout.y - 177) < 1e-6,
+    `expected baseline marker bottom 180.5 vs tick bottom 177, got ${sourceMinWith.y} vs ${sourceMinWithout.y}`,
   );
 });
 
@@ -168,4 +205,29 @@ test("linked parameter rehearsal enforces symmetric vertical clearance between u
       _hasIssue(tallReport, "outputs.0.value", "height-overflow"),
     JSON.stringify(tallReport.issues),
   );
+});
+
+test("linked parameter rehearsal clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const extremeSource = _patchExtremeOverflowTheme();
+  [dense, _createClearInput()].forEach((input) => {
+    const slots = fixtures.slots(preset, input, extremeSource);
+    assert.ok(
+      slots.every((slot) => {
+        return (
+          slot.availableBounds === undefined ||
+          (slot.availableBounds.width >= 0.01 &&
+            slot.availableBounds.height >= 0.01)
+        );
+      }),
+    );
+    const report = fixtures.report(preset, input, extremeSource);
+    assert.equal(report.ok, false);
+    assert.deepEqual(
+      report.issues.filter((issue) => {
+        return issue.reason === "invalid-input";
+      }),
+      [],
+    );
+  });
 });

@@ -1,4 +1,5 @@
 /** Journal Receipts motion easing, tempo, stagger, and rough-shape checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -95,6 +96,37 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _assertTempoAndStagger(verticalInput: Readonly<Input>): void {
+  const collapsed = _patchTempoStagger(0.8, 0);
+  const overlapReport = fixtures.report(preset, verticalInput, collapsed);
+  assert.equal(overlapReport.ok, false);
+  assert.ok(
+    overlapReport.issues.some((issue) => {
+      return (
+        issue.slotId === "receipts.0.label" &&
+        issue.reason === "height-overflow"
+      );
+    }),
+    JSON.stringify(overlapReport.issues),
+  );
+  const singleReceipt: Input = {
+    ...verticalInput,
+    receipts: [verticalInput.receipts[0]],
+  };
+  [
+    { input: singleReceipt, source: collapsed },
+    { input: verticalInput, source: _patchTempoStagger(1.5, 3) },
+  ].forEach(({ input, source }) => {
+    const report = fixtures.report(preset, input, source);
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    [18, 60, 150].forEach((frame) => {
+      assert.doesNotThrow(() => {
+        return fixtures.render(preset, input, source, frame);
+      });
+    });
+  });
+}
+
 test("journal receipts guards entrance and travel easing even when no receipts are supplied", () => {
   const noReceiptsInput = stockContracts[preset].fixtures[1].input;
   (["entrance", "travel"] as const).forEach((kind) => {
@@ -119,22 +151,9 @@ test("journal receipts guards entrance and travel easing even when no receipts a
     });
   });
 
-  [
-    { tempo: 0.8, staggerScale: 0 },
-    { tempo: 1.5, staggerScale: 3 },
-  ].forEach(({ tempo, staggerScale }) => {
-    const verticalInput: Input = {
-      ...stockContracts[preset].defaultInput,
-      foldDirection: "vertical",
-    };
-    const source = _patchTempoStagger(tempo, staggerScale);
-    const report = fixtures.report(preset, verticalInput, source);
-    assert.equal(report.ok, true, JSON.stringify(report.issues));
-    [18, 60, 150].forEach((frame) => {
-      assert.doesNotThrow(() => {
-        return fixtures.render(preset, verticalInput, source, frame);
-      });
-    });
+  _assertTempoAndStagger({
+    ...stockContracts[preset].defaultInput,
+    foldDirection: "vertical",
   });
 });
 

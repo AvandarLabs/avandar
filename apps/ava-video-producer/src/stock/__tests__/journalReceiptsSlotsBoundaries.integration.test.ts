@@ -1,4 +1,5 @@
 /** Journal Receipts face, legend dot, spine, and transit occlusion bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -48,11 +49,51 @@ function _patchStrokeScale(scale: number): VideoThemeSource {
   });
 }
 
+function _patchExtremeOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 5,
+    patch: {
+      lineHeights: { selected: "5" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.extreme",
+              emphasis: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("journal receipts admits JetBrains Mono and rejects Inter on the same entry label face boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
     ...base,
     foldDirection: "vertical",
+    copy: { ...base.copy, receiptPocket: "Pocket" },
     entries: [
       { id: "a", label: "WWWWWWWWWWWWWWWWWWWWWWWW" },
       ...base.entries.slice(1),
@@ -123,12 +164,18 @@ test("journal receipts tightens copy bounds against legend dots and scaled spine
       pending: "WWWWWWWWWWWWWWWWWWWWWWWWWW",
     },
   };
+  const pendingBounds = _getBounds(widePending, baseSource, "copy.pending");
+  assert.ok(
+    Math.abs(pendingBounds.y + pendingBounds.height - 123) < 1e-6,
+    `expected legend dot top 123, got ${pendingBounds.y + pendingBounds.height}`,
+  );
   const dotReport = fixtures.report(preset, widePending, baseSource);
   assert.equal(dotReport.ok, false);
   assert.ok(
-    _hasIssue(dotReport, "copy.pending", "word-overflow"),
+    _hasIssue(dotReport, "copy.pending", "height-overflow"),
     JSON.stringify(dotReport.issues),
   );
+  assert.equal(fixtures.report(preset, verticalInput, baseSource).ok, true);
 });
 
 test("journal receipts enforces symmetric clearance between receipt label and identifier", () => {
@@ -136,6 +183,7 @@ test("journal receipts enforces symmetric clearance between receipt label and id
   const stackedInput: Input = {
     ...base,
     foldDirection: "vertical",
+    copy: { ...base.copy, receiptPocket: "Pocket" },
     receipts: [
       { entryId: "a", label: "WWWWWWWWWW WWWWWWWWW" },
       ...base.receipts.slice(1),
@@ -164,4 +212,29 @@ test("journal receipts enforces symmetric clearance between receipt label and id
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tall, 150);
   }, /receipts\.0\.label|receipts\.0\.entryId/);
+});
+
+test("journal receipts clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const extremeSource = _patchExtremeOverflowTheme();
+  [dense, { ...dense, foldDirection: "vertical" as const }].forEach((input) => {
+    const slots = fixtures.slots(preset, input, extremeSource);
+    assert.ok(
+      slots.every((slot) => {
+        return (
+          slot.availableBounds === undefined ||
+          (slot.availableBounds.width >= 0.01 &&
+            slot.availableBounds.height >= 0.01)
+        );
+      }),
+    );
+    const report = fixtures.report(preset, input, extremeSource);
+    assert.equal(report.ok, false);
+    assert.deepEqual(
+      report.issues.filter((issue) => {
+        return issue.reason === "invalid-input";
+      }),
+      [],
+    );
+  });
 });

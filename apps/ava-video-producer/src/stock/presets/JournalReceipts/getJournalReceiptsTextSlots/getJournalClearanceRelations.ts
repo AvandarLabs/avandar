@@ -75,7 +75,7 @@ function _getEntryRelations(input: Readonly<Input>): StockTextNeighbors[] {
     return [];
   }
   const isHorizontal = input.foldDirection === "horizontal";
-  return input.entries.flatMap((_entry, index) => {
+  return input.entries.flatMap<StockTextNeighbors>((_entry, index) => {
     const labelId = `entries.${index}.label`;
     const identifierId = `entries.${index}.id`;
     return isHorizontal

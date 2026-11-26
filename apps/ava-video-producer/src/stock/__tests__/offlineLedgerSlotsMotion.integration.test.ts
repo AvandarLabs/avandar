@@ -1,4 +1,5 @@
 /** Offline Ledger motion easing, tempo, and rough-profile checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";

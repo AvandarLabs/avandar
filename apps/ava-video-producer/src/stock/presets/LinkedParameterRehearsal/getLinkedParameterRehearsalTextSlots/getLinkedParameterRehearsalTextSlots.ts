@@ -1,3 +1,4 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockLabelSlot,
   withStockTextClearance,
@@ -126,6 +127,18 @@ function _getOutputSlots(
   });
 }
 
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
 /**
  * Declares header, phase, source ruler, output ruler, and optional affine rule
  * text slots for `linked-parameter-rehearsal`.
@@ -164,7 +177,8 @@ export function getLinkedParameterRehearsalTextSlots({
     ...sourceSlots,
     ..._getOutputSlots(context),
   ];
-  return [
-    ...withStockTextClearance(slots, getRehearsalClearanceRelations(input)),
-  ];
+  return withStockTextClearance(
+    slots,
+    getRehearsalClearanceRelations(input),
+  ).map(_clampClearedSlot);
 }

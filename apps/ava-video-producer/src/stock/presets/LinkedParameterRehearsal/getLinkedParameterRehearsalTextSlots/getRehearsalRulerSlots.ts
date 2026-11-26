@@ -14,7 +14,7 @@ import {
   type RehearsalFramePose,
   type RehearsalThemeMetrics,
 } from "../LinkedParameterRehearsalTextGeometry";
-import { getRehearsalObstaclesForPose } from "./getRehearsalObstacleBoxes";
+import { getRehearsalObstaclesForPose } from "./getRehearsalObstaclesForPose";
 import { getRehearsalValueEnvelopeTexts } from "./getRehearsalValueEnvelopeTexts";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";

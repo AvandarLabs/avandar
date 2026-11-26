@@ -1,4 +1,5 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -141,6 +142,18 @@ function _buildOuterCaptionSlot(
   };
 }
 
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
 /**
  * Declares outer captions, surface label, and page entry text slots for
  * `offline-ledger` when `showLabels` is enabled, or `[]` when hidden.
@@ -168,5 +181,7 @@ export function getOfflineLedgerTextSlots({
     getLedgerSurfaceSlot(context),
     ...getLedgerEntrySlots(context),
   ];
-  return [...withStockTextClearance(slots, getLedgerClearanceRelations(input))];
+  return withStockTextClearance(slots, getLedgerClearanceRelations(input)).map(
+    _clampClearedSlot,
+  );
 }

@@ -1,3 +1,4 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { withStockTextClearance } from "../../../primitives/stockTextSlots";
 import {
   getJournalReceiptSchedule,
@@ -18,6 +19,18 @@ import {
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../JournalReceipts.schema";
+
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
 
 /**
  * Declares caption, entry, and mounted receipt text slots for
@@ -48,10 +61,8 @@ export function getJournalReceiptsTextSlots({
     ...getJournalEntrySlots(context),
     ...getJournalReceiptSlots(context),
   ];
-  return [
-    ...withStockTextClearance(
-      slots,
-      getJournalClearanceRelations(input, schedule),
-    ),
-  ];
+  return withStockTextClearance(
+    slots,
+    getJournalClearanceRelations(input, schedule),
+  ).map(_clampClearedSlot);
 }

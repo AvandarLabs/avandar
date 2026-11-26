@@ -1,4 +1,5 @@
 /** Offline Ledger checked SVG paint parity across phases and faces. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
