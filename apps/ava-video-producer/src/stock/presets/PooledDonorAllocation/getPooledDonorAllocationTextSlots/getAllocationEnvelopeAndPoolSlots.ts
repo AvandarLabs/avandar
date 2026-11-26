@@ -1,0 +1,248 @@
+import {
+  getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
+} from "../../../primitives/getBoundsClearedOfObstacles";
+import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  STOCK_TEXT_CANVAS,
+  getStockLabelSlot,
+  getStockTextPaint,
+} from "../../../primitives/stockTextSlots";
+import {
+  ALLOCATION_ITEM,
+  ALLOCATION_UNIT_HALF_STROKE,
+  createAllocationNeighbor,
+  createAllocationRawSlot,
+  getAllocationEnvelopeGeometry,
+  getAllocationSlotDiagnostic,
+  type AllocationFramePose,
+  type AllocationThemeMetrics,
+} from "../PooledDonorAllocationTextGeometry";
+import { getAllocationObstaclesForPose } from "./getAllocationObstacleBoxes";
+import { getClippedAllocationSegmentBoxes } from "./getAllocationSegmentObstacles";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
+import type {
+  SingleLineTextSlot,
+  TextSlot,
+  WrappedTextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
+import type { Input } from "../PooledDonorAllocation.schema";
+
+/** Shared theme, timeline, and scaled geometry context for allocation slots. */
+export type AllocationBuildContext = {
+  input: Input;
+  theme: ResolvedVideoTheme;
+  timeline: readonly AllocationFramePose[];
+  metrics: AllocationThemeMetrics;
+};
+
+/** Full viewBox edges for outer canvas clearance checks. */
+export const ALLOCATION_CANVAS_EDGES: StockBoundsEdges = {
+  left: STOCK_TEXT_CANVAS.x,
+  top: STOCK_TEXT_CANVAS.y,
+  right: STOCK_TEXT_CANVAS.width,
+  bottom: STOCK_TEXT_CANVAS.height,
+};
+
+function _getRawSlotBands(slot: SingleLineTextSlot): StockSlotLineBox[] {
+  const paint = getStockTextPaint(slot);
+  return paint ? [paint] : [];
+}
+
+function _getDistinctWitnesses(values: readonly number[]): string[] {
+  return [...new Set(values)]
+    .sort((first, second) => {
+      return first - second;
+    })
+    .map(String);
+}
+
+function _clearRawSlot(
+  context: Readonly<AllocationBuildContext>,
+  baseSlot: SingleLineTextSlot,
+  initial: Readonly<StockBoundsEdges>,
+  excludeEnvelopeIndex?: number,
+): SingleLineTextSlot {
+  const { input, theme, timeline, metrics } = context;
+  const bands = _getRawSlotBands(baseSlot);
+  const obstacles = timeline.flatMap((pose) => {
+    const collected = getAllocationObstaclesForPose({
+      input,
+      pose,
+      metrics,
+      excludeEnvelopeIndex,
+    });
+    return [
+      ...collected.boxes,
+      ...getClippedAllocationSegmentBoxes(collected.segments, bands),
+    ];
+  });
+  return {
+    ...baseSlot,
+    availableBounds: getBoundsClearedOfObstacles({ bands, initial, obstacles }),
+    ...getAllocationSlotDiagnostic({
+      theme,
+      boxNeighbor:
+        excludeEnvelopeIndex === undefined
+          ? createAllocationNeighbor("funding.pool", "sketch.box")
+          : undefined,
+      shapeNeighbor: createAllocationNeighbor(
+        "allocation.shapes",
+        "sketch.shape",
+      ),
+      motionNeighbor: createAllocationNeighbor(
+        "allocation.motion",
+        "motion.travel.easing",
+      ),
+    }),
+  };
+}
+
+function _getPoolRemainingSlot(
+  context: Readonly<AllocationBuildContext>,
+): SingleLineTextSlot[] {
+  const { input, theme, timeline } = context;
+  if (!input.showAllocationTotals) {
+    return [];
+  }
+  const witnesses = _getDistinctWitnesses(
+    timeline.map((pose) => {
+      return pose.poolRemaining;
+    }),
+  );
+  const settled = timeline[150]?.poolRemaining ?? 0;
+  const baseSlot = createAllocationRawSlot({
+    theme,
+    slotId: "pool.remaining",
+    fieldPath: [],
+    roleName: "secondary",
+    text: String(settled),
+    x: 220,
+    y: 277,
+    width: STOCK_TEXT_CANVAS.width - 220,
+    envelopeTexts: witnesses,
+    availableBounds: STOCK_TEXT_CANVAS,
+  });
+  return [_clearRawSlot(context, baseSlot, ALLOCATION_CANVAS_EDGES)];
+}
+
+function _getEnvelopeInnerEdges(
+  input: Readonly<Input>,
+  index: number,
+): StockBoundsEdges {
+  const env = getAllocationEnvelopeGeometry(input, index);
+  const half = ALLOCATION_UNIT_HALF_STROKE;
+  return {
+    left: env.x + half,
+    top: env.top + half,
+    right: env.x + env.width - 18 - half,
+    bottom: env.top + 42 - half,
+  };
+}
+
+function _getEnvelopeLabelSlot(
+  context: Readonly<AllocationBuildContext>,
+  index: number,
+): WrappedTextSlot {
+  const { input, theme, timeline, metrics } = context;
+  const env = getAllocationEnvelopeGeometry(input, index);
+  const baseSlot = getStockLabelSlot(
+    theme,
+    ALLOCATION_ITEM,
+    ["requests", index, "label"],
+    input.requests[index].label,
+    env.x + 12,
+    497,
+    env.width - 42,
+    12,
+    3,
+  );
+  const bands = getStockSlotLineBounds(baseSlot);
+  const obstacles = timeline.flatMap((pose) => {
+    const collected = getAllocationObstaclesForPose({ input, pose, metrics });
+    return [
+      ...collected.boxes,
+      ...getClippedAllocationSegmentBoxes(collected.segments, bands),
+    ];
+  });
+  return {
+    ...baseSlot,
+    availableBounds: getBoundsClearedOfObstacles({
+      bands,
+      initial: ALLOCATION_CANVAS_EDGES,
+      obstacles,
+    }),
+    ...getAllocationSlotDiagnostic({
+      theme,
+      shapeNeighbor: createAllocationNeighbor(
+        `requests.${index}.envelope`,
+        "sketch.shape",
+      ),
+      motionNeighbor: createAllocationNeighbor(
+        "allocation.motion",
+        "motion.travel.easing",
+      ),
+    }),
+  };
+}
+
+function _getEnvelopeTotalSlot(
+  context: Readonly<AllocationBuildContext>,
+  index: number,
+  innerEdges: Readonly<StockBoundsEdges>,
+): SingleLineTextSlot[] {
+  const { input, theme, timeline } = context;
+  if (!input.showAllocationTotals) {
+    return [];
+  }
+  const env = getAllocationEnvelopeGeometry(input, index);
+  const witnesses = _getDistinctWitnesses(
+    timeline.map((pose) => {
+      return pose.arrivedCounts[index] ?? 0;
+    }),
+  );
+  const settled = timeline[150]?.arrivedCounts[index] ?? 0;
+  const baseSlot = createAllocationRawSlot({
+    theme,
+    slotId: `requests.${index}.allocatedCredits`,
+    fieldPath: [],
+    roleName: "value",
+    text: String(settled),
+    x: env.x + env.width - 36,
+    y: env.top + 27,
+    width: env.width - 36,
+    anchor: "end",
+    envelopeTexts: witnesses,
+    availableBounds: STOCK_TEXT_CANVAS,
+  });
+  return [_clearRawSlot(context, baseSlot, innerEdges, index)];
+}
+
+/** Builds pool balance and envelope ordinal, label, and total slots. */
+export function getAllocationEnvelopeAndPoolSlots(
+  context: Readonly<AllocationBuildContext>,
+): TextSlot[] {
+  const { input, theme } = context;
+  const requestSlots = input.requests.flatMap((_request, index) => {
+    const env = getAllocationEnvelopeGeometry(input, index);
+    const innerEdges = _getEnvelopeInnerEdges(input, index);
+    const ordinalBase = createAllocationRawSlot({
+      theme,
+      slotId: `requests.${index}.ordinal`,
+      fieldPath: [],
+      roleName: "value",
+      text: String(index + 1),
+      x: env.x + 12,
+      y: env.top + 27,
+      width: env.width - 36,
+      availableBounds: STOCK_TEXT_CANVAS,
+    });
+    return [
+      _clearRawSlot(context, ordinalBase, innerEdges, index),
+      _getEnvelopeLabelSlot(context, index),
+      ..._getEnvelopeTotalSlot(context, index, innerEdges),
+    ];
+  });
+  return [..._getPoolRemainingSlot(context), ...requestSlots];
+}

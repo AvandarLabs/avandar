@@ -1,5 +1,6 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AllocationCheckedRawText } from "./AllocationCheckedRawText";
 import type { getAllocationTokensFromInputAndFrame } from "./getAllocationTokensFromInputAndFrame";
 import type { Input } from "./PooledDonorAllocation.schema";
 import type { ReactNode } from "react";
@@ -34,17 +35,12 @@ export function FundingPool({
         stroke={graphicTokens.color.inactive}
       />
       {input.showAllocationTotals ? (
-        <text
-          data-pool-balance={remaining}
-          x={220}
-          y={277}
+        <AllocationCheckedRawText
+          slotId="pool.remaining"
+          text={String(remaining)}
           fill={accent}
-          fontSize={graphicTokens.text.graphic.secondary.fontSize}
-          fontFamily={graphicTokens.text.graphic.secondary.fontFamily}
-          fontWeight={graphicTokens.text.graphic.secondary.fontWeight}
-        >
-          {remaining}
-        </text>
+          poolBalance={remaining}
+        />
       ) : undefined}
     </g>
   );

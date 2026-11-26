@@ -1,23 +1,14 @@
-import type { useDonorTokenPresentation } from "./useDonorTokenPresentation";
+import { AllocationCheckedRawText } from "../AllocationCheckedRawText";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useDonorTokenPresentation>,
-  "requestOrdinal" | "tokens" | "ordinalSize" | "data"
->;
-/** Render the donor request ordinal. */
-export function DonorRequestOrdinal(props: Readonly<Props>): ReactNode {
-  return (
-    <text
-      x={0}
-      y={17}
-      textAnchor="middle"
-      fontSize={props.ordinalSize}
-      fontWeight={props.data.fontWeight}
-      fontFamily={props.data.fontFamily}
-      fill={props.tokens.color.ground}
-    >
-      {props.requestOrdinal}
-    </text>
-  );
+type Props = {
+  slotId: string;
+  fill: string;
+};
+/** Render the checked donor request ordinal. */
+export function DonorRequestOrdinal({
+  slotId,
+  fill,
+}: Readonly<Props>): ReactNode {
+  return <AllocationCheckedRawText slotId={slotId} fill={fill} />;
 }

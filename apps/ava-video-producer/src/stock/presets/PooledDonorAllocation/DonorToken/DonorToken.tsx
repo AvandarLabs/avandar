@@ -1,4 +1,5 @@
 import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
+import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
 import { DonorRequestOrdinal } from "./DonorRequestOrdinal";
 import { DonorTokenOutline } from "./DonorTokenOutline";
 import { useDonorTokenPresentation } from "./useDonorTokenPresentation";
@@ -12,41 +13,41 @@ type Props = {
 };
 /** Donor identity and earmark ribbon remain on the same single-credit token. */
 export function DonorToken(props: Readonly<Props>): ReactNode {
+  const { token } = props;
   const presentation = useDonorTokenPresentation(props);
-
+  const prefix = `tokens.${token.donorIndex}.${token.unitIndex}`;
+  const markSlot = useStockRawTextSlot(`${prefix}.mark`);
+  const isFlexible = token.donor.earmarkedRequestId === null;
+  const color = presentation.tokens.color;
   return (
     <g
-      data-token={`${props.token.donorIndex}:${props.token.unitIndex}`}
-      data-donor={props.token.donor.id}
-      data-owner={props.token.owner}
-      data-request={
-        props.token.arrived ? (props.token.requestId ?? undefined) : undefined
-      }
-      data-earmark={props.token.donor.earmarkedRequestId ?? undefined}
-      data-flexible={props.token.donor.earmarkedRequestId === null}
-      data-x={props.token.x}
-      data-y={props.token.y}
-      transform={`translate(${props.token.x} ${props.token.y})`}
+      data-token={`${token.donorIndex}:${token.unitIndex}`}
+      data-donor={token.donor.id}
+      data-owner={token.owner}
+      data-request={token.arrived ? (token.requestId ?? undefined) : undefined}
+      data-earmark={token.donor.earmarkedRequestId ?? undefined}
+      data-flexible={isFlexible}
+      data-x={token.x}
+      data-y={token.y}
+      transform={`translate(${token.x} ${token.y})`}
     >
       <DonorTokenOutline {...presentation} />
       <LiteralDataText
-        value={props.token.donor.mark}
+        slotContext={markSlot}
+        value={token.donor.mark}
         x={-12}
         y={3}
-        color={presentation.tokens.color.text}
+        color={color.text}
       />
-      {props.token.donor.earmarkedRequestId === null ? (
-        <path
-          d="M0 9 L4 13 L0 17 L-4 13 Z"
-          fill={presentation.tokens.color.accentAlt}
-        />
+      {isFlexible ? (
+        <path d="M0 9 L4 13 L0 17 L-4 13 Z" fill={color.accentAlt} />
       ) : (
         <>
-          <path
-            d="M-7 8 H7 V20 L0 17 L-7 20 Z"
-            fill={presentation.tokens.color.highlight}
+          <path d="M-7 8 H7 V20 L0 17 L-7 20 Z" fill={color.highlight} />
+          <DonorRequestOrdinal
+            slotId={`${prefix}.ordinal`}
+            fill={color.ground}
           />
-          <DonorRequestOrdinal {...presentation} />
         </>
       )}
     </g>
