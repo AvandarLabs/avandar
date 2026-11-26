@@ -1,3 +1,4 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockLabelSlot,
   withStockTextClearance,
@@ -105,6 +106,18 @@ function _getValueSlots(
   });
 }
 
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
 /**
  * Declares context, estimate, optional reference, axis bounds, optional values,
  * unit, interval label, and interpretation slots for `uncertainty-unfold`.
@@ -130,7 +143,8 @@ export function getUncertaintyUnfoldTextSlots({
     ..._getValueSlots(context),
     ...getUncertaintyBottomSlots(context),
   ];
-  return [
-    ...withStockTextClearance(slots, getUncertaintyClearanceRelations(input)),
-  ];
+  return withStockTextClearance(
+    slots,
+    getUncertaintyClearanceRelations(input),
+  ).map(_clampClearedSlot);
 }

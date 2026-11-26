@@ -48,6 +48,45 @@ function _patchStrokeScale(scale: number): VideoThemeSource {
   });
 }
 
+function _patchExtremeOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 5,
+    patch: {
+      lineHeights: { selected: "5" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.extreme",
+              emphasis: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("uncertainty unfold admits JetBrains Mono and rejects Inter on the interval-label face boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
@@ -130,4 +169,39 @@ test("uncertainty unfold tightens axis minimum clearance against the scaled refe
       Math.abs(minHeavy.x + minHeavy.width - 171.5) < 1e-6,
     `expected scaled blade left edge 174.5 -> 171.5, got ${minBase.x + minBase.width} -> ${minHeavy.x + minHeavy.width}`,
   );
+});
+
+test("uncertainty unfold clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const minReferenceInput: Input = {
+    ...dense,
+    reference: { value: dense.axis.min, label: "Reference at axis minimum" },
+  };
+  const extremeSource = _patchExtremeOverflowTheme();
+
+  [dense, minReferenceInput].forEach((input) => {
+    const slots = fixtures.slots(preset, input, extremeSource);
+    assert.ok(
+      slots.every((slot) => {
+        return (
+          slot.availableBounds === undefined ||
+          (slot.availableBounds.width >= 0.01 &&
+            slot.availableBounds.height >= 0.01)
+        );
+      }),
+    );
+    const report = fixtures.report(preset, input, extremeSource);
+    assert.equal(report.ok, false);
+    assert.ok(
+      _hasIssue(report, "reference.label", "height-overflow") &&
+        _hasIssue(report, "interpretation", "height-overflow"),
+      JSON.stringify(report.issues),
+    );
+    assert.deepEqual(
+      report.issues.filter((issue) => {
+        return issue.reason === "invalid-input";
+      }),
+      [],
+    );
+  });
 });

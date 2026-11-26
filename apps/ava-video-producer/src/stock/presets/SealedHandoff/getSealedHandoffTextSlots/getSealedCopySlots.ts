@@ -11,7 +11,7 @@ import {
   type SealedFramePose,
   type SealedThemeMetrics,
 } from "../SealedHandoffTextGeometry";
-import { getSealedCopyObstaclesForPose } from "./getSealedObstacleBoxes";
+import { getSealedCopyObstaclesForPose } from "./getSealedCopyObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlotIdentity,

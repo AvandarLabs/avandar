@@ -1,4 +1,5 @@
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -14,7 +15,7 @@ import {
   getWorkTimelineFromTheme,
 } from "../WorkDecompositionTextGeometry";
 import { getWorkClearanceRelations } from "./getWorkClearanceRelations";
-import { getWorkObstaclesForPose } from "./getWorkObstacleBoxes";
+import { getWorkObstaclesForPose } from "./getWorkObstaclesForPose";
 import { getWorkParentSlot, type WorkBuildContext } from "./getWorkParentSlot";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -194,6 +195,18 @@ function _getSummarySlots(
   return [groupingSlot, unitSlot, ..._getTotalEffortSlots(context)];
 }
 
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
 /**
  * Declares parent, grouping, piece label, optional effort, and unit text slots
  * for `work-decomposition`.
@@ -217,5 +230,7 @@ export function getWorkDecompositionTextSlots({
     ..._getPieceSlots(context),
     ..._getSummarySlots(context),
   ];
-  return [...withStockTextClearance(slots, getWorkClearanceRelations(input))];
+  return withStockTextClearance(slots, getWorkClearanceRelations(input)).map(
+    _clampClearedSlot,
+  );
 }

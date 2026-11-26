@@ -7,15 +7,15 @@ import type {
   UncertaintyThemeMetrics,
 } from "../UncertaintyUnfoldTextGeometry";
 
-type Point2D = Readonly<{ x: number; y: number }>;
+type Point2D = { x: number; y: number };
 
-type LineSegment = Readonly<{
+type LineSegment = {
   x1: number;
   y1: number;
   x2: number;
   y2: number;
   strokeHalf: number;
-}>;
+};
 
 const DEFAULT_STROKE_HALF = 0.5;
 
@@ -46,10 +46,7 @@ function _clipPolygonToYBound(
   });
 }
 
-function _getSegmentObstacle(
-  segment: LineSegment,
-  bandRange: Readonly<{ yMin: number; yMax: number }> | undefined,
-): StockObstacleBox[] {
+function _getSegmentCorners(segment: Readonly<LineSegment>): Point2D[] {
   const deltaX = segment.x2 - segment.x1;
   const deltaY = segment.y2 - segment.y1;
   const length = Math.hypot(deltaX, deltaY);
@@ -58,24 +55,27 @@ function _getSegmentObstacle(
   }
   const normalX = (-deltaY / length) * segment.strokeHalf;
   const normalY = (deltaX / length) * segment.strokeHalf;
-  const corners: readonly Point2D[] = [
+  return [
     { x: segment.x1 + normalX, y: segment.y1 + normalY },
     { x: segment.x2 + normalX, y: segment.y2 + normalY },
     { x: segment.x2 - normalX, y: segment.y2 - normalY },
     { x: segment.x1 - normalX, y: segment.y1 - normalY },
   ];
-  const segYMin = Math.min(
-    corners[0].y,
-    corners[1].y,
-    corners[2].y,
-    corners[3].y,
-  );
-  const segYMax = Math.max(
-    corners[0].y,
-    corners[1].y,
-    corners[2].y,
-    corners[3].y,
-  );
+}
+
+function _getSegmentObstacle(
+  segment: Readonly<LineSegment>,
+  bandRange: Readonly<{ yMin: number; yMax: number }> | undefined,
+): StockObstacleBox[] {
+  const corners = _getSegmentCorners(segment);
+  if (corners.length === 0) {
+    return [];
+  }
+  const ys = corners.map((corner) => {
+    return corner.y;
+  });
+  const segYMin = Math.min(...ys);
+  const segYMax = Math.max(...ys);
   const overlapsY =
     bandRange !== undefined &&
     bandRange.yMin < segYMax &&
@@ -105,7 +105,7 @@ function _getSegmentObstacle(
 
 function _getBandRange(
   bands: readonly StockSlotLineBox[],
-): Readonly<{ yMin: number; yMax: number }> | undefined {
+): { yMin: number; yMax: number } | undefined {
   if (bands.length === 0) {
     return undefined;
   }

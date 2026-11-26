@@ -7,7 +7,7 @@ import type {
 } from "../WorkDecompositionTextGeometry";
 
 type PartitionPiece = ReturnType<typeof getWorkPartitionFromInput>[number];
-type Point2D = Readonly<{ x: number; y: number }>;
+type Point2D = { x: number; y: number };
 
 const STROKE_HALF = 0.5;
 const MITER_LIMIT = 4;
@@ -55,13 +55,12 @@ function _clipPolygonToYBound(
   });
 }
 
-function _getClippedSegmentBox(
+function _getSegmentCorners(
   x1: number,
   y1: number,
   x2: number,
   y2: number,
-  bandRange: Readonly<{ yMin: number; yMax: number }> | undefined,
-): StockObstacleBox[] {
+): Point2D[] {
   const deltaX = x2 - x1;
   const deltaY = y2 - y1;
   const length = Math.hypot(deltaX, deltaY);
@@ -70,24 +69,30 @@ function _getClippedSegmentBox(
   }
   const normalX = (-deltaY / length) * STROKE_HALF;
   const normalY = (deltaX / length) * STROKE_HALF;
-  const corners: readonly Point2D[] = [
+  return [
     { x: x1 + normalX, y: y1 + normalY },
     { x: x2 + normalX, y: y2 + normalY },
     { x: x2 - normalX, y: y2 - normalY },
     { x: x1 - normalX, y: y1 - normalY },
   ];
-  const segYMin = Math.min(
-    corners[0].y,
-    corners[1].y,
-    corners[2].y,
-    corners[3].y,
-  );
-  const segYMax = Math.max(
-    corners[0].y,
-    corners[1].y,
-    corners[2].y,
-    corners[3].y,
-  );
+}
+
+function _getClippedSegmentBox(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  bandRange: Readonly<{ yMin: number; yMax: number }> | undefined,
+): StockObstacleBox[] {
+  const corners = _getSegmentCorners(x1, y1, x2, y2);
+  if (corners.length === 0) {
+    return [];
+  }
+  const ys = corners.map((corner) => {
+    return corner.y;
+  });
+  const segYMin = Math.min(...ys);
+  const segYMax = Math.max(...ys);
   const overlapsY =
     bandRange !== undefined &&
     bandRange.yMin < segYMax &&

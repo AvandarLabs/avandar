@@ -1,3 +1,6 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
+import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type {
   FoundationFramePose,
@@ -103,4 +106,32 @@ export function getFoundationObstaclesForPose(
     ..._getSupportBoxes(pose, metrics, 0),
     ..._getGroundBox(pose, metrics),
   ];
+}
+
+/** Computes the intersected inner card bounds for one lifted approach. */
+export function getApproachCardBounds(
+  index: number,
+  timeline: readonly FoundationFramePose[],
+  metrics: Readonly<FoundationThemeMetrics>,
+): StockTextRectangle {
+  const leftX = 80 + index * 440;
+  const half = metrics.approachStrokeHalf;
+  const initial: StockTextRectangle = {
+    x: leftX + half,
+    y: 180 + half,
+    width: Math.max(0.01, 360 - half * 2),
+    height: Math.max(0.01, 190 - half * 2),
+  };
+  return timeline
+    .filter((pose) => {
+      return pose.approachVisible[index];
+    })
+    .reduce<StockTextRectangle>((current, pose) => {
+      return getIntersectedStockBounds(current, {
+        x: STOCK_TEXT_CANVAS.x,
+        y: STOCK_TEXT_CANVAS.y - pose.approachOffsetY[index],
+        width: STOCK_TEXT_CANVAS.width,
+        height: STOCK_TEXT_CANVAS.height,
+      });
+    }, initial);
 }

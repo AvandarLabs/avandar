@@ -15,7 +15,7 @@ import {
   type WorkFramePose,
   type WorkThemeMetrics,
 } from "../WorkDecompositionTextGeometry";
-import { getWorkObstaclesForPose } from "./getWorkObstacleBoxes";
+import { getWorkObstaclesForPose } from "./getWorkObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,

@@ -77,6 +77,45 @@ function _patchCornerScale(scale: number): VideoThemeSource {
   });
 }
 
+function _patchExtremeOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 6,
+    patch: {
+      lineHeights: { selected: "6" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.extreme",
+              emphasis: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("sealed handoff admits Figtree Studio and rejects Inter on the open lower-flap boundary", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const figtree = fixtures.theme("figtreeStudio");
@@ -166,5 +205,51 @@ test("sealed handoff bounds top copy above the peak travel flap apex and keeps a
       roundedSender.y >= 48 &&
       roundedSender.y + roundedSender.height <= 88,
     `expected address.sender inside opaque backing rect, got ${JSON.stringify(roundedSender)}`,
+  );
+});
+
+test("sealed handoff clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const base = stockContracts[preset].defaultInput;
+  const wrappedBrief = `${"W".repeat(17)} ${"W".repeat(17)}`;
+  const wrappedAddress = "W".repeat(28);
+  const wrappedInput: Input = {
+    ...base,
+    showExteriorReference: true,
+    brief: [
+      { id: "line-1", line: wrappedBrief },
+      { id: "line-2", line: wrappedBrief },
+      { id: "line-3", line: wrappedBrief },
+    ],
+    address: {
+      sender: wrappedAddress,
+      recipient: wrappedAddress,
+      reference: wrappedAddress,
+    },
+  };
+  const extremeSource = _patchExtremeOverflowTheme();
+  const slots = fixtures.slots(preset, wrappedInput, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+
+  const report = fixtures.report(preset, wrappedInput, extremeSource);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "brief.1.line", "height-overflow") &&
+      _hasIssue(report, "brief.2.line", "height-overflow") &&
+      _hasIssue(report, "address.recipient", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    [],
   );
 });

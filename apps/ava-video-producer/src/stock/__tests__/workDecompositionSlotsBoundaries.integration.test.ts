@@ -56,6 +56,45 @@ function _patchHeavyPieceStroke(): VideoThemeSource {
   });
 }
 
+function _patchExtremeOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 5,
+    patch: {
+      lineHeights: { selected: "5" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.extreme",
+              emphasis: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("work decomposition admits JetBrains Mono and rejects Inter on the grouping-label face boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
@@ -125,5 +164,33 @@ test("work decomposition tightens parent, piece, and unit bounds against bracket
     Math.abs(unitWithEffort.y - 524.5) < 1e-6 &&
       Math.abs(unitHeavy.y - 526) < 1e-6,
     `expected unitLabel top 524.5 -> 526 under heavy piece stroke, got ${unitWithEffort.y} -> ${unitHeavy.y}`,
+  );
+});
+
+test("work decomposition clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const extremeSource = _patchExtremeOverflowTheme();
+  const slots = fixtures.slots(preset, denseInput, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+
+  const report = fixtures.report(preset, denseInput, extremeSource);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "workItems.0.label", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    [],
   );
 });

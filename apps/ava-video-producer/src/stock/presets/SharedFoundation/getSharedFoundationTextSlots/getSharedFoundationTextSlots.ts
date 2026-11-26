@@ -17,6 +17,7 @@ import {
 } from "../SharedFoundationTextGeometry";
 import { getFoundationClearanceRelations } from "./getFoundationClearanceRelations";
 import {
+  getApproachCardBounds,
   getApproachLocalObstaclesForPose,
   getConnectorObstaclesForPose,
   getFoundationObstaclesForPose,
@@ -89,31 +90,16 @@ function _getConnectorSlot(
   };
 }
 
-function _getApproachCardBounds(
-  index: number,
-  timeline: readonly FoundationFramePose[],
-  metrics: Readonly<FoundationThemeMetrics>,
-): StockTextRectangle {
-  const leftX = 80 + index * 440;
-  const half = metrics.approachStrokeHalf;
-  const initial: StockTextRectangle = {
-    x: leftX + half,
-    y: 180 + half,
-    width: Math.max(0.01, 360 - half * 2),
-    height: Math.max(0.01, 190 - half * 2),
-  };
-  return timeline
-    .filter((pose) => {
-      return pose.approachVisible[index];
-    })
-    .reduce<StockTextRectangle>((current, pose) => {
-      return getIntersectedStockBounds(current, {
-        x: STOCK_TEXT_CANVAS.x,
-        y: STOCK_TEXT_CANVAS.y - pose.approachOffsetY[index],
-        width: STOCK_TEXT_CANVAS.width,
-        height: STOCK_TEXT_CANVAS.height,
-      });
-    }, initial);
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
 }
 
 function _buildApproachTextSlot(
@@ -161,7 +147,7 @@ function _getApproachSlots(
   const { input, theme, timeline, metrics } = context;
   return input.approaches.flatMap((approach, index) => {
     const centerX = 80 + index * 440 + 180;
-    const cardBounds = _getApproachCardBounds(index, timeline, metrics);
+    const cardBounds = getApproachCardBounds(index, timeline, metrics);
     const labelBase: WrappedTextSlot = {
       ...getStockLabelSlot(
         theme,
@@ -291,5 +277,7 @@ export function getSharedFoundationTextSlots({
     ..._getApproachSlots(context),
     ..._getFoundationCopySlots(context),
   ];
-  return [...withStockTextClearance(slots, getFoundationClearanceRelations())];
+  return withStockTextClearance(slots, getFoundationClearanceRelations()).map(
+    _clampClearedSlot,
+  );
 }

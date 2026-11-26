@@ -81,6 +81,45 @@ function _patchCardCollisionTheme(): VideoThemeSource {
   });
 }
 
+function _patchExtremeOverflowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 5,
+    patch: {
+      lineHeights: { selected: "5" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { extreme: 12 },
+            multiplier: { extreme: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.extreme",
+              emphasis: "$atomic.strokeWidth.extreme",
+              scale: "$atomic.multiplier.extreme",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  stroke: "$atomic.strokeWidth.extreme",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("shared foundation admits JetBrains Mono and rejects Inter on the shared principle ground boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
@@ -173,5 +212,43 @@ test("shared foundation tightens connector, card, and principle bounds against s
     Math.abs(principleBase.y + principleBase.height - 548.5) < 1e-6 &&
       Math.abs(principleHeavy.y + principleHeavy.height - 545.5) < 1e-6,
     `expected ground line top 548.5 -> 545.5, got ${principleBase.y + principleBase.height} -> ${principleHeavy.y + principleHeavy.height}`,
+  );
+});
+
+test("shared foundation clamps extreme post-clearance bounds without emitting invalid-input", () => {
+  const base = stockContracts[preset].defaultInput;
+  const wrappedLabel = `${"W".repeat(11)} ${"W".repeat(11)}`;
+  const wrappedTrait = `${"W".repeat(17)} ${"W".repeat(17)}`;
+  const wrappedInput: Input = {
+    ...base,
+    approaches: [
+      { id: "left", label: wrappedLabel, distinction: wrappedTrait },
+      { id: "right", label: wrappedLabel, distinction: wrappedTrait },
+    ],
+  };
+  const extremeSource = _patchExtremeOverflowTheme();
+  const slots = fixtures.slots(preset, wrappedInput, extremeSource);
+  assert.ok(
+    slots.every((slot) => {
+      return (
+        slot.availableBounds === undefined ||
+        (slot.availableBounds.width >= 0.01 &&
+          slot.availableBounds.height >= 0.01)
+      );
+    }),
+  );
+
+  const report = fixtures.report(preset, wrappedInput, extremeSource);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "approaches.0.label", "height-overflow") &&
+      _hasIssue(report, "approaches.1.label", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }),
+    [],
   );
 });

@@ -41,6 +41,18 @@ function _intersectCanvasPoses(
   }, initial);
 }
 
+function _clampClearedSlot(slot: TextSlot): TextSlot {
+  return slot.availableBounds
+    ? {
+        ...slot,
+        availableBounds: getIntersectedStockBounds(
+          slot.availableBounds,
+          slot.availableBounds,
+        ),
+      }
+    : slot;
+}
+
 function _getBriefSlots(
   context: Readonly<SealedBuildContext>,
 ): WrappedTextSlot[] {
@@ -83,6 +95,38 @@ function _getBriefSlots(
   });
 }
 
+function _getAddressAvailableBounds(
+  baseSlot: Readonly<WrappedTextSlot>,
+  envelopeCornerRadius: number,
+  rowY: number,
+  offsets: ReadonlyArray<Readonly<{ deltaX: number; deltaY: number }>>,
+): StockTextRectangle {
+  const inset = getRoundedRectInsetFromTextSlot({
+    slot: baseSlot,
+    width: 536,
+    height: 266,
+    radius: envelopeCornerRadius,
+    stroke: STROKE_HALF,
+    top: 0,
+  });
+  const inner: StockTextRectangle = {
+    x: STROKE_HALF + inset,
+    y: STROKE_HALF,
+    width: Math.max(0.01, 536 - (STROKE_HALF + inset) * 2),
+    height: 266 - STROKE_HALF * 2,
+  };
+  const backing: StockTextRectangle = {
+    x: 28,
+    y: rowY - 16,
+    width: 480,
+    height: 40,
+  };
+  return _intersectCanvasPoses(
+    getIntersectedStockBounds(backing, inner),
+    offsets,
+  );
+}
+
 function _buildAddressSlot(
   context: Readonly<SealedBuildContext>,
   row: Readonly<{ key: keyof Input["address"]; y: number }>,
@@ -103,30 +147,12 @@ function _buildAddressSlot(
     ),
     anchor: "middle",
   };
-  const inset = getRoundedRectInsetFromTextSlot({
-    slot: baseSlot,
-    width: 536,
-    height: 266,
-    radius: metrics.envelopeCornerRadius,
-    stroke: STROKE_HALF,
-    top: 0,
-  });
-  const inner: StockTextRectangle = {
-    x: STROKE_HALF + inset,
-    y: STROKE_HALF,
-    width: Math.max(0.01, 536 - (STROKE_HALF + inset) * 2),
-    height: 266 - STROKE_HALF * 2,
-  };
-  const backing: StockTextRectangle = {
-    x: 28,
-    y: row.y - 16,
-    width: 480,
-    height: 40,
-  };
   return {
     ...baseSlot,
-    availableBounds: _intersectCanvasPoses(
-      getIntersectedStockBounds(backing, inner),
+    availableBounds: _getAddressAvailableBounds(
+      baseSlot,
+      metrics.envelopeCornerRadius,
+      row.y,
       offsets,
     ),
     ...getSealedSlotDiagnostic({
@@ -188,5 +214,7 @@ export function getSealedHandoffTextSlots({
     ..._getAddressSlots(context),
     ...getSealedCopySlots(context),
   ];
-  return [...withStockTextClearance(slots, getSealedClearanceRelations(input))];
+  return withStockTextClearance(slots, getSealedClearanceRelations(input)).map(
+    _clampClearedSlot,
+  );
 }

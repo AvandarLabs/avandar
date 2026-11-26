@@ -12,7 +12,7 @@ import {
   type UncertaintyFramePose,
   type UncertaintyThemeMetrics,
 } from "../UncertaintyUnfoldTextGeometry";
-import { getUncertaintyObstaclesForPose } from "./getUncertaintyObstacleBoxes";
+import { getUncertaintyObstaclesForPose } from "./getUncertaintyObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlotIdentity,
