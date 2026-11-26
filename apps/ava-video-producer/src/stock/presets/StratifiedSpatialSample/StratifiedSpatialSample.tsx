@@ -1,3 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getStratifiedSpatialSampleTextSlots } from "./getStratifiedSpatialSampleTextSlots/getStratifiedSpatialSampleTextSlots";
 import { SampleCopy } from "./SampleCopy";
 import { SampleSites } from "./SampleSites";
 import { StratumFrame } from "./StratumFrame";
@@ -13,11 +16,15 @@ export function StratifiedSpatialSample({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getStratifiedSpatialSampleTextSlots({ input, theme });
   return (
-    <g>
-      <StratumFrame input={input} frame={frame} accent={accent} />
-      <SampleSites input={input} frame={frame} accent={accent} />
-      <SampleCopy input={input} frame={frame} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <StratumFrame input={input} frame={frame} accent={accent} />
+        <SampleSites input={input} frame={frame} accent={accent} />
+        <SampleCopy input={input} frame={frame} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }
