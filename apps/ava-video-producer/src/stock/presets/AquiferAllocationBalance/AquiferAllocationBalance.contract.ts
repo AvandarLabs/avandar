@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./AquiferAllocationBalance.fixtures";
 import {
   METADATA,
@@ -7,6 +8,7 @@ import {
   bindingExamples,
 } from "./AquiferAllocationBalance.metadata";
 import { inputSchema, SEMANTIC_RULES } from "./AquiferAllocationBalance.schema";
+import { getAquiferAllocationBalanceTextSlots } from "./getAquiferAllocationBalanceTextSlots/getAquiferAllocationBalanceTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./AquiferAllocationBalance.schema";
 /** Versioned renderer-free contract for the named scene. */
@@ -23,6 +25,10 @@ export const aquiferAllocationBalanceContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getAquiferAllocationBalanceTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
