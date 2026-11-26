@@ -1,21 +1,15 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import type { Input } from "../PracticeToWorkSample.schema";
+import { PracticeCheckedLabel } from "../PracticeCheckedLabel";
 import type { ReactNode } from "react";
 
-type Props = { task: Input["task"] };
+type Props = { isPractice: boolean };
 
 /** The measured value and its unit, under the mark. */
-export function MeasurementLabel({ task }: Readonly<Props>): ReactNode {
+export function MeasurementLabel({ isPractice }: Readonly<Props>): ReactNode {
   return (
-    <FitText
-      text={`${task.value} ${task.unit}`}
+    <PracticeCheckedLabel
+      slotId={isPractice ? "measurements.practice" : "measurements.application"}
       x={30}
       y={95}
-      width={180}
-      fontSize={14}
-      maxLines={1}
-      normalizeWhitespace
-      breakLongWords
     />
   );
 }

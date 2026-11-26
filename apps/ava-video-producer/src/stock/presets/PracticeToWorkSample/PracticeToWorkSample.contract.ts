@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPracticeToWorkSampleTextSlots } from "./getPracticeToWorkSampleTextSlots/getPracticeToWorkSampleTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PracticeToWorkSample.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const practiceToWorkSampleContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPracticeToWorkSampleTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
