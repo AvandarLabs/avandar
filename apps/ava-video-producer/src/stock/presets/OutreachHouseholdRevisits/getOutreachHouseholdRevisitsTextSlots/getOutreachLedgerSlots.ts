@@ -1,18 +1,11 @@
 import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
 } from "../../../primitives/stockTextSlots";
 import {
   OUTREACH_ITEM,
   OUTREACH_LEDGER_KEYS,
-  createOutreachNeighbor,
   getOutreachLedgerEnvelopes,
-  getOutreachSlotDiagnostic,
   type OutreachLedgerEnvelope,
   type OutreachLedgerKey,
 } from "../OutreachHouseholdRevisitsTextGeometry";
@@ -27,14 +20,13 @@ function _isLedgerColumnVisible(
   return key === "visits" || key === "visited" ? input.showUniqueLedger : true;
 }
 
-function _buildLedgerValueSlot(
+function _createLedgerValueSlot(
   theme: ResolvedVideoTheme,
   key: OutreachLedgerKey,
   x: number,
   envelope: Readonly<OutreachLedgerEnvelope>,
-  mapObstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot {
-  const base: WrappedTextSlot = {
+  return {
     item: OUTREACH_ITEM,
     slotId: `ledger.${key}.value`,
     fieldPath: [key === "denominator" ? "households" : "visits"],
@@ -49,37 +41,17 @@ function _buildLedgerValueSlot(
     maxLines: 1,
     normalizeWhitespace: true,
     breakLongWords: false,
-  };
-  return {
-    ...base,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(base),
-      initial: {
-        left: STOCK_TEXT_CANVAS.x,
-        top: STOCK_TEXT_CANVAS.y,
-        right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-        bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-      },
-      obstacles: mapObstacles,
-    }),
-    ...getOutreachSlotDiagnostic({
-      theme,
-      motionNeighbor: createOutreachNeighbor(
-        "worker.travel",
-        "motion.travel.easing",
-      ),
-    }),
+    availableBounds: STOCK_TEXT_CANVAS,
   };
 }
 
 /**
  * Declares animated ledger count slots (with frame-invariant `envelopeTexts`)
- * and ledger caption slots for `getOutreachHouseholdRevisitsTextSlots`.
+ * and ledger caption slots before directional text-to-text clearance.
  */
 export function getOutreachLedgerSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  mapObstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   const envelopes = getOutreachLedgerEnvelopes(input);
   return OUTREACH_LEDGER_KEYS.flatMap((key, index) => {
@@ -88,7 +60,7 @@ export function getOutreachLedgerSlots(
     }
     const x = 45 + index * 150;
     return [
-      _buildLedgerValueSlot(theme, key, x, envelopes[key], mapObstacles),
+      _createLedgerValueSlot(theme, key, x, envelopes[key]),
       getStockLabelSlot(
         theme,
         OUTREACH_ITEM,

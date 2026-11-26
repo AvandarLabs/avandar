@@ -36,7 +36,7 @@ export function ClinicSlots({
               x={680}
               y={162 + index * 44}
               width={240}
-              fontSize={14}
+              size={14}
               maxLines={2}
             />
           </g>

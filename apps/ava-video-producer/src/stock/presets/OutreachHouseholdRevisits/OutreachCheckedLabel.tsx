@@ -9,7 +9,7 @@ type Props = {
   x: number;
   y: number;
   width: number;
-  fontSize: FitTextSize;
+  size: FitTextSize;
   maxLines: number;
   anchor?: "start" | "middle" | "end";
   color?: string;
@@ -26,14 +26,15 @@ export function OutreachCheckedLabel({
   x,
   y,
   width,
-  fontSize,
+  size,
   maxLines,
   anchor = "start",
   color,
   breakLongWords = true,
 }: Readonly<Props>): ReactNode {
   const slot = useStockWrappedTextSlot(slotId);
-  if (text !== slot.text && !slot.envelopeTexts?.includes(text)) {
+  const allowedTexts = new Set(slot.envelopeTexts ?? []);
+  if (text !== slot.text && !allowedTexts.has(text)) {
     throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
   }
   return (
@@ -42,7 +43,7 @@ export function OutreachCheckedLabel({
       x={x}
       y={y}
       width={width}
-      fontSize={fontSize}
+      fontSize={size}
       maxLines={maxLines}
       anchor={anchor}
       color={color}

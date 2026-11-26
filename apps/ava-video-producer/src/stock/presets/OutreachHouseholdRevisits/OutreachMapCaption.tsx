@@ -15,7 +15,7 @@ export function OutreachMapCaption(props: Readonly<Props>): ReactNode {
       x={50}
       y={78}
       width={540}
-      fontSize={14}
+      size={14}
       maxLines={3}
     />
   );

@@ -25,6 +25,9 @@ export const MISSED_VISIT_OUTCOMES = [
   "attended",
 ] as const;
 
+/** Two-dimensional point in authored viewBox coordinates. */
+export type MissedVisitPoint = Readonly<{ x: number; y: number }>;
+
 /** Scaled stroke halves derived from the resolved theme for glyphs. */
 export type MissedVisitThemeMetrics = {
   defaultStrokeHalf: number;
@@ -39,53 +42,42 @@ export type MissedVisitFramePose = {
   bookingTabX: ReadonlyArray<number | undefined>;
 };
 
+type MissedVisitBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: "box" | "shape" | "plain";
+  motion?: "travel" | "entrance";
+}>;
+
+type MissedVisitPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly MissedVisitPoint[];
+  kind: "box" | "shape" | "plain";
+  motion?: "travel" | "entrance";
+}>;
+
+/** Exact 2D obstacle primitive with sketch and motion attribution tags. */
+export type MissedVisitObstacle =
+  | MissedVisitBoxObstacle
+  | MissedVisitPolygonObstacle;
+
+/** Unsupported-geometry diagnostic fields for Missed Visit Reconnect slots. */
+export type MissedVisitSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
 type MissedVisitDiagnosticOptions = {
   theme: ResolvedVideoTheme;
+  boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
   motionKinds?: ReadonlyArray<"travel" | "entrance">;
   motionNeighbor?: TextSlotIdentity;
 };
 
-type MissedVisitSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
-
-type Point = Readonly<{ x: number; y: number }>;
-
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
-const STROKE_MITER_LIMIT = 4;
-
-function _getMiterVertexOffset(
-  previous: Point,
-  vertex: Point,
-  next: Point,
-  halfStroke: number,
-): { x: number; y: number } {
-  const inLen = Math.hypot(previous.x - vertex.x, previous.y - vertex.y);
-  const outLen = Math.hypot(next.x - vertex.x, next.y - vertex.y);
-  if (inLen === 0 || outLen === 0) {
-    return { x: 0, y: 0 };
-  }
-  const unitInX = (previous.x - vertex.x) / inLen;
-  const unitInY = (previous.y - vertex.y) / inLen;
-  const unitOutX = (next.x - vertex.x) / outLen;
-  const unitOutY = (next.y - vertex.y) / outLen;
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (sinHalfAngle <= 0 || 1 / sinHalfAngle > STROKE_MITER_LIMIT) {
-    return { x: 0, y: 0 };
-  }
-  const bx = -(unitInX + unitOutX);
-  const by = -(unitInY + unitOutY);
-  const bLen = Math.hypot(bx, by);
-  if (bLen === 0) {
-    return { x: 0, y: 0 };
-  }
-  const dist = halfStroke / sinHalfAngle;
-  return { x: (bx / bLen) * dist, y: (by / bLen) * dist };
-}
 
 function _getWorkerYAtFrame(
   input: Readonly<Input>,
@@ -139,15 +131,22 @@ export function createMissedVisitNeighbor(
   return { item: MISSED_VISIT_ITEM, slotId, fieldPath: [], tokenPath };
 }
 
-/** Returns rough-shape or uncertified motion easing diagnostics. */
+/** Returns rough-box, rough-shape, or uncertified motion diagnostics. */
 export function getMissedVisitSlotDiagnostic({
   theme,
+  boxNeighbor,
   shapeNeighbor,
   motionKinds,
   motionNeighbor,
 }: Readonly<MissedVisitDiagnosticOptions>):
   | MissedVisitSlotDiagnostic
   | undefined {
+  if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
+    return {
+      unsupportedGeometry: "rough-box",
+      unsupportedNeighbors: [boxNeighbor],
+    };
+  }
   if (shapeNeighbor && theme.semantic.sketch.shape.roughness > 0) {
     return {
       unsupportedGeometry: "rough-shape",
@@ -162,80 +161,6 @@ export function getMissedVisitSlotDiagnostic({
     kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
-}
-
-/** Returns exact SVG bounding box of the clinic door including roof miter. */
-export function getMissedVisitClinicDoorBox(): StockObstacleBox {
-  const peak = _getMiterVertexOffset(
-    { x: 760, y: 130 },
-    { x: 925, y: 105 },
-    { x: 925, y: 450 },
-    MISSED_VISIT_STROKE_HALF,
-  );
-  return {
-    xMin: 760 - MISSED_VISIT_STROKE_HALF,
-    xMax: Math.max(925 + MISSED_VISIT_STROKE_HALF, 925 + peak.x),
-    yMin: Math.min(105 - MISSED_VISIT_STROKE_HALF, 105 + peak.y),
-    yMax: 450 + MISSED_VISIT_STROKE_HALF,
-  };
-}
-
-/** Returns exact SVG bounding box of the calendar frame and binding rings. */
-export function getMissedVisitCalendarBox(): StockObstacleBox {
-  return {
-    xMin: 500 - MISSED_VISIT_STROKE_HALF,
-    xMax: 700 + MISSED_VISIT_STROKE_HALF,
-    yMin: 120,
-    yMax: 450 + MISSED_VISIT_STROKE_HALF,
-  };
-}
-
-/** Returns the bounding box of one row's home building glyph. */
-export function getMissedVisitBuildingBox(
-  rowY: number,
-  defaultStrokeHalf: number,
-): StockObstacleBox {
-  const scale = 26 / 48;
-  return {
-    xMin: 205 - (23 + defaultStrokeHalf) * scale,
-    xMax: 205 + (23 + defaultStrokeHalf) * scale,
-    yMin: rowY - (22 + defaultStrokeHalf) * scale,
-    yMax: rowY + (21 + defaultStrokeHalf) * scale,
-  };
-}
-
-/** Returns exact SVG bounding box of one outcome symbol at `(x, y)`. */
-export function getMissedVisitOutcomeMarkBox(
-  outcome: Input["cases"][number]["outcome"],
-  x: number,
-  y: number,
-): StockObstacleBox {
-  const shift = x - 395;
-  const half = MISSED_VISIT_STROKE_HALF;
-  if (outcome === "unreached" || outcome === "booked") {
-    const [x0, x1, dy] =
-      outcome === "unreached" ? [390, 400, 5] : [390, 405, 8];
-    return {
-      xMin: shift + x0 - half,
-      xMax: shift + x1 + half,
-      yMin: y - dy - half,
-      yMax: y + dy + half,
-    };
-  }
-  const isContacted = outcome === "contacted";
-  const miter = _getMiterVertexOffset(
-    isContacted ? { x: 397, y: y + 5 } : { x: 388, y },
-    isContacted ? { x: 392, y: y + 10 } : { x: 394, y: y + 6 },
-    isContacted ? { x: 392, y: y + 5 } : { x: 406, y: y - 7 },
-    half,
-  );
-  const [x0, x1, bot] = isContacted ? [387, 407, 10] : [388, 406, 6];
-  return {
-    xMin: shift + x0 - half,
-    xMax: shift + x1 + half,
-    yMin: y - 7 - half,
-    yMax: Math.max(y + bot + half, y + bot + miter.y),
-  };
 }
 
 /** Samples worker, returning person, and booking poses over 180 loop frames. */

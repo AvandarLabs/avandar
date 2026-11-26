@@ -27,7 +27,7 @@ export function OutreachLedgerRow({
         x={x}
         y={448}
         width={135}
-        fontSize={20}
+        size={20}
         maxLines={1}
         color={color}
         breakLongWords={false}
@@ -38,7 +38,7 @@ export function OutreachLedgerRow({
         x={x}
         y={478}
         width={135}
-        fontSize={12}
+        size={12}
         maxLines={7}
         color={color}
       />

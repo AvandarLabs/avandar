@@ -9,7 +9,7 @@ type Props = {
   x: number;
   y: number;
   width: number;
-  fontSize: FitTextSize;
+  size: FitTextSize;
   maxLines: number;
   breakLongWords?: boolean;
 };
@@ -21,7 +21,7 @@ export function ClinicCheckedLabel({
   x,
   y,
   width,
-  fontSize,
+  size,
   maxLines,
   breakLongWords = true,
 }: Readonly<Props>): ReactNode {
@@ -32,7 +32,7 @@ export function ClinicCheckedLabel({
       x={x}
       y={y}
       width={width}
-      fontSize={fontSize}
+      fontSize={size}
       maxLines={maxLines}
       breakLongWords={breakLongWords}
       normalizeWhitespace

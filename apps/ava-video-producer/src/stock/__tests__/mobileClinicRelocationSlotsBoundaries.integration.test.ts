@@ -58,38 +58,61 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("mobile clinic relocation enforces obstacle-free text-to-text clearance between site labels", () => {
-  const base = stockContracts[preset].defaultInput;
-  const wrappedSites: Input = {
+function _createCompactClinicControl(base: Readonly<Input>): Input {
+  return {
     ...base,
+    sceneLabel: "Clinic",
+    showSlotLedger: false,
     view: "local-map",
+    copy: {
+      map: "Area",
+      clinic: "Van",
+      people: "All",
+      booked: "Book",
+      unbooked: "Open",
+      slots: "Cap",
+      open: "Left",
+    },
     sites: [
-      { ...base.sites[0], label: "WWWWWW WWWWWW WWWWWWg" },
-      base.sites[1],
+      { ...base.sites[0], label: "Site A" },
+      { ...base.sites[1], label: "Site B" },
     ],
+    people: base.people.map((person, index) => {
+      return { ...person, label: `P${index + 1}` };
+    }),
+    slots: base.slots.map((slot, index) => {
+      return index === 1 ? { ...slot, label: "" } : { ...slot, label: "S" };
+    }),
   };
-  const passingSource = fixtures.patchDataText({
+}
+
+test("mobile clinic relocation enforces symmetric whitespace-peer clearance across an empty appointment slot", () => {
+  const sameTheme = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.4,
+    lineHeight: 5.5,
     weight: 700,
+    letterSpacing: 0.4,
   });
-  const failingSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.8,
-    weight: 700,
-  });
-  const passReport = fixtures.report(preset, wrappedSites, passingSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-  const failReport = fixtures.report(preset, wrappedSites, failingSource);
+  const passingControl = _createCompactClinicControl(
+    stockContracts[preset].defaultInput,
+  );
+  const failingCounterpart: Input = {
+    ...passingControl,
+    slots: passingControl.slots.map((slot, index) => {
+      return index === 0 ? { ...slot, label: "WWWWWW WWWWWWg" } : slot;
+    }),
+  };
+  assert.equal(fixtures.report(preset, passingControl, sameTheme).ok, true);
+  const failReport = fixtures.report(preset, failingCounterpart, sameTheme);
   assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(failReport, "sites.0.label", "height-overflow") &&
-      _hasIssue(failReport, "sites.1.label", "height-overflow"),
+    _hasIssue(failReport, "slots.0.label", "height-overflow") &&
+      _hasIssue(failReport, "slots.2.label", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, wrappedSites, failingSource, 150);
-  }, /sites\.[01]\.label/);
+    return fixtures.render(preset, failingCounterpart, sameTheme, 150);
+  }, /slots\.[02]\.label/);
 });
 
 test("mobile clinic relocation bounds site label below globe context and clinic caption below vehicle", () => {

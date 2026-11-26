@@ -15,7 +15,7 @@ export function OutreachSceneHeading(props: Readonly<Props>): ReactNode {
       x={50}
       y={38}
       width={850}
-      fontSize={14}
+      size={14}
       maxLines={2}
     />
   );

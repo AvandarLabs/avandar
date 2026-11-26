@@ -1,9 +1,4 @@
 import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
 } from "../../../primitives/stockTextSlots";
@@ -63,13 +58,12 @@ function _getVisibleLedgerRows(input: Readonly<Input>): LedgerRowSpec[] {
   ];
 }
 
-function _buildPeopleSlots(
+function _createPeopleSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  peopleGlyphs: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   return input.people.map((person, index) => {
-    const base = getStockLabelSlot(
+    return getStockLabelSlot(
       theme,
       MOBILE_CLINIC_ITEM,
       ["people", index, "label"],
@@ -80,23 +74,10 @@ function _buildPeopleSlots(
       12,
       3,
     );
-    return {
-      ...base,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(base),
-        initial: {
-          left: STOCK_TEXT_CANVAS.x,
-          top: STOCK_TEXT_CANVAS.y,
-          right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-          bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-        },
-        obstacles: peopleGlyphs,
-      }),
-    };
   });
 }
 
-function _buildLedgerSlots(
+function _createLedgerSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): WrappedTextSlot[] {
@@ -136,16 +117,15 @@ function _buildLedgerSlots(
 }
 
 /**
- * Declares person row labels and conditional ledger count/label columns for
- * `getMobileClinicRelocationTextSlots`.
+ * Declares person row labels and conditional ledger count/label columns before
+ * directional text-to-text and obstacle clearance.
  */
 export function getMobileClinicPeopleAndLedgerSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  peopleGlyphs: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   return [
-    ..._buildPeopleSlots(input, theme, peopleGlyphs),
-    ..._buildLedgerSlots(input, theme),
+    ..._createPeopleSlots(input, theme),
+    ..._createLedgerSlots(input, theme),
   ];
 }

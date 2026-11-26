@@ -22,6 +22,9 @@ export const MOBILE_CLINIC_LEDGER_KEYS = [
   "open",
 ] as const;
 
+/** Two-dimensional point in authored viewBox coordinates. */
+export type MobileClinicPoint = Readonly<{ x: number; y: number }>;
+
 /** Scaled stroke halves derived from the active video theme. */
 export type MobileClinicThemeMetrics = {
   routeStrokeHalf: number;
@@ -37,18 +40,51 @@ export type MobileClinicFramePose = {
   awning: number;
 };
 
+/** Motion curve kinds driving animated clinic obstacles. */
+export type MobileClinicMotionKind = "travel" | "exit" | "entrance";
+
+type MobileClinicBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: "box" | "shape" | "plain";
+  motions?: readonly MobileClinicMotionKind[];
+}>;
+
+type MobileClinicPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly MobileClinicPoint[];
+  kind: "box" | "shape" | "plain";
+  motions?: readonly MobileClinicMotionKind[];
+}>;
+
+type MobileClinicCircleObstacle = Readonly<{
+  shape: "circle";
+  cx: number;
+  cy: number;
+  radius: number;
+  kind: "box" | "shape" | "plain";
+  motions?: readonly MobileClinicMotionKind[];
+}>;
+
+/** Exact 2D obstacle primitive with sketch and motion attribution tags. */
+export type MobileClinicObstacle =
+  | MobileClinicBoxObstacle
+  | MobileClinicPolygonObstacle
+  | MobileClinicCircleObstacle;
+
+/** Unsupported-geometry diagnostic fields for Mobile Clinic slots. */
+export type MobileClinicSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
 type MobileClinicDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: ReadonlyArray<"travel" | "exit" | "entrance">;
+  motionKinds?: readonly MobileClinicMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
-
-type MobileClinicSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -69,7 +105,7 @@ export function getMobileClinicThemeMetrics(
 /** Projects one normalized site coordinate into authored viewBox units. */
 export function getMobileClinicSitePoint(
   site: Readonly<Input["sites"][number]>,
-): { x: number; y: number } {
+): MobileClinicPoint {
   return { x: 70 + site.x * 430, y: 125 + site.y * 200 };
 }
 
@@ -150,148 +186,4 @@ export function getMobileClinicTimelineFromTheme(
       awning: 1 - fold + unfold,
     };
   });
-}
-
-function _getVehicleObstacleBoxes(
-  metrics: Readonly<MobileClinicThemeMetrics>,
-  timeline: readonly MobileClinicFramePose[],
-): StockObstacleBox[] {
-  return timeline.map((pose) => {
-    const awning = Math.max(0, pose.awning);
-    return {
-      xMin:
-        pose.x + Math.min(-42 - metrics.vehicleStrokeHalf, -42 - awning * 10),
-      xMax: pose.x + Math.max(42 + metrics.vehicleStrokeHalf, 20 + awning * 10),
-      yMin:
-        pose.y + Math.min(-21 - metrics.vehicleStrokeHalf, -22 - awning * 22),
-      yMax:
-        pose.y +
-        Math.max(
-          18 + metrics.vehicleStrokeHalf,
-          27 + MOBILE_CLINIC_STROKE_HALF,
-        ),
-    };
-  });
-}
-
-function _getOneBookingSegments(
-  personIndex: number,
-  slotIndex: number,
-): StockObstacleBox[] {
-  const half = MOBILE_CLINIC_STROKE_HALF;
-  const startX = 62 + personIndex * 114 + 12;
-  const laneX = 617 + slotIndex * 2;
-  const laneY =
-    personIndex < 5 ? 384 + personIndex * 3 : 398 + (personIndex - 5) * 2;
-  const slotY = 160 + slotIndex * 44;
-  return [
-    {
-      xMin: startX - half,
-      xMax: startX + half,
-      yMin: laneY - half,
-      yMax: 418 + half,
-    },
-    {
-      xMin: Math.min(startX, laneX) - half,
-      xMax: Math.max(startX, laneX) + half,
-      yMin: laneY - half,
-      yMax: laneY + half,
-    },
-    {
-      xMin: laneX - half,
-      xMax: laneX + half,
-      yMin: Math.min(laneY, slotY) - half,
-      yMax: Math.max(laneY, slotY) + half,
-    },
-    {
-      xMin: laneX - half,
-      xMax: 642 + half,
-      yMin: slotY - half,
-      yMax: slotY + half,
-    },
-  ];
-}
-
-/** Returns static and animated map obstacle boxes across all loop frames. */
-export function getMobileClinicMapObstacles(
-  input: Readonly<Input>,
-  metrics: Readonly<MobileClinicThemeMetrics>,
-  timeline: readonly MobileClinicFramePose[],
-): StockObstacleBox[] {
-  const pts = input.sites.map(getMobileClinicSitePoint);
-  const half = MOBILE_CLINIC_STROKE_HALF;
-  const globe: StockObstacleBox[] =
-    input.view === "globe-to-local"
-      ? [
-          {
-            xMin: 565 - 35 - half,
-            xMax: 565 + 35 + half,
-            yMin: 136 - 35 - half,
-            yMax: 136 + 35 + half,
-          },
-        ]
-      : [];
-  const routeBox: StockObstacleBox = {
-    xMin: Math.min(pts[0].x, pts[1].x) - metrics.routeStrokeHalf,
-    xMax: Math.max(pts[0].x, pts[1].x) + metrics.routeStrokeHalf,
-    yMin: Math.min(pts[0].y, pts[1].y) - metrics.routeStrokeHalf,
-    yMax: Math.max(pts[0].y, pts[1].y) + metrics.routeStrokeHalf,
-  };
-  const leaders = pts.map((pt, index) => {
-    const labelY = 190 + index * 70;
-    return {
-      xMin: Math.min(490, pt.x) - half,
-      xMax: Math.max(490, pt.x) + half,
-      yMin: Math.min(labelY, pt.y) - half,
-      yMax: Math.max(labelY, pt.y) + half,
-    };
-  });
-  return [
-    ...globe,
-    routeBox,
-    ...leaders,
-    ..._getVehicleObstacleBoxes(metrics, timeline),
-  ];
-}
-
-/** Returns orthogonal booking connector segment boxes for all booked people. */
-export function getMobileClinicBookingObstacles(
-  input: Readonly<Input>,
-): StockObstacleBox[] {
-  return input.people.flatMap((person, personIndex) => {
-    if (person.slotId === null) {
-      return [];
-    }
-    const slotIndex = input.slots.findIndex((slot) => {
-      return slot.id === person.slotId;
-    });
-    return slotIndex < 0 ? [] : _getOneBookingSegments(personIndex, slotIndex);
-  });
-}
-
-/** Returns slot tab boxes and person glyph boxes for clearance checks. */
-export function getMobileClinicSlotAndPersonObstacles(
-  input: Readonly<Input>,
-  personStrokeHalf: number,
-): { slotTabs: StockObstacleBox[]; peopleGlyphs: StockObstacleBox[] } {
-  const half = MOBILE_CLINIC_STROKE_HALF;
-  const slotTabs = input.slots.map((_slot, index) => {
-    return {
-      xMin: 630 - half,
-      xMax: 660 + half,
-      yMin: 145 + index * 44 - half,
-      yMax: 175 + index * 44 + half,
-    };
-  });
-  const scale = 25 / 48;
-  const peopleGlyphs = input.people.map((_person, index) => {
-    const x = 62 + index * 114;
-    return {
-      xMin: x - (10 + personStrokeHalf) * scale,
-      xMax: x + (10 + personStrokeHalf) * scale,
-      yMin: 418 - (21 + personStrokeHalf) * scale,
-      yMax: 418 + (25 + personStrokeHalf) * scale,
-    };
-  });
-  return { slotTabs, peopleGlyphs };
 }

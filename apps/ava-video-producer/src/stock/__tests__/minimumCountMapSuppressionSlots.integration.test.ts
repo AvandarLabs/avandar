@@ -8,7 +8,7 @@ import type { Input } from "../presets/MinimumCountMapSuppression/MinimumCountMa
 
 const preset = "minimum-count-map-suppression";
 
-function _getSlotIds(input: Input): string[] {
+function _getSlotIds(input: Readonly<Input>): string[] {
   return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
     return slot.slotId;
   });
@@ -40,31 +40,33 @@ test("minimum count map suppression declares banner, threshold, cell, and mounte
     "cells.1.public.count",
     "cells.2.public.count",
   ]);
-  const hiddenLocalIds = _getSlotIds({
-    ...defaultInput,
-    showLocalCounts: false,
-  });
-  assert.equal(hiddenLocalIds.includes("cells.0.local.count"), false);
-  assert.equal(hiddenLocalIds.includes("cells.1.public.count"), true);
+  const hiddenLocalIds = new Set(
+    _getSlotIds({ ...defaultInput, showLocalCounts: false }),
+  );
+  assert.equal(hiddenLocalIds.has("cells.0.local.count"), false);
+  assert.equal(hiddenLocalIds.has("cells.1.public.count"), true);
 });
 
 test("minimum count map suppression admits shipped fixtures across Classic and curated faces", () => {
-  (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
-    (font) => {
-      const source = fixtures.theme(font);
-      stockContracts[preset].fixtures.forEach((fixture) => {
-        const report = fixtures.report(preset, fixture.input, source);
-        assert.equal(
-          report.ok,
-          true,
-          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-        );
-        [40, 121, 150].forEach((frame) => {
-          assert.doesNotThrow(() => {
-            return fixtures.render(preset, fixture.input, source, frame);
-          });
+  const sources = [
+    ["classic", fixtures.classic()],
+    ["figtreeStudio", fixtures.theme("figtreeStudio")],
+    ["inter", fixtures.theme("inter")],
+    ["jetbrainsMono", fixtures.theme("jetbrainsMono")],
+  ] as const;
+  sources.forEach(([label, source]) => {
+    stockContracts[preset].fixtures.forEach((fixture) => {
+      const report = fixtures.report(preset, fixture.input, source);
+      assert.equal(
+        report.ok,
+        true,
+        `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
+      );
+      [40, 121, 150].forEach((frame) => {
+        assert.doesNotThrow(() => {
+          return fixtures.render(preset, fixture.input, source, frame);
         });
       });
-    },
-  );
+    });
+  });
 });

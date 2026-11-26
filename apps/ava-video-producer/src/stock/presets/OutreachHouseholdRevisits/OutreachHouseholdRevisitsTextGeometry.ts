@@ -25,6 +25,9 @@ export const OUTREACH_LEDGER_KEYS = [
   "denominator",
 ] as const;
 
+/** Two-dimensional point in authored viewBox coordinates. */
+export type OutreachPoint = Readonly<{ x: number; y: number }>;
+
 /** Ledger key union for `OutreachHouseholdRevisits`. */
 export type OutreachLedgerKey = (typeof OUTREACH_LEDGER_KEYS)[number];
 
@@ -48,21 +51,68 @@ export type OutreachLedgerEnvelope = {
   envelopeTexts: string[];
 };
 
+type OutreachBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: "shape" | "plain";
+  motion?: "travel";
+}>;
+
+type OutreachPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly OutreachPoint[];
+  kind: "shape" | "plain";
+  motion?: "travel";
+}>;
+
+/** Exact 2D obstacle primitive with sketch and motion attribution tags. */
+export type OutreachObstacle = OutreachBoxObstacle | OutreachPolygonObstacle;
+
+/** Unsupported-geometry diagnostic fields for Outreach slots. */
+export type OutreachSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
 type OutreachDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   shapeNeighbor?: TextSlotIdentity;
   motionNeighbor?: TextSlotIdentity;
 };
 
-type OutreachSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
-
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 const ROOF_SLOPE_LENGTH = Math.hypot(18, 17);
+
+function _getLedgerStateAtVisitCount(
+  input: Readonly<Input>,
+  count: number,
+): Record<OutreachLedgerKey, string> {
+  const completed = input.visits.slice(0, count);
+  const visited = new Set(
+    completed.map((visit) => {
+      return visit.householdId;
+    }),
+  );
+  const contacted = new Set(
+    completed
+      .filter((visit) => {
+        return visit.contacted;
+      })
+      .map((visit) => {
+        return visit.householdId;
+      }),
+  );
+  return {
+    visits: String(completed.length),
+    visited: String(visited.size),
+    contacted: String(contacted.size),
+    noContact: String(visited.size - contacted.size),
+    unvisited: String(input.households.length - visited.size),
+    denominator: String(input.households.length),
+  };
+}
 
 /** Returns scaled house and worker stroke halves from the active theme. */
 export function getOutreachThemeMetrics(
@@ -79,7 +129,7 @@ export function getOutreachThemeMetrics(
 /** Projects one normalized household coordinate into authored viewBox units. */
 export function getOutreachHouseholdPoint(
   household: Readonly<Input["households"][number]>,
-): { x: number; y: number } {
+): OutreachPoint {
   return { x: 80 + household.x * 480, y: 120 + household.y * 270 };
 }
 
@@ -127,26 +177,12 @@ export function getOutreachSlotDiagnostic({
   });
 }
 
-/** Returns outer bounding box of one house pentagon including roof miter. */
-export function getOutreachHouseOuterBox(
-  point: Readonly<{ x: number; y: number }>,
-  strokeHalf: number,
-): StockObstacleBox {
-  const roofMiterUp = (strokeHalf * ROOF_SLOPE_LENGTH) / 18;
-  return {
-    xMin: point.x - 18 - strokeHalf,
-    xMax: point.x + 18 + strokeHalf,
-    yMin: point.y - 20 - roofMiterUp,
-    yMax: point.y + 20 + strokeHalf,
-  };
-}
-
 /**
  * Returns the inner rectangle of one house pentagon available to its map index
  * digit, clearing the sloped roof stroke and optional bottom visit stamps.
  */
 export function getOutreachHouseInnerBounds(
-  point: Readonly<{ x: number; y: number }>,
+  point: OutreachPoint,
   strokeHalf: number,
   slot: Readonly<WrappedTextSlot>,
   hasVisibleStamps: boolean,
@@ -215,51 +251,6 @@ export function getOutreachTimelineFromTheme(
       y: previous.y + (target.y - previous.y) * progress,
     };
   });
-}
-
-/** Returns worker glyph bounding boxes across every sampled loop frame. */
-export function getOutreachWorkerBoxes(
-  timeline: readonly OutreachFramePose[],
-  personStrokeHalf: number,
-): StockObstacleBox[] {
-  const scale = 26 / 48;
-  return timeline.map((pose) => {
-    return {
-      xMin: pose.x - 29 - (12 + personStrokeHalf) * scale,
-      xMax: pose.x - 29 + (19 + personStrokeHalf) * scale,
-      yMin: pose.y - 3 - (21 + personStrokeHalf) * scale,
-      yMax: pose.y - 3 + (23 + personStrokeHalf) * scale,
-    };
-  });
-}
-
-function _getLedgerStateAtVisitCount(
-  input: Readonly<Input>,
-  count: number,
-): Record<OutreachLedgerKey, string> {
-  const completed = input.visits.slice(0, count);
-  const visited = new Set(
-    completed.map((visit) => {
-      return visit.householdId;
-    }),
-  );
-  const contacted = new Set(
-    completed
-      .filter((visit) => {
-        return visit.contacted;
-      })
-      .map((visit) => {
-        return visit.householdId;
-      }),
-  );
-  return {
-    visits: String(completed.length),
-    visited: String(visited.size),
-    contacted: String(contacted.size),
-    noContact: String(visited.size - contacted.size),
-    unvisited: String(input.households.length - visited.size),
-    denominator: String(input.households.length),
-  };
 }
 
 /** Computes final value and full animated witness set per ledger column. */

@@ -8,6 +8,10 @@ import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const preset = "outreach-household-revisits";
+const OVERSHOOTS = [
+  ["positive", [0.3, 2, 0.6, 2]],
+  ["negative", [0.3, -1, 0.6, -1]],
+] as const;
 
 function _hasUnsupportedGeometry(
   report: TextFitReport,
@@ -23,12 +27,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchTravelOvershoot(): VideoThemeSource {
+function _patchTravelOvershoot(
+  bezier: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, -1, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -91,32 +97,38 @@ function _createClassicExtreme(): VideoThemeSource {
   });
 }
 
-test("outreach household revisits guards worker travel easing while admitting valid tempos", () => {
+test("outreach household revisits guards positive and negative worker travel overshoot", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const overshootReport = fixtures.report(
-    preset,
-    defaultInput,
-    _patchTravelOvershoot(),
-  );
-  assert.equal(overshootReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      overshootReport,
-      "copy.map",
-      "motion.travel.easing",
-    ) &&
+  OVERSHOOTS.forEach(([direction, bezier]) => {
+    const overshootReport = fixtures.report(
+      preset,
+      defaultInput,
+      _patchTravelOvershoot(bezier),
+    );
+    assert.equal(overshootReport.ok, false);
+    assert.ok(
       _hasUnsupportedGeometry(
         overshootReport,
-        "ledger.visits.value",
+        "copy.map",
         "motion.travel.easing",
       ) &&
-      !_hasUnsupportedGeometry(
-        overshootReport,
-        "sceneLabel",
-        "motion.travel.easing",
-      ),
-    JSON.stringify(overshootReport.issues),
-  );
+        _hasUnsupportedGeometry(
+          overshootReport,
+          "ledger.visits.value",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          overshootReport,
+          "ledger.denominator.value",
+          "motion.travel.easing",
+        ),
+      `${direction}:${JSON.stringify(overshootReport.issues)}`,
+    );
+  });
+});
+
+test("outreach household revisits admits slower and faster valid tempos", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     assert.equal(fixtures.report(preset, defaultInput, source).ok, true);
@@ -126,7 +138,7 @@ test("outreach household revisits guards worker travel easing while admitting va
   });
 });
 
-test("outreach household revisits attributes rough shape accurately and admits rough box and Classic", () => {
+test("outreach household revisits attributes rough shape differentially and admits rough box and Classic", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const shapeReport = fixtures.report(
     preset,
@@ -135,10 +147,14 @@ test("outreach household revisits attributes rough shape accurately and admits r
   );
   assert.equal(shapeReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(shapeReport, "copy.map", "sketch.shape") &&
+    _hasUnsupportedGeometry(
+      shapeReport,
+      "households.0.mapIndex",
+      "sketch.shape",
+    ) &&
       _hasUnsupportedGeometry(
         shapeReport,
-        "households.0.mapIndex",
+        "households.0.listIndex",
         "sketch.shape",
       ) &&
       _hasUnsupportedGeometry(

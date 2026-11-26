@@ -1,23 +1,145 @@
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { withStockTextClearance } from "../../../primitives/stockTextSlots";
-import { getMissedVisitThemeMetrics } from "../MissedVisitReconnectTextGeometry";
+import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  STOCK_TEXT_CANVAS,
+  getStockTextPaint,
+  withStockTextClearance,
+} from "../../../primitives/stockTextSlots";
+import {
+  createMissedVisitNeighbor,
+  getMissedVisitSlotDiagnostic,
+  getMissedVisitThemeMetrics,
+  getMissedVisitTimelineFromTheme,
+  type MissedVisitObstacle,
+  type MissedVisitSlotDiagnostic,
+} from "../MissedVisitReconnectTextGeometry";
+import {
+  clearMissedVisitObstacleBands,
+  doesMissedVisitCategoryContribute,
+} from "./clearMissedVisitObstacleBands";
 import { getMissedVisitClearanceRelations } from "./getMissedVisitClearanceRelations";
 import { getMissedVisitLedgerSlots } from "./getMissedVisitLedgerSlots";
+import { getMissedVisitObstacles } from "./getMissedVisitObstacles";
 import { getMissedVisitSettingAndCaseSlots } from "./getMissedVisitSettingAndCaseSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextRectangle,
+  TextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../MissedVisitReconnect.schema";
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+type SlotDiagCheck = Readonly<{
+  slot: TextSlot;
+  input: Readonly<Input>;
+  theme: ResolvedVideoTheme;
+  bands: ReturnType<typeof getStockSlotLineBounds>;
+  baseRect: StockTextRectangle;
+  allRect: StockTextRectangle;
+  obstacles: readonly MissedVisitObstacle[];
+}>;
+
+function _getRowMotionKinds(
+  slotId: string,
+  input: Readonly<Input>,
+): Array<"travel" | "entrance"> {
+  const match = slotId.match(/^cases\.(\d+)\.label$/);
+  const item = match ? input.cases[Number(match[1])] : undefined;
+  if (!item) {
+    return [];
+  }
+  return [
+    ...(item.outcome === "attended" ? (["travel"] as const) : []),
+    ...(item.outcome === "booked" ? (["entrance"] as const) : []),
+  ];
+}
+
+function _matchesCategory(
+  check: SlotDiagCheck,
+  predicate: (item: MissedVisitObstacle) => boolean,
+): boolean {
+  return doesMissedVisitCategoryContribute(
+    check.baseRect,
+    check.allRect,
+    clearMissedVisitObstacleBands(
+      check.bands,
+      check.baseRect,
+      check.obstacles.filter(predicate),
+    ),
+  );
+}
+
+function _getSlotDiagnostic(
+  check: SlotDiagCheck,
+): MissedVisitSlotDiagnostic | undefined {
+  const { slot, input, theme } = check;
+  const hasBox =
+    theme.semantic.sketch.box.roughness > 0 &&
+    _matchesCategory(check, (item) => {
+      return item.kind === "box";
+    });
+  const hasShape =
+    theme.semantic.sketch.shape.roughness > 0 &&
+    _matchesCategory(check, (item) => {
+      return item.kind === "shape";
+    });
+  const motionKinds = [
+    ...new Set<"travel" | "entrance">([
+      ..._getRowMotionKinds(slot.slotId, input),
+      ...(["travel", "entrance"] as const).filter((kind) => {
+        return _matchesCategory(check, (item) => {
+          return item.motion === kind;
+        });
+      }),
+    ]),
+  ];
+  return getMissedVisitSlotDiagnostic({
+    theme,
+    boxNeighbor: hasBox
+      ? createMissedVisitNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: hasShape
+      ? createMissedVisitNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createMissedVisitNeighbor(
+            slot.slotId,
+            `motion.${motionKinds[0]}.easing`,
+          )
+        : undefined,
+  });
+}
+
+function _clearOneSlot(
+  slot: TextSlot,
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly MissedVisitObstacle[],
+): TextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  const paint =
+    slot.policy === "single-line" ? getStockTextPaint(slot) : undefined;
+  const bands =
+    slot.policy === "single-line"
+      ? paint
+        ? [paint]
+        : []
+      : getStockSlotLineBounds(slot);
+  const allRect = clearMissedVisitObstacleBands(bands, baseRect, obstacles);
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ..._getSlotDiagnostic({
+      slot,
+      input,
+      theme,
+      bands,
+      baseRect,
+      allRect,
+      obstacles,
+    }),
+  };
 }
 
 /**
@@ -32,12 +154,16 @@ export function getMissedVisitReconnectTextSlots({
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
   const metrics = getMissedVisitThemeMetrics(theme);
-  const slots: TextSlot[] = [
-    ...getMissedVisitSettingAndCaseSlots(input, theme, metrics),
+  const timeline = getMissedVisitTimelineFromTheme(input, theme);
+  const obstacles = getMissedVisitObstacles(input, metrics, timeline);
+  const baseSlots: TextSlot[] = [
+    ...getMissedVisitSettingAndCaseSlots(input, theme),
     ...getMissedVisitLedgerSlots(input, theme),
   ];
   return withStockTextClearance(
-    slots,
+    baseSlots,
     getMissedVisitClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return _clearOneSlot(slot, input, theme, obstacles);
+  });
 }

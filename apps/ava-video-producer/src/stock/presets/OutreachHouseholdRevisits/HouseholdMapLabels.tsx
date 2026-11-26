@@ -32,7 +32,7 @@ export function HouseholdMapLabels(props: Readonly<Props>): ReactNode {
         x={placement.x}
         y={placement.y + 1}
         width={30}
-        fontSize={14}
+        size={14}
         maxLines={1}
         anchor="middle"
         breakLongWords={false}

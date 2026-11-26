@@ -9,7 +9,15 @@ const CLINIC_DOOR_PATH = "M760 130 V450 H925 V130 Z M760 130 L925 105 V450";
 const CALENDAR_PATH =
   "M500 130 H700 V450 H500 Z M500 155 H700 M530 120 V143 M670 120 V143";
 
-function _getSettingLabels(input: Readonly<Input>) {
+type SettingLabelSpec = {
+  slotId: string;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+};
+
+function _getSettingLabels(input: Readonly<Input>): SettingLabelSpec[] {
   return [
     { slotId: "sceneLabel", text: input.sceneLabel, x: 32, y: 30, width: 700 },
     {

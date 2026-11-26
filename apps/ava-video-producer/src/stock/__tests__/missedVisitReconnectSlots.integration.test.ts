@@ -8,7 +8,7 @@ import type { Input } from "../presets/MissedVisitReconnect/MissedVisitReconnect
 
 const preset = "missed-visit-reconnect";
 
-function _getSlotIds(input: Input): string[] {
+function _getSlotIds(input: Readonly<Input>): string[] {
   return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
     return slot.slotId;
   });
@@ -38,51 +38,51 @@ test("missed visit reconnect declares setting, case, and conditional ledger slot
     "copy.attempts",
     "ledger.attemptTotal",
   ]);
-  const toggledIds = _getSlotIds({
-    ...defaultInput,
-    showOutcomeLedger: false,
-    showAttemptCount: false,
-  });
-  assert.equal(toggledIds.includes("outcomes.unreached.count"), false);
-  assert.equal(toggledIds.includes("copy.attempts"), false);
-  assert.equal(toggledIds.includes("ledger.attemptTotal"), false);
-  assert.equal(toggledIds.includes("copy.group"), true);
-  assert.equal(toggledIds.includes("ledger.groupTotal"), true);
+  const toggledIds = new Set(
+    _getSlotIds({
+      ...defaultInput,
+      showOutcomeLedger: false,
+      showAttemptCount: false,
+    }),
+  );
+  assert.equal(toggledIds.has("outcomes.unreached.count"), false);
+  assert.equal(toggledIds.has("copy.attempts"), false);
+  assert.equal(toggledIds.has("ledger.attemptTotal"), false);
+  assert.equal(toggledIds.has("copy.group"), true);
+  assert.equal(toggledIds.has("ledger.groupTotal"), true);
 });
 
 test("missed visit reconnect classifies shipped fixtures honestly across Classic and curated faces", () => {
-  const expectedPass: Readonly<Record<string, readonly string[]>> = {
-    arial: ["default", "minimum", "dense", "changed", "toggles"],
-    figtreeStudio: ["default", "minimum", "changed", "toggles"],
-    inter: ["default", "minimum", "changed", "toggles"],
-    jetbrainsMono: ["default", "minimum", "changed", "toggles"],
-  };
-  (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
-    (font) => {
-      const source = fixtures.theme(font);
-      stockContracts[preset].fixtures.forEach((fixture) => {
-        const report = fixtures.report(preset, fixture.input, source);
-        const shouldPass = expectedPass[font].includes(fixture.id);
-        assert.equal(
-          report.ok,
-          shouldPass,
-          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-        );
-        if (shouldPass) {
-          [30, 96, 150].forEach((frame) => {
-            assert.doesNotThrow(() => {
-              return fixtures.render(preset, fixture.input, source, frame);
-            });
+  const curatedPass = new Set(["default", "minimum", "changed", "toggles"]);
+  const sources = [
+    ["classic", fixtures.classic(), true],
+    ["figtreeStudio", fixtures.theme("figtreeStudio"), false],
+    ["inter", fixtures.theme("inter"), false],
+    ["jetbrainsMono", fixtures.theme("jetbrainsMono"), false],
+  ] as const;
+  sources.forEach(([label, source, isClassic]) => {
+    stockContracts[preset].fixtures.forEach((fixture) => {
+      const report = fixtures.report(preset, fixture.input, source);
+      const shouldPass = isClassic || curatedPass.has(fixture.id);
+      assert.equal(
+        report.ok,
+        shouldPass,
+        `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
+      );
+      if (shouldPass) {
+        [30, 96, 150].forEach((frame) => {
+          assert.doesNotThrow(() => {
+            return fixtures.render(preset, fixture.input, source, frame);
           });
-        } else {
-          assert.ok(
-            report.issues.some((issue) => {
-              return issue.reason === "unsupported-sequence";
-            }),
-            `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-          );
-        }
-      });
-    },
-  );
+        });
+      } else {
+        assert.ok(
+          report.issues.some((issue) => {
+            return issue.reason === "unsupported-sequence";
+          }),
+          `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
+        );
+      }
+    });
+  });
 });

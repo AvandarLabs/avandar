@@ -2,6 +2,7 @@ import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getS
 import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GenericReconnectLabelText } from "./GenericReconnectLabelText";
+import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -17,7 +18,7 @@ function _getCheckedLabelLayout(
   slot: ReturnType<typeof useStockRawTextSlot>,
   x: number,
   y: number,
-) {
+): StockTextLayout {
   if (slot.x !== x || slot.y !== y) {
     throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
   }

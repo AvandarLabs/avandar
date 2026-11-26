@@ -28,7 +28,7 @@ export function MobileClinicRelocation(props: Readonly<Props>): ReactNode {
           x={50}
           y={38}
           width={850}
-          fontSize={14}
+          size={14}
           maxLines={2}
         />
         <ClinicCheckedLabel
@@ -37,7 +37,7 @@ export function MobileClinicRelocation(props: Readonly<Props>): ReactNode {
           x={50}
           y={72}
           width={850}
-          fontSize={14}
+          size={14}
           maxLines={2}
         />
         <ClinicMap input={input} frame={frame} accent={accent} />
@@ -47,7 +47,7 @@ export function MobileClinicRelocation(props: Readonly<Props>): ReactNode {
           x={50}
           y={334}
           width={480}
-          fontSize={14}
+          size={14}
           maxLines={3}
         />
         <ClinicSlots input={input} frame={frame} accent={accent} />

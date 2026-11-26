@@ -13,11 +13,23 @@ type Props = {
   accent: string;
 };
 
+type HouseholdPlacement = {
+  x: number;
+  y: number;
+  rowY: number;
+  events: Input["visits"];
+  state: "contacted" | "no-contact" | "unvisited";
+  color: string;
+  leaderPath: string;
+  outline: string;
+  strokeWidth: number;
+};
+
 function _getPlacement(
   props: Readonly<Props>,
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>,
-) {
+): HouseholdPlacement {
   const { household, index, completed, accent } = props;
   const x = 80 + household.x * 480;
   const y = 120 + household.y * 270;

@@ -34,7 +34,7 @@ export function ClinicSiteLabels({
               x={500}
               y={190 + index * 70}
               width={110}
-              fontSize={12}
+              size={12}
               maxLines={4}
             />
             <SketchedShape

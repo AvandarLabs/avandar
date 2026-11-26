@@ -1,9 +1,4 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
   STOCK_TEXT_CANVAS,
   getStockTextPaint,
@@ -12,137 +7,68 @@ import { makePublicCellsFromInput } from "../makePublicCellsFromInput";
 import {
   MINIMUM_COUNT_CELL_SIZE,
   MINIMUM_COUNT_ITEM,
-  MINIMUM_COUNT_STROKE_HALF,
   createMinimumCountNeighbor,
-  getLocalCellOrigin,
   getMinimumCountNativeValueRole,
   getMinimumCountSlotDiagnostic,
   getPublicTileOrigin,
   type MinimumCountFramePose,
+  type MinimumCountObstacle,
+  type MinimumCountSlotDiagnostic,
   type MinimumCountThemeMetrics,
 } from "../MinimumCountMapSuppressionTextGeometry";
-import type {
-  ResolvedTypeStyle,
-  ResolvedVideoTheme,
-} from "../../../../videoTheme/videoTheme.types";
+import {
+  clearMinimumCountObstacleBands,
+  doesMinimumCountCategoryContribute,
+  shiftMinimumCountObstacles,
+} from "./clearMinimumCountObstacleBands";
+import { getMinimumCountShutterObstaclesAtFrame } from "./getMinimumCountObstacles";
+import {
+  createMinimumCountPeerObstaclesAtFrame,
+  createMinimumCountPeerPaintMap,
+  createMinimumCountSettledBounds,
+  createMinimumCountStaticTextObstacles,
+} from "./getMinimumCountReleasedBounds";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
   StockTextRectangle,
   TextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../MinimumCountMapSuppression.schema";
 
-type ReleasedSlotOptions = {
+type ClearReleasedOptions = Readonly<{
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
   metrics: Readonly<MinimumCountThemeMetrics>;
   timeline: readonly MinimumCountFramePose[];
-  staticSlots: readonly TextSlot[];
-};
+  allSlots: readonly TextSlot[];
+}>;
 
-type SingleReleasedBuildOptions = {
-  cell: ReturnType<typeof makePublicCellsFromInput>[number];
-  role: ResolvedTypeStyle;
-  theme: ResolvedVideoTheme;
-  metrics: Readonly<MinimumCountThemeMetrics>;
+type TravelPassOptions = Readonly<{
+  base: Readonly<SingleLineTextSlot>;
+  settled: Readonly<StockTextRectangle>;
   timeline: readonly MinimumCountFramePose[];
-  staticSlots: readonly TextSlot[];
-  hasSuppressed: boolean;
-};
+  cellIndex: number;
+  staticTextObstacles: readonly MinimumCountObstacle[];
+  peerPaints: ReadonlyMap<number, Readonly<StockTextRectangle>>;
+  predicate: (obstacle: MinimumCountObstacle) => boolean;
+}>;
 
-function _getZeroCircleBounds(
-  base: Readonly<SingleLineTextSlot>,
-  origin: Readonly<{ x: number; y: number }>,
-): StockTextRectangle {
-  const centerX = origin.x + 85;
-  const centerY = origin.y + 76;
-  const innerRadius = 10 - MINIMUM_COUNT_STROKE_HALF;
-  const paint = getStockTextPaint(base);
-  const maxDy = paint
-    ? Math.max(Math.abs(centerY - paint.yMin), Math.abs(paint.yMax - centerY))
-    : 0;
-  const innerHalfX =
-    maxDy < innerRadius
-      ? Math.floor(Math.sqrt(innerRadius ** 2 - maxDy ** 2) * 64) / 64
-      : 0;
-  return {
-    x: centerX - innerHalfX,
-    y: centerY - innerRadius,
-    width: Math.max(0.01, innerHalfX * 2),
-    height: innerRadius * 2,
-  };
-}
+type ReleasedDiagCheck = Readonly<{
+  cell: ReturnType<typeof makePublicCellsFromInput>[number];
+  theme: ResolvedVideoTheme;
+  poseBase: StockTextRectangle;
+  allRect: StockTextRectangle;
+  passOptions: Omit<TravelPassOptions, "predicate">;
+}>;
 
-function _getSettledBounds(
-  base: Readonly<SingleLineTextSlot>,
-  origin: Readonly<{ x: number; y: number }>,
-  status: ReturnType<typeof makePublicCellsFromInput>[number]["status"],
-  cornerRadius: number,
-): StockTextRectangle {
-  const inset = getRoundedRectInsetFromTextSlot({
-    slot: base,
-    width: MINIMUM_COUNT_CELL_SIZE.width,
-    height: MINIMUM_COUNT_CELL_SIZE.height,
-    radius: cornerRadius,
-    stroke: MINIMUM_COUNT_STROKE_HALF,
-    top: origin.y,
-  });
-  const tileInner: StockTextRectangle = {
-    x: origin.x + MINIMUM_COUNT_STROKE_HALF + inset,
-    y: origin.y + MINIMUM_COUNT_STROKE_HALF,
-    width: Math.max(
-      0.01,
-      MINIMUM_COUNT_CELL_SIZE.width - (MINIMUM_COUNT_STROKE_HALF + inset) * 2,
-    ),
-    height: MINIMUM_COUNT_CELL_SIZE.height - MINIMUM_COUNT_STROKE_HALF * 2,
-  };
-  return status === "zero"
-    ? getIntersectedStockBounds(tileInner, _getZeroCircleBounds(base, origin))
-    : tileInner;
-}
-
-function _getShutterObstaclesAtFrame(
-  framePose: Readonly<MinimumCountFramePose>,
-): StockObstacleBox[] {
-  return framePose.shutterHeights.flatMap((height, index) => {
-    if (height <= 0) {
-      return [];
-    }
-    const origin = getLocalCellOrigin(index);
-    return [
-      {
-        xMin: origin.x + 174 - MINIMUM_COUNT_STROKE_HALF,
-        xMax: origin.x + 188 + MINIMUM_COUNT_STROKE_HALF,
-        yMin: origin.y + 56 - MINIMUM_COUNT_STROKE_HALF,
-        yMax: origin.y + 56 + height + MINIMUM_COUNT_STROKE_HALF,
-      },
-    ];
-  });
-}
-
-function _getStaticTextObstacles(
-  staticSlots: readonly TextSlot[],
-  cellIndex: number,
-): StockObstacleBox[] {
-  const ownLocalCountId = `cells.${cellIndex}.local.count`;
-  return staticSlots.flatMap((slot) => {
-    if (slot.slotId === ownLocalCountId) {
-      return [];
-    }
-    const paint = getStockTextPaint(slot);
-    return paint ? [paint] : [];
-  });
-}
-
-function _applyTravelPoses(
+function _getPoseCanvasBase(
   base: Readonly<SingleLineTextSlot>,
   settled: Readonly<StockTextRectangle>,
   timeline: readonly MinimumCountFramePose[],
   cellIndex: number,
-  staticObstacles: readonly StockObstacleBox[],
 ): StockTextRectangle {
-  const paint = getStockTextPaint(base);
-  const bands = paint ? [paint] : [];
   return timeline.reduce<StockTextRectangle>((current, framePose) => {
     const tokenPose = framePose.releasedTokens.find((candidate) => {
       return candidate.index === cellIndex;
@@ -150,76 +76,112 @@ function _applyTravelPoses(
     if (!tokenPose || tokenPose.opacity <= 0) {
       return current;
     }
-    const deltaX = tokenPose.x - base.x;
-    const deltaY = tokenPose.y - base.y;
-    const cleared = getBoundsClearedOfObstacles({
-      bands,
-      initial: {
-        left: STOCK_TEXT_CANVAS.x - deltaX,
-        top: STOCK_TEXT_CANVAS.y - deltaY,
-        right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width - deltaX,
-        bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height - deltaY,
-      },
-      obstacles: [
-        ...staticObstacles,
-        ..._getShutterObstaclesAtFrame(framePose),
-      ].map((box) => {
-        return {
-          xMin: box.xMin - deltaX,
-          xMax: box.xMax - deltaX,
-          yMin: box.yMin - deltaY,
-          yMax: box.yMax - deltaY,
-        };
-      }),
+    return getIntersectedStockBounds(current, {
+      x: STOCK_TEXT_CANVAS.x - (tokenPose.x - base.x),
+      y: STOCK_TEXT_CANVAS.y - (tokenPose.y - base.y),
+      width: STOCK_TEXT_CANVAS.width,
+      height: STOCK_TEXT_CANVAS.height,
     });
-    return getIntersectedStockBounds(current, cleared);
   }, settled);
 }
 
-function _buildReleasedBaseSlot(
-  cell: ReturnType<typeof makePublicCellsFromInput>[number],
-  role: ResolvedTypeStyle,
-  origin: Readonly<{ x: number; y: number }>,
-): SingleLineTextSlot {
-  return {
-    item: MINIMUM_COUNT_ITEM,
-    slotId: `cells.${cell.index}.public.count`,
-    fieldPath: ["cells", cell.index, "count"],
-    tokenPath: "text.graphic.value",
-    text: String(cell.value),
-    role,
-    fontSize: role.fontSize,
-    x: origin.x + 85,
-    y: origin.y + 78,
-    width: MINIMUM_COUNT_CELL_SIZE.width,
-    anchor: "middle",
-    policy: "single-line",
-    classicValidation: { policy: "unbounded" },
-  };
+function _clearOneTravelPose(
+  current: Readonly<StockTextRectangle>,
+  framePose: Readonly<MinimumCountFramePose>,
+  bands: readonly StockSlotLineBox[],
+  filteredStatic: readonly MinimumCountObstacle[],
+  options: TravelPassOptions,
+): StockTextRectangle {
+  const tokenPose = framePose.releasedTokens.find((candidate) => {
+    return candidate.index === options.cellIndex;
+  });
+  if (!tokenPose || tokenPose.opacity <= 0) {
+    return current;
+  }
+  const deltaX = tokenPose.x - options.base.x;
+  const deltaY = tokenPose.y - options.base.y;
+  const poseCanvas = getIntersectedStockBounds(options.settled, {
+    x: STOCK_TEXT_CANVAS.x - deltaX,
+    y: STOCK_TEXT_CANVAS.y - deltaY,
+    width: STOCK_TEXT_CANVAS.width,
+    height: STOCK_TEXT_CANVAS.height,
+  });
+  const frameObstacles = [
+    ...filteredStatic,
+    ...createMinimumCountPeerObstaclesAtFrame(
+      framePose,
+      options.cellIndex,
+      options.peerPaints,
+    ).filter(options.predicate),
+    ...getMinimumCountShutterObstaclesAtFrame(framePose).filter(
+      options.predicate,
+    ),
+  ];
+  return getIntersectedStockBounds(
+    current,
+    clearMinimumCountObstacleBands(
+      bands,
+      poseCanvas,
+      shiftMinimumCountObstacles(frameObstacles, -deltaX, -deltaY),
+    ),
+  );
+}
+
+function _clearAcrossTravelPoses(
+  options: TravelPassOptions,
+): StockTextRectangle {
+  const paint = getStockTextPaint(options.base);
+  const bands = paint ? [paint] : [];
+  const filteredStatic = options.staticTextObstacles.filter(options.predicate);
+  return options.timeline.reduce<StockTextRectangle>((current, framePose) => {
+    return _clearOneTravelPose(
+      current,
+      framePose,
+      bands,
+      filteredStatic,
+      options,
+    );
+  }, options.settled);
 }
 
 function _getReleasedDiagnostic(
-  cell: ReturnType<typeof makePublicCellsFromInput>[number],
-  theme: ResolvedVideoTheme,
-  hasSuppressed: boolean,
-) {
-  const shapeNeighbor =
-    cell.status === "zero" || hasSuppressed
-      ? createMinimumCountNeighbor(
-          cell.status === "zero"
-            ? `cells.${cell.index}.public.symbol`
-            : "local.shutters",
-          "sketch.shape",
-        )
-      : undefined;
+  check: ReleasedDiagCheck,
+): MinimumCountSlotDiagnostic | undefined {
+  const { cell, theme, poseBase, allRect, passOptions } = check;
+  const matches = (predicate: (item: MinimumCountObstacle) => boolean) => {
+    return doesMinimumCountCategoryContribute(
+      poseBase,
+      allRect,
+      _clearAcrossTravelPoses({ ...passOptions, predicate }),
+    );
+  };
+  const hasShutterShape =
+    theme.semantic.sketch.shape.roughness > 0 &&
+    matches((item) => {
+      return item.kind === "shape";
+    });
+  const hasShutterReveal = matches((item) => {
+    return item.motion === "reveal";
+  });
+  const hasShape = cell.status === "zero" || hasShutterShape;
+  const motionKinds: Array<"travel" | "reveal"> = hasShutterReveal
+    ? ["travel", "reveal"]
+    : ["travel"];
   return getMinimumCountSlotDiagnostic({
     theme,
     boxNeighbor: createMinimumCountNeighbor(
       `cells.${cell.index}.public.frame`,
       "sketch.box",
     ),
-    shapeNeighbor,
-    motionKinds: hasSuppressed ? ["travel", "reveal"] : ["travel"],
+    shapeNeighbor: hasShape
+      ? createMinimumCountNeighbor(
+          cell.status === "zero"
+            ? `cells.${cell.index}.public.symbol`
+            : "local.shutters",
+          "sketch.shape",
+        )
+      : undefined,
+    motionKinds,
     motionNeighbor: createMinimumCountNeighbor(
       `cells.${cell.index}.public.count.travel`,
       "motion.travel.easing",
@@ -227,65 +189,98 @@ function _getReleasedDiagnostic(
   });
 }
 
-function _buildOneReleasedSlot({
-  cell,
-  role,
-  theme,
-  metrics,
-  timeline,
-  staticSlots,
-  hasSuppressed,
-}: Readonly<SingleReleasedBuildOptions>): SingleLineTextSlot {
-  const origin = getPublicTileOrigin(cell.index);
-  const base = _buildReleasedBaseSlot(cell, role, origin);
-  const settled = _getSettledBounds(
+function _clearOneReleasedSlot(
+  base: Readonly<SingleLineTextSlot>,
+  options: ClearReleasedOptions,
+  peerPaints: ReadonlyMap<number, Readonly<StockTextRectangle>>,
+): SingleLineTextSlot {
+  const match = base.slotId.match(/^cells\.(\d+)\.public\.count$/);
+  const cellIndex = match ? Number(match[1]) : 0;
+  const cell = makePublicCellsFromInput(options.input)[cellIndex];
+  const settled = createMinimumCountSettledBounds(
     base,
-    origin,
+    getPublicTileOrigin(cellIndex),
     cell.status,
-    metrics.cellCornerRadius,
+    options.metrics.cellCornerRadius,
   );
-  const availableBounds = _applyTravelPoses(
+  const passOptions: Omit<TravelPassOptions, "predicate"> = {
     base,
     settled,
-    timeline,
-    cell.index,
-    _getStaticTextObstacles(staticSlots, cell.index),
-  );
+    timeline: options.timeline,
+    cellIndex,
+    staticTextObstacles: createMinimumCountStaticTextObstacles(
+      options.allSlots,
+      cellIndex,
+    ),
+    peerPaints,
+  };
+  const allRect = _clearAcrossTravelPoses({
+    ...passOptions,
+    predicate: () => {
+      return true;
+    },
+  });
   return {
     ...base,
-    availableBounds,
-    ..._getReleasedDiagnostic(cell, theme, hasSuppressed),
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ..._getReleasedDiagnostic({
+      cell,
+      theme: options.theme,
+      poseBase: _getPoseCanvasBase(base, settled, options.timeline, cellIndex),
+      allRect,
+      passOptions,
+    }),
   };
 }
 
-/**
- * Declares traveling public released count slots checked against settled tiles,
- * zero circles, shutters, and non-owning text across all visible loop poses.
- */
-export function getMinimumCountReleasedSlots({
-  input,
-  theme,
-  metrics,
-  timeline,
-  staticSlots,
-}: Readonly<ReleasedSlotOptions>): SingleLineTextSlot[] {
+/** Creates base traveling released count slots before text clearance. */
+export function getMinimumCountReleasedBaseSlots(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): SingleLineTextSlot[] {
   const role = getMinimumCountNativeValueRole(theme);
-  const hasSuppressed = input.cells.some((cell) => {
-    return cell.count !== null && cell.count > 0 && cell.count < input.minimum;
-  });
   return makePublicCellsFromInput(input).flatMap((cell) => {
-    return cell.value === undefined
-      ? []
-      : [
-          _buildOneReleasedSlot({
-            cell,
-            role,
-            theme,
-            metrics,
-            timeline,
-            staticSlots,
-            hasSuppressed,
-          }),
-        ];
+    if (cell.value === undefined) {
+      return [];
+    }
+    const origin = getPublicTileOrigin(cell.index);
+    return [
+      {
+        item: MINIMUM_COUNT_ITEM,
+        slotId: `cells.${cell.index}.public.count`,
+        fieldPath: ["cells", cell.index, "count"],
+        tokenPath: "text.graphic.value",
+        text: String(cell.value),
+        role,
+        fontSize: role.fontSize,
+        x: origin.x + 85,
+        y: origin.y + 78,
+        width: MINIMUM_COUNT_CELL_SIZE.width,
+        anchor: "middle",
+        policy: "single-line",
+        classicValidation: { policy: "unbounded" },
+        availableBounds: STOCK_TEXT_CANVAS,
+      },
+    ];
+  });
+}
+
+/**
+ * Clears post-text-clearance traveling released count slots against settled
+ * tiles, zero circles, shutters, and non-owning text across all visible poses.
+ */
+export function clearMinimumCountReleasedSlots(
+  options: ClearReleasedOptions,
+): SingleLineTextSlot[] {
+  const releasedSlots = options.allSlots.filter(
+    (slot): slot is SingleLineTextSlot => {
+      return (
+        slot.policy === "single-line" && slot.slotId.endsWith(".public.count")
+      );
+    },
+  );
+  const peerPaints = createMinimumCountPeerPaintMap(releasedSlots);
+  return releasedSlots.map((base) => {
+    return _clearOneReleasedSlot(base, options, peerPaints);
   });
 }

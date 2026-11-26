@@ -8,6 +8,10 @@ import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const preset = "mobile-clinic-relocation";
+const OVERSHOOTS = [
+  ["positive", [0.3, 2, 0.6, 2]],
+  ["negative", [0.3, -1, 0.6, -1]],
+] as const;
 
 function _hasUnsupportedGeometry(
   report: TextFitReport,
@@ -25,12 +29,13 @@ function _hasUnsupportedGeometry(
 
 function _patchOvershoot(
   kind: "travel" | "exit" | "entrance",
+  bezier: readonly [number, number, number, number],
 ): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, -1, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -95,28 +100,36 @@ function _createClassicExtreme(): VideoThemeSource {
   });
 }
 
-test("mobile clinic relocation guards travel, exit, and entrance easing while admitting valid tempos", () => {
+test("mobile clinic relocation guards positive and negative travel, exit, and entrance overshoot", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   (["travel", "exit", "entrance"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, defaultInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(report, "copy.map", `motion.${kind}.easing`) &&
-        _hasUnsupportedGeometry(
-          report,
-          "copy.clinic",
-          `motion.${kind}.easing`,
-        ) &&
-        _hasUnsupportedGeometry(
-          report,
-          "sites.0.label",
-          `motion.${kind}.easing`,
-        ) &&
-        !_hasUnsupportedGeometry(report, "sceneLabel", `motion.${kind}.easing`),
-      `${kind}:${JSON.stringify(report.issues)}`,
-    );
+    OVERSHOOTS.forEach(([direction, bezier]) => {
+      const report = fixtures.report(
+        preset,
+        defaultInput,
+        _patchOvershoot(kind, bezier),
+      );
+      assert.equal(report.ok, false);
+      assert.ok(
+        _hasUnsupportedGeometry(report, "copy.map", `motion.${kind}.easing`) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "sceneLabel",
+            `motion.${kind}.easing`,
+          ) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "people.0.label",
+            `motion.${kind}.easing`,
+          ),
+        `${kind}/${direction}:${JSON.stringify(report.issues)}`,
+      );
+    });
   });
+});
+
+test("mobile clinic relocation admits slower and faster valid tempos", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     assert.equal(fixtures.report(preset, defaultInput, source).ok, true);
@@ -126,7 +139,7 @@ test("mobile clinic relocation guards travel, exit, and entrance easing while ad
   });
 });
 
-test("mobile clinic relocation attributes rough box and rough shape accurately while admitting Classic", () => {
+test("mobile clinic relocation attributes rough box and rough shape differentially while admitting Classic", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const boxReport = fixtures.report(preset, defaultInput, _patchSketch("box"));
   assert.equal(boxReport.ok, false);
@@ -144,9 +157,9 @@ test("mobile clinic relocation attributes rough box and rough shape accurately w
   );
   assert.equal(shapeReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(shapeReport, "copy.map", "sketch.shape") &&
+    _hasUnsupportedGeometry(shapeReport, "copy.clinic", "sketch.shape") &&
       _hasUnsupportedGeometry(shapeReport, "sites.0.label", "sketch.shape") &&
-      _hasUnsupportedGeometry(shapeReport, "slots.0.label", "sketch.shape") &&
+      !_hasUnsupportedGeometry(shapeReport, "slots.0.label", "sketch.shape") &&
       !_hasUnsupportedGeometry(shapeReport, "sceneLabel", "sketch.shape") &&
       !_hasUnsupportedGeometry(shapeReport, "people.0.label", "sketch.shape"),
     JSON.stringify(shapeReport.issues),

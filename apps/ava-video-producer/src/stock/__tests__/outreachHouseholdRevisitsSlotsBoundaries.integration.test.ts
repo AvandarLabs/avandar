@@ -59,9 +59,8 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("outreach household revisits enforces obstacle-free text-to-text clearance between household labels", () => {
-  const base = stockContracts[preset].defaultInput;
-  const wrappedHousehold: Input = {
+function _createCompactOutreachControl(base: Readonly<Input>): Input {
+  return {
     ...base,
     sceneLabel: "Example",
     copy: {
@@ -74,35 +73,42 @@ test("outreach household revisits enforces obstacle-free text-to-text clearance 
       denominator: "Homes",
     },
     households: base.households.map((household, index) => {
+      return index === 1
+        ? { ...household, label: "" }
+        : { ...household, label: `H${index + 1}` };
+    }),
+  };
+}
+
+test("outreach household revisits enforces symmetric whitespace-peer clearance across an empty household label", () => {
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 6,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const passingControl = _createCompactOutreachControl(
+    stockContracts[preset].defaultInput,
+  );
+  const failingCounterpart: Input = {
+    ...passingControl,
+    households: passingControl.households.map((household, index) => {
       return index === 0
-        ? { ...household, label: "WWWWWWWW WWWWWWW" }
+        ? { ...household, label: "WWWWWWWWWWWWWWWW" }
         : household;
     }),
   };
-  const passingSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.4,
-    weight: 700,
-    letterSpacing: 0.5,
-  });
-  const failingSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.8,
-    weight: 700,
-    letterSpacing: 0.5,
-  });
-  const passReport = fixtures.report(preset, wrappedHousehold, passingSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-  const failReport = fixtures.report(preset, wrappedHousehold, failingSource);
+  assert.equal(fixtures.report(preset, passingControl, sameTheme).ok, true);
+  const failReport = fixtures.report(preset, failingCounterpart, sameTheme);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "households.0.label", "height-overflow") &&
-      _hasIssue(failReport, "households.1.label", "height-overflow"),
+      _hasIssue(failReport, "households.2.label", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, wrappedHousehold, failingSource, 150);
-  }, /households\.[01]\.label/);
+    return fixtures.render(preset, failingCounterpart, sameTheme, 150);
+  }, /households\.[02]\.label/);
 });
 
 test("outreach household revisits tightens mapIndex bottom for visit stamps and rejects thick roof strokes", () => {
@@ -125,8 +131,16 @@ test("outreach household revisits tightens mapIndex bottom for visit stamps and 
     patch: {
       other: {
         video: {
-          atomic: { strokeWidth: { heavyRoof: 14 } },
-          semantic: { stroke: { emphasis: "$atomic.strokeWidth.heavyRoof" } },
+          atomic: {
+            strokeWidth: { heavyRoof: 12 },
+            multiplier: { heavy: 2 },
+          },
+          semantic: {
+            stroke: {
+              emphasis: "$atomic.strokeWidth.heavyRoof",
+              scale: "$atomic.multiplier.heavy",
+            },
+          },
         },
       },
     },

@@ -28,6 +28,9 @@ export const LOCAL_SHEET_BOX = {
   height: 320,
 } as const;
 
+/** Two-dimensional point in authored viewBox coordinates. */
+export type MinimumCountPoint = Readonly<{ x: number; y: number }>;
+
 /** Scaled stroke and corner values derived from the resolved video theme. */
 export type MinimumCountThemeMetrics = {
   cellCornerRadius: number;
@@ -50,6 +53,44 @@ export type MinimumCountFramePose = {
   releasedTokens: readonly ReleasedTokenPose[];
 };
 
+/** Obstacle category used for differential sketch attribution. */
+export type MinimumCountObstacleKind = "box" | "shape" | "plain";
+
+type MinimumCountBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: MinimumCountObstacleKind;
+  motion?: "reveal" | "travel";
+}>;
+
+type MinimumCountPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly MinimumCountPoint[];
+  kind: MinimumCountObstacleKind;
+  motion?: "reveal" | "travel";
+}>;
+
+type MinimumCountCircleObstacle = Readonly<{
+  shape: "circle";
+  cx: number;
+  cy: number;
+  radius: number;
+  kind: MinimumCountObstacleKind;
+  motion?: "reveal" | "travel";
+}>;
+
+/** Exact 2D obstacle primitive with sketch and motion tags. */
+export type MinimumCountObstacle =
+  | MinimumCountBoxObstacle
+  | MinimumCountPolygonObstacle
+  | MinimumCountCircleObstacle;
+
+/** Unsupported-geometry diagnostic fields for Minimum Count slots. */
+export type MinimumCountSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
 type MinimumCountDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
@@ -57,11 +98,6 @@ type MinimumCountDiagnosticOptions = {
   motionKinds?: ReadonlyArray<"reveal" | "travel">;
   motionNeighbor?: TextSlotIdentity;
 };
-
-type MinimumCountSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -138,12 +174,7 @@ export function createMinimumCountNeighbor(
   slotId: string,
   tokenPath: string,
 ): TextSlotIdentity {
-  return {
-    item: MINIMUM_COUNT_ITEM,
-    slotId,
-    fieldPath: [],
-    tokenPath,
-  };
+  return { item: MINIMUM_COUNT_ITEM, slotId, fieldPath: [], tokenPath };
 }
 
 /** Returns rough-box, rough-shape, or uncertified motion diagnostics. */
@@ -179,7 +210,7 @@ export function getMinimumCountSlotDiagnostic({
 }
 
 /** Returns the local cell top-left origin for one zero-based cell index. */
-export function getLocalCellOrigin(index: number): { x: number; y: number } {
+export function getLocalCellOrigin(index: number): MinimumCountPoint {
   return {
     x: 40 + (index % 2) * 190,
     y: 170 + Math.floor(index / 2) * 100,
@@ -187,44 +218,11 @@ export function getLocalCellOrigin(index: number): { x: number; y: number } {
 }
 
 /** Returns the public tile top-left origin for one zero-based cell index. */
-export function getPublicTileOrigin(index: number): { x: number; y: number } {
+export function getPublicTileOrigin(index: number): MinimumCountPoint {
   return {
     x: 550 + (index % 2) * 190,
     y: 170 + Math.floor(index / 2) * 100,
   };
-}
-
-/** Returns the public symbol obstacle box for one tile, or `undefined`. */
-export function getPublicSymbolObstacle(
-  status: ReturnType<typeof makePublicCellsFromInput>[number]["status"],
-  origin: Readonly<{ x: number; y: number }>,
-  emphasisStrokeHalf: number,
-): StockObstacleBox | undefined {
-  if (status === "suppressed") {
-    return {
-      xMin: origin.x + 68 - MINIMUM_COUNT_STROKE_HALF,
-      xMax: origin.x + 102 + MINIMUM_COUNT_STROKE_HALF,
-      yMin: origin.y + 60 - MINIMUM_COUNT_STROKE_HALF,
-      yMax: origin.y + 84 + MINIMUM_COUNT_STROKE_HALF,
-    };
-  }
-  if (status === "missing") {
-    return {
-      xMin: origin.x + 72,
-      xMax: origin.x + 98,
-      yMin: origin.y + 76 - emphasisStrokeHalf,
-      yMax: origin.y + 76 + emphasisStrokeHalf,
-    };
-  }
-  if (status === "zero") {
-    return {
-      xMin: origin.x + 75 - MINIMUM_COUNT_STROKE_HALF,
-      xMax: origin.x + 95 + MINIMUM_COUNT_STROKE_HALF,
-      yMin: origin.y + 66 - MINIMUM_COUNT_STROKE_HALF,
-      yMax: origin.y + 86 + MINIMUM_COUNT_STROKE_HALF,
-    };
-  }
-  return undefined;
 }
 
 /** Samples shutter heights and released-count poses over 180 loop frames. */

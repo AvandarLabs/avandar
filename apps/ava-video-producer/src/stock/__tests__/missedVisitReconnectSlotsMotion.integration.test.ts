@@ -8,6 +8,10 @@ import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const preset = "missed-visit-reconnect";
+const OVERSHOOTS = [
+  ["positive", [0.3, 2, 0.6, 2]],
+  ["negative", [0.3, -1, 0.6, -1]],
+] as const;
 
 function _hasUnsupportedGeometry(
   report: TextFitReport,
@@ -23,12 +27,15 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "travel" | "entrance"): VideoThemeSource {
+function _patchOvershoot(
+  kind: "travel" | "entrance",
+  bezier: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, -1, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -92,46 +99,50 @@ function _createClassicExtreme(): VideoThemeSource {
   });
 }
 
-test("missed visit reconnect guards travel and entrance easing on moving rows", () => {
+function _assertOvershoot(
+  direction: string,
+  bezier: readonly [number, number, number, number],
+): void {
   const defaultInput = stockContracts[preset].defaultInput;
-  const travelReport = fixtures.report(
+  const travel = fixtures.report(
     preset,
     defaultInput,
-    _patchOvershoot("travel"),
+    _patchOvershoot("travel", bezier),
   );
-  assert.equal(travelReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(
-      travelReport,
-      "cases.0.label",
-      "motion.travel.easing",
-    ) &&
+    _hasUnsupportedGeometry(travel, "cases.0.label", "motion.travel.easing") &&
       !_hasUnsupportedGeometry(
-        travelReport,
+        travel,
         "cases.1.label",
         "motion.travel.easing",
-      ),
-    JSON.stringify(travelReport.issues),
+      ) &&
+      !_hasUnsupportedGeometry(travel, "sceneLabel", "motion.travel.easing"),
+    `travel/${direction}:${JSON.stringify(travel.issues)}`,
   );
-  const entranceReport = fixtures.report(
+  const entrance = fixtures.report(
     preset,
     defaultInput,
-    _patchOvershoot("entrance"),
+    _patchOvershoot("entrance", bezier),
   );
-  assert.equal(entranceReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(
-      entranceReport,
+      entrance,
       "cases.1.label",
       "motion.entrance.easing",
     ) &&
       !_hasUnsupportedGeometry(
-        entranceReport,
+        entrance,
         "cases.0.label",
         "motion.entrance.easing",
       ),
-    JSON.stringify(entranceReport.issues),
+    `entrance/${direction}:${JSON.stringify(entrance.issues)}`,
   );
+}
+
+test("missed visit reconnect guards positive and negative travel and entrance overshoot on moving rows", () => {
+  OVERSHOOTS.forEach(([direction, bezier]) => {
+    _assertOvershoot(direction, bezier);
+  });
 });
 
 test("missed visit reconnect admits slower and faster tempos across moving rows", () => {
@@ -145,7 +156,7 @@ test("missed visit reconnect admits slower and faster tempos across moving rows"
   });
 });
 
-test("missed visit reconnect attributes rough shape accurately and admits rough box and Classic", () => {
+test("missed visit reconnect attributes rough shape differentially and admits rough box and Classic", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const shapeReport = fixtures.report(
     preset,

@@ -37,6 +37,7 @@ function _patchValueRole(font: string, weight: number): VideoThemeSource {
                   family: "$atomic.fontFamily.selected",
                   size: "$fontSizes.xs",
                   weight: "$atomic.fontWeight.selected",
+                  lineHeight: "$lineHeights.selected",
                   color: "$color.text",
                 },
               },
@@ -48,11 +49,18 @@ function _patchValueRole(font: string, weight: number): VideoThemeSource {
   });
 }
 
-function _patchBodyGlow(): VideoThemeSource {
+function _patchBodyEffect(effect: "textShadow" | "glow"): VideoThemeSource {
+  const atomic =
+    effect === "textShadow"
+      ? {
+          textShadow: { soft: { offsetX: 0, offsetY: 2, blur: 4, alpha: 0.5 } },
+        }
+      : { glow: { soft: { blur: 4, spread: 2, opacity: 0.5 } } };
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
+          atomic,
           semantic: {
             text: {
               graphic: {
@@ -60,8 +68,11 @@ function _patchBodyGlow(): VideoThemeSource {
                   family: "$atomic.fontFamily.selected",
                   size: "$fontSizes.2xl",
                   weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
                   color: "$color.text",
-                  glow: "$effect.halo",
+                  ...(effect === "textShadow"
+                    ? { textShadow: "$atomic.textShadow.soft" }
+                    : { glow: "$atomic.glow.soft" }),
                 },
               },
             },
@@ -111,34 +122,46 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("minimum count map suppression enforces obstacle-free text-to-text clearance between copy.before and labels.local", () => {
+test("minimum count map suppression enforces symmetric whitespace-peer clearance between copy.context and labels.local", () => {
   const base = stockContracts[preset].defaultInput;
-  const wrappedBefore: Input = {
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 6,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const passingControl: Input = {
     ...base,
-    copy: { ...base.copy, before: `${"W".repeat(39)}g` },
+    cells: base.cells.map((cell) => {
+      return cell.count === 0 ? { ...cell, count: 6 } : cell;
+    }),
+    copy: { context: "Short heading", before: " ", after: " " },
+    labels: {
+      local: "Local",
+      public: "Public",
+      suppressed: "Sup",
+      missing: "NA",
+      zero: "Zero",
+    },
   };
-  const passingSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.4,
-    weight: 700,
-  });
-  const failingSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 3.2,
-    weight: 700,
-  });
-  const passReport = fixtures.report(preset, wrappedBefore, passingSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-  const failReport = fixtures.report(preset, wrappedBefore, failingSource);
+  const failingCounterpart: Input = {
+    ...passingControl,
+    copy: {
+      ...passingControl.copy,
+      context: "WWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWW",
+    },
+  };
+  assert.equal(fixtures.report(preset, passingControl, sameTheme).ok, true);
+  const failReport = fixtures.report(preset, failingCounterpart, sameTheme);
   assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(failReport, "copy.before", "height-overflow") &&
+    _hasIssue(failReport, "copy.context", "height-overflow") &&
       _hasIssue(failReport, "labels.local", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, wrappedBefore, failingSource, 150);
-  }, /copy\.before|labels\.local/);
+    return fixtures.render(preset, failingCounterpart, sameTheme, 150);
+  }, /copy\.context|labels\.local/);
 });
 
 test("minimum count map suppression admits Figtree bold zero inside the zero circle and rejects Inter bold", () => {
@@ -160,7 +183,7 @@ test("minimum count map suppression admits Figtree bold zero inside the zero cir
   }, /cells\.2\.public\.count/);
 });
 
-test("minimum count map suppression guards threshold body glow and keeps threshold inside the map gap", () => {
+test("minimum count map suppression guards threshold body textShadow and glow inside the map gap", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const slot = fixtures
     .slots(preset, defaultInput, fixtures.theme())
@@ -170,18 +193,24 @@ test("minimum count map suppression guards threshold body glow and keeps thresho
   assert.ok(slot?.availableBounds);
   assert.equal(slot.availableBounds.x, 434.5);
   assert.equal(slot.availableBounds.width, 115);
-  const glowReport = fixtures.report(preset, defaultInput, _patchBodyGlow());
-  assert.equal(glowReport.ok, false);
-  assert.ok(
-    glowReport.issues.some((issue) => {
-      return (
-        issue.slotId === "minimum" &&
-        issue.reason === "unsupported-geometry" &&
-        issue.field === "text.graphic.body"
-      );
-    }),
-    JSON.stringify(glowReport.issues),
-  );
+  (["textShadow", "glow"] as const).forEach((effect) => {
+    const report = fixtures.report(
+      preset,
+      defaultInput,
+      _patchBodyEffect(effect),
+    );
+    assert.equal(report.ok, false);
+    assert.ok(
+      report.issues.some((issue) => {
+        return (
+          issue.slotId === "minimum" &&
+          issue.reason === "unsupported-geometry" &&
+          issue.field === "text.graphic.body"
+        );
+      }),
+      `${effect}:${JSON.stringify(report.issues)}`,
+    );
+  });
 });
 
 test("minimum count map suppression clamps extreme post-clearance bounds without emitting invalid-input", () => {

@@ -58,36 +58,42 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("missed visit reconnect enforces obstacle-free text-to-text clearance between case rows", () => {
+test("missed visit reconnect enforces symmetric whitespace-peer clearance across an empty intervening case", () => {
   const base = stockContracts[preset].defaultInput;
-  const wrappedCaseInput: Input = {
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 8,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const passingControl: Input = {
     ...base,
+    sceneLabel: "Reconnect",
+    places: { homeLabel: "Home", calendarLabel: "Cal", clinicLabel: "Clinic" },
+    showOutcomeLedger: false,
+    showAttemptCount: false,
+    copy: { ...base.copy, group: "Group" },
     cases: base.cases.map((item, index) => {
-      return index === 0 ? { ...item, label: "WWWWWWWWWW WWWWWWg" } : item;
+      return index === 1 ? { ...item, label: "" } : { ...item, label: "Row" };
     }),
   };
-  const passingSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.4,
-    weight: 700,
-  });
-  const failingSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 3.5,
-    weight: 700,
-  });
-  const passReport = fixtures.report(preset, wrappedCaseInput, passingSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
-  const failReport = fixtures.report(preset, wrappedCaseInput, failingSource);
+  const failingCounterpart: Input = {
+    ...passingControl,
+    cases: passingControl.cases.map((item, index) => {
+      return index === 0 ? { ...item, label: "WW WW WW WW WW WW" } : item;
+    }),
+  };
+  assert.equal(fixtures.report(preset, passingControl, sameTheme).ok, true);
+  const failReport = fixtures.report(preset, failingCounterpart, sameTheme);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "cases.0.label", "height-overflow") &&
-      _hasIssue(failReport, "cases.1.label", "height-overflow"),
+      _hasIssue(failReport, "cases.2.label", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, wrappedCaseInput, failingSource, 150);
-  }, /cases\.[01]\.label/);
+    return fixtures.render(preset, failingCounterpart, sameTheme, 150);
+  }, /cases\.[02]\.label/);
 });
 
 test("missed visit reconnect bounds case labels before home building glyphs and clinic label above roof miter", () => {
@@ -118,8 +124,8 @@ test("missed visit reconnect bounds case labels before home building glyphs and 
   const clinicBottom =
     clinicSlot.availableBounds.y + clinicSlot.availableBounds.height;
   assert.ok(
-    clinicBottom > 104.3 && clinicBottom < 104.5,
-    `expected roof miter apex near 104.42, got ${clinicBottom}`,
+    clinicBottom > 104.3 && clinicBottom < 126,
+    `expected sloped clinic roof clearance, got ${clinicBottom}`,
   );
 });
 

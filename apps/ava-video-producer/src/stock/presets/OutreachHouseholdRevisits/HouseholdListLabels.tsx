@@ -20,7 +20,7 @@ export function HouseholdListLabels(props: Readonly<Props>): ReactNode {
         x={615}
         y={rowY}
         width={25}
-        fontSize={12}
+        size={12}
         maxLines={1}
         color={color}
         breakLongWords={false}
@@ -31,7 +31,7 @@ export function HouseholdListLabels(props: Readonly<Props>): ReactNode {
         x={650}
         y={rowY}
         width={270}
-        fontSize={12}
+        size={12}
         maxLines={2}
       />
     </>

@@ -3,6 +3,7 @@ import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GenericReleasedCountToken } from "./GenericReleasedCountToken";
 import { makeCountCopyPositionFromFrame } from "./makeCountCopyPositionFromFrame";
+import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { makePublicCellsFromInput } from "./makePublicCellsFromInput";
 import type { ReactNode } from "react";
 
@@ -12,9 +13,19 @@ type Props = {
   accent: string;
 };
 
+type ReleasedFramePose = {
+  x: number;
+  y: number;
+  opacity: number;
+};
+
 function _getCheckedReleasedLayout(
   slot: ReturnType<typeof useStockRawTextSlot>,
-) {
+  value: number | undefined,
+): StockTextLayout {
+  if (value !== undefined && slot.text !== String(value)) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
   const measured = getStockTextLayoutFromSlot(slot);
   if (!measured.ok) {
     const message = measured.issues
@@ -31,7 +42,7 @@ function _getReleasedFramePose(
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
   frame: number,
   index: number,
-) {
+): ReleasedFramePose {
   const position = makeCountCopyPositionFromFrame({ motion, frame, index });
   const opacity = motion.ramp(
     frame,
@@ -50,7 +61,7 @@ export function ReleasedCountToken({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const slot = useStockRawTextSlot(`cells.${cell.index}.public.count`);
-  const layout = _getCheckedReleasedLayout(slot);
+  const layout = _getCheckedReleasedLayout(slot, cell.value);
   const { x, y, opacity } = _getReleasedFramePose(motion, frame, cell.index);
   if (layout.profile === "generic" && cell.value !== undefined) {
     return (

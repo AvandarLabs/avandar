@@ -8,7 +8,7 @@ import type { Input } from "../presets/MobileClinicRelocation/MobileClinicReloca
 
 const preset = "mobile-clinic-relocation";
 
-function _getSlotIds(input: Input): string[] {
+function _getSlotIds(input: Readonly<Input>): string[] {
   return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
     return slot.slotId;
   });
@@ -16,8 +16,7 @@ function _getSlotIds(input: Input): string[] {
 
 test("mobile clinic relocation declares map, site, slot, people, and conditional ledger slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const defaultIds = _getSlotIds(defaultInput);
-  assert.deepEqual(defaultIds, [
+  assert.deepEqual(_getSlotIds(defaultInput), [
     "sceneLabel",
     "copy.map",
     "copy.clinic",
@@ -43,40 +42,51 @@ test("mobile clinic relocation declares map, site, slot, people, and conditional
     "ledger.open.value",
     "copy.open",
   ]);
-  const hiddenIds = _getSlotIds({ ...defaultInput, showSlotLedger: false });
-  assert.equal(hiddenIds.includes("ledger.slots.value"), false);
-  assert.equal(hiddenIds.includes("copy.open"), false);
-  assert.equal(hiddenIds.includes("ledger.people.value"), true);
+  const hiddenIds = new Set(
+    _getSlotIds({ ...defaultInput, showSlotLedger: false }),
+  );
+  assert.equal(hiddenIds.has("ledger.slots.value"), false);
+  assert.equal(hiddenIds.has("copy.open"), false);
+  assert.equal(hiddenIds.has("ledger.people.value"), true);
 });
 
 test("mobile clinic relocation classifies shipped fixtures across Classic and curated faces", () => {
-  const curatedPass = ["default", "minimum", "dense", "changed", "toggled"];
-  (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
-    (font) => {
-      const source = fixtures.theme(font);
-      stockContracts[preset].fixtures.forEach((fixture) => {
-        const report = fixtures.report(preset, fixture.input, source);
-        const shouldPass = font === "arial" || curatedPass.includes(fixture.id);
-        assert.equal(
-          report.ok,
-          shouldPass,
-          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-        );
-        if (shouldPass) {
-          [30, 72, 150].forEach((frame) => {
-            assert.doesNotThrow(() => {
-              return fixtures.render(preset, fixture.input, source, frame);
-            });
+  const curatedPass = new Set([
+    "default",
+    "minimum",
+    "dense",
+    "changed",
+    "toggled",
+  ]);
+  const sources = [
+    ["classic", fixtures.classic(), true],
+    ["figtreeStudio", fixtures.theme("figtreeStudio"), false],
+    ["inter", fixtures.theme("inter"), false],
+    ["jetbrainsMono", fixtures.theme("jetbrainsMono"), false],
+  ] as const;
+  sources.forEach(([label, source, isClassic]) => {
+    stockContracts[preset].fixtures.forEach((fixture) => {
+      const report = fixtures.report(preset, fixture.input, source);
+      const shouldPass = isClassic || curatedPass.has(fixture.id);
+      assert.equal(
+        report.ok,
+        shouldPass,
+        `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
+      );
+      if (shouldPass) {
+        [30, 72, 150].forEach((frame) => {
+          assert.doesNotThrow(() => {
+            return fixtures.render(preset, fixture.input, source, frame);
           });
-        } else {
-          assert.ok(
-            report.issues.some((issue) => {
-              return issue.reason === "unsupported-sequence";
-            }),
-            `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-          );
-        }
-      });
-    },
-  );
+        });
+      } else {
+        assert.ok(
+          report.issues.some((issue) => {
+            return issue.reason === "unsupported-sequence";
+          }),
+          `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
+        );
+      }
+    });
+  });
 });
