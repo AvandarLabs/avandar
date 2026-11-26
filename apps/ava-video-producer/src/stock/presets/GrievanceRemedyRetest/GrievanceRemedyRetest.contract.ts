@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getGrievanceRemedyRetestTextSlots } from "./getGrievanceRemedyRetestTextSlots/getGrievanceRemedyRetestTextSlots";
 import { controls } from "./GrievanceRemedyRetest.controls";
 import { DEFAULT_INPUT, fixtures } from "./GrievanceRemedyRetest.fixtures";
 import {
@@ -28,4 +30,8 @@ export const grievanceRemedyRetestContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getGrievanceRemedyRetestTextSlots,
+  }),
 } satisfies StockContract<Input>;
