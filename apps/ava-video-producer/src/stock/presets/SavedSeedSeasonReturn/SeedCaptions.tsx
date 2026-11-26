@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { SavedSeedCheckedLabel } from "./SavedSeedCheckedLabel";
 import { SeedBalanceCaptions } from "./SeedBalanceCaptions/SeedBalanceCaptions";
 import type { getSeedSceneFromFrame } from "./getSeedSceneFromFrame";
 import type { Input } from "./SavedSeedSeasonReturn.schema";
@@ -25,16 +25,17 @@ export function SeedCaptions({
         : input.seasons.plantingLabel;
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.evidenceLabel, 48, 40, 864, 14, 2],
-          [input.crop.label, 48, 85, 350, 16, 3],
-          [input.crop.unitLabel, 445, 85, 180, 14, 3],
-          [input.cultivator.label, 635, 85, 277, 14, 3],
-          [input.cultivator.choiceLabel, 48, 151, 864, 16, 2],
-          [season, 48, 204, 864, 16, 2],
-        ]}
-      />
+      <g>
+        <SavedSeedCheckedLabel slotId="evidenceLabel" />
+        <SavedSeedCheckedLabel slotId="crop.label" />
+        <SavedSeedCheckedLabel slotId="crop.unitLabel" />
+        <SavedSeedCheckedLabel slotId="cultivator.label" />
+        <SavedSeedCheckedLabel slotId="cultivator.choiceLabel" />
+        <SavedSeedCheckedLabel
+          slotId="seasons.harvestLabel"
+          overrideText={season}
+        />
+      </g>
       <SeedBalanceCaptions input={input} scene={scene} frame={frame} />
     </g>
   );
