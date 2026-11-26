@@ -20,7 +20,10 @@ import type {
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-type PresetId = "grievance-remedy-retest" | "habitat-corridor-reconnection";
+type PresetId =
+  | "grievance-remedy-retest"
+  | "habitat-corridor-reconnection"
+  | "interpreted-case-dialogue";
 
 type PatchThemeOptions = {
   font?: string;
@@ -237,10 +240,15 @@ export const GrievanceHabitatDialogueLocationFixtures = {
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          );
+        : preset === "habitat-corridor-reconnection"
+          ? createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            )
+          : createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
