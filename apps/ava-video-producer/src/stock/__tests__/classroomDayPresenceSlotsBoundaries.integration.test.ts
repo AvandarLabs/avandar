@@ -198,14 +198,19 @@ test("classroom day presence clamps extreme post-clearance bounds without emitti
   );
 });
 
-function _createHorseshoeInput(hasCollision: boolean): Input {
+function _createHorseshoeInput(
+  learnerCount: number,
+  leftIndex: number,
+  rightIndex: number,
+  hasCollision: boolean,
+): Input {
   const base = stockContracts[preset].fixtures[1].input;
-  const learners = Array.from({ length: 8 }, (_unused, index) => {
+  const learners = Array.from({ length: learnerCount }, (_unused, index) => {
     const label = !hasCollision
       ? `L${index}`
-      : index === 1
+      : index === leftIndex
         ? "WWWWWWWWWW WWWWW"
-        : index === 2
+        : index === rightIndex
           ? "WWWW"
           : " ";
     return { id: `learner-${index}`, label };
@@ -259,24 +264,31 @@ function _patchHeavyDataStrokeTheme(): VideoThemeSource {
   });
 }
 
-test("classroom day presence enforces symmetric diagonal horseshoe clearance between learners.1.label and learners.2.label", () => {
-  const passingInput = _createHorseshoeInput(false);
-  const collidingInput = _createHorseshoeInput(true);
+test("classroom day presence enforces symmetric diagonal horseshoe clearance on 8- and 4-learner layouts", () => {
   const strokedTheme = _patchHeavyDataStrokeTheme();
-
-  assert.equal(fixtures.report(preset, passingInput, strokedTheme).ok, true);
-  const failReport = fixtures.report(preset, collidingInput, strokedTheme);
-  assert.equal(failReport.ok, false);
-  assert.ok(
-    failReport.issues.some((issue) => {
-      return issue.slotId === "learners.1.label";
-    }) &&
+  [
+    { count: 8, left: 1, right: 2 },
+    { count: 4, left: 0, right: 1 },
+  ].forEach(({ count, left, right }) => {
+    const passing = _createHorseshoeInput(count, left, right, false);
+    const colliding = _createHorseshoeInput(count, left, right, true);
+    assert.equal(fixtures.report(preset, passing, strokedTheme).ok, true);
+    const failReport = fixtures.report(preset, colliding, strokedTheme);
+    assert.equal(failReport.ok, false);
+    assert.ok(
       failReport.issues.some((issue) => {
-        return issue.slotId === "learners.2.label";
-      }),
-    JSON.stringify(failReport.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, collidingInput, strokedTheme, 24);
-  }, /learners\.[12]\.label/);
+        return issue.slotId === `learners.${left}.label`;
+      }) &&
+        failReport.issues.some((issue) => {
+          return issue.slotId === `learners.${right}.label`;
+        }),
+      JSON.stringify(failReport.issues),
+    );
+    assert.throws(
+      () => {
+        return fixtures.render(preset, colliding, strokedTheme, 24);
+      },
+      new RegExp(`learners\\.(${left}|${right})\\.label`),
+    );
+  });
 });

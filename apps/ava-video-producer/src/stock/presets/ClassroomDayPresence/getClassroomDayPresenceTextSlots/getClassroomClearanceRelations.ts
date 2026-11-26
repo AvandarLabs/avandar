@@ -164,8 +164,7 @@ function _linkDeskPairs(
     desks.slice(firstIndex + 1).forEach((second) => {
       if (
         Math.abs(first.y - second.y) < 40 ||
-        (Math.abs(first.x - second.x) >= 140 &&
-          Math.abs(first.y - second.y) < 120)
+        Math.abs(first.x - second.x) >= 140
       ) {
         const left = first.x < second.x ? first : second;
         const right = first.x < second.x ? second : first;
