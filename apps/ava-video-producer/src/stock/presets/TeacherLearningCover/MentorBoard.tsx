@@ -1,6 +1,6 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneText } from "./SceneText";
+import { CoverCheckedLabel } from "./CoverCheckedLabel";
 import type { Input } from "./TeacherLearningCover.schema";
 import type { ReactNode } from "react";
 
@@ -28,22 +28,10 @@ export function MentorBoard({ input, frame }: Readonly<Props>): ReactNode {
         stroke={tokens.color.line}
         strokeWidth={scales.stroke(tokens.stroke.default)}
       />
-      <SceneText
-        text={input.session.prompt}
-        anchor="middle"
-        slot={[750, 331, 284, 16, 4]}
-      />
-      <SceneText
-        text={input.session.label}
-        anchor="middle"
-        slot={[750, 450, 320, 14, 3]}
-      />
-      <SceneText text={phase} anchor="middle" slot={[750, 510, 320, 14, 3]} />
-      <SceneText
-        text={input.caption}
-        anchor="middle"
-        slot={[480, 580, 850, 14, 1]}
-      />
+      <CoverCheckedLabel slotId="session.prompt" />
+      <CoverCheckedLabel slotId="session.label" />
+      <CoverCheckedLabel slotId="phaseLabels" text={phase} />
+      <CoverCheckedLabel slotId="caption" />
     </>
   );
 }

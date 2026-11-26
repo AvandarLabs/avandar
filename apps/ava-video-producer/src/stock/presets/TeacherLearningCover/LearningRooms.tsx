@@ -1,26 +1,16 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneText } from "./SceneText";
-import type { Input } from "./TeacherLearningCover.schema";
+import { CoverCheckedLabel } from "./CoverCheckedLabel";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
 /** Draws the scene's LearningRooms group with fixed authored geometry. */
-export function LearningRooms({ input }: Readonly<Props>): ReactNode {
+export function LearningRooms(): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <>
-      <SceneText
-        text={input.roomLabels.classroom}
-        anchor="middle"
-        slot={[305, 57, 440, 18, 2]}
-      />
-      <SceneText
-        text={input.roomLabels.supportSpace}
-        anchor="middle"
-        slot={[750, 57, 340, 18, 3]}
-      />
+      <CoverCheckedLabel slotId="roomLabels.classroom" />
+      <CoverCheckedLabel slotId="roomLabels.supportSpace" />
       <g data-classroom-outline="true">
         <SketchedShape
           shape={{
