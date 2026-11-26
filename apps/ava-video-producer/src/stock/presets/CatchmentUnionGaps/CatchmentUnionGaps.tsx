@@ -1,7 +1,9 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CatchmentGeometry } from "./CatchmentGeometry";
 import { CatchmentRoster } from "./CatchmentRoster";
 import { CatchmentSummary } from "./CatchmentSummary";
+import { getCatchmentUnionTextSlots } from "./getCatchmentUnionTextSlots/getCatchmentUnionTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { ReactNode } from "react";
@@ -16,7 +18,9 @@ export function CatchmentUnionGaps({
   id,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getCatchmentUnionTextSlots({ input, theme });
   const progress = motion.ramp(
     frame,
     36,
@@ -24,15 +28,23 @@ export function CatchmentUnionGaps({
     motion.travel.easing,
   );
   return (
-    <g>
-      <CatchmentGeometry
-        input={input}
-        progress={progress}
-        accent={accent}
-        id={id}
-      />
-      <CatchmentRoster input={input} progress={progress} accent={accent} />
-      <CatchmentSummary input={input} accent={accent} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <CatchmentGeometry
+          input={input}
+          progress={progress}
+          accent={accent}
+          id={id}
+          slots={slots}
+        />
+        <CatchmentRoster
+          input={input}
+          progress={progress}
+          accent={accent}
+          slots={slots}
+        />
+        <CatchmentSummary input={input} accent={accent} slots={slots} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

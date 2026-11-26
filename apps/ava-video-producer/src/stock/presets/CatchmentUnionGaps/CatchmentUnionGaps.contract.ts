@@ -1,4 +1,5 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./CatchmentUnionGaps.controls";
 import { defaultInput, fixtures } from "./CatchmentUnionGaps.fixtures";
 import {
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./CatchmentUnionGaps.schema";
+import { getCatchmentUnionTextSlots } from "./getCatchmentUnionTextSlots/getCatchmentUnionTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editing contract. */
 export const catchmentUnionGapsContract = {
@@ -25,6 +27,10 @@ export const catchmentUnionGapsContract = {
   defaultInput,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getCatchmentUnionTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

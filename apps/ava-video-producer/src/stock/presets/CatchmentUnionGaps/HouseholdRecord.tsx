@@ -1,8 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HouseholdAnchor } from "./HouseholdAnchor";
 import { HouseholdGlyph } from "./HouseholdGlyph";
+import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { ReactNode } from "react";
 
@@ -13,6 +14,7 @@ type Props = {
   accent: string;
   gapEmphasis: Input["gapEmphasis"];
   covered: boolean;
+  slots: readonly TextSlot[];
 };
 /**
  * One fixed anchor and one clear keyed glyph belong to each supplied household.
@@ -24,6 +26,7 @@ export function HouseholdRecord({
   accent,
   gapEmphasis,
   covered,
+  slots,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -57,7 +60,7 @@ export function HouseholdRecord({
         progress={progress}
         gapEmphasis={gapEmphasis}
       />
-      <LabelSlots labels={[[household.label, 660, railY + 4, 282, 12, 1]]} />
+      <CheckedLabels slots={slots} ids={[`households.${index}.label`]} />
     </g>
   );
 }
