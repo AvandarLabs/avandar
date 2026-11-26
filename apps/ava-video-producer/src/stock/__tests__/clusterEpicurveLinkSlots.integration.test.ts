@@ -7,31 +7,32 @@ import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenCla
 
 const preset = "cluster-epicurve-link";
 
-function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+function _getSlotIdSet(input: unknown): ReadonlySet<string> {
+  return new Set(
+    fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
+      return slot.slotId;
+    }),
+  );
 }
 
 test("cluster epicurve link declares lifted slots only for investigated cases", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const ids = _getSlotIds(defaultInput);
-  assert.ok(ids.includes("copy.context"));
-  assert.ok(ids.includes("copy.unknownMarker"));
-  assert.ok(ids.includes("histogram.bins.3.axis"));
-  assert.ok(ids.includes("timeBins.0.number"));
-  assert.ok(ids.includes("cases.0.key"));
-  assert.ok(ids.includes("cases.0.segment"));
-  assert.ok(ids.includes("cases.0.lifted"));
-  assert.ok(ids.includes("cases.2.lifted"));
-  assert.equal(ids.includes("cases.3.lifted"), false);
-  assert.equal(ids.includes("cases.4.lifted"), false);
+  const ids = _getSlotIdSet(defaultInput);
+  assert.ok(ids.has("copy.context"));
+  assert.ok(ids.has("copy.unknownMarker"));
+  assert.ok(ids.has("histogram.bins.3.axis"));
+  assert.ok(ids.has("timeBins.0.number"));
+  assert.ok(ids.has("cases.0.key"));
+  assert.ok(ids.has("cases.0.segment"));
+  assert.ok(ids.has("cases.0.lifted"));
+  assert.ok(ids.has("cases.2.lifted"));
+  assert.equal(ids.has("cases.3.lifted"), false);
+  assert.equal(ids.has("cases.4.lifted"), false);
 
-  const minimumInput = stockContracts[preset].fixtures[1].input;
-  const minimumIds = _getSlotIds(minimumInput);
-  assert.ok(minimumIds.includes("cases.0.lifted"));
-  assert.equal(minimumIds.includes("cases.1.lifted"), false);
-  assert.equal(minimumIds.includes("cases.2.lifted"), false);
+  const minimumIds = _getSlotIdSet(stockContracts[preset].fixtures[1].input);
+  assert.ok(minimumIds.has("cases.0.lifted"));
+  assert.equal(minimumIds.has("cases.1.lifted"), false);
+  assert.equal(minimumIds.has("cases.2.lifted"), false);
 });
 
 test("cluster epicurve link admits all shipped fixtures across Classic and curated faces", () => {

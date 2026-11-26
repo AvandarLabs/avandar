@@ -2,7 +2,6 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -25,9 +24,9 @@ function _getTotalTextForDay(
   if (key === "roster") {
     return String(input.learners.length);
   }
-  const count = input.days[activeIndex].records.filter(
-    propEq("state", key),
-  ).length;
+  const count = input.days[activeIndex].records.filter((record) => {
+    return record.state === key;
+  }).length;
   return key === "present"
     ? `${count} / ${input.learners.length}`
     : String(count);
@@ -86,6 +85,31 @@ function _assertPaintedFrame(
   });
 }
 
+function _patchBodyGlow(): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          semantic: {
+            text: {
+              graphic: {
+                body: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.2xl",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                  glow: "$effect.halo",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("classroom day presence timeline matches makeVideoMotionFromTokens and painted SVG matches preflight", () => {
   const source = fixtures.theme("figtreeStudio");
   [
@@ -101,6 +125,17 @@ test("classroom day presence timeline matches makeVideoMotionFromTokens and pain
       _assertPaintedFrame(input, source, frame);
     });
   });
+
+  const hiddenMarkup = fixtures.render(
+    preset,
+    stockContracts[preset].fixtures[1].input,
+    source,
+    150,
+  );
+  assert.doesNotMatch(
+    hiddenMarkup,
+    /data-text-slot="learners\.0\.impressions\.0"/,
+  );
 });
 
 test("classroom day presence admits and paints all twelve primary face and weight instances", () => {
@@ -119,7 +154,7 @@ test("classroom day presence admits and paints all twelve primary face and weigh
   });
 });
 
-test("classroom day presence rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("classroom day presence rejects missing glyphs under curated faces while keeping built-in Classic admission", () => {
   const missingGlyphInput: Input = {
     ...stockContracts[preset].defaultInput,
     caption: "Fictional roster 界",
@@ -128,22 +163,49 @@ test("classroom day presence rejects missing glyphs under curated faces while ke
     const source = fixtures.theme(font);
     const report = fixtures.report(preset, missingGlyphInput, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "caption" && issue.reason === "unsupported-sequence"
-        );
+    assert.deepEqual(
+      report.issues.map((issue) => {
+        return `${issue.slotId}:${issue.reason}`;
       }),
-      `${font}:${JSON.stringify(report.issues)}`,
+      ["caption:unsupported-sequence"],
     );
     assert.throws(() => {
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
 
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+test("ClassroomDayPresenceCheckedLabel and ClassroomDayPresenceCheckedText throw directly when isolated", () => {
+  const base = stockContracts[preset].defaultInput;
+  const labelFailInput: Input = {
+    ...base,
+    labels: { ...base.labels, roster: "Roster 界" },
+  };
+  const source = fixtures.theme("figtreeStudio");
+  assert.deepEqual(
+    fixtures.report(preset, labelFailInput, source).issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["labels.roster"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, labelFailInput, source, 150);
+  }, /labels\.roster/);
+
+  const bodyGlow = _patchBodyGlow();
+  assert.deepEqual(
+    fixtures.report(preset, base, bodyGlow).issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["learners.3.unknown"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, base, bodyGlow, 150);
+  }, /learners\.3\.unknown/);
 });

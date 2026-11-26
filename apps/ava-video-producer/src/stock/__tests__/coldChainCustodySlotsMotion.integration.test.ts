@@ -24,12 +24,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchTravelOvershoot(): VideoThemeSource {
+function _patchTravelOvershoot(
+  bezier: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -92,19 +94,38 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("cold chain custody guards travel easing on lane slots while admitting tempo scaling", () => {
+test("cold chain custody guards positive and negative travel overshoot while admitting tempo scaling", () => {
   const input = stockContracts[preset].defaultInput;
-  const overshootSource = _patchTravelOvershoot();
-  const report = fixtures.report(preset, input, overshootSource);
-  assert.equal(report.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(report, "crates.0.label", "motion.travel.easing") &&
-      _hasUnsupportedGeometry(report, "crates.0.id", "motion.travel.easing") &&
-      !_hasUnsupportedGeometry(report, "copy.arrival", "motion.travel.easing"),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, input, overshootSource, 82);
+  (
+    [
+      [0.3, 2, 0.6, 2],
+      [0.3, -1, 0.6, -1],
+    ] as const
+  ).forEach((bezier) => {
+    const source = _patchTravelOvershoot(bezier);
+    const report = fixtures.report(preset, input, source);
+    assert.equal(report.ok, false);
+    assert.ok(
+      _hasUnsupportedGeometry(
+        report,
+        "crates.0.label",
+        "motion.travel.easing",
+      ) &&
+        _hasUnsupportedGeometry(
+          report,
+          "crates.0.id",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "copy.arrival",
+          "motion.travel.easing",
+        ),
+      JSON.stringify(report.issues),
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, source, 82);
+    });
   });
 
   [0.8, 1.5].forEach((tempo) => {
@@ -119,30 +140,11 @@ test("cold chain custody guards travel easing on lane slots while admitting temp
   });
 });
 
-test("cold chain custody attributes rough box and rough shape honestly by mode and admits Classic", () => {
-  const globeInput = stockContracts[preset].defaultInput;
+function _assertRoughShapeByMode(globeInput: Readonly<Input>): void {
   const schematicInput: Input = {
     ...globeInput,
     geographyMode: "schematic-only",
   };
-  const roughBoxReport = fixtures.report(
-    preset,
-    globeInput,
-    _patchSketchProfile("box"),
-  );
-  assert.equal(roughBoxReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      roughBoxReport,
-      "copy.acknowledged",
-      "sketch.box",
-    ) &&
-      _hasUnsupportedGeometry(roughBoxReport, "crates.0.id", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBoxReport, "copy.logged", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBoxReport, "copy.arrival", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
-  );
-
   const roughShapeGlobe = fixtures.report(
     preset,
     globeInput,
@@ -161,17 +163,62 @@ test("cold chain custody attributes rough box and rough shape honestly by mode a
         "sketch.shape",
       ) &&
       _hasUnsupportedGeometry(roughShapeGlobe, "copy.logged", "sketch.shape") &&
-      !_hasUnsupportedGeometry(
-        roughShapeGlobe,
-        "copy.acknowledged",
-        "sketch.shape",
-      ),
+      !_hasUnsupportedGeometry(roughShapeGlobe, "copy.arrival", "sketch.shape"),
     JSON.stringify(roughShapeGlobe.issues),
   );
+}
+
+test("cold chain custody attributes rough box and rough shape differentially by mode and admits Classic", () => {
+  const globeInput = stockContracts[preset].defaultInput;
+  const roughBox = fixtures.report(
+    preset,
+    globeInput,
+    _patchSketchProfile("box"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(roughBox, "copy.acknowledged", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "crates.0.id", "sketch.box") &&
+      !_hasUnsupportedGeometry(roughBox, "crates.0.label", "sketch.box") &&
+      !_hasUnsupportedGeometry(roughBox, "copy.arrival", "sketch.box"),
+    JSON.stringify(roughBox.issues),
+  );
+
+  _assertRoughShapeByMode(globeInput);
 
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, globeInput, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, globeInput, classicExtreme, 82);
   });
+});
+
+test("cold chain custody attributes exposed arrival copy when intervening legend captions are whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const exposedArrivalInput: Input = {
+    ...base,
+    showLedger: false,
+    copy: {
+      ...base.copy,
+      acknowledged: " ",
+      receiptMissing: " ",
+      sealIntact: " ",
+      sealBroken: " ",
+      sealUnknown: " ",
+    },
+  };
+  const roughBox = fixtures.report(
+    preset,
+    exposedArrivalInput,
+    _patchSketchProfile("box"),
+  );
+  const roughShape = fixtures.report(
+    preset,
+    exposedArrivalInput,
+    _patchSketchProfile("shape"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(roughBox, "copy.arrival", "sketch.box") &&
+      _hasUnsupportedGeometry(roughShape, "copy.arrival", "sketch.shape"),
+    JSON.stringify({ box: roughBox.issues, shape: roughShape.issues }),
+  );
 });

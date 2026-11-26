@@ -1,12 +1,6 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
-import {
-  getBoundsClearedOfObstacles,
-  type StockBoundsEdges,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
@@ -32,19 +26,12 @@ type CaseSlotOptions = Readonly<{
   theme: ResolvedVideoTheme;
   positions: ReturnType<typeof getCasePositionsFromInput>;
   timeline: readonly ClusterFramePose[];
-  obstacles: readonly StockObstacleBox[];
 }>;
 
 const DEFAULT_STROKE_HALF = 0.5;
 const LIFTED_RADIUS = 9;
-const CANVAS_EDGES: StockBoundsEdges = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-};
 
-function _buildKeySlot(
+function _createKeySlot(
   theme: ResolvedVideoTheme,
   index: number,
   keyRadius: number,
@@ -85,12 +72,11 @@ function _buildKeySlot(
   };
 }
 
-function _buildCaseLabelSlot(
+function _createCaseLabelSlot(
   theme: ResolvedVideoTheme,
   position: ReturnType<typeof getCasePositionsFromInput>[number],
-  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot {
-  const baseSlot = getStockLabelSlot(
+  return getStockLabelSlot(
     theme,
     CLUSTER_EPICURVE_LINK_ITEM,
     ["cases", position.index, "label"],
@@ -101,24 +87,9 @@ function _buildCaseLabelSlot(
     12,
     1,
   );
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...getClusterSlotDiagnostic({
-      theme,
-      boxNeighbor: createClusterNeighbor(
-        `cases.${position.index}.keyBox`,
-        "sketch.box",
-      ),
-    }),
-  };
 }
 
-function _buildSegmentSlot(
+function _createSegmentSlot(
   theme: ResolvedVideoTheme,
   position: ReturnType<typeof getCasePositionsFromInput>[number],
 ): SingleLineTextSlot {
@@ -164,23 +135,44 @@ function _getLiftedInnerBounds(
   };
   const paint = getStockTextPaint(baseSlot);
   const innerRadius = LIFTED_RADIUS - DEFAULT_STROKE_HALF;
+  const maxAbsX = paint
+    ? Math.max(Math.abs(paint.xMin), Math.abs(paint.xMax))
+    : 0;
   const maxAbsY = paint
     ? Math.max(Math.abs(paint.yMin), Math.abs(paint.yMax))
     : 0;
-  const chordHalf =
-    maxAbsY < innerRadius
-      ? Math.sqrt(innerRadius * innerRadius - maxAbsY * maxAbsY)
-      : 0;
-  const chordBounds: StockTextRectangle = {
-    x: -chordHalf,
-    y: -innerRadius,
-    width: Math.max(0.01, chordHalf * 2),
-    height: innerRadius * 2,
-  };
-  return getIntersectedStockBounds(roundedBounds, chordBounds);
+  const halfWidth = Math.sqrt(Math.max(0, innerRadius ** 2 - maxAbsY ** 2));
+  const halfHeight = Math.sqrt(Math.max(0, innerRadius ** 2 - maxAbsX ** 2));
+  return getIntersectedStockBounds(roundedBounds, {
+    x: -halfWidth,
+    y: -halfHeight,
+    width: Math.max(0.01, halfWidth * 2),
+    height: Math.max(0.01, halfHeight * 2),
+  });
 }
 
-function _buildLiftedSlot(
+function _intersectLiftedCanvasBounds(
+  innerBounds: Readonly<StockTextRectangle>,
+  index: number,
+  timeline: readonly ClusterFramePose[],
+): StockTextRectangle {
+  return timeline.reduce<StockTextRectangle>((current, pose) => {
+    const lifted = pose.liftedByIndex.find((candidate) => {
+      return candidate.index === index;
+    });
+    if (!lifted) {
+      return current;
+    }
+    return getIntersectedStockBounds(current, {
+      x: STOCK_TEXT_CANVAS.x - lifted.x,
+      y: STOCK_TEXT_CANVAS.y - lifted.y,
+      width: STOCK_TEXT_CANVAS.width,
+      height: STOCK_TEXT_CANVAS.height,
+    });
+  }, innerBounds);
+}
+
+function _createLiftedSlot(
   theme: ResolvedVideoTheme,
   index: number,
   timeline: readonly ClusterFramePose[],
@@ -197,26 +189,9 @@ function _buildLiftedSlot(
     nativeAttributes: true,
   });
   const innerBounds = _getLiftedInnerBounds(baseSlot);
-  const availableBounds = timeline.reduce<StockTextRectangle>(
-    (current, pose) => {
-      const lifted = pose.liftedByIndex.find((candidate) => {
-        return candidate.index === index;
-      });
-      if (!lifted) {
-        return current;
-      }
-      return getIntersectedStockBounds(current, {
-        x: STOCK_TEXT_CANVAS.x - lifted.x,
-        y: STOCK_TEXT_CANVAS.y - lifted.y,
-        width: STOCK_TEXT_CANVAS.width,
-        height: STOCK_TEXT_CANVAS.height,
-      });
-    },
-    innerBounds,
-  );
   return {
     ...baseSlot,
-    availableBounds,
+    availableBounds: _intersectLiftedCanvasBounds(innerBounds, index, timeline),
     ...getClusterSlotDiagnostic({
       theme,
       shapeNeighbor: createClusterNeighbor(
@@ -237,17 +212,16 @@ export function getClusterCaseTextSlots({
   theme,
   positions,
   timeline,
-  obstacles,
 }: CaseSlotOptions): TextSlot[] {
   const scales = makeVideoShapeScalesFromSemanticTokens(theme.semantic);
   const keyRadius = scales.corner(6);
   return positions.flatMap((position) => {
     return [
-      _buildKeySlot(theme, position.index, keyRadius),
-      _buildCaseLabelSlot(theme, position, obstacles),
-      _buildSegmentSlot(theme, position),
+      _createKeySlot(theme, position.index, keyRadius),
+      _createCaseLabelSlot(theme, position),
+      _createSegmentSlot(theme, position),
       ...(position.isInvestigated
-        ? [_buildLiftedSlot(theme, position.index, timeline)]
+        ? [_createLiftedSlot(theme, position.index, timeline)]
         : []),
     ];
   });

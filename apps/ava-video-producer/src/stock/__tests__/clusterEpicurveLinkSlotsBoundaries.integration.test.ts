@@ -61,7 +61,7 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("cluster epicurve link enforces lifted-circle inner chord on two-digit mono numerals", () => {
+test("cluster epicurve link enforces lifted-circle dual-axis inner chord on two-digit mono numerals", () => {
   const denseBase = stockContracts[preset].fixtures[2].input;
   const twoDigitLiftedInput: Input = {
     ...denseBase,
@@ -93,11 +93,21 @@ test("cluster epicurve link enforces obstacle-free vertical clearance between fo
     ...base,
     copy: {
       ...base.copy,
-      selected: "WWWWWWWWWWWWW WWWWWWWWWWWWW WWWWWWWWWWWWW g",
+      selected: "WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW WWWWWWWWWgg",
     },
   };
-  const passingSource = fixtures.theme("figtreeStudio", 1.5);
-  const collidingSource = fixtures.theme("figtreeStudio", 1.8);
+  const passingSource = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 1.5,
+    letterSpacing: 0.25,
+  });
+  const collidingSource = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 2,
+    letterSpacing: 0.25,
+  });
 
   const passReport = fixtures.report(preset, wrappedFooterInput, passingSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
@@ -119,6 +129,41 @@ test("cluster epicurve link enforces obstacle-free vertical clearance between fo
   assert.throws(() => {
     return fixtures.render(preset, wrappedFooterInput, collidingSource, 150);
   }, /copy\.selected|counts\.selected/);
+});
+
+test("cluster epicurve link keeps clearance across a whitespace case label on the same theme", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 2.8,
+    letterSpacing: 0.15,
+  });
+  const passingInput: Input = {
+    ...base,
+    cases: base.cases.map((record, index) => {
+      return index === 0 ? { ...record, label: " " } : record;
+    }),
+    copy: { ...base.copy, unknown: "Unknown" },
+  };
+  const collidingInput: Input = {
+    ...passingInput,
+    copy: {
+      ...base.copy,
+      unknown: "WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW WWWWWWWWWgg",
+    },
+  };
+
+  assert.equal(fixtures.report(preset, passingInput, source).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "copy.unknown", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, source, 150);
+  }, /copy\.unknown/);
 });
 
 test("cluster epicurve link clamps extreme post-clearance bounds without emitting invalid-input", () => {

@@ -42,6 +42,7 @@ export type ClassroomFramePose = Readonly<{
 
 type ClassroomDiagnosticOptions = {
   theme: ResolvedVideoTheme;
+  textEffectRole?: "body" | "data" | "secondary";
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
   motionNeighbor?: TextSlotIdentity;
@@ -170,11 +171,21 @@ export function createClassroomNeighbor(
   };
 }
 
-/** Returns rough-box, rough-shape, or uncertified reveal easing diagnostics. */
+/** Returns text-effect, rough-box, rough-shape, or reveal diagnostics. */
 export function getClassroomSlotDiagnostic(
   options: Readonly<ClassroomDiagnosticOptions>,
 ): ClassroomSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionNeighbor } = options;
+  const { theme, textEffectRole, boxNeighbor, shapeNeighbor, motionNeighbor } =
+    options;
+  if (textEffectRole) {
+    const role = theme.semantic.text.graphic[textEffectRole];
+    if ((role.textShadow?.alpha ?? 0) > 0 || (role.glow?.opacity ?? 0) > 0) {
+      return {
+        unsupportedGeometry: "text-effect",
+        unsupportedGeometryField: `text.graphic.${textEffectRole}`,
+      };
+    }
+  }
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",

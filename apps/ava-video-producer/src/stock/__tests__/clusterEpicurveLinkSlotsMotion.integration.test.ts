@@ -23,12 +23,15 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "reveal" | "travel"): VideoThemeSource {
+function _patchOvershoot(
+  kind: "reveal" | "travel",
+  bezier: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -92,27 +95,34 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("cluster epicurve link guards travel and reveal easing on lifted copies while admitting tempo scaling", () => {
+test("cluster epicurve link guards positive and negative easing overshoot on lifted copies while admitting tempo", () => {
   const input = stockContracts[preset].defaultInput;
   (["travel", "reveal"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(
-        report,
-        "cases.0.lifted",
-        `motion.${kind}.easing`,
-      ) &&
-        !_hasUnsupportedGeometry(
+    (
+      [
+        [0.3, 2, 0.6, 2],
+        [0.3, -1, 0.6, -1],
+      ] as const
+    ).forEach((bezier) => {
+      const source = _patchOvershoot(kind, bezier);
+      const report = fixtures.report(preset, input, source);
+      assert.equal(report.ok, false);
+      assert.ok(
+        _hasUnsupportedGeometry(
           report,
-          "copy.context",
+          "cases.0.lifted",
           `motion.${kind}.easing`,
-        ),
-      `${kind}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, input, source, 60);
+        ) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "copy.context",
+            `motion.${kind}.easing`,
+          ),
+        `${kind}:${JSON.stringify(report.issues)}`,
+      );
+      assert.throws(() => {
+        return fixtures.render(preset, input, source, 60);
+      });
     });
   });
 
@@ -128,50 +138,34 @@ test("cluster epicurve link guards travel and reveal easing on lifted copies whi
   });
 });
 
-test("cluster epicurve link attributes rough box and rough shape honestly and admits Classic", () => {
+test("cluster epicurve link attributes rough box and rough shape differentially and admits Classic", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughBoxReport = fixtures.report(
-    preset,
-    input,
-    _patchSketchProfile("box"),
-  );
-  assert.equal(roughBoxReport.ok, false);
+  const roughBox = fixtures.report(preset, input, _patchSketchProfile("box"));
   assert.ok(
-    _hasUnsupportedGeometry(roughBoxReport, "cases.0.key", "sketch.box") &&
-      _hasUnsupportedGeometry(roughBoxReport, "cases.0.label", "sketch.box") &&
-      !_hasUnsupportedGeometry(
-        roughBoxReport,
-        "cases.0.segment",
-        "sketch.box",
-      ) &&
-      !_hasUnsupportedGeometry(roughBoxReport, "copy.context", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
+    _hasUnsupportedGeometry(roughBox, "cases.0.key", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "cases.0.label", "sketch.box") &&
+      !_hasUnsupportedGeometry(roughBox, "cases.0.segment", "sketch.box") &&
+      !_hasUnsupportedGeometry(roughBox, "copy.unit", "sketch.box") &&
+      !_hasUnsupportedGeometry(roughBox, "copy.context", "sketch.box"),
+    JSON.stringify(roughBox.issues),
   );
 
-  const roughShapeReport = fixtures.report(
+  const roughShape = fixtures.report(
     preset,
     input,
     _patchSketchProfile("shape"),
   );
-  assert.equal(roughShapeReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughShapeReport, "copy.map", "sketch.shape") &&
+    _hasUnsupportedGeometry(roughShape, "copy.map", "sketch.shape") &&
       _hasUnsupportedGeometry(
-        roughShapeReport,
+        roughShape,
         "histogram.bins.0.axis",
         "sketch.shape",
       ) &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "cases.0.lifted",
-        "sketch.shape",
-      ) &&
-      !_hasUnsupportedGeometry(
-        roughShapeReport,
-        "cases.0.segment",
-        "sketch.shape",
-      ),
-    JSON.stringify(roughShapeReport.issues),
+      _hasUnsupportedGeometry(roughShape, "cases.0.lifted", "sketch.shape") &&
+      !_hasUnsupportedGeometry(roughShape, "cases.0.segment", "sketch.shape") &&
+      !_hasUnsupportedGeometry(roughShape, "copy.context", "sketch.shape"),
+    JSON.stringify(roughShape.issues),
   );
 
   const classicExtreme = _createClassicExtremeTheme();

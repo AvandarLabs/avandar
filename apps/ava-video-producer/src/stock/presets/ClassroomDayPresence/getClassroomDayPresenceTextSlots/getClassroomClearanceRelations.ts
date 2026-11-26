@@ -34,11 +34,29 @@ function _addVertical(
   relations.get(lowerId)?.above.add(upperId);
 }
 
+function _getDeskVerticalIds(
+  deskIndex: number,
+  input: Readonly<Input>,
+  unknownIndices: ReadonlySet<number>,
+): string[] {
+  return [
+    ...(unknownIndices.has(deskIndex) ? [`learners.${deskIndex}.unknown`] : []),
+    `learners.${deskIndex}.label`,
+    ...(input.showDayImpressions
+      ? input.days.map((_day, dayIndex) => {
+          return `learners.${deskIndex}.impressions.${dayIndex}`;
+        })
+      : []),
+  ];
+}
+
 function _linkDayRow(
   relations: Map<string, MutableRelation>,
-  dayCount: number,
+  input: Readonly<Input>,
+  desks: readonly ClassroomDeskPosition[],
+  unknownIndices: ReadonlySet<number>,
 ): void {
-  const ordered = Array.from({ length: dayCount }, (_unused, index) => {
+  const ordered = Array.from({ length: input.days.length }, (_u, index) => {
     return [`days.${index}.number`, `days.${index}.label`];
   }).flat();
   ordered.forEach((slotId, index) => {
@@ -46,6 +64,11 @@ function _linkDayRow(
       _addHorizontal(relations, slotId, rightId);
     });
     _addVertical(relations, slotId, "caption");
+    desks.forEach((desk) => {
+      _getDeskVerticalIds(desk.index, input, unknownIndices).forEach((id) => {
+        _addVertical(relations, slotId, id);
+      });
+    });
   });
 }
 
@@ -57,18 +80,20 @@ function _linkOneDesk(
 ): void {
   const labelId = `learners.${desk.index}.label`;
   const unknownId = `learners.${desk.index}.unknown`;
-  if (unknownIndices.has(desk.index)) {
-    _addVertical(relations, "caption", unknownId);
-    _addVertical(relations, unknownId, labelId);
-  } else {
-    _addVertical(relations, "caption", labelId);
-  }
-  if (!input.showDayImpressions) {
-    return;
-  }
-  const impIds = input.days.map((_day, dayIndex) => {
-    return `learners.${desk.index}.impressions.${dayIndex}`;
+  const impIds = input.showDayImpressions
+    ? input.days.map((_day, dayIndex) => {
+        return `learners.${desk.index}.impressions.${dayIndex}`;
+      })
+    : [];
+  _getDeskVerticalIds(desk.index, input, unknownIndices).forEach((id) => {
+    _addVertical(relations, "caption", id);
   });
+  if (unknownIndices.has(desk.index)) {
+    _addVertical(relations, unknownId, labelId);
+    impIds.forEach((impId) => {
+      _addVertical(relations, unknownId, impId);
+    });
+  }
   impIds.forEach((impId, dayIndex) => {
     _addVertical(relations, labelId, impId);
     impIds.slice(dayIndex + 1).forEach((rightImpId) => {
@@ -82,21 +107,31 @@ function _linkSameRowDesks(
   left: ClassroomDeskPosition,
   right: ClassroomDeskPosition,
   input: Readonly<Input>,
+  unknownIndices: ReadonlySet<number>,
 ): void {
   _addHorizontal(
     relations,
     `learners.${left.index}.label`,
     `learners.${right.index}.label`,
   );
+  if (unknownIndices.has(left.index) && unknownIndices.has(right.index)) {
+    _addHorizontal(
+      relations,
+      `learners.${left.index}.unknown`,
+      `learners.${right.index}.unknown`,
+    );
+  }
   if (!input.showDayImpressions) {
     return;
   }
-  input.days.forEach((_day, dayIndex) => {
-    _addHorizontal(
-      relations,
-      `learners.${left.index}.impressions.${dayIndex}`,
-      `learners.${right.index}.impressions.${dayIndex}`,
-    );
+  input.days.forEach((_day, leftDay) => {
+    input.days.forEach((_other, rightDay) => {
+      _addHorizontal(
+        relations,
+        `learners.${left.index}.impressions.${leftDay}`,
+        `learners.${right.index}.impressions.${rightDay}`,
+      );
+    });
   });
 }
 
@@ -107,19 +142,12 @@ function _linkStackedDesks(
   input: Readonly<Input>,
   unknownIndices: ReadonlySet<number>,
 ): void {
-  const lowerTop = unknownIndices.has(lower.index)
-    ? `learners.${lower.index}.unknown`
-    : `learners.${lower.index}.label`;
-  _addVertical(relations, `learners.${upper.index}.label`, lowerTop);
-  if (!input.showDayImpressions) {
-    return;
-  }
-  input.days.forEach((_day, dayIndex) => {
-    _addVertical(
-      relations,
-      `learners.${upper.index}.impressions.${dayIndex}`,
-      lowerTop,
-    );
+  const upperIds = _getDeskVerticalIds(upper.index, input, unknownIndices);
+  const lowerIds = _getDeskVerticalIds(lower.index, input, unknownIndices);
+  upperIds.forEach((upperId) => {
+    lowerIds.forEach((lowerId) => {
+      _addVertical(relations, upperId, lowerId);
+    });
   });
 }
 
@@ -134,7 +162,7 @@ function _linkDeskPairs(
       if (Math.abs(first.y - second.y) < 40) {
         const left = first.x < second.x ? first : second;
         const right = first.x < second.x ? second : first;
-        _linkSameRowDesks(relations, left, right, input);
+        _linkSameRowDesks(relations, left, right, input, unknownIndices);
         return;
       }
       if (Math.abs(first.x - second.x) < 140) {
@@ -150,6 +178,7 @@ function _linkTotals(
   relations: Map<string, MutableRelation>,
   desks: readonly ClassroomDeskPosition[],
   input: Readonly<Input>,
+  unknownIndices: ReadonlySet<number>,
 ): void {
   CLASSROOM_TOTAL_KEYS.forEach((key, index) => {
     const labelId = `labels.${key}`;
@@ -165,16 +194,10 @@ function _linkTotals(
       if (desk.x + 65 <= colLeft || desk.x - 65 >= colRight) {
         return;
       }
-      _addVertical(relations, `learners.${desk.index}.label`, labelId);
-      if (input.showDayImpressions) {
-        input.days.forEach((_day, dayIndex) => {
-          _addVertical(
-            relations,
-            `learners.${desk.index}.impressions.${dayIndex}`,
-            labelId,
-          );
-        });
-      }
+      _getDeskVerticalIds(desk.index, input, unknownIndices).forEach((id) => {
+        _addVertical(relations, id, labelId);
+        _addVertical(relations, id, totalId);
+      });
     });
   });
 }
@@ -190,17 +213,7 @@ function _collectMountedSlotIds(
     }),
     "caption",
     ...desks.flatMap((desk) => {
-      return [
-        `learners.${desk.index}.label`,
-        ...(unknownIndices.has(desk.index)
-          ? [`learners.${desk.index}.unknown`]
-          : []),
-        ...(input.showDayImpressions
-          ? input.days.map((_day, dayIndex) => {
-              return `learners.${desk.index}.impressions.${dayIndex}`;
-            })
-          : []),
-      ];
+      return _getDeskVerticalIds(desk.index, input, unknownIndices);
     }),
     ...CLASSROOM_TOTAL_KEYS.flatMap((key) => {
       return [`labels.${key}`, `totals.${key}`];
@@ -209,8 +222,8 @@ function _collectMountedSlotIds(
 }
 
 /**
- * Returns symmetric text-to-text clearance relations for every mounted slot in
- * `classroom-day-presence`.
+ * Returns symmetric transitive text-to-text clearance relations for every
+ * mounted slot in `classroom-day-presence`.
  */
 export function getClassroomClearanceRelations({
   input,
@@ -231,12 +244,12 @@ export function getClassroomClearanceRelations({
       ];
     }),
   );
-  _linkDayRow(relations, input.days.length);
+  _linkDayRow(relations, input, desks, unknownIndices);
   desks.forEach((desk) => {
     _linkOneDesk(relations, desk, input, unknownIndices);
   });
   _linkDeskPairs(relations, desks, input, unknownIndices);
-  _linkTotals(relations, desks, input);
+  _linkTotals(relations, desks, input, unknownIndices);
   return allIds.map((slotId) => {
     const entry = relations.get(slotId);
     return {

@@ -18,84 +18,23 @@ function _unitVector(from: Point2D, to: Point2D): Point2D | undefined {
   return length > 1e-9 ? { x: deltaX / length, y: deltaY / length } : undefined;
 }
 
-function _getCornerPoints(
-  previous: Point2D,
+function _getOuterCorner(
   vertex: Point2D,
-  next: Point2D,
+  unitEdge: Point2D,
+  unitBisector: Point2D,
   halfStroke: number,
-): Point2D[] {
-  const unitIn = _unitVector(vertex, previous);
-  const unitOut = _unitVector(vertex, next);
-  if (!unitIn || !unitOut) {
-    return [vertex];
-  }
-  const normalInLeft = { x: -unitIn.y, y: unitIn.x };
-  const normalOutLeft = { x: -unitOut.y, y: unitOut.x };
-  const bevelPoints: Point2D[] = [
-    {
-      x: vertex.x + normalInLeft.x * halfStroke,
-      y: vertex.y + normalInLeft.y * halfStroke,
-    },
-    {
-      x: vertex.x - normalInLeft.x * halfStroke,
-      y: vertex.y - normalInLeft.y * halfStroke,
-    },
-    {
-      x: vertex.x + normalOutLeft.x * halfStroke,
-      y: vertex.y + normalOutLeft.y * halfStroke,
-    },
-    {
-      x: vertex.x - normalOutLeft.x * halfStroke,
-      y: vertex.y - normalOutLeft.y * halfStroke,
-    },
-  ];
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  const bisectorLength = Math.hypot(unitIn.x + unitOut.x, unitIn.y + unitOut.y);
-  if (
-    sinHalfAngle <= 1e-9 ||
-    1 / sinHalfAngle > SVG_MITER_LIMIT ||
-    bisectorLength <= 1e-9
-  ) {
-    return bevelPoints;
-  }
-  const miterLength = halfStroke / sinHalfAngle;
-  const bisectorX = (unitIn.x + unitOut.x) / bisectorLength;
-  const bisectorY = (unitIn.y + unitOut.y) / bisectorLength;
-  return [
-    ...bevelPoints,
-    {
-      x: vertex.x - bisectorX * miterLength,
-      y: vertex.y - bisectorY * miterLength,
-    },
-  ];
+): Point2D {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
 }
 
-function _getCapPoints(
-  endpoint: Point2D,
-  adjacent: Point2D,
-  halfStroke: number,
-  lineCap: "butt" | "round",
-): Point2D[] {
-  if (lineCap === "round") {
-    return [
-      { x: endpoint.x - halfStroke, y: endpoint.y - halfStroke },
-      { x: endpoint.x + halfStroke, y: endpoint.y + halfStroke },
-    ];
-  }
-  const direction = _unitVector(endpoint, adjacent);
-  if (!direction) {
-    return [endpoint];
-  }
-  const normalX = -direction.y * halfStroke;
-  const normalY = direction.x * halfStroke;
-  return [
-    { x: endpoint.x + normalX, y: endpoint.y + normalY },
-    { x: endpoint.x - normalX, y: endpoint.y - normalY },
-  ];
-}
-
-function _boxFromPoints(points: readonly Point2D[]): StockObstacleBox {
+function _createBoxFromPoints(points: readonly Point2D[]): StockObstacleBox {
   const xs = points.map((point) => {
     return point.x;
   });
@@ -110,38 +49,105 @@ function _boxFromPoints(points: readonly Point2D[]): StockObstacleBox {
   };
 }
 
+function _getSegmentBox(
+  start: Point2D,
+  end: Point2D,
+  halfStroke: number,
+  lineCap: "butt" | "round",
+): StockObstacleBox {
+  const length = Math.hypot(end.x - start.x, end.y - start.y);
+  if (length <= 1e-9) {
+    return {
+      xMin: start.x - halfStroke,
+      xMax: start.x + halfStroke,
+      yMin: start.y - halfStroke,
+      yMax: start.y + halfStroke,
+    };
+  }
+  const offsetX =
+    lineCap === "round"
+      ? halfStroke
+      : (Math.abs(end.y - start.y) / length) * halfStroke;
+  const offsetY =
+    lineCap === "round"
+      ? halfStroke
+      : (Math.abs(end.x - start.x) / length) * halfStroke;
+  return {
+    xMin: Math.min(start.x, end.x) - offsetX,
+    xMax: Math.max(start.x, end.x) + offsetX,
+    yMin: Math.min(start.y, end.y) - offsetY,
+    yMax: Math.max(start.y, end.y) + offsetY,
+  };
+}
+
+function _getCornerBox(
+  previous: Point2D,
+  vertex: Point2D,
+  next: Point2D,
+  halfStroke: number,
+): StockObstacleBox | undefined {
+  const unitIn = _unitVector(vertex, previous);
+  const unitOut = _unitVector(vertex, next);
+  if (!unitIn || !unitOut) {
+    return undefined;
+  }
+  const bisectorX = -(unitIn.x + unitOut.x);
+  const bisectorY = -(unitIn.y + unitOut.y);
+  const bisectorLen = Math.hypot(bisectorX, bisectorY);
+  const sinHalfAngle =
+    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  if (bisectorLen <= 1e-9 || sinHalfAngle <= 1e-9) {
+    return undefined;
+  }
+  const unitBisector = {
+    x: bisectorX / bisectorLen,
+    y: bisectorY / bisectorLen,
+  };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  if (1 / sinHalfAngle > SVG_MITER_LIMIT) {
+    return _createBoxFromPoints([vertex, firstCorner, secondCorner]);
+  }
+  const miterDistance = halfStroke / sinHalfAngle;
+  return _createBoxFromPoints([
+    vertex,
+    firstCorner,
+    {
+      x: vertex.x + unitBisector.x * miterDistance,
+      y: vertex.y + unitBisector.y * miterDistance,
+    },
+    secondCorner,
+  ]);
+}
+
 /**
- * Computes exact SVG stroked polyline bounds with butt or round caps and
- * miter-limit-4 corner joins for `chosen-service-access` obstacle checks.
+ * Returns exact per-segment boxes plus 4-vertex SVG miter quads (or 3-vertex
+ * bevel fallbacks when `1 / sinHalfAngle > 4`) for a stroked polyline.
  */
 export function getServiceAccessPolylineBounds(
   options: Readonly<PolylineBoundsOptions>,
-): StockObstacleBox {
+): StockObstacleBox[] {
   const { points, strokeWidth, lineCap = "butt", closed = false } = options;
   const halfStroke = strokeWidth / 2;
-  const envelopePoints = points.flatMap((point, index) => {
-    if (closed) {
-      const previous = points[(index - 1 + points.length) % points.length];
-      const next = points[(index + 1) % points.length];
-      return _getCornerPoints(previous, point, next, halfStroke);
-    }
-    if (index === 0) {
-      return _getCapPoints(point, points[1], halfStroke, lineCap);
-    }
-    if (index === points.length - 1) {
-      return _getCapPoints(
-        point,
-        points[points.length - 2],
-        halfStroke,
-        lineCap,
-      );
-    }
-    return _getCornerPoints(
-      points[index - 1],
-      point,
-      points[index + 1],
-      halfStroke,
-    );
+  const segmentCount = closed ? points.length : points.length - 1;
+  const segmentBoxes = Array.from({ length: segmentCount }, (_u, index) => {
+    const start = points[index];
+    const end = points[(index + 1) % points.length];
+    return _getSegmentBox(start, end, halfStroke, lineCap);
   });
-  return _boxFromPoints(envelopePoints);
+  const cornerBoxes = points.flatMap((vertex, index) => {
+    if (!closed && (index === 0 || index === points.length - 1)) {
+      return [];
+    }
+    const previous = points[(index - 1 + points.length) % points.length];
+    const next = points[(index + 1) % points.length];
+    const corner = _getCornerBox(previous, vertex, next, halfStroke);
+    return corner ? [corner] : [];
+  });
+  return [...segmentBoxes, ...cornerBoxes];
 }

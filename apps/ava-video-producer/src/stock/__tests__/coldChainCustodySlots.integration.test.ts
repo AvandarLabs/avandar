@@ -7,39 +7,44 @@ import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenCla
 
 const preset = "cold-chain-custody";
 
-function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+function _getSlotIdSet(input: unknown): ReadonlySet<string> {
+  return new Set(
+    fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
+      return slot.slotId;
+    }),
+  );
 }
 
 test("cold chain custody declares monitoring, ledger, and identity ribbon slots only when mounted", () => {
-  const defaultInput = stockContracts[preset].defaultInput;
-  const defaultIds = _getSlotIds(defaultInput);
-  assert.ok(defaultIds.includes("sceneLabel"));
-  assert.ok(defaultIds.includes("copy.schematic"));
-  assert.ok(defaultIds.includes("stops.0.label"));
-  assert.ok(defaultIds.includes("crates.0.label"));
-  assert.ok(defaultIds.includes("crates.0.id"));
-  assert.ok(defaultIds.includes("copy.logged"));
-  assert.ok(defaultIds.includes("totals.logged"));
-  assert.ok(defaultIds.includes("copy.total"));
-  assert.ok(defaultIds.includes("totals.total"));
-  assert.ok(defaultIds.includes("copy.arrival"));
+  const defaultIds = _getSlotIdSet(stockContracts[preset].defaultInput);
+  assert.ok(defaultIds.has("sceneLabel"));
+  assert.ok(defaultIds.has("copy.schematic"));
+  assert.ok(defaultIds.has("stops.0.label"));
+  assert.ok(defaultIds.has("crates.0.label"));
+  assert.ok(defaultIds.has("crates.0.id"));
+  assert.ok(defaultIds.has("copy.logged"));
+  assert.ok(defaultIds.has("totals.logged"));
+  assert.ok(defaultIds.has("copy.total"));
+  assert.ok(defaultIds.has("totals.total"));
+  assert.ok(defaultIds.has("copy.arrival"));
 
-  const togglesInput = stockContracts[preset].fixtures[4].input;
-  const togglesIds = _getSlotIds(togglesInput);
-  assert.equal(togglesIds.includes("crates.0.id"), false);
-  assert.equal(togglesIds.includes("copy.logged"), false);
-  assert.equal(togglesIds.includes("totals.logged"), false);
-  assert.equal(togglesIds.includes("copy.total"), false);
-  assert.equal(togglesIds.includes("totals.total"), false);
-  assert.ok(togglesIds.includes("copy.acknowledged"));
-  assert.ok(togglesIds.includes("copy.arrival"));
+  const togglesIds = _getSlotIdSet(stockContracts[preset].fixtures[4].input);
+  assert.equal(togglesIds.has("crates.0.id"), false);
+  assert.equal(togglesIds.has("copy.logged"), false);
+  assert.equal(togglesIds.has("totals.logged"), false);
+  assert.equal(togglesIds.has("copy.total"), false);
+  assert.equal(togglesIds.has("totals.total"), false);
+  assert.ok(togglesIds.has("copy.acknowledged"));
+  assert.ok(togglesIds.has("copy.arrival"));
 });
 
 test("cold chain custody classifies shipped fixtures honestly across Classic and curated faces", () => {
-  const curatedPass = new Set(["default", "minimum", "changed", "toggles"]);
+  const curatedPass: ReadonlySet<string> = new Set([
+    "default",
+    "minimum",
+    "changed",
+    "toggles",
+  ]);
   (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
     (font) => {
       const source = fixtures.theme(font);

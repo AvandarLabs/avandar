@@ -1,10 +1,10 @@
 import { propEq } from "@avandar/utils";
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AccessParticipant } from "./AccessParticipant";
 import { DEFAULT_INPUT } from "./ChosenServiceAccess.fixtures";
 import { ChosenServiceAccessAccessRoute } from "./ChosenServiceAccessAccessRoute/ChosenServiceAccessAccessRoute";
+import { ChosenServiceAccessGroundLine } from "./ChosenServiceAccessGroundLine/ChosenServiceAccessGroundLine";
 import { ChosenServiceAccessParticipantLabel } from "./ChosenServiceAccessParticipantLabel/ChosenServiceAccessParticipantLabel";
 import { ChosenServiceAccessServicesLayer } from "./ChosenServiceAccessServicesLayer/ChosenServiceAccessServicesLayer";
 import { ChosenServiceAccessStaffLabel } from "./ChosenServiceAccessStaffLabel/ChosenServiceAccessStaffLabel";
@@ -36,13 +36,7 @@ export function ChosenServiceAccess({
   return (
     <StockTextSlotsContext.Provider value={slots}>
       <g>
-        <SketchedShape
-          shape={{ kind: "path", d: "M50 356 H860" }}
-          profile={tokens.sketch.shape}
-          fill="none"
-          stroke={tokens.color.line}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
-        />
+        <ChosenServiceAccessGroundLine />
         <ChosenServiceAccessServicesLayer
           input={input}
           frame={frame}

@@ -7,22 +7,26 @@ import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenCla
 
 const preset = "classroom-day-presence";
 
-function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+function _getSlotIdSet(input: unknown): ReadonlySet<string> {
+  return new Set(
+    fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
+      return slot.slotId;
+    }),
+  );
 }
 
 test("classroom day presence declares unknown and impression slots only when mounted", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const defaultSlots = fixtures.slots(preset, defaultInput, fixtures.theme());
-  const defaultIds = defaultSlots.map((slot) => {
-    return slot.slotId;
-  });
-  assert.ok(defaultIds.includes("learners.3.unknown"));
-  assert.equal(defaultIds.includes("learners.0.unknown"), false);
-  assert.ok(defaultIds.includes("learners.0.impressions.0"));
-  assert.ok(defaultIds.includes("days.0.number"));
+  const defaultIds: ReadonlySet<string> = new Set(
+    defaultSlots.map((slot) => {
+      return slot.slotId;
+    }),
+  );
+  assert.ok(defaultIds.has("learners.3.unknown"));
+  assert.equal(defaultIds.has("learners.0.unknown"), false);
+  assert.ok(defaultIds.has("learners.0.impressions.0"));
+  assert.ok(defaultIds.has("days.0.number"));
   assert.deepEqual(
     defaultSlots.find((slot) => {
       return slot.slotId === "totals.present";
@@ -30,24 +34,27 @@ test("classroom day presence declares unknown and impression slots only when mou
     ["4 / 6", "5 / 6"],
   );
 
-  const minimumInput = stockContracts[preset].fixtures[1].input;
-  const minimumIds = _getSlotIds(minimumInput);
+  const minimumIds = _getSlotIdSet(stockContracts[preset].fixtures[1].input);
   assert.equal(
-    minimumIds.some((slotId) => {
-      return slotId.includes(".impressions.");
+    [...minimumIds].some((slotId) => {
+      return /\.impressions\./.test(slotId);
     }),
     false,
   );
   assert.equal(
-    minimumIds.some((slotId) => {
-      return slotId.endsWith(".unknown");
+    [...minimumIds].some((slotId) => {
+      return /^learners\.\d+\.unknown$/.test(slotId);
     }),
     false,
   );
 });
 
 test("classroom day presence classifies shipped fixtures honestly across Classic and curated faces", () => {
-  const curatedPass = new Set(["default", "minimum", "changed"]);
+  const curatedPass: ReadonlySet<string> = new Set([
+    "default",
+    "minimum",
+    "changed",
+  ]);
   (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
     (font) => {
       const source = fixtures.theme(font);

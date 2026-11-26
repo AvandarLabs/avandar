@@ -75,12 +75,29 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _createWrappedParticipantInput(): Input {
+  return {
+    ...stockContracts[preset].defaultInput,
+    showChoiceLabel: false,
+    services: [
+      { id: "shelter", label: "Shelter", symbol: "shelter" },
+      { id: "information", label: "Info", symbol: "information" },
+    ],
+    labels: {
+      participant: "WWWWWWWWWWWW WWWWWWWWW g",
+      staff: "Team",
+      choice: "Choice",
+    },
+    scenarioCaption: "Fictional access example",
+  };
+}
+
 test("chosen service access distinguishes water Bezier top, shelter miter apex, and narrow face wrap", () => {
   const denseBase = stockContracts[preset].fixtures[2].input;
   const waterInput: Input = {
     ...denseBase,
     services: [
-      { id: "0", label: "WWWWWWWWWW WWWWWWWWWW ggg", symbol: "water" },
+      { id: "0", label: "WWWWWWWW WWWWWWWWWWWWWWW g", symbol: "water" },
       { id: "1", label: "Information", symbol: "information" },
       { id: "2", label: "Shelter", symbol: "shelter" },
     ],
@@ -104,37 +121,18 @@ test("chosen service access distinguishes water Bezier top, shelter miter apex, 
       shelterBounds.y + shelterBounds.height > 167.2,
     `water=${waterBounds.y + waterBounds.height} shelter=${shelterBounds.y + shelterBounds.height}`,
   );
-
   const waterReport = fixtures.report(preset, waterInput, figtree);
   assert.equal(waterReport.ok, false);
-  assert.ok(
-    _hasIssue(waterReport, "services.0.label", "height-overflow"),
-    JSON.stringify(waterReport.issues),
-  );
+  assert.ok(_hasIssue(waterReport, "services.0.label", "height-overflow"));
   assert.throws(() => {
     return fixtures.render(preset, waterInput, figtree, 150);
   }, /services\.0\.label/);
-
   assert.equal(fixtures.report(preset, shelterInput, figtree).ok, true);
   assert.equal(fixtures.report(preset, waterInput, mono).ok, true);
 });
 
 test("chosen service access enforces obstacle-free vertical clearance between participant label and caption", () => {
-  const base = stockContracts[preset].defaultInput;
-  const wrappedParticipantInput: Input = {
-    ...base,
-    showChoiceLabel: false,
-    services: [
-      { id: "shelter", label: "Shelter", symbol: "shelter" },
-      { id: "information", label: "Info", symbol: "information" },
-    ],
-    labels: {
-      participant: "WWWWWWWWWWWW WWWWWWWWW g",
-      staff: "Team",
-      choice: "Choice",
-    },
-    scenarioCaption: "Fictional access example",
-  };
+  const input = _createWrappedParticipantInput();
   const passingSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.6,
@@ -146,21 +144,13 @@ test("chosen service access enforces obstacle-free vertical clearance between pa
     letterSpacing: 0.3,
   });
 
-  const passReport = fixtures.report(
-    preset,
-    wrappedParticipantInput,
-    passingSource,
-  );
+  const passReport = fixtures.report(preset, input, passingSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, wrappedParticipantInput, passingSource, 150);
+    return fixtures.render(preset, input, passingSource, 150);
   });
 
-  const failReport = fixtures.report(
-    preset,
-    wrappedParticipantInput,
-    collidingSource,
-  );
+  const failReport = fixtures.report(preset, input, collidingSource);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "labels.participant", "height-overflow") &&
@@ -168,13 +158,44 @@ test("chosen service access enforces obstacle-free vertical clearance between pa
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(
-      preset,
-      wrappedParticipantInput,
-      collidingSource,
-      150,
-    );
+    return fixtures.render(preset, input, collidingSource, 150);
   }, /labels\.participant|scenarioCaption/);
+});
+
+test("chosen service access clears exposed choice label against service symbols when intervening service labels are whitespace", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankServices = base.services.map((service) => {
+    return { ...service, label: " " };
+  });
+  const source = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 4.3,
+    letterSpacing: 0.4,
+  });
+  const passingInput: Input = {
+    ...base,
+    services: blankServices,
+    labels: { ...base.labels, choice: "Choice" },
+  };
+  const collidingInput: Input = {
+    ...passingInput,
+    labels: {
+      ...base.labels,
+      choice: "WWWWWWWW WWWWWWW WWWWWgg",
+    },
+  };
+
+  assert.equal(fixtures.report(preset, passingInput, source).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "labels.choice", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, source, 150);
+  }, /labels\.choice/);
 });
 
 test("chosen service access clamps extreme post-clearance bounds without emitting invalid-input", () => {

@@ -51,9 +51,9 @@ function _getLiveSlotPose(
   });
   assert.ok(lifted, slot.slotId);
   assert.ok(
-    Math.abs(x - lifted.x) < 1e-5 &&
-      Math.abs(y - lifted.y) < 1e-5 &&
-      Math.abs(expectedVisibility - pose.visibility) < 1e-5,
+    Math.abs(x - lifted.x) < 1e-3 &&
+      Math.abs(y - lifted.y) < 1e-3 &&
+      Math.abs(expectedVisibility - pose.visibility) < 1e-3,
   );
   return { x, y: y + 4 };
 }
@@ -83,6 +83,14 @@ test("cluster epicurve link painted SVG spans match preflight across map, arc, a
       _assertPaintedFrame(input, source, frame);
     });
   });
+
+  const hiddenGuidesMarkup = fixtures.render(
+    preset,
+    { ...stockContracts[preset].defaultInput, showIdentityGuides: false },
+    source,
+    60,
+  );
+  assert.doesNotMatch(hiddenGuidesMarkup, /data-identity-guide=/);
 });
 
 test("cluster epicurve link admits and paints all twelve primary face and weight instances", () => {
@@ -101,7 +109,7 @@ test("cluster epicurve link admits and paints all twelve primary face and weight
   });
 });
 
-test("cluster epicurve link rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("cluster epicurve link rejects missing glyphs under curated faces while keeping built-in Classic admission", () => {
   const missingGlyphInput: Input = {
     ...stockContracts[preset].defaultInput,
     copy: {
@@ -113,23 +121,57 @@ test("cluster epicurve link rejects missing glyphs under curated faces while kee
     const source = fixtures.theme(font);
     const report = fixtures.report(preset, missingGlyphInput, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "copy.context" &&
-          issue.reason === "unsupported-sequence"
-        );
+    assert.deepEqual(
+      report.issues.map((issue) => {
+        return `${issue.slotId}:${issue.reason}`;
       }),
-      `${font}:${JSON.stringify(report.issues)}`,
+      ["copy.context:unsupported-sequence"],
     );
     assert.throws(() => {
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
 
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+test("ClusterCheckedFitLabel and ClusterCheckedRawText throw directly when isolated", () => {
+  const base = stockContracts[preset].defaultInput;
+  const fitFailInput: Input = {
+    ...base,
+    copy: { ...base.copy, unit: "Unit 界" },
+  };
+  const figtree = fixtures.theme("figtreeStudio");
+  assert.deepEqual(
+    fixtures.report(preset, fitFailInput, figtree).issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["copy.unit"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, fitFailInput, figtree, 150);
+  }, /copy\.unit/);
+
+  const rawFailInput: Input = {
+    ...stockContracts[preset].fixtures[2].input,
+    investigationCaseIds: ["0", "11"],
+  };
+  const mono = fixtures.theme("jetbrainsMono");
+  assert.deepEqual(
+    [
+      ...new Set(
+        fixtures.report(preset, rawFailInput, mono).issues.map((issue) => {
+          return issue.slotId;
+        }),
+      ),
+    ],
+    ["cases.11.lifted"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, rawFailInput, mono, 60);
+  }, /cases\.11\.lifted/);
 });

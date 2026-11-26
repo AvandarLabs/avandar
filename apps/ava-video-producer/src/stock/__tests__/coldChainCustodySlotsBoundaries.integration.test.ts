@@ -109,7 +109,7 @@ test("cold chain custody tightens stop labels against the next stop object glyph
   const figtreeReport = fixtures.report(preset, wideStopInput, figtree);
   assert.equal(figtreeReport.ok, false);
   assert.ok(
-    _hasIssue(figtreeReport, "stops.0.label", "word-overflow"),
+    _hasIssue(figtreeReport, "stops.0.label", "height-overflow"),
     JSON.stringify(figtreeReport.issues),
   );
   assert.equal(fixtures.report(preset, wideStopInput, mono).ok, true);
@@ -156,6 +156,41 @@ test("cold chain custody enforces obstacle-free vertical clearance between stack
   assert.throws(() => {
     return fixtures.render(preset, wrappedCrateInput, collidingSource, 150);
   }, /crates\.[01]\.label/);
+});
+
+test("cold chain custody keeps symmetric transitive clearance across a whitespace container label on the same theme", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 4.2,
+    letterSpacing: 0.4,
+  });
+  const passingInput: Input = {
+    ...base,
+    showIdentityRibbon: false,
+    crates: base.crates.map((crate, index) => {
+      return index === 1 ? { ...crate, label: " " } : crate;
+    }),
+  };
+  const collidingInput: Input = {
+    ...passingInput,
+    crates: passingInput.crates.map((crate, index) => {
+      return index === 0 ? { ...crate, label: "WWWWWW WWWWWW WWWWgg" } : crate;
+    }),
+  };
+
+  assert.equal(fixtures.report(preset, passingInput, source).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "crates.0.label", "height-overflow") &&
+      _hasIssue(failReport, "crates.2.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, source, 150);
+  }, /crates\.[02]\.label/);
 });
 
 test("cold chain custody clamps extreme post-clearance bounds without emitting invalid-input", () => {

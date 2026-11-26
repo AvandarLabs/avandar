@@ -1,31 +1,21 @@
 import {
-  getBoundsClearedOfObstacles,
-  type StockBoundsEdges,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   getStockRawSlot,
-  getStockTextPaint,
 } from "../../../primitives/stockTextSlots";
 import {
   COLD_CHAIN_CUSTODY_ITEM,
   COLD_CHAIN_LEGEND_KEYS,
-  createColdChainNeighbor,
-  getColdChainSlotDiagnostic,
   type ColdChainFramePose,
   type ColdChainLegendKey,
 } from "../ColdChainCustodyTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
-  StockTextRectangle,
   TextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ColdChainCustody.schema";
+import type { ColdChainObstacle } from "./getColdChainObstaclesForPose";
 
 /** Shared pose-obstacle context for Cold Chain Custody slot builders. */
 export type ColdChainSlotBuildContext = Readonly<{
@@ -34,40 +24,10 @@ export type ColdChainSlotBuildContext = Readonly<{
   poseObstacles: ReadonlyArray<
     Readonly<{
       pose: ColdChainFramePose;
-      obstacles: readonly StockObstacleBox[];
+      obstacles: readonly ColdChainObstacle[];
     }>
   >;
 }>;
-
-const CANVAS_EDGES: StockBoundsEdges = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-};
-
-function _clearAcrossPoses(
-  slot: TextSlot,
-  poseObstacles: ColdChainSlotBuildContext["poseObstacles"],
-): StockTextRectangle {
-  const bands =
-    slot.policy === "single-line"
-      ? (() => {
-          const paint = getStockTextPaint(slot);
-          return paint ? [paint] : [];
-        })()
-      : getStockSlotLineBounds(slot);
-  return poseObstacles.reduce<StockTextRectangle>((current, { obstacles }) => {
-    return getIntersectedStockBounds(
-      current,
-      getBoundsClearedOfObstacles({
-        bands,
-        initial: CANVAS_EDGES,
-        obstacles,
-      }),
-    );
-  }, STOCK_TEXT_CANVAS);
-}
 
 function _getFactTotal(
   input: Readonly<Input>,
@@ -86,27 +46,16 @@ function _getFactTotal(
   }).length;
 }
 
-function _buildLegendRowSlots(
+function _createLegendRowSlots(
   context: ColdChainSlotBuildContext,
   column: number,
   row: number,
   key: ColdChainLegendKey,
 ): TextSlot[] {
-  const { input, theme, poseObstacles } = context;
+  const { input, theme } = context;
   const x = 32 + column * 305;
   const y = 415 + row * 48;
-  const diagnostic = getColdChainSlotDiagnostic({
-    theme,
-    boxNeighbor:
-      column === 1
-        ? createColdChainNeighbor(`legend.${key}.mark`, "sketch.box")
-        : undefined,
-    shapeNeighbor:
-      column !== 1
-        ? createColdChainNeighbor(`legend.${key}.mark`, "sketch.shape")
-        : undefined,
-  });
-  const captionBase = getStockLabelSlot(
+  const captionSlot = getStockLabelSlot(
     theme,
     COLD_CHAIN_CUSTODY_ITEM,
     ["copy", key],
@@ -117,71 +66,31 @@ function _buildLegendRowSlots(
     12,
     3,
   );
-  const totalSlots: SingleLineTextSlot[] = input.showLedger
-    ? [
-        (() => {
-          const totalBase = getStockRawSlot(theme, {
-            item: COLD_CHAIN_CUSTODY_ITEM,
-            slotId: `totals.${key}`,
-            fieldPath: ["totals", key],
-            text: String(_getFactTotal(input, column, row)),
-            x,
-            y: y + 20,
-            width: 16,
-            anchor: "start",
-            nativeAttributes: true,
-          });
-          return {
-            ...totalBase,
-            availableBounds: _clearAcrossPoses(totalBase, poseObstacles),
-            ...diagnostic,
-          };
-        })(),
-      ]
-    : [];
+  if (!input.showLedger) {
+    return [captionSlot];
+  }
   return [
-    {
-      ...captionBase,
-      availableBounds: _clearAcrossPoses(captionBase, poseObstacles),
-      ...diagnostic,
-    },
-    ...totalSlots,
+    captionSlot,
+    getStockRawSlot(theme, {
+      item: COLD_CHAIN_CUSTODY_ITEM,
+      slotId: `totals.${key}`,
+      fieldPath: ["totals", key],
+      text: String(_getFactTotal(input, column, row)),
+      x,
+      y: y + 20,
+      width: 16,
+      anchor: "start",
+      nativeAttributes: true,
+    }),
   ];
 }
 
-function _getFooterLedgerSlots(context: ColdChainSlotBuildContext): TextSlot[] {
-  const { input, theme, poseObstacles } = context;
-  const arrivalBase = getStockLabelSlot(
-    theme,
-    COLD_CHAIN_CUSTODY_ITEM,
-    ["copy", "arrival"],
-    input.copy.arrival,
-    335,
-    562,
-    580,
-    12,
-    2,
-  );
-  const arrivalSlot = {
-    ...arrivalBase,
-    availableBounds: _clearAcrossPoses(arrivalBase, poseObstacles),
-  };
-  if (!input.showLedger) {
-    return [arrivalSlot];
-  }
-  const totalLabelBase = getStockLabelSlot(
-    theme,
-    COLD_CHAIN_CUSTODY_ITEM,
-    ["copy", "total"],
-    input.copy.total,
-    32,
-    562,
-    280,
-    12,
-    3,
-  );
+function _createTotalValueSlot(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): SingleLineTextSlot {
   const valueRole = theme.semantic.text.graphic.value;
-  const totalValueBase: SingleLineTextSlot = {
+  return {
     item: COLD_CHAIN_CUSTODY_ITEM,
     slotId: "totals.total",
     fieldPath: ["crates"],
@@ -205,20 +114,41 @@ function _getFooterLedgerSlots(context: ColdChainSlotBuildContext): TextSlot[] {
     classicValidation: { policy: "unbounded" },
     availableBounds: STOCK_TEXT_CANVAS,
   };
-  return [
-    {
-      ...totalLabelBase,
-      availableBounds: _clearAcrossPoses(totalLabelBase, poseObstacles),
-    },
-    {
-      ...totalValueBase,
-      availableBounds: _clearAcrossPoses(totalValueBase, poseObstacles),
-    },
-    arrivalSlot,
-  ];
 }
 
-/** Declares all legend caption, subtotal, total, and arrival slots. */
+function _createFooterLedgerSlots(
+  context: ColdChainSlotBuildContext,
+): TextSlot[] {
+  const { input, theme } = context;
+  const arrivalSlot = getStockLabelSlot(
+    theme,
+    COLD_CHAIN_CUSTODY_ITEM,
+    ["copy", "arrival"],
+    input.copy.arrival,
+    335,
+    562,
+    580,
+    12,
+    2,
+  );
+  if (!input.showLedger) {
+    return [arrivalSlot];
+  }
+  const totalLabelSlot = getStockLabelSlot(
+    theme,
+    COLD_CHAIN_CUSTODY_ITEM,
+    ["copy", "total"],
+    input.copy.total,
+    32,
+    562,
+    280,
+    12,
+    3,
+  );
+  return [totalLabelSlot, _createTotalValueSlot(input, theme), arrivalSlot];
+}
+
+/** Declares all legend caption, subtotal, total, and arrival base slots. */
 export function getColdChainLegendSlots(
   context: ColdChainSlotBuildContext,
 ): TextSlot[] {
@@ -227,8 +157,8 @@ export function getColdChainLegendSlots(
       return [];
     }
     return COLD_CHAIN_LEGEND_KEYS[column].flatMap((key, row) => {
-      return _buildLegendRowSlots(context, column, row, key);
+      return _createLegendRowSlots(context, column, row, key);
     });
   });
-  return [...legendSlots, ..._getFooterLedgerSlots(context)];
+  return [...legendSlots, ..._createFooterLedgerSlots(context)];
 }

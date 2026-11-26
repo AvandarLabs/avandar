@@ -104,7 +104,7 @@ test("chosen service access admits and paints all twelve primary face and weight
   });
 });
 
-test("chosen service access rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("chosen service access rejects missing glyphs under curated faces while keeping built-in Classic admission", () => {
   const missingGlyphInput: Input = {
     ...stockContracts[preset].defaultInput,
     scenarioCaption: "Fictional access 界",
@@ -113,23 +113,38 @@ test("chosen service access rejects missing glyphs under curated faces while kee
     const source = fixtures.theme(font);
     const report = fixtures.report(preset, missingGlyphInput, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "scenarioCaption" &&
-          issue.reason === "unsupported-sequence"
-        );
+    assert.deepEqual(
+      report.issues.map((issue) => {
+        return `${issue.slotId}:${issue.reason}`;
       }),
-      `${font}:${JSON.stringify(report.issues)}`,
+      ["scenarioCaption:unsupported-sequence"],
     );
     assert.throws(() => {
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
 
-  const classic = fixtures.theme("arial");
+  const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+test("ChosenServiceAccessCheckedLabel throws directly when its own slot fails", () => {
+  const failingCaptionInput: Input = {
+    ...stockContracts[preset].defaultInput,
+    scenarioCaption: "Fictional access 界",
+  };
+  const source = fixtures.theme("figtreeStudio");
+  const report = fixtures.report(preset, failingCaptionInput, source);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["scenarioCaption"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, failingCaptionInput, source, 150);
+  }, /scenarioCaption/);
 });

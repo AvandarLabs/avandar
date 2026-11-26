@@ -38,6 +38,15 @@ function _linkOrderedRow(
   });
 }
 
+function _getColumnIds(column: number, input: Readonly<Input>): string[] {
+  if (column === 0 && !input.showMonitoring) {
+    return [];
+  }
+  return COLD_CHAIN_LEGEND_KEYS[column].flatMap((key) => {
+    return [...(input.showLedger ? [`totals.${key}`] : []), `copy.${key}`];
+  });
+}
+
 function _linkHeaderStopsAndCrates(
   relations: Map<string, MutableRelation>,
   input: Readonly<Input>,
@@ -46,20 +55,22 @@ function _linkHeaderStopsAndCrates(
   const stopIds = input.stops.map((_stop, index) => {
     return `stops.${index}.label`;
   });
-  _linkOrderedRow(relations, stopIds);
-  stopIds.forEach((stopId) => {
-    _addVertical(relations, "copy.schematic", stopId);
-  });
   const crateIds = input.crates.map((_crate, index) => {
     return `crates.${index}.label`;
   });
-  if (crateIds.length > 0) {
-    _addVertical(relations, "copy.schematic", crateIds[0]);
-  }
+  const col0Ids = _getColumnIds(0, input);
+  const col0Footers = input.showLedger ? ["copy.total"] : [];
+  _linkOrderedRow(relations, stopIds);
+  [...stopIds, ...crateIds].forEach((lowerId) => {
+    _addVertical(relations, "sceneLabel", lowerId);
+    _addVertical(relations, "copy.schematic", lowerId);
+  });
   crateIds.forEach((upperId, index) => {
-    crateIds.slice(index + 1).forEach((lowerId) => {
-      _addVertical(relations, upperId, lowerId);
-    });
+    [...crateIds.slice(index + 1), ...col0Ids, ...col0Footers].forEach(
+      (lowerId) => {
+        _addVertical(relations, upperId, lowerId);
+      },
+    );
   });
 }
 
@@ -94,8 +105,7 @@ function _linkLegendAndFooter(
   [0, 1, 2].forEach((column) => {
     _linkLegendColumn(relations, column, input);
   });
-  const maxRows = 3;
-  Array.from({ length: maxRows }, (_unused, row) => {
+  [0, 1, 2].forEach((row) => {
     const rowCopyIds = [0, 1, 2].flatMap((column) => {
       if (column === 0 && !input.showMonitoring) {
         return [];
@@ -109,35 +119,18 @@ function _linkLegendAndFooter(
   });
   if (input.showLedger) {
     _linkOrderedRow(relations, ["copy.total", "totals.total", "copy.arrival"]);
-    if (input.showMonitoring) {
-      _addVertical(relations, "copy.missing", "copy.total");
-      _addVertical(relations, "totals.missing", "copy.total");
-    }
+    _getColumnIds(0, input).forEach((id) => {
+      _addVertical(relations, id, "copy.total");
+      _addVertical(relations, id, "totals.total");
+    });
   }
-  _addVertical(relations, "copy.receiptMissing", "copy.arrival");
-  _addVertical(relations, "copy.sealUnknown", "copy.arrival");
-  if (input.showLedger) {
-    _addVertical(relations, "totals.receiptMissing", "copy.arrival");
-    _addVertical(relations, "totals.sealUnknown", "copy.arrival");
-  }
+  [..._getColumnIds(1, input), ..._getColumnIds(2, input)].forEach((id) => {
+    _addVertical(relations, id, "copy.arrival");
+  });
 }
 
-/**
- * Returns symmetric text-to-text clearance relations for every static text
- * slot in `cold-chain-custody`.
- */
-export function getColdChainClearanceRelations(
-  input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const legendIds = [0, 1, 2].flatMap((column) => {
-    if (column === 0 && !input.showMonitoring) {
-      return [];
-    }
-    return COLD_CHAIN_LEGEND_KEYS[column].flatMap((key) => {
-      return [...(input.showLedger ? [`totals.${key}`] : []), `copy.${key}`];
-    });
-  });
-  const ids = [
+function _collectStaticSlotIds(input: Readonly<Input>): string[] {
+  return [
     "sceneLabel",
     "copy.schematic",
     ...input.stops.map((_stop, index) => {
@@ -146,10 +139,22 @@ export function getColdChainClearanceRelations(
     ...input.crates.map((_crate, index) => {
       return `crates.${index}.label`;
     }),
-    ...legendIds,
+    ...[0, 1, 2].flatMap((column) => {
+      return _getColumnIds(column, input);
+    }),
     ...(input.showLedger ? ["copy.total", "totals.total"] : []),
     "copy.arrival",
   ];
+}
+
+/**
+ * Returns symmetric transitive text-to-text clearance relations for every
+ * static text slot in `cold-chain-custody`.
+ */
+export function getColdChainClearanceRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  const ids = _collectStaticSlotIds(input);
   const relations = new Map<string, MutableRelation>(
     ids.map((slotId) => {
       return [

@@ -22,7 +22,10 @@ import { getCasePositionsFromInput } from "../getCasePositionsFromInput";
 import { getClusterCaseTextSlots } from "./getClusterCaseTextSlots";
 import { getClusterClearanceRelations } from "./getClusterClearanceRelations";
 import { getClusterCopySlots } from "./getClusterCopySlots";
-import { getClusterObstacles } from "./getClusterObstacles";
+import {
+  getClusterObstacles,
+  type ClusterObstacle,
+} from "./getClusterObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -31,29 +34,37 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ClusterEpicurveLink.schema";
 
-const CANVAS_EDGES: StockBoundsEdges = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-};
+const CONTAINED_SLOT_PATTERN = /^cases\.\d+\.(key|segment|lifted)$/;
 
-function _clearSlot(
-  slot: TextSlot,
-  obstacles: readonly StockObstacleBox[],
-): StockTextRectangle {
-  const bands =
-    slot.policy === "single-line"
-      ? (() => {
-          const paint = getStockTextPaint(slot);
-          return paint ? [paint] : [];
-        })()
-      : getStockSlotLineBounds(slot);
-  return getBoundsClearedOfObstacles({
-    bands,
-    initial: CANVAS_EDGES,
-    obstacles,
-  });
+function _createEdgesFromRect(
+  rect: Readonly<StockTextRectangle>,
+): StockBoundsEdges {
+  return {
+    left: rect.x,
+    top: rect.y,
+    right: rect.x + rect.width,
+    bottom: rect.y + rect.height,
+  };
+}
+
+function _boundsMatch(
+  first: Readonly<StockTextRectangle>,
+  second: Readonly<StockTextRectangle>,
+): boolean {
+  return (
+    Math.abs(first.x - second.x) < 1e-6 &&
+    Math.abs(first.y - second.y) < 1e-6 &&
+    Math.abs(first.width - second.width) < 1e-6 &&
+    Math.abs(first.height - second.height) < 1e-6
+  );
+}
+
+function _getSlotBands(slot: TextSlot): StockObstacleBox[] {
+  if (slot.policy === "single-line") {
+    const paint = getStockTextPaint(slot);
+    return paint ? [paint] : [];
+  }
+  return getStockSlotLineBounds(slot);
 }
 
 function _clampClearedSlot(slot: TextSlot): TextSlot {
@@ -68,13 +79,12 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
     : slot;
 }
 
-function _getHistogramAxisSlots(
+function _createHistogramAxisSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
 ): SingleLineTextSlot[] {
-  return Array.from({ length: input.timeBins.length + 1 }, (_unused, index) => {
-    const base = getStockRawSlot(theme, {
+  return Array.from({ length: input.timeBins.length + 1 }, (_u, index) => {
+    return getStockRawSlot(theme, {
       item: CLUSTER_EPICURVE_LINK_ITEM,
       slotId: `histogram.bins.${index}.axis`,
       fieldPath:
@@ -88,59 +98,100 @@ function _getHistogramAxisSlots(
       anchor: "middle",
       nativeAttributes: true,
     });
-    return {
-      ...base,
-      availableBounds: _clearSlot(base, obstacles),
-      ...getClusterSlotDiagnostic({
-        theme,
-        shapeNeighbor: createClusterNeighbor(
-          `histogram.bins.${index}.line`,
-          "sketch.shape",
-        ),
-      }),
-    };
   });
 }
 
-function _getTimeBinLabelSlots(
+function _createTimeBinLabelSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
 ): TextSlot[] {
   return input.timeBins.flatMap((bin, index): TextSlot[] => {
     const y = 385 + Math.floor(index / 3) * 48;
-    const numberBase = getStockRawSlot(theme, {
-      item: CLUSTER_EPICURVE_LINK_ITEM,
-      slotId: `timeBins.${index}.number`,
-      fieldPath: ["timeBins", index],
-      text: String(index + 1),
-      x: 40 + (index % 3) * 195,
-      y,
-      width: 18,
-      anchor: "start",
-      nativeAttributes: true,
-    });
-    const labelBase = getStockLabelSlot(
-      theme,
-      CLUSTER_EPICURVE_LINK_ITEM,
-      ["timeBins", index, "label"],
-      bin.label,
-      58 + (index % 3) * 195,
-      y,
-      175,
-      12,
-      3,
-    );
     return [
-      { ...numberBase, availableBounds: _clearSlot(numberBase, obstacles) },
-      { ...labelBase, availableBounds: _clearSlot(labelBase, obstacles) },
+      getStockRawSlot(theme, {
+        item: CLUSTER_EPICURVE_LINK_ITEM,
+        slotId: `timeBins.${index}.number`,
+        fieldPath: ["timeBins", index],
+        text: String(index + 1),
+        x: 40 + (index % 3) * 195,
+        y,
+        width: 18,
+        anchor: "start",
+        nativeAttributes: true,
+      }),
+      getStockLabelSlot(
+        theme,
+        CLUSTER_EPICURVE_LINK_ITEM,
+        ["timeBins", index, "label"],
+        bin.label,
+        58 + (index % 3) * 195,
+        y,
+        175,
+        12,
+        3,
+      ),
     ];
   });
 }
 
+function _doesKindTighten(
+  bands: readonly StockObstacleBox[],
+  initial: Readonly<StockBoundsEdges>,
+  baseRect: Readonly<StockTextRectangle>,
+  obstacles: readonly ClusterObstacle[],
+  kind: ClusterObstacle["kind"],
+): boolean {
+  return !_boundsMatch(
+    baseRect,
+    getBoundsClearedOfObstacles({
+      bands,
+      initial,
+      obstacles: obstacles.filter((obstacle) => {
+        return obstacle.kind === kind;
+      }),
+    }),
+  );
+}
+
+function _clearPostTextSlot(
+  slot: TextSlot,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly ClusterObstacle[],
+): TextSlot {
+  if (
+    CONTAINED_SLOT_PATTERN.test(slot.slotId) ||
+    slot.text.trim().length === 0
+  ) {
+    return slot;
+  }
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  const initial = _createEdgesFromRect(baseRect);
+  const bands = _getSlotBands(slot);
+  return {
+    ...slot,
+    availableBounds: getBoundsClearedOfObstacles({ bands, initial, obstacles }),
+    ...getClusterSlotDiagnostic({
+      theme,
+      boxNeighbor: _doesKindTighten(bands, initial, baseRect, obstacles, "box")
+        ? createClusterNeighbor("cases.keyBox", "sketch.box")
+        : undefined,
+      shapeNeighbor: _doesKindTighten(
+        bands,
+        initial,
+        baseRect,
+        obstacles,
+        "shape",
+      )
+        ? createClusterNeighbor("cluster.shape", "sketch.shape")
+        : undefined,
+    }),
+  };
+}
+
 /**
  * Declares every mounted heading, case, histogram, lifted-copy, and time-bin
- * slot for `cluster-epicurve-link` with obstacle and clearance checks.
+ * slot for `cluster-epicurve-link` with post-clearance obstacle checks and
+ * differential attribution.
  */
 export function getClusterEpicurveLinkTextSlots({
   input,
@@ -152,13 +203,19 @@ export function getClusterEpicurveLinkTextSlots({
   const positions = getCasePositionsFromInput(input);
   const timeline = getClusterTimelineFromTheme(input, theme);
   const obstacles = getClusterObstacles({ input, theme, positions });
-  const slots = [
-    ...getClusterCopySlots(input, theme, obstacles),
-    ..._getHistogramAxisSlots(input, theme, obstacles),
-    ..._getTimeBinLabelSlots(input, theme, obstacles),
-    ...getClusterCaseTextSlots({ theme, positions, timeline, obstacles }),
+  const baseSlots = [
+    ...getClusterCopySlots(input, theme),
+    ..._createHistogramAxisSlots(input, theme),
+    ..._createTimeBinLabelSlots(input, theme),
+    ...getClusterCaseTextSlots({ theme, positions, timeline }),
   ];
-  return withStockTextClearance(slots, getClusterClearanceRelations(input)).map(
-    _clampClearedSlot,
+  const cleared = withStockTextClearance(
+    baseSlots,
+    getClusterClearanceRelations(input),
   );
+  return cleared
+    .map((slot) => {
+      return _clearPostTextSlot(slot, theme, obstacles);
+    })
+    .map(_clampClearedSlot);
 }

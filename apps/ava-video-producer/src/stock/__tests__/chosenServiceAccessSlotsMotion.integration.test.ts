@@ -24,12 +24,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchTravelOvershoot(): VideoThemeSource {
+function _patchTravelOvershoot(
+  bezier: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -92,31 +94,38 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("chosen service access guards travel easing overshoot while admitting tempo scaling", () => {
+test("chosen service access guards positive and negative travel overshoot while admitting tempo scaling", () => {
   const input = stockContracts[preset].defaultInput;
-  const overshootSource = _patchTravelOvershoot();
-  const report = fixtures.report(preset, input, overshootSource);
-  assert.equal(report.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      report,
-      "services.0.label",
-      "motion.travel.easing",
-    ) &&
+  (
+    [
+      [0.3, 2, 0.6, 2],
+      [0.3, -1, 0.6, -1],
+    ] as const
+  ).forEach((bezier) => {
+    const source = _patchTravelOvershoot(bezier);
+    const report = fixtures.report(preset, input, source);
+    assert.equal(report.ok, false);
+    assert.ok(
       _hasUnsupportedGeometry(
         report,
-        "labels.participant",
+        "services.0.label",
         "motion.travel.easing",
       ) &&
-      _hasUnsupportedGeometry(
-        report,
-        "scenarioCaption",
-        "motion.travel.easing",
-      ),
-    JSON.stringify(report.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, input, overshootSource, 90);
+        _hasUnsupportedGeometry(
+          report,
+          "labels.participant",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "scenarioCaption",
+          "motion.travel.easing",
+        ),
+      JSON.stringify(report.issues),
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, source, 90);
+    });
   });
 
   [0.8, 1.5].forEach((tempo) => {
@@ -131,8 +140,12 @@ test("chosen service access guards travel easing overshoot while admitting tempo
   });
 });
 
-test("chosen service access attributes rough box honestly by accessChange and admits Classic", () => {
-  const rampInput = stockContracts[preset].defaultInput;
+test("chosen service access attributes rough box differentially by exposure and accessChange while admitting Classic", () => {
+  const base = stockContracts[preset].defaultInput;
+  const rampInput: Input = {
+    ...base,
+    labels: { ...base.labels, staff: "Service provider team" },
+  };
   const clearInput: Input = {
     ...rampInput,
     accessChange: "clear-entrance",
@@ -143,21 +156,16 @@ test("chosen service access attributes rough box honestly by accessChange and ad
   assert.equal(rampReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(rampReport, "services.0.label", "sketch.box") &&
-      _hasUnsupportedGeometry(rampReport, "labels.choice", "sketch.box") &&
-      !_hasUnsupportedGeometry(
-        rampReport,
-        "labels.participant",
-        "sketch.box",
-      ) &&
+      !_hasUnsupportedGeometry(rampReport, "labels.choice", "sketch.box") &&
+      !_hasUnsupportedGeometry(rampReport, "labels.staff", "sketch.box") &&
       !_hasUnsupportedGeometry(rampReport, "scenarioCaption", "sketch.box"),
     JSON.stringify(rampReport.issues),
   );
 
   const clearReport = fixtures.report(preset, clearInput, roughBoxSource);
-  assert.equal(clearReport.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(clearReport, "labels.participant", "sketch.box") &&
-      _hasUnsupportedGeometry(clearReport, "scenarioCaption", "sketch.box"),
+    _hasUnsupportedGeometry(clearReport, "labels.staff", "sketch.box") &&
+      !_hasUnsupportedGeometry(clearReport, "scenarioCaption", "sketch.box"),
     JSON.stringify(clearReport.issues),
   );
 
@@ -168,30 +176,46 @@ test("chosen service access attributes rough box honestly by accessChange and ad
   });
 });
 
-test("chosen service access attributes rough shape across sketched scene boundaries", () => {
+test("chosen service access attributes rough shape differentially on direct vs shielded slots", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughShapeReport = fixtures.report(
-    preset,
-    input,
-    _patchSketchProfile("shape"),
-  );
-  assert.equal(roughShapeReport.ok, false);
+  const roughShapeSource = _patchSketchProfile("shape");
+  const defaultReport = fixtures.report(preset, input, roughShapeSource);
+  assert.equal(defaultReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(
-      roughShapeReport,
+      defaultReport,
       "services.0.label",
       "sketch.shape",
     ) &&
       _hasUnsupportedGeometry(
-        roughShapeReport,
+        defaultReport,
         "labels.participant",
         "sketch.shape",
       ) &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
+      !_hasUnsupportedGeometry(
+        defaultReport,
+        "labels.choice",
+        "sketch.shape",
+      ) &&
+      !_hasUnsupportedGeometry(
+        defaultReport,
         "scenarioCaption",
         "sketch.shape",
       ),
-    JSON.stringify(roughShapeReport.issues),
+    JSON.stringify(defaultReport.issues),
+  );
+
+  const exposedInput: Input = {
+    ...input,
+    services: input.services.map((service) => {
+      return { ...service, label: " " };
+    }),
+    labels: { ...input.labels, participant: " ", staff: " " },
+  };
+  const exposedReport = fixtures.report(preset, exposedInput, roughShapeSource);
+  assert.ok(
+    _hasUnsupportedGeometry(exposedReport, "labels.choice", "sketch.shape") &&
+      _hasUnsupportedGeometry(exposedReport, "scenarioCaption", "sketch.shape"),
+    JSON.stringify(exposedReport.issues),
   );
 });

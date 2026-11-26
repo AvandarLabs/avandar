@@ -40,8 +40,19 @@ type ServiceAccessDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
+  motionNeighbor?: TextSlotIdentity;
 };
+
+type ParticipantContacts = Pick<
+  ServiceAccessFramePose,
+  | "rearY"
+  | "participantY"
+  | "frontY"
+  | "leftFootX"
+  | "rightFootX"
+  | "leftFootY"
+  | "rightFootY"
+>;
 
 type ServiceAccessSlotDiagnostic = Pick<
   WrappedTextSlot,
@@ -72,31 +83,23 @@ function _getParticipantContacts(
   doorX: number,
   x: number,
   propulsion: number,
-): Pick<
-  ServiceAccessFramePose,
-  | "rearY"
-  | "participantY"
-  | "frontY"
-  | "leftFootX"
-  | "rightFootX"
-  | "leftFootY"
-  | "rightFootY"
-> {
+): ParticipantContacts {
+  const { accessChange } = input;
   const rearY = getServiceWheelCenterYFromWheelGeometry({
     x: x - 6,
     radius: 21,
     doorX,
-    accessChange: input.accessChange,
+    accessChange,
   });
   const participantY =
     input.participantMobility === "wheelchair"
       ? rearY + 17
-      : getServiceFloorYFromX({ x, doorX, accessChange: input.accessChange });
+      : getServiceFloorYFromX({ x, doorX, accessChange });
   const frontY = getServiceWheelCenterYFromWheelGeometry({
     x: x + 27,
     radius: 6,
     doorX,
-    accessChange: input.accessChange,
+    accessChange,
   });
   const leftFootX = x - 12 - propulsion;
   const rightFootX = x + 12 + propulsion;
@@ -106,16 +109,32 @@ function _getParticipantContacts(
     frontY,
     leftFootX,
     rightFootX,
-    leftFootY: getServiceFloorYFromX({
-      x: leftFootX,
-      doorX,
-      accessChange: input.accessChange,
-    }),
-    rightFootY: getServiceFloorYFromX({
-      x: rightFootX,
-      doorX,
-      accessChange: input.accessChange,
-    }),
+    leftFootY: getServiceFloorYFromX({ x: leftFootX, doorX, accessChange }),
+    rightFootY: getServiceFloorYFromX({ x: rightFootX, doorX, accessChange }),
+  };
+}
+
+function _getParticipantHandPose(
+  input: Readonly<Input>,
+  doorX: number,
+  frame: number,
+  participantX: number,
+  propulsion: number,
+  contacts: Readonly<ParticipantContacts>,
+): { handX: number; handY: number } {
+  const choosing = frame >= 24 && frame < 44;
+  const wheelAngle = -Math.PI / 2 + propulsion * 0.08;
+  return {
+    handX: choosing
+      ? participantX + Math.sign(doorX - participantX) * 50
+      : input.participantMobility === "wheelchair"
+        ? participantX - 6 + Math.cos(wheelAngle) * 20
+        : participantX + 12 + propulsion,
+    handY: choosing
+      ? contacts.participantY - 70
+      : input.participantMobility === "wheelchair"
+        ? contacts.rearY + Math.sin(wheelAngle) * 20
+        : contacts.participantY - 29,
   };
 }
 
@@ -154,25 +173,21 @@ function _samplePose(
   const entry = _getTravelProgress(theme, frame, 98, 22);
   const participantX =
     frame < 98 ? 60 + (doorX - 100 - 60) * approach : doorX - 100 + 100 * entry;
-  const choosing = frame >= 24 && frame < 44;
   const propulsion = Math.sin(Math.PI * travel) * Math.sin(frame * 0.7) * 8;
-  const wheelAngle = -Math.PI / 2 + propulsion * 0.08;
   const contacts = _getParticipantContacts(
     input,
     doorX,
     participantX,
     propulsion,
   );
-  const handX = choosing
-    ? participantX + Math.sign(doorX - participantX) * 50
-    : input.participantMobility === "wheelchair"
-      ? participantX - 6 + Math.cos(wheelAngle) * 20
-      : participantX + 12 + propulsion;
-  const handY = choosing
-    ? contacts.participantY - 70
-    : input.participantMobility === "wheelchair"
-      ? contacts.rearY + Math.sin(wheelAngle) * 20
-      : contacts.participantY - 29;
+  const hand = _getParticipantHandPose(
+    input,
+    doorX,
+    frame,
+    participantX,
+    propulsion,
+    contacts,
+  );
   const staffHand = _getStaffHandPose(input, doorX, frame, change);
   return {
     frame,
@@ -183,8 +198,7 @@ function _samplePose(
     travel,
     participantX,
     ...contacts,
-    handX,
-    handY,
+    ...hand,
     ...staffHand,
     showChoiceLabel: input.showChoiceLabel && frame >= 30,
   };
@@ -227,6 +241,9 @@ export function getServiceAccessSlotDiagnostic(
       unsupportedGeometry: "rough-shape",
       unsupportedNeighbors: [shapeNeighbor],
     };
+  }
+  if (!motionNeighbor) {
+    return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({
     theme,

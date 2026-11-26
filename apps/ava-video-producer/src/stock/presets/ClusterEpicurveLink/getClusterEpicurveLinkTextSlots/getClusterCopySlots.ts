@@ -1,24 +1,11 @@
 import {
-  getBoundsClearedOfObstacles,
-  type StockBoundsEdges,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
   getStockRawSlot,
-  getStockTextPaint,
 } from "../../../primitives/stockTextSlots";
-import {
-  CLUSTER_EPICURVE_LINK_ITEM,
-  createClusterNeighbor,
-  getClusterSlotDiagnostic,
-} from "../ClusterEpicurveLinkTextGeometry";
+import { CLUSTER_EPICURVE_LINK_ITEM } from "../ClusterEpicurveLinkTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
-  SingleLineTextSlot,
-  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -33,34 +20,7 @@ type CopySlotSpec = Readonly<{
   width: number;
   fontSize: FitTextSize;
   maxLines: number;
-  boxNeighbor?: string;
-  shapeNeighbor?: string;
 }>;
-
-const CANVAS_EDGES: StockBoundsEdges = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-};
-
-function _clearSlot(
-  slot: TextSlot,
-  obstacles: readonly StockObstacleBox[],
-): StockTextRectangle {
-  const bands =
-    slot.policy === "single-line"
-      ? (() => {
-          const paint = getStockTextPaint(slot);
-          return paint ? [paint] : [];
-        })()
-      : getStockSlotLineBounds(slot);
-  return getBoundsClearedOfObstacles({
-    bands,
-    initial: CANVAS_EDGES,
-    obstacles,
-  });
-}
 
 function _getHeaderCopySpecs(input: Readonly<Input>): CopySlotSpec[] {
   return [
@@ -81,7 +41,6 @@ function _getHeaderCopySpecs(input: Readonly<Input>): CopySlotSpec[] {
       width: 285,
       fontSize: 12,
       maxLines: 4,
-      shapeNeighbor: "map.bracket",
     },
     {
       fieldPath: ["copy", "curve"],
@@ -100,12 +59,11 @@ function _getHeaderCopySpecs(input: Readonly<Input>): CopySlotSpec[] {
       width: 290,
       fontSize: 12,
       maxLines: 4,
-      boxNeighbor: "cases.0.keyBox",
     },
   ];
 }
 
-function _getFooterCopySpecs(input: Readonly<Input>): CopySlotSpec[] {
+function _getFooterHeadingSpecs(input: Readonly<Input>): CopySlotSpec[] {
   return [
     {
       fieldPath: ["copy", "selected"],
@@ -133,8 +91,12 @@ function _getFooterCopySpecs(input: Readonly<Input>): CopySlotSpec[] {
       width: 290,
       fontSize: 12,
       maxLines: 4,
-      boxNeighbor: "cases.last.keyBox",
     },
+  ];
+}
+
+function _getFooterCountSpecs(input: Readonly<Input>): CopySlotSpec[] {
+  return [
     {
       fieldPath: ["counts", "selected"],
       text: String(input.investigationCaseIds.length),
@@ -156,12 +118,11 @@ function _getFooterCopySpecs(input: Readonly<Input>): CopySlotSpec[] {
   ];
 }
 
-function _buildCopySlotFromSpec(
+function _createCopySlotFromSpec(
   spec: CopySlotSpec,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot {
-  const base = getStockLabelSlot(
+  return getStockLabelSlot(
     theme,
     CLUSTER_EPICURVE_LINK_ITEM,
     spec.fieldPath,
@@ -172,29 +133,19 @@ function _buildCopySlotFromSpec(
     spec.fontSize,
     spec.maxLines,
   );
-  return {
-    ...base,
-    availableBounds: _clearSlot(base, obstacles),
-    ...getClusterSlotDiagnostic({
-      theme,
-      boxNeighbor: spec.boxNeighbor
-        ? createClusterNeighbor(spec.boxNeighbor, "sketch.box")
-        : undefined,
-      shapeNeighbor: spec.shapeNeighbor
-        ? createClusterNeighbor(spec.shapeNeighbor, "sketch.shape")
-        : undefined,
-    }),
-  };
 }
 
-/** Declares header, footer, count, and unknown-marker slots for the scene. */
+/** Declares header, footer, count, and unknown-marker base slots. */
 export function getClusterCopySlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
 ): TextSlot[] {
-  const specs = [..._getHeaderCopySpecs(input), ..._getFooterCopySpecs(input)];
-  const unknownMarkerBase = getStockRawSlot(theme, {
+  const specs = [
+    ..._getHeaderCopySpecs(input),
+    ..._getFooterHeadingSpecs(input),
+    ..._getFooterCountSpecs(input),
+  ];
+  const unknownMarker = getStockRawSlot(theme, {
     item: CLUSTER_EPICURVE_LINK_ITEM,
     slotId: "copy.unknownMarker",
     fieldPath: ["copy", "unknown"],
@@ -205,17 +156,9 @@ export function getClusterCopySlots(
     anchor: "start",
     nativeAttributes: true,
   });
-  const unknownMarker: SingleLineTextSlot = {
-    ...unknownMarkerBase,
-    availableBounds: _clearSlot(unknownMarkerBase, obstacles),
-    ...getClusterSlotDiagnostic({
-      theme,
-      boxNeighbor: createClusterNeighbor("cases.0.keyBox", "sketch.box"),
-    }),
-  };
   return [
     ...specs.map((spec) => {
-      return _buildCopySlotFromSpec(spec, theme, obstacles);
+      return _createCopySlotFromSpec(spec, theme);
     }),
     unknownMarker,
   ];

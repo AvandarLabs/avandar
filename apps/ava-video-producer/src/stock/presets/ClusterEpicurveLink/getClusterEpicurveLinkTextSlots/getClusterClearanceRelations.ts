@@ -58,39 +58,39 @@ function _linkBinsAndAxis(
   relations: Map<string, MutableRelation>,
   binCount: number,
 ): void {
-  const axisIds = Array.from({ length: binCount + 1 }, (_unused, index) => {
+  const axisIds = Array.from({ length: binCount + 1 }, (_u, index) => {
     return `histogram.bins.${index}.axis`;
   });
   _linkOrderedRow(relations, axisIds);
-  const row0 = Array.from(
-    { length: Math.min(3, binCount) },
-    (_unused, index) => {
-      return [`timeBins.${index}.number`, `timeBins.${index}.label`];
-    },
-  ).flat();
-  const row1 = Array.from(
-    { length: Math.max(0, binCount - 3) },
-    (_unused, offset) => {
-      const index = offset + 3;
-      return [`timeBins.${index}.number`, `timeBins.${index}.label`];
-    },
-  ).flat();
+  const row0 = Array.from({ length: Math.min(3, binCount) }, (_u, index) => {
+    return [`timeBins.${index}.number`, `timeBins.${index}.label`];
+  }).flat();
+  const row1 = Array.from({ length: Math.max(0, binCount - 3) }, (_u, i) => {
+    const index = i + 3;
+    return [`timeBins.${index}.number`, `timeBins.${index}.label`];
+  }).flat();
   _linkOrderedRow(relations, row0);
   _linkOrderedRow(relations, row1);
+  const footerTargets = [
+    "copy.selected",
+    "copy.total",
+    "counts.selected",
+    "counts.total",
+  ];
   axisIds.forEach((axisId) => {
-    row0.forEach((binId) => {
-      _addVertical(relations, axisId, binId);
+    [...row0, ...row1, ...footerTargets].forEach((lowerId) => {
+      _addVertical(relations, axisId, lowerId);
     });
   });
   row0.forEach((upperId) => {
-    row1.forEach((lowerId) => {
+    [...row1, ...footerTargets].forEach((lowerId) => {
       _addVertical(relations, upperId, lowerId);
     });
   });
-  const bottomBins = row1.length ? row1 : row0;
-  bottomBins.forEach((binId) => {
-    _addVertical(relations, binId, "copy.selected");
-    _addVertical(relations, binId, "copy.total");
+  row1.forEach((upperId) => {
+    footerTargets.forEach((lowerId) => {
+      _addVertical(relations, upperId, lowerId);
+    });
   });
 }
 
@@ -98,29 +98,24 @@ function _linkCaseRows(
   relations: Map<string, MutableRelation>,
   caseCount: number,
 ): void {
-  const caseLabelIds = Array.from({ length: caseCount }, (_unused, index) => {
+  const caseLabelIds = Array.from({ length: caseCount }, (_u, index) => {
     return `cases.${index}.label`;
   });
-  if (caseLabelIds.length > 0) {
-    _addVertical(relations, "copy.unknownMarker", caseLabelIds[0]);
-    _addVertical(relations, "copy.unknown", caseLabelIds[0]);
-    _addVertical(relations, caseLabelIds[caseLabelIds.length - 1], "copy.unit");
-  }
+  const lowerRight = [...caseLabelIds, "copy.unit"];
+  lowerRight.forEach((lowerId) => {
+    _addVertical(relations, "copy.context", lowerId);
+    _addVertical(relations, "copy.unknownMarker", lowerId);
+    _addVertical(relations, "copy.unknown", lowerId);
+  });
   caseLabelIds.forEach((upperId, index) => {
-    caseLabelIds.slice(index + 1).forEach((lowerId) => {
+    [...caseLabelIds.slice(index + 1), "copy.unit"].forEach((lowerId) => {
       _addVertical(relations, upperId, lowerId);
     });
   });
 }
 
-/**
- * Returns symmetric text-to-text clearance relations for every non-contained
- * label and axis slot in `cluster-epicurve-link`.
- */
-export function getClusterClearanceRelations(
-  input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const ids = [
+function _collectClusterSlotIds(input: Readonly<Input>): string[] {
+  return [
     "copy.context",
     "copy.map",
     "copy.curve",
@@ -129,7 +124,7 @@ export function getClusterClearanceRelations(
     ...input.cases.map((_item, index) => {
       return `cases.${index}.label`;
     }),
-    ...Array.from({ length: input.timeBins.length + 1 }, (_unused, index) => {
+    ...Array.from({ length: input.timeBins.length + 1 }, (_u, index) => {
       return `histogram.bins.${index}.axis`;
     }),
     ...input.timeBins.flatMap((_bin, index) => {
@@ -141,6 +136,16 @@ export function getClusterClearanceRelations(
     "counts.selected",
     "counts.total",
   ];
+}
+
+/**
+ * Returns symmetric transitive text-to-text clearance relations for every
+ * non-contained label and axis slot in `cluster-epicurve-link`.
+ */
+export function getClusterClearanceRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  const ids = _collectClusterSlotIds(input);
   const relations = new Map<string, MutableRelation>(
     ids.map((slotId) => {
       return [

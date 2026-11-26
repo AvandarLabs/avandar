@@ -65,7 +65,7 @@ test("classroom day presence catches 3-line learner label hitting impressions an
   const tallLearnerInput: Input = {
     ...base,
     learners: [
-      { id: "a", label: "WWWWWW WWWWWW gg" },
+      { id: "a", label: "WWWWW WWWWW Wggg" },
       ...base.learners.slice(1),
     ],
   };
@@ -73,23 +73,30 @@ test("classroom day presence catches 3-line learner label hitting impressions an
     ...tallLearnerInput,
     showDayImpressions: false,
   };
-  const figtree = fixtures.theme("figtreeStudio");
-  const mono = fixtures.theme("jetbrainsMono");
+  const inter = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 1.6,
+    letterSpacing: 0.35,
+  });
+  const mono = fixtures.patchDataText({
+    font: "jetbrainsMono",
+    weight: 700,
+    lineHeight: 1.6,
+    letterSpacing: 0.35,
+  });
 
-  const failReport = fixtures.report(preset, tallLearnerInput, figtree);
+  const failReport = fixtures.report(preset, tallLearnerInput, inter);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "learners.0.label", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, tallLearnerInput, figtree, 24);
+    return fixtures.render(preset, tallLearnerInput, inter, 24);
   }, /learners\.0\.label/);
 
-  assert.equal(
-    fixtures.report(preset, hiddenImpressionsInput, figtree).ok,
-    true,
-  );
+  assert.equal(fixtures.report(preset, hiddenImpressionsInput, inter).ok, true);
   assert.equal(fixtures.report(preset, tallLearnerInput, mono).ok, true);
 });
 
@@ -97,19 +104,18 @@ test("classroom day presence enforces obstacle-free vertical clearance between r
   const base = stockContracts[preset].defaultInput;
   const wrappedRosterInput: Input = {
     ...base,
-    labels: {
-      ...base.labels,
-      roster: "WWWWWW WWWWWW gggg",
-    },
+    labels: { ...base.labels, roster: "WWWWWWW WWWWWWW gg" },
   };
   const passingSource = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.5,
+    weight: 700,
+    lineHeight: 2.5,
     letterSpacing: 0.35,
   });
   const collidingSource = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.75,
+    weight: 700,
+    lineHeight: 3.4,
     letterSpacing: 0.35,
   });
 
@@ -133,6 +139,39 @@ test("classroom day presence enforces obstacle-free vertical clearance between r
   assert.throws(() => {
     return fixtures.render(preset, wrappedRosterInput, collidingSource, 150);
   }, /labels\.roster|totals\.roster/);
+});
+
+test("classroom day presence keeps symmetric transitive clearance across a whitespace total label on the same theme", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 6,
+    letterSpacing: 0.25,
+  });
+  const passingInput: Input = {
+    ...base,
+    showDayImpressions: false,
+    labels: { ...base.labels, absent: " " },
+  };
+  const collidingInput: Input = {
+    ...passingInput,
+    learners: passingInput.learners.map((learner, index) => {
+      return index === 5 ? { ...learner, label: "WWWWW WWWWWWWW g" } : learner;
+    }),
+  };
+
+  const passReport = fixtures.report(preset, passingInput, source);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  const failReport = fixtures.report(preset, collidingInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "learners.5.label", "height-overflow") &&
+      _hasIssue(failReport, "totals.absent", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, source, 150);
+  }, /learners\.5\.label|totals\.absent/);
 });
 
 test("classroom day presence clamps extreme post-clearance bounds without emitting invalid-input", () => {
