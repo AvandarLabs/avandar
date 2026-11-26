@@ -11,13 +11,6 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
 
-const HEADER_SLOT_IDS = [
-  "copy.example",
-  "requestLabel",
-  "roomLabels.meeting",
-  "copy.hold",
-] as const;
-
 /** The supporter waits nearby after a participant requests privacy. */
 export function PrivateCaseConversation({
   frame,
@@ -30,9 +23,19 @@ export function PrivateCaseConversation({
     <StockTextSlotsContext.Provider value={slots}>
       <g>
         <g>
-          {HEADER_SLOT_IDS.map((slotId) => {
-            return <PrivateCaseCheckedLabel key={slotId} slotId={slotId} />;
-          })}
+          <PrivateCaseCheckedLabel
+            slotId="copy.example"
+            text={input.copy.example}
+          />
+          <PrivateCaseCheckedLabel
+            slotId="requestLabel"
+            text={input.requestLabel}
+          />
+          <PrivateCaseCheckedLabel
+            slotId="roomLabels.meeting"
+            text={input.roomLabels.meeting}
+          />
+          <PrivateCaseCheckedLabel slotId="copy.hold" text={input.copy.hold} />
         </g>
         <ConversationFurniture />
         <ConversationPartition frame={frame} partition={input.partition} />

@@ -28,34 +28,31 @@ function _addChain(
   });
 }
 
-/**
- * Declares symmetric transitive text-to-text clearance relations across left
- * specification labels, right observation labels, observer names, and optional
- * difference captions.
- */
-export function getPublicWorksClearanceRelations(
-  input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const leftColumn = [
-    "labels.example",
-    "labels.specification",
-    "specification.label",
-    "specification.length",
-    "specification.unit",
-    "observers.0.label",
-    ...(input.showDifference ? ["labels.difference"] : []),
-  ];
-  const rightColumn = [
-    "labels.example",
-    "labels.observation",
-    "observation.label",
-    "observation.length",
-    "observation.sourceLabel",
-    "observers.1.label",
-    ...(input.showDifference ? ["difference.value"] : []),
-  ];
-  const allIds = [...new Set([...leftColumn, ...rightColumn])];
-  const map = new Map<string, RelationSets>(
+function _addBipartiteHorizontal(
+  map: ReadonlyMap<string, RelationSets>,
+  leftIds: readonly string[],
+  rightIds: readonly string[],
+): void {
+  leftIds.forEach((leftId) => {
+    const leftEntry = map.get(leftId);
+    if (!leftEntry) {
+      return;
+    }
+    rightIds.forEach((rightId) => {
+      const rightEntry = map.get(rightId);
+      if (!rightEntry) {
+        return;
+      }
+      leftEntry.right.add(rightId);
+      rightEntry.left.add(leftId);
+    });
+  });
+}
+
+function _createRelationMap(
+  allIds: readonly string[],
+): Map<string, RelationSets> {
+  return new Map<string, RelationSets>(
     allIds.map((slotId) => {
       return [
         slotId,
@@ -68,21 +65,37 @@ export function getPublicWorksClearanceRelations(
       ];
     }),
   );
-  _addChain(map, leftColumn, "above", "below");
-  _addChain(map, rightColumn, "above", "below");
-  const horizontalPairs: ReadonlyArray<readonly [string, string]> = [
-    ["labels.specification", "labels.observation"],
-    ["specification.label", "observation.label"],
-    ["specification.length", "observation.length"],
-    ["specification.unit", "observation.sourceLabel"],
-    ["observers.0.label", "observers.1.label"],
-    ...(input.showDifference
-      ? ([["labels.difference", "difference.value"]] as const)
-      : []),
+}
+
+/**
+ * Declares symmetric transitive text-to-text clearance relations across left
+ * specification labels, right observation labels, observer names, and optional
+ * difference captions.
+ */
+export function getPublicWorksClearanceRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  const leftBody = [
+    "labels.specification",
+    "specification.label",
+    "specification.length",
+    "specification.unit",
+    "observers.0.label",
+    ...(input.showDifference ? ["labels.difference"] : []),
   ];
-  horizontalPairs.forEach(([leftId, rightId]) => {
-    _addChain(map, [leftId, rightId], "left", "right");
-  });
+  const rightBody = [
+    "labels.observation",
+    "observation.label",
+    "observation.length",
+    "observation.sourceLabel",
+    "observers.1.label",
+    ...(input.showDifference ? ["difference.value"] : []),
+  ];
+  const allIds = ["labels.example", ...leftBody, ...rightBody];
+  const map = _createRelationMap(allIds);
+  _addChain(map, ["labels.example", ...leftBody], "above", "below");
+  _addChain(map, ["labels.example", ...rightBody], "above", "below");
+  _addBipartiteHorizontal(map, leftBody, rightBody);
   return allIds.map((slotId) => {
     const entry = map.get(slotId);
     return {

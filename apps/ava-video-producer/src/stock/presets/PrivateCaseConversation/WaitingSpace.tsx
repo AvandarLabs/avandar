@@ -32,8 +32,14 @@ export function WaitingSpace({ input, opacity }: Readonly<Props>): ReactNode {
         strokeWidth={scales.stroke(tokens.stroke.heavy)}
       />
       <g>
-        <PrivateCaseCheckedLabel slotId="roomLabels.waiting" />
-        <PrivateCaseCheckedLabel slotId="copy.acknowledgement" />
+        <PrivateCaseCheckedLabel
+          slotId="roomLabels.waiting"
+          text={input.roomLabels.waiting}
+        />
+        <PrivateCaseCheckedLabel
+          slotId="copy.acknowledgement"
+          text={input.copy.acknowledgement}
+        />
       </g>
     </g>
   );

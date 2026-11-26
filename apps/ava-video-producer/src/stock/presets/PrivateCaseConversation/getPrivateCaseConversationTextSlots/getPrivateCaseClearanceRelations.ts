@@ -8,6 +8,18 @@ type RelationSets = {
   right: Set<string>;
 };
 
+const ALL_SLOT_IDS = [
+  "copy.example",
+  "requestLabel",
+  "roomLabels.meeting",
+  "copy.hold",
+  "roomLabels.waiting",
+  "copy.acknowledgement",
+  "people.0.label",
+  "people.1.label",
+  "people.2.label",
+] as const;
+
 function _addChain(
   map: ReadonlyMap<string, RelationSets>,
   ids: readonly string[],
@@ -28,6 +40,27 @@ function _addChain(
   });
 }
 
+function _addBipartiteHorizontal(
+  map: ReadonlyMap<string, RelationSets>,
+  leftIds: readonly string[],
+  rightIds: readonly string[],
+): void {
+  leftIds.forEach((leftId) => {
+    const leftEntry = map.get(leftId);
+    if (!leftEntry) {
+      return;
+    }
+    rightIds.forEach((rightId) => {
+      const rightEntry = map.get(rightId);
+      if (!rightEntry) {
+        return;
+      }
+      leftEntry.right.add(rightId);
+      rightEntry.left.add(leftId);
+    });
+  });
+}
+
 function _getRoleSlotId(
   input: Readonly<Input>,
   role: Input["people"][number]["role"],
@@ -38,29 +71,9 @@ function _getRoleSlotId(
   return `people.${index}.label`;
 }
 
-/**
- * Declares symmetric transitive text-to-text clearance relations across header,
- * meeting room, waiting room, and participant role labels.
- */
-export function getPrivateCaseClearanceRelations(
-  input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const participantId = _getRoleSlotId(input, "participant");
-  const workerId = _getRoleSlotId(input, "worker");
-  const supporterId = _getRoleSlotId(input, "supporter");
-  const allIds = [
-    "copy.example",
-    "requestLabel",
-    "roomLabels.meeting",
-    "copy.hold",
-    "roomLabels.waiting",
-    "copy.acknowledgement",
-    "people.0.label",
-    "people.1.label",
-    "people.2.label",
-  ];
-  const map = new Map<string, RelationSets>(
-    allIds.map((slotId) => {
+function _createRelationMap(): Map<string, RelationSets> {
+  return new Map<string, RelationSets>(
+    ALL_SLOT_IDS.map((slotId) => {
       return [
         slotId,
         {
@@ -72,29 +85,24 @@ export function getPrivateCaseClearanceRelations(
       ];
     }),
   );
+}
+
+function _wireRelations(
+  map: ReadonlyMap<string, RelationSets>,
+  participantId: string,
+  workerId: string,
+  supporterId: string,
+): void {
+  const meetingColumn = ["copy.example", "requestLabel", "roomLabels.meeting"];
   _addChain(
     map,
-    [
-      "copy.example",
-      "requestLabel",
-      "roomLabels.meeting",
-      participantId,
-      supporterId,
-      "copy.hold",
-    ],
+    [...meetingColumn, participantId, supporterId, "copy.hold"],
     "above",
     "below",
   );
   _addChain(
     map,
-    [
-      "copy.example",
-      "requestLabel",
-      "roomLabels.meeting",
-      workerId,
-      supporterId,
-      "copy.hold",
-    ],
+    [...meetingColumn, workerId, supporterId, "copy.hold"],
     "above",
     "below",
   );
@@ -110,10 +118,29 @@ export function getPrivateCaseClearanceRelations(
     "above",
     "below",
   );
-  _addChain(map, ["requestLabel", "copy.acknowledgement"], "left", "right");
-  _addChain(map, ["roomLabels.meeting", "roomLabels.waiting"], "left", "right");
   _addChain(map, [participantId, workerId], "left", "right");
-  return allIds.map((slotId) => {
+  _addBipartiteHorizontal(
+    map,
+    ["requestLabel", "roomLabels.meeting", participantId, workerId],
+    ["copy.acknowledgement", "roomLabels.waiting"],
+  );
+}
+
+/**
+ * Declares symmetric transitive text-to-text clearance relations across header,
+ * meeting room, waiting room, and participant role labels.
+ */
+export function getPrivateCaseClearanceRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  const map = _createRelationMap();
+  _wireRelations(
+    map,
+    _getRoleSlotId(input, "participant"),
+    _getRoleSlotId(input, "worker"),
+    _getRoleSlotId(input, "supporter"),
+  );
+  return ALL_SLOT_IDS.map((slotId) => {
     const entry = map.get(slotId);
     return {
       slotId,

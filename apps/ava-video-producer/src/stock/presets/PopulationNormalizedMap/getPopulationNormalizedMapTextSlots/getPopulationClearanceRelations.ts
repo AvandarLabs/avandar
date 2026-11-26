@@ -8,6 +8,10 @@ type RelationSets = {
   right: Set<string>;
 };
 
+const BOTTOM_LEFT_IDS = ["copy.records", "copy.population", "periodLabel"];
+const BOTTOM_RIGHT_IDS = ["copy.per", "rateBase"];
+const ALL_BOTTOM_IDS = [...BOTTOM_LEFT_IDS, ...BOTTOM_RIGHT_IDS];
+
 function _addChain(
   map: ReadonlyMap<string, RelationSets>,
   ids: readonly string[],
@@ -51,6 +55,56 @@ function _addBipartite(
   });
 }
 
+function _createRelationMap(
+  allIds: readonly string[],
+): Map<string, RelationSets> {
+  return new Map<string, RelationSets>(
+    allIds.map((slotId) => {
+      return [
+        slotId,
+        {
+          above: new Set<string>(),
+          below: new Set<string>(),
+          left: new Set<string>(),
+          right: new Set<string>(),
+        },
+      ];
+    }),
+  );
+}
+
+function _wireLegendRelations(
+  map: ReadonlyMap<string, RelationSets>,
+  zoneIds: readonly string[],
+): void {
+  _addChain(
+    map,
+    ["copy.context", "copy.legend", "rateBase.normalized", ...BOTTOM_LEFT_IDS],
+    "above",
+    "below",
+  );
+  _addChain(
+    map,
+    ["copy.context", "copy.legend", "colorDomains.range", ...BOTTOM_LEFT_IDS],
+    "above",
+    "below",
+  );
+  _addChain(
+    map,
+    ["copy.context", "copy.legend", "colorDomains.range", ...BOTTOM_RIGHT_IDS],
+    "above",
+    "below",
+  );
+  _addBipartite(
+    map,
+    ["rateBase.normalized"],
+    ["colorDomains.range", ...zoneIds],
+    "right",
+    "left",
+  );
+  _addBipartite(map, BOTTOM_LEFT_IDS, BOTTOM_RIGHT_IDS, "right", "left");
+}
+
 function _wireZoneRelations(
   map: ReadonlyMap<string, RelationSets>,
   zoneCount: number,
@@ -81,7 +135,7 @@ function _wireZoneRelations(
       "below",
       "above",
     );
-    _addBipartite(map, group, ["copy.per", "rateBase"], "below", "above");
+    _addBipartite(map, group, ALL_BOTTOM_IDS, "below", "above");
     zoneGroups.slice(index + 1).forEach((lowerGroup) => {
       _addBipartite(map, group, lowerGroup, "below", "above");
     });
@@ -107,73 +161,13 @@ export function getPopulationClearanceRelations(
     "copy.context",
     "copy.legend",
     "colorDomains.range",
-    "copy.records",
-    "copy.population",
-    "copy.per",
-    "periodLabel",
-    "rateBase",
+    ...BOTTOM_LEFT_IDS,
+    ...BOTTOM_RIGHT_IDS,
     "rateBase.normalized",
     ...zoneIds,
   ];
-  const map = new Map<string, RelationSets>(
-    allIds.map((slotId) => {
-      return [
-        slotId,
-        {
-          above: new Set<string>(),
-          below: new Set<string>(),
-          left: new Set<string>(),
-          right: new Set<string>(),
-        },
-      ];
-    }),
-  );
-  _addChain(
-    map,
-    [
-      "copy.context",
-      "copy.legend",
-      "rateBase.normalized",
-      "copy.records",
-      "copy.population",
-      "periodLabel",
-    ],
-    "above",
-    "below",
-  );
-  _addChain(
-    map,
-    [
-      "copy.context",
-      "copy.legend",
-      "colorDomains.range",
-      "copy.records",
-      "copy.population",
-      "periodLabel",
-    ],
-    "above",
-    "below",
-  );
-  _addChain(
-    map,
-    [
-      "copy.context",
-      "copy.legend",
-      "colorDomains.range",
-      "copy.per",
-      "rateBase",
-    ],
-    "above",
-    "below",
-  );
-  _addBipartite(
-    map,
-    ["copy.records", "copy.population"],
-    ["copy.per"],
-    "right",
-    "left",
-  );
-  _addBipartite(map, ["periodLabel"], ["rateBase"], "right", "left");
+  const map = _createRelationMap(allIds);
+  _wireLegendRelations(map, zoneIds);
   _wireZoneRelations(map, input.zones.length);
   return allIds.map((slotId) => {
     const entry = map.get(slotId);

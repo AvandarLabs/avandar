@@ -1,7 +1,11 @@
+import { createPublicWorksSegmentQuad } from "./clearPublicWorksObstacleBands";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../PublicWorksMeasurementCheck.schema";
 import type {
   PublicWorksFramePose,
+  PublicWorksMotionKind,
+  PublicWorksObstacle,
+  PublicWorksObstacleKind,
   PublicWorksThemeMetrics,
 } from "../PublicWorksMeasurementCheckTextGeometry";
 
@@ -12,65 +16,105 @@ type PublicWorksObstacleOptions = {
   onlyDifferenceVisible: boolean;
 };
 
+type ObserverGeometryOptions = Readonly<{
+  handX: number;
+  personX: number;
+  labelX: number;
+  metrics: Readonly<PublicWorksThemeMetrics>;
+  motions: readonly PublicWorksMotionKind[];
+}>;
+
+const STATIC_MOTIONS: readonly PublicWorksMotionKind[] = [];
+const TRAVEL_MOTIONS: readonly PublicWorksMotionKind[] = ["travel"];
+
+function _createBox(
+  box: StockObstacleBox,
+  kind: PublicWorksObstacleKind,
+  motions: readonly PublicWorksMotionKind[],
+): PublicWorksObstacle {
+  return { shape: "box", box, kind, motions };
+}
+
+function _getStructureDetailObstacles(
+  isLowWall: boolean,
+  observedWidth: number,
+  metrics: Readonly<PublicWorksThemeMetrics>,
+): PublicWorksObstacle[] {
+  const { unitHalf, postHalf } = metrics;
+  const boxes: readonly StockObstacleBox[] = isLowWall
+    ? [
+        {
+          xMin: 200,
+          xMax: 200 + observedWidth,
+          yMin: 305 - unitHalf,
+          yMax: 305 + unitHalf,
+        },
+        {
+          xMin: 200,
+          xMax: 200 + observedWidth,
+          yMin: 335 - unitHalf,
+          yMax: 335 + unitHalf,
+        },
+      ]
+    : [
+        { xMin: 200 - postHalf, xMax: 200 + postHalf, yMin: 285, yMax: 360 },
+        {
+          xMin: 200 + observedWidth - postHalf,
+          xMax: 200 + observedWidth + postHalf,
+          yMin: 285,
+          yMax: 360,
+        },
+      ];
+  return boxes.map((box) => {
+    return _createBox(box, "shape", STATIC_MOTIONS);
+  });
+}
+
 function _getStructureObstacles(
   input: Readonly<Input>,
   metrics: Readonly<PublicWorksThemeMetrics>,
-): StockObstacleBox[] {
-  const { unitHalf, postHalf } = metrics;
+): PublicWorksObstacle[] {
+  const { unitHalf } = metrics;
   const promisedWidth = input.specification.length * 65;
   const observedWidth = input.observation.length * 65;
-  const structureHeight = input.structure === "low-wall" ? 85 : 10;
-  const handrailPosts: StockObstacleBox[] =
-    input.structure === "handrail"
-      ? [
-          { xMin: 200 - postHalf, xMax: 200 + postHalf, yMin: 285, yMax: 360 },
-          {
-            xMin: 200 + observedWidth - postHalf,
-            xMax: 200 + observedWidth + postHalf,
-            yMin: 285,
-            yMax: 360,
-          },
-        ]
-      : [];
+  const isLowWall = input.structure === "low-wall";
   return [
-    {
-      xMin: 200 - unitHalf,
-      xMax: 200 + promisedWidth + unitHalf,
-      yMin: 266 - unitHalf,
-      yMax: 360 + unitHalf,
-    },
-    {
-      xMin: 200 - unitHalf,
-      xMax: 200 + observedWidth + unitHalf,
-      yMin: 275 - unitHalf,
-      yMax: 275 + structureHeight + unitHalf,
-    },
-    ...handrailPosts,
-    { xMin: 200 - unitHalf, xMax: 720 + unitHalf, yMin: 365, yMax: 375 },
+    _createBox(
+      {
+        xMin: 200 - unitHalf,
+        xMax: 200 + promisedWidth + unitHalf,
+        yMin: 266 - unitHalf,
+        yMax: 360 + unitHalf,
+      },
+      "box",
+      STATIC_MOTIONS,
+    ),
+    _createBox(
+      {
+        xMin: 200 - unitHalf,
+        xMax: 200 + observedWidth + unitHalf,
+        yMin: 275 - unitHalf,
+        yMax: 275 + (isLowWall ? 85 : 10) + unitHalf,
+      },
+      "box",
+      STATIC_MOTIONS,
+    ),
+    ..._getStructureDetailObstacles(isLowWall, observedWidth, metrics),
+    _createBox(
+      { xMin: 200 - unitHalf, xMax: 720 + unitHalf, yMin: 365, yMax: 375 },
+      "shape",
+      STATIC_MOTIONS,
+    ),
   ];
 }
 
-function _getObserverObstacles(
-  handX: number,
+function _getObserverLeaderObstacles(
   personX: number,
   labelX: number,
-  metrics: Readonly<PublicWorksThemeMetrics>,
-): StockObstacleBox[] {
-  const { unitHalf, emphasisHalf, personHalf } = metrics;
-  return [
-    {
-      xMin: personX - 10 - personHalf,
-      xMax: personX + 10 + personHalf,
-      yMin: 421 - 21 - personHalf,
-      yMax: 421 + 25 + personHalf,
-    },
-    {
-      xMin: Math.min(personX, handX) - emphasisHalf,
-      xMax: Math.max(personX, handX) + emphasisHalf,
-      yMin: 386 - emphasisHalf,
-      yMax: 421 + emphasisHalf,
-    },
-    { xMin: handX - 4, xMax: handX + 4, yMin: 382, yMax: 390 },
+  unitHalf: number,
+  motions: readonly PublicWorksMotionKind[],
+): PublicWorksObstacle[] {
+  const boxes: readonly StockObstacleBox[] = [
     {
       xMin: personX - unitHalf,
       xMax: personX + unitHalf,
@@ -90,19 +134,99 @@ function _getObserverObstacles(
       yMax: 480,
     },
   ];
+  return boxes.map((box) => {
+    return _createBox(box, "shape", motions);
+  });
+}
+
+function _getObserverObstacles({
+  handX,
+  personX,
+  labelX,
+  metrics,
+  motions,
+}: ObserverGeometryOptions): PublicWorksObstacle[] {
+  const { unitHalf, emphasisHalf, personHalf } = metrics;
+  const armQuad = createPublicWorksSegmentQuad(
+    { x: personX, y: 421 },
+    { x: handX, y: 386 },
+    emphasisHalf,
+  );
+  const armObstacle: PublicWorksObstacle[] =
+    armQuad.length > 0
+      ? [{ shape: "polygon", kind: "shape", motions, points: armQuad }]
+      : [];
+  return [
+    _createBox(
+      {
+        xMin: personX - 10 - personHalf,
+        xMax: personX + 10 + personHalf,
+        yMin: 421 - 21 - personHalf,
+        yMax: 421 + 25 + personHalf,
+      },
+      "plain",
+      motions,
+    ),
+    ...armObstacle,
+    _createBox(
+      { xMin: handX - 4, xMax: handX + 4, yMin: 382, yMax: 390 },
+      "plain",
+      motions,
+    ),
+    ..._getObserverLeaderObstacles(personX, labelX, unitHalf, motions),
+  ];
+}
+
+function _getTapeAndObserverObstacles(
+  poses: readonly PublicWorksFramePose[],
+  metrics: Readonly<PublicWorksThemeMetrics>,
+): PublicWorksObstacle[] {
+  const endXs = poses.map((pose) => {
+    return pose.endX;
+  });
+  const minEndX = Math.min(...endXs);
+  const maxEndX = Math.max(...endXs);
+  const sampleEndXs = minEndX === maxEndX ? [maxEndX] : [minEndX, maxEndX];
+  return [
+    _createBox(
+      {
+        xMin: Math.min(200, minEndX),
+        xMax: Math.max(200, maxEndX),
+        yMin: 386 - metrics.heavyHalf,
+        yMax: 386 + metrics.heavyHalf,
+      },
+      "shape",
+      TRAVEL_MOTIONS,
+    ),
+    ..._getObserverObstacles({
+      handX: 200,
+      personX: 170,
+      labelX: 100,
+      metrics,
+      motions: STATIC_MOTIONS,
+    }),
+    ...sampleEndXs.flatMap((endX) => {
+      return _getObserverObstacles({
+        handX: endX,
+        personX: endX + 30,
+        labelX: 550,
+        metrics,
+        motions: TRAVEL_MOTIONS,
+      });
+    }),
+  ];
 }
 
 /**
- * Returns every static and animated obstacle box for
- * `public-works-measurement-check`, including the promised outline, built
- * structure, ruler, tape, observer glyphs, and observer leaders.
+ * Returns every static and animated obstacle for
+ * `public-works-measurement-check`, tagged by sketch and motion source.
  */
 export function getPublicWorksObstacleBoxes({
   input,
   timeline,
   metrics,
   onlyDifferenceVisible,
-}: Readonly<PublicWorksObstacleOptions>): StockObstacleBox[] {
+}: Readonly<PublicWorksObstacleOptions>): PublicWorksObstacle[] {
   const poses = onlyDifferenceVisible
     ? timeline.filter((pose) => {
         return pose.differenceOpacity > 0;
@@ -111,23 +235,8 @@ export function getPublicWorksObstacleBoxes({
   if (poses.length === 0) {
     return [];
   }
-  const endXs = poses.map((pose) => {
-    return pose.endX;
-  });
-  const minEndX = Math.min(...endXs);
-  const maxEndX = Math.max(...endXs);
-  const sampleEndXs = minEndX === maxEndX ? [maxEndX] : [minEndX, maxEndX];
   return [
     ..._getStructureObstacles(input, metrics),
-    {
-      xMin: 200,
-      xMax: maxEndX,
-      yMin: 386 - metrics.heavyHalf,
-      yMax: 386 + metrics.heavyHalf,
-    },
-    ..._getObserverObstacles(200, 170, 100, metrics),
-    ...sampleEndXs.flatMap((endX) => {
-      return _getObserverObstacles(endX, endX + 30, 550, metrics);
-    }),
+    ..._getTapeAndObserverObstacles(poses, metrics),
   ];
 }

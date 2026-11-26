@@ -129,11 +129,13 @@ test("private case conversation detects participant glyph head collision below t
     font: "inter",
     lineHeight: 1.5,
     weight: 700,
+    letterSpacing: 0.3,
   });
   const tall = fixtures.patchDataText({
     font: "inter",
     lineHeight: 1.9,
     weight: 700,
+    letterSpacing: 0.3,
   });
   assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
   const tallReport = fixtures.report(preset, stackedInput, tall);
@@ -152,20 +154,20 @@ test("private case conversation enforces obstacle-free vertical clearance betwee
     ...base,
     roomLabels: {
       ...base.roomLabels,
-      meeting: `${"W".repeat(12)} ${"W".repeat(12)}`,
+      meeting: `${"W".repeat(13)} ${"W".repeat(12)}`,
     },
   };
   const compact = fixtures.patchDataText({
     font: "inter",
     lineHeight: 1.8,
     weight: 700,
-    letterSpacing: 0.45,
+    letterSpacing: 0.4,
   });
   const tall = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.5,
     weight: 700,
-    letterSpacing: 0.45,
+    letterSpacing: 0.4,
   });
   assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
   const tallReport = fixtures.report(preset, stackedInput, tall);
@@ -178,6 +180,38 @@ test("private case conversation enforces obstacle-free vertical clearance betwee
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tall, 150);
   }, /roomLabels\.meeting|people\.0\.label/);
+});
+
+test("private case conversation enforces transitive clearance across a whitespace copy.acknowledgement peer", () => {
+  const base = _createClearInput(stockContracts[preset].defaultInput);
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.4,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const control: Input = {
+    ...base,
+    requestLabel: "Ask",
+    roomLabels: { meeting: " ", waiting: "Wait" },
+    copy: { example: "Note", acknowledgement: " ", hold: "Hold" },
+    people: base.people.map((person) => {
+      return person.role === "supporter"
+        ? { ...person, label: "" }
+        : { ...person, label: "A" };
+    }),
+  };
+  const colliding: Input = {
+    ...control,
+    requestLabel: `${"W".repeat(12)} ${"W".repeat(12)} ${"W".repeat(12)}`,
+  };
+  assert.equal(fixtures.report(preset, control, sameTheme).ok, true);
+  const failReport = fixtures.report(preset, colliding, sameTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "requestLabel", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
 });
 
 test("private case conversation clamps extreme post-clearance bounds without emitting invalid-input", () => {

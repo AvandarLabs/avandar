@@ -23,7 +23,10 @@ export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
       {props.input.keepFractionsVisible || props.frame < 108 ? (
         <g>
           <g>
-            <PopulationCheckedLabel slotId={`zones.${props.index}.records`} />
+            <PopulationCheckedLabel
+              slotId={`zones.${props.index}.records`}
+              text={String(props.zone.records)}
+            />
           </g>
           <SketchedShape
             shape={{
@@ -39,7 +42,10 @@ export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
         </g>
       ) : undefined}
       <g>
-        <PopulationCheckedLabel slotId={`zones.${props.index}.population`} />
+        <PopulationCheckedLabel
+          slotId={`zones.${props.index}.population`}
+          text={String(props.zone.population)}
+        />
       </g>
     </g>
   );

@@ -1,4 +1,3 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
@@ -12,25 +11,24 @@ import {
   getParcelSlotDiagnostic,
   getParcelThemeMetrics,
   getParcelTimelineFromTheme,
-  type ParcelFramePose,
-  type ParcelThemeMetrics,
+  type ParcelMotionKind,
+  type ParcelObstacle,
+  type ParcelSlotDiagnostic,
 } from "../ParcelSetbackInsetTextGeometry";
+import {
+  clearParcelObstacleBands,
+  doesParcelCategoryContribute,
+} from "./clearParcelObstacleBands";
 import { getParcelClearanceRelations } from "./getParcelClearanceRelations";
 import { getParcelObstacleBoxes } from "./getParcelObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../ParcelSetbackInset.schema";
-
-type ParcelBuildContext = {
-  input: Readonly<Input>;
-  theme: ResolvedVideoTheme;
-  timeline: readonly ParcelFramePose[];
-  metrics: Readonly<ParcelThemeMetrics>;
-};
 
 type ParcelSlotSpec = {
   fieldPath: ReadonlyArray<string | number>;
@@ -40,84 +38,60 @@ type ParcelSlotSpec = {
   width: number;
   fontSize: FitTextSize;
   maxLines: number;
-  hasBoxNeighbor: boolean;
-  hasShapeNeighbor: boolean;
 };
 
-function _spec(
+type ParcelDiagContext = Readonly<{
+  slot: WrappedTextSlot;
+  theme: ResolvedVideoTheme;
+  bands: ReturnType<typeof getStockSlotLineBounds>;
+  baseRect: StockTextRectangle;
+  allRect: StockTextRectangle;
+  obstacles: readonly ParcelObstacle[];
+}>;
+
+const MOTION_KINDS: readonly ParcelMotionKind[] = ["travel", "reveal"];
+
+function _createSpec(
   fieldPath: ReadonlyArray<string | number>,
   text: string,
   geometry: readonly [number, number, number, FitTextSize, number],
-  hasBoxNeighbor: boolean,
-  hasShapeNeighbor: boolean,
 ): ParcelSlotSpec {
   const [x, y, width, fontSize, maxLines] = geometry;
-  return {
-    fieldPath,
-    text,
-    x,
-    y,
-    width,
-    fontSize,
-    maxLines,
-    hasBoxNeighbor,
-    hasShapeNeighbor,
-  };
+  return { fieldPath, text, x, y, width, fontSize, maxLines };
 }
 
-function _getCopySpecs(input: Readonly<Input>): ParcelSlotSpec[] {
+function _getHeaderSpecs(input: Readonly<Input>): ParcelSlotSpec[] {
   return [
-    _spec(
-      ["copy", "context"],
-      input.copy.context,
-      [40, 36, 880, 18, 2],
-      true,
-      true,
-    ),
-    _spec(
-      ["copy", "parcel"],
-      input.copy.parcel,
-      [40, 84, 290, 12, 3],
-      true,
-      true,
-    ),
-    _spec(
+    _createSpec(["copy", "context"], input.copy.context, [40, 36, 880, 18, 2]),
+    _createSpec(["copy", "parcel"], input.copy.parcel, [40, 84, 290, 12, 3]),
+    _createSpec(
       ["copy", "envelope"],
       input.copy.envelope,
       [350, 84, 290, 12, 3],
-      true,
-      true,
     ),
-    _spec(
+    _createSpec(
       ["copy", "clearance"],
       input.copy.clearance,
       [660, 84, 290, 12, 3],
-      false,
-      false,
     ),
-    _spec(
+  ];
+}
+
+function _getFooterSpecs(input: Readonly<Input>): ParcelSlotSpec[] {
+  return [
+    _createSpec(
       ["structure", "label"],
       input.structure.label,
       [40, 490, 420, 12, 1],
-      true,
-      true,
     ),
-    _spec(
-      ["setback"],
-      String(input.setback),
-      [660, 138, 280, 14, 1],
-      false,
-      false,
-    ),
-    _spec(["copy", "unit"], input.copy.unit, [40, 584, 880, 12, 1], true, true),
+    _createSpec(["setback"], String(input.setback), [660, 138, 280, 14, 1]),
+    _createSpec(["copy", "unit"], input.copy.unit, [40, 584, 880, 12, 1]),
     ...(input.showDimensions
       ? [
-          _spec(
+          _createSpec(
             ["structure", "dimensions"],
             `${input.structure.width} × ${input.structure.height}`,
             [40, 520, 500, 12, 2],
-            true,
-            true,
           ),
         ]
       : []),
@@ -130,102 +104,120 @@ function _getLedgerSpecs(input: Readonly<Input>): ParcelSlotSpec[] {
     const height = Math.max(0, parcel.height - 2 * input.setback);
     const y = 162 + index * 140;
     return [
-      _spec(
-        ["parcels", index, "label"],
-        parcel.label,
-        [640, y, 290, 12, 1],
-        false,
-        true,
-      ),
+      _createSpec(["parcels", index, "label"], parcel.label, [
+        640,
+        y,
+        290,
+        12,
+        1,
+      ]),
       ...(input.showDimensions
         ? [
-            _spec(
+            _createSpec(
               ["parcels", index, "originalDimensions"],
               `${parcel.width} × ${parcel.height}`,
               [640, y + 24, 290, 12, 2],
-              false,
-              true,
             ),
-            _spec(
+            _createSpec(
               ["parcels", index, "insetDimensions"],
               `${width} × ${height}`,
               [640, y + 58, 290, 12, 2],
-              false,
-              true,
             ),
           ]
         : []),
       ...(width === 0 || height === 0
         ? [
-            _spec(
-              ["parcels", index, "empty"],
-              input.copy.empty,
-              [640, y + 92, 290, 12, 3],
-              false,
-              true,
-            ),
+            _createSpec(["parcels", index, "empty"], input.copy.empty, [
+              640,
+              y + 92,
+              290,
+              12,
+              3,
+            ]),
           ]
         : []),
     ];
   });
 }
 
-function _buildClearedSlot(
-  context: Readonly<ParcelBuildContext>,
-  spec: Readonly<ParcelSlotSpec>,
-): WrappedTextSlot {
-  const { input, theme, timeline, metrics } = context;
-  const baseSlot = getStockLabelSlot(
-    theme,
-    PARCEL_SETBACK_ITEM,
-    spec.fieldPath,
-    spec.text,
-    spec.x,
-    spec.y,
-    spec.width,
-    spec.fontSize,
-    spec.maxLines,
+function _matchesCategory(
+  context: ParcelDiagContext,
+  predicate: (item: ParcelObstacle) => boolean,
+): boolean {
+  return doesParcelCategoryContribute(
+    context.baseRect,
+    context.allRect,
+    clearParcelObstacleBands(
+      context.bands,
+      context.baseRect,
+      context.obstacles.filter(predicate),
+    ),
   );
-  const bands = getStockSlotLineBounds(baseSlot);
-  const obstacles = getParcelObstacleBoxes({ input, timeline, metrics, bands });
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands,
-      initial: {
-        left: STOCK_TEXT_CANVAS.x,
-        top: STOCK_TEXT_CANVAS.y,
-        right: STOCK_TEXT_CANVAS.width,
-        bottom: STOCK_TEXT_CANVAS.height,
-      },
-      obstacles,
-    }),
-    ...getParcelSlotDiagnostic({
-      theme,
-      boxNeighbor: spec.hasBoxNeighbor
-        ? createParcelNeighbor("parcel.rectangles", "sketch.box")
-        : undefined,
-      shapeNeighbor: spec.hasShapeNeighbor
-        ? createParcelNeighbor("parcel.guides", "sketch.shape")
-        : undefined,
-      motionNeighbor: createParcelNeighbor(
-        "parcel.motion",
-        "motion.travel.easing",
-      ),
-    }),
-  };
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _getSlotDiagnostic(
+  context: ParcelDiagContext,
+): ParcelSlotDiagnostic | undefined {
+  const { slot, theme } = context;
+  const hasBox =
+    theme.semantic.sketch.box.roughness > 0 &&
+    _matchesCategory(context, (item) => {
+      return item.kind === "box";
+    });
+  const hasShape =
+    theme.semantic.sketch.shape.roughness > 0 &&
+    _matchesCategory(context, (item) => {
+      return item.kind === "shape";
+    });
+  const motionKinds = MOTION_KINDS.filter((kind) => {
+    return _matchesCategory(context, (item) => {
+      return item.motions.some((motion) => {
+        return motion === kind;
+      });
+    });
+  });
+  return getParcelSlotDiagnostic({
+    theme,
+    boxNeighbor: hasBox
+      ? createParcelNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: hasShape
+      ? createParcelNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createParcelNeighbor(slot.slotId, `motion.${motionKinds[0]}.easing`)
+        : undefined,
+  });
+}
+
+function _clearOneSlot(
+  slot: WrappedTextSlot,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly ParcelObstacle[],
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (slot.text.trim().length === 0) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = getStockSlotLineBounds(slot);
+  const allRect = clearParcelObstacleBands(bands, baseRect, obstacles);
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ..._getSlotDiagnostic({
+      slot,
+      theme,
+      bands,
+      baseRect,
+      allRect,
+      obstacles,
+    }),
+  };
 }
 
 /**
@@ -240,17 +232,31 @@ export function getParcelSetbackInsetTextSlots({
   input: Input;
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
-  const context: ParcelBuildContext = {
-    input,
-    theme,
-    timeline: getParcelTimelineFromTheme(input, theme),
-    metrics: getParcelThemeMetrics(theme),
-  };
-  const specs = [..._getCopySpecs(input), ..._getLedgerSpecs(input)];
-  const slots = specs.map((spec) => {
-    return _buildClearedSlot(context, spec);
+  const timeline = getParcelTimelineFromTheme(input, theme);
+  const metrics = getParcelThemeMetrics(theme);
+  const obstacles = getParcelObstacleBoxes({ input, timeline, metrics });
+  const specs = [
+    ..._getHeaderSpecs(input),
+    ..._getFooterSpecs(input),
+    ..._getLedgerSpecs(input),
+  ];
+  const baseSlots = specs.map((spec) => {
+    return getStockLabelSlot(
+      theme,
+      PARCEL_SETBACK_ITEM,
+      spec.fieldPath,
+      spec.text,
+      spec.x,
+      spec.y,
+      spec.width,
+      spec.fontSize,
+      spec.maxLines,
+    );
   });
-  return withStockTextClearance(slots, getParcelClearanceRelations(input)).map(
-    _clampClearedSlot,
-  );
+  return withStockTextClearance(
+    baseSlots,
+    getParcelClearanceRelations(input),
+  ).map((slot) => {
+    return _clearOneSlot(slot as WrappedTextSlot, theme, obstacles);
+  });
 }

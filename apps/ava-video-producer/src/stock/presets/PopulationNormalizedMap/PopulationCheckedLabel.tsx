@@ -5,14 +5,14 @@ import type { ReactNode } from "react";
 
 type Props = {
   slotId: string;
-  text?: string;
+  text: string;
   color?: string;
 };
 
 /**
- * Paints one checked `population-normalized-map` label directly through
- * `FitText`, allowing phase text updates against the frame-invariant slot
- * envelope without adding wrapper markup.
+ * Paints one checked `population-normalized-map` label through `FitText`,
+ * validating live text against the declared slot and `envelopeTexts` without
+ * adding wrapper markup.
  */
 export function PopulationCheckedLabel({
   slotId,
@@ -20,13 +20,15 @@ export function PopulationCheckedLabel({
   color,
 }: Readonly<Props>): ReactNode {
   const slot = useStockWrappedTextSlot(slotId);
-  const effectiveText = text ?? slot.text;
-  const effectiveSlot =
-    text === undefined ? slot : { ...slot, text: effectiveText };
+  const allowedTexts = new Set(slot.envelopeTexts ?? []);
+  if (text !== slot.text && !allowedTexts.has(text)) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
+  const effectiveSlot = text === slot.text ? slot : { ...slot, text };
   return (
     <FitText
       slotContext={effectiveSlot}
-      text={effectiveText}
+      text={text}
       x={slot.x}
       y={slot.y}
       width={slot.width}

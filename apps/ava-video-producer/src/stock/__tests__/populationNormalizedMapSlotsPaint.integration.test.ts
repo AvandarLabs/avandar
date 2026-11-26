@@ -2,11 +2,16 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getPopulationRateFromCounts } from "../presets/PopulationNormalizedMap/getPopulationRateFromCounts";
+import { PopulationCheckedLabel } from "../presets/PopulationNormalizedMap/PopulationCheckedLabel";
 import { getPopulationTimelineFromTheme } from "../presets/PopulationNormalizedMap/PopulationNormalizedMapTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
@@ -118,7 +123,7 @@ test("population normalized map admits and paints all twelve primary face and we
   });
 });
 
-test("population normalized map rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("population normalized map rejects missing glyphs under curated faces while keeping Classic", () => {
   const base = stockContracts[preset].defaultInput;
   const missingGlyphInput: Input = {
     ...base,
@@ -141,12 +146,49 @@ test("population normalized map rejects missing glyphs under curated faces while
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const classic = fixtures.classic();
+  assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+test("PopulationCheckedLabel throws in isolation via renderDirect and rejects mismatched live text", () => {
+  const source = fixtures.theme("inter");
+  const base = stockContracts[preset].defaultInput;
+  const failingLast: Input = {
+    ...base,
+    periodLabel: "Period 界",
+  };
+  const report = fixtures.report(preset, failingLast, source);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["periodLabel"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, failingLast, source, 150);
+  }, /periodLabel/);
+  const slots = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: slots },
+          createElement(
+            "svg",
+            null,
+            createElement(PopulationCheckedLabel, {
+              slotId: "copy.legend",
+              text: "Undeclared legend",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

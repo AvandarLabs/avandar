@@ -9,6 +9,12 @@ import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout
 import type { Input } from "../presets/PublicWorksMeasurementCheck/PublicWorksMeasurementCheck.schema";
 
 const preset = "public-works-measurement-check";
+const OVERSHOOT_CURVES: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [0.3, 2, 0.6, 2],
+  [0.3, -1, 0.6, -1],
+];
 
 function _createClearInput(): Input {
   const base = stockContracts[preset].defaultInput;
@@ -35,12 +41,15 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "travel" | "reveal"): VideoThemeSource {
+function _patchOvershoot(
+  kind: "travel" | "reveal",
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -106,30 +115,44 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("public works measurement check guards travel and reveal easing while admitting valid tempo", () => {
+test("public works measurement check guards positive and negative travel/reveal overshoot differentially", () => {
   const clearInput = _createClearInput();
+  const expectedByKind = {
+    travel: "difference.value",
+    reveal: "labels.difference",
+  } as const;
   (["travel", "reveal"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, clearInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(
-        report,
-        "specification.unit",
-        `motion.${kind}.easing`,
-      ) &&
+    OVERSHOOT_CURVES.forEach((curve) => {
+      const source = _patchOvershoot(kind, curve);
+      const report = fixtures.report(preset, clearInput, source);
+      assert.equal(report.ok, false);
+      assert.ok(
         _hasUnsupportedGeometry(
           report,
-          "labels.difference",
+          expectedByKind[kind],
           `motion.${kind}.easing`,
-        ),
-      `${kind}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, clearInput, source, 120);
+        ) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "labels.example",
+            `motion.${kind}.easing`,
+          ) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "labels.specification",
+            `motion.${kind}.easing`,
+          ),
+        `${kind}/${curve}:${JSON.stringify(report.issues)}`,
+      );
+      assert.throws(() => {
+        return fixtures.render(preset, clearInput, source, 120);
+      });
     });
   });
+});
 
+test("public works measurement check admits valid tempo and skips diagnostics on blank observers", () => {
+  const clearInput = _createClearInput();
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     const report = fixtures.report(preset, clearInput, source);
@@ -140,13 +163,39 @@ test("public works measurement check guards travel and reveal easing while admit
       });
     });
   });
-});
-
-test("public works measurement check attributes rough box and rough shape honestly while admitting Classic", () => {
-  const clearInput = _createClearInput();
-  const roughBox = fixtures.report(
+  const roughShape = fixtures.report(
     preset,
     clearInput,
+    _patchRoughSketch("shape"),
+  );
+  assert.equal(
+    roughShape.issues.some((issue) => {
+      return (
+        issue.slotId === "observers.0.label" ||
+        issue.slotId === "observers.1.label"
+      );
+    }),
+    false,
+  );
+});
+
+function _createWideSpanInput(): Input {
+  const clearInput = _createClearInput();
+  return {
+    ...clearInput,
+    specification: {
+      ...clearInput.specification,
+      length: 8,
+      unit: "WWWWWWWWWWWWWWWWWW",
+    },
+  };
+}
+
+test("public works measurement check attributes rough box and rough shape differentially", () => {
+  const wideSpanInput = _createWideSpanInput();
+  const roughBox = fixtures.report(
+    preset,
+    wideSpanInput,
     _patchRoughSketch("box"),
   );
   assert.equal(roughBox.ok, false);
@@ -157,23 +206,18 @@ test("public works measurement check attributes rough box and rough shape honest
         "observation.sourceLabel",
         "sketch.box",
       ) &&
-      !_hasUnsupportedGeometry(roughBox, "labels.example", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBox, "observers.0.label", "sketch.box"),
+      !_hasUnsupportedGeometry(roughBox, "labels.example", "sketch.box"),
     JSON.stringify(roughBox.issues),
   );
   const roughShape = fixtures.report(
     preset,
-    clearInput,
+    wideSpanInput,
     _patchRoughSketch("shape"),
   );
   assert.equal(roughShape.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughShape, "observers.0.label", "sketch.shape") &&
-      _hasUnsupportedGeometry(
-        roughShape,
-        "observers.1.label",
-        "sketch.shape",
-      ) &&
+    _hasUnsupportedGeometry(roughShape, "labels.difference", "sketch.shape") &&
+      _hasUnsupportedGeometry(roughShape, "difference.value", "sketch.shape") &&
       !_hasUnsupportedGeometry(roughShape, "labels.example", "sketch.shape") &&
       !_hasUnsupportedGeometry(
         roughShape,
@@ -182,18 +226,13 @@ test("public works measurement check attributes rough box and rough shape honest
       ),
     JSON.stringify(roughShape.issues),
   );
+});
+
+test("public works measurement check admits extreme theme combinations on Classic", () => {
   const classicExtreme = _createClassicExtremeTheme();
-  assert.equal(
-    fixtures.report(preset, stockContracts[preset].defaultInput, classicExtreme)
-      .ok,
-    true,
-  );
+  const defaultInput = stockContracts[preset].defaultInput;
+  assert.equal(fixtures.report(preset, defaultInput, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(
-      preset,
-      stockContracts[preset].defaultInput,
-      classicExtreme,
-      120,
-    );
+    return fixtures.render(preset, defaultInput, classicExtreme, 120);
   });
 });

@@ -27,125 +27,91 @@ export type PopulationFramePose = {
 };
 
 /** 2D point in authored stock viewBox coordinates. */
-export type Point2D = Readonly<{ x: number; y: number }>;
+export type PopulationPoint = Readonly<{ x: number; y: number }>;
+
+/** Primitive category for differential map obstacle attribution. */
+export type PopulationObstacleKind = "plain" | "shape";
+
+/** Motion curve kind driving an animated map obstacle. */
+export type PopulationMotionKind = "travel" | "entrance" | "reveal";
+
+/** Axis-aligned box obstacle tagged with sketch and motion sources. */
+export type PopulationBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: PopulationObstacleKind;
+  motions: readonly PopulationMotionKind[];
+}>;
+
+/** Convex polygon obstacle tagged with sketch and motion sources. */
+export type PopulationPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly PopulationPoint[];
+  kind: PopulationObstacleKind;
+  motions: readonly PopulationMotionKind[];
+}>;
+
+/** Box or convex polygon obstacle tagged with sketch and motion sources. */
+export type PopulationObstacle =
+  | PopulationBoxObstacle
+  | PopulationPolygonObstacle;
+
+/** Diagnostic attribution payload attached to a map text slot. */
+export type PopulationSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type PopulationDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   shapeNeighbor?: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
+  motionKinds: readonly PopulationMotionKind[];
+  motionNeighbor?: TextSlotIdentity;
 };
-
-type PopulationSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 
-const MITER_LIMIT = 4;
-
-function _unitVector(from: Point2D, to: Point2D): Point2D | null {
-  const deltaX = to.x - from.x;
-  const deltaY = to.y - from.y;
-  const length = Math.hypot(deltaX, deltaY);
-  return length > 0 ? { x: deltaX / length, y: deltaY / length } : null;
-}
-
-function _getCornerPoints(
-  previous: Point2D,
-  current: Point2D,
-  next: Point2D,
-  halfWidth: number,
-): Point2D[] {
-  const unitIn = _unitVector(current, previous);
-  const unitOut = _unitVector(current, next);
-  if (!unitIn || !unitOut) {
-    return [current];
-  }
-  const bevelPoints: Point2D[] = [
-    {
-      x: current.x - unitIn.y * halfWidth,
-      y: current.y + unitIn.x * halfWidth,
-    },
-    {
-      x: current.x + unitIn.y * halfWidth,
-      y: current.y - unitIn.x * halfWidth,
-    },
-    {
-      x: current.x - unitOut.y * halfWidth,
-      y: current.y + unitOut.x * halfWidth,
-    },
-    {
-      x: current.x + unitOut.y * halfWidth,
-      y: current.y - unitOut.x * halfWidth,
-    },
-  ];
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (sinHalfAngle <= 0 || 1 / sinHalfAngle > MITER_LIMIT) {
-    return bevelPoints;
-  }
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  if (bisectorLength <= 0) {
-    return bevelPoints;
-  }
-  const miterDistance = halfWidth / sinHalfAngle;
-  return [
-    ...bevelPoints,
-    {
-      x: current.x + (bisectorX / bisectorLength) * miterDistance,
-      y: current.y + (bisectorY / bisectorLength) * miterDistance,
-    },
-  ];
-}
-
-function _pointsToBox(points: readonly Point2D[]): StockObstacleBox {
-  const xs = points.map((point) => {
-    return point.x;
+function _createPoseForFrame(
+  theme: ResolvedVideoTheme,
+  frame: number,
+): PopulationFramePose {
+  const liftUp = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "travel",
+    frame,
+    startFrame: 36,
+    authoredFrames: 36,
   });
-  const ys = points.map((point) => {
-    return point.y;
+  const liftDown = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "travel",
+    frame,
+    startFrame: 72,
+    authoredFrames: 36,
+  });
+  const connectorOpacity = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "entrance",
+    frame,
+    startFrame: 36,
+    authoredFrames: 36,
+  });
+  const fractionOpacity = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "reveal",
+    frame,
+    startFrame: 36,
+    authoredFrames: 36,
   });
   return {
-    xMin: Math.min(...xs),
-    xMax: Math.max(...xs),
-    yMin: Math.min(...ys),
-    yMax: Math.max(...ys),
+    frame,
+    lift: 32 * liftUp * (1 - liftDown),
+    shadeProgress: liftDown,
+    connectorOpacity,
+    fractionOpacity,
   };
-}
-
-/**
- * Computes the exact SVG stroked bounding box of a closed polygon under
- * `strokeMiterlimit="4"`.
- */
-export function getMiteredPolygonBox(
-  vertices: readonly Point2D[],
-  halfWidth: number,
-): StockObstacleBox {
-  const count = vertices.length;
-  const cornerPoints = vertices.flatMap((current, index) => {
-    const previous = vertices[(index + count - 1) % count];
-    const next = vertices[(index + 1) % count];
-    return _getCornerPoints(previous, current, next, halfWidth);
-  });
-  return _pointsToBox(cornerPoints);
-}
-
-/**
- * Computes the exact SVG stroked bounding box of a single mitered vertex join
- * under `strokeMiterlimit="4"`.
- */
-export function getMiterJoinBox(
-  previous: Point2D,
-  current: Point2D,
-  next: Point2D,
-  halfWidth: number,
-): StockObstacleBox {
-  return _pointsToBox(_getCornerPoints(previous, current, next, halfWidth));
 }
 
 /** Returns scaled stroke half-widths from the active video theme. */
@@ -176,16 +142,19 @@ export function createPopulationNeighbor(
 export function getPopulationSlotDiagnostic(
   options: Readonly<PopulationDiagnosticOptions>,
 ): PopulationSlotDiagnostic | undefined {
-  const { theme, shapeNeighbor, motionNeighbor } = options;
+  const { theme, shapeNeighbor, motionKinds, motionNeighbor } = options;
   if (shapeNeighbor && theme.semantic.sketch.shape.roughness > 0) {
     return {
       unsupportedGeometry: "rough-shape",
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
+  if (motionKinds.length === 0 || !motionNeighbor) {
+    return undefined;
+  }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["travel", "entrance", "reveal"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
 }
@@ -195,40 +164,6 @@ export function getPopulationTimelineFromTheme(
   theme: ResolvedVideoTheme,
 ): PopulationFramePose[] {
   return LOOP_FRAMES.map((frame) => {
-    const liftUp = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: 36,
-      authoredFrames: 36,
-    });
-    const liftDown = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: 72,
-      authoredFrames: 36,
-    });
-    const connectorOpacity = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "entrance",
-      frame,
-      startFrame: 36,
-      authoredFrames: 36,
-    });
-    const fractionOpacity = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "reveal",
-      frame,
-      startFrame: 36,
-      authoredFrames: 36,
-    });
-    return {
-      frame,
-      lift: 32 * liftUp * (1 - liftDown),
-      shadeProgress: liftDown,
-      connectorOpacity,
-      fractionOpacity,
-    };
+    return _createPoseForFrame(theme, frame);
   });
 }

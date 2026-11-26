@@ -53,6 +53,7 @@ export function ConversationParticipant(options: Readonly<Props>): ReactNode {
       <g>
         <PrivateCaseCheckedLabel
           slotId={`people.${options.personIndex}.label`}
+          text={options.person.label}
           x={options.isSupporter ? options.x - 105 : undefined}
         />
       </g>

@@ -1,6 +1,4 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -14,14 +12,24 @@ import {
   getPrivateCaseThemeMetrics,
   getPrivateCaseTimelineFromTheme,
   type PrivateCaseFramePose,
+  type PrivateCaseMotionKind,
+  type PrivateCaseObstacle,
+  type PrivateCaseSlotDiagnostic,
   type PrivateCaseThemeMetrics,
 } from "../PrivateCaseConversationTextGeometry";
+import {
+  clearPrivateCaseObstacleBands,
+  doesPrivateCaseCategoryContribute,
+} from "./clearPrivateCaseObstacleBands";
 import { getPrivateCaseClearanceRelations } from "./getPrivateCaseClearanceRelations";
 import { getPrivateCaseObstaclesForPose } from "./getPrivateCaseObstaclesForPose";
 import {
+  applyPrivateCaseRoomBounds,
+  getPrivateCasePoseCanvasBase,
+} from "./getPrivateCaseRoomBounds";
+import {
   getPrivateCaseSlotSpecs,
   type PrivateCaseSlotSpec,
-  type RoomContainer,
 } from "./getPrivateCaseSlotSpecs";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -31,152 +39,193 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../PrivateCaseConversation.schema";
 
-type PrivateCaseBuildContext = {
+type PrivateCaseClearContext = Readonly<{
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
   timeline: readonly PrivateCaseFramePose[];
   metrics: Readonly<PrivateCaseThemeMetrics>;
-};
+}>;
 
-const MEETING_ROOM = { x: 48, y: 150, width: 550, height: 380 } as const;
-const WAITING_ROOM = { x: 650, y: 150, width: 262, height: 380 } as const;
+type PrivateCaseDiagContext = Readonly<{
+  slot: WrappedTextSlot;
+  spec: Readonly<PrivateCaseSlotSpec>;
+  context: PrivateCaseClearContext;
+  bands: ReturnType<typeof getStockSlotLineBounds>;
+  poseCanvasBase: StockTextRectangle;
+  allRect: StockTextRectangle;
+  obstacles: readonly PrivateCaseObstacle[];
+}>;
 
-function _getRoomInteriorBounds(
-  slot: WrappedTextSlot,
-  room: Readonly<{ x: number; y: number; width: number; height: number }>,
-  metrics: Readonly<PrivateCaseThemeMetrics>,
-  shiftX = 0,
-): StockTextRectangle {
-  const inset = getRoundedRectInsetFromTextSlot({
-    slot,
-    width: room.width,
-    height: room.height,
-    radius: metrics.roomRadius,
-    stroke: metrics.roomHalf,
-    top: room.y,
-  });
-  const totalInset = metrics.roomHalf + inset;
-  const left = room.x + totalInset - shiftX;
-  const right = room.x + room.width - totalInset - shiftX;
-  return {
-    x: left,
-    y: room.y + metrics.roomHalf,
-    width: Math.max(0.01, right - left),
-    height: Math.max(0.01, room.height - metrics.roomHalf * 2),
-  };
-}
+const MOTION_KINDS: readonly PrivateCaseMotionKind[] = [
+  "travel",
+  "entrance",
+  "reveal",
+];
 
-function _applyRoomBounds(
-  baseSlot: WrappedTextSlot,
-  cleared: Readonly<StockTextRectangle>,
-  container: RoomContainer,
-  metrics: Readonly<PrivateCaseThemeMetrics>,
-): StockTextRectangle {
-  if (container === "meeting") {
-    return getIntersectedStockBounds(
-      cleared,
-      _getRoomInteriorBounds(baseSlot, MEETING_ROOM, metrics),
-    );
-  }
-  if (container === "waiting") {
-    return getIntersectedStockBounds(
-      cleared,
-      _getRoomInteriorBounds(baseSlot, WAITING_ROOM, metrics),
-    );
-  }
-  if (container === "supporter-transit") {
-    const meetingBounds = _getRoomInteriorBounds(
-      baseSlot,
-      MEETING_ROOM,
-      metrics,
-    );
-    const waitingBounds = _getRoomInteriorBounds(
-      baseSlot,
-      WAITING_ROOM,
-      metrics,
-      450,
-    );
-    return getIntersectedStockBounds(
-      getIntersectedStockBounds(cleared, meetingBounds),
-      waitingBounds,
-    );
-  }
-  return cleared;
-}
-
-function _buildClearedSlot(
-  context: Readonly<PrivateCaseBuildContext>,
-  spec: Readonly<PrivateCaseSlotSpec>,
-): WrappedTextSlot {
-  const { input, theme, timeline, metrics } = context;
-  const baseSlot = getStockLabelSlot(
-    theme,
-    PRIVATE_CASE_ITEM,
-    spec.fieldPath,
-    spec.text,
-    spec.x,
-    spec.y,
-    spec.width,
-    spec.fontSize,
-    spec.maxLines,
+function _matchesCategory(
+  diag: PrivateCaseDiagContext,
+  predicate: (item: PrivateCaseObstacle) => boolean,
+  includeRoomBounds: boolean,
+): boolean {
+  const cleared = clearPrivateCaseObstacleBands(
+    diag.bands,
+    diag.poseCanvasBase,
+    diag.obstacles.filter(predicate),
   );
-  const bands = getStockSlotLineBounds(baseSlot);
-  const visiblePoses = spec.requiresWaitingVisible
-    ? timeline.filter((pose) => {
-        return pose.waitingOpacity > 0;
-      })
-    : timeline;
-  const obstacles = visiblePoses.flatMap((pose) => {
+  const categoryRect = includeRoomBounds
+    ? applyPrivateCaseRoomBounds(
+        diag.slot,
+        cleared,
+        diag.spec.container,
+        diag.context.metrics,
+      )
+    : cleared;
+  return doesPrivateCaseCategoryContribute(
+    diag.poseCanvasBase,
+    diag.allRect,
+    categoryRect,
+  );
+}
+
+function _getActiveMotions(
+  diag: PrivateCaseDiagContext,
+): PrivateCaseMotionKind[] {
+  const { spec, context } = diag;
+  const active = MOTION_KINDS.filter((kind) => {
+    const includeWaiting =
+      kind === "reveal" &&
+      !context.input.showWaitingSupporter &&
+      spec.container === "waiting";
+    return _matchesCategory(
+      diag,
+      (item) => {
+        return item.motions.some((motion) => {
+          return motion === kind;
+        });
+      },
+      includeWaiting,
+    );
+  });
+  return [...new Set([...spec.ownMotions, ...active])];
+}
+
+function _getSlotDiagnostic(
+  diag: PrivateCaseDiagContext,
+): PrivateCaseSlotDiagnostic | undefined {
+  const { slot, spec, context } = diag;
+  const hasBox =
+    context.theme.semantic.sketch.box.roughness > 0 &&
+    _matchesCategory(
+      diag,
+      (item) => {
+        return item.kind === "box";
+      },
+      spec.container !== "none",
+    );
+  const hasShape =
+    context.theme.semantic.sketch.shape.roughness > 0 &&
+    _matchesCategory(
+      diag,
+      (item) => {
+        return item.kind === "shape";
+      },
+      false,
+    );
+  const motionKinds = _getActiveMotions(diag);
+  return getPrivateCaseSlotDiagnostic({
+    theme: context.theme,
+    boxNeighbor: hasBox
+      ? createPrivateCaseNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: hasShape
+      ? createPrivateCaseNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createPrivateCaseNeighbor(
+            slot.slotId,
+            `motion.${motionKinds[0]}.easing`,
+          )
+        : undefined,
+  });
+}
+
+function _getObstaclesForVisiblePoses(
+  spec: Readonly<PrivateCaseSlotSpec>,
+  visiblePoses: readonly PrivateCaseFramePose[],
+  context: PrivateCaseClearContext,
+): PrivateCaseObstacle[] {
+  return visiblePoses.flatMap((pose) => {
     const deltaX =
       spec.container === "supporter-transit"
         ? pose.supporterX - 105 - spec.x
         : 0;
-    return getPrivateCaseObstaclesForPose(input, pose, metrics, deltaX);
+    return getPrivateCaseObstaclesForPose(
+      context.input,
+      pose,
+      context.metrics,
+      deltaX,
+    );
   });
-  const cleared = getBoundsClearedOfObstacles({
-    bands,
-    initial: {
-      left: STOCK_TEXT_CANVAS.x,
-      top: STOCK_TEXT_CANVAS.y,
-      right: STOCK_TEXT_CANVAS.width,
-      bottom: STOCK_TEXT_CANVAS.height,
-    },
-    obstacles,
-  });
-  return {
-    ...baseSlot,
-    availableBounds: _applyRoomBounds(
-      baseSlot,
-      cleared,
-      spec.container,
-      metrics,
-    ),
-    ...getPrivateCaseSlotDiagnostic({
-      theme,
-      boxNeighbor: spec.hasBoxNeighbor
-        ? createPrivateCaseNeighbor("conversation.rooms", "sketch.box")
-        : undefined,
-      shapeNeighbor: spec.hasShapeNeighbor
-        ? createPrivateCaseNeighbor("conversation.partition", "sketch.shape")
-        : undefined,
-      motionNeighbor: createPrivateCaseNeighbor(
-        "conversation.motion",
-        "motion.travel.easing",
-      ),
-    }),
-  };
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _getVisiblePoses(
+  spec: Readonly<PrivateCaseSlotSpec>,
+  context: PrivateCaseClearContext,
+): readonly PrivateCaseFramePose[] {
+  return spec.requiresWaitingVisible
+    ? context.timeline.filter((pose) => {
+        return pose.waitingOpacity > 0;
+      })
+    : context.timeline;
+}
+
+function _clampRect(rect: Readonly<StockTextRectangle>): StockTextRectangle {
+  return getIntersectedStockBounds(rect, rect);
+}
+
+function _clearOneSlot(
+  slot: WrappedTextSlot,
+  spec: Readonly<PrivateCaseSlotSpec>,
+  context: PrivateCaseClearContext,
+): WrappedTextSlot {
+  const visiblePoses = _getVisiblePoses(spec, context);
+  const poseCanvasBase = getPrivateCasePoseCanvasBase(
+    slot.availableBounds ?? STOCK_TEXT_CANVAS,
+    spec,
+    visiblePoses,
+  );
+  if (slot.text.trim().length === 0) {
+    return { ...slot, availableBounds: _clampRect(poseCanvasBase) };
+  }
+  const bands = getStockSlotLineBounds(slot);
+  const obstacles = _getObstaclesForVisiblePoses(spec, visiblePoses, context);
+  const cleared = clearPrivateCaseObstacleBands(
+    bands,
+    poseCanvasBase,
+    obstacles,
+  );
+  const allRect = applyPrivateCaseRoomBounds(
+    slot,
+    cleared,
+    spec.container,
+    context.metrics,
+  );
+  const diag: PrivateCaseDiagContext = {
+    slot,
+    spec,
+    context,
+    bands,
+    poseCanvasBase,
+    allRect,
+    obstacles,
+  };
+  return {
+    ...slot,
+    availableBounds: _clampRect(allRect),
+    ..._getSlotDiagnostic(diag),
+  };
 }
 
 /**
@@ -191,17 +240,30 @@ export function getPrivateCaseConversationTextSlots({
   input: Input;
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
-  const context: PrivateCaseBuildContext = {
+  const context: PrivateCaseClearContext = {
     input,
     theme,
     timeline: getPrivateCaseTimelineFromTheme(input, theme),
     metrics: getPrivateCaseThemeMetrics(theme),
   };
-  const slots = getPrivateCaseSlotSpecs(input).map((spec) => {
-    return _buildClearedSlot(context, spec);
+  const specs = getPrivateCaseSlotSpecs(input);
+  const baseSlots = specs.map((spec) => {
+    return getStockLabelSlot(
+      theme,
+      PRIVATE_CASE_ITEM,
+      spec.fieldPath,
+      spec.text,
+      spec.x,
+      spec.y,
+      spec.width,
+      spec.fontSize,
+      spec.maxLines,
+    );
   });
   return withStockTextClearance(
-    slots,
+    baseSlots,
     getPrivateCaseClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot, index) => {
+    return _clearOneSlot(slot as WrappedTextSlot, specs[index], context);
+  });
 }

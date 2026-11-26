@@ -2,10 +2,15 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { ParcelCheckedLabel } from "../presets/ParcelSetbackInset/ParcelCheckedLabel";
 import { getParcelTimelineFromTheme } from "../presets/ParcelSetbackInset/ParcelSetbackInsetTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
@@ -79,7 +84,7 @@ test("parcel setback inset admits and paints all twelve primary face and weight 
   });
 });
 
-test("parcel setback inset rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("parcel setback inset rejects missing glyphs under curated faces while keeping Classic", () => {
   const base = stockContracts[preset].defaultInput;
   const missingGlyphInput: Input = {
     ...base,
@@ -102,12 +107,49 @@ test("parcel setback inset rejects missing glyphs under curated faces while keep
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const classic = fixtures.classic();
+  assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+test("ParcelCheckedLabel throws in isolation via renderDirect and rejects mismatched live text", () => {
+  const source = fixtures.theme("inter");
+  const base = stockContracts[preset].defaultInput;
+  const failingLast: Input = {
+    ...base,
+    copy: { ...base.copy, unit: "Units 界" },
+  };
+  const report = fixtures.report(preset, failingLast, source);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["copy.unit"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, failingLast, source, 150);
+  }, /copy\.unit/);
+  const slots = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: slots },
+          createElement(
+            "svg",
+            null,
+            createElement(ParcelCheckedLabel, {
+              slotId: "copy.unit",
+              text: "Drifted copy",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

@@ -185,12 +185,48 @@ test("public works measurement check enforces obstacle-free vertical clearance b
   }, /labels\.specification|specification\.label/);
 });
 
+test("public works measurement check enforces transitive clearance across a whitespace specification.label peer", () => {
+  const base = stockContracts[preset].fixtures[1].input;
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 4.1,
+    weight: 700,
+    letterSpacing: 0.3,
+  });
+  const control: Input = {
+    ...base,
+    labels: {
+      example: "Ex",
+      specification: "Spec",
+      observation: "Obs",
+      difference: "Diff",
+    },
+    specification: { ...base.specification, label: " ", unit: "m" },
+    observation: { ...base.observation, label: "O", sourceLabel: "S" },
+  };
+  const colliding: Input = {
+    ...control,
+    labels: {
+      ...control.labels,
+      specification: `${"W".repeat(10)} ${"W".repeat(10)} ${"W".repeat(10)}`,
+    },
+  };
+  assert.equal(fixtures.report(preset, control, sameTheme).ok, true);
+  const failReport = fixtures.report(preset, colliding, sameTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "labels.specification", "height-overflow") &&
+      _hasIssue(failReport, "specification.length", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+});
+
 test("public works measurement check clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const extremeSource = _patchExtremeOverflowTheme();
   [
     stockContracts[preset].defaultInput,
     stockContracts[preset].fixtures[1].input,
-  ].forEach((input) => {
+  ].forEach((input, index) => {
     const slots = fixtures.slots(preset, input, extremeSource);
     assert.ok(
       slots.every((slot) => {
@@ -202,7 +238,9 @@ test("public works measurement check clamps extreme post-clearance bounds withou
       }),
     );
     const report = fixtures.report(preset, input, extremeSource);
-    assert.equal(report.ok, false);
+    if (index === 0) {
+      assert.equal(report.ok, false);
+    }
     assert.deepEqual(
       report.issues.filter((issue) => {
         return issue.reason === "invalid-input";

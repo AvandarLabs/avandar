@@ -6,8 +6,15 @@ import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/PopulationNormalizedMap/PopulationNormalizedMap.schema";
 
 const preset = "population-normalized-map";
+const OVERSHOOT_CURVES: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [0.3, 2, 0.6, 2],
+  [0.3, -1, 0.6, -1],
+];
 
 function _hasUnsupportedGeometry(
   report: TextFitReport,
@@ -25,12 +32,13 @@ function _hasUnsupportedGeometry(
 
 function _patchOvershoot(
   kind: "travel" | "entrance" | "reveal",
+  curve: readonly [number, number, number, number],
 ): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -97,44 +105,74 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("population normalized map guards travel, entrance, and reveal easing while admitting valid tempo", () => {
-  const input = stockContracts[preset].defaultInput;
+test("population normalized map guards positive and negative overshoot differentially by obstacle motion", () => {
+  const input = stockContracts[preset].fixtures[2].input;
+  const expectedByKind = {
+    travel: "rateBase.normalized",
+    entrance: "zones.0.label",
+    reveal: "zones.0.records",
+  } as const;
   (["travel", "entrance", "reveal"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(
-        report,
-        "rateBase.normalized",
-        `motion.${kind}.easing`,
-      ) &&
+    OVERSHOOT_CURVES.forEach((curve) => {
+      const source = _patchOvershoot(kind, curve);
+      const report = fixtures.report(preset, input, source);
+      assert.equal(report.ok, false);
+      assert.ok(
         _hasUnsupportedGeometry(
           report,
-          "zones.0.label",
+          expectedByKind[kind],
           `motion.${kind}.easing`,
-        ),
-      `${kind}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, input, source, 72);
-    });
-  });
-
-  [0.8, 1.5].forEach((tempo) => {
-    const source = _patchTempo(tempo);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, JSON.stringify(report.issues));
-    [0, 72, 150].forEach((frame) => {
-      assert.doesNotThrow(() => {
-        return fixtures.render(preset, input, source, frame);
+        ) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "copy.context",
+            `motion.${kind}.easing`,
+          ) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "copy.records",
+            `motion.${kind}.easing`,
+          ),
+        `${kind}/${curve}:${JSON.stringify(report.issues)}`,
+      );
+      assert.throws(() => {
+        return fixtures.render(preset, input, source, 72);
       });
     });
   });
 });
 
-test("population normalized map attributes rough shape honestly without false rough-box rejections", () => {
-  const input = stockContracts[preset].defaultInput;
+test("population normalized map admits valid tempo and skips diagnostics on blank labels", () => {
+  const base = stockContracts[preset].defaultInput;
+  [0.8, 1.5].forEach((tempo) => {
+    const source = _patchTempo(tempo);
+    const report = fixtures.report(preset, base, source);
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    [0, 72, 150].forEach((frame) => {
+      assert.doesNotThrow(() => {
+        return fixtures.render(preset, base, source, frame);
+      });
+    });
+  });
+  const blankInput: Input = {
+    ...base,
+    copy: { ...base.copy, records: "   " },
+  };
+  const roughShape = fixtures.report(
+    preset,
+    blankInput,
+    _patchRoughSketch("shape"),
+  );
+  assert.equal(
+    roughShape.issues.some((issue) => {
+      return issue.slotId === "copy.records";
+    }),
+    false,
+  );
+});
+
+test("population normalized map attributes rough shape differentially without false rough-box rejections", () => {
+  const input = stockContracts[preset].fixtures[2].input;
   const roughBox = fixtures.report(preset, input, _patchRoughSketch("box"));
   assert.equal(roughBox.ok, true, JSON.stringify(roughBox.issues));
   const roughShape = fixtures.report(preset, input, _patchRoughSketch("shape"));

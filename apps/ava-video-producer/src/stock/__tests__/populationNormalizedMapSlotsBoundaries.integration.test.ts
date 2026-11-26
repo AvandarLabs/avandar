@@ -35,14 +35,22 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _patchStrokeScale(scale: number): VideoThemeSource {
+function _patchHeavyOutlineStroke(): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
     patch: {
       other: {
         video: {
-          atomic: { multiplier: { selected: scale } },
-          semantic: { stroke: { scale: "$atomic.multiplier.selected" } },
+          atomic: {
+            strokeWidth: { selected: 6 },
+            multiplier: { selected: 3 },
+          },
+          semantic: {
+            stroke: {
+              outline: "$atomic.strokeWidth.selected",
+              scale: "$atomic.multiplier.selected",
+            },
+          },
         },
       },
     },
@@ -134,7 +142,7 @@ test("population normalized map detects lifted polygon stroke collision on rateB
       };
     }),
   };
-  const heavySource = _patchStrokeScale(12);
+  const heavySource = _patchHeavyOutlineStroke();
   assert.equal(fixtures.report(preset, lowerPolygons, heavySource).ok, true);
   const topReport = fixtures.report(preset, dense, heavySource);
   assert.equal(topReport.ok, false);
@@ -176,6 +184,46 @@ test("population normalized map enforces obstacle-free vertical clearance betwee
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tall, 150);
   }, /copy\.per|rateBase/);
+});
+
+test("population normalized map enforces transitive clearance across a whitespace copy.legend peer", () => {
+  const base = stockContracts[preset].defaultInput;
+  const sameTheme = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 4.1,
+    weight: 700,
+    letterSpacing: 0.35,
+  });
+  const control: Input = {
+    ...base,
+    periodLabel: "Q1",
+    copy: {
+      context: "Map",
+      countLegend: " ",
+      normalizedLegend: " ",
+      records: "Rec",
+      population: "Pop",
+      per: "Per",
+    },
+    zones: base.zones.map((zone) => {
+      return { ...zone, label: "Z" };
+    }),
+  };
+  const colliding: Input = {
+    ...control,
+    copy: {
+      ...control.copy,
+      context: `${"W".repeat(19)} ${"W".repeat(19)}`,
+    },
+  };
+  assert.equal(fixtures.report(preset, control, sameTheme).ok, true);
+  const failReport = fixtures.report(preset, colliding, sameTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "copy.context", "height-overflow") &&
+      _hasIssue(failReport, "colorDomains.range", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
 });
 
 test("population normalized map clamps extreme post-clearance bounds without emitting invalid-input", () => {

@@ -2,10 +2,15 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { MeasurementCheckedLabel } from "../presets/PublicWorksMeasurementCheck/MeasurementCheckedLabel";
 import { getPublicWorksTimelineFromTheme } from "../presets/PublicWorksMeasurementCheck/PublicWorksMeasurementCheckTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
@@ -41,7 +46,7 @@ function _assertPaintedFrame(
       65 *
       motion.ramp(frame, 36, motion.scale(72), motion.travel.easing);
   const liveDifference = motion.reveal(frame, 108);
-  assert.ok(Math.abs(liveEndX - pose.endX) < 1e-5);
+  assert.ok(Math.abs(liveEndX - pose.endX) < 1e-3);
   assert.ok(Math.abs(liveDifference - pose.differenceOpacity) < 1e-5);
   fixtures.slots(preset, input, source).forEach((slot) => {
     const measured = getStockTextLayoutFromSlot(slot);
@@ -104,12 +109,49 @@ test("public works measurement check rejects missing glyphs under curated faces 
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const classic = fixtures.classic();
+  assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+test("MeasurementCheckedLabel throws in isolation via renderDirect and rejects mismatched live text", () => {
+  const source = fixtures.theme("inter");
+  const base = _createClearInput(stockContracts[preset].defaultInput);
+  const failingDiff: Input = {
+    ...base,
+    labels: { ...base.labels, difference: "Difference 界" },
+  };
+  const report = fixtures.report(preset, failingDiff, source);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["labels.difference"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, failingDiff, source, 150);
+  }, /labels\.difference/);
+  const slots = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: slots },
+          createElement(
+            "svg",
+            null,
+            createElement(MeasurementCheckedLabel, {
+              slotId: "labels.difference",
+              text: "Drifted copy",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

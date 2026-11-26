@@ -15,7 +15,10 @@ export function ParcelLedger({ input }: Readonly<Props>): ReactNode {
         return (
           <g key={parcel.id}>
             <g>
-              <ParcelCheckedLabel slotId={`parcels.${index}.label`} />
+              <ParcelCheckedLabel
+                slotId={`parcels.${index}.label`}
+                text={parcel.label}
+              />
             </g>
             <ParcelMeasurements parcel={parcel} index={index} input={input} />
           </g>

@@ -6,8 +6,15 @@ import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/ParcelSetbackInset/ParcelSetbackInset.schema";
 
 const preset = "parcel-setback-inset";
+const OVERSHOOT_CURVES: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [0.3, 2, 0.6, 2],
+  [0.3, -1, 0.6, -1],
+];
 
 function _hasUnsupportedGeometry(
   report: TextFitReport,
@@ -23,12 +30,15 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "travel" | "reveal"): VideoThemeSource {
+function _patchOvershoot(
+  kind: "travel" | "reveal",
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -94,45 +104,94 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("parcel setback inset guards travel and reveal easing while admitting valid tempo scaling", () => {
-  const input = stockContracts[preset].defaultInput;
+function _createHighFootprintInput(): Input {
+  const base = stockContracts[preset].defaultInput;
+  return {
+    ...base,
+    setback: 0,
+    parcels: [
+      { ...base.parcels[0], x: 5, y: 0, width: 35, height: 60 },
+      base.parcels[1],
+    ],
+    placement: { parcelId: "a", centerX: 22.5, centerY: 12 },
+    copy: { ...base.copy, parcel: "Original parcel footprint span" },
+  };
+}
+
+test("parcel setback inset guards positive and negative travel/reveal overshoot differentially", () => {
+  const input = _createHighFootprintInput();
   (["travel", "reveal"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(report, "copy.parcel", `motion.${kind}.easing`) &&
+    OVERSHOOT_CURVES.forEach((curve) => {
+      const source = _patchOvershoot(kind, curve);
+      const report = fixtures.report(preset, input, source);
+      assert.equal(report.ok, false);
+      assert.ok(
         _hasUnsupportedGeometry(
           report,
-          "parcels.0.label",
+          "copy.parcel",
           `motion.${kind}.easing`,
-        ),
-      `${kind}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, input, source, 84);
-    });
-  });
-
-  [0.8, 1.5].forEach((tempo) => {
-    const source = _patchTempo(tempo);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, JSON.stringify(report.issues));
-    [36, 84, 150].forEach((frame) => {
-      assert.doesNotThrow(() => {
-        return fixtures.render(preset, input, source, frame);
+        ) &&
+          !_hasUnsupportedGeometry(
+            report,
+            "copy.clearance",
+            `motion.${kind}.easing`,
+          ) &&
+          !_hasUnsupportedGeometry(report, "setback", `motion.${kind}.easing`),
+        `${kind}/${curve}:${JSON.stringify(report.issues)}`,
+      );
+      assert.throws(() => {
+        return fixtures.render(preset, input, source, 84);
       });
     });
   });
 });
 
-test("parcel setback inset attributes rough box and rough shape honestly while admitting Classic", () => {
+test("parcel setback inset admits valid tempo scaling and skips diagnostics on blank labels", () => {
+  const base = stockContracts[preset].defaultInput;
+  [0.8, 1.5].forEach((tempo) => {
+    const source = _patchTempo(tempo);
+    const report = fixtures.report(preset, base, source);
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    [36, 84, 150].forEach((frame) => {
+      assert.doesNotThrow(() => {
+        return fixtures.render(preset, base, source, frame);
+      });
+    });
+  });
+  const blankParcel: Input = {
+    ..._createHighFootprintInput(),
+    copy: { ...base.copy, parcel: "   " },
+  };
+  const roughBox = fixtures.report(
+    preset,
+    blankParcel,
+    _patchRoughSketch("box"),
+  );
+  const overshoot = fixtures.report(
+    preset,
+    blankParcel,
+    _patchOvershoot("travel", [0.3, 2, 0.6, 2]),
+  );
+  assert.equal(
+    roughBox.issues.some((issue) => {
+      return issue.slotId === "copy.parcel";
+    }),
+    false,
+  );
+  assert.equal(
+    overshoot.issues.some((issue) => {
+      return issue.slotId === "copy.parcel";
+    }),
+    false,
+  );
+});
+
+test("parcel setback inset attributes rough box and rough shape differentially while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBox = fixtures.report(preset, input, _patchRoughSketch("box"));
   assert.equal(roughBox.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughBox, "copy.parcel", "sketch.box") &&
-      _hasUnsupportedGeometry(roughBox, "structure.label", "sketch.box") &&
+    _hasUnsupportedGeometry(roughBox, "structure.label", "sketch.box") &&
       !_hasUnsupportedGeometry(roughBox, "copy.clearance", "sketch.box") &&
       !_hasUnsupportedGeometry(roughBox, "parcels.0.label", "sketch.box"),
     JSON.stringify(roughBox.issues),
@@ -141,7 +200,7 @@ test("parcel setback inset attributes rough box and rough shape honestly while a
   assert.equal(roughShape.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(roughShape, "copy.parcel", "sketch.shape") &&
-      _hasUnsupportedGeometry(roughShape, "parcels.0.label", "sketch.shape") &&
+      _hasUnsupportedGeometry(roughShape, "parcels.1.label", "sketch.shape") &&
       !_hasUnsupportedGeometry(roughShape, "copy.clearance", "sketch.shape"),
     JSON.stringify(roughShape.issues),
   );

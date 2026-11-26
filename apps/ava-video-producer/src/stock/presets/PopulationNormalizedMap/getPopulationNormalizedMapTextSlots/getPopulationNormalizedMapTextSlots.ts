@@ -1,4 +1,3 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockSlotLineBounds,
@@ -16,8 +15,15 @@ import {
   getPopulationThemeMetrics,
   getPopulationTimelineFromTheme,
   type PopulationFramePose,
+  type PopulationMotionKind,
+  type PopulationObstacle,
+  type PopulationSlotDiagnostic,
   type PopulationThemeMetrics,
 } from "../PopulationNormalizedMapTextGeometry";
+import {
+  clearPopulationObstacleBands,
+  doesPopulationCategoryContribute,
+} from "./clearPopulationObstacleBands";
 import { getPopulationClearanceRelations } from "./getPopulationClearanceRelations";
 import { getPopulationObstacleBoxes } from "./getPopulationObstacleBoxes";
 import {
@@ -26,17 +32,34 @@ import {
 } from "./getPopulationSlotSpecs";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../PopulationNormalizedMap.schema";
 
-type PopulationBuildContext = {
+type PopulationClearContext = Readonly<{
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
   timeline: readonly PopulationFramePose[];
   metrics: Readonly<PopulationThemeMetrics>;
-};
+}>;
+
+type PopulationDiagContext = Readonly<{
+  slot: WrappedTextSlot;
+  spec: Readonly<PopulationSlotSpec>;
+  theme: ResolvedVideoTheme;
+  bands: readonly StockSlotLineBox[];
+  baseRect: StockTextRectangle;
+  allRect: StockTextRectangle;
+  obstacles: readonly PopulationObstacle[];
+}>;
+
+const MOTION_KINDS: readonly PopulationMotionKind[] = [
+  "travel",
+  "entrance",
+  "reveal",
+];
 
 function _getAllEnvelopeBands(slot: WrappedTextSlot): StockSlotLineBox[] {
   const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
@@ -49,67 +72,94 @@ function _getAllEnvelopeBands(slot: WrappedTextSlot): StockSlotLineBox[] {
   });
 }
 
-function _buildClearedSlot(
-  context: Readonly<PopulationBuildContext>,
-  spec: Readonly<PopulationSlotSpec>,
-): WrappedTextSlot {
-  const { input, theme, timeline, metrics } = context;
-  const baseSlot: WrappedTextSlot = {
-    ...getStockLabelSlot(
-      theme,
-      POPULATION_MAP_ITEM,
-      spec.fieldPath,
-      spec.text,
-      spec.x,
-      spec.y,
-      spec.width,
-      spec.fontSize,
-      spec.maxLines,
-    ),
-    slotId: spec.slotId,
-    ...(spec.envelopeTexts ? { envelopeTexts: spec.envelopeTexts } : {}),
-  };
-  const obstacles = getPopulationObstacleBoxes({
-    input,
-    timeline,
-    metrics,
-    isVisibleAtFrame: spec.isVisibleAtFrame,
+function _isBlankEnvelopeSlot(slot: WrappedTextSlot): boolean {
+  const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
+  return texts.every((text) => {
+    return text.trim().length === 0;
   });
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: _getAllEnvelopeBands(baseSlot),
-      initial: {
-        left: STOCK_TEXT_CANVAS.x,
-        top: STOCK_TEXT_CANVAS.y,
-        right: STOCK_TEXT_CANVAS.width,
-        bottom: STOCK_TEXT_CANVAS.height,
-      },
-      obstacles,
-    }),
-    ...getPopulationSlotDiagnostic({
-      theme,
-      shapeNeighbor: spec.hasShapeNeighbor
-        ? createPopulationNeighbor("map.shapes", "sketch.shape")
-        : undefined,
-      motionNeighbor: createPopulationNeighbor(
-        "map.motion",
-        "motion.travel.easing",
-      ),
-    }),
-  };
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _matchesCategory(
+  context: PopulationDiagContext,
+  predicate: (item: PopulationObstacle) => boolean,
+): boolean {
+  return doesPopulationCategoryContribute(
+    context.baseRect,
+    context.allRect,
+    clearPopulationObstacleBands(
+      context.bands,
+      context.baseRect,
+      context.obstacles.filter(predicate),
+    ),
+  );
+}
+
+function _getSlotDiagnostic(
+  context: PopulationDiagContext,
+): PopulationSlotDiagnostic | undefined {
+  const { slot, spec, theme } = context;
+  const hasShape =
+    theme.semantic.sketch.shape.roughness > 0 &&
+    _matchesCategory(context, (item) => {
+      return item.kind === "shape";
+    });
+  const activeMotions = MOTION_KINDS.filter((kind) => {
+    return _matchesCategory(context, (item) => {
+      return item.motions.some((motion) => {
+        return motion === kind;
+      });
+    });
+  });
+  const motionKinds = [...new Set([...spec.ownMotions, ...activeMotions])];
+  return getPopulationSlotDiagnostic({
+    theme,
+    shapeNeighbor: hasShape
+      ? createPopulationNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createPopulationNeighbor(
+            slot.slotId,
+            `motion.${motionKinds[0]}.easing`,
+          )
+        : undefined,
+  });
+}
+
+function _clearOneSlot(
+  slot: WrappedTextSlot,
+  spec: Readonly<PopulationSlotSpec>,
+  context: PopulationClearContext,
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (_isBlankEnvelopeSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = _getAllEnvelopeBands(slot);
+  const obstacles = getPopulationObstacleBoxes({
+    input: context.input,
+    timeline: context.timeline,
+    metrics: context.metrics,
+    isVisibleAtFrame: spec.isVisibleAtFrame,
+  });
+  const allRect = clearPopulationObstacleBands(bands, baseRect, obstacles);
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ..._getSlotDiagnostic({
+      slot,
+      spec,
+      theme: context.theme,
+      bands,
+      baseRect,
+      allRect,
+      obstacles,
+    }),
+  };
 }
 
 /**
@@ -124,17 +174,34 @@ export function getPopulationNormalizedMapTextSlots({
   input: Input;
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
-  const context: PopulationBuildContext = {
+  const context: PopulationClearContext = {
     input,
     theme,
     timeline: getPopulationTimelineFromTheme(theme),
     metrics: getPopulationThemeMetrics(theme),
   };
-  const slots = getPopulationSlotSpecs(input).map((spec) => {
-    return _buildClearedSlot(context, spec);
+  const specs = getPopulationSlotSpecs(input);
+  const baseSlots: WrappedTextSlot[] = specs.map((spec) => {
+    return {
+      ...getStockLabelSlot(
+        theme,
+        POPULATION_MAP_ITEM,
+        spec.fieldPath,
+        spec.text,
+        spec.x,
+        spec.y,
+        spec.width,
+        spec.fontSize,
+        spec.maxLines,
+      ),
+      slotId: spec.slotId,
+      ...(spec.envelopeTexts ? { envelopeTexts: spec.envelopeTexts } : {}),
+    };
   });
   return withStockTextClearance(
-    slots,
+    baseSlots,
     getPopulationClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot, index) => {
+    return _clearOneSlot(slot as WrappedTextSlot, specs[index], context);
+  });
 }

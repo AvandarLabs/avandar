@@ -33,115 +33,90 @@ export type PrivateCaseFramePose = {
   waitingOpacity: number;
 };
 
-type Point2D = Readonly<{ x: number; y: number }>;
+/** 2D point in authored Private Case Conversation viewBox coordinates. */
+export type PrivateCasePoint = Readonly<{ x: number; y: number }>;
+
+/** Primitive category for differential conversation obstacle attribution. */
+export type PrivateCaseObstacleKind = "plain" | "box" | "shape";
+
+/** Motion curve kind driving an animated conversation obstacle. */
+export type PrivateCaseMotionKind = "travel" | "entrance" | "reveal";
+
+/** Axis-aligned box obstacle tagged with sketch and motion sources. */
+export type PrivateCaseBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: PrivateCaseObstacleKind;
+  motions: readonly PrivateCaseMotionKind[];
+}>;
+
+/** Convex polygon obstacle tagged with sketch and motion sources. */
+export type PrivateCasePolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly PrivateCasePoint[];
+  kind: PrivateCaseObstacleKind;
+  motions: readonly PrivateCaseMotionKind[];
+}>;
+
+/** Box or convex polygon obstacle tagged with sketch and motion sources. */
+export type PrivateCaseObstacle =
+  | PrivateCaseBoxObstacle
+  | PrivateCasePolygonObstacle;
+
+/** Diagnostic attribution payload attached to a conversation text slot. */
+export type PrivateCaseSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type PrivateCaseDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
+  motionKinds: readonly PrivateCaseMotionKind[];
+  motionNeighbor?: TextSlotIdentity;
 };
-
-type PrivateCaseSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 
-const MITER_LIMIT = 4;
-
-function _unitVector(from: Point2D, to: Point2D): Point2D | null {
-  const deltaX = to.x - from.x;
-  const deltaY = to.y - from.y;
-  const length = Math.hypot(deltaX, deltaY);
-  return length > 0 ? { x: deltaX / length, y: deltaY / length } : null;
+function _getRamp(
+  theme: ResolvedVideoTheme,
+  kind: PrivateCaseMotionKind,
+  frame: number,
+  startFrame: number,
+  authoredFrames: number,
+): number {
+  return getMotionEasingProgressFromTheme({
+    theme,
+    kind,
+    frame,
+    startFrame,
+    authoredFrames,
+  });
 }
 
-function _getCornerPoints(
-  previous: Point2D,
-  current: Point2D,
-  next: Point2D,
-  halfWidth: number,
-): Point2D[] {
-  const unitIn = _unitVector(current, previous);
-  const unitOut = _unitVector(current, next);
-  if (!unitIn || !unitOut) {
-    return [current];
-  }
-  const bevel: Point2D[] = [
-    {
-      x: current.x - unitIn.y * halfWidth,
-      y: current.y + unitIn.x * halfWidth,
-    },
-    {
-      x: current.x + unitIn.y * halfWidth,
-      y: current.y - unitIn.x * halfWidth,
-    },
-    {
-      x: current.x - unitOut.y * halfWidth,
-      y: current.y + unitOut.x * halfWidth,
-    },
-    {
-      x: current.x + unitOut.y * halfWidth,
-      y: current.y - unitOut.x * halfWidth,
-    },
-  ];
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (sinHalfAngle <= 0 || 1 / sinHalfAngle > MITER_LIMIT) {
-    return bevel;
-  }
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  if (bisectorLength <= 0) {
-    return bevel;
-  }
-  const miterDistance = halfWidth / sinHalfAngle;
-  return [
-    ...bevel,
-    {
-      x: current.x + (bisectorX / bisectorLength) * miterDistance,
-      y: current.y + (bisectorY / bisectorLength) * miterDistance,
-    },
-  ];
-}
-
-/**
- * Computes the exact SVG stroked bounding box of the closing door polygon
- * under `strokeMiterlimit="4"`.
- */
-export function getClosingDoorBox(
-  closure: number,
-  doorHalf: number,
-): StockObstacleBox {
-  const tipX = 623 + 90 * (1 - closure);
-  const tipY = 310 + 140 * closure;
-  const vertices: readonly Point2D[] = [
-    { x: 623, y: 310 },
-    { x: tipX, y: tipY },
-    { x: tipX + 8, y: tipY },
-    { x: 631, y: 310 },
-  ];
-  const points = vertices.flatMap((current, index) => {
-    const previous = vertices[(index + vertices.length - 1) % vertices.length];
-    const next = vertices[(index + 1) % vertices.length];
-    return _getCornerPoints(previous, current, next, doorHalf);
-  });
-  const xs = points.map((point) => {
-    return point.x;
-  });
-  const ys = points.map((point) => {
-    return point.y;
-  });
+function _createPoseForFrame(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  revealDuration: number,
+  frame: number,
+): PrivateCaseFramePose {
+  const { whip } = theme.semantic.motion;
+  const travel = _getRamp(theme, "travel", frame, 44, 40);
+  const standUp = _getRamp(theme, "entrance", frame, 36, whip);
+  const sitDown = _getRamp(theme, "entrance", frame, 84, whip);
+  const closure = _getRamp(theme, "entrance", frame, 86, 22);
+  const waitingReveal = _getRamp(theme, "reveal", frame, 84, revealDuration);
   return {
-    xMin: Math.min(...xs),
-    xMax: Math.max(...xs),
-    yMin: Math.min(...ys),
-    yMax: Math.max(...ys),
+    frame,
+    travel,
+    supporterX: 330 + 450 * travel,
+    supporterY: 410 - 12 * standUp + 12 * sitDown,
+    isWalking: frame >= 36 && frame < 92,
+    closure,
+    waitingOpacity: input.showWaitingSupporter ? 1 : 1 - waitingReveal,
   };
 }
 
@@ -177,7 +152,8 @@ export function createPrivateCaseNeighbor(
 export function getPrivateCaseSlotDiagnostic(
   options: Readonly<PrivateCaseDiagnosticOptions>,
 ): PrivateCaseSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionNeighbor } = options;
+  const { theme, boxNeighbor, shapeNeighbor, motionKinds, motionNeighbor } =
+    options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
@@ -190,9 +166,12 @@ export function getPrivateCaseSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
+  if (motionKinds.length === 0 || !motionNeighbor) {
+    return undefined;
+  }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["travel", "entrance", "reveal"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
 }
@@ -202,52 +181,9 @@ export function getPrivateCaseTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): PrivateCaseFramePose[] {
-  const { whip, panel, reveal } = theme.semantic.motion;
+  const { panel, reveal } = theme.semantic.motion;
   const revealDuration = reveal.duration ?? panel;
   return LOOP_FRAMES.map((frame) => {
-    const travel = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: 44,
-      authoredFrames: 40,
-    });
-    const standUp = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "entrance",
-      frame,
-      startFrame: 36,
-      authoredFrames: whip,
-    });
-    const sitDown = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "entrance",
-      frame,
-      startFrame: 84,
-      authoredFrames: whip,
-    });
-    const closure = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "entrance",
-      frame,
-      startFrame: 86,
-      authoredFrames: 22,
-    });
-    const waitingReveal = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "reveal",
-      frame,
-      startFrame: 84,
-      authoredFrames: revealDuration,
-    });
-    return {
-      frame,
-      travel,
-      supporterX: 330 + 450 * travel,
-      supporterY: 410 - 12 * standUp + 12 * sitDown,
-      isWalking: frame >= 36 && frame < 92,
-      closure,
-      waitingOpacity: input.showWaitingSupporter ? 1 : 1 - waitingReveal,
-    };
+    return _createPoseForFrame(input, theme, revealDuration, frame);
   });
 }

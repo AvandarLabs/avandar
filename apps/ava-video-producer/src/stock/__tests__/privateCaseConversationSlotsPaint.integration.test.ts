@@ -2,11 +2,16 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { PrivateCaseCheckedLabel } from "../presets/PrivateCaseConversation/PrivateCaseCheckedLabel";
 import { getPrivateCaseTimelineFromTheme } from "../presets/PrivateCaseConversation/PrivateCaseConversationTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
@@ -97,7 +102,7 @@ test("private case conversation admits and paints all twelve primary face and we
   });
 });
 
-test("private case conversation rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("private case conversation rejects missing glyphs under curated faces while keeping Classic", () => {
   const base = _createClearInput(stockContracts[preset].defaultInput);
   const missingGlyphInput: Input = {
     ...base,
@@ -120,12 +125,49 @@ test("private case conversation rejects missing glyphs under curated faces while
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const classic = fixtures.classic();
+  assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, missingGlyphInput, classic, 150);
   });
+});
+
+test("PrivateCaseCheckedLabel throws in isolation via renderDirect and rejects mismatched live text", () => {
+  const source = fixtures.theme("inter");
+  const base = _createClearInput(stockContracts[preset].defaultInput);
+  const failingWaiting: Input = {
+    ...base,
+    copy: { ...base.copy, acknowledgement: "Waits 界" },
+  };
+  const report = fixtures.report(preset, failingWaiting, source);
+  assert.deepEqual(
+    report.issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["copy.acknowledgement"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, failingWaiting, source, 150);
+  }, /copy\.acknowledgement/);
+  const slots = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: slots },
+          createElement(
+            "svg",
+            null,
+            createElement(PrivateCaseCheckedLabel, {
+              slotId: "copy.hold",
+              text: "Drifted copy",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { ParcelSetbackInset } from "../presets/ParcelSetbackInset/ParcelSetbackInset";
+import { PopulationNormalizedMap } from "../presets/PopulationNormalizedMap/PopulationNormalizedMap";
+import { PrivateCaseConversation } from "../presets/PrivateCaseConversation/PrivateCaseConversation";
+import { PublicWorksMeasurementCheck } from "../presets/PublicWorksMeasurementCheck/PublicWorksMeasurementCheck";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
@@ -37,45 +44,89 @@ type PatchDataTextOptions = {
   lineHeight?: number;
   weight?: number;
   letterSpacing?: number;
+  strokeWidth?: number;
 };
 
-function _createProps<Id extends PresetId>(
-  preset: Id,
-  input: unknown,
-  source: VideoThemeSource,
-  frame: number,
-): {
-  preset: Id;
-  input: ReturnType<typeof parseStockInput<Id>>;
+type GraphicRolePatch = {
+  family: string;
+  size: string;
+  weight: string;
+  lineHeight: string;
+  color: string;
+  letterSpacing?: string;
+  stroke?: string;
+};
+
+type DirectProps = {
+  input: unknown;
   frame: number;
-} {
-  return {
-    preset,
-    input: parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    }),
-    frame,
-  };
-}
+  accent: string;
+  id: string;
+};
+
+const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
+  "parcel-setback-inset": ParcelSetbackInset as ComponentType<DirectProps>,
+  "population-normalized-map":
+    PopulationNormalizedMap as ComponentType<DirectProps>,
+  "private-case-conversation":
+    PrivateCaseConversation as ComponentType<DirectProps>,
+  "public-works-measurement-check":
+    PublicWorksMeasurementCheck as ComponentType<DirectProps>,
+};
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
-  const parsed = VideoThemeSchemas.parseVideoThemeDocument({
-    schemaVersion: 1,
-    id: "parcel-population-conversation-works",
-    label: "Parcel Population Conversation Works",
-    extends: "classic",
-    ...patch,
-  });
   const {
     schemaVersion: _schemaVersion,
     id: _id,
     label: _label,
     extends: _extends,
     ...validatedPatch
-  } = parsed;
+  } = VideoThemeSchemas.parseVideoThemeDocument({
+    schemaVersion: 1,
+    id: "parcel-population-conversation-works",
+    label: "Parcel Population Conversation Works",
+    extends: "classic",
+    ...patch,
+  });
   return validatedPatch;
+}
+
+function _createGraphicRole(
+  size: string,
+  color: string,
+  weight = "$atomic.fontWeight.regular",
+  letterSpacing?: string,
+  stroke?: string,
+): GraphicRolePatch {
+  return {
+    family: "$atomic.fontFamily.selected",
+    size,
+    weight,
+    lineHeight: "$lineHeights.selected",
+    color,
+    ...(letterSpacing ? { letterSpacing } : {}),
+    ...(stroke ? { stroke } : {}),
+  };
+}
+
+function _createGraphicRoles(
+  weight: string,
+  letterSpacing: string | undefined,
+  stroke: string | undefined,
+): Record<string, GraphicRolePatch> {
+  return {
+    body: _createGraphicRole("$fontSizes.2xl", "$color.text", weight),
+    label: _createGraphicRole("$fontSizes.md", "$color.text", weight),
+    data: _createGraphicRole(
+      "$fontSizes.3xs",
+      "$color.text",
+      weight,
+      letterSpacing,
+      stroke,
+    ),
+    secondary: _createGraphicRole("$fontSizes.md", "$color.textMuted", weight),
+    value: _createGraphicRole("$fontSizes.xs", "$color.text", weight),
+  };
 }
 
 function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
@@ -87,35 +138,21 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     lineHeights: { md: String(lineHeight), selected: String(lineHeight) },
     other: {
       video: {
-        atomic: {
-          fontFamily: {
-            arial: font,
-            courier: font,
-            selected: font,
-          },
-        },
+        atomic: { fontFamily: { arial: font, courier: font, selected: font } },
         semantic: {
           text: {
-            graphic: {
-              data: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.3xs",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                color: "$color.text",
-              },
-            },
+            graphic: _createGraphicRoles(
+              "$atomic.fontWeight.regular",
+              undefined,
+              undefined,
+            ),
           },
         },
       },
     },
   });
   return VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: document.id,
-      patches: [],
-      documents: [document],
-    },
+    snapshot: { themeId: document.id, patches: [], documents: [document] },
     overrideIds: [],
   });
 }
@@ -136,39 +173,29 @@ function _patchDataText({
   lineHeight = 1.5,
   weight = 400,
   letterSpacing,
+  strokeWidth,
 }: Readonly<PatchDataTextOptions>): VideoThemeSource {
+  const tracking =
+    letterSpacing !== undefined ? "$atomic.letterSpacing.selected" : undefined;
+  const stroke =
+    strokeWidth !== undefined ? "$atomic.strokeWidth.selected" : undefined;
+  const atomic = {
+    fontFamily: { selected: font },
+    fontWeight: { selected: weight },
+    ...(tracking ? { letterSpacing: { selected: letterSpacing } } : {}),
+    ...(stroke ? { strokeWidth: { selected: strokeWidth } } : {}),
+  };
+  const graphic = _createGraphicRoles(
+    "$atomic.fontWeight.selected",
+    tracking,
+    stroke,
+  );
   return _patchTheme({
     font,
     lineHeight,
     patch: {
       lineHeights: { selected: String(lineHeight) },
-      other: {
-        video: {
-          atomic: {
-            fontFamily: { selected: font },
-            fontWeight: { selected: weight },
-            ...(letterSpacing !== undefined
-              ? { letterSpacing: { selected: letterSpacing } }
-              : {}),
-          },
-          semantic: {
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.selected",
-                  lineHeight: "$lineHeights.selected",
-                  ...(letterSpacing !== undefined
-                    ? { letterSpacing: "$atomic.letterSpacing.selected" }
-                    : {}),
-                  color: "$color.text",
-                },
-              },
-            },
-          },
-        },
-      },
+      other: { video: { atomic, semantic: { text: { graphic } } } },
     },
   });
 }
@@ -185,12 +212,22 @@ function _slots(
     ...capability.getSlots({
       input,
       theme: makeResolvedVideoThemeFromSource(source),
-      canvas: {
-        width: STOCK_TEXT_CANVAS.width,
-        height: STOCK_TEXT_CANVAS.height,
-      },
+      canvas: STOCK_TEXT_CANVAS,
     }),
   ];
+}
+
+function _paintWithTheme(
+  source: VideoThemeSource,
+  child: ReturnType<typeof createElement>,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: child,
+    }),
+  );
 }
 
 /**
@@ -199,20 +236,18 @@ function _slots(
  * `private-case-conversation`, and `public-works-measurement-check`.
  */
 export const ParcelPopulationConversationWorksFixtures = {
-  /**
-   * Returns a schema-validated theme source with every graphic text role
-   * bound to the selected face and line height.
-   */
+  /** Returns the built-in Classic theme source. */
+  classic: (): VideoThemeSource => {
+    return VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    });
+  },
+  /** Returns a validated theme source with all graphic roles aligned. */
   theme: _theme,
-  /**
-   * Validates a sparse theme patch through `VideoThemeSchemas` and scopes it
-   * over the selected base theme source.
-   */
+  /** Validates and scopes a sparse patch over the selected base theme. */
   patchTheme: _patchTheme,
-  /**
-   * Validates a complete `text.graphic.data` typography override through
-   * `VideoThemeSchemas` and returns the scoped theme source.
-   */
+  /** Validates graphic typography overrides for all graphic roles. */
   patchDataText: _patchDataText,
   /** Returns declared text slots for one preset and theme source. */
   slots: _slots,
@@ -228,39 +263,36 @@ export const ParcelPopulationConversationWorksFixtures = {
       slots: _slots(preset, input, source),
     });
   },
-  /** Renders one checked SVG frame of the preset under the given theme. */
+  /** Renders one checked SVG frame via `parseStockInput` and `StockGraphic`. */
   render: (
     preset: PresetId,
     input: unknown,
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic =
-      preset === "parcel-setback-inset"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
-        : preset === "population-normalized-map"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : preset === "private-case-conversation"
-            ? createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              );
-    return renderToStaticMarkup(
-      createElement(VideoThemeProvider, {
-        source,
-        element: "none",
-        children: graphic,
-      }),
-    );
+    const parsed = parseStockInput({
+      preset,
+      rawInput: input,
+      theme: makeResolvedVideoThemeFromSource(source),
+    });
+    const props = { preset, input: parsed, frame } as Parameters<
+      typeof StockGraphic
+    >[0];
+    return _paintWithTheme(source, createElement(StockGraphic, props));
+  },
+  /** Renders the preset component directly so checked paint slots throw. */
+  renderDirect: (
+    preset: PresetId,
+    input: unknown,
+    source: VideoThemeSource = _theme(),
+    frame = 150,
+  ): string => {
+    const child = createElement(DIRECT_COMPONENTS[preset], {
+      input,
+      frame,
+      accent: "#9fefca",
+      id: "t",
+    });
+    return _paintWithTheme(source, createElement("svg", null, child));
   },
 };

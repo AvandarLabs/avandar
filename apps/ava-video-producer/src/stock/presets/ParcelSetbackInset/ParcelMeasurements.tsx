@@ -15,13 +15,22 @@ export function ParcelMeasurements({
     <g>
       {input.showDimensions ? (
         <g>
-          <ParcelCheckedLabel slotId={`parcels.${index}.originalDimensions`} />
-          <ParcelCheckedLabel slotId={`parcels.${index}.insetDimensions`} />
+          <ParcelCheckedLabel
+            slotId={`parcels.${index}.originalDimensions`}
+            text={`${parcel.width} × ${parcel.height}`}
+          />
+          <ParcelCheckedLabel
+            slotId={`parcels.${index}.insetDimensions`}
+            text={`${width} × ${height}`}
+          />
         </g>
       ) : undefined}
       {width === 0 || height === 0 ? (
         <g>
-          <ParcelCheckedLabel slotId={`parcels.${index}.empty`} />
+          <ParcelCheckedLabel
+            slotId={`parcels.${index}.empty`}
+            text={input.copy.empty}
+          />
         </g>
       ) : undefined}
     </g>

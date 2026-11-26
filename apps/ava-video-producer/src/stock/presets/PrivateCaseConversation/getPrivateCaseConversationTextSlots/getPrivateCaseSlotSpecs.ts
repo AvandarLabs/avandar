@@ -1,5 +1,6 @@
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../PrivateCaseConversation.schema";
+import type { PrivateCaseMotionKind } from "../PrivateCaseConversationTextGeometry";
 
 /** Room container enclosing a private conversation label slot. */
 export type RoomContainer =
@@ -8,7 +9,7 @@ export type RoomContainer =
   | "waiting"
   | "supporter-transit";
 
-/** Authored geometry and neighbor descriptor for one conversation slot. */
+/** Authored geometry and motion descriptor for one conversation slot. */
 export type PrivateCaseSlotSpec = {
   fieldPath: ReadonlyArray<string | number>;
   text: string;
@@ -18,20 +19,22 @@ export type PrivateCaseSlotSpec = {
   fontSize: FitTextSize;
   maxLines: number;
   container: RoomContainer;
-  hasBoxNeighbor: boolean;
-  hasShapeNeighbor: boolean;
   requiresWaitingVisible: boolean;
+  ownMotions: readonly PrivateCaseMotionKind[];
 };
 
-function _spec(
+const NO_MOTIONS: readonly PrivateCaseMotionKind[] = [];
+const REVEAL_MOTIONS: readonly PrivateCaseMotionKind[] = ["reveal"];
+
+function _createSpec(
   fieldPath: ReadonlyArray<string | number>,
   text: string,
   geometry: readonly [number, number, number, FitTextSize, number],
-  flags: readonly [RoomContainer, boolean, boolean, boolean],
+  container: RoomContainer,
+  requiresWaitingVisible: boolean,
+  ownMotions: readonly PrivateCaseMotionKind[],
 ): PrivateCaseSlotSpec {
   const [x, y, width, fontSize, maxLines] = geometry;
-  const [container, hasBoxNeighbor, hasShapeNeighbor, requiresWaitingVisible] =
-    flags;
   return {
     fieldPath,
     text,
@@ -41,67 +44,85 @@ function _spec(
     fontSize,
     maxLines,
     container,
-    hasBoxNeighbor,
-    hasShapeNeighbor,
     requiresWaitingVisible,
+    ownMotions,
   };
 }
 
-function _getStaticSpecs(input: Readonly<Input>): PrivateCaseSlotSpec[] {
+function _getMeetingStaticSpecs(input: Readonly<Input>): PrivateCaseSlotSpec[] {
   return [
-    _spec(
+    _createSpec(
       ["copy", "example"],
       input.copy.example,
       [48, 38, 864, 18, 1],
-      ["none", false, false, false],
+      "none",
+      false,
+      NO_MOTIONS,
     ),
-    _spec(
+    _createSpec(
       ["requestLabel"],
       input.requestLabel,
       [70, 96, 510, 16, 3],
-      ["none", true, false, false],
+      "none",
+      false,
+      NO_MOTIONS,
     ),
-    _spec(
+    _createSpec(
       ["roomLabels", "meeting"],
       input.roomLabels.meeting,
       [70, 173, 500, 14, 2],
-      ["meeting", true, false, false],
+      "meeting",
+      false,
+      NO_MOTIONS,
     ),
-    _spec(
+    _createSpec(
       ["copy", "hold"],
       input.copy.hold,
       [48, 551, 864, 18, 2],
-      ["none", true, false, false],
+      "none",
+      false,
+      NO_MOTIONS,
     ),
-    _spec(
+  ];
+}
+
+function _getWaitingStaticSpecs(input: Readonly<Input>): PrivateCaseSlotSpec[] {
+  const waitingMotions = input.showWaitingSupporter
+    ? NO_MOTIONS
+    : REVEAL_MOTIONS;
+  return [
+    _createSpec(
       ["roomLabels", "waiting"],
       input.roomLabels.waiting,
       [670, 173, 222, 14, 3],
-      ["waiting", true, true, true],
+      "waiting",
+      true,
+      waitingMotions,
     ),
-    _spec(
+    _createSpec(
       ["copy", "acknowledgement"],
       input.copy.acknowledgement,
       [650, 88, 262, 14, 4],
-      ["none", true, false, true],
+      "none",
+      true,
+      waitingMotions,
     ),
   ];
 }
 
 function _getPersonSpecs(input: Readonly<Input>): PrivateCaseSlotSpec[] {
+  const supporterMotions: readonly PrivateCaseMotionKind[] =
+    input.showWaitingSupporter ? ["travel"] : ["travel", "reveal"];
   return input.people.map((person, index) => {
     const isSupporter = person.role === "supporter";
     const x = isSupporter ? 225 : person.role === "participant" ? 115 : 355;
-    return _spec(
+    return _createSpec(
       ["people", index, "label"],
       person.label,
       [x, isSupporter ? 483 : 218, 210, 14, 3],
-      [
-        isSupporter ? "supporter-transit" : "meeting",
-        true,
-        isSupporter,
-        isSupporter,
-      ],
+      isSupporter ? "supporter-transit" : "meeting",
+      isSupporter,
+      isSupporter ? supporterMotions : NO_MOTIONS,
     );
   });
 }
@@ -110,5 +131,9 @@ function _getPersonSpecs(input: Readonly<Input>): PrivateCaseSlotSpec[] {
 export function getPrivateCaseSlotSpecs(
   input: Readonly<Input>,
 ): PrivateCaseSlotSpec[] {
-  return [..._getStaticSpecs(input), ..._getPersonSpecs(input)];
+  return [
+    ..._getMeetingStaticSpecs(input),
+    ..._getWaitingStaticSpecs(input),
+    ..._getPersonSpecs(input),
+  ];
 }

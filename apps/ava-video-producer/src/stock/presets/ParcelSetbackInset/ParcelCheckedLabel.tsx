@@ -5,18 +5,25 @@ import type { ReactNode } from "react";
 
 type Props = {
   slotId: string;
+  text: string;
 };
 
 /**
- * Paints one checked `parcel-setback-inset` label directly through `FitText`
- * without adding wrapper markup.
+ * Paints one checked `parcel-setback-inset` label through `FitText` after
+ * verifying its live text matches the declared slot without adding markup.
  */
-export function ParcelCheckedLabel({ slotId }: Readonly<Props>): ReactNode {
+export function ParcelCheckedLabel({
+  slotId,
+  text,
+}: Readonly<Props>): ReactNode {
   const slot = useStockWrappedTextSlot(slotId);
+  if (text !== slot.text) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
   return (
     <FitText
       slotContext={slot}
-      text={slot.text}
+      text={text}
       x={slot.x}
       y={slot.y}
       width={slot.width}

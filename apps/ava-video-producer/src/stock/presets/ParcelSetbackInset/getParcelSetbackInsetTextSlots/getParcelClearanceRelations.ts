@@ -45,50 +45,33 @@ function _addChain(
   });
 }
 
-function _addBipartiteHorizontal(
+function _addBipartite(
   map: ReadonlyMap<string, RelationSets>,
-  leftIds: readonly string[],
-  rightIds: readonly string[],
+  firstIds: readonly string[],
+  secondIds: readonly string[],
+  firstKey: "below" | "right",
+  secondKey: "above" | "left",
 ): void {
-  leftIds.forEach((leftId) => {
-    const leftEntry = map.get(leftId);
-    if (!leftEntry) {
+  firstIds.forEach((firstId) => {
+    const firstEntry = map.get(firstId);
+    if (!firstEntry) {
       return;
     }
-    rightIds.forEach((rightId) => {
-      const rightEntry = map.get(rightId);
-      if (!rightEntry) {
+    secondIds.forEach((secondId) => {
+      const secondEntry = map.get(secondId);
+      if (!secondEntry) {
         return;
       }
-      leftEntry.right.add(rightId);
-      rightEntry.left.add(leftId);
+      firstEntry[firstKey].add(secondId);
+      secondEntry[secondKey].add(firstId);
     });
   });
 }
 
-/**
- * Declares symmetric transitive text-to-text clearance relations across header
- * captions, structure labels, and the right-hand parcel ledger column.
- */
-export function getParcelClearanceRelations(
-  input: Readonly<Input>,
-): StockTextNeighbors[] {
-  const ledgerIds = _getParcelLedgerIds(input);
-  const structureIds = [
-    "structure.label",
-    ...(input.showDimensions ? ["structure.dimensions"] : []),
-  ];
-  const allIds = [
-    "copy.context",
-    "copy.parcel",
-    "copy.envelope",
-    "copy.clearance",
-    "setback",
-    ...structureIds,
-    ...ledgerIds,
-    "copy.unit",
-  ];
-  const map = new Map<string, RelationSets>(
+function _createRelationMap(
+  allIds: readonly string[],
+): Map<string, RelationSets> {
+  return new Map<string, RelationSets>(
     allIds.map((slotId) => {
       return [
         slotId,
@@ -101,6 +84,13 @@ export function getParcelClearanceRelations(
       ];
     }),
   );
+}
+
+function _wireRelations(
+  map: ReadonlyMap<string, RelationSets>,
+  structureIds: readonly string[],
+  ledgerIds: readonly string[],
+): void {
   _addChain(
     map,
     ["copy.parcel", "copy.envelope", "copy.clearance"],
@@ -125,10 +115,41 @@ export function getParcelClearanceRelations(
     "above",
     "below",
   );
-  const thirdParcelIds = ledgerIds.filter((slotId) => {
-    return slotId.startsWith("parcels.2.");
-  });
-  _addBipartiteHorizontal(map, structureIds, thirdParcelIds);
+  _addBipartite(map, ["copy.envelope"], ledgerIds, "below", "above");
+  _addBipartite(
+    map,
+    ["copy.parcel", "copy.envelope"],
+    ["setback"],
+    "right",
+    "left",
+  );
+  _addBipartite(map, structureIds, ledgerIds, "right", "left");
+}
+
+/**
+ * Declares symmetric transitive text-to-text clearance relations across header
+ * captions, structure labels, and the right-hand parcel ledger column.
+ */
+export function getParcelClearanceRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  const ledgerIds = _getParcelLedgerIds(input);
+  const structureIds = [
+    "structure.label",
+    ...(input.showDimensions ? ["structure.dimensions"] : []),
+  ];
+  const allIds = [
+    "copy.context",
+    "copy.parcel",
+    "copy.envelope",
+    "copy.clearance",
+    "setback",
+    ...structureIds,
+    ...ledgerIds,
+    "copy.unit",
+  ];
+  const map = _createRelationMap(allIds);
+  _wireRelations(map, structureIds, ledgerIds);
   return allIds.map((slotId) => {
     const entry = map.get(slotId);
     return {

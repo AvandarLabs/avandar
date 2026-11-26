@@ -1,7 +1,7 @@
 import { PopulationCheckedLabel } from "../PopulationCheckedLabel";
 import { useZoneFractionPresentation } from "./useZoneFractionPresentation";
 import { ZoneFractionValues } from "./ZoneFractionValues";
-import type { Input } from "../PopulationNormalizedMap.schema.ts";
+import type { Input } from "../PopulationNormalizedMap.schema";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,7 +18,10 @@ export function ZoneFraction(props: Readonly<Props>): ReactNode {
   return (
     <g data-fraction-zone={props.zone.id}>
       <g>
-        <PopulationCheckedLabel slotId={`zones.${props.index}.label`} />
+        <PopulationCheckedLabel
+          slotId={`zones.${props.index}.label`}
+          text={props.zone.label}
+        />
       </g>
       <ZoneFractionValues {...presentation} index={props.index} />
       <PopulationCheckedLabel
