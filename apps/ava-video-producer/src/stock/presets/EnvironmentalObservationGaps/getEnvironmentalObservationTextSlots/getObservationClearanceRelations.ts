@@ -180,9 +180,13 @@ function _createOuterNeighborsForSlot(
   };
 }
 
+type ObservationLayout = Readonly<
+  ReturnType<typeof makeObservationLayoutFromInput>
+>;
+
 function _getCellInternalRelations(
   input: Readonly<Input>,
-  layout: ReturnType<typeof makeObservationLayoutFromInput>,
+  layout: ObservationLayout,
 ): StockTextNeighbors[] {
   return input.cells.flatMap((cell, index) => {
     const labelId = `cells.${index}.label`;
@@ -222,7 +226,7 @@ function _getCellInternalRelations(
  */
 export function getObservationClearanceRelations(
   input: Readonly<Input>,
-  layout: ReturnType<typeof makeObservationLayoutFromInput>,
+  layout: ObservationLayout,
 ): StockTextNeighbors[] {
   const outerLayouts = [
     ..._getHeaderAndDecisionLayouts(input),

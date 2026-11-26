@@ -42,7 +42,7 @@ function _getTileCanvasBounds(
 }
 
 function _getInnerCellBounds(
-  cell: Readonly<{ x: number; y: number; width: number; height: number }>,
+  cell: Readonly<StockTextRectangle>,
   canvasBounds: Readonly<StockTextRectangle>,
 ): StockTextRectangle {
   const half = OBSERVATION_UNIT_HALF_STROKE;

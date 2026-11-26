@@ -160,20 +160,20 @@ function _getMotionKinds(
     baseRect,
     obstacles,
     (obstacle) => {
-      return !(obstacle.motion?.includes("reveal") ?? false);
+      return !(obstacle.motion?.has("reveal") ?? false);
     },
   );
   const hasTravel =
     isTile ||
     _doesTighten(bands, staticRect, obstacles, (obstacle) => {
-      return obstacle.motion?.includes("travel") ?? false;
+      return obstacle.motion?.has("travel") ?? false;
     });
   const hasReveal = _doesTighten(
     bands,
     nonRevealRect,
     obstacles,
     (obstacle) => {
-      return obstacle.motion?.includes("reveal") ?? false;
+      return obstacle.motion?.has("reveal") ?? false;
     },
   );
   return [

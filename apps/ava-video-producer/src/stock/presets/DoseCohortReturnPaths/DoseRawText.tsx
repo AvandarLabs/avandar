@@ -36,24 +36,26 @@ function _getOriginX(
   return (x ?? slot.x) - offset;
 }
 
+type GenericRawSpan = Readonly<{
+  start: number;
+  x: number;
+  y: number;
+  fontFamily: string;
+  fontWeight: number;
+  letterSpacing: number;
+  text: string;
+}>;
+
+type GenericRawPresentation = Readonly<{
+  attributes: Record<string, string | number | undefined>;
+  originX: number;
+  spans: readonly GenericRawSpan[];
+}>;
+
 function _getGenericPresentation(
   slot: SingleLineTextSlot,
   x: number | undefined,
-):
-  | Readonly<{
-      attributes: Record<string, string | number | undefined>;
-      originX: number;
-      spans: ReadonlyArray<{
-        start: number;
-        x: number;
-        y: number;
-        fontFamily: string;
-        fontWeight: number;
-        letterSpacing: number;
-        text: string;
-      }>;
-    }>
-  | undefined {
+): GenericRawPresentation | undefined {
   const measured = getStockTextLayoutFromSlot(slot);
   if (!measured.ok) {
     throw new Error(_formatIssues(measured.issues));

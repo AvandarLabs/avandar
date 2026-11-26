@@ -14,7 +14,7 @@ export type ObservationObstacle =
       shape: "box";
       box: StockObstacleBox;
       kind: "box" | "shape" | "plain";
-      motion?: ReadonlyArray<"travel" | "reveal">;
+      motion?: ReadonlySet<"travel" | "reveal">;
     }>
   | Readonly<{
       shape: "circle";
@@ -22,12 +22,15 @@ export type ObservationObstacle =
       cy: number;
       radius: number;
       kind: "box" | "shape" | "plain";
-      motion?: ReadonlyArray<"travel" | "reveal">;
+      motion?: ReadonlySet<"travel" | "reveal">;
     }>;
 
 const TEAM_SCALE = 16 / 48;
-const TEAM_MOTION: ReadonlyArray<"travel" | "reveal"> = ["travel", "reveal"];
-const TRAVEL_MOTION: ReadonlyArray<"travel" | "reveal"> = ["travel"];
+const TEAM_MOTION: ReadonlySet<"travel" | "reveal"> = new Set([
+  "travel",
+  "reveal",
+]);
+const TRAVEL_MOTION: ReadonlySet<"travel" | "reveal"> = new Set(["travel"]);
 const CLOUD_LEFT_NORMAL = 40 / Math.hypot(65, 40);
 const CLOUD_RIGHT_NORMAL = 40 / Math.hypot(35, 40);
 
@@ -157,7 +160,9 @@ export function getObservationOuterObstacles(
 
 /** Collects point-check dots and tile-shifted team boxes inside the grid. */
 export function getObservationTileInnerObstacles(
-  checks: ReturnType<typeof makeObservationLayoutFromInput>["checks"],
+  checks: ReadonlyArray<
+    ReturnType<typeof makeObservationLayoutFromInput>["checks"][number]
+  >,
   timeline: readonly ObservationFramePose[],
   metrics: ObservationThemeMetrics,
 ): ObservationObstacle[] {

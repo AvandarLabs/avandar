@@ -65,17 +65,19 @@ const TEAM_PERSON_SCALE = 16 / 48;
 const PERSON_BASE_STROKE = 2.5;
 const CLOUD_WAVE_STROKE = 12;
 
-function _getTeamPhaseProgress(
-  theme: ResolvedVideoTheme,
-  frame: number,
-  start: number,
-): {
+type TeamPhaseProgress = Readonly<{
   returnProgress: number;
   vertical: number;
   approach: number;
   reach: number;
   visible: boolean;
-} {
+}>;
+
+function _getTeamPhaseProgress(
+  theme: ResolvedVideoTheme,
+  frame: number,
+  start: number,
+): TeamPhaseProgress {
   const press = theme.semantic.motion.press;
   const step = (offset: number) => {
     return getMotionEasingProgressFromTheme({
