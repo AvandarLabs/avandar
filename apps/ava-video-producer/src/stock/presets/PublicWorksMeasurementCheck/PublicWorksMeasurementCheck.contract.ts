@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPublicWorksMeasurementCheckTextSlots } from "./getPublicWorksMeasurementCheckTextSlots/getPublicWorksMeasurementCheckTextSlots";
 import { controls } from "./PublicWorksMeasurementCheck.controls";
 import { defaultInput, fixtures } from "./PublicWorksMeasurementCheck.fixtures";
 import {
@@ -28,4 +30,8 @@ export const publicWorksMeasurementCheckContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPublicWorksMeasurementCheckTextSlots,
+  }),
 } satisfies StockContract<Input>;
