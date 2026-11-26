@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LocationCheckedLabel } from "./LocationCheckedLabel";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
 
@@ -46,9 +46,9 @@ export function LocationPin({
           isFocused ? tokens.stroke.default : CONNECTOR_WIDTH,
         )}
       />
-      <LabelSlots
-        labels={[[String(index + 1), 444, 332 + index * 31, 24, 12, 1]]}
-      />
+      <g>
+        <LocationCheckedLabel slotId={`locations.${index}.pinIndex`} />
+      </g>
     </g>
   );
 }

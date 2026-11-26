@@ -23,7 +23,8 @@ import type {
 type PresetId =
   | "grievance-remedy-retest"
   | "habitat-corridor-reconnection"
-  | "interpreted-case-dialogue";
+  | "interpreted-case-dialogue"
+  | "location-uncertainty-boundary";
 
 type PatchThemeOptions = {
   font?: string;
@@ -245,10 +246,15 @@ export const GrievanceHabitatDialogueLocationFixtures = {
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+          : preset === "interpreted-case-dialogue"
+            ? createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              )
+            : createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

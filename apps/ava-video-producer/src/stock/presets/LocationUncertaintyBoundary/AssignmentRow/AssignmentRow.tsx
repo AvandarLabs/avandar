@@ -1,5 +1,5 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LocationCheckedLabel } from "../LocationCheckedLabel";
 import { AccountingBracket } from "./AccountingBracket";
 import { FocusedRecord } from "./FocusedRecord";
 import type { getAssignmentsFromLocations } from "../getAssignmentsFromLocations";
@@ -30,20 +30,11 @@ export function AssignmentRow({
       {isFocused ? (
         <FocusedRecord id={location.id} index={index} accent={accent} />
       ) : undefined}
-      <LabelSlots
-        labels={[
-          [String(index + 1), 480, 332 + index * 31, 24, 12, 1],
-          [location.label, 515, 332 + index * 31, 280, 12, 1],
-          [
-            location.district < 0 ? "?" : String(location.district + 1),
-            815,
-            332 + index * 31,
-            24,
-            12,
-            1,
-          ],
-        ]}
-      />
+      <g>
+        <LocationCheckedLabel slotId={`assignments.${index}.rowIndex`} />
+        <LocationCheckedLabel slotId={`assignments.${index}.label`} />
+        <LocationCheckedLabel slotId={`assignments.${index}.district`} />
+      </g>
       <AccountingBracket
         location={location}
         index={index}
