@@ -1,6 +1,5 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { CapacitySummary } from "./CapacitySummary";
-import { getCapacityFromFloorTiles } from "./getCapacityFromFloorTiles";
+import { ShelterCapacityCheckedLabel } from "./ShelterCapacityCheckedLabel";
 import { ShelterRoleLegend } from "./ShelterRoleLegend";
 import { UsableMeasures } from "./UsableMeasures";
 import type { Input } from "./ShelterUsableAreaCapacity.schema";
@@ -12,16 +11,13 @@ export function ShelterAccounting({
   input,
   frame,
 }: Readonly<Props>): ReactNode {
-  const { gross } = getCapacityFromFloorTiles(input);
   return (
     <g>
       <ShelterRoleLegend input={input} />
-      <LabelSlots
-        labels={[
-          [input.copy.gross, 60, 80, 330, 12, 3],
-          [String(gross), 410, 80, 70, 14, 1],
-        ]}
-      />
+      <g>
+        <ShelterCapacityCheckedLabel slotId="copy.gross" />
+        <ShelterCapacityCheckedLabel slotId="values.gross" />
+      </g>
       <UsableMeasures input={input} frame={frame} />
       <CapacitySummary input={input} frame={frame} />
     </g>

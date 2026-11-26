@@ -23,7 +23,8 @@ import type {
 type PresetId =
   | "saved-seed-season-return"
   | "school-transition-rehearsal"
-  | "shared-workshop-booking";
+  | "shared-workshop-booking"
+  | "shelter-usable-area-capacity";
 
 type PatchThemeOptions = {
   font?: string;
@@ -194,8 +195,8 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `saved-seed-season-return`, `school-transition-rehearsal`, and
- * `shared-workshop-booking`.
+ * `saved-seed-season-return`, `school-transition-rehearsal`,
+ * `shared-workshop-booking`, and `shelter-usable-area-capacity`.
  */
 export const SeedSchoolWorkshopShelterFixtures = {
   /**
@@ -245,10 +246,15 @@ export const SeedSchoolWorkshopShelterFixtures = {
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+          : preset === "shared-workshop-booking"
+            ? createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              )
+            : createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
