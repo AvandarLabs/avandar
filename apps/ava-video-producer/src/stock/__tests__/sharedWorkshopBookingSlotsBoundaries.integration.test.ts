@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getWorkshopClearanceRelations } from "../presets/SharedWorkshopBooking/getSharedWorkshopBookingTextSlots/getWorkshopClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/SharedWorkshopBooking/SharedWorkshopBooking.schema";
 
@@ -93,6 +100,29 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespaceParticipantCollision(
+  input: Input,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "requests.2.participant" ? 145 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getWorkshopClearanceRelations(input),
+    ),
+  });
+}
+
 test("shared-workshop-booking admits JetBrains Mono and rejects Inter above the sewing machine", () => {
   const base = _createUnresolvedInput();
   const boundaryInput: Input = {
@@ -115,10 +145,7 @@ test("shared-workshop-booking admits JetBrains Mono and rejects Inter above the 
   });
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
-  assert.ok(
-    _hasIssue(interReport, "labels.agreed", "height-overflow"),
-    JSON.stringify(interReport.issues),
-  );
+  assert.ok(_hasIssue(interReport, "labels.agreed", "height-overflow"));
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
   }, /labels\.agreed/);
@@ -146,10 +173,14 @@ test("shared-workshop-booking distinguishes sewing-machine top from lower workbe
 
 test("shared-workshop-booking tightens agreed and strip bounds for scaled machine and strip strokes", () => {
   const base = _createUnresolvedInput();
+  const wideAgreed: Input = {
+    ...base,
+    labels: { ...base.labels, agreed: "W".repeat(24) },
+  };
   const normal = _patchStrokeScale(1);
   const heavy = _patchStrokeScale(3);
-  const agreedNormal = _getBounds(base, normal, "labels.agreed");
-  const agreedHeavy = _getBounds(base, heavy, "labels.agreed");
+  const agreedNormal = _getBounds(wideAgreed, normal, "labels.agreed");
+  const agreedHeavy = _getBounds(wideAgreed, heavy, "labels.agreed");
   assert.ok(
     agreedHeavy.y + agreedHeavy.height < agreedNormal.y + agreedNormal.height &&
       Math.abs(agreedHeavy.y + agreedHeavy.height - 342.5) < 1e-6,
@@ -160,38 +191,49 @@ test("shared-workshop-booking tightens agreed and strip bounds for scaled machin
   assert.ok(stripHeavy.x > stripNormal.x && stripHeavy.y > stripNormal.y);
 });
 
-test("shared-workshop-booking enforces obstacle-free vertical clearance between participant rows", () => {
+test("shared-workshop-booking skips whitespace participant transitively across both peers", () => {
   const base = _createUnresolvedInput();
-  const stackedInput: Input = {
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.2,
+    weight: 700,
+  });
+  const pairedInput: Input = {
     ...base,
     requests: [
-      { ...base.requests[0], participant: "W".repeat(24) },
-      base.requests[1],
+      {
+        id: "a",
+        participant: "W".repeat(22),
+        requestedSlotId: "a",
+        agreedSlotId: null,
+      },
+      { id: "b", participant: " ", requestedSlotId: "a", agreedSlotId: null },
+      {
+        id: "c",
+        participant: "Maker C",
+        requestedSlotId: "b",
+        agreedSlotId: null,
+      },
     ],
   };
-  const compact = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.6,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
-  const tall = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 3.5,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
-  assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
-  const tallReport = fixtures.report(preset, stackedInput, tall);
-  assert.equal(tallReport.ok, false);
+  const openInput: Input = {
+    ...pairedInput,
+    requests: [
+      pairedInput.requests[0],
+      pairedInput.requests[1],
+      { ...pairedInput.requests[2], participant: " " },
+    ],
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const openFirst = _getBounds(openInput, style, "requests.0.participant");
+  const pairedFirst = _getBounds(pairedInput, style, "requests.0.participant");
   assert.ok(
-    _hasIssue(tallReport, "requests.0.participant", "height-overflow") &&
-      _hasIssue(tallReport, "requests.1.participant", "height-overflow"),
-    JSON.stringify(tallReport.issues),
+    pairedFirst.y + pairedFirst.height < openFirst.y + openFirst.height,
   );
-  assert.throws(() => {
-    return fixtures.render(preset, stackedInput, tall, 150);
-  }, /requests\.(?:0|1)\.participant/);
+  const colliding = _checkWhitespaceParticipantCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "requests.0.participant", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "requests.2.participant", "height-overflow"));
 });
 
 test("shared-workshop-booking clamps extreme post-clearance bounds without emitting invalid-input", () => {

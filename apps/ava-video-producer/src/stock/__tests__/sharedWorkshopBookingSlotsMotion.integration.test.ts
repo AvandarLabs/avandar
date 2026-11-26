@@ -56,12 +56,13 @@ function _hasUnsupportedGeometry(
 
 function _patchOvershoot(
   kind: "travel" | "entrance" | "exit",
+  curve: readonly [number, number, number, number],
 ): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -128,19 +129,32 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("shared-workshop-booking guards travel, entrance, and exit easing when bookings animate", () => {
+test("shared-workshop-booking guards positive and negative overshoot travel differentially and admits tempos", () => {
   const moving = _createMovingClearInput();
-  (["travel", "entrance", "exit"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const source = _patchOvershoot("travel", curve);
     const report = fixtures.report(preset, moving, source);
     assert.equal(report.ok, false);
     assert.ok(
       _hasUnsupportedGeometry(
         report,
         "requests.0.stripNumber",
-        `motion.${kind}.easing`,
-      ),
-      `${kind}: ${JSON.stringify(report.issues)}`,
+        "motion.travel.easing",
+      ) &&
+        _hasUnsupportedGeometry(
+          report,
+          "labels.unresolved",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "machine.label",
+          "motion.travel.easing",
+        ),
     );
     assert.throws(() => {
       return fixtures.render(preset, moving, source, 115);
@@ -158,7 +172,47 @@ test("shared-workshop-booking guards travel, entrance, and exit easing when book
   });
 });
 
-test("shared-workshop-booking attributes rough box and rough shape accurately while admitting Classic", () => {
+test("shared-workshop-booking spares whitespace slots under rough sketch and overshoot", () => {
+  const moving = _createMovingClearInput();
+  const blankInput: Input = {
+    ...moving,
+    labels: { ...moving.labels, agreed: "   ", unresolved: "   " },
+    machine: { ...moving.machine, label: "   " },
+  };
+  const source = fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              travel: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankIds = new Set([
+    "labels.agreed",
+    "labels.unresolved",
+    "machine.label",
+  ]);
+  const report = fixtures.report(preset, blankInput, source);
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
+  );
+});
+
+test("shared-workshop-booking attributes rough box and rough shape differentially while admitting Classic", () => {
   const input = _createMovingClearInput();
   const roughBox = fixtures.report(preset, input, _patchRoughSketch("box"));
   assert.equal(roughBox.ok, false);

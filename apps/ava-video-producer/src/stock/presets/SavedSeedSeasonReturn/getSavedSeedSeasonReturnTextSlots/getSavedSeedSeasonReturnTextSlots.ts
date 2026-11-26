@@ -1,9 +1,8 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  getStockSlotLineBounds,
+  type StockSlotLineBox,
+} from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
@@ -15,13 +14,22 @@ import {
   createSeedNeighbor,
   getSeedSlotDiagnostic,
   getSeedThemeMetrics,
+  type SeedMotionKind,
+  type SeedSlotDiagnostic,
 } from "../SavedSeedSeasonReturnTextGeometry";
+import {
+  clearSeedObstacleBands,
+  doesSeedCategoryContribute,
+  doesSeedMotionStrictlyTighten,
+  type SeedObstacle,
+} from "./clearSeedObstacleBands";
 import { getSeedClearanceRelations } from "./getSeedClearanceRelations";
 import { getSeedHeaderSlots } from "./getSeedHeaderSlots";
 import { getSeedObstacleBoxes } from "./getSeedObstacleBoxes";
 import { getSeedTimelineFromTheme } from "./getSeedTimelineFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -31,58 +39,129 @@ type BalanceColumnSpec = {
   key: keyof Input["balanceLabels"];
   x: number;
   envelope?: readonly string[];
-  hasPlotBox: boolean;
-  hasFurrowEntrance: boolean;
 };
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+const SEED_MOTION_KINDS: readonly SeedMotionKind[] = [
+  "travel",
+  "entrance",
+  "exit",
+];
 
 function _deduplicate(texts: readonly string[]): string[] {
   return [...new Set(texts)];
 }
 
-function _clearSlot(
-  baseSlot: WrappedTextSlot,
-  obstacles: readonly StockObstacleBox[],
-  diagnostic: ReturnType<typeof getSeedSlotDiagnostic>,
-): WrappedTextSlot {
-  const texts = _deduplicate([
-    baseSlot.text,
-    ...(baseSlot.envelopeTexts ?? []),
-  ]);
-  const bands = texts.flatMap((text) => {
+function _isBlankSlot(slot: Readonly<WrappedTextSlot>): boolean {
+  const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
+  return texts.every((text) => {
+    return text.trim().length === 0;
+  });
+}
+
+function _getSlotLineBands(
+  slot: Readonly<WrappedTextSlot>,
+): StockSlotLineBox[] {
+  const texts = _deduplicate([slot.text, ...(slot.envelopeTexts ?? [])]);
+  return texts.flatMap((text) => {
     return getStockSlotLineBounds({
-      ...baseSlot,
+      ...slot,
       text,
       envelopeTexts: undefined,
     });
   });
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands,
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...diagnostic,
-  };
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _getTighteningMotionKinds(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly SeedObstacle[],
+): SeedMotionKind[] {
+  return SEED_MOTION_KINDS.filter((kind) => {
+    const withoutKind = clearSeedObstacleBands(
+      bands,
+      baseRect,
+      obstacles.filter((obstacle) => {
+        return !obstacle.motions.some((motionKind) => {
+          return motionKind === kind;
+        });
+      }),
+    );
+    return doesSeedMotionStrictlyTighten(withoutKind, allRect);
+  });
+}
+
+function _getDifferentialDiagnostic(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly SeedObstacle[],
+): SeedSlotDiagnostic | undefined {
+  const boxRect = clearSeedObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((obstacle) => {
+      return obstacle.kind === "box";
+    }),
+  );
+  const shapeRect = clearSeedObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((obstacle) => {
+      return obstacle.kind === "shape";
+    }),
+  );
+  const motionKinds = _getTighteningMotionKinds(
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return getSeedSlotDiagnostic({
+    theme,
+    boxNeighbor: doesSeedCategoryContribute(baseRect, allRect, boxRect)
+      ? createSeedNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: doesSeedCategoryContribute(baseRect, allRect, shapeRect)
+      ? createSeedNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createSeedNeighbor(slot.slotId, `motion.${motionKinds[0]}.easing`)
+        : undefined,
+  });
+}
+
+function _clearOneSeedSlot(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly SeedObstacle[],
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (_isBlankSlot(slot)) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = _getSlotLineBands(slot);
+  const allRect = clearSeedObstacleBands(bands, baseRect, obstacles);
+  const diagnostic = _getDifferentialDiagnostic(
+    slot,
+    theme,
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }
 
 function _getBalanceColumnSpecs(input: Readonly<Input>): BalanceColumnSpec[] {
@@ -92,38 +171,23 @@ function _getBalanceColumnSpecs(input: Readonly<Input>): BalanceColumnSpec[] {
       key: "currentUse",
       x: 48,
       envelope: _deduplicate([input.crop.label, balanceLabels.currentUse]),
-      hasPlotBox: false,
-      hasFurrowEntrance: false,
     },
     {
       key: "reserved",
       x: 278,
       envelope: _deduplicate([balanceLabels.reserved, balanceLabels.remaining]),
-      hasPlotBox: false,
-      hasFurrowEntrance: false,
     },
-    {
-      key: "storageLoss",
-      x: 508,
-      hasPlotBox: false,
-      hasFurrowEntrance: false,
-    },
-    {
-      key: "sown",
-      x: 738,
-      hasPlotBox: true,
-      hasFurrowEntrance: input.crop.sownQuantity > 0,
-    },
+    { key: "storageLoss", x: 508 },
+    { key: "sown", x: 738 },
   ];
 }
 
-function _getBalanceSlots(
+function _getBalanceBaseSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   return _getBalanceColumnSpecs(input).map((spec) => {
-    const baseSlot: WrappedTextSlot = {
+    return {
       ...getStockLabelSlot(
         theme,
         SAVED_SEED_ITEM,
@@ -137,31 +201,12 @@ function _getBalanceSlots(
       ),
       ...(spec.envelope ? { envelopeTexts: spec.envelope } : {}),
     };
-    return _clearSlot(
-      baseSlot,
-      obstacles,
-      getSeedSlotDiagnostic({
-        theme,
-        boxNeighbor: spec.hasPlotBox
-          ? createSeedNeighbor("seed.plot", "sketch.box")
-          : undefined,
-        shapeNeighbor: createSeedNeighbor("seed.containers", "sketch.shape"),
-        motionKinds: spec.hasFurrowEntrance
-          ? ["travel", "entrance"]
-          : ["travel"],
-        motionNeighbor: createSeedNeighbor(
-          "seed.transfers",
-          "motion.travel.easing",
-        ),
-      }),
-    );
   });
 }
 
-function _getQuantitySlots(
+function _getQuantityBaseSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
   if (!input.showQuantities) {
     return [];
@@ -179,31 +224,27 @@ function _getQuantitySlots(
   ];
   return columnStates.map((states, index) => {
     const uniqueStates = _deduplicate(states);
-    return _clearSlot(
-      {
-        ...getStockLabelSlot(
-          theme,
-          SAVED_SEED_ITEM,
-          ["quantities", index],
-          uniqueStates[uniqueStates.length - 1],
-          48 + index * 230,
-          535,
-          200,
-          14,
-          3,
-        ),
-        envelopeTexts: uniqueStates,
-      },
-      obstacles,
-      undefined,
-    );
+    return {
+      ...getStockLabelSlot(
+        theme,
+        SAVED_SEED_ITEM,
+        ["quantities", index],
+        uniqueStates[uniqueStates.length - 1],
+        48 + index * 230,
+        535,
+        200,
+        14,
+        3,
+      ),
+      envelopeTexts: uniqueStates,
+    };
   });
 }
 
 /**
  * Declares every header, season, balance, and optional quantity text slot for
- * `saved-seed-season-return` with obstacle clearance and symmetric neighbor
- * bounds.
+ * `saved-seed-season-return` with post-clearance obstacles and symmetric
+ * transitive neighbor bounds.
  */
 export function getSavedSeedSeasonReturnTextSlots({
   input,
@@ -215,12 +256,15 @@ export function getSavedSeedSeasonReturnTextSlots({
   const timeline = getSeedTimelineFromTheme(input, theme);
   const metrics = getSeedThemeMetrics(theme);
   const obstacles = getSeedObstacleBoxes({ input, timeline, metrics });
-  const slots = [
-    ...getSeedHeaderSlots({ input, theme, obstacles }),
-    ..._getBalanceSlots(input, theme, obstacles),
-    ..._getQuantitySlots(input, theme, obstacles),
+  const baseSlots = [
+    ...getSeedHeaderSlots({ input, theme }),
+    ..._getBalanceBaseSlots(input, theme),
+    ..._getQuantityBaseSlots(input, theme),
   ];
-  return withStockTextClearance(slots, getSeedClearanceRelations(input)).map(
-    _clampClearedSlot,
-  );
+  return withStockTextClearance(
+    baseSlots,
+    getSeedClearanceRelations(input),
+  ).map((slot) => {
+    return _clearOneSeedSlot(slot as WrappedTextSlot, theme, obstacles);
+  });
 }

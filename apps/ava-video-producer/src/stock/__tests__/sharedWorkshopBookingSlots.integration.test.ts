@@ -31,12 +31,14 @@ test("shared-workshop-booking declares captions, ruler, machine, and per-request
     "requests.1.participant",
     "requests.1.personNumber",
   ]);
-  const unresolvedIds = fixtures
-    .slots(preset, stockContracts[preset].fixtures[4].input)
-    .map((slot) => {
-      return slot.slotId;
-    });
-  assert.ok(unresolvedIds.includes("labels.unresolved"));
+  const unresolvedIds = new Set(
+    fixtures
+      .slots(preset, stockContracts[preset].fixtures[4].input)
+      .map((slot) => {
+        return slot.slotId;
+      }),
+  );
+  assert.ok(unresolvedIds.has("labels.unresolved"));
 });
 
 test("shared-workshop-booking classifies shipped fixtures honestly across Classic and curated faces", () => {

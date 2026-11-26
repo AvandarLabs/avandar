@@ -6,6 +6,7 @@ import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/ShelterUsableAreaCapacity/ShelterUsableAreaCapacity.schema";
 
 const preset = "shelter-usable-area-capacity";
 
@@ -23,12 +24,15 @@ function _hasUnsupported(
   });
 }
 
-function _patchOvershoot(kind: "entrance" | "reveal"): VideoThemeSource {
+function _patchOvershoot(
+  kind: "entrance" | "reveal",
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -94,43 +98,93 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("shelter-usable-area-capacity guards entrance and reveal easing and admits scaled tempos", () => {
-  const input = stockContracts[preset].defaultInput;
-  const entrance = fixtures.report(preset, input, _patchOvershoot("entrance"));
-  assert.equal(entrance.ok, false);
-  assert.ok(
-    _hasUnsupported(entrance, "copy.gross", "motion.entrance.easing") &&
-      _hasUnsupported(
-        entrance,
-        "floorTiles.2.roleNumber",
-        "motion.entrance.easing",
-      ),
-  );
-  const reveal = fixtures.report(preset, input, _patchOvershoot("reveal"));
-  assert.equal(reveal.ok, false);
-  assert.ok(
-    _hasUnsupported(reveal, "copy.usable", "motion.reveal.easing") &&
-      _hasUnsupported(reveal, "copy.capacity", "motion.reveal.easing"),
-  );
+test("shelter-usable-area-capacity guards positive and negative entrance and reveal overshoot differentially", () => {
+  const base = stockContracts[preset].defaultInput;
+  const wideGross: Input = {
+    ...base,
+    copy: { ...base.copy, gross: "W".repeat(32) },
+  };
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const entrance = fixtures.report(
+      preset,
+      wideGross,
+      _patchOvershoot("entrance", curve),
+    );
+    assert.equal(entrance.ok, false);
+    assert.ok(
+      _hasUnsupported(entrance, "copy.gross", "motion.entrance.easing") &&
+        !_hasUnsupported(entrance, "copy.sleeping", "motion.entrance.easing") &&
+        !_hasUnsupported(entrance, "copy.capacity", "motion.entrance.easing"),
+    );
+    const reveal = fixtures.report(
+      preset,
+      base,
+      _patchOvershoot("reveal", curve),
+    );
+    assert.equal(reveal.ok, false);
+    assert.ok(
+      _hasUnsupported(reveal, "copy.usable", "motion.reveal.easing") &&
+        _hasUnsupported(reveal, "copy.benchmark", "motion.reveal.easing") &&
+        !_hasUnsupported(reveal, "copy.capacity", "motion.reveal.easing"),
+    );
+  });
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
-    assert.equal(fixtures.report(preset, input, source).ok, true);
+    assert.equal(fixtures.report(preset, base, source).ok, true);
     [0, 54, 90, 114, 150].forEach((frame) => {
       assert.doesNotThrow(() => {
-        return fixtures.render(preset, input, source, frame);
+        return fixtures.render(preset, base, source, frame);
       });
     });
   });
 });
 
-test("shelter-usable-area-capacity attributes rough box and rough shape honestly while admitting Classic", () => {
+test("shelter-usable-area-capacity spares whitespace slots under rough sketch and overshoot", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankInput: Input = {
+    ...base,
+    copy: { ...base.copy, gross: "   ", usable: "   ", benchmark: "   " },
+  };
+  const source = fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              entrance: { easing: "$atomic.easing.overshoot" },
+              reveal: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankIds = new Set(["copy.gross", "copy.usable", "copy.benchmark"]);
+  const report = fixtures.report(preset, blankInput, source);
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
+  );
+});
+
+test("shelter-usable-area-capacity attributes rough box and rough shape differentially while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBox = fixtures.report(preset, input, _patchRoughSketch("box"));
   assert.equal(roughBox.ok, false);
   assert.ok(
-    _hasUnsupported(roughBox, "copy.gross", "sketch.box") &&
-      _hasUnsupported(roughBox, "copy.usable", "sketch.box") &&
-      _hasUnsupported(roughBox, "floorTiles.2.roleNumber", "sketch.box") &&
+    _hasUnsupported(roughBox, "floorTiles.2.roleNumber", "sketch.box") &&
       !_hasUnsupported(roughBox, "copy.context", "sketch.box") &&
       !_hasUnsupported(roughBox, "copy.sleeping", "sketch.box"),
   );

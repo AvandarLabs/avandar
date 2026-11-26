@@ -26,15 +26,24 @@ export function SeedCaptions({
   return (
     <g>
       <g>
-        <SavedSeedCheckedLabel slotId="evidenceLabel" />
-        <SavedSeedCheckedLabel slotId="crop.label" />
-        <SavedSeedCheckedLabel slotId="crop.unitLabel" />
-        <SavedSeedCheckedLabel slotId="cultivator.label" />
-        <SavedSeedCheckedLabel slotId="cultivator.choiceLabel" />
         <SavedSeedCheckedLabel
-          slotId="seasons.harvestLabel"
-          overrideText={season}
+          slotId="evidenceLabel"
+          text={input.evidenceLabel}
         />
+        <SavedSeedCheckedLabel slotId="crop.label" text={input.crop.label} />
+        <SavedSeedCheckedLabel
+          slotId="crop.unitLabel"
+          text={input.crop.unitLabel}
+        />
+        <SavedSeedCheckedLabel
+          slotId="cultivator.label"
+          text={input.cultivator.label}
+        />
+        <SavedSeedCheckedLabel
+          slotId="cultivator.choiceLabel"
+          text={input.cultivator.choiceLabel}
+        />
+        <SavedSeedCheckedLabel slotId="seasons.harvestLabel" text={season} />
       </g>
       <SeedBalanceCaptions input={input} scene={scene} frame={frame} />
     </g>

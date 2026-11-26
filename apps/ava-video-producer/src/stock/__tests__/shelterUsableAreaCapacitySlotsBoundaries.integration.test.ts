@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getShelterClearanceRelations } from "../presets/ShelterUsableAreaCapacity/getShelterUsableAreaCapacityTextSlots/getShelterClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/ShelterUsableAreaCapacity/ShelterUsableAreaCapacity.schema";
 
@@ -87,6 +94,26 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespaceLegendCollision(
+  input: Input,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "copy.storage" ? 95 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(peerSlots, getShelterClearanceRelations()),
+  });
+}
+
 test("shelter-usable-area-capacity admits JetBrains Mono and rejects Inter above place divisions", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
@@ -109,10 +136,7 @@ test("shelter-usable-area-capacity admits JetBrains Mono and rejects Inter above
   });
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
-  assert.ok(
-    _hasIssue(interReport, "copy.usable", "height-overflow"),
-    JSON.stringify(interReport.issues),
-  );
+  assert.ok(_hasIssue(interReport, "copy.usable", "height-overflow"));
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
   }, /copy\.usable/);
@@ -131,7 +155,7 @@ test("shelter-usable-area-capacity tightens copy.gross against lifted excluded t
     }),
   };
   const normal = _patchStrokeScale(1);
-  const heavy = _patchStrokeScale(5);
+  const heavy = _patchStrokeScale(3);
   const liftedBounds = _getBounds(wideGross, normal, "copy.gross");
   const sleepingNormal = _getBounds(allSleeping, normal, "copy.gross");
   const sleepingHeavy = _getBounds(allSleeping, heavy, "copy.gross");
@@ -141,40 +165,43 @@ test("shelter-usable-area-capacity tightens copy.gross against lifted excluded t
   );
   assert.ok(
     Math.abs(sleepingNormal.y + sleepingNormal.height - 144) < 1e-6 &&
-      Math.abs(sleepingHeavy.y + sleepingHeavy.height - 140) < 1e-6,
-    `expected outline tops 144 vs 140, got ${sleepingNormal.y + sleepingNormal.height} vs ${sleepingHeavy.y + sleepingHeavy.height}`,
+      Math.abs(sleepingHeavy.y + sleepingHeavy.height - 142) < 1e-6,
+    `expected outline tops 144 vs 142, got ${sleepingNormal.y + sleepingNormal.height} vs ${sleepingHeavy.y + sleepingHeavy.height}`,
   );
 });
 
-test("shelter-usable-area-capacity enforces obstacle-free clearance between role legend rows", () => {
+test("shelter-usable-area-capacity skips whitespace role row transitively across both peers", () => {
   const base = stockContracts[preset].defaultInput;
-  const stackedInput: Input = {
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+    letterSpacing: 0.15,
+  });
+  const pairedInput: Input = {
     ...base,
-    copy: { ...base.copy, sleeping: "W".repeat(48) },
+    copy: {
+      ...base.copy,
+      sleeping: "W".repeat(40),
+      circulation: " ",
+      storage: "Storage",
+    },
   };
-  const compact = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.8,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
-  const tall = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.3,
-    weight: 700,
-    letterSpacing: 0.25,
-  });
-  assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
-  const tallReport = fixtures.report(preset, stackedInput, tall);
-  assert.equal(tallReport.ok, false);
+  const openInput: Input = {
+    ...pairedInput,
+    copy: { ...pairedInput.copy, storage: " " },
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const openSleeping = _getBounds(openInput, style, "copy.sleeping");
+  const pairedSleeping = _getBounds(pairedInput, style, "copy.sleeping");
   assert.ok(
-    _hasIssue(tallReport, "copy.sleeping", "height-overflow") &&
-      _hasIssue(tallReport, "copy.circulation", "height-overflow"),
-    JSON.stringify(tallReport.issues),
+    pairedSleeping.y + pairedSleeping.height <
+      openSleeping.y + openSleeping.height,
   );
-  assert.throws(() => {
-    return fixtures.render(preset, stackedInput, tall, 150);
-  }, /copy\.(?:sleeping|circulation)/);
+  const colliding = _checkWhitespaceLegendCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "copy.sleeping", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "copy.storage", "height-overflow"));
 });
 
 test("shelter-usable-area-capacity clamps extreme post-clearance bounds without emitting invalid-input", () => {

@@ -2,13 +2,18 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getCultivatorHandFromFrame } from "../presets/SavedSeedSeasonReturn/getCultivatorHandFromFrame";
 import { getSeedTimelineFromTheme } from "../presets/SavedSeedSeasonReturn/getSavedSeedSeasonReturnTextSlots/getSeedTimelineFromTheme";
 import { getSeedSceneFromFrame } from "../presets/SavedSeedSeasonReturn/getSeedSceneFromFrame";
+import { SavedSeedCheckedLabel } from "../presets/SavedSeedSeasonReturn/SavedSeedCheckedLabel";
 import { getSeedBalanceCaptionsLayout } from "../presets/SavedSeedSeasonReturn/SeedBalanceCaptions/getSeedBalanceCaptionsLayout";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
@@ -18,6 +23,13 @@ import type { Input } from "../presets/SavedSeedSeasonReturn/SavedSeedSeasonRetu
 const preset = "saved-seed-season-return";
 const PRIMARY_FONTS = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 const PRIMARY_WEIGHTS = [400, 500, 600, 700] as const;
+
+const BALANCE_INDEX_BY_SLOT_ID: ReadonlyMap<string, number> = new Map([
+  ["balanceLabels.currentUse", 0],
+  ["balanceLabels.reserved", 1],
+  ["balanceLabels.storageLoss", 2],
+  ["balanceLabels.sown", 3],
+]);
 
 function _getLiveSlotText(
   input: Readonly<Input>,
@@ -33,14 +45,8 @@ function _getLiveSlotText(
         : input.seasons.plantingLabel;
   }
   const balance = getSeedBalanceCaptionsLayout({ input, scene, frame });
-  const balanceIds = [
-    "balanceLabels.currentUse",
-    "balanceLabels.reserved",
-    "balanceLabels.storageLoss",
-    "balanceLabels.sown",
-  ];
-  const balanceIndex = balanceIds.indexOf(slotId);
-  if (balanceIndex >= 0) {
+  const balanceIndex = BALANCE_INDEX_BY_SLOT_ID.get(slotId);
+  if (balanceIndex !== undefined) {
     return balance.names[balanceIndex];
   }
   const match = slotId.match(/^quantities\.(\d+)$/);
@@ -122,30 +128,47 @@ test("saved-seed-season-return admits and paints all twelve primary face and wei
   });
 });
 
-test("saved-seed-season-return rejects unsupported glyphs under curated faces while keeping Classic paint", () => {
-  const missingGlyph: Input = {
-    ...stockContracts[preset].defaultInput,
-    evidenceLabel: "Fictional quantities 界",
+test("saved-seed-season-return exercises Classic, isolated direct throw, and live-text drift guard", () => {
+  const base = stockContracts[preset].defaultInput;
+  const isolatedUnsupported: Input = {
+    ...base,
+    balanceLabels: { ...base.balanceLabels, sown: "Sown 界" },
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyph, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "evidenceLabel" &&
-          issue.reason === "unsupported-sequence"
-        );
+  assert.equal(
+    fixtures.report(preset, isolatedUnsupported, fixtures.classic()).ok,
+    true,
+  );
+  assert.doesNotThrow(() => {
+    return fixtures.render(
+      preset,
+      isolatedUnsupported,
+      fixtures.classic(),
+      150,
+    );
+  });
+  const source = fixtures.theme("figtreeStudio");
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, isolatedUnsupported, source, 150);
+  }, /balanceLabels\.sown/);
+  const declared = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: declared },
+          createElement(
+            "svg",
+            null,
+            createElement(SavedSeedCheckedLabel, {
+              slotId: "evidenceLabel",
+              text: "Drifted live text",
+            }),
+          ),
+        ),
       }),
     );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyph, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(fixtures.report(preset, missingGlyph, classicTheme).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyph, classicTheme, 150);
-  });
+  }, /invalid-input slotContext/);
 });

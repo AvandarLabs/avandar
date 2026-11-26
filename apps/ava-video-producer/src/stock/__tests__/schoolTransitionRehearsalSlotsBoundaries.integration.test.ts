@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getRehearsalClearanceRelations } from "../presets/SchoolTransitionRehearsal/getSchoolTransitionRehearsalTextSlots/getRehearsalClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/SchoolTransitionRehearsal/SchoolTransitionRehearsal.schema";
 
@@ -98,6 +105,29 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespaceChoiceCollision(
+  input: Input,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "stops.0.label" ? 95 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getRehearsalClearanceRelations(input),
+    ),
+  });
+}
+
 test("school-transition-rehearsal admits JetBrains Mono and rejects Inter above the locker roof", () => {
   const base = _createClearInput();
   const boundaryInput: Input = {
@@ -120,10 +150,7 @@ test("school-transition-rehearsal admits JetBrains Mono and rejects Inter above 
   });
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
-  assert.ok(
-    _hasIssue(interReport, "stops.0.label", "height-overflow"),
-    JSON.stringify(interReport.issues),
-  );
+  assert.ok(_hasIssue(interReport, "stops.0.label", "height-overflow"));
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
   }, /stops\.0\.label/);
@@ -141,58 +168,54 @@ test("school-transition-rehearsal detects companion guide collision on stands-ba
   assert.equal(standsBackReport.ok, false);
   assert.ok(
     _hasIssue(standsBackReport, "stops.0.actionLabel", "word-overflow"),
-    JSON.stringify(standsBackReport.issues),
   );
 });
 
 test("school-transition-rehearsal tightens practice-strip bounds for rounded corner scale", () => {
   const clearInput = _createClearInput();
-  const normal = _getBounds(
+  const square = _getBounds(
     clearInput,
-    _patchCornerScale(1),
+    _patchCornerScale(0),
     "stops.0.actionLabel",
   );
   const rounded = _getBounds(
     clearInput,
-    _patchCornerScale(10),
+    _patchCornerScale(3),
     "stops.0.actionLabel",
   );
   assert.ok(
-    rounded.x > normal.x,
-    `expected rounded corner inset > ${normal.x}, got ${rounded.x}`,
+    rounded.x > square.x,
+    `expected rounded corner inset > ${square.x}, got ${rounded.x}`,
   );
 });
 
-test("school-transition-rehearsal enforces obstacle-free clearance between setting and choice labels", () => {
+test("school-transition-rehearsal skips whitespace choice transitively across both peers", () => {
   const base = _createClearInput();
-  const stackedInput: Input = {
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.2,
+    weight: 700,
+  });
+  const pairedInput: Input = {
     ...base,
     showPracticeStrip: false,
-    labels: { ...base.labels, setting: "W".repeat(34) },
+    labels: { ...base.labels, setting: "W".repeat(30), choice: " " },
+    stops: [{ ...base.stops[0], label: "Locker" }, base.stops[1]],
   };
-  const compact = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.5,
-    weight: 700,
-    letterSpacing: 0.3,
-  });
-  const tall = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 3.5,
-    weight: 700,
-    letterSpacing: 0.3,
-  });
-  assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
-  const tallReport = fixtures.report(preset, stackedInput, tall);
-  assert.equal(tallReport.ok, false);
+  const openInput: Input = {
+    ...pairedInput,
+    stops: [{ ...base.stops[0], label: " " }, base.stops[1]],
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const openSetting = _getBounds(openInput, style, "labels.setting");
+  const pairedSetting = _getBounds(pairedInput, style, "labels.setting");
   assert.ok(
-    _hasIssue(tallReport, "labels.setting", "height-overflow") &&
-      _hasIssue(tallReport, "labels.choice", "height-overflow"),
-    JSON.stringify(tallReport.issues),
+    pairedSetting.y + pairedSetting.height < openSetting.y + openSetting.height,
   );
-  assert.throws(() => {
-    return fixtures.render(preset, stackedInput, tall, 150);
-  }, /labels\.setting|labels\.choice/);
+  const colliding = _checkWhitespaceChoiceCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "labels.setting", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "stops.0.label", "height-overflow"));
 });
 
 test("school-transition-rehearsal clamps extreme post-clearance bounds without emitting invalid-input", () => {

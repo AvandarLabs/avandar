@@ -17,6 +17,9 @@ export const REHEARSAL_REFERENCE_LEARNER_X = 200;
 /** Half-width of unscaled 1 px SVG strokes in School Transition Rehearsal. */
 export const REHEARSAL_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing kinds animating School Transition Rehearsal geometry. */
+export type RehearsalMotionKind = "travel" | "entrance" | "exit";
+
 /** Scaled stroke half-widths and strip corner radius from the active theme. */
 export type RehearsalThemeMetrics = {
   emphasisHalf: number;
@@ -30,24 +33,27 @@ export type RehearsalFramePose = {
   learnerX: number;
   companionX: number;
   doorWidth: number;
+  doorProgress: number;
   touch: number;
+  touchAttack: number;
+  touchRelease: number;
+  approach: number;
   finalStep: number;
 };
 
-type MotionKind = "travel" | "entrance" | "exit";
+/** Geometry diagnostic fields attached to a wrapped rehearsal text slot. */
+export type RehearsalSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type RehearsalDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: readonly MotionKind[];
+  motionKinds?: readonly RehearsalMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
-
-type RehearsalSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -57,22 +63,29 @@ function _mix(progress: number, from: number, to: number): number {
   return from + (to - from) * progress;
 }
 
-function _getTouchProgress(frame: number, theme: ResolvedVideoTheme): number {
-  const attack = getMotionEasingProgressFromTheme({
+function _getTouchState(
+  frame: number,
+  theme: ResolvedVideoTheme,
+): { touch: number; touchAttack: number; touchRelease: number } {
+  const touchAttack = getMotionEasingProgressFromTheme({
     theme,
     kind: "entrance",
     frame,
     startFrame: 48,
     authoredFrames: theme.semantic.motion.press,
   });
-  const release = getMotionEasingProgressFromTheme({
+  const touchRelease = getMotionEasingProgressFromTheme({
     theme,
     kind: "exit",
     frame,
     startFrame: 68,
     authoredFrames: theme.semantic.motion.chip,
   });
-  return attack * (1 - release);
+  return {
+    touch: touchAttack * (1 - touchRelease),
+    touchAttack,
+    touchRelease,
+  };
 }
 
 function _samplePose(
@@ -101,6 +114,7 @@ function _samplePose(
     startFrame: 52,
     authoredFrames: 12,
   });
+  const { touch, touchAttack, touchRelease } = _getTouchState(frame, theme);
   return {
     frame,
     learnerX: _mix(finalStep, _mix(approach, 200, 390), 730),
@@ -110,7 +124,11 @@ function _samplePose(
       input.finalStepSupport === "alongside" ? 625 : 510,
     ),
     doorWidth: _mix(doorProgress, 110, 14),
-    touch: _getTouchProgress(frame, theme),
+    doorProgress,
+    touch,
+    touchAttack,
+    touchRelease,
+    approach,
     finalStep,
   };
 }
@@ -139,8 +157,13 @@ export function createRehearsalNeighbor(
 export function getRehearsalSlotDiagnostic(
   options: Readonly<RehearsalDiagnosticOptions>,
 ): RehearsalSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionKinds, motionNeighbor } =
-    options;
+  const {
+    theme,
+    boxNeighbor,
+    shapeNeighbor,
+    motionKinds = [],
+    motionNeighbor,
+  } = options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
@@ -153,7 +176,7 @@ export function getRehearsalSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionKinds || motionKinds.length === 0 || !motionNeighbor) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({

@@ -12,6 +12,16 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+const ROLE_NUMBER_BY_ROLE: Readonly<
+  Record<Input["floorTiles"][number]["role"], string>
+> = {
+  sleeping: "1",
+  circulation: "2",
+  storage: "3",
+  closed: "4",
+};
+
 /** A shallow raised cutaway exposes every excluded role without usable area. */
 export function ShelterTile({
   input,
@@ -47,6 +57,7 @@ export function ShelterTile({
         <g>
           <ShelterCapacityCheckedLabel
             slotId={`floorTiles.${tileIndex}.roleNumber`}
+            text={ROLE_NUMBER_BY_ROLE[tile.role]}
             liveY={y + 36}
           />
         </g>

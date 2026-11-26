@@ -2,11 +2,13 @@ import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionE
 import { getSeedBalancesFromInput } from "../getSeedBalancesFromInput";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../SavedSeedSeasonReturn.schema";
+import type { SeedMotionKind } from "../SavedSeedSeasonReturnTextGeometry";
 
 /** Transfer, lid, furrow, and cultivator hand geometry at one frame. */
 export type SeedFramePose = {
   frame: number;
   lidOpen: number;
+  isLidMoving: boolean;
   reservePosition: Readonly<{ x: number; y: number }>;
   lossPosition: Readonly<{ x: number; y: number }>;
   sownPosition: Readonly<{ x: number; y: number }>;
@@ -14,8 +16,10 @@ export type SeedFramePose = {
     x: number;
     y: number;
     action?: "reservation" | "loss" | "furrow" | "sowing";
+    motions: readonly SeedMotionKind[];
   }>;
   furrowX2: number;
+  furrowProgress: number;
 };
 
 type Point = Readonly<{ x: number; y: number }>;
@@ -28,6 +32,7 @@ type HandPoseOptions = {
   lossPosition: Point;
   sownPosition: Point;
   furrowX2: number;
+  furrowProgress: number;
 };
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
@@ -73,19 +78,23 @@ function _transfer(
 function _travel(
   theme: ResolvedVideoTheme,
   frame: number,
-  at: number,
+  startFrame: number,
   duration: number,
   from: Point,
   to: Point,
-): Point {
+): SeedFramePose["hand"] {
   const progress = _ramp(
     theme,
     "travel",
     frame,
-    at,
+    startFrame,
     duration * theme.semantic.motion.tempo,
   );
-  return { x: _mix(progress, from.x, to.x), y: _mix(progress, from.y, to.y) };
+  return {
+    x: _mix(progress, from.x, to.x),
+    y: _mix(progress, from.y, to.y),
+    motions: progress !== 0 ? ["travel"] : [],
+  };
 }
 
 function _getLidOpening(
@@ -111,19 +120,29 @@ function _getSowingHandPose(
   options: Readonly<HandPoseOptions>,
   lossEnd: Point,
 ): SeedFramePose["hand"] {
-  const { theme, frame, balances, sownPosition, furrowX2 } = options;
+  const { theme, frame, balances, sownPosition, furrowX2, furrowProgress } =
+    options;
   const { sown, remaining, scale } = balances;
   if (sown === 0) {
-    return lossEnd;
+    return { ...lossEnd, motions: ["travel"] };
   }
   if (frame < 108) {
-    return _travel(theme, frame, 100, 8, lossEnd, { x: 738, y: 399 });
+    const travelled = _travel(theme, frame, 100, 8, lossEnd, {
+      x: 738,
+      y: 399,
+    });
+    return { ...travelled, motions: ["travel"] };
   }
   if (frame <= 116) {
-    return { x: furrowX2, y: 399, action: "furrow" };
+    return {
+      x: furrowX2,
+      y: 399,
+      action: "furrow",
+      motions: furrowProgress !== 0 ? ["entrance"] : ["travel"],
+    };
   }
   if (frame < 124) {
-    return _travel(
+    const travelled = _travel(
       theme,
       frame,
       116,
@@ -131,11 +150,13 @@ function _getSowingHandPose(
       { x: 918, y: 399 },
       { x: 288 + (remaining + sown / 2) * scale, y: 385 },
     );
+    return { ...travelled, motions: ["travel"] };
   }
   return {
     x: sownPosition.x + (sown * scale) / 2,
     y: sownPosition.y,
     action: frame <= 144 ? "sowing" : undefined,
+    motions: ["travel"],
   };
 }
 
@@ -152,7 +173,7 @@ function _getPostReservationHand(
       x: 288 + (remaining + sown + loss / 2) * scale,
       y: 385,
     };
-    return _travel(
+    const travelled = _travel(
       theme,
       frame,
       68,
@@ -160,12 +181,14 @@ function _getPostReservationHand(
       reserveEnd,
       loss > 0 ? lossStart : reserveEnd,
     );
+    return { ...travelled, motions: ["travel"] };
   }
   if (frame <= 100 && loss > 0) {
     return {
       x: lossPosition.x + (loss * scale) / 2,
       y: lossPosition.y,
       action: "loss",
+      motions: ["travel"],
     };
   }
   return _getSowingHandPose(options, lossEnd);
@@ -176,7 +199,7 @@ function _getHandPose(
 ): SeedFramePose["hand"] {
   const { theme, frame, balances, reservePosition } = options;
   if (balances.reserve === 0) {
-    return { x: 280, y: 330 };
+    return { x: 280, y: 330, motions: [] };
   }
   const reserveHand: Point = {
     x: reservePosition.x + (balances.reserve * balances.scale) / 2,
@@ -186,7 +209,7 @@ function _getHandPose(
     return _travel(theme, frame, 0, 12, { x: 280, y: 330 }, reserveHand);
   }
   if (frame <= 48) {
-    return { ...reserveHand, action: "reservation" };
+    return { ...reserveHand, action: "reservation", motions: ["travel"] };
   }
   return _getPostReservationHand(options);
 }
@@ -228,12 +251,19 @@ function _samplePose(
     balances,
     theme,
   );
-  const furrowX2 =
-    738 +
-    180 * _ramp(theme, "entrance", frame, 108, theme.semantic.motion.whip);
+  const furrowProgress = _ramp(
+    theme,
+    "entrance",
+    frame,
+    108,
+    theme.semantic.motion.whip,
+  );
+  const furrowX2 = 738 + 180 * furrowProgress;
+  const lidOpen = _getLidOpening(theme, frame, balances.loss);
   return {
     frame,
-    lidOpen: _getLidOpening(theme, frame, balances.loss),
+    lidOpen,
+    isLidMoving: Math.abs(lidOpen - 1) > 1e-9,
     reservePosition,
     lossPosition,
     sownPosition,
@@ -245,8 +275,10 @@ function _samplePose(
       lossPosition,
       sownPosition,
       furrowX2,
+      furrowProgress,
     }),
     furrowX2,
+    furrowProgress,
   };
 }
 

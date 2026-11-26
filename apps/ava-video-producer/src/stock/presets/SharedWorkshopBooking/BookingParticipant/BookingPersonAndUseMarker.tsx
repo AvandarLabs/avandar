@@ -37,6 +37,7 @@ export function BookingPersonAndUseMarker(options: Readonly<Props>): ReactNode {
       <g>
         <SharedWorkshopCheckedLabel
           slotId={`requests.${options.index}.personNumber`}
+          text={String(options.index + 1)}
           liveX={options.personX - 28}
           liveY={options.personY - 18}
         />

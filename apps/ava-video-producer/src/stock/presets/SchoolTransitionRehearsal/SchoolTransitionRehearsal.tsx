@@ -11,6 +11,18 @@ import type { Input } from "./SchoolTransitionRehearsal.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
+function _getHeaderEntries(input: Readonly<Input>): Array<[string, string]> {
+  return [
+    ["labels.example", input.labels.example],
+    ["labels.setting", input.labels.setting],
+    ["labels.practice", input.labels.practice],
+    ["labels.choice", input.labels.choice],
+    ["people.learner", input.people.learner],
+    ["people.companion", input.people.companion],
+  ];
+}
+
 /**
  * A learner rehearses two physical stops with their authored companion choice.
  */
@@ -28,12 +40,15 @@ export function SchoolTransitionRehearsal({
     <StockTextSlotsContext.Provider value={slots}>
       <g>
         <g>
-          <SchoolRehearsalCheckedLabel slotId="labels.example" />
-          <SchoolRehearsalCheckedLabel slotId="labels.setting" />
-          <SchoolRehearsalCheckedLabel slotId="labels.practice" />
-          <SchoolRehearsalCheckedLabel slotId="labels.choice" />
-          <SchoolRehearsalCheckedLabel slotId="people.learner" />
-          <SchoolRehearsalCheckedLabel slotId="people.companion" />
+          {_getHeaderEntries(input).map(([slotId, text]) => {
+            return (
+              <SchoolRehearsalCheckedLabel
+                key={slotId}
+                slotId={slotId}
+                text={text}
+              />
+            );
+          })}
         </g>
         <PracticeInterior
           input={input}

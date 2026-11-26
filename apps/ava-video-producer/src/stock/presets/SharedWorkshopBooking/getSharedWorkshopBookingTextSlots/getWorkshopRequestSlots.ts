@@ -1,9 +1,8 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  getStockSlotLineBounds,
+  type StockSlotLineBox,
+} from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
@@ -13,12 +12,20 @@ import {
   createWorkshopNeighbor,
   getWorkshopSlotDiagnostic,
   type WorkshopFramePose,
-  type WorkshopThemeMetrics,
+  type WorkshopMotionKind,
+  type WorkshopSlotDiagnostic,
 } from "../SharedWorkshopBookingTextGeometry";
 import {
-  getWorkshopRequestPoseObstacles,
-  shiftWorkshopObstacles,
-} from "./getWorkshopObstacleHelpers";
+  clearWorkshopObstacleBands,
+  doesWorkshopCategoryContribute,
+  doesWorkshopMotionStrictlyTighten,
+  type WorkshopObstacle,
+} from "./clearWorkshopObstacleBands";
+import {
+  getWorkshopShiftedPersonObstacles,
+  getWorkshopShiftedStripObstacles,
+  type WorkshopRequestClearContext,
+} from "./getWorkshopShiftedObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
@@ -26,21 +33,21 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SharedWorkshopBooking.schema";
 
-type WorkshopRequestSlotOptions = {
-  input: Readonly<Input>;
+type MovingSlotDiagnosticOptions = {
+  slot: Readonly<WrappedTextSlot>;
   theme: ResolvedVideoTheme;
-  timeline: readonly WorkshopFramePose[];
-  metrics: Readonly<WorkshopThemeMetrics>;
-  staticObstacles: readonly StockObstacleBox[];
-  allDynamicObstacles: readonly StockObstacleBox[];
+  bands: readonly StockSlotLineBox[];
+  baseRect: Readonly<StockTextRectangle>;
+  poseCanvasBase: Readonly<StockTextRectangle>;
+  allRect: Readonly<StockTextRectangle>;
+  obstacles: readonly WorkshopObstacle[];
 };
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+const WORKSHOP_MOTION_KINDS: readonly WorkshopMotionKind[] = [
+  "travel",
+  "entrance",
+  "exit",
+];
 
 function _intersectCanvasPoses(
   initial: Readonly<StockTextRectangle>,
@@ -56,227 +63,231 @@ function _intersectCanvasPoses(
   }, initial);
 }
 
-function _getShiftedStripObstacles(
-  options: Readonly<WorkshopRequestSlotOptions>,
-  index: number,
-): StockObstacleBox[] {
-  const { timeline, metrics, staticObstacles } = options;
-  const refPose = timeline[0].requests[index];
-  return timeline.flatMap((pose) => {
-    const current = pose.requests[index];
-    const poseBoxes = pose.requests.flatMap((reqPose, reqIndex) => {
-      return getWorkshopRequestPoseObstacles(
-        reqPose,
-        metrics,
-        reqIndex !== index,
-      );
-    });
-    return shiftWorkshopObstacles(
-      [...staticObstacles, ...poseBoxes],
-      current.x - refPose.requestedX,
-      current.y - refPose.requestedY,
+function _getTighteningMotionKinds({
+  bands,
+  baseRect,
+  poseCanvasBase,
+  allRect,
+  obstacles,
+}: Readonly<
+  Omit<MovingSlotDiagnosticOptions, "slot" | "theme">
+>): WorkshopMotionKind[] {
+  return WORKSHOP_MOTION_KINDS.filter((kind) => {
+    const startRect = kind === "travel" ? baseRect : poseCanvasBase;
+    const withoutKind = clearWorkshopObstacleBands(
+      bands,
+      startRect,
+      obstacles.filter((obstacle) => {
+        return !obstacle.motions.some((motionKind) => {
+          return motionKind === kind;
+        });
+      }),
     );
+    return doesWorkshopMotionStrictlyTighten(withoutKind, allRect);
   });
 }
 
-function _toEdges(rect: Readonly<StockTextRectangle>) {
-  return {
-    left: rect.x,
-    top: rect.y,
-    right: rect.x + rect.width,
-    bottom: rect.y + rect.height,
-  };
-}
-
-function _buildStripNumberSlot(
-  options: Readonly<WorkshopRequestSlotOptions>,
-  index: number,
-  diagnostic: ReturnType<typeof getWorkshopSlotDiagnostic>,
-): WrappedTextSlot {
-  const { theme, timeline, metrics } = options;
-  const refPose = timeline[0].requests[index];
-  const baseSlot = getStockLabelSlot(
-    theme,
-    SHARED_WORKSHOP_ITEM,
-    ["requests", index, "stripNumber"],
-    String(index + 1),
-    refPose.requestedX + 10,
-    refPose.requestedY + 26,
-    40,
-    16,
-    1,
-  );
-  const deltas = timeline.map((pose) => {
-    const current = pose.requests[index];
-    return {
-      deltaX: current.x - refPose.requestedX,
-      deltaY: current.y - refPose.requestedY,
-    };
-  });
-  const container = _intersectCanvasPoses(
-    {
-      x: refPose.requestedX + metrics.defaultHalf,
-      y: refPose.requestedY + metrics.defaultHalf,
-      width: Math.max(0.01, refPose.width - metrics.defaultHalf * 2),
-      height: Math.max(0.01, 40 - metrics.defaultHalf * 2),
-    },
-    deltas,
-  );
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: _toEdges(container),
-      obstacles: _getShiftedStripObstacles(options, index),
+function _getMovingSlotDiagnostic(
+  options: Readonly<MovingSlotDiagnosticOptions>,
+): WorkshopSlotDiagnostic | undefined {
+  const { slot, theme, bands, poseCanvasBase, allRect, obstacles } = options;
+  const boxRect = clearWorkshopObstacleBands(
+    bands,
+    poseCanvasBase,
+    obstacles.filter((obstacle) => {
+      return obstacle.kind === "box";
     }),
-    ...diagnostic,
-  };
-}
-
-function _getShiftedPersonObstacles(
-  options: Readonly<WorkshopRequestSlotOptions>,
-  index: number,
-  refPersonX: number,
-  refPersonY: number,
-): StockObstacleBox[] {
-  const { timeline, metrics, staticObstacles } = options;
-  return timeline.flatMap((pose) => {
-    const current = pose.requests[index];
-    const poseBoxes = pose.requests.flatMap((reqPose) => {
-      return getWorkshopRequestPoseObstacles(reqPose, metrics, true);
-    });
-    return shiftWorkshopObstacles(
-      [...staticObstacles, ...poseBoxes],
-      current.personX - refPersonX,
-      current.personY - refPersonY,
-    );
-  });
-}
-
-function _buildPersonNumberSlot(
-  options: Readonly<WorkshopRequestSlotOptions>,
-  index: number,
-  diagnostic: ReturnType<typeof getWorkshopSlotDiagnostic>,
-): WrappedTextSlot {
-  const { theme, timeline } = options;
-  const refPose = timeline[0].requests[index];
-  const refPersonX = refPose.requestedX + refPose.width / 2;
-  const refPersonY = refPose.requestedY - 28;
-  const baseSlot = getStockLabelSlot(
-    theme,
-    SHARED_WORKSHOP_ITEM,
-    ["requests", index, "personNumber"],
-    String(index + 1),
-    refPersonX - 28,
-    refPersonY - 18,
-    20,
-    12,
-    1,
   );
-  const deltas = timeline.map((pose) => {
-    const current = pose.requests[index];
-    return {
-      deltaX: current.personX - refPersonX,
-      deltaY: current.personY - refPersonY,
-    };
-  });
-  const container = _intersectCanvasPoses(STOCK_TEXT_CANVAS, deltas);
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: _toEdges(container),
-      obstacles: _getShiftedPersonObstacles(
-        options,
-        index,
-        refPersonX,
-        refPersonY,
-      ),
+  const shapeRect = clearWorkshopObstacleBands(
+    bands,
+    poseCanvasBase,
+    obstacles.filter((obstacle) => {
+      return obstacle.kind === "shape";
     }),
-    ...diagnostic,
-  };
+  );
+  const motionKinds = _getTighteningMotionKinds(options);
+  return getWorkshopSlotDiagnostic({
+    theme,
+    boxNeighbor: doesWorkshopCategoryContribute(
+      poseCanvasBase,
+      allRect,
+      boxRect,
+    )
+      ? createWorkshopNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: doesWorkshopCategoryContribute(
+      poseCanvasBase,
+      allRect,
+      shapeRect,
+    )
+      ? createWorkshopNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createWorkshopNeighbor(slot.slotId, `motion.${motionKinds[0]}.easing`)
+        : undefined,
+  });
 }
 
-function _buildStaticRequestSlots(
+function _createLegendRequestSlots(
+  theme: ResolvedVideoTheme,
+  participant: string,
+  index: number,
+): WrappedTextSlot[] {
+  const rowY = 130 + index * 58;
+  return [
+    getStockLabelSlot(
+      theme,
+      SHARED_WORKSHOP_ITEM,
+      ["requests", index, "legendNumber"],
+      String(index + 1),
+      48,
+      rowY,
+      30,
+      14,
+      1,
+    ),
+    getStockLabelSlot(
+      theme,
+      SHARED_WORKSHOP_ITEM,
+      ["requests", index, "participant"],
+      participant,
+      85,
+      rowY,
+      245,
+      14,
+      3,
+    ),
+  ];
+}
+
+function _createOneRequestSlots(
+  theme: ResolvedVideoTheme,
+  participant: string,
+  index: number,
+  referencePose: Readonly<WorkshopFramePose["requests"][number]>,
+): WrappedTextSlot[] {
+  const referencePersonX = referencePose.requestedX + referencePose.width / 2;
+  const referencePersonY = referencePose.requestedY - 28;
+  const label = String(index + 1);
+  return [
+    getStockLabelSlot(
+      theme,
+      SHARED_WORKSHOP_ITEM,
+      ["requests", index, "stripNumber"],
+      label,
+      referencePose.requestedX + 10,
+      referencePose.requestedY + 26,
+      40,
+      16,
+      1,
+    ),
+    ..._createLegendRequestSlots(theme, participant, index),
+    getStockLabelSlot(
+      theme,
+      SHARED_WORKSHOP_ITEM,
+      ["requests", index, "personNumber"],
+      label,
+      referencePersonX - 28,
+      referencePersonY - 18,
+      20,
+      12,
+      1,
+    ),
+  ];
+}
+
+/** Declares base legend, participant, strip, and person badge slots. */
+export function getWorkshopRequestBaseSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  index: number,
-  sceneObstacles: readonly StockObstacleBox[],
+  timeline: readonly WorkshopFramePose[],
 ): WrappedTextSlot[] {
-  const legendBase = getStockLabelSlot(
-    theme,
-    SHARED_WORKSHOP_ITEM,
-    ["requests", index, "legendNumber"],
-    String(index + 1),
-    48,
-    130 + index * 58,
-    30,
-    14,
-    1,
-  );
-  const participantBase = getStockLabelSlot(
-    theme,
-    SHARED_WORKSHOP_ITEM,
-    ["requests", index, "participant"],
-    input.requests[index].participant,
-    85,
-    130 + index * 58,
-    245,
-    14,
-    3,
-  );
-  return [legendBase, participantBase].map((baseSlot) => {
-    return {
-      ...baseSlot,
-      availableBounds: getBoundsClearedOfObstacles({
-        bands: getStockSlotLineBounds(baseSlot),
-        initial: CANVAS_EDGES,
-        obstacles: sceneObstacles,
-      }),
-    };
+  return input.requests.flatMap((request, index) => {
+    return _createOneRequestSlots(
+      theme,
+      request.participant,
+      index,
+      timeline[0].requests[index],
+    );
   });
 }
 
-/**
- * Declares legend numbers, participant names, and moving strip and person
- * badge number slots for every request in `shared-workshop-booking`.
- */
-export function getWorkshopRequestSlots(
-  options: Readonly<WorkshopRequestSlotOptions>,
-): WrappedTextSlot[] {
-  const { input, theme, staticObstacles, allDynamicObstacles } = options;
-  const hasAnyBooking = input.requests.some((request) => {
-    return request.agreedSlotId !== null;
+function _getBadgePoseDeltas(
+  timeline: readonly WorkshopFramePose[],
+  index: number,
+  badgeKind: "stripNumber" | "personNumber",
+): Array<Readonly<{ deltaX: number; deltaY: number }>> {
+  const referencePose = timeline[0].requests[index];
+  const referencePersonX = referencePose.requestedX + referencePose.width / 2;
+  const referencePersonY = referencePose.requestedY - 28;
+  return timeline.map((pose) => {
+    const current = pose.requests[index];
+    return badgeKind === "stripNumber"
+      ? {
+          deltaX: current.x - referencePose.requestedX,
+          deltaY: current.y - referencePose.requestedY,
+        }
+      : {
+          deltaX: current.personX - referencePersonX,
+          deltaY: current.personY - referencePersonY,
+        };
   });
-  const motionKinds: ReadonlyArray<"travel" | "entrance" | "exit"> =
-    hasAnyBooking && input.showUsageTurns
-      ? ["travel", "entrance", "exit"]
-      : hasAnyBooking
-        ? ["travel"]
-        : [];
-  const movingDiag = getWorkshopSlotDiagnostic({
-    theme,
-    boxNeighbor: createWorkshopNeighbor("request.strip", "sketch.box"),
-    shapeNeighbor: createWorkshopNeighbor("request.arm", "sketch.shape"),
-    motionKinds,
-    motionNeighbor: createWorkshopNeighbor(
-      "request.motion",
-      "motion.travel.easing",
-    ),
+}
+
+function _getMovingBadgeObstacles(
+  context: Readonly<WorkshopRequestClearContext>,
+  index: number,
+  badgeKind: "stripNumber" | "personNumber",
+): WorkshopObstacle[] {
+  const referencePose = context.timeline[0].requests[index];
+  return badgeKind === "stripNumber"
+    ? getWorkshopShiftedStripObstacles(context, index)
+    : getWorkshopShiftedPersonObstacles(
+        context,
+        index,
+        referencePose.requestedX + referencePose.width / 2,
+        referencePose.requestedY - 28,
+      );
+}
+
+/** Clears one moving strip-number or person-number slot post-clearance. */
+export function clearWorkshopMovingBadgeSlot(
+  slot: Readonly<WrappedTextSlot>,
+  index: number,
+  badgeKind: "stripNumber" | "personNumber",
+  context: Readonly<WorkshopRequestClearContext>,
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  const poseCanvasBase = _intersectCanvasPoses(
+    baseRect,
+    _getBadgePoseDeltas(context.timeline, index, badgeKind),
+  );
+  if (slot.text.trim().length === 0) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(
+        poseCanvasBase,
+        poseCanvasBase,
+      ),
+    };
+  }
+  const bands = getStockSlotLineBounds(slot);
+  const obstacles = _getMovingBadgeObstacles(context, index, badgeKind);
+  const allRect = clearWorkshopObstacleBands(bands, poseCanvasBase, obstacles);
+  const diagnostic = _getMovingSlotDiagnostic({
+    slot,
+    theme: context.theme,
+    bands,
+    baseRect,
+    poseCanvasBase,
+    allRect,
+    obstacles,
   });
-  const sceneObstacles = [...staticObstacles, ...allDynamicObstacles];
-  return input.requests.flatMap((_request, index) => {
-    const [legendSlot, participantSlot] = _buildStaticRequestSlots(
-      input,
-      theme,
-      index,
-      sceneObstacles,
-    );
-    return [
-      _buildStripNumberSlot(options, index, movingDiag),
-      legendSlot,
-      participantSlot,
-      _buildPersonNumberSlot(options, index, movingDiag),
-    ];
-  });
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }

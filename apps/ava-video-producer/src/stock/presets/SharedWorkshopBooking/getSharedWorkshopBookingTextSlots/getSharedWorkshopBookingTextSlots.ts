@@ -1,9 +1,8 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  getStockSlotLineBounds,
+  type StockSlotLineBox,
+} from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
@@ -13,202 +12,193 @@ import {
   SHARED_WORKSHOP_ITEM,
   createWorkshopNeighbor,
   getWorkshopSlotDiagnostic,
-  getWorkshopThemeMetrics,
-  getWorkshopTimelineFromTheme,
+  type WorkshopMotionKind,
+  type WorkshopSlotDiagnostic,
 } from "../SharedWorkshopBookingTextGeometry";
+import {
+  clearWorkshopObstacleBands,
+  doesWorkshopCategoryContribute,
+  doesWorkshopMotionStrictlyTighten,
+  type WorkshopObstacle,
+} from "./clearWorkshopObstacleBands";
 import { getWorkshopClearanceRelations } from "./getWorkshopClearanceRelations";
-import { getWorkshopRequestPoseObstacles } from "./getWorkshopObstacleHelpers";
-import { getWorkshopRequestSlots } from "./getWorkshopRequestSlots";
-import { getWorkshopStaticObstacles } from "./getWorkshopStaticObstacles";
+import {
+  clearWorkshopMovingBadgeSlot,
+  getWorkshopRequestBaseSlots,
+} from "./getWorkshopRequestSlots";
+import { createWorkshopClearEnvironment } from "./getWorkshopShiftedObstacles";
+import { getWorkshopTimelineFromTheme } from "./getWorkshopTimelineFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../SharedWorkshopBooking.schema";
 
-type StaticSlotSpec = Readonly<{
-  path: ReadonlyArray<string | number>;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  size: FitTextSize;
-  maxLines: number;
-  diagnostic?: ReturnType<typeof getWorkshopSlotDiagnostic>;
-}>;
+type StaticSlotTuple = readonly [
+  ReadonlyArray<string | number>,
+  string,
+  number,
+  number,
+  number,
+  FitTextSize,
+  number,
+];
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+const WORKSHOP_MOTION_KINDS: readonly WorkshopMotionKind[] = [
+  "travel",
+  "entrance",
+  "exit",
+];
 
-function _buildClearedSlot(
-  theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
-  spec: StaticSlotSpec,
-): WrappedTextSlot {
-  const baseSlot = getStockLabelSlot(
-    theme,
-    SHARED_WORKSHOP_ITEM,
-    spec.path,
-    spec.text,
-    spec.x,
-    spec.y,
-    spec.width,
-    spec.size,
-    spec.maxLines,
-  );
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...spec.diagnostic,
-  };
-}
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
-}
-
-function _getTopCaptionSpecs(input: Readonly<Input>): StaticSlotSpec[] {
-  return [
-    {
-      path: ["labels", "example"],
-      text: input.labels.example,
-      x: 48,
-      y: 40,
-      width: 864,
-      size: 16,
-      maxLines: 2,
-    },
-    {
-      path: ["labels", "requested"],
-      text: input.labels.requested,
-      x: 390,
-      y: 96,
-      width: 540,
-      size: 14,
-      maxLines: 2,
-    },
-  ];
-}
-
-function _getAgreedCaptionSpec(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  hasAnyBooking: boolean,
-): StaticSlotSpec {
-  return {
-    path: ["labels", "agreed"],
-    text: input.labels.agreed,
-    x: 48,
-    y: 304,
-    width: 280,
-    size: 14,
-    maxLines: 3,
-    diagnostic: getWorkshopSlotDiagnostic({
-      theme,
-      shapeNeighbor: createWorkshopNeighbor("machine.body", "sketch.shape"),
-      motionKinds:
-        hasAnyBooking && input.showUsageTurns ? ["travel"] : undefined,
-      motionNeighbor: createWorkshopNeighbor(
-        "request.use",
-        "motion.travel.easing",
-      ),
-    }),
-  };
-}
-
-function _getBottomCaptionSpecs(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-): StaticSlotSpec[] {
+function _getStaticSlotTuples(input: Readonly<Input>): StaticSlotTuple[] {
   const hasUnresolved = input.requests.some((request) => {
     return request.agreedSlotId === null;
   });
-  const hasAnyBooking = input.requests.some((request) => {
-    return request.agreedSlotId !== null;
-  });
-  const agreedSpec = _getAgreedCaptionSpec(input, theme, hasAnyBooking);
-  if (!hasUnresolved) {
-    return [agreedSpec];
-  }
+  const slotWidth = 540 / input.timeSlots.length;
   return [
-    agreedSpec,
-    {
-      path: ["labels", "unresolved"],
-      text: input.labels.unresolved,
-      x: 390,
-      y: 360,
-      width: 540,
-      size: 14,
-      maxLines: 2,
-      diagnostic: getWorkshopSlotDiagnostic({
-        theme,
-        boxNeighbor: createWorkshopNeighbor("request.strip", "sketch.box"),
-        shapeNeighbor: createWorkshopNeighbor("agreed.guide", "sketch.shape"),
-        motionKinds: hasAnyBooking ? ["travel"] : undefined,
-        motionNeighbor: createWorkshopNeighbor(
-          "request.motion",
-          "motion.travel.easing",
-        ),
-      }),
-    },
+    [["labels", "example"], input.labels.example, 48, 40, 864, 16, 2],
+    [["labels", "requested"], input.labels.requested, 390, 96, 540, 14, 2],
+    [["labels", "agreed"], input.labels.agreed, 48, 304, 280, 14, 3],
+    ...(hasUnresolved
+      ? [
+          [
+            ["labels", "unresolved"],
+            input.labels.unresolved,
+            390,
+            360,
+            540,
+            14,
+            2,
+          ] as StaticSlotTuple,
+        ]
+      : []),
+    ...input.timeSlots.map((slot, index): StaticSlotTuple => {
+      return [
+        ["timeSlots", index, "label"],
+        slot.label,
+        395 + index * slotWidth,
+        515,
+        slotWidth - 15,
+        12,
+        5,
+      ];
+    }),
+    [["machine", "label"], input.machine.label, 48, 535, 280, 14, 3],
   ];
 }
 
-function _getRulerAndMachineSpecs(
+function _getStaticBaseSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-): StaticSlotSpec[] {
-  const slotWidth = 540 / input.timeSlots.length;
-  const rulerDiag = getWorkshopSlotDiagnostic({
-    theme,
-    shapeNeighbor: createWorkshopNeighbor("timeRuler.bracket", "sketch.shape"),
-  });
-  const machineDiag = getWorkshopSlotDiagnostic({
-    theme,
-    shapeNeighbor: createWorkshopNeighbor("machine.table", "sketch.shape"),
-  });
-  return [
-    ...input.timeSlots.map((slot, index): StaticSlotSpec => {
-      return {
-        path: ["timeSlots", index, "label"],
-        text: slot.label,
-        x: 395 + index * slotWidth,
-        y: 515,
-        width: slotWidth - 15,
-        size: 12,
-        maxLines: 5,
-        diagnostic: rulerDiag,
-      };
-    }),
-    {
-      path: ["machine", "label"],
-      text: input.machine.label,
-      x: 48,
-      y: 535,
-      width: 280,
-      size: 14,
-      maxLines: 3,
-      diagnostic: machineDiag,
+): WrappedTextSlot[] {
+  return _getStaticSlotTuples(input).map(
+    ([path, text, x, y, width, size, maxLines]) => {
+      return getStockLabelSlot(
+        theme,
+        SHARED_WORKSHOP_ITEM,
+        path,
+        text,
+        x,
+        y,
+        width,
+        size,
+        maxLines,
+      );
     },
-  ];
+  );
+}
+
+function _getStaticTighteningMotions(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly WorkshopObstacle[],
+): WorkshopMotionKind[] {
+  return WORKSHOP_MOTION_KINDS.filter((kind) => {
+    const withoutKind = clearWorkshopObstacleBands(
+      bands,
+      baseRect,
+      obstacles.filter((obstacle) => {
+        return !obstacle.motions.some((motionKind) => {
+          return motionKind === kind;
+        });
+      }),
+    );
+    return doesWorkshopMotionStrictlyTighten(withoutKind, allRect);
+  });
+}
+
+function _getStaticSlotDiagnostic(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly WorkshopObstacle[],
+): WorkshopSlotDiagnostic | undefined {
+  const byKind = (kind: "box" | "shape") => {
+    return obstacles.filter((obstacle) => {
+      return obstacle.kind === kind;
+    });
+  };
+  const boxRect = clearWorkshopObstacleBands(bands, baseRect, byKind("box"));
+  const shapeRect = clearWorkshopObstacleBands(
+    bands,
+    baseRect,
+    byKind("shape"),
+  );
+  const motionKinds = _getStaticTighteningMotions(
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return getWorkshopSlotDiagnostic({
+    theme,
+    boxNeighbor: doesWorkshopCategoryContribute(baseRect, allRect, boxRect)
+      ? createWorkshopNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: doesWorkshopCategoryContribute(baseRect, allRect, shapeRect)
+      ? createWorkshopNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createWorkshopNeighbor(slot.slotId, `motion.${motionKinds[0]}.easing`)
+        : undefined,
+  });
+}
+
+function _clearStaticWorkshopSlot(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly WorkshopObstacle[],
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (slot.text.trim().length === 0) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = getStockSlotLineBounds(slot);
+  const allRect = clearWorkshopObstacleBands(bands, baseRect, obstacles);
+  const diagnostic = _getStaticSlotDiagnostic(
+    slot,
+    theme,
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }
 
 /**
@@ -223,34 +213,36 @@ export function getSharedWorkshopBookingTextSlots({
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
   const timeline = getWorkshopTimelineFromTheme(input, theme);
-  const metrics = getWorkshopThemeMetrics(theme);
-  const staticObstacles = getWorkshopStaticObstacles(input, metrics);
-  const allDynamicObstacles = timeline.flatMap((pose) => {
-    return pose.requests.flatMap((reqPose) => {
-      return getWorkshopRequestPoseObstacles(reqPose, metrics, true);
-    });
-  });
-  const sceneObstacles = [...staticObstacles, ...allDynamicObstacles];
-  const staticSpecs = [
-    ..._getTopCaptionSpecs(input),
-    ..._getBottomCaptionSpecs(input, theme),
-    ..._getRulerAndMachineSpecs(input, theme),
-  ];
-  const slots = [
-    ...staticSpecs.map((spec) => {
-      return _buildClearedSlot(theme, sceneObstacles, spec);
-    }),
-    ...getWorkshopRequestSlots({
-      input,
-      theme,
-      timeline,
-      metrics,
-      staticObstacles,
-      allDynamicObstacles,
-    }),
-  ];
+  const requestBaseSlots = getWorkshopRequestBaseSlots(input, theme, timeline);
+  const baseSlots = [..._getStaticBaseSlots(input, theme), ...requestBaseSlots];
+  const { sceneObstacles, requestContext } = createWorkshopClearEnvironment(
+    input,
+    theme,
+    baseSlots,
+    requestBaseSlots,
+    timeline,
+  );
   return withStockTextClearance(
-    slots,
+    baseSlots,
     getWorkshopClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    const [group, rawIndex, field] = slot.fieldPath;
+    if (
+      group === "requests" &&
+      typeof rawIndex === "number" &&
+      (field === "stripNumber" || field === "personNumber")
+    ) {
+      return clearWorkshopMovingBadgeSlot(
+        slot as WrappedTextSlot,
+        rawIndex,
+        field,
+        requestContext,
+      );
+    }
+    return _clearStaticWorkshopSlot(
+      slot as WrappedTextSlot,
+      theme,
+      sceneObstacles,
+    );
+  });
 }

@@ -1,147 +1,180 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 
+type RelationEdge = Readonly<{
+  first: string;
+  second: string;
+  axis: "vertical" | "horizontal";
+}>;
+
 const ROLES = ["sleeping", "circulation", "storage", "closed"] as const;
 
-const STATIC_RELATIONS: readonly StockTextNeighbors[] = [
-  {
-    slotId: "copy.context",
-    below: [
-      "copy.gross",
-      "values.gross",
-      "roleLegend.sleeping.index",
-      "copy.sleeping",
-      "roleLegend.sleeping.area",
-    ],
-  },
-  {
-    slotId: "copy.gross",
-    above: ["copy.context"],
-    right: ["values.gross"],
-    below: ["copy.usable"],
-  },
-  {
-    slotId: "values.gross",
-    above: ["copy.context"],
-    left: ["copy.gross"],
-    right: ["roleLegend.sleeping.index"],
-    below: ["values.usable"],
-  },
-  {
-    slotId: "copy.usable",
-    above: ["copy.gross"],
-    right: ["values.usable"],
-    below: ["copy.benchmark"],
-  },
-  {
-    slotId: "values.usable",
-    above: ["values.gross"],
-    left: ["copy.usable"],
-    right: ["copy.capacity"],
-    below: ["copy.benchmark"],
-  },
-  {
-    slotId: "copy.benchmark",
-    above: ["copy.usable", "values.usable"],
-    below: ["illustrativeAreaPerPlace"],
-    right: ["values.equivalents", "copy.shortfall"],
-  },
-  {
-    slotId: "illustrativeAreaPerPlace",
-    above: ["copy.benchmark"],
-    below: ["copy.areaUnit"],
-    right: ["copy.shortfall", "values.shortfall"],
-  },
-  {
-    slotId: "copy.areaUnit",
-    above: ["illustrativeAreaPerPlace"],
-    right: ["values.shortfall"],
-  },
-  {
-    slotId: "copy.capacity",
-    above: ["roleLegend.closed.index", "copy.closed", "roleLegend.closed.area"],
-    left: ["values.usable"],
-    right: ["copy.demand"],
-    below: ["values.equivalents"],
-  },
-  {
-    slotId: "values.equivalents",
-    above: ["copy.capacity"],
-    left: ["copy.benchmark"],
-    right: ["registeredPeople"],
-    below: ["copy.shortfall"],
-  },
-  {
-    slotId: "copy.demand",
-    above: ["roleLegend.closed.index", "copy.closed", "roleLegend.closed.area"],
-    left: ["copy.capacity"],
-    below: ["registeredPeople"],
-  },
-  {
-    slotId: "registeredPeople",
-    above: ["copy.demand"],
-    left: ["values.equivalents"],
-    below: ["copy.spare"],
-  },
-  {
-    slotId: "copy.shortfall",
-    above: ["values.equivalents"],
-    left: ["copy.benchmark", "illustrativeAreaPerPlace"],
-    right: ["copy.spare"],
-    below: ["values.shortfall"],
-  },
-  {
-    slotId: "values.shortfall",
-    above: ["copy.shortfall"],
-    left: ["illustrativeAreaPerPlace", "copy.areaUnit"],
-    right: ["values.spare"],
-  },
-  {
-    slotId: "copy.spare",
-    above: ["registeredPeople"],
-    left: ["copy.shortfall"],
-    below: ["values.spare"],
-  },
-  {
-    slotId: "values.spare",
-    above: ["copy.spare"],
-    left: ["values.shortfall"],
-  },
+const ALL_STATIC_IDS: readonly string[] = [
+  "copy.context",
+  "copy.gross",
+  "values.gross",
+  ...ROLES.flatMap((role) => {
+    return [
+      `roleLegend.${role}.index`,
+      `copy.${role}`,
+      `roleLegend.${role}.area`,
+    ];
+  }),
+  "copy.usable",
+  "values.usable",
+  "copy.benchmark",
+  "illustrativeAreaPerPlace",
+  "copy.areaUnit",
+  "copy.capacity",
+  "values.equivalents",
+  "copy.demand",
+  "registeredPeople",
+  "copy.shortfall",
+  "values.shortfall",
+  "copy.spare",
+  "values.spare",
 ];
 
-function _getRoleLegendRelations(): StockTextNeighbors[] {
-  return ROLES.flatMap((role, index): StockTextNeighbors[] => {
-    const aboveRole = index === 0 ? undefined : ROLES[index - 1];
-    const belowRole = index === ROLES.length - 1 ? undefined : ROLES[index + 1];
-    const belowFinal = ["copy.capacity", "copy.demand"];
+const VERTICAL_CHAINS: ReadonlyArray<readonly string[]> = [
+  [
+    "copy.context",
+    "copy.gross",
+    "copy.usable",
+    "copy.benchmark",
+    "illustrativeAreaPerPlace",
+    "copy.areaUnit",
+  ],
+  [
+    "copy.context",
+    "values.gross",
+    "values.usable",
+    "copy.benchmark",
+    "illustrativeAreaPerPlace",
+    "copy.areaUnit",
+  ],
+  [
+    "copy.context",
+    ...ROLES.map((role) => {
+      return `roleLegend.${role}.index`;
+    }),
+    "copy.capacity",
+    "values.equivalents",
+    "copy.shortfall",
+    "values.shortfall",
+  ],
+  [
+    "copy.context",
+    ...ROLES.map((role) => {
+      return `copy.${role}`;
+    }),
+    "copy.capacity",
+    "values.equivalents",
+    "copy.shortfall",
+    "values.shortfall",
+  ],
+  [
+    "copy.context",
+    ...ROLES.map((role) => {
+      return `copy.${role}`;
+    }),
+    "copy.demand",
+    "registeredPeople",
+    "copy.spare",
+    "values.spare",
+  ],
+  [
+    "copy.context",
+    ...ROLES.map((role) => {
+      return `roleLegend.${role}.area`;
+    }),
+    "copy.demand",
+    "registeredPeople",
+    "copy.spare",
+    "values.spare",
+  ],
+];
+
+const HORIZONTAL_CHAINS: ReadonlyArray<readonly string[]> = [
+  [
+    "copy.gross",
+    "values.gross",
+    "roleLegend.sleeping.index",
+    "copy.sleeping",
+    "roleLegend.sleeping.area",
+  ],
+  ...ROLES.slice(1).map((role) => {
     return [
-      {
-        slotId: `roleLegend.${role}.index`,
-        above: aboveRole ? [`roleLegend.${aboveRole}.index`] : ["copy.context"],
-        below: belowRole ? [`roleLegend.${belowRole}.index`] : belowFinal,
-        ...(index === 0 ? { left: ["values.gross"] } : {}),
-        right: [`copy.${role}`],
-      },
-      {
-        slotId: `copy.${role}`,
-        above: aboveRole ? [`copy.${aboveRole}`] : ["copy.context"],
-        below: belowRole ? [`copy.${belowRole}`] : belowFinal,
-        left: [`roleLegend.${role}.index`],
-        right: [`roleLegend.${role}.area`],
-      },
-      {
-        slotId: `roleLegend.${role}.area`,
-        above: aboveRole ? [`roleLegend.${aboveRole}.area`] : ["copy.context"],
-        below: belowRole ? [`roleLegend.${belowRole}.area`] : belowFinal,
-        left: [`copy.${role}`],
-      },
+      `roleLegend.${role}.index`,
+      `copy.${role}`,
+      `roleLegend.${role}.area`,
     ];
+  }),
+  ["copy.usable", "values.usable", "copy.capacity", "copy.demand"],
+  ["copy.benchmark", "values.equivalents", "registeredPeople"],
+  ["copy.benchmark", "copy.shortfall", "copy.spare"],
+  ["illustrativeAreaPerPlace", "copy.shortfall", "copy.spare"],
+  ["illustrativeAreaPerPlace", "values.shortfall", "values.spare"],
+  ["copy.areaUnit", "values.shortfall", "values.spare"],
+];
+
+function _createChainEdges(
+  orderedIds: readonly string[],
+  axis: "vertical" | "horizontal",
+): RelationEdge[] {
+  return orderedIds.flatMap((first, firstIndex) => {
+    return orderedIds.slice(firstIndex + 1).map((second) => {
+      return { first, second, axis };
+    });
+  });
+}
+
+function _createSymmetricNeighbors(
+  slotIds: readonly string[],
+  edges: readonly RelationEdge[],
+): StockTextNeighbors[] {
+  return slotIds.map((slotId) => {
+    const above = new Set<string>();
+    const below = new Set<string>();
+    const left = new Set<string>();
+    const right = new Set<string>();
+    edges.forEach((edge) => {
+      if (edge.axis === "vertical") {
+        if (edge.first === slotId) {
+          below.add(edge.second);
+        }
+        if (edge.second === slotId) {
+          above.add(edge.first);
+        }
+        return;
+      }
+      if (edge.first === slotId) {
+        right.add(edge.second);
+      }
+      if (edge.second === slotId) {
+        left.add(edge.first);
+      }
+    });
+    return {
+      slotId,
+      above: [...above],
+      below: [...below],
+      left: [...left],
+      right: [...right],
+    };
   });
 }
 
 /**
- * Declares symmetric directional clearance relations across context, gross,
- * role legend, usable measures, and capacity summary slots.
+ * Declares symmetric transitive directional clearance relations across
+ * context, gross, role legend, usable measures, and capacity summary slots.
  */
 export function getShelterClearanceRelations(): StockTextNeighbors[] {
-  return [...STATIC_RELATIONS, ..._getRoleLegendRelations()];
+  const edges: RelationEdge[] = [
+    ...VERTICAL_CHAINS.flatMap((chain) => {
+      return _createChainEdges(chain, "vertical");
+    }),
+    ...HORIZONTAL_CHAINS.flatMap((chain) => {
+      return _createChainEdges(chain, "horizontal");
+    }),
+  ];
+  return _createSymmetricNeighbors(ALL_STATIC_IDS, edges);
 }

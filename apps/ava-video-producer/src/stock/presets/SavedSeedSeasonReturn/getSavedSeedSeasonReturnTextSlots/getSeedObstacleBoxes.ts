@@ -1,14 +1,14 @@
 import { getSeedBalancesFromInput } from "../getSeedBalancesFromInput";
 import {
   SEED_UNIT_HALF_STROKE,
+  type SeedMotionKind,
   type SeedThemeMetrics,
 } from "../SavedSeedSeasonReturnTextGeometry";
 import { getCropSymbolObstacleBoxes } from "./getCropSymbolObstacleBoxes";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import { createSeedSegmentObstacle } from "./getSeedPolylinePolygons";
 import type { Input } from "../SavedSeedSeasonReturn.schema";
+import type { SeedObstacle } from "./clearSeedObstacleBands";
 import type { SeedFramePose } from "./getSeedTimelineFromTheme";
-
-type Point = Readonly<{ x: number; y: number }>;
 
 type SeedObstacleOptions = {
   input: Readonly<Input>;
@@ -16,84 +16,90 @@ type SeedObstacleOptions = {
   metrics: Readonly<SeedThemeMetrics>;
 };
 
-function _getLineSegmentBox(
-  start: Point,
-  end: Point,
-  strokeHalf: number,
-): StockObstacleBox {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const length = Math.hypot(dx, dy);
-  if (length === 0) {
-    return {
-      xMin: start.x - strokeHalf,
-      xMax: start.x + strokeHalf,
-      yMin: start.y - strokeHalf,
-      yMax: start.y + strokeHalf,
-    };
-  }
-  const padX = (Math.abs(dy) / length) * strokeHalf;
-  const padY = (Math.abs(dx) / length) * strokeHalf;
-  return {
-    xMin: Math.min(start.x, end.x) - padX,
-    xMax: Math.max(start.x, end.x) + padX,
-    yMin: Math.min(start.y, end.y) - padY,
-    yMax: Math.max(start.y, end.y) + padY,
-  };
+type PortionBand = Readonly<{
+  x: number;
+  y: number;
+  width: number;
+  motions: readonly SeedMotionKind[];
+}>;
+
+function _createBoxObstacle(
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number,
+  kind: "box" | "shape" | "static",
+  motions: readonly SeedMotionKind[],
+): SeedObstacle {
+  return { shape: "box", box: { xMin, xMax, yMin, yMax }, kind, motions };
 }
 
-function _getPersonBox(
+function _createPersonObstacle(
   x: number,
   y: number,
   personHalf: number,
-): StockObstacleBox {
-  return {
-    xMin: x - 10 - personHalf,
-    xMax: x + 10 + personHalf,
-    yMin: y - 21 - personHalf,
-    yMax: y + 25 + personHalf,
-  };
+  motions: readonly SeedMotionKind[],
+): SeedObstacle {
+  return _createBoxObstacle(
+    x - 10 - personHalf,
+    x + 10 + personHalf,
+    y - 21 - personHalf,
+    y + 25 + personHalf,
+    "static",
+    motions,
+  );
 }
 
-function _getStaticContainerBoxes(
+function _getStaticContainerObstacles(
   input: Readonly<Input>,
   metrics: Readonly<SeedThemeMetrics>,
-): StockObstacleBox[] {
+): SeedObstacle[] {
   const { emphasisHalf, personHalf } = metrics;
+  const unit = SEED_UNIT_HALF_STROKE;
   return [
-    { xMin: 48, xMax: 238, yMin: 400 - emphasisHalf, yMax: 405 + emphasisHalf },
-    {
-      xMin: 278 - emphasisHalf,
-      xMax: 478 + emphasisHalf,
-      yMin: 290,
-      yMax: 410 + emphasisHalf,
-    },
-    {
-      xMin: 508 - emphasisHalf,
-      xMax: 708 + emphasisHalf,
-      yMin: 390,
-      yMax: 410 + emphasisHalf,
-    },
-    {
-      xMin: 728 - SEED_UNIT_HALF_STROKE,
-      xMax: 928 + SEED_UNIT_HALF_STROKE,
-      yMin: 320 - SEED_UNIT_HALF_STROKE,
-      yMax: 410 + SEED_UNIT_HALF_STROKE,
-    },
+    _createBoxObstacle(
+      48,
+      238,
+      400 - emphasisHalf,
+      405 + emphasisHalf,
+      "shape",
+      [],
+    ),
+    _createBoxObstacle(
+      278 - emphasisHalf,
+      478 + emphasisHalf,
+      290,
+      410 + emphasisHalf,
+      "shape",
+      [],
+    ),
+    _createBoxObstacle(
+      508 - emphasisHalf,
+      708 + emphasisHalf,
+      390,
+      410 + emphasisHalf,
+      "shape",
+      [],
+    ),
+    _createBoxObstacle(
+      728 - unit,
+      928 + unit,
+      320 - unit,
+      410 + unit,
+      "box",
+      [],
+    ),
     ...(input.cultivator.mode === "cooperative"
-      ? [_getPersonBox(65, 295, personHalf)]
+      ? [_createPersonObstacle(65, 295, personHalf, [])]
       : []),
   ];
 }
 
-function _getPortionBoxes(
+function _getPortionBands(
   pose: Readonly<SeedFramePose>,
   balances: ReturnType<typeof getSeedBalancesFromInput>,
-): StockObstacleBox[] {
+): PortionBand[] {
   const { current, remaining, sown, loss, scale } = balances;
-  if (pose.frame < 12) {
-    return [{ xMin: 58, xMax: 238, yMin: 385, yMax: 397 }];
-  }
   const lossPoint =
     pose.frame < 74
       ? {
@@ -109,66 +115,97 @@ function _getPortionBoxes(
         }
       : pose.sownPosition;
   return [
-    { x: 58, y: 385, width: current * scale },
+    { x: 58, y: 385, width: current * scale, motions: [] },
     {
       x: pose.reservePosition.x,
       y: pose.reservePosition.y,
       width: remaining * scale,
+      motions: ["travel"],
     },
-    { x: sownPoint.x, y: sownPoint.y, width: sown * scale },
-    { x: lossPoint.x, y: lossPoint.y, width: loss * scale },
-  ]
+    {
+      x: sownPoint.x,
+      y: sownPoint.y,
+      width: sown * scale,
+      motions: ["travel"],
+    },
+    {
+      x: lossPoint.x,
+      y: lossPoint.y,
+      width: loss * scale,
+      motions: ["travel"],
+    },
+  ];
+}
+
+function _getPortionObstacles(
+  pose: Readonly<SeedFramePose>,
+  balances: ReturnType<typeof getSeedBalancesFromInput>,
+): SeedObstacle[] {
+  if (pose.frame < 12) {
+    return [_createBoxObstacle(58, 238, 385, 397, "static", [])];
+  }
+  return _getPortionBands(pose, balances)
     .filter((band) => {
       return band.width > 0;
     })
     .map((band) => {
-      return {
-        xMin: band.x,
-        xMax: band.x + band.width,
-        yMin: band.y,
-        yMax: band.y + 12,
-      };
+      return _createBoxObstacle(
+        band.x,
+        band.x + band.width,
+        band.y,
+        band.y + 12,
+        "static",
+        band.motions,
+      );
     });
 }
 
-function _getDynamicPoseBoxes(
+function _getDynamicPoseObstacles(
   pose: Readonly<SeedFramePose>,
   balances: ReturnType<typeof getSeedBalancesFromInput>,
   metrics: Readonly<SeedThemeMetrics>,
-): StockObstacleBox[] {
+): SeedObstacle[] {
   const lidY = 286 - pose.lidOpen * 36;
-  const person = _getPersonBox(
+  const person = _createPersonObstacle(
     pose.hand.x - 28,
     pose.hand.y - 40,
     metrics.personHalf,
+    pose.hand.motions,
   );
   return [
-    { xMin: 278, xMax: 478, yMin: lidY, yMax: lidY + 5 },
+    _createBoxObstacle(
+      278,
+      478,
+      lidY,
+      lidY + 5,
+      "static",
+      pose.isLidMoving ? ["travel"] : [],
+    ),
     person,
     ...(pose.hand.action
-      ? [
-          _getLineSegmentBox(
-            { x: pose.hand.x - 28, y: pose.hand.y - 40 },
-            { x: pose.hand.x, y: pose.hand.y },
-            metrics.emphasisHalf,
-          ),
-        ]
+      ? createSeedSegmentObstacle({
+          start: { x: pose.hand.x - 28, y: pose.hand.y - 40 },
+          end: { x: pose.hand.x, y: pose.hand.y },
+          halfStroke: metrics.emphasisHalf,
+          kind: "shape",
+          motions: pose.hand.motions,
+        })
       : []),
     ...(balances.sown > 0
-      ? [
-          _getLineSegmentBox(
-            { x: 738, y: 399 },
-            { x: pose.furrowX2, y: 399 },
-            metrics.defaultHalf,
-          ),
-        ]
+      ? createSeedSegmentObstacle({
+          start: { x: 738, y: 399 },
+          end: { x: pose.furrowX2, y: 399 },
+          halfStroke: metrics.defaultHalf,
+          kind: "shape",
+          motions: pose.furrowProgress !== 0 ? ["entrance"] : [],
+        })
       : []),
-    ..._getPortionBoxes(pose, balances),
+    ..._getPortionObstacles(pose, balances),
   ];
 }
 
 /**
- * Returns every static and frame-sampled obstacle box for
+ * Returns every static and frame-sampled obstacle for
  * `saved-seed-season-return`, including crop symbol, containers, jar lid,
  * material bands, furrow, and cultivator glyphs.
  */
@@ -176,13 +213,13 @@ export function getSeedObstacleBoxes({
   input,
   timeline,
   metrics,
-}: Readonly<SeedObstacleOptions>): StockObstacleBox[] {
+}: Readonly<SeedObstacleOptions>): SeedObstacle[] {
   const balances = getSeedBalancesFromInput(input);
   return [
     ...getCropSymbolObstacleBoxes(input.crop.symbol, metrics.defaultHalf),
-    ..._getStaticContainerBoxes(input, metrics),
+    ..._getStaticContainerObstacles(input, metrics),
     ...timeline.flatMap((pose) => {
-      return _getDynamicPoseBoxes(pose, balances, metrics);
+      return _getDynamicPoseObstacles(pose, balances, metrics);
     }),
   ];
 }

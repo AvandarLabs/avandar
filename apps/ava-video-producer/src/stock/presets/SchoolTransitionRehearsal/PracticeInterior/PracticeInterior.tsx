@@ -47,8 +47,14 @@ export function PracticeInterior({
         <Footprints finalStep={finalStep} accent={accent} />
       ) : undefined}
       <g>
-        <SchoolRehearsalCheckedLabel slotId="stops.0.label" />
-        <SchoolRehearsalCheckedLabel slotId="stops.1.label" />
+        <SchoolRehearsalCheckedLabel
+          slotId="stops.0.label"
+          text={input.stops[0].label}
+        />
+        <SchoolRehearsalCheckedLabel
+          slotId="stops.1.label"
+          text={input.stops[1].label}
+        />
       </g>
     </g>
   );

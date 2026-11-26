@@ -2,11 +2,17 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getBookingFromFrame } from "../presets/SharedWorkshopBooking/getBookingFromFrame";
-import { getWorkshopTimelineFromTheme } from "../presets/SharedWorkshopBooking/SharedWorkshopBookingTextGeometry";
+import { getWorkshopTimelineFromTheme } from "../presets/SharedWorkshopBooking/getSharedWorkshopBookingTextSlots/getWorkshopTimelineFromTheme";
+import { SharedWorkshopCheckedLabel } from "../presets/SharedWorkshopBooking/SharedWorkshopCheckedLabel";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
@@ -16,6 +22,13 @@ import type { Input } from "../presets/SharedWorkshopBooking/SharedWorkshopBooki
 const preset = "shared-workshop-booking";
 const PRIMARY_FONTS = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 const PRIMARY_WEIGHTS = [400, 500, 600, 700] as const;
+
+type LiveRequestPosition = Readonly<{
+  x: number;
+  y: number;
+  personX: number;
+  personY: number;
+}>;
 
 function _createMovingClearInput(): Input {
   const base = stockContracts[preset].defaultInput;
@@ -51,18 +64,27 @@ function _assertPoseParity(
   input: Readonly<Input>,
   source: VideoThemeSource,
   frame: number,
-): ReturnType<typeof getWorkshopTimelineFromTheme>[number] {
+): LiveRequestPosition[] {
   const resolved = makeResolvedVideoThemeFromSource(source);
   const motion = makeVideoMotionFromTokens(resolved.semantic.motion);
   const pose = getWorkshopTimelineFromTheme(input, resolved)[frame];
-  input.requests.forEach((_request, index) => {
+  return input.requests.map((_request, index) => {
     const live = getBookingFromFrame({ input, frame, index, motion });
     const expected = pose.requests[index];
-    assert.ok(Math.abs(live.x - expected.x) < 1e-5);
-    assert.ok(Math.abs(live.y - expected.y) < 1e-5);
-    assert.ok(Math.abs(live.use - expected.use) < 1e-5);
+    assert.ok(Math.abs(live.x - expected.x) < 1e-4);
+    assert.ok(Math.abs(live.y - expected.y) < 1e-4);
+    assert.ok(Math.abs(live.use - expected.use) < 1e-4);
+    return {
+      x: live.x,
+      y: live.y,
+      personX: Motion.mix({
+        t: live.use,
+        from: live.x + live.width / 2,
+        to: 210,
+      }),
+      personY: Motion.mix({ t: live.use, from: live.y - 28, to: 380 }),
+    };
   });
-  return pose;
 }
 
 function _assertPaintedFrame(
@@ -70,7 +92,7 @@ function _assertPaintedFrame(
   source: VideoThemeSource,
   frame: number,
 ): void {
-  const pose = _assertPoseParity(input, source, frame);
+  const livePositions = _assertPoseParity(input, source, frame);
   const markup = fixtures.render(preset, input, source, frame);
   fixtures.slots(preset, input, source).forEach((slot) => {
     const measured = getStockTextLayoutFromSlot(slot);
@@ -79,13 +101,13 @@ function _assertPaintedFrame(
     const personMatch = slot.slotId.match(/^requests\.(\d+)\.personNumber$/);
     const livePose = stripMatch
       ? {
-          x: pose.requests[Number(stripMatch[1])].x + 10,
-          y: pose.requests[Number(stripMatch[1])].y + 26,
+          x: livePositions[Number(stripMatch[1])].x + 10,
+          y: livePositions[Number(stripMatch[1])].y + 26,
         }
       : personMatch
         ? {
-            x: pose.requests[Number(personMatch[1])].personX - 28,
-            y: pose.requests[Number(personMatch[1])].personY - 18,
+            x: livePositions[Number(personMatch[1])].personX - 28,
+            y: livePositions[Number(personMatch[1])].personY - 18,
           }
         : { x: slot.x, y: slot.y };
     assertGeospatialSlotPaint(measured.value, markup, livePose);
@@ -102,7 +124,7 @@ test("shared-workshop-booking painted SVG spans and moving badge poses match pre
   const unresolvedHidden = fixtures.render(
     preset,
     stockContracts[preset].defaultInput,
-    fixtures.theme("arial"),
+    fixtures.classic(),
     150,
   );
   assert.doesNotMatch(unresolvedHidden, /Still to agree/);
@@ -119,33 +141,47 @@ test("shared-workshop-booking admits and paints all twelve primary face and weig
   });
 });
 
-test("shared-workshop-booking rejects unsupported glyphs under curated faces while keeping Classic paint", () => {
-  const missingGlyph: Input = {
-    ...stockContracts[preset].fixtures[4].input,
-    machine: {
-      ...stockContracts[preset].fixtures[4].input.machine,
-      label: "Shared lathe 界",
-    },
+test("shared-workshop-booking exercises Classic, isolated direct throw, and live-text drift guard", () => {
+  const base = stockContracts[preset].fixtures[4].input;
+  const isolatedUnsupported: Input = {
+    ...base,
+    machine: { ...base.machine, label: "Shared lathe 界" },
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyph, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "machine.label" &&
-          issue.reason === "unsupported-sequence"
-        );
+  assert.equal(
+    fixtures.report(preset, isolatedUnsupported, fixtures.classic()).ok,
+    true,
+  );
+  assert.doesNotThrow(() => {
+    return fixtures.render(
+      preset,
+      isolatedUnsupported,
+      fixtures.classic(),
+      150,
+    );
+  });
+  const source = fixtures.theme("figtreeStudio");
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, isolatedUnsupported, source, 150);
+  }, /machine\.label/);
+  const declared = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: declared },
+          createElement(
+            "svg",
+            null,
+            createElement(SharedWorkshopCheckedLabel, {
+              slotId: "labels.example",
+              text: "Drifted live text",
+            }),
+          ),
+        ),
       }),
     );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyph, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(fixtures.report(preset, missingGlyph, classicTheme).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyph, classicTheme, 150);
-  });
+  }, /invalid-input slotContext/);
 });

@@ -14,6 +14,9 @@ export const SHELTER_CAPACITY_ITEM = "shelter-usable-area-capacity";
 /** Half-width of unscaled 1 px SVG strokes in Shelter Usable Area Capacity. */
 export const SHELTER_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing kinds animating Shelter Usable Area Capacity geometry. */
+export type ShelterMotionKind = "entrance" | "reveal";
+
 /** Scaled stroke half-widths from the active video theme. */
 export type ShelterThemeMetrics = {
   defaultHalf: number;
@@ -39,20 +42,19 @@ export type ShelterFramePose = {
   tiles: readonly ShelterTilePose[];
 };
 
-type MotionKind = "entrance" | "reveal";
+/** Geometry diagnostic fields attached to a wrapped shelter text slot. */
+export type ShelterSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type ShelterDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: readonly MotionKind[];
+  motionKinds?: readonly ShelterMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
-
-type ShelterSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -112,8 +114,13 @@ export function createShelterNeighbor(
 export function getShelterSlotDiagnostic(
   options: Readonly<ShelterDiagnosticOptions>,
 ): ShelterSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionKinds, motionNeighbor } =
-    options;
+  const {
+    theme,
+    boxNeighbor,
+    shapeNeighbor,
+    motionKinds = [],
+    motionNeighbor,
+  } = options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
@@ -126,7 +133,7 @@ export function getShelterSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionKinds || motionKinds.length === 0 || !motionNeighbor) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({

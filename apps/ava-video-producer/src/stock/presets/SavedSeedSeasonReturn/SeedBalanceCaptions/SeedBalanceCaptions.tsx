@@ -31,14 +31,14 @@ export function SeedBalanceCaptions(props: Readonly<Props>): ReactNode {
             <g>
               <SavedSeedCheckedLabel
                 slotId={BALANCE_SLOT_IDS[index]}
-                overrideText={name}
+                text={name}
               />
             </g>
             {props.input.showQuantities ? (
               <g>
                 <SavedSeedCheckedLabel
                   slotId={`quantities.${index}`}
-                  overrideText={`${presentation.values[index] / 100} ${props.input.crop.unitLabel}`}
+                  text={`${presentation.values[index] / 100} ${props.input.crop.unitLabel}`}
                 />
               </g>
             ) : undefined}

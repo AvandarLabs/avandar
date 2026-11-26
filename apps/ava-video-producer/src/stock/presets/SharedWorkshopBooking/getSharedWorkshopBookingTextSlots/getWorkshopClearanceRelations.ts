@@ -1,98 +1,81 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../SharedWorkshopBooking.schema";
 
-function _getLegendRelations(count: number): StockTextNeighbors[] {
-  const last = count - 1;
-  return Array.from({ length: count }, (_unused, index) => {
-    const aboveLegend =
-      index === 0 ? ["labels.example"] : [`requests.${index - 1}.legendNumber`];
-    const belowLegend =
-      index === last
-        ? ["labels.agreed"]
-        : [`requests.${index + 1}.legendNumber`];
-    const abovePart =
-      index === 0 ? ["labels.example"] : [`requests.${index - 1}.participant`];
-    const belowPart =
-      index === last
-        ? ["labels.agreed"]
-        : [`requests.${index + 1}.participant`];
-    return [
-      {
-        slotId: `requests.${index}.legendNumber`,
-        above: aboveLegend,
-        below: belowLegend,
-        right: [`requests.${index}.participant`],
-      },
-      {
-        slotId: `requests.${index}.participant`,
-        above: abovePart,
-        below: belowPart,
-        left: [`requests.${index}.legendNumber`],
-      },
-    ];
-  }).flat();
+type RelationEdge = Readonly<{
+  first: string;
+  second: string;
+  axis: "vertical" | "horizontal";
+}>;
+
+function _createChainEdges(
+  orderedIds: readonly string[],
+  axis: "vertical" | "horizontal",
+): RelationEdge[] {
+  return orderedIds.flatMap((first, firstIndex) => {
+    return orderedIds.slice(firstIndex + 1).map((second) => {
+      return { first, second, axis };
+    });
+  });
 }
 
-function _getTimeSlotRelations(
-  timeSlotIds: readonly string[],
-  hasUnresolved: boolean,
+function _createSymmetricNeighbors(
+  slotIds: readonly string[],
+  edges: readonly RelationEdge[],
 ): StockTextNeighbors[] {
-  return timeSlotIds.map((slotId, index): StockTextNeighbors => {
+  return slotIds.map((slotId) => {
+    const above = new Set<string>();
+    const below = new Set<string>();
+    const left = new Set<string>();
+    const right = new Set<string>();
+    edges.forEach((edge) => {
+      if (edge.axis === "vertical") {
+        if (edge.first === slotId) {
+          below.add(edge.second);
+        }
+        if (edge.second === slotId) {
+          above.add(edge.first);
+        }
+        return;
+      }
+      if (edge.first === slotId) {
+        right.add(edge.second);
+      }
+      if (edge.second === slotId) {
+        left.add(edge.first);
+      }
+    });
     return {
       slotId,
-      left: index === 0 ? ["machine.label"] : [timeSlotIds[index - 1]],
-      ...(index < timeSlotIds.length - 1
-        ? { right: [timeSlotIds[index + 1]] }
-        : {}),
-      ...(hasUnresolved ? { above: ["labels.unresolved"] } : {}),
+      above: [...above],
+      below: [...below],
+      left: [...left],
+      right: [...right],
     };
   });
 }
 
-function _getCaptionRelations(
-  last: number,
-  timeSlotIds: readonly string[],
+function _getWorkshopStaticSlotIds(
+  input: Readonly<Input>,
   hasUnresolved: boolean,
-): StockTextNeighbors[] {
+  timeSlotIds: readonly string[],
+): string[] {
+  const legendIds = input.requests.flatMap((_request, index) => {
+    return [`requests.${index}.legendNumber`, `requests.${index}.participant`];
+  });
   return [
-    {
-      slotId: "labels.example",
-      below: [
-        "labels.requested",
-        "requests.0.legendNumber",
-        "requests.0.participant",
-      ],
-    },
-    {
-      slotId: "labels.requested",
-      above: ["labels.example"],
-      ...(hasUnresolved ? { below: ["labels.unresolved"] } : {}),
-    },
-    {
-      slotId: "labels.agreed",
-      above: [`requests.${last}.legendNumber`, `requests.${last}.participant`],
-      below: ["machine.label"],
-    },
-    ...(hasUnresolved
-      ? [
-          {
-            slotId: "labels.unresolved",
-            above: ["labels.requested"],
-            below: timeSlotIds,
-          },
-        ]
-      : []),
-    {
-      slotId: "machine.label",
-      above: ["labels.agreed"],
-      right: [timeSlotIds[0]],
-    },
+    "labels.example",
+    "labels.requested",
+    "labels.agreed",
+    ...(hasUnresolved ? ["labels.unresolved"] : []),
+    ...timeSlotIds,
+    "machine.label",
+    ...legendIds,
   ];
 }
 
 /**
- * Declares symmetric directional clearance relations between captions,
- * participant legend rows, time-slot labels, and machine label.
+ * Declares symmetric transitive directional clearance relations between
+ * captions, participant legend rows, time-slot labels, and machine label.
  */
 export function getWorkshopClearanceRelations(
   input: Readonly<Input>,
@@ -103,13 +86,39 @@ export function getWorkshopClearanceRelations(
   const timeSlotIds = input.timeSlots.map((_slot, index) => {
     return `timeSlots.${index}.label`;
   });
-  return [
-    ..._getCaptionRelations(
-      input.requests.length - 1,
-      timeSlotIds,
-      hasUnresolved,
-    ),
-    ..._getLegendRelations(input.requests.length),
-    ..._getTimeSlotRelations(timeSlotIds, hasUnresolved),
+  const legendNumbers = input.requests.map((_request, index) => {
+    return `requests.${index}.legendNumber`;
+  });
+  const participantIds = input.requests.map((_request, index) => {
+    return `requests.${index}.participant`;
+  });
+  const rightPrefix = [
+    "labels.example",
+    "labels.requested",
+    ...(hasUnresolved ? ["labels.unresolved"] : []),
   ];
+  const edges: RelationEdge[] = [
+    ..._createChainEdges(
+      ["labels.example", ...legendNumbers, "labels.agreed", "machine.label"],
+      "vertical",
+    ),
+    ..._createChainEdges(
+      ["labels.example", ...participantIds, "labels.agreed", "machine.label"],
+      "vertical",
+    ),
+    ...timeSlotIds.flatMap((timeSlotId) => {
+      return _createChainEdges([...rightPrefix, timeSlotId], "vertical");
+    }),
+    ...input.requests.flatMap((_request, index) => {
+      return _createChainEdges(
+        [`requests.${index}.legendNumber`, `requests.${index}.participant`],
+        "horizontal",
+      );
+    }),
+    ..._createChainEdges(["machine.label", ...timeSlotIds], "horizontal"),
+  ];
+  return _createSymmetricNeighbors(
+    _getWorkshopStaticSlotIds(input, hasUnresolved, timeSlotIds),
+    edges,
+  );
 }

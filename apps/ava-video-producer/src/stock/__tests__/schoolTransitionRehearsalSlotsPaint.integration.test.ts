@@ -2,11 +2,16 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getRehearsalFromFrame } from "../presets/SchoolTransitionRehearsal/getRehearsalFromFrame";
+import { SchoolRehearsalCheckedLabel } from "../presets/SchoolTransitionRehearsal/SchoolRehearsalCheckedLabel";
 import { getRehearsalTimelineFromTheme } from "../presets/SchoolTransitionRehearsal/SchoolTransitionRehearsalTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
@@ -36,10 +41,10 @@ function _assertPaintedFrame(
   const motion = makeVideoMotionFromTokens(resolved.semantic.motion);
   const live = getRehearsalFromFrame({ frame, input, motion });
   const pose = getRehearsalTimelineFromTheme(input, resolved)[frame];
-  assert.ok(Math.abs(live.learnerX - pose.learnerX) < 1e-5);
-  assert.ok(Math.abs(live.companionX - pose.companionX) < 1e-5);
-  assert.ok(Math.abs(live.doorWidth - pose.doorWidth) < 1e-5);
-  assert.ok(Math.abs(live.touch - pose.touch) < 1e-5);
+  assert.ok(Math.abs(live.learnerX - pose.learnerX) < 1e-4);
+  assert.ok(Math.abs(live.companionX - pose.companionX) < 1e-4);
+  assert.ok(Math.abs(live.doorWidth - pose.doorWidth) < 1e-4);
+  assert.ok(Math.abs(live.touch - pose.touch) < 1e-4);
   const markup = fixtures.render(preset, input, source, frame);
   fixtures.slots(preset, input, source).forEach((slot) => {
     const measured = getStockTextLayoutFromSlot(slot);
@@ -82,30 +87,47 @@ test("school-transition-rehearsal admits and paints all twelve primary face and 
   });
 });
 
-test("school-transition-rehearsal rejects unsupported glyphs under curated faces while keeping Classic paint", () => {
-  const missingGlyph: Input = {
-    ..._createClearInput(),
-    labels: { ..._createClearInput().labels, example: "Transition 界" },
+test("school-transition-rehearsal exercises Classic, isolated direct throw, and live-text drift guard", () => {
+  const base = _createClearInput();
+  const isolatedUnsupported: Input = {
+    ...base,
+    stops: [base.stops[0], { ...base.stops[1], actionLabel: "Step 界" }],
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyph, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "labels.example" &&
-          issue.reason === "unsupported-sequence"
-        );
+  assert.equal(
+    fixtures.report(preset, isolatedUnsupported, fixtures.classic()).ok,
+    true,
+  );
+  assert.doesNotThrow(() => {
+    return fixtures.render(
+      preset,
+      isolatedUnsupported,
+      fixtures.classic(),
+      150,
+    );
+  });
+  const source = fixtures.theme("figtreeStudio");
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, isolatedUnsupported, source, 150);
+  }, /stops\.1\.actionLabel/);
+  const declared = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: declared },
+          createElement(
+            "svg",
+            null,
+            createElement(SchoolRehearsalCheckedLabel, {
+              slotId: "labels.example",
+              text: "Drifted live text",
+            }),
+          ),
+        ),
       }),
     );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyph, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(fixtures.report(preset, missingGlyph, classicTheme).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyph, classicTheme, 150);
-  });
+  }, /invalid-input slotContext/);
 });

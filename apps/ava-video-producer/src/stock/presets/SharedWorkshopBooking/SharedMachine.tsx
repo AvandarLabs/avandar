@@ -44,7 +44,10 @@ export function SharedMachine({ input, accent }: Readonly<Props>): ReactNode {
         />
       )}
       <g>
-        <SharedWorkshopCheckedLabel slotId="machine.label" />
+        <SharedWorkshopCheckedLabel
+          slotId="machine.label"
+          text={input.machine.label}
+        />
       </g>
     </g>
   );

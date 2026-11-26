@@ -24,13 +24,30 @@ function _hasUnsupported(
   });
 }
 
-function _patchOvershoot(kind: "travel" | "entrance"): VideoThemeSource {
+function _patchOvershoot(
+  kind: "travel" | "entrance",
+  curve: readonly [number, number, number, number],
+  heavyFurrow = false,
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: {
+            easing: { overshoot: [...curve] },
+            ...(heavyFurrow
+              ? { strokeWidth: { wide: 12 }, multiplier: { wide: 3 } }
+              : {}),
+          },
           semantic: {
+            ...(heavyFurrow
+              ? {
+                  stroke: {
+                    default: "$atomic.strokeWidth.wide",
+                    scale: "$atomic.multiplier.wide",
+                  },
+                }
+              : {}),
             motion: {
               easingProfile: "authored",
               [kind]: { easing: "$atomic.easing.overshoot" },
@@ -95,24 +112,7 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("saved-seed-season-return guards travel and sowing entrance easing and admits scaled tempos", () => {
-  const base = stockContracts[preset].defaultInput;
-  const zeroSown: Input = { ...base, crop: { ...base.crop, sownQuantity: 0 } };
-  const travel = fixtures.report(preset, base, _patchOvershoot("travel"));
-  assert.equal(travel.ok, false);
-  assert.ok(
-    _hasUnsupported(travel, "seasons.harvestLabel", "motion.travel.easing") &&
-      _hasUnsupported(travel, "balanceLabels.sown", "motion.travel.easing"),
-  );
-  const entrance = fixtures.report(preset, base, _patchOvershoot("entrance"));
-  assert.equal(entrance.ok, false);
-  assert.ok(
-    _hasUnsupported(entrance, "balanceLabels.sown", "motion.entrance.easing"),
-  );
-  assert.equal(
-    fixtures.report(preset, zeroSown, _patchOvershoot("entrance")).ok,
-    true,
-  );
+function _assertSavedSeedTempos(base: Readonly<Input>): void {
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     assert.equal(fixtures.report(preset, base, source).ok, true);
@@ -122,15 +122,89 @@ test("saved-seed-season-return guards travel and sowing entrance easing and admi
       });
     });
   });
+}
+
+test("saved-seed-season-return guards positive and negative overshoot differentially and admits tempos", () => {
+  const base = stockContracts[preset].defaultInput;
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const travel = fixtures.report(
+      preset,
+      base,
+      _patchOvershoot("travel", curve),
+    );
+    assert.equal(travel.ok, false);
+    assert.ok(
+      _hasUnsupported(travel, "seasons.harvestLabel", "motion.travel.easing") &&
+        !_hasUnsupported(travel, "evidenceLabel", "motion.travel.easing") &&
+        !_hasUnsupported(travel, "quantities.0", "motion.travel.easing"),
+    );
+  });
+  const entranceReport = fixtures.report(
+    preset,
+    base,
+    _patchOvershoot("entrance", [0.3, -1, 0.6, -1], true),
+  );
+  assert.ok(
+    _hasUnsupported(
+      entranceReport,
+      "balanceLabels.storageLoss",
+      "motion.entrance.easing",
+    ) &&
+      !_hasUnsupported(
+        entranceReport,
+        "evidenceLabel",
+        "motion.entrance.easing",
+      ),
+  );
+  _assertSavedSeedTempos(base);
 });
 
-test("saved-seed-season-return attributes rough box and rough shape honestly while admitting Classic", () => {
+test("saved-seed-season-return spares whitespace slots under rough sketch and overshoot", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankInput: Input = {
+    ...base,
+    seasons: { harvestLabel: " ", storageLabel: " ", plantingLabel: " " },
+    balanceLabels: { ...base.balanceLabels, sown: " " },
+  };
+  const source = fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              travel: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankIds = new Set(["seasons.harvestLabel", "balanceLabels.sown"]);
+  const report = fixtures.report(preset, blankInput, source);
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
+  );
+});
+
+test("saved-seed-season-return attributes rough box and rough shape differentially while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBox = fixtures.report(preset, input, _patchRoughSketch("box"));
   assert.equal(roughBox.ok, false);
   assert.ok(
-    _hasUnsupported(roughBox, "seasons.harvestLabel", "sketch.box") &&
-      _hasUnsupported(roughBox, "balanceLabels.sown", "sketch.box") &&
+    _hasUnsupported(roughBox, "balanceLabels.sown", "sketch.box") &&
       !_hasUnsupported(roughBox, "evidenceLabel", "sketch.box") &&
       !_hasUnsupported(roughBox, "quantities.0", "sketch.box"),
   );

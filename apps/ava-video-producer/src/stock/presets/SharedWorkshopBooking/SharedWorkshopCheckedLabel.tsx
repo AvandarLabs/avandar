@@ -6,32 +6,47 @@ import {
 } from "../../primitives/FitText/wrapTextToLines";
 import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
   slotId: string;
+  text: string;
   liveX?: number;
   liveY?: number;
 };
 
+function _assertLiveTextMatchesSlot(
+  slot: Readonly<WrappedTextSlot>,
+  text: string,
+): void {
+  const allowedTexts = new Set([slot.text, ...(slot.envelopeTexts ?? [])]);
+  if (!allowedTexts.has(text)) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
+}
+
 /**
  * Paints one checked `shared-workshop-booking` label at its static or live
- * moving coordinates while keeping preflight layout and Classic markup exact.
+ * moving coordinates after verifying live text against the declared slot.
  */
 export function SharedWorkshopCheckedLabel({
   slotId,
+  text,
   liveX,
   liveY,
 }: Readonly<Props>): ReactNode {
   const slot = useStockWrappedTextSlot(slotId);
+  _assertLiveTextMatchesSlot(slot, text);
   const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const activeSlot = text === slot.text ? slot : { ...slot, text };
   const fitted = getFittedStockTextLayout({
     role: data,
-    slotContext: slot,
+    slotContext: activeSlot,
     x: slot.x,
     y: slot.y,
     anchor: slot.anchor,
-    text: slot.text,
+    text,
     width: slot.width,
     fontSize: slot.fontSize as FitTextSize,
     maxLines: slot.maxLines,
@@ -46,16 +61,13 @@ export function SharedWorkshopCheckedLabel({
           x: liveX ?? fitted.slot.x,
           y: liveY ?? fitted.slot.y,
         };
-  if (fitted.profile === "generic") {
-    return (
-      <GenericFitText
-        fitted={{ ...fitted, slot: positionedSlot }}
-        color={data.color}
-        slotId={slot.slotId}
-      />
-    );
-  }
-  return (
+  return fitted.profile === "generic" ? (
+    <GenericFitText
+      fitted={{ ...fitted, slot: positionedSlot }}
+      color={data.color}
+      slotId={slot.slotId}
+    />
+  ) : (
     <ClassicFitText
       fitted={{ ...fitted, slot: positionedSlot }}
       color={data.color}

@@ -1,116 +1,163 @@
 import {
   WORKSHOP_OBSTACLE_UNIT_HALF,
-  getWorkshopMiterCornerBox,
-  getWorkshopRectBorderBoxes,
-  getWorkshopSegmentBox,
+  getWorkshopRectBorderObstacles,
 } from "./getWorkshopObstacleHelpers";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
+import { getWorkshopPolylinePolygons } from "./getWorkshopPolylinePolygons";
 import type { Input } from "../SharedWorkshopBooking.schema";
 import type { WorkshopThemeMetrics } from "../SharedWorkshopBookingTextGeometry";
+import type { WorkshopObstacle } from "./clearWorkshopObstacleBands";
 
-function _getGuideBoxes(outlineHalf: number): StockObstacleBox[] {
+function _createShapeBox(
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number,
+): WorkshopObstacle {
+  return {
+    shape: "box",
+    box: { xMin, xMax, yMin, yMax },
+    kind: "shape",
+    motions: [],
+  };
+}
+
+function _getGuideObstacles(outlineHalf: number): WorkshopObstacle[] {
   return [
-    {
-      xMin: 330,
-      xMax: 354 + outlineHalf,
-      yMin: 320 - outlineHalf,
-      yMax: 320 + outlineHalf,
-    },
-    {
-      xMin: 354 - outlineHalf,
-      xMax: 354 + outlineHalf,
-      yMin: 320 - outlineHalf,
-      yMax: 480 + outlineHalf,
-    },
-    {
-      xMin: 354 - outlineHalf,
-      xMax: 384,
-      yMin: 480 - outlineHalf,
-      yMax: 480 + outlineHalf,
-    },
-    getWorkshopSegmentBox({ x: 379, y: 476 }, { x: 384, y: 480 }, outlineHalf),
-    getWorkshopSegmentBox({ x: 384, y: 480 }, { x: 379, y: 484 }, outlineHalf),
-    getWorkshopMiterCornerBox(
-      { x: 384, y: 480 },
-      { x: 5, y: 4 },
-      { x: -5, y: 4 },
-      outlineHalf,
-    ),
+    ...getWorkshopPolylinePolygons({
+      points: [
+        { x: 330, y: 320 },
+        { x: 354, y: 320 },
+        { x: 354, y: 480 },
+        { x: 384, y: 480 },
+      ],
+      halfStroke: outlineHalf,
+      kind: "shape",
+      motions: [],
+    }),
+    ...getWorkshopPolylinePolygons({
+      points: [
+        { x: 379, y: 476 },
+        { x: 384, y: 480 },
+        { x: 379, y: 484 },
+      ],
+      halfStroke: outlineHalf,
+      kind: "shape",
+      motions: [],
+    }),
   ];
 }
 
-function _getSewingMachineBoxes(h: number): StockObstacleBox[] {
+function _getSewingMachineObstacles(machineHalf: number): WorkshopObstacle[] {
   return [
-    { xMin: 165 - h, xMax: 165 + h, yMin: 350 - h, yMax: 410 },
-    { xMin: 165 - h, xMax: 260 + h, yMin: 350 - h, yMax: 350 + h },
-    { xMin: 260 - h, xMax: 260 + h, yMin: 350 - h, yMax: 375 + h },
-    { xMin: 240 - h, xMax: 260 + h, yMin: 375 - h, yMax: 375 + h },
-    { xMin: 240 - h, xMax: 240 + h, yMin: 375 - h, yMax: 409 },
-    { xMin: 165, xMax: 220, yMin: 370 - h, yMax: 370 + h },
-    { xMin: 150, xMax: 270, yMin: 410 - h, yMax: 410 + h },
+    ...getWorkshopPolylinePolygons({
+      points: [
+        { x: 165, y: 410 },
+        { x: 165, y: 350 },
+        { x: 260, y: 350 },
+        { x: 260, y: 375 },
+        { x: 240, y: 375 },
+        { x: 240, y: 405 },
+      ],
+      halfStroke: machineHalf,
+      kind: "shape",
+      motions: [],
+    }),
+    _createShapeBox(165, 220, 370 - machineHalf, 370 + machineHalf),
+    _createShapeBox(240 - machineHalf, 240 + machineHalf, 375, 409),
+    _createShapeBox(150, 270, 410 - machineHalf, 410 + machineHalf),
   ];
 }
 
-function _getMachineBoxes(
+function _getWorkbenchObstacles(machineHalf: number): WorkshopObstacle[] {
+  return [
+    _createShapeBox(150, 270, 410 - machineHalf, 410 + machineHalf),
+    ...getWorkshopPolylinePolygons({
+      points: [
+        { x: 180, y: 400 },
+        { x: 220, y: 365 },
+      ],
+      halfStroke: machineHalf,
+      kind: "shape",
+      motions: [],
+    }),
+    ...getWorkshopPolylinePolygons({
+      points: [
+        { x: 215, y: 360 },
+        { x: 237, y: 382 },
+      ],
+      halfStroke: machineHalf,
+      kind: "shape",
+      motions: [],
+    }),
+    _createShapeBox(170, 260, 394 - machineHalf, 394 + machineHalf),
+  ];
+}
+
+function _getMachineObstacles(
   kind: Input["machine"]["kind"],
   machineHalf: number,
-): StockObstacleBox[] {
-  const table: StockObstacleBox[] = [
-    { xMin: 100, xMax: 310, yMin: 418 - machineHalf, yMax: 418 + machineHalf },
-    { xMin: 120 - machineHalf, xMax: 120 + machineHalf, yMin: 418, yMax: 490 },
-    { xMin: 290 - machineHalf, xMax: 290 + machineHalf, yMin: 418, yMax: 490 },
+): WorkshopObstacle[] {
+  const table: WorkshopObstacle[] = [
+    _createShapeBox(100, 310, 418 - machineHalf, 418 + machineHalf),
+    _createShapeBox(120 - machineHalf, 120 + machineHalf, 418, 490),
+    _createShapeBox(290 - machineHalf, 290 + machineHalf, 418, 490),
   ];
-  if (kind === "sewing-machine") {
-    return [...table, ..._getSewingMachineBoxes(machineHalf)];
-  }
   return [
     ...table,
-    { xMin: 150, xMax: 270, yMin: 410 - machineHalf, yMax: 410 + machineHalf },
-    getWorkshopSegmentBox({ x: 180, y: 400 }, { x: 220, y: 365 }, machineHalf),
-    getWorkshopSegmentBox({ x: 215, y: 360 }, { x: 237, y: 382 }, machineHalf),
-    { xMin: 170, xMax: 260, yMin: 394 - machineHalf, yMax: 394 + machineHalf },
+    ...(kind === "sewing-machine"
+      ? _getSewingMachineObstacles(machineHalf)
+      : _getWorkbenchObstacles(machineHalf)),
   ];
+}
+
+function _getGhostObstacles(
+  input: Readonly<Input>,
+  slotWidth: number,
+): WorkshopObstacle[] {
+  if (!input.showOriginalRequests) {
+    return [];
+  }
+  const stripWidth = slotWidth - 12;
+  return input.requests.flatMap((request, index) => {
+    if (request.agreedSlotId === null) {
+      return [];
+    }
+    const slotIndex = input.timeSlots.findIndex((slot) => {
+      return slot.id === request.requestedSlotId;
+    });
+    return getWorkshopRectBorderObstacles(
+      390 + slotIndex * slotWidth,
+      170 + index * 66,
+      stripWidth,
+      40,
+      WORKSHOP_OBSTACLE_UNIT_HALF,
+      "box",
+      [],
+    );
+  });
 }
 
 /**
  * Returns static guide, time-ruler, machine, and original-request ghost border
- * obstacle boxes for `shared-workshop-booking`.
+ * obstacles for `shared-workshop-booking`.
  */
 export function getWorkshopStaticObstacles(
   input: Readonly<Input>,
   metrics: Readonly<WorkshopThemeMetrics>,
-): StockObstacleBox[] {
+): WorkshopObstacle[] {
   const slotWidth = 540 / input.timeSlots.length;
-  const stripWidth = slotWidth - 12;
-  const rulerBoxes = input.timeSlots.map((_slot, index): StockObstacleBox => {
-    return {
-      xMin: 390 + index * slotWidth - WORKSHOP_OBSTACLE_UNIT_HALF,
-      xMax: 390 + (index + 1) * slotWidth + WORKSHOP_OBSTACLE_UNIT_HALF,
-      yMin: 490,
-      yMax: 500 + WORKSHOP_OBSTACLE_UNIT_HALF,
-    };
+  const rulerObstacles = input.timeSlots.map((_slot, index) => {
+    return _createShapeBox(
+      390 + index * slotWidth - WORKSHOP_OBSTACLE_UNIT_HALF,
+      390 + (index + 1) * slotWidth + WORKSHOP_OBSTACLE_UNIT_HALF,
+      490,
+      500 + WORKSHOP_OBSTACLE_UNIT_HALF,
+    );
   });
-  const ghostBoxes = input.showOriginalRequests
-    ? input.requests.flatMap((request, index) => {
-        if (request.agreedSlotId === null) {
-          return [];
-        }
-        const slotIndex = input.timeSlots.findIndex((slot) => {
-          return slot.id === request.requestedSlotId;
-        });
-        return getWorkshopRectBorderBoxes(
-          390 + slotIndex * slotWidth,
-          170 + index * 66,
-          stripWidth,
-          40,
-          WORKSHOP_OBSTACLE_UNIT_HALF,
-        );
-      })
-    : [];
   return [
-    ..._getGuideBoxes(metrics.outlineHalf),
-    ...rulerBoxes,
-    ..._getMachineBoxes(input.machine.kind, metrics.machineHalf),
-    ...ghostBoxes,
+    ..._getGuideObstacles(metrics.outlineHalf),
+    ...rulerObstacles,
+    ..._getMachineObstacles(input.machine.kind, metrics.machineHalf),
+    ..._getGhostObstacles(input, slotWidth),
   ];
 }

@@ -12,17 +12,14 @@ type Props = { input: Input; frame: number; index: number; accent: string };
 /**
  * A participant moves their request, agrees its tab, then takes one use turn.
  */
-export function BookingRequest({
-  input,
-  frame,
-  index,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function BookingRequest(props: Readonly<Props>): ReactNode {
+  const { input, frame, index, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const request = input.requests[index];
   const scene = getBookingFromFrame({ input, frame, index, motion });
+  const label = String(index + 1);
   return (
     <g>
       <OriginalRequest input={input} scene={scene} index={index} />
@@ -39,20 +36,21 @@ export function BookingRequest({
       <g>
         <SharedWorkshopCheckedLabel
           slotId={`requests.${index}.stripNumber`}
+          text={label}
           liveX={scene.x + 10}
           liveY={scene.y + 26}
         />
-        <SharedWorkshopCheckedLabel slotId={`requests.${index}.legendNumber`} />
-        <SharedWorkshopCheckedLabel slotId={`requests.${index}.participant`} />
+        <SharedWorkshopCheckedLabel
+          slotId={`requests.${index}.legendNumber`}
+          text={label}
+        />
+        <SharedWorkshopCheckedLabel
+          slotId={`requests.${index}.participant`}
+          text={request.participant}
+        />
       </g>
       <AgreementTab scene={scene} requestId={request.id} accent={accent} />
-      <BookingParticipant
-        input={input}
-        scene={scene}
-        frame={frame}
-        index={index}
-        accent={accent}
-      />
+      <BookingParticipant {...props} scene={scene} />
     </g>
   );
 }

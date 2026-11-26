@@ -25,7 +25,10 @@ export function WorkshopTimeRuler({ input }: Readonly<Props>): ReactNode {
               stroke={tokens.color.inactive}
             />
             <g>
-              <SharedWorkshopCheckedLabel slotId={`timeSlots.${index}.label`} />
+              <SharedWorkshopCheckedLabel
+                slotId={`timeSlots.${index}.label`}
+                text={slot.label}
+              />
             </g>
           </g>
         );

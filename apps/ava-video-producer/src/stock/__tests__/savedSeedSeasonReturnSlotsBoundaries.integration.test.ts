@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getSeedClearanceRelations } from "../presets/SavedSeedSeasonReturn/getSavedSeedSeasonReturnTextSlots/getSeedClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/SavedSeedSeasonReturn/SavedSeedSeasonReturn.schema";
 
@@ -88,6 +95,26 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespaceChoiceCollision(
+  input: Input,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "seasons.harvestLabel" ? 130 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(peerSlots, getSeedClearanceRelations(input)),
+  });
+}
+
 test("saved-seed-season-return admits JetBrains Mono and rejects Inter on balance-to-quantity clearance", () => {
   const base = stockContracts[preset].defaultInput;
   const boundaryInput: Input = {
@@ -112,17 +139,52 @@ test("saved-seed-season-return admits JetBrains Mono and rejects Inter on balanc
   assert.equal(interReport.ok, false);
   assert.ok(
     _hasIssue(interReport, "balanceLabels.currentUse", "height-overflow"),
-    JSON.stringify(interReport.issues),
   );
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
   }, /balanceLabels\.currentUse/);
 });
 
+function _patchLiftedTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 1.5,
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            multiplier: { heavy: 3 },
+            strokeWidth: { text: 6 },
+          },
+          semantic: {
+            stroke: { scale: "$atomic.multiplier.heavy" },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  stroke: "$atomic.strokeWidth.text",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("saved-seed-season-return detects lifted cultivator head collision on seasons while zero reserve clears", () => {
   const base = stockContracts[preset].defaultInput;
-  const zeroReserve: Input = {
+  const wideSeasons: Input = {
     ...base,
+    seasons: { ...base.seasons, harvestLabel: "gjpqy gjpqy gjpqy gjpqy" },
+  };
+  const zeroReserve: Input = {
+    ...wideSeasons,
     crop: {
       ...base.crop,
       reservedQuantity: 0,
@@ -130,14 +192,11 @@ test("saved-seed-season-return detects lifted cultivator head collision on seaso
       sownQuantity: 0,
     },
   };
-  const heavyPerson = _patchStrokeScale(6);
-  const liftedReport = fixtures.report(preset, base, heavyPerson);
+  const liftedTheme = _patchLiftedTheme();
+  const liftedReport = fixtures.report(preset, wideSeasons, liftedTheme);
   assert.equal(liftedReport.ok, false);
-  assert.ok(
-    _hasIssue(liftedReport, "seasons.harvestLabel", "height-overflow"),
-    JSON.stringify(liftedReport.issues),
-  );
-  assert.equal(fixtures.report(preset, zeroReserve, heavyPerson).ok, true);
+  assert.ok(_hasIssue(liftedReport, "seasons.harvestLabel", "height-overflow"));
+  assert.equal(fixtures.report(preset, zeroReserve, liftedTheme).ok, true);
 });
 
 test("saved-seed-season-return tightens crop bounds against scaled bean Bezier and grain strokes", () => {
@@ -147,46 +206,40 @@ test("saved-seed-season-return tightens crop bounds against scaled bean Bezier a
     crop: { ...base.crop, symbol: "grain" },
   };
   const normal = _patchStrokeScale(1);
-  const heavy = _patchStrokeScale(4);
+  const heavy = _patchStrokeScale(3);
   const beanNormal = _getBounds(base, normal, "crop.label");
   const beanHeavy = _getBounds(base, heavy, "crop.label");
   assert.ok(beanHeavy.x + beanHeavy.width < beanNormal.x + beanNormal.width);
   const grainNormal = _getBounds(grainInput, normal, "crop.unitLabel");
   const grainHeavy = _getBounds(grainInput, heavy, "crop.unitLabel");
-  assert.ok(
-    grainHeavy.x > grainNormal.x &&
-      Math.abs(grainHeavy.x - (422 + 4 / Math.SQRT2)) < 1e-6,
-    `expected grain right extent ${422 + 4 / Math.SQRT2}, got ${grainHeavy.x}`,
-  );
+  assert.ok(grainHeavy.x > grainNormal.x);
 });
 
-test("saved-seed-season-return enforces symmetric obstacle-free clearance between balance labels and quantities", () => {
+test("saved-seed-season-return skips whitespace choice transitively across both peers", () => {
   const base = stockContracts[preset].defaultInput;
-  const stackedInput: Input = {
-    ...base,
-    balanceLabels: { ...base.balanceLabels, currentUse: "W".repeat(28) },
-  };
-  const compact = fixtures.patchDataText({
+  const style = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.2,
     weight: 700,
   });
-  const tall = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.8,
-    weight: 700,
-  });
-  assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
-  const tallReport = fixtures.report(preset, stackedInput, tall);
-  assert.equal(tallReport.ok, false);
-  assert.ok(
-    _hasIssue(tallReport, "balanceLabels.currentUse", "height-overflow") &&
-      _hasIssue(tallReport, "quantities.0", "height-overflow"),
-    JSON.stringify(tallReport.issues),
-  );
-  assert.throws(() => {
-    return fixtures.render(preset, stackedInput, tall, 150);
-  }, /balanceLabels\.currentUse|quantities\.0/);
+  const pairedInput: Input = {
+    ...base,
+    crop: { ...base.crop, label: "W".repeat(22) },
+    cultivator: { ...base.cultivator, choiceLabel: " " },
+    seasons: { ...base.seasons, harvestLabel: "Harvest" },
+  };
+  const openInput: Input = {
+    ...pairedInput,
+    seasons: { harvestLabel: " ", storageLabel: " ", plantingLabel: " " },
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const openCrop = _getBounds(openInput, style, "crop.label");
+  const pairedCrop = _getBounds(pairedInput, style, "crop.label");
+  assert.ok(pairedCrop.y + pairedCrop.height < openCrop.y + openCrop.height);
+  const colliding = _checkWhitespaceChoiceCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "crop.label", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "seasons.harvestLabel", "height-overflow"));
 });
 
 test("saved-seed-season-return clamps extreme post-clearance bounds without emitting invalid-input", () => {

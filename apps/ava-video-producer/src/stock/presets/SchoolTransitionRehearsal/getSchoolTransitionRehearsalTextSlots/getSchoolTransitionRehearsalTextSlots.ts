@@ -1,9 +1,8 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  getStockSlotLineBounds,
+  type StockSlotLineBox,
+} from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   getStockLabelSlot,
@@ -15,224 +14,178 @@ import {
   getRehearsalSlotDiagnostic,
   getRehearsalThemeMetrics,
   getRehearsalTimelineFromTheme,
+  type RehearsalMotionKind,
+  type RehearsalSlotDiagnostic,
 } from "../SchoolTransitionRehearsalTextGeometry";
+import {
+  clearRehearsalObstacleBands,
+  doesRehearsalCategoryContribute,
+  doesRehearsalMotionStrictlyTighten,
+  type RehearsalObstacle,
+} from "./clearRehearsalObstacleBands";
 import { getRehearsalClearanceRelations } from "./getRehearsalClearanceRelations";
-import { getRehearsalSceneObstacleBoxes } from "./getRehearsalObstacleHelpers";
-import { getRehearsalPracticeStripSlots } from "./getRehearsalPracticeStripSlots";
+import {
+  getRehearsalSceneObstacleBoxes,
+  getRehearsalStripForegroundObstacles,
+} from "./getRehearsalObstacleHelpers";
+import {
+  clearRehearsalPracticeStripSlot,
+  getRehearsalPracticeStripBaseSlots,
+  type StripClearContext,
+} from "./getRehearsalPracticeStripSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../SchoolTransitionRehearsal.schema";
 
-type StaticSlotSpec = Readonly<{
-  path: ReadonlyArray<string | number>;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  size: FitTextSize;
-  maxLines: number;
-  diagnostic?: ReturnType<typeof getRehearsalSlotDiagnostic>;
-}>;
+type StaticSlotTuple = readonly [
+  ReadonlyArray<string | number>,
+  string,
+  number,
+  number,
+  number,
+  FitTextSize,
+  number,
+];
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+const REHEARSAL_MOTION_KINDS: readonly RehearsalMotionKind[] = [
+  "travel",
+  "entrance",
+  "exit",
+];
 
-function _buildStaticSlot(
-  theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
-  spec: StaticSlotSpec,
-): WrappedTextSlot {
-  const baseSlot = getStockLabelSlot(
-    theme,
-    SCHOOL_REHEARSAL_ITEM,
-    spec.path,
-    spec.text,
-    spec.x,
-    spec.y,
-    spec.width,
-    spec.size,
-    spec.maxLines,
-  );
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...spec.diagnostic,
-  };
-}
+const ACTION_SLOT_IDS = new Set(["stops.0.actionLabel", "stops.1.actionLabel"]);
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
-}
-
-function _getTopHeaderSpecs(input: Readonly<Input>): StaticSlotSpec[] {
-  return [
-    {
-      path: ["labels", "example"],
-      text: input.labels.example,
-      x: 48,
-      y: 40,
-      width: 864,
-      size: 16,
-      maxLines: 2,
-    },
-    {
-      path: ["labels", "setting"],
-      text: input.labels.setting,
-      x: 48,
-      y: 80,
-      width: 410,
-      size: 16,
-      maxLines: 3,
-    },
-    {
-      path: ["labels", "practice"],
-      text: input.labels.practice,
-      x: 505,
-      y: 80,
-      width: 410,
-      size: 16,
-      maxLines: 3,
-    },
-  ];
-}
-
-function _getChoiceSpec(
+function _getStaticBaseSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-): StaticSlotSpec {
-  return {
-    path: ["labels", "choice"],
-    text: input.labels.choice,
-    x: 48,
-    y: 145,
-    width: 864,
-    size: 16,
-    maxLines: 2,
-    diagnostic: getRehearsalSlotDiagnostic({
+): WrappedTextSlot[] {
+  const rows: readonly StaticSlotTuple[] = [
+    [["labels", "example"], input.labels.example, 48, 40, 864, 16, 2],
+    [["labels", "setting"], input.labels.setting, 48, 80, 410, 16, 3],
+    [["labels", "practice"], input.labels.practice, 505, 80, 410, 16, 3],
+    [["labels", "choice"], input.labels.choice, 48, 145, 864, 16, 2],
+    [["stops", 0, "label"], input.stops[0].label, 290, 190, 290, 14, 3],
+    [["stops", 1, "label"], input.stops[1].label, 650, 190, 260, 14, 3],
+    [["people", "learner"], input.people.learner, 48, 549, 390, 14, 3],
+    [["people", "companion"], input.people.companion, 515, 549, 390, 14, 3],
+  ];
+  return rows.map(([path, text, x, y, width, size, maxLines]) => {
+    return getStockLabelSlot(
       theme,
-      shapeNeighbor: createRehearsalNeighbor("interior.walls", "sketch.shape"),
-      motionKinds: ["entrance", "exit"],
-      motionNeighbor: createRehearsalNeighbor(
-        "locker.hand",
-        "motion.entrance.easing",
-      ),
-    }),
-  };
+      SCHOOL_REHEARSAL_ITEM,
+      path,
+      text,
+      x,
+      y,
+      width,
+      size,
+      maxLines,
+    );
+  });
 }
 
-function _getLockerDiag(theme: ResolvedVideoTheme) {
+function _getTighteningMotionKinds(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly RehearsalObstacle[],
+): RehearsalMotionKind[] {
+  return REHEARSAL_MOTION_KINDS.filter((kind) => {
+    const withoutKind = clearRehearsalObstacleBands(
+      bands,
+      baseRect,
+      obstacles.filter((obstacle) => {
+        return !obstacle.motions.some((motionKind) => {
+          return motionKind === kind;
+        });
+      }),
+    );
+    return doesRehearsalMotionStrictlyTighten(withoutKind, allRect);
+  });
+}
+
+function _getStaticSlotDiagnostic(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly RehearsalObstacle[],
+): RehearsalSlotDiagnostic | undefined {
+  const byKind = (kind: "box" | "shape") => {
+    return obstacles.filter((obstacle) => {
+      return obstacle.kind === kind;
+    });
+  };
+  const boxRect = clearRehearsalObstacleBands(bands, baseRect, byKind("box"));
+  const shapeRect = clearRehearsalObstacleBands(
+    bands,
+    baseRect,
+    byKind("shape"),
+  );
+  const motionKinds = _getTighteningMotionKinds(
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
   return getRehearsalSlotDiagnostic({
     theme,
-    boxNeighbor: createRehearsalNeighbor("locker.body", "sketch.box"),
-    shapeNeighbor: createRehearsalNeighbor("interior.walls", "sketch.shape"),
-    motionKinds: ["travel", "entrance", "exit"],
-    motionNeighbor: createRehearsalNeighbor(
-      "locker.hand",
-      "motion.travel.easing",
-    ),
-  });
-}
-
-function _getStopSpecs(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-): StaticSlotSpec[] {
-  const roomDiag = getRehearsalSlotDiagnostic({
-    theme,
-    shapeNeighbor: createRehearsalNeighbor("classroom.frame", "sketch.shape"),
-    motionKinds: ["travel"],
-    motionNeighbor: createRehearsalNeighbor(
-      "learner.travel",
-      "motion.travel.easing",
-    ),
-  });
-  return [
-    {
-      path: ["stops", 0, "label"],
-      text: input.stops[0].label,
-      x: 290,
-      y: 190,
-      width: 290,
-      size: 14,
-      maxLines: 3,
-      diagnostic: _getLockerDiag(theme),
-    },
-    {
-      path: ["stops", 1, "label"],
-      text: input.stops[1].label,
-      x: 650,
-      y: 190,
-      width: 260,
-      size: 14,
-      maxLines: 3,
-      diagnostic: roomDiag,
-    },
-  ];
-}
-
-function _getPeopleSpecs(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-): StaticSlotSpec[] {
-  const peopleDiag = getRehearsalSlotDiagnostic({
-    theme,
-    boxNeighbor: input.showPracticeStrip
-      ? createRehearsalNeighbor("practice.strip", "sketch.box")
+    boxNeighbor: doesRehearsalCategoryContribute(baseRect, allRect, boxRect)
+      ? createRehearsalNeighbor(slot.slotId, "sketch.box")
       : undefined,
-    shapeNeighbor: createRehearsalNeighbor("people.guides", "sketch.shape"),
-    motionKinds: ["travel"],
-    motionNeighbor: createRehearsalNeighbor(
-      "people.guides",
-      "motion.travel.easing",
-    ),
+    shapeNeighbor: doesRehearsalCategoryContribute(baseRect, allRect, shapeRect)
+      ? createRehearsalNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createRehearsalNeighbor(
+            slot.slotId,
+            `motion.${motionKinds[0]}.easing`,
+          )
+        : undefined,
   });
-  return [
-    {
-      path: ["people", "learner"],
-      text: input.people.learner,
-      x: 48,
-      y: 549,
-      width: 390,
-      size: 14,
-      maxLines: 3,
-      diagnostic: peopleDiag,
-    },
-    {
-      path: ["people", "companion"],
-      text: input.people.companion,
-      x: 515,
-      y: 549,
-      width: 390,
-      size: 14,
-      maxLines: 3,
-      diagnostic: peopleDiag,
-    },
-  ];
+}
+
+function _clearStaticRehearsalSlot(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  obstacles: readonly RehearsalObstacle[],
+): WrappedTextSlot {
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (slot.text.trim().length === 0) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = getStockSlotLineBounds(slot);
+  const allRect = clearRehearsalObstacleBands(bands, baseRect, obstacles);
+  const diagnostic = _getStaticSlotDiagnostic(
+    slot,
+    theme,
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }
 
 /**
  * Declares header, stop, people, and optional moving practice-strip text slots
- * for `school-transition-rehearsal` with exact obstacle and neighbor bounds.
+ * for `school-transition-rehearsal` with post-clearance obstacles and
+ * symmetric transitive neighbor bounds.
  */
 export function getSchoolTransitionRehearsalTextSlots({
   input,
@@ -243,25 +196,31 @@ export function getSchoolTransitionRehearsalTextSlots({
 }>): TextSlot[] {
   const timeline = getRehearsalTimelineFromTheme(input, theme);
   const metrics = getRehearsalThemeMetrics(theme);
-  const obstacles = getRehearsalSceneObstacleBoxes({
+  const sceneObstacles = getRehearsalSceneObstacleBoxes({
     input,
     timeline,
     metrics,
   });
-  const staticSpecs = [
-    ..._getTopHeaderSpecs(input),
-    _getChoiceSpec(input, theme),
-    ..._getStopSpecs(input, theme),
-    ..._getPeopleSpecs(input, theme),
-  ];
-  const slots = [
-    ...staticSpecs.map((spec) => {
-      return _buildStaticSlot(theme, obstacles, spec);
-    }),
-    ...getRehearsalPracticeStripSlots({ input, theme, timeline, metrics }),
+  const stripContext: StripClearContext = {
+    theme,
+    timeline,
+    metrics,
+    foregroundObstacles: getRehearsalStripForegroundObstacles(timeline),
+  };
+  const baseSlots = [
+    ..._getStaticBaseSlots(input, theme),
+    ...getRehearsalPracticeStripBaseSlots(input, theme),
   ];
   return withStockTextClearance(
-    slots,
+    baseSlots,
     getRehearsalClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return ACTION_SLOT_IDS.has(slot.slotId)
+      ? clearRehearsalPracticeStripSlot(slot as WrappedTextSlot, stripContext)
+      : _clearStaticRehearsalSlot(
+          slot as WrappedTextSlot,
+          theme,
+          sceneObstacles,
+        );
+  });
 }

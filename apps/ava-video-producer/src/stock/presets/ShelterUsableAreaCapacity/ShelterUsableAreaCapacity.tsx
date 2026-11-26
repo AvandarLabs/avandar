@@ -29,11 +29,8 @@ function _getDivisionPaths(
  * ShelterUsableAreaCapacity renders the supplied quantities and explicit
  * timeline.
  */
-export function ShelterUsableAreaCapacity({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function ShelterUsableAreaCapacity(props: Readonly<Props>): ReactNode {
+  const { frame, input, accent } = props;
   const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -51,7 +48,10 @@ export function ShelterUsableAreaCapacity({
         data-spare={values.spare}
       >
         <g>
-          <ShelterCapacityCheckedLabel slotId="copy.context" />
+          <ShelterCapacityCheckedLabel
+            slotId="copy.context"
+            text={input.copy.context}
+          />
         </g>
         <ShelterFloor input={input} frame={frame} accent={accent} />
         <g opacity={motion.reveal(frame, 108)}>

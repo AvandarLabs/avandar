@@ -12,6 +12,9 @@ export const SAVED_SEED_ITEM = "saved-seed-season-return";
 /** Half-width of unscaled 1 px SVG strokes in Saved Seed Season Return. */
 export const SEED_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing kinds animating Saved Seed Season Return geometry. */
+export type SeedMotionKind = "travel" | "entrance" | "exit";
+
 /** Scaled stroke half-widths and plot corner radius from the active theme. */
 export type SeedThemeMetrics = {
   defaultHalf: number;
@@ -20,20 +23,19 @@ export type SeedThemeMetrics = {
   plotCornerRadius: number;
 };
 
-type MotionKind = "travel" | "entrance" | "exit";
+/** Geometry diagnostic fields attached to a wrapped seed text slot. */
+export type SeedSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type SeedDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: readonly MotionKind[];
+  motionKinds?: readonly SeedMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
-
-type SeedSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 /** Returns scaled stroke half-widths and plot radius from the active theme. */
 export function getSeedThemeMetrics(
@@ -60,8 +62,13 @@ export function createSeedNeighbor(
 export function getSeedSlotDiagnostic(
   options: Readonly<SeedDiagnosticOptions>,
 ): SeedSlotDiagnostic | undefined {
-  const { theme, boxNeighbor, shapeNeighbor, motionKinds, motionNeighbor } =
-    options;
+  const {
+    theme,
+    boxNeighbor,
+    shapeNeighbor,
+    motionKinds = [],
+    motionNeighbor,
+  } = options;
   if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
@@ -74,7 +81,7 @@ export function getSeedSlotDiagnostic(
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  if (!motionKinds || motionKinds.length === 0 || !motionNeighbor) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({

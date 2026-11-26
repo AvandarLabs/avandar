@@ -10,11 +10,12 @@ type Props = Pick<
 export function PracticeActionLabels(props: Readonly<Props>): ReactNode {
   return (
     <g>
-      {props.input.stops.map((_stop, index) => {
+      {props.input.stops.map((stop, index) => {
         return (
           <SchoolRehearsalCheckedLabel
-            key={index}
+            key={stop.id}
             slotId={`stops.${index}.actionLabel`}
+            text={stop.actionLabel}
             liveX={props.learnerX - 150 + index * 160}
           />
         );

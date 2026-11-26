@@ -1,18 +1,6 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
-  STOCK_TEXT_CANVAS,
-  getStockLabelSlot,
-} from "../../../primitives/stockTextSlots";
+import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import { getCapacityFromFloorTiles } from "../getCapacityFromFloorTiles";
-import {
-  SHELTER_CAPACITY_ITEM,
-  createShelterNeighbor,
-  getShelterSlotDiagnostic,
-} from "../ShelterUsableAreaCapacityTextGeometry";
+import { SHELTER_CAPACITY_ITEM } from "../ShelterUsableAreaCapacityTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
@@ -21,7 +9,6 @@ import type { Input } from "../ShelterUsableAreaCapacity.schema";
 type HeaderLegendOptions = {
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
-  obstacles: readonly StockObstacleBox[];
 };
 
 type SlotSpec = Readonly<{
@@ -32,24 +19,15 @@ type SlotSpec = Readonly<{
   width: number;
   size: FitTextSize;
   maxLines: number;
-  diagnostic?: ReturnType<typeof getShelterSlotDiagnostic>;
 }>;
 
 const ROLES = ["sleeping", "circulation", "storage", "closed"] as const;
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
-
-function _buildClearedSlot(
+function _createBaseSlot(
   theme: ResolvedVideoTheme,
-  obstacles: readonly StockObstacleBox[],
   spec: SlotSpec,
 ): WrappedTextSlot {
-  const baseSlot = getStockLabelSlot(
+  return getStockLabelSlot(
     theme,
     SHELTER_CAPACITY_ITEM,
     spec.path,
@@ -60,15 +38,6 @@ function _buildClearedSlot(
     spec.size,
     spec.maxLines,
   );
-  return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...spec.diagnostic,
-  };
 }
 
 function _getRoleLegendSpecs(
@@ -109,25 +78,7 @@ function _getRoleLegendSpecs(
   });
 }
 
-function _getGrossDiag(theme: ResolvedVideoTheme) {
-  return getShelterSlotDiagnostic({
-    theme,
-    boxNeighbor: createShelterNeighbor("floor.tile", "sketch.box"),
-    shapeNeighbor: createShelterNeighbor("floor.grossOutline", "sketch.shape"),
-    motionKinds: ["entrance"],
-    motionNeighbor: createShelterNeighbor(
-      "floor.lift",
-      "motion.entrance.easing",
-    ),
-  });
-}
-
-function _getHeaderSpecs(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  gross: number,
-): SlotSpec[] {
-  const grossDiag = _getGrossDiag(theme);
+function _getHeaderSpecs(input: Readonly<Input>, gross: number): SlotSpec[] {
   return [
     {
       path: ["copy", "context"],
@@ -146,7 +97,6 @@ function _getHeaderSpecs(
       width: 330,
       size: 12,
       maxLines: 3,
-      diagnostic: grossDiag,
     },
     {
       path: ["values", "gross"],
@@ -156,26 +106,23 @@ function _getHeaderSpecs(
       width: 70,
       size: 14,
       maxLines: 1,
-      diagnostic: grossDiag,
     },
   ];
 }
 
 /**
- * Declares context, gross area, and four-role legend text slots for
- * `shelter-usable-area-capacity`.
+ * Declares base context, gross area, and four-role legend text slots for
+ * `shelter-usable-area-capacity` prior to neighbor and obstacle clearance.
  */
 export function getShelterHeaderAndLegendSlots({
   input,
   theme,
-  obstacles,
 }: Readonly<HeaderLegendOptions>): WrappedTextSlot[] {
   const { gross, roleAreas } = getCapacityFromFloorTiles(input);
-  const specs = [
-    ..._getHeaderSpecs(input, theme, gross),
+  return [
+    ..._getHeaderSpecs(input, gross),
     ..._getRoleLegendSpecs(input, roleAreas),
-  ];
-  return specs.map((spec) => {
-    return _buildClearedSlot(theme, obstacles, spec);
+  ].map((spec) => {
+    return _createBaseSlot(theme, spec);
   });
 }

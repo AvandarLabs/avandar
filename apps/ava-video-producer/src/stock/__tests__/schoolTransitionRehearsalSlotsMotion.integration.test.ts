@@ -35,13 +35,28 @@ function _hasUnsupportedGeometry(
 
 function _patchOvershoot(
   kind: "travel" | "entrance" | "exit",
+  curve: readonly [number, number, number, number],
+  heavyEmphasis = false,
 ): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: {
+            easing: { overshoot: [...curve] },
+            ...(heavyEmphasis
+              ? { strokeWidth: { wide: 12 }, multiplier: { wide: 3 } }
+              : {}),
+          },
           semantic: {
+            ...(heavyEmphasis
+              ? {
+                  stroke: {
+                    emphasis: "$atomic.strokeWidth.wide",
+                    scale: "$atomic.multiplier.wide",
+                  },
+                }
+              : {}),
             motion: {
               easingProfile: "authored",
               [kind]: { easing: "$atomic.easing.overshoot" },
@@ -107,20 +122,7 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("school-transition-rehearsal guards travel, entrance, and exit easing and admits scaled tempos", () => {
-  const input = _createClearInput();
-  (["travel", "entrance", "exit"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(report, "stops.0.label", `motion.${kind}.easing`),
-      `${kind}: ${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, input, source, 60);
-    });
-  });
+function _assertRehearsalTempos(input: Readonly<Input>): void {
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     assert.equal(fixtures.report(preset, input, source).ok, true);
@@ -130,9 +132,105 @@ test("school-transition-rehearsal guards travel, entrance, and exit easing and a
       });
     });
   });
+}
+
+function _assertRehearsalTravelOvershoot(input: Readonly<Input>): void {
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const report = fixtures.report(
+      preset,
+      input,
+      _patchOvershoot("travel", curve),
+    );
+    assert.equal(report.ok, false);
+    assert.ok(
+      _hasUnsupportedGeometry(
+        report,
+        "stops.0.actionLabel",
+        "motion.travel.easing",
+      ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "labels.example",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "labels.choice",
+          "motion.travel.easing",
+        ),
+    );
+  });
+}
+
+test("school-transition-rehearsal guards positive and negative overshoot differentially and admits tempos", () => {
+  const input = _createClearInput();
+  _assertRehearsalTravelOvershoot(input);
+  const wideStop: Input = {
+    ...input,
+    stops: [{ ...input.stops[0], label: "W".repeat(16) }, input.stops[1]],
+  };
+  assert.ok(
+    _hasUnsupportedGeometry(
+      fixtures.report(
+        preset,
+        wideStop,
+        _patchOvershoot("entrance", [0.3, 2, 0.6, 2], true),
+      ),
+      "stops.0.label",
+      "motion.entrance.easing",
+    ),
+  );
+  _assertRehearsalTempos(input);
 });
 
-test("school-transition-rehearsal attributes rough box and rough shape accurately while admitting Classic", () => {
+test("school-transition-rehearsal spares whitespace slots under rough sketch and overshoot", () => {
+  const input = _createClearInput();
+  const blankInput: Input = {
+    ...input,
+    stops: [
+      { ...input.stops[0], label: "   ", actionLabel: "   " },
+      input.stops[1],
+    ],
+    people: { ...input.people, companion: "   " },
+  };
+  const source = fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              travel: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankIds = new Set([
+    "stops.0.label",
+    "stops.0.actionLabel",
+    "people.companion",
+  ]);
+  const report = fixtures.report(preset, blankInput, source);
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
+  );
+});
+
+test("school-transition-rehearsal attributes rough box and rough shape differentially while admitting Classic", () => {
   const input = _createClearInput();
   const roughBox = fixtures.report(preset, input, _patchRoughSketch("box"));
   assert.equal(roughBox.ok, false);
@@ -153,7 +251,11 @@ test("school-transition-rehearsal attributes rough box and rough shape accuratel
   assert.equal(roughShape.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(roughShape, "stops.1.label", "sketch.shape") &&
-      _hasUnsupportedGeometry(roughShape, "people.learner", "sketch.shape") &&
+      _hasUnsupportedGeometry(
+        roughShape,
+        "stops.0.actionLabel",
+        "sketch.shape",
+      ) &&
       !_hasUnsupportedGeometry(roughShape, "labels.example", "sketch.shape"),
   );
   const classicExtreme = _createClassicExtremeTheme();

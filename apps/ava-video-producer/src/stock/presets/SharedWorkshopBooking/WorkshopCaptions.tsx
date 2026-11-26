@@ -14,11 +14,23 @@ export function WorkshopCaptions({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
       <g>
-        <SharedWorkshopCheckedLabel slotId="labels.example" />
-        <SharedWorkshopCheckedLabel slotId="labels.requested" />
-        <SharedWorkshopCheckedLabel slotId="labels.agreed" />
+        <SharedWorkshopCheckedLabel
+          slotId="labels.example"
+          text={input.labels.example}
+        />
+        <SharedWorkshopCheckedLabel
+          slotId="labels.requested"
+          text={input.labels.requested}
+        />
+        <SharedWorkshopCheckedLabel
+          slotId="labels.agreed"
+          text={input.labels.agreed}
+        />
         {hasUnresolved ? (
-          <SharedWorkshopCheckedLabel slotId="labels.unresolved" />
+          <SharedWorkshopCheckedLabel
+            slotId="labels.unresolved"
+            text={input.labels.unresolved}
+          />
         ) : undefined}
       </g>
       <g data-agreed-caption-guide="">
