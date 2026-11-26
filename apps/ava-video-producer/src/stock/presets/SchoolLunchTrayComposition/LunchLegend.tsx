@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { FoodSymbol } from "./FoodSymbol/FoodSymbol";
+import { LunchCheckedLabel } from "./LunchCheckedLabel";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
 import type { ReactNode } from "react";
 
@@ -16,24 +16,15 @@ export function LunchLegend({ input, accent }: Readonly<Props>): ReactNode {
         <g transform="translate(12 74)">
           <FoodSymbol symbol={component.symbol} color={accent} />
         </g>
-        <FitText
-          text={`${index + 1}`}
+        <LunchCheckedLabel
+          slotId={`plannedComponents.${index}.index`}
           x={28}
           y={79}
-          width={16}
-          fontSize={12}
-          maxLines={1}
-          normalizeWhitespace
         />
-        <FitText
-          text={component.label}
+        <LunchCheckedLabel
+          slotId={`plannedComponents.${index}.label`}
           x={48}
           y={69}
-          width={164}
-          fontSize={14}
-          maxLines={3}
-          breakLongWords
-          normalizeWhitespace
         />
       </g>
     );

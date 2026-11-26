@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 type Props = {
   component: Input["plannedComponents"][number];
   frame: number;
+  learnerIndex: number;
   index: number;
   isServed: boolean;
   showNames: boolean;
@@ -26,7 +27,7 @@ export function TrayCompartment(props: Readonly<Props>): ReactNode {
     >
       <TrayCompartmentBody {...presentation} />
       <CompartmentLabel
-        component={props.component}
+        learnerIndex={props.learnerIndex}
         index={props.index}
         showNames={props.showNames}
       />

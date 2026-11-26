@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSchoolLunchTrayCompositionTextSlots } from "./getSchoolLunchTrayCompositionTextSlots/getSchoolLunchTrayCompositionTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SchoolLunchTrayComposition.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const schoolLunchTrayCompositionContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSchoolLunchTrayCompositionTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

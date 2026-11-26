@@ -1,38 +1,28 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import type { Input } from "./SchoolLunchTrayComposition.schema";
+import { LunchCheckedLabel } from "./LunchCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  component: Input["plannedComponents"][number];
+  learnerIndex: number;
   index: number;
   showNames: boolean;
 };
 /** Compartment Label for the authored scene. */
 export function CompartmentLabel({
-  component,
+  learnerIndex,
   index,
   showNames,
 }: Readonly<Props>): ReactNode {
   return showNames ? (
-    <FitText
-      text={component.label}
+    <LunchCheckedLabel
+      slotId={`trays.${learnerIndex}.compartments.${index}.label`}
       x={-34}
       y={14}
-      width={96}
-      fontSize={12}
-      maxLines={4}
-      breakLongWords
-      normalizeWhitespace
     />
   ) : (
-    <FitText
-      text={String(index + 1)}
+    <LunchCheckedLabel
+      slotId={`trays.${learnerIndex}.compartments.${index}.index`}
       x={10}
       y={39}
-      width={24}
-      fontSize={14}
-      maxLines={1}
-      normalizeWhitespace
     />
   );
 }
