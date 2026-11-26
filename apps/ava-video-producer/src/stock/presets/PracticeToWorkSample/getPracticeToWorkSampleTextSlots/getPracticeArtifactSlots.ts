@@ -1,5 +1,6 @@
 import {
   getBoundsClearedOfObstacles,
+  type StockBoundsEdges,
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
@@ -108,7 +109,7 @@ type ArtifactPoseBoundsOptions = {
   pose: Readonly<PracticeFramePose>;
   bands: ReturnType<typeof getStockSlotLineBounds>;
   localSpan: Readonly<{ xMin: number; xMax: number }>;
-  edges: Readonly<{ left: number; top: number; right: number; bottom: number }>;
+  edges: Readonly<StockBoundsEdges>;
   restX: number;
   isPractice: boolean;
 };

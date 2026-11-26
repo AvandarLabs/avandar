@@ -5,9 +5,12 @@ import test from "node:test";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { denseInput } from "../presets/SchoolCostSatchel/SchoolCostSatchel.fixtures";
 import { getSatchelTimelineFromTheme } from "../presets/SchoolCostSatchel/SchoolCostSatchelTextGeometry";
+import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { HandoverConvoyPracticeSatchelFixtures as Helpers } from "./HandoverConvoyPracticeSatchelFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { Input } from "../presets/SchoolCostSatchel/SchoolCostSatchel.schema";
 
 const BASE_INPUT: Input = {
@@ -28,9 +31,35 @@ const BASE_INPUT: Input = {
   caption: "example costs, not an affordability test",
 };
 
+const LARGEST_FIRST_INPUT: Input = {
+  ...BASE_INPUT,
+  unpackOrder: "largest-first",
+  expenses: [
+    { id: "clothing", label: "axe", object: "clothing", amount: 1 },
+    { id: "book", label: "sum", object: "book", amount: 3 },
+    { id: "fare", label: "van", object: "ticket", amount: 2 },
+  ],
+};
+
 function _extractSlotIds(markup: string): string[] {
   return [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
     return match[1];
+  });
+}
+
+function _assertPaintedFrame(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+  frame: number,
+): void {
+  const markup = Helpers.render("school-cost-satchel", input, source, frame);
+  const paintedIds = new Set(_extractSlotIds(markup));
+  const declaredSlots = Helpers.slots("school-cost-satchel", input, source);
+  assert.equal(paintedIds.size, declaredSlots.length);
+  declaredSlots.forEach((slot) => {
+    const measured = getStockTextLayoutFromSlot(slot);
+    assert.equal(measured.ok, true, slot.slotId);
+    assertGeospatialSlotPaint(measured.value, markup);
   });
 }
 
@@ -102,19 +131,14 @@ test("school-cost-satchel paints active checked spans across frames and share to
   assert.equal(hiddenShareIds.length, 13);
 });
 
-test("school-cost-satchel paints all 12 curated face/weight instances", () => {
+test("school-cost-satchel paints all 12 curated face/weight instances and largest-first order", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
     ([400, 500, 600, 700] as const).forEach((weight) => {
       const source = Helpers.patchDataText({ font, weight });
-      const markup = Helpers.render(
-        "school-cost-satchel",
-        BASE_INPUT,
-        source,
-        150,
-      );
-      assert.equal(_extractSlotIds(markup).length, 16);
+      _assertPaintedFrame(BASE_INPUT, source, 150);
     });
   });
+  _assertPaintedFrame(LARGEST_FIRST_INPUT, Helpers.theme("figtreeStudio"), 150);
 });
 
 test("school-cost-satchel rejects unsupported CJK on curated render and admits Classic", () => {
