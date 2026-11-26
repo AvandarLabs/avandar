@@ -23,7 +23,8 @@ import type {
 type PresetId =
   | "community-coordination-table"
   | "component-material-return"
-  | "compute-capacity-consolidation";
+  | "compute-capacity-consolidation"
+  | "contact-window-overlap";
 
 type PatchThemeOptions = {
   font?: string;
@@ -267,10 +268,15 @@ export const CommunityMaterialComputeContactFixtures = {
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+          : preset === "compute-capacity-consolidation"
+            ? createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              )
+            : createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

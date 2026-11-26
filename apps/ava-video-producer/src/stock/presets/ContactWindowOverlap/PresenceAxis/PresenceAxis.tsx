@@ -7,33 +7,19 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input };
 /** One fixed axis owns all record and investigation-window bounds. */
-export function PresenceAxis({ input }: Readonly<Props>): ReactNode {
+export function PresenceAxis(_props: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <SceneLabel
-        text={input.investigationWindow.label}
-        x={350}
-        y={125}
-        width={530}
-        lines={2}
-      />
-      <SceneLabel
-        text={input.axis.unitLabel}
-        x={32}
-        y={160}
-        width={240}
-        lines={3}
-      />
+      <SceneLabel slotId="investigationWindow.label" />
+      <SceneLabel slotId="axis.unitLabel" />
       <SketchedShape
         shape={{ kind: "path", d: "M280 180 H910" }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.inactive}
       />
-      <AxisEndLabel x={280}>{input.axis.start}</AxisEndLabel>
-      <AxisEndLabel x={910} anchor="end">
-        {input.axis.end}
-      </AxisEndLabel>
+      <AxisEndLabel slotId="axis.start" />
+      <AxisEndLabel slotId="axis.end" anchor="end" />
     </g>
   );
 }
