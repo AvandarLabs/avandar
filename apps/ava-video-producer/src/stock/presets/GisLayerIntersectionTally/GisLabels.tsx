@@ -1,7 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GisCaptionSlots } from "./GisCaptionSlots/GisCaptionSlots";
 import { GisTally } from "./GisTally";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 
@@ -11,19 +10,8 @@ type Props = {
   selectedQuantity: number;
   totalQuantity: number;
 };
-type Slot = [
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  fontSize: FitTextSize,
-  maxLines: number,
-  color?: string,
-];
-/**
- * Authored labels occupy fixed slots with complete text at every accepted
- * bound.
- */
+
+/** Authored labels occupy checked slots with complete text at every bound. */
 export function GisLabels({
   input,
   frame,
@@ -31,34 +19,29 @@ export function GisLabels({
   totalQuantity,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots: Slot[] = [
-    [input.copy.context, 40, 35, 880, 16, 1],
-    [
-      input.operation === "intersection"
-        ? input.copy.intersection
-        : input.copy.difference,
-      40,
-      79,
-      880,
-      16,
-      1,
-    ],
-    ...input.layers.map((layer, index): Slot => {
-      return [
-        layer.label,
-        40 + index * 270,
-        119,
-        250,
-        14,
-        3,
-        index ? tokens.color.positive : tokens.color.accentAlt,
-      ];
+  const operationSlotId =
+    input.operation === "intersection"
+      ? "copy.intersection"
+      : "copy.difference";
+  const slots = [
+    { slotId: "copy.context" },
+    { slotId: operationSlotId },
+    ...input.layers.map((_layer, index) => {
+      return {
+        slotId: `layers.${index}.label`,
+        color: index ? tokens.color.positive : tokens.color.accentAlt,
+      };
     }),
   ];
   return (
     <g>
       <GisCaptionSlots slots={slots} />
-      <GisTally {...{ input, frame, selectedQuantity, totalQuantity }} />
+      <GisTally
+        input={input}
+        frame={frame}
+        selectedQuantity={selectedQuantity}
+        totalQuantity={totalQuantity}
+      />
     </g>
   );
 }

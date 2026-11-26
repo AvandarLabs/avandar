@@ -1,5 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
+import { GisCheckedLabel } from "./GisCheckedLabel";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 
@@ -9,30 +8,19 @@ type Props = {
   selectedQuantity: number;
   totalQuantity: number;
 };
-type Slot = [
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  fontSize: FitTextSize,
-  maxLines: number,
-  color?: string,
-];
-/**
- * Authored labels occupy fixed slots with complete text at every accepted
- * bound.
- */
+
+/** Authored tally labels occupy checked slots revealed at frame 108. */
 export function GisTally({
   input,
   frame,
   selectedQuantity,
   totalQuantity,
 }: Readonly<Props>): ReactNode {
-  const slots: Slot[] = [
-    [input.copy.selected, 40, 488, 240, 12, 4],
-    [input.copy.total, 300, 488, 240, 12, 4],
-    [`${selectedQuantity} / ${totalQuantity}`, 40, 574, 160, 24, 1],
-    [input.copy[input.measure], 220, 556, 320, 14, 3],
+  const slotIds = [
+    "copy.selected",
+    "copy.total",
+    "tally.ratio",
+    `copy.${input.measure}`,
   ];
   return (
     <g
@@ -40,15 +28,8 @@ export function GisTally({
       data-selected-quantity={selectedQuantity}
       data-total-quantity={totalQuantity}
     >
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize, maxLines, color }}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
+      {slotIds.map((slotId) => {
+        return <GisCheckedLabel key={slotId} slotId={slotId} />;
       })}
     </g>
   );
