@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MarketCheckedLabel } from "./MarketCheckedLabel";
+import { MarketCheckedRawText } from "./MarketCheckedRawText";
 import type { Input } from "./HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
 
@@ -10,34 +10,18 @@ export function MarketBalance({
   balance,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   if (!input.showRemainingBalance) {
     return null;
   }
   return (
     <g data-balance={balance}>
-      <FitText
-        text={input.labels.remaining}
-        x={40}
-        y={521}
-        width={190}
-        fontSize={12}
-        maxLines={3}
-        normalizeWhitespace
-        breakLongWords
-      />
-      <text
-        data-retained-credits={balance}
-        x={265}
-        y={521}
-        textAnchor="end"
+      <MarketCheckedLabel slotId="labels.remaining" />
+      <MarketCheckedRawText
+        slotId="balance.value"
+        text={String(balance)}
         fill={accent}
-        fontFamily={tokens.text.graphic.secondary.fontFamily}
-        fontWeight={tokens.text.graphic.secondary.fontWeight}
-        fontSize={tokens.text.graphic.secondary.fontSize}
-      >
-        {balance}
-      </text>
+        dataRetainedCredits={balance}
+      />
     </g>
   );
 }

@@ -1,29 +1,21 @@
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MarketCheckedRawText } from "../MarketCheckedRawText";
 import type { ReactNode } from "react";
 
 type Props = {
   total: number;
   accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the total with authored geometry. */
+/** Renders the checked checkout total with authored geometry. */
 export function MarketCheckoutTotal({
   total,
   accent,
-  tokens,
 }: Readonly<Props>): ReactNode {
   return (
-    <text
-      data-total={total}
-      x={550}
-      y={521}
+    <MarketCheckedRawText
+      slotId="checkout.total"
       fill={accent}
-      fontFamily={tokens.text.graphic.secondary.fontFamily}
-      fontWeight={tokens.text.graphic.secondary.fontWeight}
-      fontSize={tokens.text.graphic.secondary.fontSize}
-    >
-      {total}
-    </text>
+      dataTotal={total}
+    />
   );
 }

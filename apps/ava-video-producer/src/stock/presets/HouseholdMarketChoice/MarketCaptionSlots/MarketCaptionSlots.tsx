@@ -1,25 +1,16 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
+import { MarketCheckedLabel } from "../MarketCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  labels: Array<[string, number, number, number, FitTextSize]>;
+  slotIds: readonly string[];
 };
 
-/** Renders the text label with authored geometry. */
-export function MarketCaptionSlots({ labels }: Readonly<Props>): ReactNode {
+/** Renders the checked caption and role labels with authored geometry. */
+export function MarketCaptionSlots({ slotIds }: Readonly<Props>): ReactNode {
   return (
     <>
-      {labels.map(([text, x, y, width, fontSize]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize }}
-            maxLines={3}
-            normalizeWhitespace
-            breakLongWords
-          />
-        );
+      {slotIds.map((slotId) => {
+        return <MarketCheckedLabel key={slotId} slotId={slotId} />;
       })}
     </>
   );

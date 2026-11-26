@@ -10,7 +10,6 @@ type Props = {
   input: Input;
   frame: number;
   accent: string;
-  total: number;
 };
 /**
  * Authored tender stays in the shopper's free hand, then crosses below the
@@ -20,7 +19,6 @@ export function MarketTender({
   input,
   frame,
   accent,
-  total,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -53,7 +51,7 @@ export function MarketTender({
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <TenderTotal total={total} accent={accent} />
+      <TenderTotal accent={accent} />
     </g>
   );
 }

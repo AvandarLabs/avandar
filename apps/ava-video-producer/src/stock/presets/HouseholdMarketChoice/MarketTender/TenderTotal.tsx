@@ -1,22 +1,17 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MarketCheckedRawText } from "../MarketCheckedRawText";
 import type { ReactNode } from "react";
 
-type Props = { total: number; accent: string };
+type Props = { accent: string };
 
 /** Prints the payment total on the banknote or voucher for `MarketTender`. */
-export function TenderTotal({ total, accent }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+export function TenderTotal({ accent }: Readonly<Props>): ReactNode {
   return (
-    <text
+    <MarketCheckedRawText
+      slotId="tender.total"
       x={0}
       y={5}
-      fontFamily={tokens.text.graphic.value.fontFamily}
-      fontWeight={tokens.text.graphic.value.fontWeight}
-      fontSize={tokens.text.graphic.value.fontSize}
       fill={accent}
-      textAnchor="middle"
-    >
-      {total}
-    </text>
+      classicOrder="tender"
+    />
   );
 }

@@ -1,7 +1,6 @@
 import { prop } from "@avandar/utils";
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MarketBalance } from "./MarketBalance";
+import { MarketCheckedLabel } from "./MarketCheckedLabel";
 import { MarketCheckoutTotal } from "./MarketCheckoutTotal/MarketCheckoutTotal";
 import { MarketCheckoutUnitLabel } from "./MarketCheckoutUnitLabel/MarketCheckoutUnitLabel";
 import { MarketTender } from "./MarketTender/MarketTender";
@@ -17,7 +16,6 @@ export function MarketCheckout({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const total = input.products.filter(prop("chosen")).reduce((sum, product) => {
     return sum + product.price;
   }, 0);
@@ -25,30 +23,12 @@ export function MarketCheckout({
   const balance = input.availableCredits - paid;
   return (
     <g>
-      <MarketTender {...{ input, frame, accent, total }} />
-      <MarketCheckoutUnitLabel input={input} />
-      <FitText
-        text={input.labels.total}
-        x={280}
-        y={521}
-        width={220}
-        fontSize={12}
-        maxLines={3}
-        normalizeWhitespace
-        breakLongWords
-      />
-      <MarketCheckoutTotal {...{ total, accent, tokens }} />
-      <MarketBalance {...{ input, balance, accent }} />
-      <FitText
-        text={input.labels.tender}
-        x={40}
-        y={577}
-        width={880}
-        fontSize={14}
-        maxLines={1}
-        normalizeWhitespace
-        breakLongWords
-      />
+      <MarketTender input={input} frame={frame} accent={accent} />
+      <MarketCheckoutUnitLabel />
+      <MarketCheckedLabel slotId="labels.total" />
+      <MarketCheckoutTotal total={total} accent={accent} />
+      <MarketBalance input={input} balance={balance} accent={accent} />
+      <MarketCheckedLabel slotId="labels.tender" />
     </g>
   );
 }
