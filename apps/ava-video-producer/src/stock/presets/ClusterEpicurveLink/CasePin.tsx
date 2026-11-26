@@ -1,7 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CaseKey } from "./CaseKey/CaseKey";
+import { ClusterCheckedFitLabel } from "./ClusterCheckedFitLabel";
 import type { getCasePositionsFromInput } from "./getCasePositionsFromInput";
 import type { ReactNode } from "react";
 
@@ -47,9 +47,9 @@ export function CasePin({
         opacity={isFocused ? motion.ramp(frame, 90, motion.hero) : 0}
       />
       <CaseKey position={position} frame={frame} accent={accent} />
-      <LabelSlots
-        labels={[[record.label, 660, 158 + index * 26, 282, 12, 1]]}
-      />
+      <g>
+        <ClusterCheckedFitLabel slotId={`cases.${index}.label`} />
+      </g>
     </g>
   );
 }

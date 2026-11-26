@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
 import { type CaseProps as Props } from "./HistogramSegmentsShared.types";
 import type { ReactNode } from "react";
 /** One case's numbered segment, lit once its investigation is linked. */
@@ -12,6 +13,7 @@ export function HistogramCase({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const isLit = isInvestigated && frame >= 36;
+  const fill = isLit ? tokens.color.onAccent : tokens.color.text;
   return (
     <g
       data-histogram-case={record.id}
@@ -34,17 +36,19 @@ export function HistogramCase({
             : tokens.alpha.dimmed
         }
       />
-      <text
-        x={histogramX}
-        y={histogramY - 1}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
-        fill={isLit ? tokens.color.onAccent : tokens.color.text}
-        textAnchor="middle"
-      >
-        {index + 1}
-      </text>
+      <ClusterCheckedRawText slotId={`cases.${index}.segment`} fill={fill}>
+        <text
+          x={histogramX}
+          y={histogramY - 1}
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+          fill={fill}
+          textAnchor="middle"
+        >
+          {index + 1}
+        </text>
+      </ClusterCheckedRawText>
     </g>
   );
 }

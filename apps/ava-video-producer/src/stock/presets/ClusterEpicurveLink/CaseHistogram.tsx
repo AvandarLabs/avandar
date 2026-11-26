@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClusterCheckedRawText } from "./ClusterCheckedRawText";
 import { HistogramLabels } from "./HistogramLabels/HistogramLabels";
 import { HistogramSegments } from "./HistogramSegments/HistogramSegments";
 import type { Input } from "./ClusterEpicurveLink.schema";
@@ -31,17 +32,22 @@ export function CaseHistogram({
               profile={tokens.sketch.shape}
               stroke={tokens.color.line}
             />
-            <text
-              x={365 + index * 38}
-              y={361}
-              textAnchor="middle"
+            <ClusterCheckedRawText
+              slotId={`histogram.bins.${index}.axis`}
               fill={tokens.color.textMuted}
-              fontFamily={tokens.text.graphic.data.fontFamily}
-              fontWeight={tokens.text.graphic.data.fontWeight}
-              fontSize={tokens.text.graphic.data.fontSize}
             >
-              {index === input.timeBins.length ? "?" : index + 1}
-            </text>
+              <text
+                x={365 + index * 38}
+                y={361}
+                textAnchor="middle"
+                fill={tokens.color.textMuted}
+                fontFamily={tokens.text.graphic.data.fontFamily}
+                fontWeight={tokens.text.graphic.data.fontWeight}
+                fontSize={tokens.text.graphic.data.fontSize}
+              >
+                {index === input.timeBins.length ? "?" : index + 1}
+              </text>
+            </ClusterCheckedRawText>
           </g>
         );
       })}

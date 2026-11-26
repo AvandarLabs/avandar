@@ -1,4 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
 import { IdentityGuide } from "./IdentityGuide";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props as ParentProps } from "./TravelingCaseShared.types";
@@ -29,17 +30,24 @@ export function LiftedCase(options: Readonly<Props>): ReactNode {
         fill={options.tokens.color.surface}
         stroke={options.accent}
       />
-      <text
-        x={options.x}
-        y={options.y + 4}
+      <ClusterCheckedRawText
+        slotId={`cases.${options.index}.lifted`}
         fill={options.tokens.color.text}
-        textAnchor="middle"
-        fontFamily={options.tokens.text.graphic.data.fontFamily}
-        fontWeight={options.tokens.text.graphic.data.fontWeight}
-        fontSize={options.tokens.text.graphic.data.fontSize}
+        liveX={options.x}
+        liveY={options.y + 4}
       >
-        {options.index + 1}
-      </text>
+        <text
+          x={options.x}
+          y={options.y + 4}
+          fill={options.tokens.color.text}
+          textAnchor="middle"
+          fontFamily={options.tokens.text.graphic.data.fontFamily}
+          fontWeight={options.tokens.text.graphic.data.fontWeight}
+          fontSize={options.tokens.text.graphic.data.fontSize}
+        >
+          {options.index + 1}
+        </text>
+      </ClusterCheckedRawText>
     </g>
   );
 }

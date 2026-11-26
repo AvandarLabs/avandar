@@ -6,8 +6,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeThemePatchFromStockColors } from "../../../videoTheme/makeThemePatchFromStockColors/makeThemePatchFromStockColors";
 import { VideoThemeScope } from "../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { ClusterEpicurveLink } from "./ClusterEpicurveLink";
 import { clusterEpicurveLinkContract } from "./ClusterEpicurveLink.contract";
 import {
@@ -17,6 +20,7 @@ import {
   changedInput,
 } from "./ClusterEpicurveLink.fixtures";
 import { inputSchema, type Input } from "./ClusterEpicurveLink.schema";
+import { getClusterEpicurveLinkTextSlots } from "./getClusterEpicurveLinkTextSlots/getClusterEpicurveLinkTextSlots";
 
 test("default cluster hold frame renders five histogram cases and investigation count three", () => {
   const markup = _render({ frame: 150 });
@@ -241,8 +245,12 @@ test("selected histogram identity numerals contrast against their bright blocks"
 test("selected histogram identities keep at least 4.5 contrast under light and dark accents", async () => {
   const { HistogramSegments } =
     await import("./HistogramSegments/HistogramSegments");
-  const { defaultInput: identityInput } =
-    await import("./ClusterEpicurveLink.fixtures");
+  const slots = getClusterEpicurveLinkTextSlots({
+    input: defaultInput,
+    theme: makeResolvedVideoThemeFromSource(
+      VideoThemeSnapshots.toSource({ overrideIds: [] }),
+    ),
+  });
   const luminance = (color: string) => {
     return color
       .slice(1)
@@ -264,10 +272,13 @@ test("selected histogram identities keep at least 4.5 contrast under light and d
       const markup = renderToStaticMarkup(
         createElement(VideoThemeScope, {
           patches: [makeThemePatchFromStockColors({ accent })],
-          children: createElement(HistogramSegments, {
-            input: identityInput,
-            frame: 150,
-            accent,
+          children: createElement(StockTextSlotsContext.Provider, {
+            value: slots,
+            children: createElement(HistogramSegments, {
+              input: defaultInput,
+              frame: 150,
+              accent,
+            }),
           }),
         }),
       );
