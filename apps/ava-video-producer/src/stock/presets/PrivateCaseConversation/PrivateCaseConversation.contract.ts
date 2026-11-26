@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPrivateCaseConversationTextSlots } from "./getPrivateCaseConversationTextSlots/getPrivateCaseConversationTextSlots";
 import { controls } from "./PrivateCaseConversation.controls";
 import { DEFAULT_INPUT, fixtures } from "./PrivateCaseConversation.fixtures";
 import {
@@ -28,4 +30,8 @@ export const privateCaseConversationContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPrivateCaseConversationTextSlots,
+  }),
 } satisfies StockContract<Input>;

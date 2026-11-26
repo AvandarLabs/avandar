@@ -17,11 +17,12 @@ export function ConversationPeople({
   return (
     <g>
       <WaitingSpace input={input} opacity={opacity} />
-      {input.people.map((person) => {
+      {input.people.map((person, index) => {
         return (
           <ConversationPerson
             key={person.id}
             person={person}
+            personIndex={index}
             frame={frame}
             waitingOpacity={opacity}
             accent={accent}
