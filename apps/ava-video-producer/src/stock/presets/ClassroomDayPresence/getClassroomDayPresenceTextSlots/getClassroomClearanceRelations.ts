@@ -56,9 +56,12 @@ function _linkDayRow(
   desks: readonly ClassroomDeskPosition[],
   unknownIndices: ReadonlySet<number>,
 ): void {
-  const ordered = Array.from({ length: input.days.length }, (_u, index) => {
-    return [`days.${index}.number`, `days.${index}.label`];
-  }).flat();
+  const ordered = Array.from(
+    { length: input.days.length },
+    (_unused, index) => {
+      return [`days.${index}.number`, `days.${index}.label`];
+    },
+  ).flat();
   ordered.forEach((slotId, index) => {
     ordered.slice(index + 1).forEach((rightId) => {
       _addHorizontal(relations, slotId, rightId);
@@ -159,7 +162,11 @@ function _linkDeskPairs(
 ): void {
   desks.forEach((first, firstIndex) => {
     desks.slice(firstIndex + 1).forEach((second) => {
-      if (Math.abs(first.y - second.y) < 40) {
+      if (
+        Math.abs(first.y - second.y) < 40 ||
+        (Math.abs(first.x - second.x) >= 140 &&
+          Math.abs(first.y - second.y) < 120)
+      ) {
         const left = first.x < second.x ? first : second;
         const right = first.x < second.x ? second : first;
         _linkSameRowDesks(relations, left, right, input, unknownIndices);

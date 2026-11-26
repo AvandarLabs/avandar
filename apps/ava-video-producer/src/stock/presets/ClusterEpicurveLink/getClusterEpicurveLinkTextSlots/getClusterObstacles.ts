@@ -3,6 +3,7 @@ import { makeVideoShapeScalesFromSemanticTokens } from "../../../../videoTheme/m
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ClusterEpicurveLink.schema";
+import type { ClusterFramePose } from "../ClusterEpicurveLinkTextGeometry";
 import type { getCasePositionsFromInput } from "../getCasePositionsFromInput";
 
 /** Static obstacle box tagged with its geometry source for attribution. */
@@ -15,7 +16,18 @@ type ClusterObstacleOptions = {
   positions: ReturnType<typeof getCasePositionsFromInput>;
 };
 
+type ClusterGuideOptions = {
+  input: Readonly<Input>;
+  positions: ReturnType<typeof getCasePositionsFromInput>;
+};
+
+type ClusterLiftedPoseOptions = {
+  pose: Readonly<ClusterFramePose>;
+  liftedPaints: ReadonlyMap<number, StockObstacleBox>;
+};
+
 const DEFAULT_STROKE_HALF = 0.5;
+const LIFTED_OUTER_RADIUS = 9 + DEFAULT_STROKE_HALF;
 const MAP_PANEL: ClusterObstacle = {
   kind: "solid",
   xMin: 45,
@@ -78,6 +90,26 @@ function _getHistogramAndKeyObstacles(
   return [...binLines, ...bars, ...keyBoxes];
 }
 
+function _getButtSegmentBox(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  halfStroke: number,
+): StockObstacleBox {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const offsetX =
+    length > 1e-9 ? (Math.abs(y2 - y1) / length) * halfStroke : halfStroke;
+  const offsetY =
+    length > 1e-9 ? (Math.abs(x2 - x1) / length) * halfStroke : halfStroke;
+  return {
+    xMin: Math.min(x1, x2) - offsetX,
+    xMax: Math.max(x1, x2) + offsetX,
+    yMin: Math.min(y1, y2) - offsetY,
+    yMax: Math.max(y1, y2) + offsetY,
+  };
+}
+
 /**
  * Returns every categorized static non-text obstacle box in
  * `cluster-epicurve-link`, including map panel, investigation bracket,
@@ -95,4 +127,60 @@ export function getClusterObstacles({
     _getBracketObstacle(positions, bracketHalf),
     ..._getHistogramAndKeyObstacles(input.timeBins.length, positions),
   ];
+}
+
+/**
+ * Returns dashed identity-guide line boxes for investigated cases when
+ * `showIdentityGuides` is enabled.
+ */
+export function getClusterGuideObstacles({
+  input,
+  positions,
+}: Readonly<ClusterGuideOptions>): StockObstacleBox[] {
+  if (!input.showIdentityGuides) {
+    return [];
+  }
+  return positions.filter(prop("isInvestigated")).map((position) => {
+    return _getButtSegmentBox(
+      position.mapX,
+      position.mapY,
+      position.histogramX,
+      position.histogramY - 6,
+      DEFAULT_STROKE_HALF,
+    );
+  });
+}
+
+/**
+ * Returns animated lifted-case circle and numeral paint boxes for one sampled
+ * frame whenever `pose.visibility > 0`.
+ */
+export function getClusterLiftedPoseObstacles({
+  pose,
+  liftedPaints,
+}: Readonly<ClusterLiftedPoseOptions>): StockObstacleBox[] {
+  if (pose.visibility <= 0) {
+    return [];
+  }
+  return pose.liftedByIndex.flatMap((lifted) => {
+    const circleBox: StockObstacleBox = {
+      xMin: lifted.x - LIFTED_OUTER_RADIUS,
+      xMax: lifted.x + LIFTED_OUTER_RADIUS,
+      yMin: lifted.y - LIFTED_OUTER_RADIUS,
+      yMax: lifted.y + LIFTED_OUTER_RADIUS,
+    };
+    const paint = liftedPaints.get(lifted.index);
+    if (!paint) {
+      return [circleBox];
+    }
+    return [
+      circleBox,
+      {
+        xMin: paint.xMin + lifted.x,
+        xMax: paint.xMax + lifted.x,
+        yMin: paint.yMin + lifted.y,
+        yMax: paint.yMax + lifted.y,
+      },
+    ];
+  });
 }

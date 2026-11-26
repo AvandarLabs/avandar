@@ -1,6 +1,6 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
+import { SketchedShape } from "../../primitives/SketchedShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClusterCheckedRawText } from "./ClusterCheckedRawText";
 import type { ReactNode } from "react";
 
 type Props = { index: number; isUnknown: boolean };

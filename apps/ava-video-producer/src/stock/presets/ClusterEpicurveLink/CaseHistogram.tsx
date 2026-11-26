@@ -1,4 +1,4 @@
-import { CaseHistogramBin } from "./CaseHistogramBin/CaseHistogramBin";
+import { CaseHistogramBin } from "./CaseHistogramBin";
 import { HistogramLabels } from "./HistogramLabels/HistogramLabels";
 import { HistogramSegments } from "./HistogramSegments/HistogramSegments";
 import type { Input } from "./ClusterEpicurveLink.schema";

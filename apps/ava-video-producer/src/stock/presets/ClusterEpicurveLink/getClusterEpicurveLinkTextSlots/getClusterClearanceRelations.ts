@@ -58,17 +58,23 @@ function _linkBinsAndAxis(
   relations: Map<string, MutableRelation>,
   binCount: number,
 ): void {
-  const axisIds = Array.from({ length: binCount + 1 }, (_u, index) => {
+  const axisIds = Array.from({ length: binCount + 1 }, (_unused, index) => {
     return `histogram.bins.${index}.axis`;
   });
   _linkOrderedRow(relations, axisIds);
-  const row0 = Array.from({ length: Math.min(3, binCount) }, (_u, index) => {
-    return [`timeBins.${index}.number`, `timeBins.${index}.label`];
-  }).flat();
-  const row1 = Array.from({ length: Math.max(0, binCount - 3) }, (_u, i) => {
-    const index = i + 3;
-    return [`timeBins.${index}.number`, `timeBins.${index}.label`];
-  }).flat();
+  const row0 = Array.from(
+    { length: Math.min(3, binCount) },
+    (_unused, index) => {
+      return [`timeBins.${index}.number`, `timeBins.${index}.label`];
+    },
+  ).flat();
+  const row1 = Array.from(
+    { length: Math.max(0, binCount - 3) },
+    (_unused, offset) => {
+      const index = offset + 3;
+      return [`timeBins.${index}.number`, `timeBins.${index}.label`];
+    },
+  ).flat();
   _linkOrderedRow(relations, row0);
   _linkOrderedRow(relations, row1);
   const footerTargets = [
@@ -98,7 +104,7 @@ function _linkCaseRows(
   relations: Map<string, MutableRelation>,
   caseCount: number,
 ): void {
-  const caseLabelIds = Array.from({ length: caseCount }, (_u, index) => {
+  const caseLabelIds = Array.from({ length: caseCount }, (_unused, index) => {
     return `cases.${index}.label`;
   });
   const lowerRight = [...caseLabelIds, "copy.unit"];
@@ -124,7 +130,7 @@ function _collectClusterSlotIds(input: Readonly<Input>): string[] {
     ...input.cases.map((_item, index) => {
       return `cases.${index}.label`;
     }),
-    ...Array.from({ length: input.timeBins.length + 1 }, (_u, index) => {
+    ...Array.from({ length: input.timeBins.length + 1 }, (_unused, index) => {
       return `histogram.bins.${index}.axis`;
     }),
     ...input.timeBins.flatMap((_bin, index) => {

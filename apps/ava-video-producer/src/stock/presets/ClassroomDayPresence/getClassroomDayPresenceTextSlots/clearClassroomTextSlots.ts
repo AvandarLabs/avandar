@@ -93,8 +93,8 @@ function _getClassroomDifferentialDiagnostic(
   const doesTighten = (kind: ClassroomObstacle["kind"]): boolean => {
     return !_boundsMatch(
       baseRect,
-      _clearAcrossPoses(bands, baseRect, context.poseObstacles, (o) => {
-        return isActive(o) && o.kind === kind;
+      _clearAcrossPoses(bands, baseRect, context.poseObstacles, (obstacle) => {
+        return isActive(obstacle) && obstacle.kind === kind;
       }),
     );
   };

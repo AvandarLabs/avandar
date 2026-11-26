@@ -174,3 +174,45 @@ test("cluster epicurve link attributes rough box and rough shape differentially 
     return fixtures.render(preset, input, classicExtreme, 60);
   });
 });
+
+test("cluster epicurve link attributes travel overshoot to exposed map and curve headers on a 12-case stack", () => {
+  const denseBase = stockContracts[preset].fixtures[2].input;
+  const stackedInput = {
+    ...denseBase,
+    cases: denseBase.cases.map((record) => {
+      return { ...record, x: 50, y: 0, onsetBinId: denseBase.timeBins[0].id };
+    }),
+    investigationCaseIds: [denseBase.cases[11].id],
+  };
+  const travelOvershoot = _patchOvershoot("travel", [0.3, 2, 0.6, 2]);
+  const stackedReport = fixtures.report(preset, stackedInput, travelOvershoot);
+  assert.equal(stackedReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      stackedReport,
+      "copy.map",
+      "motion.travel.easing",
+    ) &&
+      _hasUnsupportedGeometry(
+        stackedReport,
+        "copy.curve",
+        "motion.travel.easing",
+      ) &&
+      !_hasUnsupportedGeometry(
+        stackedReport,
+        "copy.context",
+        "motion.travel.easing",
+      ),
+    JSON.stringify(stackedReport.issues),
+  );
+
+  const defaultReport = fixtures.report(
+    preset,
+    stockContracts[preset].defaultInput,
+    travelOvershoot,
+  );
+  assert.ok(
+    !_hasUnsupportedGeometry(defaultReport, "copy.map", "motion.travel.easing"),
+    JSON.stringify(defaultReport.issues),
+  );
+});

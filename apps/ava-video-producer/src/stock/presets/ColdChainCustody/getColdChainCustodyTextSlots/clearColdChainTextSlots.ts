@@ -4,15 +4,18 @@ import {
   type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
-  STOCK_TEXT_CANVAS,
-  getStockTextPaint,
-} from "../../../primitives/stockTextSlots";
+import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import {
   createColdChainNeighbor,
   getColdChainSlotDiagnostic,
 } from "../ColdChainCustodyTextGeometry";
+import {
+  COLD_CHAIN_RIBBON_SLOT_PATTERN,
+  getColdChainSlotBands,
+  prepareColdChainClearanceObstacles,
+  translateColdChainRibbonBands,
+  type PreparedColdChainObstacles,
+} from "./prepareColdChainClearanceObstacles";
 import type {
   StockTextRectangle,
   TextSlot,
@@ -20,7 +23,6 @@ import type {
 import type { ColdChainSlotBuildContext } from "./getColdChainLegendSlots";
 import type { ColdChainObstacle } from "./getColdChainObstaclesForPose";
 
-const RIBBON_SLOT_PATTERN = /^crates\.(\d+)\.id$/;
 const WIDE_MOVING_CANVAS: StockTextRectangle = {
   x: -STOCK_TEXT_CANVAS.width,
   y: -STOCK_TEXT_CANVAS.height,
@@ -51,14 +53,6 @@ function _boundsMatch(
   );
 }
 
-function _getSlotBands(slot: TextSlot): StockObstacleBox[] {
-  if (slot.policy === "single-line") {
-    const paint = getStockTextPaint(slot);
-    return paint ? [paint] : [];
-  }
-  return getStockSlotLineBounds(slot);
-}
-
 function _clearStaticAcrossPoses(
   bands: readonly StockObstacleBox[],
   baseRect: Readonly<StockTextRectangle>,
@@ -78,38 +72,63 @@ function _clearStaticAcrossPoses(
   }, baseRect);
 }
 
+function _shiftMovingObstaclesForPose(
+  obstacles: readonly ColdChainObstacle[],
+  containerXs: readonly number[],
+  crateIndex: number,
+  laneY: number,
+  prepared: PreparedColdChainObstacles,
+  predicate: (obstacle: ColdChainObstacle) => boolean,
+): StockObstacleBox[] {
+  const deltaX = containerXs[crateIndex];
+  const combined: ColdChainObstacle[] = [
+    ...obstacles,
+    ...prepared.staticTextObstacles,
+    ...translateColdChainRibbonBands(
+      prepared.ribbonBands,
+      containerXs,
+      crateIndex,
+    ),
+  ];
+  return combined.filter(predicate).map((obstacle) => {
+    return {
+      xMin: obstacle.xMin - deltaX,
+      xMax: obstacle.xMax - deltaX,
+      yMin: obstacle.yMin - laneY,
+      yMax: obstacle.yMax - laneY,
+    };
+  });
+}
+
 function _clearMovingAcrossPoses(
   bands: readonly StockObstacleBox[],
   crateIndex: number,
   laneY: number,
-  poseObstacles: ColdChainSlotBuildContext["poseObstacles"],
+  context: ColdChainSlotBuildContext,
+  prepared: PreparedColdChainObstacles,
   predicate: (obstacle: ColdChainObstacle) => boolean,
 ): StockTextRectangle {
-  return poseObstacles.reduce<StockTextRectangle>(
+  return context.poseObstacles.reduce<StockTextRectangle>(
     (current, { pose, obstacles }) => {
       const deltaX = pose.containerXs[crateIndex];
-      const shiftedCanvas: StockBoundsEdges = {
-        left: STOCK_TEXT_CANVAS.x - deltaX,
-        top: STOCK_TEXT_CANVAS.y - laneY,
-        right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width - deltaX,
-        bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height - laneY,
-      };
-      const shiftedObstacles: StockObstacleBox[] = obstacles
-        .filter(predicate)
-        .map((obstacle) => {
-          return {
-            xMin: obstacle.xMin - deltaX,
-            xMax: obstacle.xMax - deltaX,
-            yMin: obstacle.yMin - laneY,
-            yMax: obstacle.yMax - laneY,
-          };
-        });
       return getIntersectedStockBounds(
         current,
         getBoundsClearedOfObstacles({
           bands,
-          initial: shiftedCanvas,
-          obstacles: shiftedObstacles,
+          initial: {
+            left: STOCK_TEXT_CANVAS.x - deltaX,
+            top: STOCK_TEXT_CANVAS.y - laneY,
+            right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width - deltaX,
+            bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height - laneY,
+          },
+          obstacles: _shiftMovingObstaclesForPose(
+            obstacles,
+            pose.containerXs,
+            crateIndex,
+            laneY,
+            prepared,
+            predicate,
+          ),
         }),
       );
     },
@@ -152,9 +171,10 @@ function _clearMovingRibbonSlot(
   slot: TextSlot,
   crateIndex: number,
   context: ColdChainSlotBuildContext,
+  prepared: PreparedColdChainObstacles,
 ): TextSlot {
   const laneY = 165 + crateIndex * 50;
-  const bands = _getSlotBands(slot);
+  const bands = getColdChainSlotBands(slot);
   const runMoving = (
     predicate: (obstacle: ColdChainObstacle) => boolean,
   ): StockTextRectangle => {
@@ -162,7 +182,8 @@ function _clearMovingRibbonSlot(
       bands,
       crateIndex,
       laneY,
-      context.poseObstacles,
+      context,
+      prepared,
       predicate,
     );
   };
@@ -178,45 +199,60 @@ function _clearMovingRibbonSlot(
   };
 }
 
+function _getStaticSlotDiagnostic(
+  bands: readonly StockObstacleBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  context: ColdChainSlotBuildContext,
+  prepared: PreparedColdChainObstacles,
+): ReturnType<typeof getColdChainSlotDiagnostic> {
+  const doesTighten = (kind: ColdChainObstacle["kind"]): boolean => {
+    return !_boundsMatch(
+      baseRect,
+      _clearStaticAcrossPoses(
+        bands,
+        baseRect,
+        prepared.staticPoseObstacles,
+        (obstacle) => {
+          return obstacle.kind === kind;
+        },
+      ),
+    );
+  };
+  return getColdChainSlotDiagnostic({
+    theme: context.theme,
+    boxNeighbor: doesTighten("box")
+      ? createColdChainNeighbor("custody.box", "sketch.box")
+      : undefined,
+    shapeNeighbor: doesTighten("shape")
+      ? createColdChainNeighbor("custody.shape", "sketch.shape")
+      : undefined,
+    motionNeighbor: doesTighten("motion")
+      ? createColdChainNeighbor("custody.travel", "motion.travel.easing")
+      : undefined,
+  });
+}
+
 function _clearStaticPostTextSlot(
   slot: TextSlot,
   context: ColdChainSlotBuildContext,
+  prepared: PreparedColdChainObstacles,
 ): TextSlot {
   if (slot.text.trim().length === 0) {
     return slot;
   }
   const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
-  const bands = _getSlotBands(slot);
-  const doesTighten = (kind: ColdChainObstacle["kind"]): boolean => {
-    return !_boundsMatch(
-      baseRect,
-      _clearStaticAcrossPoses(bands, baseRect, context.poseObstacles, (o) => {
-        return o.kind === kind;
-      }),
-    );
-  };
+  const bands = getColdChainSlotBands(slot);
   return {
     ...slot,
     availableBounds: _clearStaticAcrossPoses(
       bands,
       baseRect,
-      context.poseObstacles,
+      prepared.staticPoseObstacles,
       () => {
         return true;
       },
     ),
-    ...getColdChainSlotDiagnostic({
-      theme: context.theme,
-      boxNeighbor: doesTighten("box")
-        ? createColdChainNeighbor("custody.box", "sketch.box")
-        : undefined,
-      shapeNeighbor: doesTighten("shape")
-        ? createColdChainNeighbor("custody.shape", "sketch.shape")
-        : undefined,
-      motionNeighbor: doesTighten("motion")
-        ? createColdChainNeighbor("custody.travel", "motion.travel.easing")
-        : undefined,
-    }),
+    ..._getStaticSlotDiagnostic(bands, baseRect, context, prepared),
   };
 }
 
@@ -240,12 +276,18 @@ export function clearColdChainTextSlots(
   slots: readonly TextSlot[],
   context: ColdChainSlotBuildContext,
 ): TextSlot[] {
+  const prepared = prepareColdChainClearanceObstacles(slots, context);
   return slots
     .map((slot) => {
-      const ribbonMatch = slot.slotId.match(RIBBON_SLOT_PATTERN);
+      const ribbonMatch = slot.slotId.match(COLD_CHAIN_RIBBON_SLOT_PATTERN);
       return ribbonMatch
-        ? _clearMovingRibbonSlot(slot, Number(ribbonMatch[1]), context)
-        : _clearStaticPostTextSlot(slot, context);
+        ? _clearMovingRibbonSlot(
+            slot,
+            Number(ribbonMatch[1]),
+            context,
+            prepared,
+          )
+        : _clearStaticPostTextSlot(slot, context, prepared);
     })
     .map(_clampClearedSlot);
 }

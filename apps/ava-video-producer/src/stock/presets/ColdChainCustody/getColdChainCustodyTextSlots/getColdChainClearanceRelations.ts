@@ -61,6 +61,11 @@ function _linkHeaderStopsAndCrates(
   const col0Ids = _getColumnIds(0, input);
   const col0Footers = input.showLedger ? ["copy.total"] : [];
   _linkOrderedRow(relations, stopIds);
+  if (stopIds.length > 0) {
+    [...crateIds, ...col0Ids, ...col0Footers].forEach((lowerId) => {
+      _addVertical(relations, stopIds[0], lowerId);
+    });
+  }
   [...stopIds, ...crateIds].forEach((lowerId) => {
     _addVertical(relations, "sceneLabel", lowerId);
     _addVertical(relations, "copy.schematic", lowerId);

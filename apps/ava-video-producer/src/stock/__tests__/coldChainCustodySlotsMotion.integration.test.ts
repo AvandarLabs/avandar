@@ -222,3 +222,68 @@ test("cold chain custody attributes exposed arrival copy when intervening legend
     JSON.stringify({ box: roughBox.issues, shape: roughShape.issues }),
   );
 });
+
+function _hasHeightOverflow(report: TextFitReport, slotId: string): boolean {
+  return report.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === "height-overflow";
+  });
+}
+
+function _createRibbonStopCollisionInput(showIdentityRibbon: boolean): Input {
+  const base = stockContracts[preset].defaultInput;
+  return {
+    ...base,
+    crates: [{ ...base.crates[0], id: "CRATE-01" }],
+    showMonitoring: false,
+    showLedger: false,
+    showIdentityRibbon,
+    stops: [
+      base.stops[0],
+      { ...base.stops[1], label: "WWWWWWWWW WWWWWWWW gg" },
+      { ...base.stops[2], label: "WWWWWWWWWWWWWW WWWWWWWgg" },
+    ],
+  };
+}
+
+test("cold chain custody clears stop labels against moving crate identity ribbons with travel attribution", () => {
+  const source = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 4.2,
+    letterSpacing: 0.4,
+  });
+  const hiddenInput = _createRibbonStopCollisionInput(false);
+  const visibleInput = _createRibbonStopCollisionInput(true);
+  assert.equal(fixtures.report(preset, hiddenInput, source).ok, true);
+
+  const failReport = fixtures.report(preset, visibleInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasHeightOverflow(failReport, "stops.1.label") &&
+      _hasHeightOverflow(failReport, "stops.2.label") &&
+      _hasHeightOverflow(failReport, "crates.0.id"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, visibleInput, source, 150);
+  }, /stops\.[12]\.label|crates\.0\.id/);
+
+  const overshoot = fixtures.report(
+    preset,
+    stockContracts[preset].defaultInput,
+    _patchTravelOvershoot([0.3, 2, 0.6, 2]),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      overshoot,
+      "stops.1.label",
+      "motion.travel.easing",
+    ) &&
+      _hasUnsupportedGeometry(
+        overshoot,
+        "stops.2.label",
+        "motion.travel.easing",
+      ),
+    JSON.stringify(overshoot.issues),
+  );
+});

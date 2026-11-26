@@ -216,3 +216,40 @@ test("cold chain custody clamps extreme post-clearance bounds without emitting i
     [],
   );
 });
+
+test("cold chain custody enforces symmetric vertical clearance between stops.0.label and crates.0.label", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 2.3,
+    letterSpacing: 0.35,
+  });
+  const passingInput: Input = {
+    ...base,
+    showIdentityRibbon: false,
+    stops: base.stops.map((stop, index) => {
+      return index === 0 ? { ...stop, label: "Origin" } : stop;
+    }),
+  };
+  const collidingInput: Input = {
+    ...passingInput,
+    stops: base.stops.map((stop, index) => {
+      return index === 0
+        ? { ...stop, label: "WWWWWWW WWWWWWW WWWWWWgg" }
+        : stop;
+    }),
+  };
+
+  assert.equal(fixtures.report(preset, passingInput, source).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "stops.0.label", "height-overflow") &&
+      _hasIssue(failReport, "crates.0.label", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, source, 150);
+  }, /stops\.0\.label|crates\.0\.label/);
+});

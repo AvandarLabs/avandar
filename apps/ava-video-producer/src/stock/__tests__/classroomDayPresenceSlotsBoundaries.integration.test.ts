@@ -197,3 +197,86 @@ test("classroom day presence clamps extreme post-clearance bounds without emitti
     [],
   );
 });
+
+function _createHorseshoeInput(hasCollision: boolean): Input {
+  const base = stockContracts[preset].fixtures[1].input;
+  const learners = Array.from({ length: 8 }, (_unused, index) => {
+    const label = !hasCollision
+      ? `L${index}`
+      : index === 1
+        ? "WWWWWWWWWW WWWWW"
+        : index === 2
+          ? "WWWW"
+          : " ";
+    return { id: `learner-${index}`, label };
+  });
+  return {
+    ...base,
+    deskLayout: "horseshoe",
+    showDayImpressions: false,
+    learners,
+    days: base.days.map((day) => {
+      return {
+        ...day,
+        records: learners.map((learner) => {
+          return { learnerId: learner.id, state: "present" as const };
+        }),
+      };
+    }),
+  };
+}
+
+function _patchHeavyDataStrokeTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 8,
+    patch: {
+      lineHeights: { selected: "8" },
+      other: {
+        video: {
+          atomic: {
+            strokeWidth: { heavy: 12 },
+            letterSpacing: { slight: 0.05 },
+          },
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.slight",
+                  stroke: "$atomic.strokeWidth.heavy",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("classroom day presence enforces symmetric diagonal horseshoe clearance between learners.1.label and learners.2.label", () => {
+  const passingInput = _createHorseshoeInput(false);
+  const collidingInput = _createHorseshoeInput(true);
+  const strokedTheme = _patchHeavyDataStrokeTheme();
+
+  assert.equal(fixtures.report(preset, passingInput, strokedTheme).ok, true);
+  const failReport = fixtures.report(preset, collidingInput, strokedTheme);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    failReport.issues.some((issue) => {
+      return issue.slotId === "learners.1.label";
+    }) &&
+      failReport.issues.some((issue) => {
+        return issue.slotId === "learners.2.label";
+      }),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, strokedTheme, 24);
+  }, /learners\.[12]\.label/);
+});

@@ -189,3 +189,56 @@ test("cluster epicurve link clamps extreme post-clearance bounds without emittin
     [],
   );
 });
+
+function _createStackedHeaderInput(hasCollision: boolean): Input {
+  const denseBase = stockContracts[preset].fixtures[2].input;
+  const stackedCases = denseBase.cases.map((record, index) => {
+    return {
+      ...record,
+      label: `C${index}`,
+      x: 50,
+      y: 0,
+      onsetBinId: denseBase.timeBins[0].id,
+    };
+  });
+  return {
+    ...denseBase,
+    cases: stackedCases,
+    investigationCaseIds: [stackedCases[11].id],
+    copy: {
+      ...denseBase.copy,
+      map: hasCollision ? "WWWWWWW WWWWWWW WWWWWWW WWWWWWW WWWWWWW ggg" : "Map",
+      curve: hasCollision
+        ? "WWWWWWW WWWWWWW WWWWWWW WWWWWWW WWWWWWW ggg"
+        : "Curve",
+    },
+  };
+}
+
+test("cluster epicurve link catches lifted-case collision against map and curve headers on a 12-case stack", () => {
+  const passingInput = _createStackedHeaderInput(false);
+  const collidingInput = _createStackedHeaderInput(true);
+  const source = fixtures.patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 1.8,
+    letterSpacing: 0.3,
+  });
+
+  const passReport = fixtures.report(preset, passingInput, source);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, passingInput, source, 55);
+  });
+
+  const failReport = fixtures.report(preset, collidingInput, source);
+  assert.equal(failReport.ok, false);
+  assert.ok(
+    _hasIssue(failReport, "copy.map", "height-overflow") &&
+      _hasIssue(failReport, "copy.curve", "height-overflow"),
+    JSON.stringify(failReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, collidingInput, source, 55);
+  }, /copy\.(map|curve)/);
+});

@@ -98,18 +98,21 @@ function _getDifferentialDiagnostic(
   query: ClearPoseQuery,
   baseRect: Readonly<StockTextRectangle>,
 ): ReturnType<typeof getServiceAccessSlotDiagnostic> {
-  const staticShapes = _clearAcrossPoses(query, baseRect, (o) => {
-    return o.staticShapeObstacles;
+  const staticShapes = _clearAcrossPoses(query, baseRect, (poseObstacles) => {
+    return poseObstacles.staticShapeObstacles;
   });
   const boxBase = slot.y > 356 ? staticShapes : baseRect;
-  const boxTightens = _doesTighten(query, boxBase, (o) => {
-    return o.boxObstacles;
+  const boxTightens = _doesTighten(query, boxBase, (poseObstacles) => {
+    return poseObstacles.boxObstacles;
   });
-  const shapeTightens = _doesTighten(query, baseRect, (o) => {
-    return [...o.staticShapeObstacles, ...o.motionObstacles];
+  const shapeTightens = _doesTighten(query, baseRect, (poseObstacles) => {
+    return [
+      ...poseObstacles.staticShapeObstacles,
+      ...poseObstacles.motionObstacles,
+    ];
   });
-  const motionTightens = _doesTighten(query, baseRect, (o) => {
-    return o.motionObstacles;
+  const motionTightens = _doesTighten(query, baseRect, (poseObstacles) => {
+    return poseObstacles.motionObstacles;
   });
   return getServiceAccessSlotDiagnostic({
     theme,
@@ -131,7 +134,7 @@ function _getDifferentialDiagnostic(
 function _clearOnePostTextSlot(
   slot: TextSlot,
   theme: ResolvedVideoTheme,
-  poseObstacles: readonly ServiceAccessPoseObstaclesEntry[],
+  poseEntries: readonly ServiceAccessPoseObstaclesEntry[],
 ): TextSlot {
   if (slot.policy === "single-line" || slot.text.trim().length === 0) {
     return slot;
@@ -139,15 +142,15 @@ function _clearOnePostTextSlot(
   const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
   const query: ClearPoseQuery = {
     bands: getStockSlotLineBounds(slot),
-    poseObstacles,
+    poseObstacles: poseEntries,
     includePose: (pose) => {
       return slot.slotId !== "labels.choice" || pose.showChoiceLabel;
     },
   };
   return {
     ...slot,
-    availableBounds: _clearAcrossPoses(query, baseRect, (o) => {
-      return o.allObstacles;
+    availableBounds: _clearAcrossPoses(query, baseRect, (poseObstacles) => {
+      return poseObstacles.allObstacles;
     }),
     ..._getDifferentialDiagnostic(slot, theme, query, baseRect),
   };

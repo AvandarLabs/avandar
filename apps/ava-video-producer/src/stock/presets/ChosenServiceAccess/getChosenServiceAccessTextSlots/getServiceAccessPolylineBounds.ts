@@ -81,13 +81,13 @@ function _getSegmentBox(
 }
 
 function _getCornerBox(
-  previous: Point2D,
+  previousVertex: Point2D,
   vertex: Point2D,
-  next: Point2D,
+  nextVertex: Point2D,
   halfStroke: number,
 ): StockObstacleBox | undefined {
-  const unitIn = _unitVector(vertex, previous);
-  const unitOut = _unitVector(vertex, next);
+  const unitIn = _unitVector(vertex, previousVertex);
+  const unitOut = _unitVector(vertex, nextVertex);
   if (!unitIn || !unitOut) {
     return undefined;
   }
@@ -135,18 +135,26 @@ export function getServiceAccessPolylineBounds(
   const { points, strokeWidth, lineCap = "butt", closed = false } = options;
   const halfStroke = strokeWidth / 2;
   const segmentCount = closed ? points.length : points.length - 1;
-  const segmentBoxes = Array.from({ length: segmentCount }, (_u, index) => {
-    const start = points[index];
-    const end = points[(index + 1) % points.length];
-    return _getSegmentBox(start, end, halfStroke, lineCap);
-  });
+  const segmentBoxes = Array.from(
+    { length: segmentCount },
+    (_unused, index) => {
+      const start = points[index];
+      const end = points[(index + 1) % points.length];
+      return _getSegmentBox(start, end, halfStroke, lineCap);
+    },
+  );
   const cornerBoxes = points.flatMap((vertex, index) => {
     if (!closed && (index === 0 || index === points.length - 1)) {
       return [];
     }
-    const previous = points[(index - 1 + points.length) % points.length];
-    const next = points[(index + 1) % points.length];
-    const corner = _getCornerBox(previous, vertex, next, halfStroke);
+    const previousVertex = points[(index - 1 + points.length) % points.length];
+    const nextVertex = points[(index + 1) % points.length];
+    const corner = _getCornerBox(
+      previousVertex,
+      vertex,
+      nextVertex,
+      halfStroke,
+    );
     return corner ? [corner] : [];
   });
   return [...segmentBoxes, ...cornerBoxes];

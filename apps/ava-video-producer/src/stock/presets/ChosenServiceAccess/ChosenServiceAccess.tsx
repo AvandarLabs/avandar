@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { AccessParticipant } from "./AccessParticipant";
 import { DEFAULT_INPUT } from "./ChosenServiceAccess.fixtures";
 import { ChosenServiceAccessAccessRoute } from "./ChosenServiceAccessAccessRoute/ChosenServiceAccessAccessRoute";
-import { ChosenServiceAccessGroundLine } from "./ChosenServiceAccessGroundLine/ChosenServiceAccessGroundLine";
+import { ChosenServiceAccessGroundLine } from "./ChosenServiceAccessGroundLine";
 import { ChosenServiceAccessParticipantLabel } from "./ChosenServiceAccessParticipantLabel/ChosenServiceAccessParticipantLabel";
 import { ChosenServiceAccessServicesLayer } from "./ChosenServiceAccessServicesLayer/ChosenServiceAccessServicesLayer";
 import { ChosenServiceAccessStaffLabel } from "./ChosenServiceAccessStaffLabel/ChosenServiceAccessStaffLabel";
