@@ -4,8 +4,7 @@ import type { Input } from "../PooledDonorAllocation.schema.ts";
 /** Values needed to derive this visual's layout and appearance. */
 type Options = { input: Input };
 
-/** Authored canvas geometry and field identity for one funding caption slot. */
-export type FundingLabelSlotSpec = Readonly<{
+type FundingLabelSlotSpec = {
   slotId: string;
   fieldPath: readonly string[];
   text: string;
@@ -14,7 +13,7 @@ export type FundingLabelSlotSpec = Readonly<{
   width: number;
   fontSize: FitTextSize;
   maxLines: number;
-}>;
+};
 
 type SlotTuple = readonly [
   fieldPath: readonly string[],

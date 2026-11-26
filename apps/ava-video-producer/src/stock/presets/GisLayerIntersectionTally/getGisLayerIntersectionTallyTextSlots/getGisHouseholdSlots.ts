@@ -218,6 +218,11 @@ function _clearHouseholdCaptionSlot(
     ...getGisSlotDiagnostic({
       theme,
       shapeNeighbor: createGisNeighbor("counting.bracket", "sketch.shape"),
+      motionKinds: ["travel"],
+      motionNeighbor: createGisNeighbor(
+        "household.lift",
+        "motion.travel.easing",
+      ),
     }),
   };
 }

@@ -161,7 +161,7 @@ test("pooled donor allocation rejects missing glyphs under curated faces while k
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
+  const classicTheme = fixtures.classic();
   assert.equal(
     fixtures.report(preset, missingGlyphInput, classicTheme).ok,
     true,

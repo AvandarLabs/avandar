@@ -73,7 +73,7 @@ test("settled minimum GIS slots paint exact generic tspan coordinates", () => {
   });
 });
 
-test("animated household badge transform matches makeVideoMotionFromTokens and pure timeline within 1e-5", () => {
+test("animated household badge transform matches makeVideoMotionFromTokens and pure timeline within 1e-3", () => {
   const source = _makeSlowThemeSource();
   const theme = makeResolvedVideoThemeFromSource(source);
   const frame = 96;

@@ -45,45 +45,63 @@ function _patchTempo(tempo: number): VideoThemeSource {
   });
 }
 
+function _assertMotionRejected(
+  report: ReturnType<typeof SupportAllocationAlignmentGisFixtures.report>,
+  slotIds: readonly string[],
+  field: string,
+): void {
+  assert.equal(report.ok, false);
+  slotIds.forEach((slotId) => {
+    assert.ok(
+      report.issues.some((issue) => {
+        return (
+          issue.slotId === slotId &&
+          issue.reason === "unsupported-geometry" &&
+          issue.field === field
+        );
+      }),
+      `expected ${field} rejection on ${slotId}`,
+    );
+  });
+}
+
 test("uncertified travel and reveal easings reject GIS motion-bounded slots", () => {
   const travelReport = SupportAllocationAlignmentGisFixtures.report(
     PRESET,
     minimumInput,
     _patchOvershoot(["travel"]),
   );
-  assert.equal(travelReport.ok, false);
-  ["households.1.badge", "layers.0.label", "copy.selected"].forEach(
-    (slotId) => {
-      assert.ok(
-        travelReport.issues.some((issue) => {
-          return (
-            issue.slotId === slotId &&
-            issue.reason === "unsupported-geometry" &&
-            issue.field === "motion.travel.easing"
-          );
-        }),
-        `expected travel easing rejection on ${slotId}`,
-      );
-    },
+  _assertMotionRejected(
+    travelReport,
+    [
+      "copy.context",
+      "copy.intersection",
+      "households.1.badge",
+      "households.0.label",
+      "layers.0.label",
+      "copy.selected",
+      "tally.ratio",
+      "copy.members",
+    ],
+    "motion.travel.easing",
   );
   const revealReport = SupportAllocationAlignmentGisFixtures.report(
     PRESET,
     minimumInput,
     _patchOvershoot(["reveal"]),
   );
-  assert.equal(revealReport.ok, false);
-  ["layers.0.label", "copy.selected"].forEach((slotId) => {
-    assert.ok(
-      revealReport.issues.some((issue) => {
-        return (
-          issue.slotId === slotId &&
-          issue.reason === "unsupported-geometry" &&
-          issue.field === "motion.reveal.easing"
-        );
-      }),
-      `expected reveal easing rejection on ${slotId}`,
-    );
-  });
+  _assertMotionRejected(
+    revealReport,
+    [
+      "copy.context",
+      "copy.intersection",
+      "layers.0.label",
+      "copy.selected",
+      "tally.ratio",
+      "copy.members",
+    ],
+    "motion.reveal.easing",
+  );
 });
 
 test("unused entrance and exit easings do not reject GIS slots", () => {

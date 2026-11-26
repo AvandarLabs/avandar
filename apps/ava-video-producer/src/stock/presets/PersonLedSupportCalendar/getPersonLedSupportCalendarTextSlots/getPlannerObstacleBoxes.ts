@@ -13,8 +13,7 @@ import {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../PersonLedSupportCalendar.schema";
 
-/** Options controlling which planner shapes are included for one pose. */
-export type PlannerPoseObstacleOptions = {
+type PlannerPoseObstacleOptions = {
   input: Input;
   pose: PlannerFramePose;
   metrics: PlannerThemeMetrics;

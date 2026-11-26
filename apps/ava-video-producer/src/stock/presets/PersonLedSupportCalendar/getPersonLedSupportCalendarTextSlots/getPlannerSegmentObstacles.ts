@@ -2,24 +2,22 @@ import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObs
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { PlannerCellBox } from "../PersonLedSupportCalendarTextGeometry";
 
-/** 2D point in authored SVG viewBox coordinates. */
-export type PlannerPoint2D = Readonly<{
+type PlannerPoint2D = {
   x: number;
   y: number;
-}>;
+};
 
-/** Butt-capped stroked line segment in authored viewBox coordinates. */
-export type PlannerStrokedSegment = Readonly<{
+type PlannerStrokedSegment = {
   start: PlannerPoint2D;
   end: PlannerPoint2D;
   halfStroke: number;
-}>;
+};
 
 /** Static and diagonal-segment obstacles collected for one frame pose. */
-export type PlannerPoseObstacles = Readonly<{
+export type PlannerPoseObstacles = {
   boxes: readonly StockObstacleBox[];
   segments: readonly PlannerStrokedSegment[];
-}>;
+};
 
 type MiterCornerOptions = {
   before: PlannerPoint2D;
@@ -93,7 +91,9 @@ function _clipPolygonToInterval(
   );
 }
 
-function _getQuadFromSegment(segment: PlannerStrokedSegment): PlannerPoint2D[] {
+function _getQuadFromSegment(
+  segment: Readonly<PlannerStrokedSegment>,
+): PlannerPoint2D[] {
   const { start, end, halfStroke } = segment;
   const deltaX = end.x - start.x;
   const deltaY = end.y - start.y;
@@ -131,44 +131,74 @@ function _getBoxFromPolygon(
   };
 }
 
-/** Computes exact SVG miter-join bounding box for `strokeMiterlimit="4"`. */
-export function getPlannerMiterCornerBox(
+function _getOuterCorner(
+  vertex: Readonly<PlannerPoint2D>,
+  unitEdge: Readonly<PlannerPoint2D>,
+  unitBisector: Readonly<PlannerPoint2D>,
+  halfStroke: number,
+): PlannerPoint2D {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
+}
+
+function _getUnitVector(
+  origin: Readonly<PlannerPoint2D>,
+  target: Readonly<PlannerPoint2D>,
+): PlannerPoint2D | undefined {
+  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
+  if (length === 0) {
+    return undefined;
+  }
+  return {
+    x: (target.x - origin.x) / length,
+    y: (target.y - origin.y) / length,
+  };
+}
+
+function _getPlannerMiterCornerBox(
   options: Readonly<MiterCornerOptions>,
 ): StockObstacleBox | undefined {
   const { before, vertex, after, halfStroke } = options;
-  const incomingX = before.x - vertex.x;
-  const incomingY = before.y - vertex.y;
-  const outgoingX = after.x - vertex.x;
-  const outgoingY = after.y - vertex.y;
-  const incomingLength = Math.hypot(incomingX, incomingY);
-  const outgoingLength = Math.hypot(outgoingX, outgoingY);
-  if (incomingLength === 0 || outgoingLength === 0) {
+  const unitIn = _getUnitVector(vertex, before);
+  const unitOut = _getUnitVector(vertex, after);
+  if (!unitIn || !unitOut) {
     return undefined;
   }
-  const unitInX = incomingX / incomingLength;
-  const unitInY = incomingY / incomingLength;
-  const unitOutX = outgoingX / outgoingLength;
-  const unitOutY = outgoingY / outgoingLength;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
+  const bisectorX = -(unitIn.x + unitOut.x);
+  const bisectorY = -(unitIn.y + unitOut.y);
   const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (
-    bisectorLength <= 0 ||
-    sinHalfAngle <= 0 ||
-    1 / sinHalfAngle > SVG_MITER_LIMIT
-  ) {
+  const sinHalfAngle =
+    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
     return undefined;
   }
-  const miterDistance = halfStroke / sinHalfAngle;
-  const tipX = vertex.x + (bisectorX / bisectorLength) * miterDistance;
-  const tipY = vertex.y + (bisectorY / bisectorLength) * miterDistance;
-  return {
-    xMin: Math.min(vertex.x, tipX),
-    xMax: Math.max(vertex.x, tipX),
-    yMin: Math.min(vertex.y, tipY),
-    yMax: Math.max(vertex.y, tipY),
+  const unitBisector = {
+    x: bisectorX / bisectorLength,
+    y: bisectorY / bisectorLength,
   };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  const miterDistance = halfStroke / sinHalfAngle;
+  const tip = {
+    x: vertex.x + unitBisector.x * miterDistance,
+    y: vertex.y + unitBisector.y * miterDistance,
+  };
+  const points =
+    1 / sinHalfAngle <= SVG_MITER_LIMIT
+      ? [vertex, firstCorner, tip, secondCorner]
+      : [vertex, firstCorner, secondCorner];
+  return _getBoxFromPolygon(points);
 }
 
 /** Builds four stroked edge boxes for an unfilled rectangle outline. */
@@ -213,7 +243,7 @@ export function getPlannerPolylineObstacles(
     return { start, end: points[index + 1], halfStroke };
   });
   const miters = points.slice(1, -1).flatMap((vertex, index) => {
-    const miter = getPlannerMiterCornerBox({
+    const miter = _getPlannerMiterCornerBox({
       before: points[index],
       vertex,
       after: points[index + 2],

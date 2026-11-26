@@ -78,16 +78,14 @@ function _getHouseholdCaptionEdges(
     return [indexSlot, labels[index], "left-of"];
   });
   return [
-    [operationSlotId, indices[0], "above"],
-    [operationSlotId, labels[0], "above"],
-    ..._chainVertical(indices),
-    ..._chainVertical(labels),
+    ..._chainVertical(["copy.context", operationSlotId, ...indices]),
+    ..._chainVertical(["copy.context", operationSlotId, ...labels]),
     ...rowHorizontal,
   ];
 }
 
 /**
- * Declares symmetric text-to-text clearance neighbors for
+ * Declares symmetric transitive text-to-text clearance neighbors for
  * `gis-layer-intersection-tally`, grouped per slot for clearance checks.
  */
 export function getGisClearanceRelations(
@@ -99,16 +97,29 @@ export function getGisClearanceRelations(
       : "copy.difference";
   const measureSlotId = `copy.${input.measure}`;
   return _buildNeighborsFromEdges([
-    ["copy.context", operationSlotId, "above"],
-    [operationSlotId, "layers.0.label", "above"],
-    [operationSlotId, "layers.1.label", "above"],
+    ..._chainVertical([
+      "copy.context",
+      operationSlotId,
+      "layers.0.label",
+      "copy.selected",
+      "tally.ratio",
+    ]),
+    ..._chainVertical([
+      "copy.context",
+      operationSlotId,
+      "layers.0.label",
+      "copy.selected",
+      measureSlotId,
+    ]),
+    ..._chainVertical([
+      "copy.context",
+      operationSlotId,
+      "layers.1.label",
+      "copy.total",
+      measureSlotId,
+    ]),
     ["layers.0.label", "layers.1.label", "left-of"],
-    ["layers.0.label", "copy.selected", "above"],
-    ["layers.1.label", "copy.total", "above"],
     ["copy.selected", "copy.total", "left-of"],
-    ["copy.selected", "tally.ratio", "above"],
-    ["copy.selected", measureSlotId, "above"],
-    ["copy.total", measureSlotId, "above"],
     ["tally.ratio", measureSlotId, "left-of"],
     ..._getHouseholdCaptionEdges(input.households.length, operationSlotId),
   ]);

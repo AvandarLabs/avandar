@@ -46,7 +46,7 @@ test("person-led support calendar declares people, copy, grid, existing, proposa
 test("person-led support calendar classifies shipped fixtures honestly across Classic and curated faces", () => {
   const curatedFaces = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
   stockContracts[preset].fixtures.forEach((fixture) => {
-    const classic = fixtures.theme("arial");
+    const classic = fixtures.classic();
     assert.equal(fixtures.report(preset, fixture.input, classic).ok, true);
     [0, 36, 76, 120, 150, 179].forEach((frame) => {
       assert.doesNotThrow(() => {

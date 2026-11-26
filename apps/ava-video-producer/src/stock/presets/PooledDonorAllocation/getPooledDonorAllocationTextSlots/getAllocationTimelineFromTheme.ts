@@ -6,6 +6,7 @@ import {
   getAllocationTokenPlacement,
   type AllocationFramePose,
   type AllocationScoopPose,
+  type AllocationTokenPlacement,
   type AllocationTokenPose,
   type AllocationTrayPose,
 } from "../PooledDonorAllocationTextGeometry";
@@ -22,11 +23,20 @@ type BatchBounds = {
 type TokenFrameContext = {
   theme: ResolvedVideoTheme;
   identities: ReturnType<typeof getAllocationIdentitiesFromInput>;
-  placements: ReadonlyArray<ReturnType<typeof getAllocationTokenPlacement>>;
+  placements: readonly AllocationTokenPlacement[];
   trays: readonly AllocationTrayPose[];
   frame: number;
   poolStagger: number;
   batchStagger: number;
+};
+
+type ScoopTimings = {
+  index: number;
+  pickup: number;
+  lift: number;
+  release: number;
+  retreat: number;
+  appear: number;
 };
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
@@ -89,17 +99,17 @@ function _getTokenOwner(allocation: number, pooling: number): string {
 }
 
 function _getSingleTokenPose(
-  ctx: Readonly<TokenFrameContext>,
+  context: Readonly<TokenFrameContext>,
   index: number,
 ): AllocationTokenPose {
-  const token = ctx.identities[index];
-  const place = ctx.placements[index];
-  const tray = ctx.trays[token.donorIndex];
+  const token = context.identities[index];
+  const place = context.placements[index];
+  const tray = context.trays[token.donorIndex];
   const pooling = getAllocationProgress(
-    ctx.theme,
+    context.theme,
     "travel",
-    ctx.frame,
-    32 + token.donorIndex * ctx.poolStagger,
+    context.frame,
+    32 + token.donorIndex * context.poolStagger,
     20,
   );
   const sourceX = tray.x - 20 + (token.unitIndex * 32 + 20) * tray.cosine;
@@ -110,10 +120,10 @@ function _getSingleTokenPose(
     token.requestId === null
       ? 0
       : getAllocationProgress(
-          ctx.theme,
+          context.theme,
           "travel",
-          ctx.frame,
-          64 + place.requestIndex * ctx.batchStagger,
+          context.frame,
+          64 + place.requestIndex * context.batchStagger,
           14,
         );
   const slide = Math.max(0, Math.min(1, (allocation - 0.45) / 0.4));
@@ -131,13 +141,13 @@ function _getSingleTokenPose(
 }
 
 function _getTokensForFrame(
-  ctx: Readonly<Omit<TokenFrameContext, "trays" | "frame">>,
+  context: Readonly<Omit<TokenFrameContext, "trays" | "frame">>,
   trays: readonly AllocationTrayPose[],
   frame: number,
 ): AllocationTokenPose[] {
-  const frameCtx: TokenFrameContext = { ...ctx, trays, frame };
-  return ctx.identities.map((_token, index) => {
-    return _getSingleTokenPose(frameCtx, index);
+  const frameContext: TokenFrameContext = { ...context, trays, frame };
+  return context.identities.map((_token, index) => {
+    return _getSingleTokenPose(frameContext, index);
   });
 }
 
@@ -165,15 +175,6 @@ function _getPreviousBatch(
   const previous = _getBatchBounds(settledTokens, input.requests[index - 1].id);
   return { ...previous, bottom: previous.bottom + 26 };
 }
-
-type ScoopTimings = Readonly<{
-  index: number;
-  pickup: number;
-  lift: number;
-  release: number;
-  retreat: number;
-  appear: number;
-}>;
 
 function _getScoopTimings(
   input: Readonly<Input>,
@@ -212,17 +213,22 @@ function _getScoopPose(
 ): AllocationScoopPose {
   const timings = _getScoopTimings(input, theme, frame);
   const batch = _getBatchBounds(tokens, input.requests[timings.index].id);
-  const prev = _getPreviousBatch(input, timings.index, batch, settledTokens);
-  const rawHandX = _mix(timings.pickup, prev.right, batch.right);
+  const previousBatch = _getPreviousBatch(
+    input,
+    timings.index,
+    batch,
+    settledTokens,
+  );
+  const rawHandX = _mix(timings.pickup, previousBatch.right, batch.right);
   const rawHandY = _mix(
     timings.lift,
-    prev.bottom,
+    previousBatch.bottom,
     batch.bottom + timings.release * 26,
   );
   return {
-    left: rawHandX - _mix(timings.pickup, prev.width, batch.width),
+    left: rawHandX - _mix(timings.pickup, previousBatch.width, batch.width),
     right: rawHandX,
-    top: rawHandY - _mix(timings.pickup, prev.height, batch.height),
+    top: rawHandY - _mix(timings.pickup, previousBatch.height, batch.height),
     bottom: rawHandY,
     bodyX: _mix(timings.retreat, rawHandX + 32, 925),
     bodyY: _mix(timings.retreat, Math.max(352, rawHandY - 32), 345),
@@ -241,7 +247,7 @@ export function getAllocationTimelineFromTheme(
   const placements = identities.map((_token, index) => {
     return getAllocationTokenPlacement(input, identities, index);
   });
-  const tokenCtx = {
+  const tokenContext = {
     theme,
     identities,
     placements,
@@ -251,12 +257,12 @@ export function getAllocationTimelineFromTheme(
   const settledTrays = input.contributions.map((_donor, donorIndex) => {
     return _getTrayPose(input, theme, 150, donorIndex);
   });
-  const settledTokens = _getTokensForFrame(tokenCtx, settledTrays, 150);
+  const settledTokens = _getTokensForFrame(tokenContext, settledTrays, 150);
   return LOOP_FRAMES.map((frame) => {
     const trays = input.contributions.map((_donor, donorIndex) => {
       return _getTrayPose(input, theme, frame, donorIndex);
     });
-    const tokens = _getTokensForFrame(tokenCtx, trays, frame);
+    const tokens = _getTokensForFrame(tokenContext, trays, frame);
     return {
       frame,
       trays,

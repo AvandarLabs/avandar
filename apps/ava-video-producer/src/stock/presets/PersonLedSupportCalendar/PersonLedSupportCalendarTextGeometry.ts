@@ -63,6 +63,13 @@ type PlannerSlotDiagnostic = Pick<
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
 
+type PlannerHandPoses = {
+  participantX: number;
+  participantY: number;
+  workerX: number;
+  workerY: number;
+};
+
 type PlannerTimelineParams = {
   input: Input;
   theme: ResolvedVideoTheme;
@@ -174,7 +181,7 @@ export function getPlannerSlotDiagnostic(
 function _getSupportPose(
   params: Readonly<PlannerTimelineParams>,
   frame: number,
-): { x: number; y: number; width: number; height: number } {
+): PlannerCellBox {
   const { theme, initial, agreed } = params;
   const proposal = _getProgress(theme, "travel", frame, 12, 24);
   const carry = _getProgress(theme, "travel", frame, 52, 48);
@@ -194,12 +201,7 @@ function _getHandPoses(
   params: Readonly<PlannerTimelineParams>,
   frame: number,
   grip: Readonly<{ x: number; y: number }>,
-): {
-  participantX: number;
-  participantY: number;
-  workerX: number;
-  workerY: number;
-} {
+): PlannerHandPoses {
   const { theme, revealAuthored } = params;
   const participantContact =
     frame < 52

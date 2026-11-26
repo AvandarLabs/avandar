@@ -88,6 +88,12 @@ function _getTopCaptionSpecs(
     fontSize: 16 as const,
     maxLines: 1,
     visibleFrames: timeline,
+    shapeNeighbor: createGisNeighbor("map.shapes", "sketch.shape"),
+    motionKinds: ["travel", "reveal"] as const,
+    motionNeighbor: createGisNeighbor(
+      "map.registration",
+      "motion.travel.easing",
+    ),
   };
   return [
     {
@@ -148,7 +154,7 @@ function _getTallyHeadingSpecs(
     maxLines: 4,
     visibleFrames: tallyFrames,
     shapeNeighbor,
-    motionKinds: ["travel", "reveal"] as ReadonlyArray<"travel" | "reveal">,
+    motionKinds: ["travel", "reveal"] as const,
     motionNeighbor,
   };
   return [
@@ -169,6 +175,10 @@ function _getTallyReadoutSpecs(
   const { selectedQuantity, totalQuantity } = getGisTallyQuantities(input);
   const tallyFrames = timeline.slice(108);
   const shapeNeighbor = createGisNeighbor("map.shapes", "sketch.shape");
+  const motionNeighbor = createGisNeighbor(
+    "result.reveal",
+    "motion.reveal.easing",
+  );
   return [
     {
       fieldPath: ["copy", "selected"],
@@ -180,6 +190,9 @@ function _getTallyReadoutSpecs(
       fontSize: 24,
       maxLines: 1,
       visibleFrames: tallyFrames,
+      shapeNeighbor,
+      motionKinds: ["travel", "reveal"] as const,
+      motionNeighbor,
     },
     {
       fieldPath: ["copy", input.measure],
@@ -191,6 +204,8 @@ function _getTallyReadoutSpecs(
       maxLines: 3,
       visibleFrames: tallyFrames,
       shapeNeighbor,
+      motionKinds: ["travel", "reveal"] as const,
+      motionNeighbor,
     },
   ];
 }

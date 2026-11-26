@@ -16,8 +16,7 @@ export const CHARGE_ALIGNMENT_ITEM = "charge-reference-alignment";
 /** Half of the literal 1 px SVG stroke on context windows and rulers. */
 export const CHARGE_UNIT_HALF_STROKE = 0.5;
 
-/** Loop frames sampled for animated context registration and rulers. */
-export const CHARGE_LOOP_FRAMES: readonly number[] = Array.from(
+const CHARGE_LOOP_FRAMES: readonly number[] = Array.from(
   { length: 180 },
   (_value, frame) => {
     return frame;
@@ -29,8 +28,7 @@ export type ChargeThemeMetrics = {
   chipRadius: number;
 };
 
-/** Placement geometry for one billed or reference amount ruler. */
-export type ChargeRulerPlacement = {
+type ChargeRulerPlacement = {
   x: number;
   y: number;
   width: number;
@@ -38,8 +36,7 @@ export type ChargeRulerPlacement = {
   labelY: number;
 };
 
-/** Row pose for one context field at one loop frame. */
-export type ChargeContextRowPose = {
+type ChargeContextRowPose = {
   index: number;
   field: (typeof CONTEXT_FIELDS)[number][0];
   copyKey: (typeof CONTEXT_FIELDS)[number][1];
@@ -78,8 +75,7 @@ export function getChargeThemeMetrics(
   };
 }
 
-/** Evaluates context registration progress at `frame` under `theme`. */
-export function getChargeRegistrationProgress(
+function _getChargeRegistrationProgress(
   theme: ResolvedVideoTheme,
   frame: number,
 ): number {
@@ -92,8 +88,7 @@ export function getChargeRegistrationProgress(
   });
 }
 
-/** Evaluates matched amount ruler progress at `frame` under `theme`. */
-export function getChargeRulerProgress(
+function _getChargeRulerProgress(
   theme: ResolvedVideoTheme,
   isMatched: boolean,
   frame: number,
@@ -110,8 +105,7 @@ export function getChargeRulerProgress(
   });
 }
 
-/** Computes the vertical reference window anchor for one context row. */
-export function getChargeReferenceY(
+function _getChargeReferenceY(
   index: number,
   isRowMatched: boolean,
   registration: number,
@@ -162,8 +156,8 @@ export function getChargeTimelineFromTheme(
 ): ChargeFramePose[] {
   const comparison = getComparisonFromInput(input);
   return CHARGE_LOOP_FRAMES.map((frame) => {
-    const registration = getChargeRegistrationProgress(theme, frame);
-    const rulerProgress = getChargeRulerProgress(
+    const registration = _getChargeRegistrationProgress(theme, frame);
+    const rulerProgress = _getChargeRulerProgress(
       theme,
       comparison.isMatched,
       frame,
@@ -176,7 +170,7 @@ export function getChargeTimelineFromTheme(
         copyKey,
         y: 130 + 42 * index,
         isMatched,
-        referenceY: getChargeReferenceY(index, isMatched, registration),
+        referenceY: _getChargeReferenceY(index, isMatched, registration),
       };
     });
     return { frame, registration, rulerProgress, rows };

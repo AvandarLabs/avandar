@@ -19,10 +19,7 @@ import {
   type AllocationBuildContext,
 } from "./getAllocationEnvelopeAndPoolSlots";
 import { getAllocationObstacleBoxes } from "./getAllocationObstacleBoxes";
-import {
-  getClippedAllocationSegmentBoxes,
-  type AllocationPoseObstacles,
-} from "./getAllocationSegmentObstacles";
+import { getClippedAllocationSegmentBoxes } from "./getAllocationSegmentObstacles";
 import { getAllocationTimelineFromTheme } from "./getAllocationTimelineFromTheme";
 import { getAllocationTokenSlots } from "./getAllocationTokenSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -43,12 +40,15 @@ function _clearLabelSlot(
   const obstacles =
     bands.length === 0
       ? []
-      : context.getDefaultPoseObstacles().flatMap((collected) => {
+      : context.defaultPoseObstacles.flatMap((collected) => {
           return [
             ...collected.boxes,
             ...getClippedAllocationSegmentBoxes(collected.segments, bands),
           ];
         });
+  const isPoolAdjacent =
+    POOL_ADJACENT_IDS.has(baseSlot.slotId) ||
+    baseSlot.slotId.endsWith(".donorLabel");
   return {
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
@@ -58,7 +58,7 @@ function _clearLabelSlot(
     }),
     ...getAllocationSlotDiagnostic({
       theme,
-      boxNeighbor: POOL_ADJACENT_IDS.has(baseSlot.slotId)
+      boxNeighbor: isPoolAdjacent
         ? createAllocationNeighbor("funding.pool", "sketch.box")
         : undefined,
       shapeNeighbor: createAllocationNeighbor(
@@ -139,18 +139,15 @@ export function getPooledDonorAllocationTextSlots({
 }>): TextSlot[] {
   const timeline = getAllocationTimelineFromTheme(input, theme);
   const metrics = getAllocationThemeMetrics(theme);
-  let cachedDefaultObstacles: AllocationPoseObstacles[] | undefined;
+  const defaultPoseObstacles = timeline.map((pose) => {
+    return getAllocationObstacleBoxes({ input, pose, metrics });
+  });
   const context: AllocationBuildContext = {
     input,
     theme,
     timeline,
     metrics,
-    getDefaultPoseObstacles: () => {
-      cachedDefaultObstacles ??= timeline.map((pose) => {
-        return getAllocationObstacleBoxes({ input, pose, metrics });
-      });
-      return cachedDefaultObstacles;
-    },
+    defaultPoseObstacles,
   };
   const slots: TextSlot[] = [
     ..._getFundingAndDonorLabelSlots(context),

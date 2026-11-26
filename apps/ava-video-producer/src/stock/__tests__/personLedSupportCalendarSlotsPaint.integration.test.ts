@@ -144,7 +144,7 @@ test("person-led support calendar rejects missing glyphs under curated faces whi
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });
   });
-  const classicTheme = fixtures.theme("arial");
+  const classicTheme = fixtures.classic();
   assert.equal(
     fixtures.report(preset, missingGlyphInput, classicTheme).ok,
     true,

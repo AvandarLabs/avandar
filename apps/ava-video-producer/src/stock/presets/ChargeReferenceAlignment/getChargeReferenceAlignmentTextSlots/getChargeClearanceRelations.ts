@@ -66,57 +66,27 @@ function _chainVertical(slotIds: readonly string[]): DirectionalEdge[] {
   });
 }
 
-function _getHeaderAndContextEdges(statusSlotId: string): DirectionalEdge[] {
-  const copySlots = CONTEXT_FIELDS.map(([_field, copyKey]) => {
-    return `copy.${copyKey}`;
-  });
-  return [
-    ["copy.invoice", "copy.reference", "left-of"],
-    ["copy.invoice", copySlots[0], "above"],
-    ["copy.reference", "reference.sourceLabel", "above"],
-    ..._chainVertical([...copySlots, statusSlotId, "money.currencyLabel"]),
-    [statusSlotId, "reference.sourceLabel", "left-of"],
-    ["money.currencyLabel", "reference.sourceLabel", "left-of"],
-  ];
-}
-
-function _getRulerAndFooterEdges(
+function _getHorizontalEdges(
+  statusSlotId: string,
   isMatched: boolean,
   hasDifference: boolean,
 ): DirectionalEdge[] {
-  const rulerEdges: DirectionalEdge[] = isMatched
-    ? _chainVertical([
-        "money.currencyLabel",
-        "rulers.0.amount",
-        "rulers.1.amount",
-      ])
-    : [
-        ["money.currencyLabel", "rulers.0.amount", "above"],
-        ["reference.sourceLabel", "rulers.1.amount", "above"],
-        ["rulers.0.amount", "rulers.1.amount", "left-of"],
-      ];
-  if (!hasDifference) {
-    return [
-      ...rulerEdges,
-      ["rulers.0.amount", "copy.review", "above"],
-      ["rulers.1.amount", "copy.review", "above"],
-      ["copy.review", "copy.example", "above"],
-    ];
-  }
   return [
-    ...rulerEdges,
-    ["rulers.1.amount", "copy.difference", "above"],
-    ["reference.sourceLabel", "comparison.difference", "above"],
-    ["copy.difference", "comparison.difference", "left-of"],
-    ["copy.difference", "copy.review", "above"],
-    ["comparison.difference", "copy.review", "above"],
-    ["copy.review", "copy.example", "above"],
+    ["copy.invoice", "copy.reference", "left-of"],
+    [statusSlotId, "reference.sourceLabel", "left-of"],
+    ["money.currencyLabel", "reference.sourceLabel", "left-of"],
+    ...(!isMatched
+      ? [["rulers.0.amount", "rulers.1.amount", "left-of"] as const]
+      : []),
+    ...(hasDifference
+      ? [["copy.difference", "comparison.difference", "left-of"] as const]
+      : []),
   ];
 }
 
 /**
- * Declares symmetric text-to-text clearance neighbors for
- * `charge-reference-alignment`, grouped per slot for `withStockTextClearance`.
+ * Declares symmetric transitive text-to-text clearance neighbors for
+ * `charge-reference-alignment`, grouped per slot for clearance checks.
  */
 export function getChargeClearanceRelations(
   input: Readonly<Input>,
@@ -124,8 +94,31 @@ export function getChargeClearanceRelations(
   const { isMatched } = getComparisonFromInput(input);
   const statusSlotId = isMatched ? "copy.matched" : "copy.unmatched";
   const hasDifference = isMatched && input.showDifference;
+  const copySlots = CONTEXT_FIELDS.map(([_field, copyKey]) => {
+    return `copy.${copyKey}`;
+  });
+  const leftChain = [
+    "copy.invoice",
+    ...copySlots,
+    statusSlotId,
+    "money.currencyLabel",
+    "rulers.0.amount",
+    ...(isMatched ? ["rulers.1.amount"] : []),
+    ...(hasDifference ? ["copy.difference"] : []),
+    "copy.review",
+    "copy.example",
+  ];
+  const rightChain = [
+    "copy.reference",
+    "reference.sourceLabel",
+    ...(!isMatched ? ["rulers.1.amount"] : []),
+    ...(hasDifference ? ["comparison.difference"] : []),
+    "copy.review",
+    "copy.example",
+  ];
   return _buildNeighborsFromEdges([
-    ..._getHeaderAndContextEdges(statusSlotId),
-    ..._getRulerAndFooterEdges(isMatched, hasDifference),
+    ..._chainVertical(leftChain),
+    ..._chainVertical(rightChain),
+    ..._getHorizontalEdges(statusSlotId, isMatched, hasDifference),
   ]);
 }

@@ -1,82 +1,96 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../PooledDonorAllocation.schema";
 
-function _getDonorRelations(count: number): StockTextNeighbors[] {
-  const ids = Array.from({ length: count }, (_unused, index) => {
-    return `contributions.${index}.donorLabel`;
-  });
-  return ids.map((slotId, index) => {
-    return {
-      slotId,
-      above: ["scenarioCaption"],
-      left: ids.slice(0, index),
-      right: ids.slice(index + 1),
-      below: ["labels.pool"],
-    };
-  });
+type DirectionalEdge = readonly [
+  first: string,
+  second: string,
+  kind: "left-of" | "above",
+];
+
+type NeighborBuckets = {
+  above: string[];
+  below: string[];
+  left: string[];
+  right: string[];
+};
+
+function _addEdge(
+  buckets: Map<string, NeighborBuckets>,
+  slotId: string,
+  direction: keyof NeighborBuckets,
+  peerId: string,
+): void {
+  const entry = buckets.get(slotId) ?? {
+    above: [],
+    below: [],
+    left: [],
+    right: [],
+  };
+  if (!entry[direction].includes(peerId)) {
+    entry[direction].push(peerId);
+  }
+  buckets.set(slotId, entry);
 }
 
-function _getRequestRelations(input: Readonly<Input>): StockTextNeighbors[] {
-  const labelIds = input.requests.map((_request, index) => {
-    return `requests.${index}.label`;
-  });
-  const labelRelations = labelIds.map((slotId, index) => {
-    return {
-      slotId,
-      left: labelIds.slice(0, index),
-      right: labelIds.slice(index + 1),
-      below: ["labels.unit", "labels.allocated"],
-    };
-  });
-  const envelopeReadouts: StockTextNeighbors[] = input.showAllocationTotals
-    ? input.requests.flatMap((_request, index) => {
-        const ordinalId = `requests.${index}.ordinal`;
-        const totalId = `requests.${index}.allocatedCredits`;
-        return [
-          { slotId: ordinalId, right: [totalId] },
-          { slotId: totalId, left: [ordinalId] },
-        ];
-      })
-    : [];
-  return [...labelRelations, ...envelopeReadouts];
-}
-
-function _getFooterRelations(
-  requestIds: readonly string[],
+function _buildNeighborsFromEdges(
+  edges: readonly DirectionalEdge[],
 ): StockTextNeighbors[] {
-  return [
-    {
-      slotId: "labels.unit",
-      above: requestIds,
-      right: ["labels.allocated"],
-      below: ["labels.coordinator", "labels.earmarked"],
-    },
-    {
-      slotId: "labels.allocated",
-      above: requestIds,
-      left: ["labels.unit"],
-      below: ["labels.earmarked", "labels.flexible"],
-    },
-    {
-      slotId: "labels.coordinator",
-      above: ["labels.unit"],
-      right: ["labels.earmarked", "labels.flexible"],
-    },
-    {
-      slotId: "labels.earmarked",
-      above: ["labels.unit", "labels.allocated"],
-      left: ["labels.coordinator"],
-      right: ["labels.flexible"],
-    },
-    {
-      slotId: "labels.flexible",
-      above: ["labels.allocated"],
-      left: ["labels.coordinator", "labels.earmarked"],
-    },
-  ];
+  const buckets = new Map<string, NeighborBuckets>();
+  edges.forEach(([first, second, kind]) => {
+    if (kind === "left-of") {
+      _addEdge(buckets, first, "right", second);
+      _addEdge(buckets, second, "left", first);
+      return;
+    }
+    _addEdge(buckets, first, "below", second);
+    _addEdge(buckets, second, "above", first);
+  });
+  return Array.from(buckets.entries()).map(([slotId, entry]) => {
+    return {
+      slotId,
+      ...(entry.above.length > 0 ? { above: entry.above } : {}),
+      ...(entry.below.length > 0 ? { below: entry.below } : {}),
+      ...(entry.left.length > 0 ? { left: entry.left } : {}),
+      ...(entry.right.length > 0 ? { right: entry.right } : {}),
+    };
+  });
 }
 
-/** Declares symmetric text-to-text clearance for allocation labels. */
+function _chainHorizontal(slotIds: readonly string[]): DirectionalEdge[] {
+  return slotIds.flatMap((slotId, index) => {
+    return slotIds.slice(index + 1).map((rightSlotId): DirectionalEdge => {
+      return [slotId, rightSlotId, "left-of"];
+    });
+  });
+}
+
+function _chainTiersVertically(
+  tiers: ReadonlyArray<readonly string[]>,
+): DirectionalEdge[] {
+  return tiers.flatMap((upperTier, index) => {
+    const lowerSlots = tiers.slice(index + 1).flat();
+    return upperTier.flatMap((upperSlot) => {
+      return lowerSlots.map((lowerSlot): DirectionalEdge => {
+        return [upperSlot, lowerSlot, "above"];
+      });
+    });
+  });
+}
+
+function _getEnvelopeEdges(input: Readonly<Input>): DirectionalEdge[] {
+  if (!input.showAllocationTotals) {
+    return [];
+  }
+  return input.requests.map((_request, index): DirectionalEdge => {
+    return [
+      `requests.${index}.ordinal`,
+      `requests.${index}.allocatedCredits`,
+      "left-of",
+    ];
+  });
+}
+
+/** Declares symmetric transitive text clearance for allocation slots. */
 export function getAllocationClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
@@ -86,34 +100,31 @@ export function getAllocationClearanceRelations(
   const requestIds = input.requests.map((_request, index) => {
     return `requests.${index}.label`;
   });
-  return [
-    { slotId: "scenarioCaption", below: donorIds },
-    ..._getDonorRelations(input.contributions.length),
-    {
-      slotId: "labels.pool",
-      above: donorIds,
-      below: [
-        "labels.remaining",
-        ...(input.showAllocationTotals ? ["pool.remaining"] : []),
-      ],
-    },
-    {
-      slotId: "labels.remaining",
-      above: ["labels.pool"],
-      right: input.showAllocationTotals ? ["pool.remaining"] : [],
-      below: requestIds,
-    },
-    ...(input.showAllocationTotals
-      ? [
-          {
-            slotId: "pool.remaining",
-            above: ["labels.pool"],
-            left: ["labels.remaining"],
-            below: requestIds,
-          },
-        ]
-      : []),
-    ..._getRequestRelations(input),
-    ..._getFooterRelations(requestIds),
+  const poolRow = [
+    "labels.remaining",
+    ...(input.showAllocationTotals ? ["pool.remaining"] : []),
   ];
+  const unitRow = ["labels.unit", "labels.allocated"];
+  const footerRow = [
+    "labels.coordinator",
+    "labels.earmarked",
+    "labels.flexible",
+  ];
+  return _buildNeighborsFromEdges([
+    ..._chainTiersVertically([
+      ["scenarioCaption"],
+      donorIds,
+      ["labels.pool"],
+      poolRow,
+      requestIds,
+      unitRow,
+      footerRow,
+    ]),
+    ..._chainHorizontal(donorIds),
+    ..._chainHorizontal(poolRow),
+    ..._chainHorizontal(requestIds),
+    ..._chainHorizontal(unitRow),
+    ..._chainHorizontal(footerRow),
+    ..._getEnvelopeEdges(input),
+  ]);
 }

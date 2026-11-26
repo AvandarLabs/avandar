@@ -1,24 +1,40 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../PersonLedSupportCalendar.schema";
 
-function _getDayRelations(dayCount: number): StockTextNeighbors[] {
-  const dayIds = Array.from({ length: dayCount }, (_unused, index) => {
-    return `days.${index}.label`;
-  });
+type PlannerClearanceOptions = {
+  input: Input;
+  coexistsProposalAndAgreement: boolean;
+};
+
+type PlannerRelationIds = {
+  dayIds: readonly string[];
+  bandIds: readonly string[];
+  proposalId: string | undefined;
+  coexistsProposalAndAgreement: boolean;
+};
+
+function _getDayRelations(
+  ids: Readonly<PlannerRelationIds>,
+): StockTextNeighbors[] {
+  const { dayIds, proposalId } = ids;
+  const belowDays = [
+    ...(proposalId ? [proposalId] : []),
+    "copy.goal",
+    "copy.agreement",
+    "copy.example",
+  ];
   return dayIds.map((slotId, index) => {
     return {
       slotId,
       above: ["people.participant", "people.worker"],
       left: dayIds.slice(0, index),
       right: dayIds.slice(index + 1),
+      below: belowDays,
     };
   });
 }
 
-function _getBandRelations(bandCount: number): StockTextNeighbors[] {
-  const bandIds = Array.from({ length: bandCount }, (_unused, index) => {
-    return `timeBands.${index}.label`;
-  });
+function _getBandRelations(bandIds: readonly string[]): StockTextNeighbors[] {
   return bandIds.map((slotId, index) => {
     return {
       slotId,
@@ -28,37 +44,65 @@ function _getBandRelations(bandCount: number): StockTextNeighbors[] {
   });
 }
 
-function _getFooterRelations(
-  bandIds: readonly string[],
-  proposalId: string | undefined,
+function _getProposalRelations(
+  ids: Readonly<PlannerRelationIds>,
 ): StockTextNeighbors[] {
-  const aboveGoal = [...bandIds, ...(proposalId ? [proposalId] : [])];
+  if (!ids.proposalId) {
+    return [];
+  }
   return [
-    ...(proposalId
-      ? [{ slotId: proposalId, below: ["copy.goal", "copy.example"] }]
-      : []),
+    {
+      slotId: ids.proposalId,
+      above: ["people.participant", "people.worker", ...ids.dayIds],
+      below: [
+        "copy.goal",
+        ...(ids.coexistsProposalAndAgreement ? ["copy.agreement"] : []),
+        "copy.example",
+      ],
+    },
+  ];
+}
+
+function _getFooterRelations(
+  ids: Readonly<PlannerRelationIds>,
+): StockTextNeighbors[] {
+  const { dayIds, bandIds, proposalId, coexistsProposalAndAgreement } = ids;
+  const proposal = proposalId ? [proposalId] : [];
+  const proposalForAgreement = coexistsProposalAndAgreement ? proposal : [];
+  return [
+    ..._getProposalRelations(ids),
     {
       slotId: "copy.goal",
-      above: aboveGoal,
+      above: ["people.participant", ...dayIds, ...bandIds, ...proposal],
       right: ["copy.agreement"],
       below: ["copy.example"],
     },
     {
       slotId: "copy.agreement",
+      above: ["people.worker", ...dayIds, ...proposalForAgreement],
       left: ["copy.goal"],
       below: ["copy.example"],
     },
     {
       slotId: "copy.example",
-      above: [...aboveGoal, "copy.goal", "copy.agreement"],
+      above: [
+        "people.participant",
+        "people.worker",
+        ...dayIds,
+        ...bandIds,
+        ...proposal,
+        "copy.goal",
+        "copy.agreement",
+      ],
     },
   ];
 }
 
 /** Declares symmetric transitive text-to-text clearance for planner labels. */
 export function getPlannerClearanceRelations(
-  input: Readonly<Input>,
+  options: Readonly<PlannerClearanceOptions>,
 ): StockTextNeighbors[] {
+  const { input, coexistsProposalAndAgreement } = options;
   const dayIds = input.days.map((_day, index) => {
     return `days.${index}.label`;
   });
@@ -70,19 +114,26 @@ export function getPlannerClearanceRelations(
   });
   const proposalId =
     supportIndex >= 0 ? `commitments.${supportIndex}.proposalLabel` : undefined;
+  const proposal = proposalId ? [proposalId] : [];
+  const ids: PlannerRelationIds = {
+    dayIds,
+    bandIds,
+    proposalId,
+    coexistsProposalAndAgreement,
+  };
   return [
     {
       slotId: "people.participant",
       right: ["people.worker"],
-      below: [...dayIds, ...bandIds],
+      below: [...dayIds, ...bandIds, ...proposal, "copy.goal", "copy.example"],
     },
     {
       slotId: "people.worker",
       left: ["people.participant"],
-      below: dayIds,
+      below: [...dayIds, ...proposal, "copy.agreement", "copy.example"],
     },
-    ..._getDayRelations(input.days.length),
-    ..._getBandRelations(input.timeBands.length),
-    ..._getFooterRelations(bandIds, proposalId),
+    ..._getDayRelations(ids),
+    ..._getBandRelations(bandIds),
+    ..._getFooterRelations(ids),
   ];
 }

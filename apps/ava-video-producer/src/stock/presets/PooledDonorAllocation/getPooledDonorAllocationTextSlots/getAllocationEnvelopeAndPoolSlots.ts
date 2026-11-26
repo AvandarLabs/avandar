@@ -1,6 +1,7 @@
 import {
   getBoundsClearedOfObstacles,
   type StockBoundsEdges,
+  type StockObstacleBox,
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
@@ -38,7 +39,7 @@ export type AllocationBuildContext = {
   theme: ResolvedVideoTheme;
   timeline: readonly AllocationFramePose[];
   metrics: AllocationThemeMetrics;
-  getDefaultPoseObstacles: () => readonly AllocationPoseObstacles[];
+  defaultPoseObstacles: readonly AllocationPoseObstacles[];
 };
 
 /** Full viewBox edges for outer canvas clearance checks. */
@@ -66,14 +67,14 @@ function _collectAllocationObstacles(
   context: Readonly<AllocationBuildContext>,
   bands: readonly StockSlotLineBox[],
   excludeEnvelopeIndex?: number,
-) {
+): StockObstacleBox[] {
   if (bands.length === 0) {
     return [];
   }
   const { input, timeline, metrics } = context;
   const poses =
     excludeEnvelopeIndex === undefined
-      ? context.getDefaultPoseObstacles()
+      ? context.defaultPoseObstacles
       : timeline.map((pose) => {
           return getAllocationObstacleBoxes({
             input,
@@ -155,13 +156,13 @@ function _getEnvelopeInnerEdges(
   input: Readonly<Input>,
   index: number,
 ): StockBoundsEdges {
-  const env = getAllocationEnvelopeGeometry(input, index);
+  const envelope = getAllocationEnvelopeGeometry(input, index);
   const half = ALLOCATION_UNIT_HALF_STROKE;
   return {
-    left: env.x + half,
-    top: env.top + half,
-    right: env.x + env.width - 18 - half,
-    bottom: env.top + 42 - half,
+    left: envelope.x + half,
+    top: envelope.top + half,
+    right: envelope.x + envelope.width - 18 - half,
+    bottom: envelope.top + 42 - half,
   };
 }
 
@@ -170,15 +171,15 @@ function _getEnvelopeLabelSlot(
   index: number,
 ): WrappedTextSlot {
   const { input, theme } = context;
-  const env = getAllocationEnvelopeGeometry(input, index);
+  const envelope = getAllocationEnvelopeGeometry(input, index);
   const baseSlot = getStockLabelSlot(
     theme,
     ALLOCATION_ITEM,
     ["requests", index, "label"],
     input.requests[index].label,
-    env.x + 12,
+    envelope.x + 12,
     497,
-    env.width - 42,
+    envelope.width - 42,
     12,
     3,
   );
@@ -214,7 +215,7 @@ function _getEnvelopeTotalSlot(
   if (!input.showAllocationTotals) {
     return [];
   }
-  const env = getAllocationEnvelopeGeometry(input, index);
+  const envelope = getAllocationEnvelopeGeometry(input, index);
   const witnesses = _getDistinctWitnesses(
     timeline.map((pose) => {
       return pose.arrivedCounts[index] ?? 0;
@@ -227,9 +228,9 @@ function _getEnvelopeTotalSlot(
     fieldPath: [],
     roleName: "value",
     text: String(settled),
-    x: env.x + env.width - 36,
-    y: env.top + 27,
-    width: env.width - 36,
+    x: envelope.x + envelope.width - 36,
+    y: envelope.top + 27,
+    width: envelope.width - 36,
     anchor: "end",
     envelopeTexts: witnesses,
     availableBounds: STOCK_TEXT_CANVAS,
@@ -243,7 +244,7 @@ export function getAllocationEnvelopeAndPoolSlots(
 ): TextSlot[] {
   const { input, theme } = context;
   const requestSlots = input.requests.flatMap((_request, index) => {
-    const env = getAllocationEnvelopeGeometry(input, index);
+    const envelope = getAllocationEnvelopeGeometry(input, index);
     const innerEdges = _getEnvelopeInnerEdges(input, index);
     const ordinalBase = createAllocationRawSlot({
       theme,
@@ -251,9 +252,9 @@ export function getAllocationEnvelopeAndPoolSlots(
       fieldPath: [],
       roleName: "value",
       text: String(index + 1),
-      x: env.x + 12,
-      y: env.top + 27,
-      width: env.width - 36,
+      x: envelope.x + 12,
+      y: envelope.top + 27,
+      width: envelope.width - 36,
       availableBounds: STOCK_TEXT_CANVAS,
     });
     return [

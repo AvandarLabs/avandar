@@ -157,6 +157,16 @@ test("pooled donor allocation attributes rough box on pool slots and rough shape
   assert.ok(
     _hasUnsupportedGeometry(roughBox, "labels.pool", "sketch.box") &&
       _hasUnsupportedGeometry(roughBox, "pool.remaining", "sketch.box") &&
+      _hasUnsupportedGeometry(
+        roughBox,
+        "contributions.0.donorLabel",
+        "sketch.box",
+      ) &&
+      _hasUnsupportedGeometry(
+        roughBox,
+        "contributions.1.donorLabel",
+        "sketch.box",
+      ) &&
       !_hasUnsupportedGeometry(roughBox, "tokens.0.0.mark", "sketch.box"),
     JSON.stringify(roughBox.issues),
   );

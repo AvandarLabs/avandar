@@ -18,8 +18,7 @@ export const GIS_LEADER_HALF_STROKE = 0.5;
 /** Radius of each household badge circle in viewBox pixels. */
 export const GIS_BADGE_RADIUS = 11;
 
-/** Loop frames sampled for GIS layer registration and badge lifts. */
-export const GIS_LOOP_FRAMES: readonly number[] = Array.from(
+const GIS_LOOP_FRAMES: readonly number[] = Array.from(
   { length: 180 },
   (_value, frame) => {
     return frame;
@@ -39,15 +38,13 @@ export type GisPoint = {
   y: number;
 };
 
-/** Selection flags and tallied quantities for one GIS input. */
-export type GisTallyQuantities = {
+type GisTallyQuantities = {
   selected: readonly boolean[];
   selectedQuantity: number;
   totalQuantity: number;
 };
 
-/** Household anchor and badge pose at one loop frame. */
-export type GisBadgePose = {
+type GisBadgePose = {
   index: number;
   isSelected: boolean;
   mapX: number;
@@ -129,8 +126,7 @@ export function getGisTallyQuantities(
   return { selected, selectedQuantity, totalQuantity };
 }
 
-/** Evaluates map sheet registration progress at `frame` under `theme`. */
-export function getGisRegistrationProgress(
+function _getGisRegistrationProgress(
   theme: ResolvedVideoTheme,
   frame: number,
 ): number {
@@ -143,8 +139,7 @@ export function getGisRegistrationProgress(
   });
 }
 
-/** Evaluates result geometry reveal opacity at `frame` under `theme`. */
-export function getGisResultRevealProgress(
+function _getGisResultRevealProgress(
   theme: ResolvedVideoTheme,
   frame: number,
 ): number {
@@ -159,8 +154,7 @@ export function getGisResultRevealProgress(
   });
 }
 
-/** Evaluates selected household badge lift progress at `frame`. */
-export function getGisBadgeProgress(
+function _getGisBadgeProgress(
   theme: ResolvedVideoTheme,
   isSelected: boolean,
   frame: number,
@@ -201,11 +195,11 @@ export function getGisTimelineFromTheme(
 ): GisFramePose[] {
   const { selected } = getGisTallyQuantities(input);
   return GIS_LOOP_FRAMES.map((frame) => {
-    const registration = getGisRegistrationProgress(theme, frame);
-    const reveal = getGisResultRevealProgress(theme, frame);
+    const registration = _getGisRegistrationProgress(theme, frame);
+    const reveal = _getGisResultRevealProgress(theme, frame);
     const badges = input.households.map((household, index) => {
       const isSelected = selected[index];
-      const progress = getGisBadgeProgress(theme, isSelected, frame);
+      const progress = _getGisBadgeProgress(theme, isSelected, frame);
       const mapPoint = getGisMapPoint(household.x, household.y);
       const center = getGisBadgeCenter(index, isSelected, progress);
       return {

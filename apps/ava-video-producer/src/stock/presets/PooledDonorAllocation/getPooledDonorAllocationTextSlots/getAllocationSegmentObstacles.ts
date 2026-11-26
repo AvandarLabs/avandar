@@ -1,24 +1,23 @@
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 
-/** 2D point in authored SVG viewBox coordinates. */
-export type AllocationPoint2D = Readonly<{
+type AllocationPoint2D = {
   x: number;
   y: number;
-}>;
+};
 
 /** Butt-capped stroked line segment in authored viewBox coordinates. */
-export type AllocationStrokedSegment = Readonly<{
+export type AllocationStrokedSegment = {
   start: AllocationPoint2D;
   end: AllocationPoint2D;
   halfStroke: number;
-}>;
+};
 
 /** Static boxes and diagonal stroked segments collected for one pose. */
-export type AllocationPoseObstacles = Readonly<{
+export type AllocationPoseObstacles = {
   boxes: readonly StockObstacleBox[];
   segments: readonly AllocationStrokedSegment[];
-}>;
+};
 
 type MiterCornerOptions = {
   before: AllocationPoint2D;
@@ -96,7 +95,7 @@ function _clipPolygonToInterval(
 }
 
 function _getQuadFromSegment(
-  segment: AllocationStrokedSegment,
+  segment: Readonly<AllocationStrokedSegment>,
 ): AllocationPoint2D[] {
   const { start, end, halfStroke } = segment;
   const deltaX = end.x - start.x;
@@ -135,44 +134,74 @@ function _getBoxFromPolygon(
   };
 }
 
-/** Computes exact SVG miter-join bounding box for `strokeMiterlimit="4"`. */
-export function getAllocationMiterCornerBox(
+function _getOuterCorner(
+  vertex: Readonly<AllocationPoint2D>,
+  unitEdge: Readonly<AllocationPoint2D>,
+  unitBisector: Readonly<AllocationPoint2D>,
+  halfStroke: number,
+): AllocationPoint2D {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
+}
+
+function _getUnitVector(
+  origin: Readonly<AllocationPoint2D>,
+  target: Readonly<AllocationPoint2D>,
+): AllocationPoint2D | undefined {
+  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
+  if (length === 0) {
+    return undefined;
+  }
+  return {
+    x: (target.x - origin.x) / length,
+    y: (target.y - origin.y) / length,
+  };
+}
+
+function _getAllocationMiterCornerBox(
   options: Readonly<MiterCornerOptions>,
 ): StockObstacleBox | undefined {
   const { before, vertex, after, halfStroke } = options;
-  const incomingX = before.x - vertex.x;
-  const incomingY = before.y - vertex.y;
-  const outgoingX = after.x - vertex.x;
-  const outgoingY = after.y - vertex.y;
-  const incomingLength = Math.hypot(incomingX, incomingY);
-  const outgoingLength = Math.hypot(outgoingX, outgoingY);
-  if (incomingLength === 0 || outgoingLength === 0) {
+  const unitIn = _getUnitVector(vertex, before);
+  const unitOut = _getUnitVector(vertex, after);
+  if (!unitIn || !unitOut) {
     return undefined;
   }
-  const unitInX = incomingX / incomingLength;
-  const unitInY = incomingY / incomingLength;
-  const unitOutX = outgoingX / outgoingLength;
-  const unitOutY = outgoingY / outgoingLength;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
+  const bisectorX = -(unitIn.x + unitOut.x);
+  const bisectorY = -(unitIn.y + unitOut.y);
   const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (
-    bisectorLength <= 0 ||
-    sinHalfAngle <= 0 ||
-    1 / sinHalfAngle > SVG_MITER_LIMIT
-  ) {
+  const sinHalfAngle =
+    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
     return undefined;
   }
-  const miterDistance = halfStroke / sinHalfAngle;
-  const tipX = vertex.x + (bisectorX / bisectorLength) * miterDistance;
-  const tipY = vertex.y + (bisectorY / bisectorLength) * miterDistance;
-  return {
-    xMin: Math.min(vertex.x, tipX),
-    xMax: Math.max(vertex.x, tipX),
-    yMin: Math.min(vertex.y, tipY),
-    yMax: Math.max(vertex.y, tipY),
+  const unitBisector = {
+    x: bisectorX / bisectorLength,
+    y: bisectorY / bisectorLength,
   };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  const miterDistance = halfStroke / sinHalfAngle;
+  const tip = {
+    x: vertex.x + unitBisector.x * miterDistance,
+    y: vertex.y + unitBisector.y * miterDistance,
+  };
+  const points =
+    1 / sinHalfAngle <= SVG_MITER_LIMIT
+      ? [vertex, firstCorner, tip, secondCorner]
+      : [vertex, firstCorner, secondCorner];
+  return _getBoxFromPolygon(points);
 }
 
 /** Builds miter-join boxes and stroked segments for an open SVG polyline. */
@@ -184,7 +213,7 @@ export function getAllocationPolylineObstacles(
     return { start, end: points[index + 1], halfStroke };
   });
   const miters = points.slice(1, -1).flatMap((vertex, index) => {
-    const miter = getAllocationMiterCornerBox({
+    const miter = _getAllocationMiterCornerBox({
       before: points[index],
       vertex,
       after: points[index + 2],

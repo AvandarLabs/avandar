@@ -148,6 +148,39 @@ test("person-led support calendar rejects proposal captions straddling the grid 
   assert.equal(hyphenReport.ok, true, JSON.stringify(hyphenReport.issues));
 });
 
+test("person-led support calendar enforces proposalLabel vs copy.agreement clearance when reveal.duration is 0", () => {
+  const zeroReveal = fixtures.patchTheme({
+    font: "inter",
+    patch: {
+      other: {
+        video: {
+          atomic: { duration: { zero: 0 } },
+          semantic: {
+            motion: { reveal: { duration: "$atomic.duration.zero" } },
+          },
+        },
+      },
+    },
+  });
+  const base = stockContracts[preset].defaultInput;
+  const defaultAgreement = _getBounds(
+    base,
+    fixtures.theme("inter"),
+    "copy.agreement",
+  );
+  const zeroRevealAgreement = _getBounds(base, zeroReveal, "copy.agreement");
+  assert.ok(
+    zeroRevealAgreement.y > defaultAgreement.y + 1,
+    JSON.stringify({ defaultAgreement, zeroRevealAgreement }),
+  );
+  const emptyProposal = _getBounds(
+    _getMinimumInput(),
+    zeroReveal,
+    "copy.agreement",
+  );
+  assert.equal(emptyProposal.y, defaultAgreement.y);
+});
+
 test("person-led support calendar clamps collapsed post-clearance bounds without invalid-input issues", () => {
   const denseInput = stockContracts[preset].fixtures[2].input;
   const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());

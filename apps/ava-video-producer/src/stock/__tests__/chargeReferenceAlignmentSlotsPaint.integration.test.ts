@@ -55,7 +55,7 @@ test("settled charge-reference-alignment slots paint exact generic tspan coordin
   });
 });
 
-test("animated reference literal slots match makeVideoMotionFromTokens and agree with pure timeline within 1e-5", () => {
+test("animated reference literal slots match makeVideoMotionFromTokens and agree with pure timeline within 1e-3", () => {
   const source = _makeSlowThemeSource();
   const theme = makeResolvedVideoThemeFromSource(source);
   const frame = 35;

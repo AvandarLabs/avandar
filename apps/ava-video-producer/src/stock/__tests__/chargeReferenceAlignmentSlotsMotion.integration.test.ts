@@ -55,20 +55,25 @@ test("uncertified travel easing rejects motion-bounded slots", () => {
     _patchOvershoot(["travel"]),
   );
   assert.equal(travelReport.ok, false);
-  ["reference.procedureCode", "rulers.0.amount", "copy.difference"].forEach(
-    (slotId) => {
-      assert.ok(
-        travelReport.issues.some((issue) => {
-          return (
-            issue.slotId === slotId &&
-            issue.reason === "unsupported-geometry" &&
-            issue.field === "motion.travel.easing"
-          );
-        }),
-        `expected unsupported-geometry on ${slotId}`,
-      );
-    },
-  );
+  [
+    "reference.procedureCode",
+    "rulers.0.amount",
+    "copy.matched",
+    "copy.difference",
+    "copy.review",
+    "copy.example",
+  ].forEach((slotId) => {
+    assert.ok(
+      travelReport.issues.some((issue) => {
+        return (
+          issue.slotId === slotId &&
+          issue.reason === "unsupported-geometry" &&
+          issue.field === "motion.travel.easing"
+        );
+      }),
+      `expected unsupported-geometry on ${slotId}`,
+    );
+  });
 });
 
 test("unused motion easing kinds do not reject charge-reference-alignment slots", () => {

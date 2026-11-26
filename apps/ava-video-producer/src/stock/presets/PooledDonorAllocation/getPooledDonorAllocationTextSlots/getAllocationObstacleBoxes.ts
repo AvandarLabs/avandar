@@ -12,8 +12,7 @@ import {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../PooledDonorAllocation.schema";
 
-/** Options selecting which allocation graphics act as obstacles at a pose. */
-export type AllocationPoseObstacleOptions = {
+type AllocationPoseObstacleOptions = {
   input: Input;
   pose: AllocationFramePose;
   metrics: AllocationThemeMetrics;
@@ -39,21 +38,21 @@ function _getEnvelopeObstacles(
   const boxes: StockObstacleBox[] = [];
   const segments: AllocationStrokedSegment[] = [];
   input.requests.forEach((_request, index) => {
-    const env = getAllocationEnvelopeGeometry(input, index);
-    const flapTop = env.top + 12 * (1 - pose.envelopeClose);
+    const envelope = getAllocationEnvelopeGeometry(input, index);
+    const flapTop = envelope.top + 12 * (1 - pose.envelopeClose);
     if (index === excludeIndex) {
       const flap = getAllocationPolylineObstacles(
         [
-          { x: env.x, y: env.top },
-          { x: env.x + env.width / 2 - 9, y: env.top + 28 },
-          { x: env.x + env.width - 18, y: env.top },
+          { x: envelope.x, y: envelope.top },
+          { x: envelope.x + envelope.width / 2 - 9, y: envelope.top + 28 },
+          { x: envelope.x + envelope.width - 18, y: envelope.top },
         ],
         half,
       );
       boxes.push(
         {
-          xMin: env.x - half,
-          xMax: env.x + env.width - 18 + half,
+          xMin: envelope.x - half,
+          xMax: envelope.x + envelope.width - 18 + half,
           yMin: flapTop - half,
           yMax: flapTop + half,
         },
@@ -63,10 +62,10 @@ function _getEnvelopeObstacles(
       return;
     }
     boxes.push({
-      xMin: env.x - half,
-      xMax: env.x + env.width - 18 + half,
-      yMin: env.top - half,
-      yMax: env.top + 42 + half,
+      xMin: envelope.x - half,
+      xMax: envelope.x + envelope.width - 18 + half,
+      yMin: envelope.top - half,
+      yMax: envelope.top + 42 + half,
     });
   });
   return { boxes, segments };

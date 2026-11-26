@@ -154,6 +154,24 @@ function _buildFieldLabelSlot(
   };
 }
 
+function _getWindowDiagnostic(
+  theme: ResolvedVideoTheme,
+  windowId: string,
+  isRowMatched: boolean,
+): ReturnType<typeof getChargeSlotDiagnostic> {
+  return getChargeSlotDiagnostic({
+    theme,
+    boxNeighbor: createChargeNeighbor(windowId, "sketch.box"),
+    shapeNeighbor: !isRowMatched
+      ? createChargeNeighbor("mismatch.notch", "sketch.shape")
+      : undefined,
+    motionNeighbor: createChargeNeighbor(
+      "context.registration",
+      "motion.travel.easing",
+    ),
+  });
+}
+
 function _buildInvoiceLiteralSlot(
   context: Readonly<ChargeBuildContext>,
   field: (typeof CONTEXT_FIELDS)[number][0],
@@ -176,12 +194,9 @@ function _buildInvoiceLiteralSlot(
   );
   const bands = _getSingleLineBands(baseSlot);
   const obstacles = timeline.flatMap((pose) => {
-    return getChargeObstacleBoxes({
-      input,
-      pose,
-      excludeInvoiceIndex: index,
-    });
+    return getChargeObstacleBoxes({ input, pose, excludeInvoiceIndex: index });
   });
+  const isRowMatched = input.invoice[field] === input.reference[field];
   return {
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
@@ -189,14 +204,7 @@ function _buildInvoiceLiteralSlot(
       initial: container,
       obstacles,
     }),
-    ...getChargeSlotDiagnostic({
-      theme,
-      boxNeighbor: createChargeNeighbor("invoice.window", "sketch.box"),
-      motionNeighbor: createChargeNeighbor(
-        "context.registration",
-        "motion.travel.easing",
-      ),
-    }),
+    ..._getWindowDiagnostic(theme, "invoice.window", isRowMatched),
   };
 }
 
@@ -268,17 +276,7 @@ function _buildReferenceLiteralSlot(
       index,
       settledY,
     ),
-    ...getChargeSlotDiagnostic({
-      theme,
-      boxNeighbor: createChargeNeighbor("reference.window", "sketch.box"),
-      shapeNeighbor: !isRowMatched
-        ? createChargeNeighbor("mismatch.notch", "sketch.shape")
-        : undefined,
-      motionNeighbor: createChargeNeighbor(
-        "context.registration",
-        "motion.travel.easing",
-      ),
-    }),
+    ..._getWindowDiagnostic(theme, "reference.window", isRowMatched),
   };
 }
 

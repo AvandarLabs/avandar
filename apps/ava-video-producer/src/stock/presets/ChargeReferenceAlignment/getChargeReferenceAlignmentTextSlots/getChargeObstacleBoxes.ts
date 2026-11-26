@@ -7,8 +7,7 @@ import { getComparisonFromInput } from "../getComparisonFromInput";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ChargeReferenceAlignment.schema";
 
-/** Options selecting which charge alignment shapes act as pose obstacles. */
-export type ChargePoseObstacleOptions = {
+type ChargePoseObstacleOptions = {
   input: Input;
   pose: ChargeFramePose;
   excludeInvoiceIndex?: number;

@@ -57,15 +57,30 @@ function _getLaterTokenObstacles(
   outerRadius: number,
 ): StockObstacleBox[] {
   const self = pose.tokens[tokenIndex];
-  return pose.tokens.slice(tokenIndex + 1).map((other) => {
+  return pose.tokens.slice(tokenIndex + 1).flatMap((other) => {
     const deltaX = other.x - self.x;
     const deltaY = other.y - self.y;
-    return {
+    const circleBox: StockObstacleBox = {
       xMin: deltaX - outerRadius,
       xMax: deltaX + outerRadius,
       yMin: deltaY - outerRadius,
       yMax: deltaY + outerRadius,
     };
+    const badgeBox: StockObstacleBox =
+      other.earmarkedRequestId === null
+        ? {
+            xMin: deltaX - 4,
+            xMax: deltaX + 4,
+            yMin: deltaY + 9,
+            yMax: deltaY + 17,
+          }
+        : {
+            xMin: deltaX - 7,
+            xMax: deltaX + 7,
+            yMin: deltaY + 8,
+            yMax: deltaY + 20,
+          };
+    return [circleBox, badgeBox];
   });
 }
 

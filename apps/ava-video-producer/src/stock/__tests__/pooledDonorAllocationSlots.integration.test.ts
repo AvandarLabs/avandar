@@ -72,7 +72,7 @@ test("pooled donor allocation declares caption, donor, conditional total, envelo
 test("pooled donor allocation classifies shipped fixtures honestly across Classic and curated faces", () => {
   const curatedFaces = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
   stockContracts[preset].fixtures.forEach((fixture) => {
-    const classic = fixtures.theme("arial");
+    const classic = fixtures.classic();
     assert.equal(fixtures.report(preset, fixture.input, classic).ok, true);
     [0, 36, 72, 120, 150, 179].forEach((frame) => {
       assert.doesNotThrow(() => {

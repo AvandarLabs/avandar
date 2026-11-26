@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
 import {
+  CHANGED_INPUT,
   DEFAULT_INPUT,
   DENSE_INPUT,
 } from "../presets/ChargeReferenceAlignment/ChargeReferenceAlignment.fixtures";
@@ -147,14 +148,17 @@ test("rough box sketch profiles attribute sketch.box to window-bounded slots", (
   });
 });
 
-test("rough shape sketch profiles attribute sketch.shape to ruler and bracket slots", () => {
-  const shapeReport = fixtures.report(
-    PRESET,
-    DEFAULT_INPUT,
-    _patchRoughSketch("shape"),
-  );
+test("rough shape sketch profiles attribute sketch.shape to ruler, bracket, footer, and mismatch slots", () => {
+  const shapeTheme = _patchRoughSketch("shape");
+  const shapeReport = fixtures.report(PRESET, DEFAULT_INPUT, shapeTheme);
   assert.equal(shapeReport.ok, false);
-  ["rulers.0.amount", "comparison.difference"].forEach((slotId) => {
+  [
+    "rulers.0.amount",
+    "comparison.difference",
+    "copy.matched",
+    "copy.review",
+    "copy.example",
+  ].forEach((slotId) => {
     assert.ok(
       shapeReport.issues.some((issue) => {
         return (
@@ -164,6 +168,19 @@ test("rough shape sketch profiles attribute sketch.shape to ruler and bracket sl
         );
       }),
       JSON.stringify(shapeReport.issues),
+    );
+  });
+  const mismatchReport = fixtures.report(PRESET, CHANGED_INPUT, shapeTheme);
+  ["invoice.payerKey", "reference.payerKey"].forEach((slotId) => {
+    assert.ok(
+      mismatchReport.issues.some((issue) => {
+        return (
+          issue.slotId === slotId &&
+          issue.reason === "unsupported-geometry" &&
+          issue.field === "sketch.shape"
+        );
+      }),
+      JSON.stringify(mismatchReport.issues),
     );
   });
 });

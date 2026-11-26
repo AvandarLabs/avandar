@@ -4,13 +4,11 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getGisLayerIntersectionTallyTextSlots } from "./getGisLayerIntersectionTallyTextSlots/getGisLayerIntersectionTallyTextSlots";
 import { GisLabels } from "./GisLabels";
 import { GisLayerIntersectionTallyHouseholdsLayer } from "./GisLayerIntersectionTallyHouseholdsLayer/GisLayerIntersectionTallyHouseholdsLayer";
-import {
-  getGisTallyQuantities,
-  isGisHouseholdSelected,
-} from "./GisLayerIntersectionTallyTextGeometry";
+import { getGisTallyQuantities } from "./GisLayerIntersectionTallyTextGeometry";
 import { LayerGeometry } from "./LayerGeometry";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./GisLayerIntersectionTally.schema";
+import type { isGisHouseholdSelected } from "./GisLayerIntersectionTallyTextGeometry";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };

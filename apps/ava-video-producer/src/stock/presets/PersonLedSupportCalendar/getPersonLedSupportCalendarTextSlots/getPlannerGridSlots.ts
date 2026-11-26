@@ -33,8 +33,7 @@ export type PlannerBuildContext = {
   metrics: PlannerThemeMetrics;
 };
 
-/** Options for clearing one stationary planner text slot against poses. */
-export type PlannerStaticClearedSlotOptions = {
+type PlannerStaticClearedSlotOptions = {
   baseSlot: WrappedTextSlot;
   initial: Readonly<StockBoundsEdges>;
   poses: readonly PlannerFramePose[];

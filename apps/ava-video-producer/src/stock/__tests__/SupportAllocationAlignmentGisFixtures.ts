@@ -40,6 +40,15 @@ type PatchDataTextOptions = {
   lineHeight?: number;
   weight?: number;
   letterSpacing?: number;
+  shapeScale?: number;
+};
+
+type GraphicRolePatch = {
+  family: string;
+  size: string;
+  weight: string;
+  lineHeight: string;
+  color: string;
 };
 
 function _createProps<Id extends PresetId>(
@@ -81,7 +90,7 @@ function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   return validatedPatch;
 }
 
-function _graphicRole(size: string, color: string) {
+function _graphicRole(size: string, color: string): GraphicRolePatch {
   return {
     family: "$atomic.fontFamily.selected",
     size,
@@ -132,42 +141,52 @@ function _patchTheme({
   });
 }
 
-function _patchDataText({
-  font = "figtreeStudio",
-  lineHeight = 1.5,
-  weight = 400,
-  letterSpacing,
-}: Readonly<PatchDataTextOptions>): VideoThemeSource {
-  return _patchTheme({
-    font,
-    lineHeight,
-    patch: {
-      lineHeights: { selected: String(lineHeight) },
-      other: {
-        video: {
-          atomic: {
-            fontFamily: { selected: font },
-            fontWeight: { selected: weight },
-            ...(letterSpacing !== undefined
-              ? { letterSpacing: { selected: letterSpacing } }
-              : {}),
-          },
-          semantic: {
-            text: {
-              graphic: {
-                data: {
-                  ..._graphicRole("$fontSizes.3xs", "$color.text"),
-                  weight: "$atomic.fontWeight.selected",
-                  ...(letterSpacing !== undefined
-                    ? { letterSpacing: "$atomic.letterSpacing.selected" }
-                    : {}),
-                },
-              },
-            },
-          },
+function _buildDataTextPatch(
+  options: Readonly<PatchDataTextOptions>,
+): VideoThemePatch {
+  const { letterSpacing, shapeScale, weight = 400 } = options;
+  const font = options.font ?? "figtreeStudio";
+  const lineHeight = options.lineHeight ?? 1.5;
+  const atomic = {
+    fontFamily: { selected: font },
+    fontWeight: { selected: weight },
+    ...(letterSpacing !== undefined
+      ? { letterSpacing: { selected: letterSpacing } }
+      : {}),
+    ...(shapeScale !== undefined ? { multiplier: { shape: shapeScale } } : {}),
+  };
+  const semantic = {
+    ...(shapeScale !== undefined
+      ? {
+          corner: { scale: "$atomic.multiplier.shape" },
+          stroke: { scale: "$atomic.multiplier.shape" },
+        }
+      : {}),
+    text: {
+      graphic: {
+        data: {
+          ..._graphicRole("$fontSizes.3xs", "$color.text"),
+          weight: "$atomic.fontWeight.selected",
+          ...(letterSpacing !== undefined
+            ? { letterSpacing: "$atomic.letterSpacing.selected" }
+            : {}),
         },
       },
     },
+  };
+  return {
+    lineHeights: { selected: String(lineHeight) },
+    other: { video: { atomic, semantic } },
+  };
+}
+
+function _patchDataText(
+  options: Readonly<PatchDataTextOptions>,
+): VideoThemeSource {
+  return _patchTheme({
+    font: options.font ?? "figtreeStudio",
+    lineHeight: options.lineHeight ?? 1.5,
+    patch: _buildDataTextPatch(options),
   });
 }
 
@@ -183,10 +202,7 @@ function _slots(
     ...capability.getSlots({
       input,
       theme: makeResolvedVideoThemeFromSource(source),
-      canvas: {
-        width: STOCK_TEXT_CANVAS.width,
-        height: STOCK_TEXT_CANVAS.height,
-      },
+      canvas: { ...STOCK_TEXT_CANVAS },
     }),
   ];
 }
@@ -224,33 +240,12 @@ function _render(
 }
 
 function _extremeTheme(): VideoThemeSource {
-  return _patchTheme({
+  return _patchDataText({
     font: "inter",
     lineHeight: 3.8,
-    patch: {
-      other: {
-        video: {
-          atomic: {
-            fontWeight: { selected: 700 },
-            letterSpacing: { wideExtreme: 0.35 },
-            multiplier: { max: 3 },
-          },
-          semantic: {
-            corner: { scale: "$atomic.multiplier.max" },
-            stroke: { scale: "$atomic.multiplier.max" },
-            text: {
-              graphic: {
-                data: {
-                  ..._graphicRole("$fontSizes.3xs", "$color.text"),
-                  weight: "$atomic.fontWeight.selected",
-                  letterSpacing: "$atomic.letterSpacing.wideExtreme",
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+    weight: 700,
+    letterSpacing: 0.35,
+    shapeScale: 3,
   });
 }
 

@@ -30,11 +30,20 @@ export type AllocationThemeMetrics = {
   ordinalFontSize: number;
 };
 
-/** Envelope horizontal placement and top y-coordinate for one request. */
-export type AllocationEnvelopeGeometry = {
+type AllocationEnvelopeGeometry = {
   x: number;
   width: number;
   top: number;
+};
+
+/** Authored pool, corridor, and target placement coordinates for one token. */
+export type AllocationTokenPlacement = {
+  requestIndex: number;
+  poolX: number;
+  poolY: number;
+  targetX: number;
+  targetY: number;
+  corridorY: number;
 };
 
 /** Token pose at one frame in authored viewBox coordinates. */
@@ -199,16 +208,11 @@ export function createAllocationRawSlot(
 /** Computes each token's authored pool, corridor, and request coordinates. */
 export function getAllocationTokenPlacement(
   input: Readonly<Input>,
-  identities: ReturnType<typeof getAllocationIdentitiesFromInput>,
+  identities: ReadonlyArray<
+    ReturnType<typeof getAllocationIdentitiesFromInput>[number]
+  >,
   index: number,
-): {
-  requestIndex: number;
-  poolX: number;
-  poolY: number;
-  targetX: number;
-  targetY: number;
-  corridorY: number;
-} {
+): AllocationTokenPlacement {
   const token = identities[index];
   const destinations = [...input.requests.map(prop("id")), null];
   const groupIndex = destinations.indexOf(token.requestId);

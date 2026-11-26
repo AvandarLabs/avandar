@@ -125,6 +125,9 @@ function _getLowerCaptionSpecs(
   const { isMatched } = getComparisonFromInput(input);
   const box = createChargeNeighbor("context.window", "sketch.box");
   const ruler = createChargeNeighbor("ruler.axis", "sketch.shape");
+  const rulerMotion = isMatched
+    ? createChargeNeighbor("ruler.progress", "motion.travel.easing")
+    : undefined;
   const statusKey = isMatched ? "matched" : "unmatched";
   return [
     {
@@ -136,6 +139,7 @@ function _getLowerCaptionSpecs(
       fontSize: 12,
       maxLines: 1,
       shapeNeighbor: ruler,
+      motionNeighbor: rulerMotion,
     },
     {
       fieldPath: ["copy", statusKey],
@@ -146,6 +150,8 @@ function _getLowerCaptionSpecs(
       fontSize: 14,
       maxLines: 2,
       boxNeighbor: box,
+      shapeNeighbor: ruler,
+      motionNeighbor: rulerMotion,
     },
   ];
 }
@@ -154,6 +160,11 @@ function _getFooterSpecs(
   context: Readonly<ChargeBuildContext>,
 ): StaticSlotSpec[] {
   const { input } = context;
+  const { isMatched } = getComparisonFromInput(input);
+  const shapeNeighbor = createChargeNeighbor("ruler.axis", "sketch.shape");
+  const motionNeighbor = isMatched
+    ? createChargeNeighbor("ruler.progress", "motion.travel.easing")
+    : undefined;
   return [
     {
       fieldPath: ["copy", "review"],
@@ -163,6 +174,8 @@ function _getFooterSpecs(
       width: 840,
       fontSize: 14,
       maxLines: 1,
+      shapeNeighbor,
+      motionNeighbor,
     },
     {
       fieldPath: ["copy", "example"],
@@ -172,6 +185,8 @@ function _getFooterSpecs(
       width: 840,
       fontSize: 12,
       maxLines: 1,
+      shapeNeighbor,
+      motionNeighbor,
     },
   ];
 }

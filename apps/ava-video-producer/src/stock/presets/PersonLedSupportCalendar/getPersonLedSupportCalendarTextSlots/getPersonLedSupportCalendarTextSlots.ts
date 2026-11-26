@@ -125,7 +125,11 @@ export function getPersonLedSupportCalendarTextSlots({
     ...getPlannerGridSlots(context),
     ...getPlannerCommitmentSlots(context),
   ];
-  return withStockTextClearance(slots, getPlannerClearanceRelations(input)).map(
-    _clampClearedSlot,
-  );
+  const coexistsProposalAndAgreement = context.timeline.some((pose) => {
+    return pose.isProposal && pose.agreementCopyVisible;
+  });
+  return withStockTextClearance(
+    slots,
+    getPlannerClearanceRelations({ input, coexistsProposalAndAgreement }),
+  ).map(_clampClearedSlot);
 }

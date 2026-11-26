@@ -15,8 +15,7 @@ import {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../GisLayerIntersectionTally.schema";
 
-/** Options selecting which GIS shapes act as obstacles at one frame pose. */
-export type GisPoseObstacleOptions = {
+type GisPoseObstacleOptions = {
   input: Input;
   pose: GisFramePose;
   metrics: GisThemeMetrics;
