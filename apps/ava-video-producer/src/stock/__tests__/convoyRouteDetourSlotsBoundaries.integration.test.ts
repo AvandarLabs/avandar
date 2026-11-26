@@ -1,4 +1,5 @@
 /** Convoy Route Detour face, text clearance, depot roof, and route bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -68,36 +69,72 @@ test("convoy route detour admits JetBrains Mono and rejects Inter when scenarioC
   }, /scenarioCaption/);
 });
 
-test("convoy route detour enforces obstacle-free vertical text clearance between scenarioCaption and top index rail", () => {
+function _patchClearanceTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 2.75,
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            fontWeight: { selected: 700 },
+            letterSpacing: { selected: 0.15 },
+          },
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.selected",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  color: "$color.text",
+                },
+                value: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("convoy route detour enforces obstacle-free vertical text clearance between scenarioCaption and depotLabel", () => {
   const base = stockContracts[preset].fixtures[1].input;
-  const captionInput: Input = {
+  const themeSource = _patchClearanceTheme();
+  const whitespaceInput: Input = {
     ...base,
     scenarioCaption: `${"W".repeat(47)}g`,
+    locations: {
+      depotLabel: "   ",
+      destinationLabel: "   ",
+      junctionLabel: "   ",
+    },
     obstruction: { ...base.obstruction, label: "Closure" },
   };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.5,
-    weight: 700,
-    letterSpacing: 0.15,
-  });
-  const tallSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.8,
-    weight: 700,
-    letterSpacing: 0.15,
-  });
-  const bounds = _getBounds(captionInput, tallSource, "scenarioCaption");
-  assert.ok(
-    bounds.y + bounds.height < 86,
-    `expected top index rail to cap scenarioCaption bottom below 86, got ${bounds.y + bounds.height}`,
-  );
-  assert.equal(fixtures.report(preset, captionInput, compactSource).ok, true);
-  const failReport = fixtures.report(preset, captionInput, tallSource);
+  const collidingInput: Input = {
+    ...whitespaceInput,
+    locations: { ...whitespaceInput.locations, depotLabel: "É" },
+  };
+  const passReport = fixtures.report(preset, whitespaceInput, themeSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  const failReport = fixtures.report(preset, collidingInput, themeSource);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "scenarioCaption", "height-overflow"),
     JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getBounds(collidingInput, themeSource, "scenarioCaption").height <
+      _getBounds(whitespaceInput, themeSource, "scenarioCaption").height,
   );
 });
 

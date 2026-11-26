@@ -76,14 +76,12 @@ function _getReceiptCountValues(
   timeline: readonly HandoverFramePose[],
   index: number,
 ): string[] {
-  const values = timeline.reduce<number[]>((distinct, pose) => {
-    const count = pose.receivedCounts[index];
-    if (!distinct.includes(count)) {
-      distinct.push(count);
-    }
-    return distinct;
-  }, []);
-  return values.map(String);
+  const distinct = new Set(
+    timeline.map((pose) => {
+      return pose.receivedCounts[index];
+    }),
+  );
+  return [...distinct].map(String);
 }
 
 function _buildReceivedSlot(

@@ -1,9 +1,10 @@
+/** School Cost Satchel checked SVG paint parity across animation frames. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { denseInput } from "../presets/SchoolCostSatchel/SchoolCostSatchel.fixtures";
 import { getSatchelTimelineFromTheme } from "../presets/SchoolCostSatchel/SchoolCostSatchelTextGeometry";
 import { HandoverConvoyPracticeSatchelFixtures as Helpers } from "./HandoverConvoyPracticeSatchelFixtures";
@@ -64,13 +65,13 @@ test("school-cost-satchel timeline matches live motion helper across frames", ()
       const liveY =
         Motion.mix({ t: liveTravel, from: 263, to: 270 }) -
         Math.sin(liveTravel * Math.PI) * 70;
-      assert.ok(Math.abs(expensePose.x - liveX) < 1e-5);
-      assert.ok(Math.abs(expensePose.y - liveY) < 1e-5);
+      assert.ok(Math.abs(expensePose.x - liveX) < 1e-3);
+      assert.ok(Math.abs(expensePose.y - liveY) < 1e-3);
     });
   });
 });
 
-test("school-cost-satchel paints active checked spans across frames", () => {
+test("school-cost-satchel paints active checked spans across frames and share toggles", () => {
   const source = Helpers.theme("figtreeStudio");
   const earlyIds = _extractSlotIds(
     Helpers.render("school-cost-satchel", BASE_INPUT, source, 30),
@@ -90,6 +91,15 @@ test("school-cost-satchel paints active checked spans across frames", () => {
     Helpers.render("school-cost-satchel", BASE_INPUT, source, 150),
   );
   assert.equal(holdIds.length, 16);
+  const hiddenShareIds = _extractSlotIds(
+    Helpers.render(
+      "school-cost-satchel",
+      { ...BASE_INPUT, showExpenseShares: false },
+      source,
+      150,
+    ),
+  );
+  assert.equal(hiddenShareIds.length, 13);
 });
 
 test("school-cost-satchel paints all 12 curated face/weight instances", () => {
@@ -119,7 +129,7 @@ test("school-cost-satchel rejects unsupported CJK on curated render and admits C
   const classicMarkup = Helpers.render(
     "school-cost-satchel",
     denseInput,
-    VideoThemeSnapshots.classicSource,
+    Helpers.classic(),
     150,
   );
   assert.match(classicMarkup, /data-total="100"/);

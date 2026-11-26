@@ -175,12 +175,19 @@ function _getRecipientHand({
   };
 }
 
+type RecipientPose = {
+  recipientX: number;
+  recipientY: number;
+  handX: number;
+  handY: number;
+};
+
 function _getRecipientAtFrame(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   selections: readonly SelectionItem[],
   frame: number,
-): { recipientX: number; recipientY: number; handX: number; handY: number } {
+): RecipientPose {
   const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
   const ordinal = Math.max(
     0,

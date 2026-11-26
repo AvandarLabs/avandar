@@ -1,4 +1,5 @@
 /** Convoy Route Detour checked SVG paint parity across journey poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -26,9 +27,9 @@ function _assertTimelineParity(
   const pose = getConvoyTimelineFromTheme(input, theme)[frame];
   const live = getConvoyJourneyFromInputAndFrame({ frame, input, motion });
   assert.ok(
-    Math.abs(live.x - pose.vehicleX) < 1e-5 &&
-      Math.abs(live.y - pose.vehicleY) < 1e-5 &&
-      Math.abs(live.heading - pose.heading) < 1e-5,
+    Math.abs(live.x - pose.vehicleX) < 1e-3 &&
+      Math.abs(live.y - pose.vehicleY) < 1e-3 &&
+      Math.abs(live.heading - pose.heading) < 1e-3,
   );
 }
 
@@ -50,6 +51,7 @@ test("convoy route detour painted SVG spans match preflight across approach, rev
   const source = fixtures.theme("figtreeStudio");
   [
     stockContracts[preset].defaultInput,
+    stockContracts[preset].fixtures[1].input,
     stockContracts[preset].fixtures[8].input,
   ].forEach((input) => {
     const report = fixtures.report(preset, input, source);

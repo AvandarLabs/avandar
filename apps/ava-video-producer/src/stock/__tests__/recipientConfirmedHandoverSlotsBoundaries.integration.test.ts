@@ -1,4 +1,5 @@
 /** Recipient Confirmed Handover face, tick, clearance, and receipt bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -95,11 +96,13 @@ test("recipient confirmed handover enforces obstacle-free vertical text clearanc
   const base = stockContracts[preset].fixtures[1].input;
   const tallTheme = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 2.0,
+    lineHeight: 3.8,
     weight: 700,
+    letterSpacing: 0.35,
   });
   const collidingInput: Input = {
     ...base,
+    participantLabels: { deliveryTeam: "Team", recipient: "Recipient" },
     receiptLabels: {
       ...base.receiptLabels,
       acknowledgement: "Checked",
@@ -111,7 +114,7 @@ test("recipient confirmed handover enforces obstacle-free vertical text clearanc
     ...collidingInput,
     receiptLabels: {
       ...collidingInput.receiptLabels,
-      teamCopy: "",
+      teamCopy: "   ",
     },
   };
   const failReport = fixtures.report(preset, collidingInput, tallTheme);
@@ -122,6 +125,10 @@ test("recipient confirmed handover enforces obstacle-free vertical text clearanc
   );
   const passReport = fixtures.report(preset, clearedInput, tallTheme);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.ok(
+    _getBounds(collidingInput, tallTheme, "receiptLabels.retained").height <
+      _getBounds(clearedInput, tallTheme, "receiptLabels.retained").height,
+  );
 });
 
 test("recipient confirmed handover tightens quantity-list clearance and receipt corner inset under theme scaling", () => {
@@ -140,7 +147,7 @@ test("recipient confirmed handover tightens quantity-list clearance and receipt 
     patch: {
       other: {
         video: {
-          atomic: { multiplier: { wideCorner: 4 } },
+          atomic: { multiplier: { wideCorner: 3 } },
           semantic: { corner: { scale: "$atomic.multiplier.wideCorner" } },
         },
       },
@@ -153,4 +160,11 @@ test("recipient confirmed handover tightens quantity-list clearance and receipt 
       headingWide.width < headingDefault.width,
     "larger receipt corner scale insets receipt heading horizontally",
   );
+  const crampedRaw = fixtures.patchDataText({
+    font: "jetbrainsMono",
+    lineHeight: 1.1,
+  });
+  assert.throws(() => {
+    return fixtures.render(preset, withList, crampedRaw, 150);
+  }, /receipt\.rows\.0\.received|contents\.0\.quantity/);
 });

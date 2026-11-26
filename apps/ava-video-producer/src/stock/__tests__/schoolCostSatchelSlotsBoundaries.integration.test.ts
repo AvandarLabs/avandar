@@ -1,3 +1,5 @@
+/** School Cost Satchel face, clearance, worksurface, and bracket bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HandoverConvoyPracticeSatchelFixtures as Helpers } from "./HandoverConvoyPracticeSatchelFixtures";
@@ -51,44 +53,63 @@ test("school-cost-satchel separates narrow and wide faces on school heading", ()
   );
 });
 
-test("school-cost-satchel enforces obstacle-free expense label to amount clearance", () => {
+function _getSlotBounds(
+  input: Readonly<Input>,
+  source: ReturnType<typeof Helpers.patchDataText>,
+  slotId: string,
+): NonNullable<ReturnType<typeof Helpers.slots>[number]["availableBounds"]> {
+  const slot = Helpers.slots("school-cost-satchel", input, source).find(
+    (candidate) => {
+      return candidate.slotId === slotId;
+    },
+  );
+  assert.ok(slot?.availableBounds, slotId);
+  return slot.availableBounds;
+}
+
+test("school-cost-satchel enforces obstacle-free vertical text clearance between total label and caption", () => {
   const themeSource = Helpers.patchDataText({
-    font: "figtreeStudio",
-    lineHeight: 2.15,
+    font: "inter",
+    lineHeight: 2.1,
+    weight: 700,
+    letterSpacing: 0.25,
   });
-  const passingInput: Input = {
+  const whitespaceInput: Input = {
     ...BASE_INPUT,
-    expenses: [
-      { ...BASE_INPUT.expenses[0], label: "mmmmm mmmmm" },
-      BASE_INPUT.expenses[1],
-      BASE_INPUT.expenses[2],
-    ],
+    caption: "   ",
+    sceneLabels: {
+      ...BASE_INPUT.sceneLabels,
+      total: "WWWWWWWW WWWWWWWW WWWWWg",
+    },
   };
   const collidingInput: Input = {
-    ...BASE_INPUT,
-    expenses: [
-      { ...BASE_INPUT.expenses[0], label: "mmmmm mmmmm mmmmm mmmg" },
-      BASE_INPUT.expenses[1],
-      BASE_INPUT.expenses[2],
-    ],
+    ...whitespaceInput,
+    caption: "Example caption",
   };
-  assert.equal(
-    Helpers.report("school-cost-satchel", passingInput, themeSource).ok,
-    true,
+  const passReport = Helpers.report(
+    "school-cost-satchel",
+    whitespaceInput,
+    themeSource,
   );
-  const failed = Helpers.report(
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  const failReport = Helpers.report(
     "school-cost-satchel",
     collidingInput,
     themeSource,
   );
-  assert.equal(failed.ok, false);
+  assert.equal(failReport.ok, false);
   assert.ok(
-    failed.issues.some((issue) => {
+    failReport.issues.some((issue) => {
       return (
-        issue.slotId === "expenses.0.label" &&
+        issue.slotId === "sceneLabels.total" &&
         issue.reason === "height-overflow"
       );
     }),
+    JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getSlotBounds(collidingInput, themeSource, "sceneLabels.total").height <
+      _getSlotBounds(whitespaceInput, themeSource, "sceneLabels.total").height,
   );
 });
 

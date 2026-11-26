@@ -1,4 +1,5 @@
 /** Practice To Work Sample face, clearance, material, and tool boundaries. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -69,41 +70,37 @@ test("practice to work sample admits JetBrains Mono and rejects Inter when learn
 
 test("practice to work sample enforces obstacle-free vertical text clearance between applicationLabel and caption", () => {
   const base = stockContracts[preset].fixtures[1].input;
-  const clearanceInput: Input = {
-    ...base,
-    caption: "Example caption",
-    workpieces: {
-      ...base.workpieces,
-      applicationLabel: "WWWWWWWW WWWWWWWW WWWWWg",
-    },
-  };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.5,
-    weight: 700,
-    letterSpacing: 0.4,
-  });
   const tallSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 1.9,
     weight: 700,
     letterSpacing: 0.4,
   });
-  const bounds = _getBounds(
-    clearanceInput,
-    tallSource,
-    "workpieces.applicationLabel",
-  );
-  assert.ok(
-    bounds.y + bounds.height < 581,
-    `expected caption to cap applicationLabel bottom below 581, got ${bounds.y + bounds.height}`,
-  );
-  assert.equal(fixtures.report(preset, clearanceInput, compactSource).ok, true);
-  const failReport = fixtures.report(preset, clearanceInput, tallSource);
+  const whitespaceInput: Input = {
+    ...base,
+    caption: "   ",
+    workpieces: {
+      ...base.workpieces,
+      applicationLabel: "WWWWWWWW WWWWWWWW WWWWWg",
+    },
+  };
+  const collidingInput: Input = {
+    ...whitespaceInput,
+    caption: "Example caption",
+  };
+  const passReport = fixtures.report(preset, whitespaceInput, tallSource);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  const failReport = fixtures.report(preset, collidingInput, tallSource);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "workpieces.applicationLabel", "height-overflow"),
     JSON.stringify(failReport.issues),
+  );
+  assert.ok(
+    _getBounds(collidingInput, tallSource, "workpieces.applicationLabel")
+      .height <
+      _getBounds(whitespaceInput, tallSource, "workpieces.applicationLabel")
+        .height,
   );
 });
 

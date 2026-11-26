@@ -1,4 +1,5 @@
 /** Practice To Work Sample motion easing, tempo, and sketch attribution. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -160,4 +161,49 @@ test("practice to work sample attributes rough box and rough shape honestly whil
   assert.doesNotThrow(() => {
     return fixtures.render(preset, cardInput, classicExtreme, 150);
   });
+  const extreme = fixtures.report(preset, cardInput, fixtures.extremeTheme());
+  assert.ok(
+    extreme.issues.every((issue) => {
+      return issue.reason !== "invalid-input";
+    }),
+    JSON.stringify(extreme.issues),
+  );
+});
+
+test("practice to work sample attributes rough box, shape, and motion when intervening labels are whitespace", () => {
+  const base = stockContracts[preset].fixtures[1].input;
+  const unshielded = {
+    ...base,
+    settingLabels: { practice: "   ", application: "   " },
+    learnerLabel: "   ",
+    workpieces: {
+      ...base.workpieces,
+      practiceLabel: "   ",
+      applicationLabel: "   ",
+    },
+  };
+  const roughBox = fixtures.report(
+    preset,
+    unshielded,
+    _patchRoughSketch("box"),
+  );
+  const roughShape = fixtures.report(
+    preset,
+    unshielded,
+    _patchRoughSketch("shape"),
+  );
+  const travel = fixtures.report(preset, unshielded, _patchOvershoot("travel"));
+  assert.ok(
+    _hasUnsupportedGeometry(roughBox, "task.instruction", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "caption", "sketch.box") &&
+      _hasUnsupportedGeometry(roughShape, "task.instruction", "sketch.shape") &&
+      _hasUnsupportedGeometry(roughShape, "caption", "sketch.shape") &&
+      _hasUnsupportedGeometry(
+        travel,
+        "task.instruction",
+        "motion.travel.easing",
+      ) &&
+      _hasUnsupportedGeometry(travel, "caption", "motion.travel.easing"),
+    JSON.stringify([roughBox.issues, roughShape.issues, travel.issues]),
+  );
 });

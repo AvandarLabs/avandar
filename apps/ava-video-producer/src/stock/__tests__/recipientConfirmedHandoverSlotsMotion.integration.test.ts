@@ -1,4 +1,5 @@
 /** Recipient Confirmed Handover motion easing, tempo, stagger, and sketch. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -186,4 +187,18 @@ test("recipient confirmed handover attributes rough box and rough shape honestly
   assert.doesNotThrow(() => {
     return fixtures.render(preset, tickInput, classicExtreme, 150);
   });
+});
+
+test("recipient confirmed handover clamps extreme curated bounds without invalid-input issues", () => {
+  const extreme = fixtures.report(
+    preset,
+    stockContracts[preset].defaultInput,
+    fixtures.extremeTheme(),
+  );
+  assert.ok(
+    extreme.issues.every((issue) => {
+      return issue.reason !== "invalid-input";
+    }),
+    JSON.stringify(extreme.issues),
+  );
 });

@@ -10,7 +10,7 @@ import {
   createSatchelNeighbor,
   getSatchelSlotDiagnostic,
 } from "../SchoolCostSatchelTextGeometry";
-import { getSatchelObstaclesAtPose } from "./getSatchelObstacleBoxes";
+import { getSatchelObstacleBoxes } from "./getSatchelObstacleBoxes";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
@@ -93,11 +93,7 @@ function _intersectStaticSlot(
     const cleared = getBoundsClearedOfObstacles({
       bands,
       initial: CANVAS_EDGES,
-      obstacles: getSatchelObstaclesAtPose(
-        context.input,
-        pose,
-        context.metrics,
-      ),
+      obstacles: getSatchelObstacleBoxes(context.input, pose, context.metrics),
     });
     return getIntersectedStockBounds(current, cleared);
   }, STOCK_TEXT_CANVAS);
@@ -194,10 +190,19 @@ function _getLearnerSpec(input: Readonly<Input>): StaticLabelSpec {
   };
 }
 
+const UNSHIELDED_TOTAL_CONFIG: StaticDiagnosticConfig = {
+  hasBagBox: true,
+  shapeId: "satchel.totalBracket",
+  motionId: "satchel.totalReveal",
+  motionToken: "motion.reveal.easing",
+  motionKinds: ["reveal", "entrance"],
+};
+
 function _getRevealSpecs(
   input: Readonly<Input>,
   total: number,
 ): StaticLabelSpec[] {
+  const hasLearnerLabel = input.sceneLabels.learner.trim().length > 0;
   return [
     {
       fieldPath: ["sceneLabels", "total"],
@@ -207,7 +212,7 @@ function _getRevealSpecs(
       width: 230,
       fontSize: 16,
       maxLines: 3,
-      diagnostic: REVEAL_CONFIG,
+      diagnostic: hasLearnerLabel ? REVEAL_CONFIG : UNSHIELDED_TOTAL_CONFIG,
     },
     {
       fieldPath: ["expenses"],
@@ -235,23 +240,20 @@ function _getRevealSpecs(
   ];
 }
 
-/** Declares upper heading text slots for `school-cost-satchel`. */
-export function getSatchelUpperSlots(
-  context: Readonly<SatchelBuildContext>,
-): WrappedTextSlot[] {
-  return _getUpperSpecs(context.input).map((spec) => {
-    return _buildStaticSlot(context, spec);
-  });
-}
-
-/** Declares learner, total, and caption slots for `school-cost-satchel`. */
-export function getSatchelLowerSlots(
-  context: Readonly<SatchelBuildContext>,
-): WrappedTextSlot[] {
-  return [
-    _buildStaticSlot(context, _getLearnerSpec(context.input)),
-    ..._getRevealSpecs(context.input, context.total).map((spec) => {
+/** Declares upper heading and lower learner/total/caption slots for satchel. */
+export function getSatchelStaticSlots(context: Readonly<SatchelBuildContext>): {
+  upperSlots: WrappedTextSlot[];
+  lowerSlots: WrappedTextSlot[];
+} {
+  return {
+    upperSlots: _getUpperSpecs(context.input).map((spec) => {
       return _buildStaticSlot(context, spec);
     }),
-  ];
+    lowerSlots: [
+      _buildStaticSlot(context, _getLearnerSpec(context.input)),
+      ..._getRevealSpecs(context.input, context.total).map((spec) => {
+        return _buildStaticSlot(context, spec);
+      }),
+    ],
+  };
 }

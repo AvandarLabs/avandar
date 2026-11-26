@@ -10,10 +10,7 @@ import {
   getSatchelExpenseSlots,
   type SatchelBuildContext,
 } from "./getSatchelExpenseSlots";
-import {
-  getSatchelLowerSlots,
-  getSatchelUpperSlots,
-} from "./getSatchelStaticSlots";
+import { getSatchelStaticSlots } from "./getSatchelStaticSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SchoolCostSatchel.schema";
@@ -53,10 +50,11 @@ export function getSchoolCostSatchelTextSlots({
     metrics: getSatchelThemeMetrics(theme),
     total,
   };
+  const { upperSlots, lowerSlots } = getSatchelStaticSlots(context);
   const rawSlots: TextSlot[] = [
-    ...getSatchelUpperSlots(context),
+    ...upperSlots,
     ...getSatchelExpenseSlots(context),
-    ...getSatchelLowerSlots(context),
+    ...lowerSlots,
   ];
   const mountedIds = new Set(
     rawSlots.map((slot) => {

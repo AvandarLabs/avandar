@@ -1,4 +1,5 @@
 /** Convoy Route Detour motion easing, tempo, stagger, and sketch checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -155,4 +156,11 @@ test("convoy route detour rejects rough shape, admits rough box, and admits Clas
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 150);
   });
+  const extreme = fixtures.report(preset, input, fixtures.extremeTheme());
+  assert.ok(
+    extreme.issues.every((issue) => {
+      return issue.reason !== "invalid-input";
+    }),
+    JSON.stringify(extreme.issues),
+  );
 });

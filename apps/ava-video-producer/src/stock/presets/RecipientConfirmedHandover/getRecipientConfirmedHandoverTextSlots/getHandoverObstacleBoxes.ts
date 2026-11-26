@@ -38,45 +38,87 @@ function _getSegmentBox(
   };
 }
 
+function _getOuterCorner(
+  vertex: Point,
+  unitEdge: Point,
+  unitBisector: Point,
+  halfStroke: number,
+): Point {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
+}
+
+function _getBoxFromPoints(points: readonly Point[]): StockObstacleBox {
+  const xs = points.map((point) => {
+    return point.x;
+  });
+  const ys = points.map((point) => {
+    return point.y;
+  });
+  return {
+    xMin: Math.min(...xs),
+    xMax: Math.max(...xs),
+    yMin: Math.min(...ys),
+    yMax: Math.max(...ys),
+  };
+}
+
+function _getUnitVector(origin: Point, target: Point): Point | undefined {
+  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
+  return length > 0
+    ? { x: (target.x - origin.x) / length, y: (target.y - origin.y) / length }
+    : undefined;
+}
+
 function _getMiterCornerBox(
   previous: Point,
   vertex: Point,
   nextPoint: Point,
   halfStroke: number,
 ): StockObstacleBox | undefined {
-  const inDx = previous.x - vertex.x;
-  const inDy = previous.y - vertex.y;
-  const outDx = nextPoint.x - vertex.x;
-  const outDy = nextPoint.y - vertex.y;
-  const inLength = Math.hypot(inDx, inDy);
-  const outLength = Math.hypot(outDx, outDy);
-  if (inLength === 0 || outLength === 0) {
+  const unitIn = _getUnitVector(vertex, previous);
+  const unitOut = _getUnitVector(vertex, nextPoint);
+  if (!unitIn || !unitOut) {
     return undefined;
   }
-  const unitInX = inDx / inLength;
-  const unitInY = inDy / inLength;
-  const unitOutX = outDx / outLength;
-  const unitOutY = outDy / outLength;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
+  const bisectorX = -(unitIn.x + unitOut.x);
+  const bisectorY = -(unitIn.y + unitOut.y);
   const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (
-    bisectorLength <= 0 ||
-    sinHalfAngle <= 0 ||
-    1 / sinHalfAngle > SVG_MITER_LIMIT
-  ) {
+  const sinHalfAngle =
+    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
     return undefined;
+  }
+  const unitBisector = {
+    x: bisectorX / bisectorLength,
+    y: bisectorY / bisectorLength,
+  };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  if (1 / sinHalfAngle > SVG_MITER_LIMIT) {
+    return _getBoxFromPoints([vertex, firstCorner, secondCorner]);
   }
   const miterDistance = halfStroke / sinHalfAngle;
-  const tipX = vertex.x + (bisectorX / bisectorLength) * miterDistance;
-  const tipY = vertex.y + (bisectorY / bisectorLength) * miterDistance;
-  return {
-    xMin: Math.min(vertex.x - halfStroke, tipX),
-    xMax: Math.max(vertex.x + halfStroke, tipX),
-    yMin: Math.min(vertex.y - halfStroke, tipY),
-    yMax: Math.max(vertex.y + halfStroke, tipY),
-  };
+  return _getBoxFromPoints([
+    vertex,
+    firstCorner,
+    {
+      x: vertex.x + unitBisector.x * miterDistance,
+      y: vertex.y + unitBisector.y * miterDistance,
+    },
+    secondCorner,
+  ]);
 }
 
 function _getPersonGlyphBox(

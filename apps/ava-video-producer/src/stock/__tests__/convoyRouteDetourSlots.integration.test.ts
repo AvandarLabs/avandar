@@ -1,4 +1,5 @@
 /** Convoy Route Detour slot inventory and shipped fixture classification. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -70,6 +71,9 @@ test("convoy route detour classifies shipped fixtures honestly across Classic an
           }),
           JSON.stringify(report.issues),
         );
+        assert.throws(() => {
+          return fixtures.render(preset, fixture.input, source, 150);
+        }, /landmarks\./);
         return;
       }
       assert.equal(

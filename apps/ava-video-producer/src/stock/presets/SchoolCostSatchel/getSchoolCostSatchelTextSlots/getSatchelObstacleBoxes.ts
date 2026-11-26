@@ -20,48 +20,41 @@ function _getBoxFromPoints(
   points: readonly Point[],
   pad: number,
 ): StockObstacleBox {
+  const xs = points.map((point) => {
+    return point.x;
+  });
+  const ys = points.map((point) => {
+    return point.y;
+  });
   return {
-    xMin:
-      Math.min(
-        ...points.map((point) => {
-          return point.x;
-        }),
-      ) - pad,
-    xMax:
-      Math.max(
-        ...points.map((point) => {
-          return point.x;
-        }),
-      ) + pad,
-    yMin:
-      Math.min(
-        ...points.map((point) => {
-          return point.y;
-        }),
-      ) - pad,
-    yMax:
-      Math.max(
-        ...points.map((point) => {
-          return point.y;
-        }),
-      ) + pad,
+    xMin: Math.min(...xs) - pad,
+    xMax: Math.max(...xs) + pad,
+    yMin: Math.min(...ys) - pad,
+    yMax: Math.max(...ys) + pad,
   };
 }
 
-function _getBevelPoints(
+function _getOuterCorner(
   vertex: Point,
-  inX: number,
-  inY: number,
-  outX: number,
-  outY: number,
-  half: number,
-): readonly Point[] {
-  return [
-    { x: vertex.x - inY * half, y: vertex.y + inX * half },
-    { x: vertex.x + inY * half, y: vertex.y - inX * half },
-    { x: vertex.x - outY * half, y: vertex.y + outX * half },
-    { x: vertex.x + outY * half, y: vertex.y - outX * half },
-  ];
+  unitEdge: Point,
+  unitBisector: Point,
+  halfStroke: number,
+): Point {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
+}
+
+function _getUnitVector(origin: Point, target: Point): Point | undefined {
+  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
+  return length > 1e-9
+    ? { x: (target.x - origin.x) / length, y: (target.y - origin.y) / length }
+    : undefined;
 }
 
 function _getMiterCorner(
@@ -70,35 +63,41 @@ function _getMiterCorner(
   next: Point,
   halfStroke: number,
 ): readonly Point[] {
-  const inLength = Math.hypot(prev.x - vertex.x, prev.y - vertex.y);
-  const outLength = Math.hypot(next.x - vertex.x, next.y - vertex.y);
-  if (inLength <= 1e-9 || outLength <= 1e-9) {
+  const unitIn = _getUnitVector(vertex, prev);
+  const unitOut = _getUnitVector(vertex, next);
+  if (!unitIn || !unitOut) {
     return [vertex];
   }
-  const unitInX = (prev.x - vertex.x) / inLength;
-  const unitInY = (prev.y - vertex.y) / inLength;
-  const unitOutX = (next.x - vertex.x) / outLength;
-  const unitOutY = (next.y - vertex.y) / outLength;
-  const sinHalf = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
+  const sinHalf = Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  const bisectorX = -(unitIn.x + unitOut.x);
+  const bisectorY = -(unitIn.y + unitOut.y);
   const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  if (sinHalf <= 1e-9 || bisectorLength <= 1e-9 || 1 / sinHalf > MITER_LIMIT) {
-    return _getBevelPoints(
-      vertex,
-      unitInX,
-      unitInY,
-      unitOutX,
-      unitOutY,
-      halfStroke,
-    );
+  if (sinHalf <= 1e-9 || bisectorLength <= 1e-9) {
+    return [vertex];
+  }
+  const unitBisector = {
+    x: bisectorX / bisectorLength,
+    y: bisectorY / bisectorLength,
+  };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  if (1 / sinHalf > MITER_LIMIT) {
+    return [vertex, firstCorner, secondCorner];
   }
   const miterLength = halfStroke / sinHalf;
   return [
+    vertex,
+    firstCorner,
     {
-      x: vertex.x + (bisectorX / bisectorLength) * miterLength,
-      y: vertex.y + (bisectorY / bisectorLength) * miterLength,
+      x: vertex.x + unitBisector.x * miterLength,
+      y: vertex.y + unitBisector.y * miterLength,
     },
+    secondCorner,
   ];
 }
 
@@ -256,7 +255,7 @@ function _getTotalBracketBoxes(): StockObstacleBox[] {
 }
 
 /** Returns all painted non-text obstacle boxes at one satchel frame pose. */
-export function getSatchelObstaclesAtPose(
+export function getSatchelObstacleBoxes(
   input: Readonly<Input>,
   pose: Readonly<SatchelFramePose>,
   metrics: Readonly<SatchelThemeMetrics>,

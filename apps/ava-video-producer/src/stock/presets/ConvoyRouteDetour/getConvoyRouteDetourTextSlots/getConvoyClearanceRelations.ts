@@ -50,9 +50,12 @@ export function getConvoyClearanceRelations(
     ...(input.showRouteLabels ? ["routes.0.label", "routes.1.label"] : []),
   ];
   const headerVertical: StockTextNeighbors[] = [
-    { slotId: "scenarioCaption", below: topRow },
+    { slotId: "scenarioCaption", below: [...topRow, ...bottomRow] },
     ...topRow.map((slotId) => {
-      return { slotId, above: ["scenarioCaption"] };
+      return { slotId, above: ["scenarioCaption"], below: bottomRow };
+    }),
+    ...bottomRow.map((slotId) => {
+      return { slotId, above: ["scenarioCaption", ...topRow] };
     }),
   ];
   return _mergeRelations([

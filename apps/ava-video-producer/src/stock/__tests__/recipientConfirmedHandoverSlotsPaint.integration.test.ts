@@ -1,4 +1,5 @@
 /** Recipient Confirmed Handover checked SVG paint parity across poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";

@@ -1,6 +1,7 @@
+/** School Cost Satchel slot inventory and shipped fixture classification. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { schoolCostSatchelContract } from "../presets/SchoolCostSatchel/SchoolCostSatchel.contract";
 import {
   DEFAULT_INPUT,
@@ -109,19 +110,19 @@ test("school-cost-satchel omits expense slots never mounted within 0..179", () =
       { id: "slip", label: "pen", object: "fee-slip", amount: 1 },
     ],
   };
-  const slotIds = Helpers.slots(
-    "school-cost-satchel",
-    fiveExpenseInput,
-    wideStagger,
-  ).map((slot) => {
-    return slot.slotId;
-  });
-  assert.ok(slotIds.includes("expenses.3.label"));
-  assert.ok(slotIds.includes("expenses.3.amount"));
-  assert.ok(slotIds.includes("expenses.3.share"));
-  assert.equal(slotIds.includes("expenses.4.label"), false);
-  assert.equal(slotIds.includes("expenses.4.amount"), false);
-  assert.equal(slotIds.includes("expenses.4.share"), false);
+  const slotIds = new Set(
+    Helpers.slots("school-cost-satchel", fiveExpenseInput, wideStagger).map(
+      (slot) => {
+        return slot.slotId;
+      },
+    ),
+  );
+  assert.ok(slotIds.has("expenses.3.label"));
+  assert.ok(slotIds.has("expenses.3.amount"));
+  assert.ok(slotIds.has("expenses.3.share"));
+  assert.equal(slotIds.has("expenses.4.label"), false);
+  assert.equal(slotIds.has("expenses.4.amount"), false);
+  assert.equal(slotIds.has("expenses.4.share"), false);
 });
 
 test("school-cost-satchel classifies shipped fixtures honestly", () => {
@@ -129,7 +130,7 @@ test("school-cost-satchel classifies shipped fixtures honestly", () => {
     const classic = Helpers.report(
       "school-cost-satchel",
       fixture.input,
-      VideoThemeSnapshots.classicSource,
+      Helpers.classic(),
     );
     assert.equal(classic.ok, true, `${fixture.id} must pass under Classic`);
   });

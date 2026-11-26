@@ -212,7 +212,7 @@ function _getObstructionAndGateSegments(
 }
 
 /** Collects road, obstruction, depot, gate, keeper, and vehicle obstacles. */
-export function getConvoyObstaclesForBands(
+export function getConvoyObstacleBoxes(
   input: Readonly<Input>,
   timeline: readonly ConvoyFramePose[],
   metrics: Readonly<ConvoyThemeMetrics>,
@@ -239,7 +239,12 @@ export function getConvoyObstaclesForBands(
     ...routes.joins,
     ..._getDepotAndGateBoxes(depot, dest, metrics),
     ...obsAndGate.boxes,
-    ...getConvoyVehicleBoxes(input.vehicle, timeline, metrics.defaultHalf),
+    ...getConvoyVehicleBoxes(
+      input.vehicle,
+      timeline,
+      metrics.defaultHalf,
+      bands,
+    ),
     ..._clipSegmentsToBands(
       [...routes.segments, ...obsAndGate.segments],
       bands,

@@ -17,7 +17,7 @@ import {
 } from "../ConvoyRouteDetourTextGeometry";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { getConvoyClearanceRelations } from "./getConvoyClearanceRelations";
-import { getConvoyObstaclesForBands } from "./getConvoyObstacleBoxes";
+import { getConvoyObstacleBoxes } from "./getConvoyObstacleBoxes";
 import { getConvoyTimelineFromTheme } from "./getConvoyTimelineFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -53,7 +53,7 @@ function _finalizeSlot<Slot extends TextSlot>(
   const { input, theme, timeline, metrics } = context;
   const bands = getConvoySlotBands(baseSlot);
   const obstacles = [
-    ...getConvoyObstaclesForBands(input, timeline, metrics, bands),
+    ...getConvoyObstacleBoxes(input, timeline, metrics, bands),
     ...extraObstacles,
   ];
   return {

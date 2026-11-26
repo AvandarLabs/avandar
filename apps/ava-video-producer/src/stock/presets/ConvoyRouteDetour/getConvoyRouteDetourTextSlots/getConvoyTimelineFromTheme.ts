@@ -79,7 +79,8 @@ function _getPoint(points: readonly Point[], progress: number): Point {
   if (isStationary) {
     return { ...points[0] };
   }
-  return getRoutePointFromProgress({ points, progress });
+  const clamped = Math.min(1, Math.max(0, progress));
+  return getRoutePointFromProgress({ points, progress: clamped });
 }
 
 function _getHeading(points: readonly Point[], progress: number): number {

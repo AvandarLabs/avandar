@@ -1,7 +1,4 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
+import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
@@ -43,18 +40,6 @@ type LabelSpec = Readonly<{
   boundedByShapes: boolean;
   isVisible: (pose: Readonly<PracticeFramePose>) => boolean;
 }>;
-
-function _shiftObstacleX(
-  box: Readonly<StockObstacleBox>,
-  deltaX: number,
-): StockObstacleBox {
-  return {
-    xMin: box.xMin - deltaX,
-    xMax: box.xMax - deltaX,
-    yMin: box.yMin,
-    yMax: box.yMax,
-  };
-}
 
 function _finalizeStaticLabel(
   context: Readonly<PracticeBuildContext>,
@@ -102,10 +87,22 @@ function _finalizeStaticLabel(
   };
 }
 
+function _hasAnyText(texts: readonly string[]): boolean {
+  return texts.some((text) => {
+    return text.trim().length > 0;
+  });
+}
+
+function _alwaysVisible(): boolean {
+  return true;
+}
+
 function _getTopLabelSpecs(input: Readonly<Input>): LabelSpec[] {
-  const always = (): boolean => {
-    return true;
-  };
+  const topShielded = _hasAnyText([
+    input.settingLabels.practice,
+    input.settingLabels.application,
+    input.learnerLabel,
+  ]);
   return [
     {
       fieldPath: ["task", "instruction"],
@@ -115,8 +112,8 @@ function _getTopLabelSpecs(input: Readonly<Input>): LabelSpec[] {
       width: 864,
       fontSize: 20,
       maxLines: 1,
-      boundedByShapes: false,
-      isVisible: always,
+      boundedByShapes: !topShielded,
+      isVisible: _alwaysVisible,
     },
     {
       fieldPath: ["settingLabels", "practice"],
@@ -127,7 +124,7 @@ function _getTopLabelSpecs(input: Readonly<Input>): LabelSpec[] {
       fontSize: 16,
       maxLines: 3,
       boundedByShapes: true,
-      isVisible: always,
+      isVisible: _alwaysVisible,
     },
     {
       fieldPath: ["settingLabels", "application"],
@@ -138,15 +135,16 @@ function _getTopLabelSpecs(input: Readonly<Input>): LabelSpec[] {
       fontSize: 16,
       maxLines: 3,
       boundedByShapes: true,
-      isVisible: always,
+      isVisible: _alwaysVisible,
     },
   ];
 }
 
 function _getBottomLabelSpecs(input: Readonly<Input>): LabelSpec[] {
-  const always = (): boolean => {
-    return true;
-  };
+  const bottomShielded = _hasAnyText([
+    input.workpieces.practiceLabel,
+    input.workpieces.applicationLabel,
+  ]);
   return [
     {
       fieldPath: ["workpieces", "applicationLabel"],
@@ -157,7 +155,7 @@ function _getBottomLabelSpecs(input: Readonly<Input>): LabelSpec[] {
       fontSize: 16,
       maxLines: 3,
       boundedByShapes: true,
-      isVisible: always,
+      isVisible: _alwaysVisible,
     },
     {
       fieldPath: ["caption"],
@@ -167,8 +165,8 @@ function _getBottomLabelSpecs(input: Readonly<Input>): LabelSpec[] {
       width: 864,
       fontSize: 12,
       maxLines: 1,
-      boundedByShapes: false,
-      isVisible: always,
+      boundedByShapes: !bottomShielded,
+      isVisible: _alwaysVisible,
     },
     {
       fieldPath: ["workpieces", "practiceLabel"],
@@ -186,10 +184,6 @@ function _getBottomLabelSpecs(input: Readonly<Input>): LabelSpec[] {
   ];
 }
 
-function _getStaticLabelSpecs(input: Readonly<Input>): LabelSpec[] {
-  return [..._getTopLabelSpecs(input), ..._getBottomLabelSpecs(input)];
-}
-
 function _getLearnerClearedBounds(
   context: Readonly<PracticeBuildContext>,
   baseSlot: WrappedTextSlot,
@@ -200,20 +194,27 @@ function _getLearnerClearedBounds(
     const deltaX = pose.learnerX - 330;
     const shifted = getPracticeSceneObstaclesForPose(input, pose, metrics).map(
       (box) => {
-        return _shiftObstacleX(box, deltaX);
+        return {
+          xMin: box.xMin - deltaX,
+          xMax: box.xMax - deltaX,
+          yMin: box.yMin,
+          yMax: box.yMax,
+        };
       },
     );
-    const cleared = getBoundsClearedOfObstacles({
-      bands,
-      initial: {
-        left: STOCK_TEXT_CANVAS.x - deltaX,
-        top: STOCK_TEXT_CANVAS.y,
-        right: STOCK_TEXT_CANVAS.width - deltaX,
-        bottom: STOCK_TEXT_CANVAS.height,
-      },
-      obstacles: shifted,
-    });
-    return getIntersectedStockBounds(current, cleared);
+    return getIntersectedStockBounds(
+      current,
+      getBoundsClearedOfObstacles({
+        bands,
+        initial: {
+          left: STOCK_TEXT_CANVAS.x - deltaX,
+          top: STOCK_TEXT_CANVAS.y,
+          right: STOCK_TEXT_CANVAS.width - deltaX,
+          bottom: STOCK_TEXT_CANVAS.height,
+        },
+        obstacles: shifted,
+      }),
+    );
   }, STOCK_TEXT_CANVAS);
 }
 
@@ -276,8 +277,12 @@ export function getPracticeToWorkSampleTextSlots({
   const timeline = getPracticeTimelineFromTheme(input, theme);
   const metrics = getPracticeThemeMetrics(theme);
   const context: PracticeBuildContext = { input, theme, timeline, metrics };
+  const staticSpecs = [
+    ..._getTopLabelSpecs(input),
+    ..._getBottomLabelSpecs(input),
+  ];
   const slots: TextSlot[] = [
-    ..._getStaticLabelSpecs(input).map((spec) => {
+    ...staticSpecs.map((spec) => {
       return _finalizeStaticLabel(context, spec);
     }),
     _getLearnerSlot(context),

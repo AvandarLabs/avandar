@@ -13,6 +13,14 @@ type Props = {
   accent: string;
 };
 
+type MeasuringPose = {
+  x: number;
+  isApplication: boolean;
+  rulerY: number;
+  origin: number;
+  pencilX: number;
+};
+
 function _getMeasuringPose({
   input,
   frame,
@@ -21,13 +29,7 @@ function _getMeasuringPose({
   input: Input;
   frame: number;
   motion: VideoMotion;
-}>): {
-  x: number;
-  isApplication: boolean;
-  rulerY: number;
-  origin: number;
-  pencilX: number;
-} {
+}>): MeasuringPose {
   const transfer = motion.ramp(
     frame,
     56,

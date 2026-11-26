@@ -12,12 +12,67 @@ import type {
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockSlotLineBox } from "../../primitives/getStockSlotLineBounds";
+import type { Input } from "./ConvoyRouteDetour.schema";
 
 /** Stock preset identity for Convoy Route Detour text slots. */
 export const CONVOY_ITEM = "convoy-route-detour";
 
 /** Half of the literal 1 px SVG stroke used on the depot silhouette. */
 export const CONVOY_UNIT_HALF_STROKE = 0.5;
+
+/** Local polygon outlines for the truck and cargo-bike silhouettes. */
+export const CONVOY_VEHICLE_OUTLINES: Record<
+  Input["vehicle"],
+  ReadonlyArray<ReadonlyArray<readonly [number, number]>>
+> = {
+  truck: [
+    [
+      [-21, -15],
+      [5, -15],
+      [5, -10],
+      [16, -10],
+      [23, 0],
+      [23, 9],
+      [-21, 9],
+      [-21, -15],
+    ],
+    [
+      [7, -8],
+      [14, -8],
+      [19, 0],
+      [7, 0],
+      [7, -8],
+    ],
+  ],
+  "cargo-bike": [
+    [
+      [-18, 8],
+      [-6, -8],
+      [8, 8],
+      [-18, 8],
+    ],
+    [
+      [-6, -8],
+      [14, -8],
+      [21, 8],
+    ],
+    [
+      [12, -13],
+      [19, -13],
+    ],
+    [
+      [-9, -12],
+      [-2, -12],
+    ],
+    [
+      [-23, -17],
+      [-10, -17],
+      [-10, -4],
+      [-23, -4],
+      [-23, -17],
+    ],
+  ],
+};
 
 /** Scaled stroke halves resolved from the active video theme. */
 export type ConvoyThemeMetrics = {
@@ -60,19 +115,6 @@ export function getConvoyThemeMetrics(
   };
 }
 
-/** Creates a non-text neighbor identity for convoy geometry diagnostics. */
-export function createConvoyNeighbor(
-  slotId: string,
-  tokenPath: string,
-): TextSlotIdentity {
-  return {
-    item: CONVOY_ITEM,
-    slotId,
-    fieldPath: [],
-    tokenPath,
-  };
-}
-
 /** Builds the native `text.graphic.value` role without unused style props. */
 export function getConvoyNativeValueRole(
   theme: ResolvedVideoTheme,
@@ -98,6 +140,18 @@ export function getConvoySlotBands(slot: TextSlot): StockSlotLineBox[] {
   return getStockSlotLineBounds(slot);
 }
 
+function _createConvoyNeighbor(
+  slotId: string,
+  tokenPath: string,
+): TextSlotIdentity {
+  return {
+    item: CONVOY_ITEM,
+    slotId,
+    fieldPath: [],
+    tokenPath,
+  };
+}
+
 /** Returns rough-shape or uncertified travel/reveal motion diagnostics. */
 export function getConvoySlotDiagnostic(
   theme: ResolvedVideoTheme,
@@ -106,13 +160,16 @@ export function getConvoySlotDiagnostic(
     return {
       unsupportedGeometry: "rough-shape",
       unsupportedNeighbors: [
-        createConvoyNeighbor("convoy.map", "sketch.shape"),
+        _createConvoyNeighbor("convoy.map", "sketch.shape"),
       ],
     };
   }
   return getUncertifiedMotionEasingFromTheme({
     theme,
     kinds: ["travel", "reveal"],
-    neighbors: [createConvoyNeighbor("convoy.journey", "motion.travel.easing")],
+    neighbors: [
+      _createConvoyNeighbor("convoy.journey", "motion.travel.easing"),
+      _createConvoyNeighbor("convoy.gate", "motion.reveal.easing"),
+    ],
   });
 }

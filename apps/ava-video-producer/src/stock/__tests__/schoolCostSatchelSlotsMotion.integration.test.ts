@@ -1,3 +1,5 @@
+/** School Cost Satchel motion easing, tempo, stagger, and sketch checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HandoverConvoyPracticeSatchelFixtures as Helpers } from "./HandoverConvoyPracticeSatchelFixtures";
@@ -155,9 +157,27 @@ test("school-cost-satchel localizes rough sketch.box and guards sketch.shape", (
   );
   assert.equal(shapeReport.ok, false);
   assert.equal(shapeReport.issues.length, 16);
+  const unshieldedTotal = Helpers.report(
+    "school-cost-satchel",
+    {
+      ...BASE_INPUT,
+      sceneLabels: { ...BASE_INPUT.sceneLabels, learner: "   " },
+    },
+    _patchRoughSketch("box"),
+  );
+  assert.ok(
+    unshieldedTotal.issues.some((issue) => {
+      return (
+        issue.slotId === "sceneLabels.total" &&
+        issue.reason === "unsupported-geometry" &&
+        issue.field === "sketch.box"
+      );
+    }),
+    JSON.stringify(unshieldedTotal.issues),
+  );
 });
 
-test("school-cost-satchel admits Classic extremes", () => {
+test("school-cost-satchel admits Classic extremes and clamps extreme curated bounds", () => {
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(
     Helpers.report("school-cost-satchel", BASE_INPUT, classicExtreme).ok,
@@ -171,4 +191,15 @@ test("school-cost-satchel admits Classic extremes", () => {
       150,
     );
   });
+  const extreme = Helpers.report(
+    "school-cost-satchel",
+    BASE_INPUT,
+    Helpers.extremeTheme(),
+  );
+  assert.ok(
+    extreme.issues.every((issue) => {
+      return issue.reason !== "invalid-input";
+    }),
+    JSON.stringify(extreme.issues),
+  );
 });

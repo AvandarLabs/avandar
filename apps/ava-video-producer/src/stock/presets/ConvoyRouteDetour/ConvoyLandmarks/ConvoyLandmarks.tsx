@@ -13,6 +13,22 @@ function _buildDepotPath(origin: Readonly<{ x: number; y: number }>): string {
   return `M${x} ${y} v-20 l20 -15 l20 15 v20 Z`;
 }
 
+function _getLandmarkEntries(
+  points: ReadonlyArray<Readonly<{ x: number; y: number }>>,
+): ReadonlyArray<
+  Readonly<{
+    slotId: string;
+    point: Readonly<{ x: number; y: number }>;
+    number: number;
+  }>
+> {
+  return [
+    { slotId: "landmarks.0", point: points[0], number: 1 },
+    { slotId: "landmarks.1", point: points[points.length - 1], number: 2 },
+    { slotId: "landmarks.2", point: points[1], number: 3 },
+  ];
+}
+
 /** Numbered depot, receiving gate and branch junction match the label rail. */
 export function ConvoyLandmarks({
   input,
@@ -25,11 +41,11 @@ export function ConvoyLandmarks({
   const destination = points[points.length - 1];
   return (
     <g>
-      {[points[0], destination, points[1]].map((point, index) => {
+      {_getLandmarkEntries(points).map(({ slotId, point, number }) => {
         return (
           <ConvoyCheckedRawText
-            key={index}
-            slotId={`landmarks.${index}`}
+            key={slotId}
+            slotId={slotId}
             fill={tokens.color.accentAlt}
           >
             <text
@@ -41,7 +57,7 @@ export function ConvoyLandmarks({
               fontSize={valueStyle.fontSize}
               textAnchor="middle"
             >
-              {index + 1}
+              {number}
             </text>
           </ConvoyCheckedRawText>
         );

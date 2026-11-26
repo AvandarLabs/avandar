@@ -13,7 +13,7 @@ import {
   type SatchelOrderedExpense,
   type SatchelThemeMetrics,
 } from "../SchoolCostSatchelTextGeometry";
-import { getSatchelObstaclesAtPose } from "./getSatchelObstacleBoxes";
+import { getSatchelObstacleBoxes } from "./getSatchelObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
@@ -48,11 +48,7 @@ function _intersectOverPoses(
     const cleared = getBoundsClearedOfObstacles({
       bands,
       initial: CANVAS_EDGES,
-      obstacles: getSatchelObstaclesAtPose(
-        context.input,
-        pose,
-        context.metrics,
-      ),
+      obstacles: getSatchelObstacleBoxes(context.input, pose, context.metrics),
     });
     return getIntersectedStockBounds(current, cleared);
   }, STOCK_TEXT_CANVAS);
