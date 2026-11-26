@@ -4,14 +4,12 @@ import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DispatchButton } from "./DispatchButton/DispatchButton";
 import { DispatchDecisionLabels } from "./DispatchDecisionLabels/DispatchDecisionLabels";
-import type { Input } from "./BatteryDispatchBalance.schema";
 import type { ReactNode } from "react";
 
 /** Inputs for DispatchOperator. */
 type Props = {
   frame: number;
   accent: string;
-  input: Input;
 };
 /**
  * The operator reaches and presses the dispatch cue before stored energy exits.
@@ -19,7 +17,6 @@ type Props = {
 export function DispatchOperator({
   frame,
   accent,
-  input,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -30,7 +27,7 @@ export function DispatchOperator({
   const handY = Motion.mix({ t: reach, from: 111, to: 105 });
   return (
     <g>
-      <DispatchDecisionLabels input={input} />
+      <DispatchDecisionLabels />
       <PersonGlyph
         x={439}
         y={106}
@@ -38,7 +35,7 @@ export function DispatchOperator({
         role="worker"
         color={tokens.color.accentAlt}
       />
-      <DispatchButton {...{ accent, atomic, reach }} />
+      <DispatchButton accent={accent} atomic={atomic} reach={reach} />
       <SketchedShape
         shape={{ kind: "path", d: `M 445 106 L ${handX} ${handY}` }}
         profile={tokens.sketch.shape}
