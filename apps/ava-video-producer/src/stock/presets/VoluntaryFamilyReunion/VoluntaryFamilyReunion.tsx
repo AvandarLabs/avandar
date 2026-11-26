@@ -1,4 +1,6 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getVoluntaryFamilyReunionTextSlots } from "./getVoluntaryFamilyReunionTextSlots/getVoluntaryFamilyReunionTextSlots";
 import { InvitationAndGroupMembers } from "./InvitationAndGroupMembers";
 import { MeetingPlaceAndLabel } from "./MeetingPlaceAndLabel";
 import { ReunionGroupCaption } from "./ReunionGroupCaption";
@@ -18,36 +20,39 @@ export function VoluntaryFamilyReunion({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const slots = getVoluntaryFamilyReunionTextSlots({ input, theme });
   const numMembers = input.groups.reduce((sum, group) => {
     return sum + group.members.length;
   }, 0);
   const halfWidth = (numMembers - 1) * 45 + 35;
   return (
-    <g>
-      <MeetingPlaceAndLabel
-        input={input}
-        tokens={tokens}
-        scales={scales}
-        halfWidth={halfWidth}
-      />
-      {input.groups.map((group, groupIndex) => {
-        return (
-          <g key={group.id}>
-            <ReunionGroupCaption group={group} groupIndex={groupIndex} />
-            <InvitationAndGroupMembers
-              input={input}
-              frame={frame}
-              accent={accent}
-              tokens={tokens}
-              group={group}
-              groupIndex={groupIndex}
-            />
-          </g>
-        );
-      })}
-      <ReunionScenarioCaption input={input} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <MeetingPlaceAndLabel
+          tokens={tokens}
+          scales={scales}
+          halfWidth={halfWidth}
+        />
+        {input.groups.map((group, groupIndex) => {
+          return (
+            <g key={group.id}>
+              <ReunionGroupCaption groupIndex={groupIndex} />
+              <InvitationAndGroupMembers
+                input={input}
+                frame={frame}
+                accent={accent}
+                tokens={tokens}
+                group={group}
+                groupIndex={groupIndex}
+              />
+            </g>
+          );
+        })}
+        <ReunionScenarioCaption />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

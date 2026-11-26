@@ -23,7 +23,8 @@ import type {
 type PresetId =
   | "surveillance-reporting-backfill"
   | "travel-time-network-frontier"
-  | "vaccination-session-balance";
+  | "vaccination-session-balance"
+  | "voluntary-family-reunion";
 
 type PatchThemeOptions = {
   font?: string;
@@ -194,7 +195,8 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `surveillance-reporting-backfill` and its Unit 6f16 siblings.
+ * `surveillance-reporting-backfill`, `travel-time-network-frontier`,
+ * `vaccination-session-balance`, and `voluntary-family-reunion`.
  */
 export const SurveillanceTravelVaccinationReunionFixtures = {
   /**
@@ -244,10 +246,15 @@ export const SurveillanceTravelVaccinationReunionFixtures = {
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+          : preset === "vaccination-session-balance"
+            ? createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              )
+            : createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,

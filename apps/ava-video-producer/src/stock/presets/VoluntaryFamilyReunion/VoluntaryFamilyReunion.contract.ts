@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getVoluntaryFamilyReunionTextSlots } from "./getVoluntaryFamilyReunionTextSlots/getVoluntaryFamilyReunionTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./VoluntaryFamilyReunion.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const voluntaryFamilyReunionContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getVoluntaryFamilyReunionTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

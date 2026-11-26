@@ -1,25 +1,18 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { ReunionCheckedLabel } from "../ReunionCheckedLabel";
 import type { useReunionInvitationPresentation } from "./useReunionInvitationPresentation";
 import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useReunionInvitationPresentation>,
-  "input" | "x" | "tokens" | "accent" | "scales"
+  "groupIndex" | "x" | "tokens" | "accent" | "scales"
 >;
 /** Render the reunion acceptance. */
 export function ReunionAcceptance(props: Readonly<Props>): ReactNode {
   return (
     <g>
-      <FitText
-        text={props.input.invitationLabels.acceptance}
-        x={props.x + 14}
-        y={270}
-        width={168}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
+      <ReunionCheckedLabel
+        slotId={`invitations.${props.groupIndex}.acceptance`}
       />
       <g data-acceptance-mark>
         <SketchedShape
