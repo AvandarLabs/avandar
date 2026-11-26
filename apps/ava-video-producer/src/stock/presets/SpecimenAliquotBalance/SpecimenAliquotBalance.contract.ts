@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSpecimenAliquotBalanceTextSlots } from "./getSpecimenAliquotBalanceTextSlots/getSpecimenAliquotBalanceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SpecimenAliquotBalance.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const specimenAliquotBalanceContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSpecimenAliquotBalanceTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
