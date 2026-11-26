@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSharedExperimentPredictionsTextSlots } from "./getSharedExperimentPredictionsTextSlots/getSharedExperimentPredictionsTextSlots";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -29,6 +31,10 @@ export const sharedExperimentPredictionsContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSharedExperimentPredictionsTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

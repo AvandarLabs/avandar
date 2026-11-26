@@ -1,6 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ExperimentCheckedLabel } from "./ExperimentCheckedLabel";
 import type { Input } from "./SharedExperimentPredictions.schema";
 import type { ReactNode } from "react";
 
@@ -41,16 +41,7 @@ export function PredictionFlag({
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <FitText
-        text={String(index + 1)}
-        x={13}
-        y={-9}
-        width={18}
-        fontSize={12}
-        maxLines={1}
-        anchor="middle"
-        normalizeWhitespace
-      />
+      <ExperimentCheckedLabel slotId={`learners.${index}.flag`} x={13} y={-9} />
     </g>
   ) : undefined;
 }

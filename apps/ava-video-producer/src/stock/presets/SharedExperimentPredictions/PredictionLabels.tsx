@@ -1,4 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { ExperimentCheckedLabel } from "./ExperimentCheckedLabel";
 import { PredictionDifference } from "./PredictionDifference";
 import { PredictionValues } from "./PredictionValues";
 import type { Input } from "./SharedExperimentPredictions.schema";
@@ -15,7 +15,6 @@ type Props = {
 /** Prediction Labels for the authored scene. */
 export function PredictionLabels({
   input,
-  learner,
   index,
   y,
   frame,
@@ -23,28 +22,12 @@ export function PredictionLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <g data-prediction-labels="true">
-      <FitText
-        text={learner.label}
-        x={40}
-        y={y - 15}
-        width={150}
-        fontSize={14}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
-      <FitText
-        text={String(index + 1)}
-        x={193}
-        y={y - 15}
-        width={16}
-        fontSize={12}
-        maxLines={1}
-        normalizeWhitespace
-      />
-      <PredictionValues input={input} learner={learner} y={y} />
+      <ExperimentCheckedLabel slotId={`learners.${index}.label`} />
+      <ExperimentCheckedLabel slotId={`learners.${index}.index`} />
+      <PredictionValues input={input} index={index} />
       <PredictionDifference
         input={input}
+        index={index}
         frame={frame}
         difference={difference}
         y={y}
