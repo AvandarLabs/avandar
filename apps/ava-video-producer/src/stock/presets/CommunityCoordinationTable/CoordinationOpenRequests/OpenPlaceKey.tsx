@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CoordinationCheckedKey } from "../CoordinationCheckedKey";
 import { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
 import type { ReactNode } from "react";
 
@@ -21,18 +22,11 @@ export function OpenPlaceKey({ index, x, accent }: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={color}
       />
-      <text
-        data-open-place-key
-        x={x}
-        y={86}
-        textAnchor="middle"
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
+      <CoordinationCheckedKey
+        slotId={`openRequests.${index}.key`}
+        dataAttribute="open-place-key"
         fill={color}
-      >
-        {String.fromCharCode(65 + index)}
-      </text>
+      />
     </>
   );
 }
