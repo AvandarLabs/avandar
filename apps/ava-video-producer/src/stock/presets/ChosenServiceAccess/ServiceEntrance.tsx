@@ -38,17 +38,29 @@ export function ServiceEntrance({
       : `M${x - 30 + change * 94} 356 h60 v-38 h-60 Z`;
   return (
     <g>
-      <ServiceEntranceLabel {...{ service, input, x }} />
+      <ServiceEntranceLabel index={index} />
       <ServiceDoorFrame
-        {...{ service, accent, tokens, scales, x, selected, change }}
+        service={service}
+        accent={accent}
+        tokens={tokens}
+        scales={scales}
+        x={x}
+        selected={selected}
+        change={change}
         threshold={threshold}
       />
       <ServiceThresholdBarrier
-        {...{ service, input, accent, tokens, scales, x, selected }}
+        service={service}
+        input={input}
+        accent={accent}
+        tokens={tokens}
+        scales={scales}
+        x={x}
+        selected={selected}
         barrier={barrier}
       />
-      <ServiceEntranceSymbol {...{ service, x, tokens }} />
-      <ServiceChoiceLabel {...{ input, frame, x, selected }} />
+      <ServiceEntranceSymbol service={service} x={x} tokens={tokens} />
+      <ServiceChoiceLabel input={input} frame={frame} selected={selected} />
     </g>
   );
 }

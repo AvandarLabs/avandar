@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ChosenServiceAccess.fixtures";
 import {
   METADATA,
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ChosenServiceAccess.schema";
+import { getChosenServiceAccessTextSlots } from "./getChosenServiceAccessTextSlots/getChosenServiceAccessTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
 export const chosenServiceAccessContract = {
@@ -26,6 +28,10 @@ export const chosenServiceAccessContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getChosenServiceAccessTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
