@@ -22,7 +22,8 @@ import type {
 
 type PresetId =
   | "surveillance-reporting-backfill"
-  | "travel-time-network-frontier";
+  | "travel-time-network-frontier"
+  | "vaccination-session-balance";
 
 type PatchThemeOptions = {
   font?: string;
@@ -238,10 +239,15 @@ export const SurveillanceTravelVaccinationReunionFixtures = {
             StockGraphic,
             _createProps(preset, input, source, frame),
           )
-        : createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          );
+        : preset === "travel-time-network-frontier"
+          ? createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            )
+          : createElement(
+              StockGraphic,
+              _createProps(preset, input, source, frame),
+            );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
