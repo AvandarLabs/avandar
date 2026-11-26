@@ -69,7 +69,6 @@ function _getLowerPrimarySpecs(
     input.labels.unresolved.trim().length === 0;
   const unitExposedToSwatch =
     !input.showTotals &&
-    input.labels.stated.trim().length === 0 &&
     input.payments.every((payment) => {
       return payment.label.trim().length === 0;
     });

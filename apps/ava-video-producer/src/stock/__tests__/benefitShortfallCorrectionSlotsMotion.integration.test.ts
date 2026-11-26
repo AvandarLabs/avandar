@@ -188,42 +188,37 @@ test("benefit shortfall correction attributes exposed unitLabel rough box and sh
   const exposedInput = {
     ...input,
     showTotals: false,
-    labels: { ...input.labels, stated: "" },
     payments: input.payments.map((payment) => {
       return { ...payment, label: "", correctionUnits: 0 };
     }),
   };
-  const exposedBoxReport = fixtures.report(
+  const roughBox = _patchSketchProfile("box");
+  const defaultStatedBox = fixtures.report(preset, exposedInput, roughBox);
+  const blankStatedBox = fixtures.report(
     preset,
-    exposedInput,
-    _patchSketchProfile("box"),
+    { ...exposedInput, labels: { ...input.labels, stated: "" } },
+    roughBox,
   );
   assert.ok(
-    _hasUnsupportedGeometry(exposedBoxReport, "unitLabel", "sketch.box"),
-    JSON.stringify(exposedBoxReport.issues),
+    _hasUnsupportedGeometry(defaultStatedBox, "unitLabel", "sketch.box"),
   );
+  assert.ok(_hasUnsupportedGeometry(blankStatedBox, "unitLabel", "sketch.box"));
 
   const hiddenTotalsMotion = fixtures.report(
     preset,
     exposedInput,
     _patchTravelOvershoot(),
   );
-  assert.ok(
-    _hasUnsupportedGeometry(
-      hiddenTotalsMotion,
-      "labels.received",
-      "motion.travel.easing",
-    ) &&
+  (
+    ["labels.received", "labels.correction", "labels.unresolved"] as const
+  ).forEach((slotId) => {
+    assert.ok(
       _hasUnsupportedGeometry(
         hiddenTotalsMotion,
-        "labels.correction",
-        "motion.travel.easing",
-      ) &&
-      _hasUnsupportedGeometry(
-        hiddenTotalsMotion,
-        "labels.unresolved",
+        slotId,
         "motion.travel.easing",
       ),
-    JSON.stringify(hiddenTotalsMotion.issues),
-  );
+      slotId,
+    );
+  });
 });
