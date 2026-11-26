@@ -45,21 +45,6 @@ const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 
-function _getTravelProgress(
-  theme: ResolvedVideoTheme,
-  frame: number,
-  startFrame: number,
-  authoredFrames: number,
-): number {
-  return getMotionEasingProgressFromTheme({
-    theme,
-    kind: "travel",
-    frame,
-    startFrame,
-    authoredFrames,
-  });
-}
-
 /** Returns scaled stroke half-widths for battery vessel and operator paths. */
 export function getBatteryThemeMetrics(
   theme: ResolvedVideoTheme,
@@ -111,6 +96,21 @@ export function getBatterySlotDiagnostic(
         neighbors: [motionNeighbor],
       })
     : undefined;
+}
+
+function _getTravelProgress(
+  theme: ResolvedVideoTheme,
+  frame: number,
+  startFrame: number,
+  authoredFrames: number,
+): number {
+  return getMotionEasingProgressFromTheme({
+    theme,
+    kind: "travel",
+    frame,
+    startFrame,
+    authoredFrames,
+  });
 }
 
 function _interpolateProgress(

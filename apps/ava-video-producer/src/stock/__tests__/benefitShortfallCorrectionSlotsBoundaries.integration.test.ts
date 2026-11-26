@@ -139,33 +139,48 @@ test("benefit shortfall correction enforces obstacle-free vertical clearance bet
   }, /payments\.[01]\.label/);
 });
 
-test("benefit shortfall correction throws in QuantityTotal when labels.stated collides with totals.stated", () => {
-  const base = stockContracts[preset].defaultInput;
-  const collidingTotals: Input = {
-    ...base,
-    exampleLabel: "Ex",
-    people: { participant: "Person", worker: "Worker" },
-    payments: [{ ...base.payments[0], label: "Pay" }],
-    unitLabel: "Unit",
-    showTotals: true,
-    labels: {
-      stated: `${"W".repeat(12)} ${"W".repeat(12)}`,
-      received: "Recv",
-      correction: "Corr",
-      unresolved: "Miss",
+function _patchIsolatedQuantityTotalFailure(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "figtreeStudio",
+    lineHeight: 1.5,
+    patch: {
+      lineHeights: { tightTotal: "1.3" },
+      other: {
+        video: {
+          atomic: { fontFamily: { monoTotal: "jetbrainsMono" } },
+          semantic: {
+            text: {
+              graphic: {
+                body: {
+                  family: "$atomic.fontFamily.monoTotal",
+                  size: "$fontSizes.2xl",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.tightTotal",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
     },
-  };
-  const tallSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 3.8,
-    weight: 400,
   });
-  const report = fixtures.report(preset, collidingTotals, tallSource);
+}
+
+test("benefit shortfall correction throws directly in QuantityTotal when only totals fail", () => {
+  const input = stockContracts[preset].defaultInput;
+  const source = _patchIsolatedQuantityTotalFailure();
+  const report = fixtures.report(preset, input, source);
   assert.equal(report.ok, false);
-  assert.ok(_hasIssue(report, "totals.stated", "height-overflow"));
+  assert.ok(
+    report.issues.every((issue) => {
+      return issue.slotId.startsWith("totals.");
+    }) && _hasIssue(report, "totals.stated", "line-overlap"),
+    JSON.stringify(report.issues),
+  );
   assert.throws(() => {
-    return fixtures.render(preset, collidingTotals, tallSource, 150);
-  }, /(labels|totals)\.stated/);
+    return fixtures.render(preset, input, source, 150);
+  }, /totals\.stated/);
 });
 
 test("benefit shortfall correction bounds payment labels, totals, and unitLabel against pointer, hand, and token", () => {

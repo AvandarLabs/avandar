@@ -70,8 +70,8 @@ function _getOwnershipKeyDiagnostic(
   });
 }
 
-/** Builds one checked ownership-key numeral inside its circular badge. */
-export function buildAquiferOwnershipKeySlot(
+/** Creates one checked ownership-key numeral inside its circular badge. */
+export function createAquiferOwnershipKeySlot(
   context: Readonly<OwnershipKeyContext>,
   options: Readonly<OwnershipKeyOptions>,
 ): WrappedTextSlot {

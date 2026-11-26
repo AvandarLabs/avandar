@@ -15,8 +15,6 @@ type AquiferSlotObstacleOptions = {
   input: Input;
   timeline: readonly AquiferFramePose[];
   metrics: Readonly<AquiferThemeMetrics>;
-  excludeRequestBox?: boolean;
-  excludeBadgeSlotId?: string;
 };
 
 const REQUEST_BOUNDARY_BOX: StockObstacleBox = {
@@ -124,21 +122,16 @@ function _getAquiferKeyBadges(input: Readonly<Input>): AquiferKeyBadge[] {
 function _getBadgeObstacles(
   input: Readonly<Input>,
   metrics: Readonly<AquiferThemeMetrics>,
-  excludeBadgeSlotId?: string,
 ): StockObstacleBox[] {
   const badgeRadius = 10 + metrics.hairlineStrokeHalf;
-  return _getAquiferKeyBadges(input)
-    .filter((badge) => {
-      return badge.slotId !== excludeBadgeSlotId;
-    })
-    .map((badge) => {
-      return {
-        xMin: badge.cx - badgeRadius,
-        xMax: badge.cx + badgeRadius,
-        yMin: badge.cy - badgeRadius,
-        yMax: badge.cy + badgeRadius,
-      };
-    });
+  return _getAquiferKeyBadges(input).map((badge) => {
+    return {
+      xMin: badge.cx - badgeRadius,
+      xMax: badge.cx + badgeRadius,
+      yMin: badge.cy - badgeRadius,
+      yMax: badge.cy + badgeRadius,
+    };
+  });
 }
 
 function _getAquiferPlannerObstaclesForPose(
@@ -170,13 +163,12 @@ function _getAquiferPlannerObstaclesForPose(
 
 /**
  * Collects reservoir, flow, track, planner, request-box, unallocated-bar, and
- * ownership-badge obstacles excluding any badge owned by `excludeBadgeSlotId`.
+ * ownership-badge obstacles across all 180 frames.
  */
 export function getAquiferObstacleBoxes(
   options: Readonly<AquiferSlotObstacleOptions>,
 ): StockObstacleBox[] {
-  const { input, timeline, metrics, excludeRequestBox, excludeBadgeSlotId } =
-    options;
+  const { input, timeline, metrics } = options;
   const reservoirBox: StockObstacleBox = {
     xMin: 280 - metrics.defaultStrokeHalf,
     xMax: 720 + metrics.defaultStrokeHalf,
@@ -198,9 +190,9 @@ export function getAquiferObstacleBoxes(
     trackBox,
     reservoirBox,
     ..._getFlowPathObstacles(input, metrics),
-    ...(excludeRequestBox ? [] : [REQUEST_BOUNDARY_BOX]),
+    REQUEST_BOUNDARY_BOX,
     ..._getUnallocatedBarObstacles(input),
-    ..._getBadgeObstacles(input, metrics, excludeBadgeSlotId),
+    ..._getBadgeObstacles(input, metrics),
     ...plannerDynamic,
   ];
 }

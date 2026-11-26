@@ -118,6 +118,20 @@ function _getSingleLineBands(slot: SingleLineTextSlot): StockObstacleBox[] {
     : [];
 }
 
+function _getVesselMotionDiagnostic(
+  theme: ResolvedVideoTheme,
+): ReturnType<typeof getBatterySlotDiagnostic> {
+  return getBatterySlotDiagnostic({
+    theme,
+    boxNeighbor: createBatteryNeighbor("battery.casing", "sketch.box"),
+    shapeNeighbor: createBatteryNeighbor("battery.paths", "sketch.shape"),
+    motionNeighbor: createBatteryNeighbor(
+      "dispatch.travel",
+      "motion.travel.easing",
+    ),
+  });
+}
+
 function _buildOperatorSlot(
   theme: ResolvedVideoTheme,
   term: Readonly<EquationTermSpec>,
@@ -143,6 +157,15 @@ function _buildOperatorSlot(
     policy: "single-line",
     classicValidation: { policy: "unbounded" },
   };
+  const diagnostic =
+    term.operator.length === 0
+      ? undefined
+      : hasEffect
+        ? {
+            unsupportedGeometry: "text-effect" as const,
+            unsupportedGeometryField: "text.graphic.secondary",
+          }
+        : _getVesselMotionDiagnostic(theme);
   return {
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
@@ -150,12 +173,7 @@ function _buildOperatorSlot(
       initial: CANVAS_EDGES,
       obstacles,
     }),
-    ...(hasEffect && term.operator.length > 0
-      ? {
-          unsupportedGeometry: "text-effect" as const,
-          unsupportedGeometryField: "text.graphic.secondary",
-        }
-      : {}),
+    ...diagnostic,
   };
 }
 
@@ -214,6 +232,7 @@ function _buildTermValueSlot(
     ),
     slotId: `equation.${term.key}.value`,
   };
+  const isExposed = term.label.trim().length === 0;
   return {
     ...valueBase,
     availableBounds: getBoundsClearedOfObstacles({
@@ -221,6 +240,7 @@ function _buildTermValueSlot(
       initial: CANVAS_EDGES,
       obstacles,
     }),
+    ...(isExposed ? _getVesselMotionDiagnostic(theme) : {}),
   };
 }
 

@@ -100,6 +100,19 @@ function _buildTotalSlot(
   };
 }
 
+function _getLegendMotionNeighbor(
+  showTotals: boolean,
+  quantity: (typeof QUANTITIES)[number],
+  hasCorrection: boolean,
+): ReturnType<typeof createBenefitNeighbor> | undefined {
+  if (quantity === "unresolved" && hasCorrection) {
+    return createBenefitNeighbor("correction.hand", "motion.travel.easing");
+  }
+  return !showTotals && quantity !== "stated"
+    ? createBenefitNeighbor("payment.tokens", "motion.travel.easing")
+    : undefined;
+}
+
 function _buildLegendLabelSlot(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
@@ -134,10 +147,11 @@ function _buildLegendLabelSlot(
       shapeNeighbor: hasShape
         ? createBenefitNeighbor("payment.pointer", "sketch.shape")
         : undefined,
-      motionNeighbor:
-        quantity === "unresolved" && hasCorrection
-          ? createBenefitNeighbor("correction.hand", "motion.travel.easing")
-          : undefined,
+      motionNeighbor: _getLegendMotionNeighbor(
+        input.showTotals,
+        quantity,
+        hasCorrection,
+      ),
     }),
   };
 }

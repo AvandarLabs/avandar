@@ -131,6 +131,11 @@ test("battery dispatch balance guards travel easing and admits tempo scaling", (
         overshootReport,
         "battery.capacityKwh",
         "motion.travel.easing",
+      ) &&
+      _hasUnsupportedGeometry(
+        overshootReport,
+        "equation.finalStored.operator",
+        "motion.travel.easing",
       ),
     JSON.stringify(overshootReport.issues),
   );
@@ -164,6 +169,11 @@ test("battery dispatch balance attributes rough box accurately while admitting C
       "battery.capacityKwh",
       "sketch.box",
     ) &&
+      _hasUnsupportedGeometry(
+        roughBoxReport,
+        "equation.finalStored.operator",
+        "sketch.box",
+      ) &&
       !_hasUnsupportedGeometry(
         roughBoxReport,
         "windows.chargeLabel",
@@ -180,29 +190,71 @@ test("battery dispatch balance attributes rough box accurately while admitting C
   });
 });
 
-test("battery dispatch balance attributes rough shape and secondary text effects accurately", () => {
+test("battery dispatch balance attributes rough shape on operators and exposed values", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughShapeReport = fixtures.report(
+  const blankStored = { ...input, copy: { ...input.copy, stored: "" } };
+  const report = fixtures.report(
     preset,
-    input,
+    blankStored,
     _patchSketchProfile("shape"),
   );
-  assert.equal(roughShapeReport.ok, false);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(report, "decision.actorLabel", "sketch.shape"),
+  );
   assert.ok(
     _hasUnsupportedGeometry(
-      roughShapeReport,
-      "decision.actorLabel",
+      report,
+      "equation.finalStored.operator",
       "sketch.shape",
-    ) &&
-      !_hasUnsupportedGeometry(
-        roughShapeReport,
-        "copy.disclaimer",
-        "sketch.shape",
-      ),
-    JSON.stringify(roughShapeReport.issues),
+    ),
   );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      report,
+      "equation.finalStored.value",
+      "sketch.shape",
+    ),
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(report, "copy.disclaimer", "sketch.shape"),
+    false,
+  );
+});
 
-  const glowReport = fixtures.report(preset, input, _patchSecondaryGlow());
+test("battery dispatch balance attributes rough box and travel easing on blank-label equation values", () => {
+  const input = stockContracts[preset].defaultInput;
+  const blankStored = { ...input, copy: { ...input.copy, stored: "" } };
+  const roughBoxBlank = fixtures.report(
+    preset,
+    blankStored,
+    _patchSketchProfile("box"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      roughBoxBlank,
+      "equation.finalStored.value",
+      "sketch.box",
+    ),
+  );
+  const overshootBlank = fixtures.report(
+    preset,
+    blankStored,
+    _patchTravelOvershoot(),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      overshootBlank,
+      "equation.finalStored.value",
+      "motion.travel.easing",
+    ),
+  );
+});
+
+test("battery dispatch balance rejects secondary text effects in BatteryEquationOperator render", () => {
+  const input = stockContracts[preset].defaultInput;
+  const glowSource = _patchSecondaryGlow();
+  const glowReport = fixtures.report(preset, input, glowSource);
   assert.equal(glowReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(
@@ -212,4 +264,7 @@ test("battery dispatch balance attributes rough shape and secondary text effects
     ),
     JSON.stringify(glowReport.issues),
   );
+  assert.throws(() => {
+    return fixtures.render(preset, input, glowSource, 150);
+  }, /equation\.initialStored\.operator/);
 });

@@ -67,6 +67,12 @@ function _getLowerPrimarySpecs(
   const rightLegendBlank =
     input.labels.correction.trim().length === 0 ||
     input.labels.unresolved.trim().length === 0;
+  const unitExposedToSwatch =
+    !input.showTotals &&
+    input.labels.stated.trim().length === 0 &&
+    input.payments.every((payment) => {
+      return payment.label.trim().length === 0;
+    });
   return [
     {
       fieldPath: ["people", "worker"],
@@ -76,7 +82,7 @@ function _getLowerPrimarySpecs(
       width: 330,
       fontSize: 14,
       maxLines: 3,
-      hasBoxNeighbor: rightLegendBlank,
+      hasBoxNeighbor: true,
       hasShapeNeighbor: hasCorrection || rightLegendBlank,
       hasMotionNeighbor: hasCorrection,
     },
@@ -88,7 +94,7 @@ function _getLowerPrimarySpecs(
       width: 864,
       fontSize: 16,
       maxLines: 1,
-      hasBoxNeighbor: false,
+      hasBoxNeighbor: unitExposedToSwatch,
       hasShapeNeighbor: true,
       hasMotionNeighbor: true,
     },
@@ -101,12 +107,6 @@ function _getPrimaryLabelSpecs(input: Readonly<Input>): PrimaryLabelSpec[] {
   });
   const participantBlank = input.people.participant.trim().length === 0;
   const workerBlank = input.people.worker.trim().length === 0;
-  const leftLegendBlank =
-    input.labels.stated.trim().length === 0 ||
-    input.labels.received.trim().length === 0;
-  const rightLegendBlank =
-    input.labels.correction.trim().length === 0 ||
-    input.labels.unresolved.trim().length === 0;
   return [
     {
       fieldPath: ["exampleLabel"],
@@ -116,9 +116,7 @@ function _getPrimaryLabelSpecs(input: Readonly<Input>): PrimaryLabelSpec[] {
       width: 864,
       fontSize: 18,
       maxLines: 1,
-      hasBoxNeighbor:
-        (participantBlank && leftLegendBlank) ||
-        (workerBlank && rightLegendBlank),
+      hasBoxNeighbor: participantBlank || workerBlank,
       hasShapeNeighbor: participantBlank || workerBlank,
       hasMotionNeighbor: workerBlank && hasCorrection,
     },
@@ -130,7 +128,7 @@ function _getPrimaryLabelSpecs(input: Readonly<Input>): PrimaryLabelSpec[] {
       width: 330,
       fontSize: 14,
       maxLines: 3,
-      hasBoxNeighbor: leftLegendBlank,
+      hasBoxNeighbor: true,
       hasShapeNeighbor: true,
       hasMotionNeighbor: false,
     },

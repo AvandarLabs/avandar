@@ -120,15 +120,16 @@ function _getLowerCaptionSpecs(input: Readonly<Input>): CaptionSpec[] {
       1,
       true,
     ),
-    _createCaptionSpec(
-      ["copy", "disclaimer"],
-      input.copy.disclaimer,
-      32,
-      589,
-      896,
-      1,
-      false,
-    ),
+    {
+      fieldPath: ["copy", "disclaimer"],
+      text: input.copy.disclaimer,
+      x: 32,
+      y: 589,
+      width: 896,
+      maxLines: 1,
+      hasShapeNeighbor: input.showUnallocatedRequest,
+      hasMotionNeighbor: false,
+    },
   ];
 }
 

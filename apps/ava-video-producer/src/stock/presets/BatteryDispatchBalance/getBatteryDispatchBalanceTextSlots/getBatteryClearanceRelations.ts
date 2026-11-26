@@ -82,6 +82,34 @@ function _mergeRelations(
   });
 }
 
+function _getVerticalOperatorRelations(): StockTextNeighbors[] {
+  return [
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["windows.sourceLabel"],
+      ["copy.unit"],
+      ["equation.initialStored.operator"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["equation.chargeInput.operator", "equation.finalStored.operator"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.dispatchLabel"],
+      ["decision.actionLabel"],
+      ["copy.capacity"],
+      ["battery.capacityKwh"],
+      ["windows.loadLabel"],
+      ["equation.delivered.operator", "equation.chargeLoss.operator"],
+      ["copy.disclaimer"],
+    ]),
+  ];
+}
+
 function _getVerticalWindowRelations(): StockTextNeighbors[] {
   return [
     ..._addRow(["windows.sourceLabel", "copy.capacity"]),
@@ -93,6 +121,13 @@ function _getVerticalWindowRelations(): StockTextNeighbors[] {
       ["copy.unit"],
       ["equation.initialStored.label", "equation.chargeInput.label"],
       ["equation.initialStored.value", "equation.chargeInput.value"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["equation.finalStored.label"],
+      ["equation.finalStored.value"],
       ["copy.disclaimer"],
     ]),
     ..._addVerticalChain([
@@ -113,11 +148,61 @@ function _getVerticalWindowRelations(): StockTextNeighbors[] {
       ],
       ["copy.disclaimer"],
     ]),
+    ..._getVerticalOperatorRelations(),
+  ];
+}
+
+function _getHorizontalOperatorRelations(): StockTextNeighbors[] {
+  const centerOps = [
+    "equation.chargeInput.operator",
+    "equation.finalStored.operator",
+    "equation.delivered.operator",
+  ];
+  return [
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["windows.sourceLabel"],
+      ["copy.unit"],
+      ["equation.initialStored.operator"],
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.chargeLabel"],
+      ["decision.actorLabel"],
+      ["copy.capacity"],
+      ["battery.capacityKwh"],
+      centerOps,
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.dispatchLabel"],
+      ["decision.actionLabel"],
+      ["copy.capacity"],
+      ["battery.capacityKwh"],
+      centerOps,
+      ["copy.disclaimer"],
+    ]),
+    ..._addVerticalChain([
+      ["windows.dispatchLabel"],
+      ["decision.actionLabel"],
+      ["windows.loadLabel"],
+      ["equation.chargeLoss.operator"],
+      ["copy.disclaimer"],
+    ]),
   ];
 }
 
 function _getHorizontalWindowRelations(): StockTextNeighbors[] {
+  const centerTail = [
+    ["copy.capacity"],
+    ["battery.capacityKwh"],
+    ["equation.finalStored.label", "equation.delivered.label"],
+    ["equation.finalStored.value", "equation.delivered.value"],
+    ["copy.disclaimer"],
+  ];
   return [
+    ..._addRow(["windows.sourceLabel", "copy.capacity", "windows.loadLabel"]),
     ..._addRow([
       "windows.sourceLabel",
       "battery.capacityKwh",
@@ -135,20 +220,12 @@ function _getHorizontalWindowRelations(): StockTextNeighbors[] {
     ..._addVerticalChain([
       ["windows.chargeLabel"],
       ["decision.actorLabel"],
-      ["copy.capacity"],
-      ["battery.capacityKwh"],
-      ["equation.finalStored.label", "equation.delivered.label"],
-      ["equation.finalStored.value", "equation.delivered.value"],
-      ["copy.disclaimer"],
+      ...centerTail,
     ]),
     ..._addVerticalChain([
       ["windows.dispatchLabel"],
       ["decision.actionLabel"],
-      ["copy.capacity"],
-      ["battery.capacityKwh"],
-      ["equation.finalStored.label", "equation.delivered.label"],
-      ["equation.finalStored.value", "equation.delivered.value"],
-      ["copy.disclaimer"],
+      ...centerTail,
     ]),
     ..._addVerticalChain([
       ["windows.dispatchLabel"],
@@ -158,15 +235,8 @@ function _getHorizontalWindowRelations(): StockTextNeighbors[] {
       ["equation.chargeLoss.value", "equation.dischargeLoss.value"],
       ["copy.disclaimer"],
     ]),
+    ..._getHorizontalOperatorRelations(),
   ];
-}
-
-function _getOrientationWindowRelations(
-  orientation: Input["orientation"],
-): StockTextNeighbors[] {
-  return orientation === "vertical"
-    ? _getVerticalWindowRelations()
-    : _getHorizontalWindowRelations();
 }
 
 function _getEquationRelations(): StockTextNeighbors[] {
@@ -203,7 +273,9 @@ export function getBatteryClearanceRelations(
   return _mergeRelations([
     ..._addRow(["windows.chargeLabel", "windows.dispatchLabel"]),
     ..._addRow(["decision.actorLabel", "decision.actionLabel"]),
-    ..._getOrientationWindowRelations(input.orientation),
+    ...(input.orientation === "vertical"
+      ? _getVerticalWindowRelations()
+      : _getHorizontalWindowRelations()),
     ..._getEquationRelations(),
   ]);
 }

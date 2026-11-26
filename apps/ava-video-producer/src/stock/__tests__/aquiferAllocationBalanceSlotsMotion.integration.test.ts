@@ -127,32 +127,36 @@ test("aquifer allocation balance guards travel easing and admits tempo scaling",
 
 test("aquifer allocation balance attributes rough box accurately while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughBoxReport = fixtures.report(
-    preset,
-    input,
-    _patchSketchProfile("box"),
-  );
+  const hiddenInitial = {
+    ...input,
+    showUnallocatedRequest: false,
+    copy: { ...input.copy, initial: "" },
+  };
+  const roughBoxSource = _patchSketchProfile("box");
+  const roughBoxReport = fixtures.report(preset, input, roughBoxSource);
   assert.equal(roughBoxReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(roughBoxReport, "cutaway.requested", "sketch.box"),
+  );
   assert.ok(
     _hasUnsupportedGeometry(
       roughBoxReport,
-      "cutaway.requested",
+      "flowKeys.unallocated",
       "sketch.box",
-    ) &&
-      _hasUnsupportedGeometry(
-        roughBoxReport,
-        "flowKeys.unallocated",
-        "sketch.box",
-      ) &&
-      !_hasUnsupportedGeometry(
-        roughBoxReport,
-        "boundary.label",
-        "sketch.box",
-      ) &&
-      !_hasUnsupportedGeometry(roughBoxReport, "copy.disclaimer", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
+    ),
   );
-
+  assert.equal(
+    _hasUnsupportedGeometry(roughBoxReport, "boundary.label", "sketch.box"),
+    false,
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(roughBoxReport, "copy.disclaimer", "sketch.box"),
+    false,
+  );
+  const hiddenBox = fixtures.report(preset, hiddenInitial, roughBoxSource);
+  assert.ok(
+    _hasUnsupportedGeometry(hiddenBox, "budget.initial.value", "sketch.box"),
+  );
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);
   assert.doesNotThrow(() => {
@@ -162,11 +166,8 @@ test("aquifer allocation balance attributes rough box accurately while admitting
 
 test("aquifer allocation balance attributes rough shape only on badge- and cutaway-adjacent slots", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughShapeReport = fixtures.report(
-    preset,
-    input,
-    _patchSketchProfile("shape"),
-  );
+  const roughShapeSource = _patchSketchProfile("shape");
+  const roughShapeReport = fixtures.report(preset, input, roughShapeSource);
   assert.equal(roughShapeReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(
@@ -175,16 +176,30 @@ test("aquifer allocation balance attributes rough shape only on badge- and cutaw
       "sketch.shape",
     ) &&
       _hasUnsupportedGeometry(roughShapeReport, "copy.unit", "sketch.shape") &&
-      !_hasUnsupportedGeometry(
+      _hasUnsupportedGeometry(
         roughShapeReport,
-        "boundary.label",
+        "copy.disclaimer",
         "sketch.shape",
       ) &&
       !_hasUnsupportedGeometry(
         roughShapeReport,
-        "copy.disclaimer",
+        "boundary.label",
         "sketch.shape",
       ),
     JSON.stringify(roughShapeReport.issues),
+  );
+
+  const hiddenShapeReport = fixtures.report(
+    preset,
+    { ...input, showUnallocatedRequest: false },
+    roughShapeSource,
+  );
+  assert.ok(
+    !_hasUnsupportedGeometry(
+      hiddenShapeReport,
+      "copy.disclaimer",
+      "sketch.shape",
+    ),
+    JSON.stringify(hiddenShapeReport.issues),
   );
 });

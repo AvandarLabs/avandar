@@ -128,10 +128,6 @@ function _getRightColumnChains(input: Readonly<Input>): StockTextNeighbors[] {
   return [..._addVerticalChain(col2), ..._addVerticalChain(col3)];
 }
 
-function _getColumnChains(input: Readonly<Input>): StockTextNeighbors[] {
-  return [..._getLeftColumnChains(), ..._getRightColumnChains(input)];
-}
-
 function _getHorizontalRowRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
@@ -181,6 +177,7 @@ export function getAquiferClearanceRelations(
 ): StockTextNeighbors[] {
   return _mergeRelationMaps([
     ..._getHorizontalRowRelations(input),
-    ..._getColumnChains(input),
+    ..._getLeftColumnChains(),
+    ..._getRightColumnChains(input),
   ]);
 }

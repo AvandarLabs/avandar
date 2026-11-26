@@ -204,6 +204,50 @@ test("aid cargo mode handoff tightens parcel ordinal bounds under rounded corner
   );
 });
 
+function _patchIsolatedLegendOrdinalFailure(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "figtreeStudio",
+    lineHeight: 1.5,
+    patch: {
+      lineHeights: { tightLegend: "1.3" },
+      other: {
+        video: {
+          atomic: { fontFamily: { monoLegend: "jetbrainsMono" } },
+          semantic: {
+            text: {
+              graphic: {
+                secondary: {
+                  family: "$atomic.fontFamily.monoLegend",
+                  size: "$fontSizes.md",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.tightLegend",
+                  color: "$color.textMuted",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("aid cargo mode handoff throws directly in CargoParcelLegendOrdinal when only legendOrdinal fails", () => {
+  const singleParcel = _createSingleParcelInput();
+  const source = _patchIsolatedLegendOrdinalFailure();
+  const report = fixtures.report(preset, singleParcel, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.every((issue) => {
+      return issue.slotId === "parcels.0.legendOrdinal";
+    }) && _hasIssue(report, "parcels.0.legendOrdinal", "line-overlap"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, singleParcel, source, 150);
+  }, /parcels\.0\.legendOrdinal/);
+});
+
 test("aid cargo mode handoff clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const dense = stockContracts[preset].fixtures[2].input;
   const extremeSource = _patchExtremeOverflowTheme();

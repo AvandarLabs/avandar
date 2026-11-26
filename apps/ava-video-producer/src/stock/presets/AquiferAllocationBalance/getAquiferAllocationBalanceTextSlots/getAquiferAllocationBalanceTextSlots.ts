@@ -12,7 +12,7 @@ import {
   getAquiferThemeMetrics,
   getAquiferTimelineFromTheme,
 } from "../AquiferAllocationBalanceTextGeometry";
-import { buildAquiferOwnershipKeySlot } from "./buildAquiferOwnershipKeySlot";
+import { createAquiferOwnershipKeySlot } from "./createAquiferOwnershipKeySlot";
 import {
   getAquiferBudgetSlots,
   type AquiferBuildContext,
@@ -112,7 +112,7 @@ function _getFlowKeySlots(
       : []),
   ];
   return flowSpecs.map((spec) => {
-    return buildAquiferOwnershipKeySlot(context, {
+    return createAquiferOwnershipKeySlot(context, {
       slotId: `flowKeys.${spec.id}`,
       fieldPath: spec.path,
       keyNumber: spec.num,

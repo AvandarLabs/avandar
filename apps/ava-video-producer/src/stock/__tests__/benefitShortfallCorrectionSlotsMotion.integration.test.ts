@@ -142,39 +142,38 @@ test("benefit shortfall correction guards travel easing and admits tempo and sta
 
 test("benefit shortfall correction attributes rough box and rough shape accurately while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughBoxReport = fixtures.report(
-    preset,
-    input,
-    _patchSketchProfile("box"),
-  );
-  assert.equal(roughBoxReport.ok, false);
+  const roughBox = fixtures.report(preset, input, _patchSketchProfile("box"));
+  assert.equal(roughBox.ok, false);
   assert.ok(
-    _hasUnsupportedGeometry(roughBoxReport, "payments.0.label", "sketch.box") &&
-      _hasUnsupportedGeometry(roughBoxReport, "labels.stated", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBoxReport, "exampleLabel", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBoxReport, "unitLabel", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
+    _hasUnsupportedGeometry(roughBox, "payments.0.label", "sketch.box"),
+  );
+  assert.ok(_hasUnsupportedGeometry(roughBox, "labels.stated", "sketch.box"));
+  assert.ok(
+    _hasUnsupportedGeometry(roughBox, "people.participant", "sketch.box"),
+  );
+  assert.ok(_hasUnsupportedGeometry(roughBox, "people.worker", "sketch.box"));
+  assert.equal(
+    _hasUnsupportedGeometry(roughBox, "exampleLabel", "sketch.box"),
+    false,
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(roughBox, "unitLabel", "sketch.box"),
+    false,
   );
 
-  const roughShapeReport = fixtures.report(
+  const roughShape = fixtures.report(
     preset,
     input,
     _patchSketchProfile("shape"),
   );
-  assert.equal(roughShapeReport.ok, false);
+  assert.equal(roughShape.ok, false);
+  assert.ok(_hasUnsupportedGeometry(roughShape, "unitLabel", "sketch.shape"));
   assert.ok(
-    _hasUnsupportedGeometry(roughShapeReport, "unitLabel", "sketch.shape") &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "payments.0.label",
-        "sketch.shape",
-      ) &&
-      !_hasUnsupportedGeometry(
-        roughShapeReport,
-        "exampleLabel",
-        "sketch.shape",
-      ),
-    JSON.stringify(roughShapeReport.issues),
+    _hasUnsupportedGeometry(roughShape, "payments.0.label", "sketch.shape"),
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(roughShape, "exampleLabel", "sketch.shape"),
+    false,
   );
 
   const classicExtreme = _createClassicExtremeTheme();
@@ -182,4 +181,49 @@ test("benefit shortfall correction attributes rough box and rough shape accurate
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, classicExtreme, 80);
   });
+});
+
+test("benefit shortfall correction attributes exposed unitLabel rough box and showTotals-false travel easing", () => {
+  const input = stockContracts[preset].defaultInput;
+  const exposedInput = {
+    ...input,
+    showTotals: false,
+    labels: { ...input.labels, stated: "" },
+    payments: input.payments.map((payment) => {
+      return { ...payment, label: "", correctionUnits: 0 };
+    }),
+  };
+  const exposedBoxReport = fixtures.report(
+    preset,
+    exposedInput,
+    _patchSketchProfile("box"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(exposedBoxReport, "unitLabel", "sketch.box"),
+    JSON.stringify(exposedBoxReport.issues),
+  );
+
+  const hiddenTotalsMotion = fixtures.report(
+    preset,
+    exposedInput,
+    _patchTravelOvershoot(),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(
+      hiddenTotalsMotion,
+      "labels.received",
+      "motion.travel.easing",
+    ) &&
+      _hasUnsupportedGeometry(
+        hiddenTotalsMotion,
+        "labels.correction",
+        "motion.travel.easing",
+      ) &&
+      _hasUnsupportedGeometry(
+        hiddenTotalsMotion,
+        "labels.unresolved",
+        "motion.travel.easing",
+      ),
+    JSON.stringify(hiddenTotalsMotion.issues),
+  );
 });

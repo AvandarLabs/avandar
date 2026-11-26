@@ -163,6 +163,85 @@ test("battery dispatch balance bounds labels around channels and casing in horiz
   assert.ok(verticalSource.x + verticalSource.width <= 396.01);
 });
 
+function _patchVerticalOperatorCollisionTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "figtreeStudio",
+    lineHeight: 1.5,
+    patch: {
+      fontSizes: { operatorLarge: "28px" },
+      lineHeights: { tallLoad: "15.9", operatorLine: "1.5" },
+      other: {
+        video: {
+          atomic: {
+            fontFamily: { mono: "jetbrainsMono" },
+            letterSpacing: { wide: 0.4 },
+            strokeWidth: { operatorStroke: 6 },
+          },
+          semantic: {
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.tallLoad",
+                  letterSpacing: "$atomic.letterSpacing.wide",
+                  color: "$color.text",
+                },
+                secondary: {
+                  family: "$atomic.fontFamily.mono",
+                  size: "$fontSizes.operatorLarge",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.operatorLine",
+                  stroke: "$atomic.strokeWidth.operatorStroke",
+                  color: "$color.textMuted",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("battery dispatch balance rejects vertical windows.loadLabel overlapping equation.delivered.operator", () => {
+  const base = stockContracts[preset].defaultInput;
+  const verticalOverlapInput: Input = {
+    ...base,
+    orientation: "vertical",
+    showLossChannels: false,
+    windows: {
+      chargeLabel: "Charge",
+      dispatchLabel: "Dispatch",
+      sourceLabel: "Source",
+      loadLabel: "WWWWWWWWWWWWWWWW ggggggggggggggg",
+    },
+    decision: { actorLabel: "Operator", actionLabel: "Dispatch" },
+    copy: {
+      capacity: "Cap",
+      stored: "",
+      input: "",
+      delivered: "",
+      chargeLoss: "",
+      dischargeLoss: "",
+      unit: "kWh",
+      disclaimer: "Note",
+    },
+  };
+  const source = _patchVerticalOperatorCollisionTheme();
+  const report = fixtures.report(preset, verticalOverlapInput, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "windows.loadLabel", "height-overflow") &&
+      _hasIssue(report, "equation.delivered.operator", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, verticalOverlapInput, source, 150);
+  }, /windows\.loadLabel|equation\.delivered\.operator/);
+});
+
 test("battery dispatch balance clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const base = stockContracts[preset].defaultInput;
   const wrappedInput: Input = {

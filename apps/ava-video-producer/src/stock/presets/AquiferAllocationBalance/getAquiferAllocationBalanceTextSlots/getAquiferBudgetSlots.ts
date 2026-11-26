@@ -15,7 +15,7 @@ import {
   type AquiferFramePose,
   type AquiferThemeMetrics,
 } from "../AquiferAllocationBalanceTextGeometry";
-import { buildAquiferOwnershipKeySlot } from "./buildAquiferOwnershipKeySlot";
+import { createAquiferOwnershipKeySlot } from "./createAquiferOwnershipKeySlot";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../AquiferAllocationBalance.schema";
@@ -125,7 +125,7 @@ function _finalizeTermTextSlot(
   theme: ResolvedVideoTheme,
   baseSlot: WrappedTextSlot,
   obstacles: readonly StockObstacleBox[],
-  includeBoxNeighbor: boolean,
+  boxNeighborId: string | undefined,
 ): WrappedTextSlot {
   return {
     ...baseSlot,
@@ -136,8 +136,8 @@ function _finalizeTermTextSlot(
     }),
     ...getAquiferSlotDiagnostic({
       theme,
-      boxNeighbor: includeBoxNeighbor
-        ? createAquiferNeighbor("unallocated.bar", "sketch.box")
+      boxNeighbor: boxNeighborId
+        ? createAquiferNeighbor(boxNeighborId, "sketch.box")
         : undefined,
       shapeNeighbor: createAquiferNeighbor("ownership.badge", "sketch.shape"),
     }),
@@ -197,13 +197,18 @@ function _buildBudgetTermSlots(
   const { input, theme } = context;
   const columnX = (index % 4) * 232;
   const rowY = Math.floor(index / 4) * 75;
-  const includeBox = term.owner === "initial" && input.showUnallocatedRequest;
+  const boxNeighborId =
+    term.owner === "initial"
+      ? input.showUnallocatedRequest
+        ? "unallocated.bar"
+        : "request.boundary"
+      : undefined;
   const labelBase = _createTermLabelBase(theme, term, columnX, rowY);
   const valueBase = _createTermValueBase(theme, term, columnX, rowY);
   return [
     ...(term.keyNumber
       ? [
-          buildAquiferOwnershipKeySlot(context, {
+          createAquiferOwnershipKeySlot(context, {
             slotId: `budget.${term.owner}.key`,
             fieldPath: term.labelPath,
             keyNumber: term.keyNumber,
@@ -212,8 +217,8 @@ function _buildBudgetTermSlots(
           }),
         ]
       : []),
-    _finalizeTermTextSlot(theme, labelBase, obstacles, includeBox),
-    _finalizeTermTextSlot(theme, valueBase, obstacles, includeBox),
+    _finalizeTermTextSlot(theme, labelBase, obstacles, boxNeighborId),
+    _finalizeTermTextSlot(theme, valueBase, obstacles, boxNeighborId),
   ];
 }
 
