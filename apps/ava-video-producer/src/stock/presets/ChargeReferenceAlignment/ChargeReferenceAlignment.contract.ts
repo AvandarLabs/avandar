@@ -11,6 +11,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ChargeReferenceAlignment.schema";
+import { getChargeReferenceAlignmentTextSlots } from "./getChargeReferenceAlignmentTextSlots/getChargeReferenceAlignmentTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete content contract without rendering dependencies. */
 export const chargeReferenceAlignmentContract = {
@@ -28,4 +29,10 @@ export const chargeReferenceAlignmentContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: {
+    structuralSchema: inputSchema,
+    getSlots: ({ input, theme }) => {
+      return getChargeReferenceAlignmentTextSlots({ input, theme });
+    },
+  },
 } satisfies StockContract<Input>;

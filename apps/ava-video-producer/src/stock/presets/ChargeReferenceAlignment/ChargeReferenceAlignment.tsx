@@ -1,6 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChargeCheckedLabel } from "./ChargeCheckedLabel";
 import { ChargeRulers } from "./ChargeRulers";
 import { ContextWindows } from "./ContextWindows";
+import { getChargeReferenceAlignmentTextSlots } from "./getChargeReferenceAlignmentTextSlots/getChargeReferenceAlignmentTextSlots";
 import { getComparisonFromInput } from "./getComparisonFromInput";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ChargeReferenceAlignment.schema";
@@ -13,33 +16,28 @@ export function ChargeReferenceAlignment({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getChargeReferenceAlignmentTextSlots({ input, theme });
   const { isMatched } = getComparisonFromInput(input);
   return (
-    <g data-comparison-matched={isMatched}>
-      <LabelSlots
-        labels={[
-          [input.copy.invoice, 260, 65, 320, 16, 3],
-          [input.copy.reference, 610, 65, 320, 16, 3],
-          [input.reference.sourceLabel, 610, 350, 285, 12, 3],
-          [input.money.currencyLabel, 60, 395, 260, 12, 1],
-          [input.copy.example, 60, 582, 840, 12, 1],
-        ]}
-      />
-      <ContextWindows input={input} frame={frame} accent={accent} />
-      <LabelSlots
-        labels={[
-          [
-            isMatched ? input.copy.matched : input.copy.unmatched,
-            60,
-            355,
-            500,
-            14,
-            2,
-          ],
-          [input.copy.review, 60, 553, 840, 14, 1],
-        ]}
-      />
-      <ChargeRulers input={input} frame={frame} accent={accent} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g data-comparison-matched={isMatched}>
+        <g>
+          <ChargeCheckedLabel slotId="copy.invoice" />
+          <ChargeCheckedLabel slotId="copy.reference" />
+          <ChargeCheckedLabel slotId="reference.sourceLabel" />
+          <ChargeCheckedLabel slotId="money.currencyLabel" />
+          <ChargeCheckedLabel slotId="copy.example" />
+        </g>
+        <ContextWindows input={input} frame={frame} accent={accent} />
+        <g>
+          <ChargeCheckedLabel
+            slotId={isMatched ? "copy.matched" : "copy.unmatched"}
+          />
+          <ChargeCheckedLabel slotId="copy.review" />
+        </g>
+        <ChargeRulers input={input} frame={frame} accent={accent} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

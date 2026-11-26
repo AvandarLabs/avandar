@@ -1,6 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChargeCheckedLabel } from "./ChargeCheckedLabel";
+import { getChargeRulerPlacement } from "./ChargeReferenceAlignmentTextGeometry";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { getComparisonFromInput } from "./getComparisonFromInput";
 import type { ReactNode } from "react";
@@ -12,9 +13,9 @@ type Props = {
   comparison: ReturnType<typeof getComparisonFromInput>;
   progress: number;
   width: number;
-  precision: number;
   accent: string;
 };
+
 /** A monetary total uses exact minor units and a common eligible ruler. */
 export function AmountRuler({
   input,
@@ -23,15 +24,11 @@ export function AmountRuler({
   comparison,
   progress,
   width,
-  precision,
   accent,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { x, y, labelX, labelY } = _getRulerPlacement({ comparison, index });
-  const amountLabel = (total / input.money.minorUnitsPerUnit).toFixed(
-    precision,
-  );
+  const { x, y } = getChargeRulerPlacement(comparison.isMatched, index);
   return (
     <g
       key={index}
@@ -57,24 +54,9 @@ export function AmountRuler({
         fill={index === 0 ? accent : tokens.color.accentAlt}
         fillOpacity={input.focus === "amounts" ? 1 : atomic.opacity["70"]}
       />
-      <LabelSlots labels={[[amountLabel, labelX, labelY, 200, 14, 1]]} />
+      <g>
+        <ChargeCheckedLabel slotId={`rulers.${index}.amount`} />
+      </g>
     </g>
   );
-}
-/**
- * Matched rulers stack on one shared scale with labels to their left;
- * unmatched ones sit side by side with labels below.
- */
-function _getRulerPlacement({
-  comparison,
-  index,
-}: Readonly<{ comparison: Props["comparison"]; index: number }>) {
-  const x = comparison.isMatched ? 290 : 290 + index * 320;
-  const y = comparison.isMatched ? 425 + index * 39 : 425;
-  return {
-    x,
-    y,
-    labelX: comparison.isMatched ? 60 : x,
-    labelY: comparison.isMatched ? y + 5 : y + 44,
-  };
 }
