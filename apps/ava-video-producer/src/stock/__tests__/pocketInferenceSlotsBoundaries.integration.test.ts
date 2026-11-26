@@ -8,10 +8,23 @@ import {
 } from "../presets/PocketInference/PocketInference.fixtures";
 import { JournalParameterOfflinePocketFixtures } from "./JournalParameterOfflinePocketFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextRectangle,
+  TextFitReport,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
 
-const { patchDataText, patchTheme, report, slots } =
+const { patchDataText, patchTheme, render, report, slots } =
   JournalParameterOfflinePocketFixtures;
+
+function _hasIssue(
+  checked: TextFitReport,
+  slotId: string,
+  reason: string,
+): boolean {
+  return checked.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === reason;
+  });
+}
 
 function _getBounds(
   input: unknown,
@@ -122,26 +135,58 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _patchNotchOverlapTheme(): VideoThemeSource {
+  return patchTheme({
+    font: "figtreeStudio",
+    lineHeight: 2,
+    patch: {
+      lineHeights: { selected: "2" },
+      other: {
+        video: {
+          atomic: {
+            letterSpacing: { selected: 0.4 },
+            strokeWidth: { thin: 1, heavy: 12 },
+            multiplier: { triple: 3 },
+          },
+          semantic: {
+            stroke: {
+              default: "$atomic.strokeWidth.thin",
+              emphasis: "$atomic.strokeWidth.heavy",
+              scale: "$atomic.multiplier.triple",
+            },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.bold",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 test("pocket-inference separates faces on the same accent stroke boundary", () => {
+  const monoSource = _patchDefaultStroke("jetbrainsMono", 12, 1.55);
   const figtree = report(
     "pocket-inference",
     DEFAULT_INPUT,
     _patchDefaultStroke("figtreeStudio", 12, 1.55),
   );
-  const mono = report(
-    "pocket-inference",
-    DEFAULT_INPUT,
-    _patchDefaultStroke("jetbrainsMono", 12, 1.55),
-  );
+  const mono = report("pocket-inference", DEFAULT_INPUT, monoSource);
   assert.equal(figtree.ok, true);
   assert.equal(mono.ok, false);
-  assert.ok(
-    mono.issues.some((issue) => {
-      return (
-        issue.slotId === "response.label" && issue.reason === "height-overflow"
-      );
-    }),
-  );
+  assert.ok(_hasIssue(mono, "response.label", "height-overflow"));
+  assert.throws(() => {
+    return render("pocket-inference", DEFAULT_INPUT, monoSource, 150);
+  }, /response\.label/);
 });
 
 test("pocket-inference tightens moving cartridge labels against phone rounded corners", () => {
@@ -152,47 +197,45 @@ test("pocket-inference tightens moving cartridge labels against phone rounded co
   const tabletDetail = _getBounds(tabletInput, source, "model.detail");
   assert.ok(
     phoneDetail.x + phoneDetail.width < tabletDetail.x + tabletDetail.width,
-    `expected phone right edge < tablet right edge, got ${phoneDetail.x + phoneDetail.width} vs ${tabletDetail.x + tabletDetail.width}`,
   );
   const phoneReport = report("pocket-inference", phoneInput, source);
-  const tabletReport = report("pocket-inference", tabletInput, source);
   assert.equal(phoneReport.ok, false);
-  assert.ok(
-    phoneReport.issues.some((issue) => {
-      return issue.slotId === "model.label" && issue.reason === "word-overflow";
-    }),
-    JSON.stringify(phoneReport.issues),
-  );
-  assert.equal(tabletReport.ok, true);
+  assert.ok(_hasIssue(phoneReport, "model.label", "word-overflow"));
+  assert.throws(() => {
+    return render("pocket-inference", phoneInput, source, 150);
+  }, /model\.label/);
+  assert.equal(report("pocket-inference", tabletInput, source).ok, true);
 });
 
-test("pocket-inference rejects response accent border and casing stroke collisions", () => {
+test("pocket-inference rejects accent border, casing stroke, and phone notch collisions", () => {
   const heavyAccent = report(
     "pocket-inference",
     DEFAULT_INPUT,
     _patchDefaultStroke("figtreeStudio", 12, 2),
   );
-  assert.equal(heavyAccent.ok, false);
-  assert.ok(
-    heavyAccent.issues.some((issue) => {
-      return (
-        issue.slotId === "response.label" && issue.reason === "height-overflow"
-      );
-    }),
-  );
+  assert.ok(_hasIssue(heavyAccent, "response.label", "height-overflow"));
   const heavyCasing = report(
     "pocket-inference",
     DEFAULT_INPUT,
     _patchDefaultStroke("inter", 12, 3),
   );
-  assert.equal(heavyCasing.ok, false);
-  assert.ok(
-    heavyCasing.issues.some((issue) => {
-      return (
-        issue.slotId === "copy.boundary" && issue.reason === "height-overflow"
-      );
-    }),
-  );
+  assert.ok(_hasIssue(heavyCasing, "copy.boundary", "height-overflow"));
+  const notchSource = _patchNotchOverlapTheme();
+  const notchInput = {
+    ...DEFAULT_INPUT,
+    deviceShape: "phone" as const,
+    copy: {
+      ...DEFAULT_INPUT.copy,
+      device: `${"Œ".repeat(17)} ${"Œ".repeat(16)}`,
+    },
+  };
+  const notchBounds = _getBounds(notchInput, notchSource, "copy.device");
+  assert.ok(Math.abs(notchBounds.y + notchBounds.height - 82) < 1e-6);
+  const notchReport = report("pocket-inference", notchInput, notchSource);
+  assert.ok(_hasIssue(notchReport, "copy.device", "height-overflow"));
+  assert.throws(() => {
+    return render("pocket-inference", notchInput, notchSource, 150);
+  }, /copy\.device/);
 });
 
 test("pocket-inference enforces symmetric vertical clearance between response lines", () => {
@@ -208,32 +251,20 @@ test("pocket-inference enforces symmetric vertical clearance between response li
     { ...DEFAULT_INPUT, response: { label: "R", lines: [wrappedLine] } },
     wideSpacing,
   );
-  const twoLines = report(
-    "pocket-inference",
-    {
-      ...DEFAULT_INPUT,
-      response: { label: "R", lines: [wrappedLine, "Second line"] },
-    },
-    wideSpacing,
-  );
+  const twoLineInput = {
+    ...DEFAULT_INPUT,
+    response: { label: "R", lines: [wrappedLine, "Second line"] },
+  };
+  const twoLines = report("pocket-inference", twoLineInput, wideSpacing);
   assert.equal(singleLine.ok, true);
   assert.equal(twoLines.ok, false);
   assert.ok(
-    twoLines.issues.some((issue) => {
-      return (
-        issue.slotId === "response.lines.0" &&
-        issue.reason === "height-overflow"
-      );
-    }),
+    _hasIssue(twoLines, "response.lines.0", "height-overflow") &&
+      _hasIssue(twoLines, "response.lines.1", "height-overflow"),
   );
-  assert.ok(
-    twoLines.issues.some((issue) => {
-      return (
-        issue.slotId === "response.lines.1" &&
-        issue.reason === "height-overflow"
-      );
-    }),
-  );
+  assert.throws(() => {
+    return render("pocket-inference", twoLineInput, wideSpacing, 150);
+  }, /response\.lines\.(?:0|1)/);
 });
 
 test("pocket-inference clamps extreme post-clearance bounds without emitting invalid-input", () => {

@@ -2,6 +2,10 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { getRehearsalStateFromInputAndFrame } from "../presets/LinkedParameterRehearsal/getRehearsalStateFromInputAndFrame";
+import { getRehearsalTimelineFromTheme } from "../presets/LinkedParameterRehearsal/LinkedParameterRehearsalTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
 import { JournalParameterOfflinePocketFixtures as fixtures } from "./JournalParameterOfflinePocketFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -230,4 +234,62 @@ test("linked parameter rehearsal clamps extreme post-clearance bounds without em
       [],
     );
   });
+});
+
+function _patchSnappySource(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 4.5,
+    patch: {
+      lineHeights: { selected: "4.5" },
+      other: {
+        video: {
+          atomic: { letterSpacing: { selected: 0.118 } },
+          semantic: {
+            motion: { easingProfile: "snappy" },
+            text: {
+              graphic: {
+                data: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.3xs",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  letterSpacing: "$atomic.letterSpacing.selected",
+                  color: "$color.text",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("linked parameter rehearsal matches live Bezier values bit-for-bit and catches snappy frame-134 overflow", () => {
+  const base = stockContracts[preset].defaultInput;
+  const snappyInput: Input = {
+    ...base,
+    source: { label: "S", baseline: 2, trial: 4, min: 0, max: 5, unit: "u" },
+    outputs: [base.outputs[2], base.outputs[0]],
+    showRules: false,
+    showBaselineMarkers: false,
+  };
+  const snappySource = _patchSnappySource();
+  const resolved = makeResolvedVideoThemeFromSource(snappySource);
+  const motion = makeVideoMotionFromTokens(resolved.semantic.motion);
+  getRehearsalTimelineFromTheme(snappyInput, resolved).forEach((pose) => {
+    const live = getRehearsalStateFromInputAndFrame({
+      frame: pose.frame,
+      input: snappyInput,
+      motion,
+    });
+    assert.equal(pose.sourceValue, live.value, `frame ${pose.frame}`);
+  });
+  const report = fixtures.report(preset, snappyInput, snappySource);
+  assert.equal(report.ok, false);
+  assert.ok(_hasIssue(report, "source.value", "height-overflow"));
+  assert.throws(() => {
+    return fixtures.render(preset, snappyInput, snappySource, 134);
+  }, /source\.value/);
 });

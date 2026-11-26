@@ -44,12 +44,6 @@ export type JournalFramePose = {
   receipts: ReadonlyArray<{ mounted: boolean; x: number; y: number }>;
 };
 
-type JournalDiagnosticOptions = {
-  theme: ResolvedVideoTheme;
-  shapeNeighbor: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
-};
-
 type JournalSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
@@ -117,7 +111,11 @@ export function createJournalNeighbor(
 
 /** Returns rough-shape or uncertified entrance/travel easing diagnostics. */
 export function getJournalSlotDiagnostic(
-  options: Readonly<JournalDiagnosticOptions>,
+  options: Readonly<{
+    theme: ResolvedVideoTheme;
+    shapeNeighbor: TextSlotIdentity;
+    motionNeighbor: TextSlotIdentity;
+  }>,
 ): JournalSlotDiagnostic | undefined {
   const { theme, shapeNeighbor, motionNeighbor } = options;
   if (theme.semantic.sketch.shape.roughness > 0) {

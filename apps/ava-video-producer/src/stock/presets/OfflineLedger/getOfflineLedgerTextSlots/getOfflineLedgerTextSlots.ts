@@ -87,13 +87,17 @@ function _getOuterCaptionDiagnostic(
   context: Readonly<LedgerBuildContext>,
   spec: Readonly<OuterCaptionSpec>,
 ): ReturnType<typeof getLedgerSlotDiagnostic> {
+  const isStorageBlank =
+    spec.field === "retained" && context.input.copy.storage.trim().length === 0;
+  const hasBoxNeighbor = spec.hasBoxNeighbor || isStorageBlank;
+  const hasLaptopShapeNeighbor = spec.hasLaptopShapeNeighbor || isStorageBlank;
   return getLedgerSlotDiagnostic({
     theme: context.theme,
-    boxNeighbor: spec.hasBoxNeighbor
+    boxNeighbor: hasBoxNeighbor
       ? createLedgerNeighbor("device.casing", "sketch.box")
       : undefined,
     shapeNeighbor:
-      spec.hasLaptopShapeNeighbor && context.input.deviceShape === "laptop"
+      hasLaptopShapeNeighbor && context.input.deviceShape === "laptop"
         ? createLedgerNeighbor("device.laptopBase", "sketch.shape")
         : undefined,
     motionNeighbor: createLedgerNeighbor("ledger.motion", "motion.exit.easing"),

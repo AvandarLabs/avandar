@@ -5,7 +5,10 @@ import { normalizeFiniteRange } from "../../numeric/normalizeFiniteRange/normali
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import { evaluateAffineRule } from "./evaluateAffineRule";
-import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
+import type {
+  EasingValue,
+  ResolvedVideoTheme,
+} from "../../../videoTheme/videoTheme.types";
 import type {
   TextSlotIdentity,
   WrappedTextSlot,
@@ -34,12 +37,6 @@ export type RehearsalFramePose = {
   outputPointerX: readonly number[];
 };
 
-type RehearsalDiagnosticOptions = {
-  theme: ResolvedVideoTheme;
-  shapeNeighbor?: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
-};
-
 type RehearsalSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
@@ -48,26 +45,110 @@ type RehearsalSlotDiagnostic = Pick<
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
+const NEWTON_STEPS = Array.from({ length: 8 }, (_unused, index) => {
+  return index;
+});
+const BISECTION_STEPS = Array.from({ length: 24 }, (_unused, index) => {
+  return index;
+});
+
+function _evalCubic(first: number, second: number, progress: number): number {
+  const linear = 3 * first;
+  const quadratic = 3 * (second - first) - linear;
+  const cubic = 1 - linear - quadratic;
+  return ((cubic * progress + quadratic) * progress + linear) * progress;
+}
+
+function _evalCubicSlope(
+  first: number,
+  second: number,
+  progress: number,
+): number {
+  const linear = 3 * first;
+  const quadratic = 3 * (second - first) - linear;
+  const cubic = 1 - linear - quadratic;
+  return (3 * cubic * progress + 2 * quadratic) * progress + linear;
+}
+
+function _solveMotionBezier(x1: number, x2: number, target: number): number {
+  const newton = NEWTON_STEPS.reduce<{
+    progress: number;
+    status: "running" | "converged" | "stopped";
+  }>(
+    (state) => {
+      if (state.status !== "running") {
+        return state;
+      }
+      const error = _evalCubic(x1, x2, state.progress) - target;
+      if (Math.abs(error) < 1e-6) {
+        return { progress: state.progress, status: "converged" };
+      }
+      const slope = _evalCubicSlope(x1, x2, state.progress);
+      if (Math.abs(slope) < 1e-6) {
+        return { progress: state.progress, status: "stopped" };
+      }
+      return { progress: state.progress - error / slope, status: "running" };
+    },
+    { progress: target, status: "running" },
+  );
+  if (newton.status === "converged") {
+    return newton.progress;
+  }
+  return BISECTION_STEPS.reduce<{
+    low: number;
+    high: number;
+    progress: number;
+  }>(
+    (state) => {
+      if (state.high - state.low <= 1e-6) {
+        return state;
+      }
+      const isBelow = _evalCubic(x1, x2, state.progress) < target;
+      const low = isBelow ? state.progress : state.low;
+      const high = isBelow ? state.high : state.progress;
+      return { low, high, progress: (low + high) / 2 };
+    },
+    { low: 0, high: 1, progress: target },
+  ).progress;
+}
+
+function _evalMotionEasingToken(
+  token: EasingValue | undefined,
+  rawProgress: number,
+): number {
+  if (rawProgress <= 0) {
+    return 0;
+  }
+  if (rawProgress >= 1 || token === undefined) {
+    return 1;
+  }
+  if ("powerInOut" in token) {
+    const exponent = token.powerInOut;
+    return rawProgress < 0.5
+      ? 2 ** (exponent - 1) * rawProgress ** exponent
+      : 1 - (-2 * rawProgress + 2) ** exponent / 2;
+  }
+  const [x1, y1, x2, y2] = token;
+  return _evalCubic(y1, y2, _solveMotionBezier(x1, x2, rawProgress));
+}
 
 function _getTravelProgress(theme: ResolvedVideoTheme, frame: number): number {
-  const { tempo } = theme.semantic.motion;
+  const { motion } = theme.semantic;
+  const token =
+    motion.easingProfile === "authored"
+      ? motion.travel.easing
+      : motion.easingProfiles[motion.easingProfile];
   const rawProgress =
     frame <= 102
-      ? getMotionEasingProgressFromTheme({
-          theme,
-          kind: "travel",
-          frame,
-          startFrame: 36,
-          authoredFrames: 48 * tempo,
-        })
+      ? _evalMotionEasingToken(
+          token,
+          Math.min(1, Math.max(0, (frame - 36) / 48)),
+        )
       : 1 -
-        getMotionEasingProgressFromTheme({
-          theme,
-          kind: "travel",
-          frame,
-          startFrame: 102,
-          authoredFrames: 42 * tempo,
-        });
+        _evalMotionEasingToken(
+          token,
+          Math.min(1, Math.max(0, (frame - 102) / 42)),
+        );
   return Math.min(1, Math.max(0, rawProgress));
 }
 
@@ -98,7 +179,11 @@ export function createRehearsalNeighbor(
 
 /** Returns rough-shape or uncertified reveal/travel easing diagnostics. */
 export function getRehearsalSlotDiagnostic(
-  options: Readonly<RehearsalDiagnosticOptions>,
+  options: Readonly<{
+    theme: ResolvedVideoTheme;
+    shapeNeighbor?: TextSlotIdentity;
+    motionNeighbor: TextSlotIdentity;
+  }>,
 ): RehearsalSlotDiagnostic | undefined {
   const { theme, shapeNeighbor, motionNeighbor } = options;
   if (shapeNeighbor && theme.semantic.sketch.shape.roughness > 0) {

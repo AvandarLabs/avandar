@@ -9,7 +9,7 @@ import {
 } from "../presets/PocketInference/PocketInference.fixtures";
 import { JournalParameterOfflinePocketFixtures } from "./JournalParameterOfflinePocketFixtures";
 
-const { report, slots, theme } = JournalParameterOfflinePocketFixtures;
+const { render, report, slots, theme } = JournalParameterOfflinePocketFixtures;
 
 test("pocket-inference declares every copy, cartridge, input, and response slot", () => {
   const defaultIds = slots("pocket-inference", DEFAULT_INPUT).map((slot) => {
@@ -47,6 +47,16 @@ test("pocket-inference passes every shipped fixture across Classic and curated f
     sources.forEach((source) => {
       const checked = report("pocket-inference", fixture.input, source);
       assert.equal(checked.ok, true, `${fixture.id} must fit`);
+    });
+    [0, 26, 44, 150, 179].forEach((frame) => {
+      assert.doesNotThrow(() => {
+        return render(
+          "pocket-inference",
+          fixture.input,
+          DEFAULT_VIDEO_THEME_SOURCE,
+          frame,
+        );
+      });
     });
   });
 });

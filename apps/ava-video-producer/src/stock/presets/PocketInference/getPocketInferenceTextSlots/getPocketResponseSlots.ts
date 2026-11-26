@@ -10,9 +10,9 @@ import {
 } from "../PocketInferenceTextGeometry";
 import {
   createPocketBaseSlot,
+  getPocketEdgesFromRectangle,
   getPocketIntersectedRectangles,
   getPocketRoundedInnerBounds,
-  pocketRectangleToEdges,
   type PocketInternalSlotContext,
   type PocketSlotSeed,
 } from "./getPocketSlotHelpers";
@@ -135,7 +135,7 @@ export function getPocketResponseSlots(
       ...baseSlot,
       availableBounds: getBoundsClearedOfObstacles({
         bands: getStockSlotLineBounds(baseSlot),
-        initial: pocketRectangleToEdges(bounds),
+        initial: getPocketEdgesFromRectangle(bounds),
         obstacles,
       }),
     };

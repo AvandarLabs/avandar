@@ -19,7 +19,7 @@ import { getPocketInputSlots } from "./getPocketInputSlots";
 import { getPocketResponseSlots } from "./getPocketResponseSlots";
 import {
   createPocketBaseSlot,
-  pocketRectangleToEdges,
+  getPocketEdgesFromRectangle,
 } from "./getPocketSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -29,17 +29,12 @@ import type {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../PocketInference.schema";
 
-type PocketSlotsOptions = {
-  input: Input;
-  theme: ResolvedVideoTheme;
-};
-
 type CopySlotSeed = {
   fieldPath: readonly string[];
   text: string;
   y: number;
   hasBoxNeighbor: boolean;
-  hasShapeNeighbor: boolean;
+  shapeNeighborId?: string;
 };
 
 const LAPTOP_BASE_OBSTACLE: StockObstacleBox = {
@@ -59,9 +54,16 @@ function _getCopyObstacles(
     yMin: 90 - metrics.defaultHalf,
     yMax: 504 + metrics.defaultHalf,
   };
-  return input.deviceShape === "laptop"
-    ? [casingObstacle, LAPTOP_BASE_OBSTACLE]
-    : [casingObstacle];
+  if (input.deviceShape === "laptop") {
+    return [casingObstacle, LAPTOP_BASE_OBSTACLE];
+  }
+  const notchObstacle: StockObstacleBox = {
+    xMin: input.deviceShape === "phone" ? 438 : 466,
+    xMax: input.deviceShape === "phone" ? 522 : 494,
+    yMin: 100 - metrics.emphasisHalf,
+    yMax: 100 + metrics.emphasisHalf,
+  };
+  return [casingObstacle, notchObstacle];
 }
 
 function _createCopySlot(
@@ -74,8 +76,8 @@ function _createCopySlot(
     boxNeighbor: seed.hasBoxNeighbor
       ? createPocketNeighbor("device.casing", "sketch.box")
       : undefined,
-    shapeNeighbor: seed.hasShapeNeighbor
-      ? createPocketNeighbor("device.laptopBase", "sketch.shape")
+    shapeNeighbor: seed.shapeNeighborId
+      ? createPocketNeighbor(seed.shapeNeighborId, "sketch.shape")
       : undefined,
     motionNeighbor: createPocketNeighbor(
       "model.cartridge",
@@ -100,7 +102,7 @@ function _createCopySlot(
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
       bands: getStockSlotLineBounds(baseSlot),
-      initial: pocketRectangleToEdges(STOCK_TEXT_CANVAS),
+      initial: getPocketEdgesFromRectangle(STOCK_TEXT_CANVAS),
       obstacles,
     }),
   };
@@ -112,27 +114,30 @@ function _getCopySlots(
   metrics: Readonly<PocketThemeMetrics>,
 ): WrappedTextSlot[] {
   const obstacles = _getCopyObstacles(input, metrics);
+  const isBoundaryBlank = input.copy.boundary.trim().length === 0;
+  const isLaptop = input.deviceShape === "laptop";
   const seeds: CopySlotSeed[] = [
     {
       fieldPath: ["copy", "device"],
       text: input.copy.device,
       y: 58,
       hasBoxNeighbor: true,
-      hasShapeNeighbor: false,
+      shapeNeighborId: isLaptop ? undefined : "device.notch",
     },
     {
       fieldPath: ["copy", "boundary"],
       text: input.copy.boundary,
       y: 532,
       hasBoxNeighbor: true,
-      hasShapeNeighbor: input.deviceShape === "laptop",
+      shapeNeighborId: isLaptop ? "device.laptopBase" : undefined,
     },
     {
       fieldPath: ["copy", "example"],
       text: input.copy.example,
       y: 580,
-      hasBoxNeighbor: false,
-      hasShapeNeighbor: false,
+      hasBoxNeighbor: isBoundaryBlank,
+      shapeNeighborId:
+        isBoundaryBlank && isLaptop ? "device.laptopBase" : undefined,
     },
   ];
   return seeds.map((seed) => {
@@ -159,7 +164,10 @@ function _clampClearedSlot(slot: TextSlot): TextSlot {
 export function getPocketInferenceTextSlots({
   input,
   theme,
-}: Readonly<PocketSlotsOptions>): TextSlot[] {
+}: Readonly<{
+  input: Input;
+  theme: ResolvedVideoTheme;
+}>): TextSlot[] {
   if (!input.showLabels) {
     return [];
   }

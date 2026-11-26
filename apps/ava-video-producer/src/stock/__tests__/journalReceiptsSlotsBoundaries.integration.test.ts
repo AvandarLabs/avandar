@@ -238,3 +238,38 @@ test("journal receipts clamps extreme post-clearance bounds without emitting inv
     );
   });
 });
+
+test("journal receipts rejects vertical copy.pending overlap with acute flap miter tip on frame 81", () => {
+  const base = stockContracts[preset].defaultInput;
+  const miterInput: Input = {
+    ...base,
+    foldDirection: "vertical",
+    entries: [{ id: "a", label: "A" }],
+    receipts: [{ entryId: "a", label: "R" }],
+    copy: {
+      ...base.copy,
+      pending: "WWWWWWWWWWWWWWW WWWWWWWWWWWWWWWW",
+      receiptPocket: " ",
+    },
+  };
+  const source = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 4.23,
+    weight: 400,
+    letterSpacing: 0.3,
+  });
+  const pendingBounds = _getBounds(miterInput, source, "copy.pending");
+  assert.ok(
+    pendingBounds.y + pendingBounds.height < 191,
+    `expected flap miter top < 191, got ${pendingBounds.y + pendingBounds.height}`,
+  );
+  const report = fixtures.report(preset, miterInput, source);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "copy.pending", "height-overflow"),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, miterInput, source, 81);
+  }, /copy\.pending/);
+});

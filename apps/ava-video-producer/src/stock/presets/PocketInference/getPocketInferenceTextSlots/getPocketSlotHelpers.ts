@@ -83,7 +83,7 @@ export function getPocketIntersectedRectangles(
 }
 
 /** Converts a rectangle into four directional edges for obstacle clearing. */
-export function pocketRectangleToEdges(
+export function getPocketEdgesFromRectangle(
   rectangle: Readonly<StockTextRectangle>,
 ): StockBoundsEdges {
   return {

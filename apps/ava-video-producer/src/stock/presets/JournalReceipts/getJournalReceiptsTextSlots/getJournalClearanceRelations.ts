@@ -38,7 +38,7 @@ const COPY_RELATIONS: readonly StockTextNeighbors[] = [
     slotId: "copy.pending",
     above: ["copy.journal", "copy.disconnected", "copy.reconnected"],
     right: ["copy.acknowledged"],
-    below: ["copy.receiptPocket", "copy.example"],
+    below: ["copy.example"],
   },
   {
     slotId: "copy.acknowledged",
@@ -52,7 +52,6 @@ const COPY_RELATIONS: readonly StockTextNeighbors[] = [
       "copy.journal",
       "copy.disconnected",
       "copy.reconnected",
-      "copy.pending",
       "copy.acknowledged",
     ],
     below: ["copy.example"],

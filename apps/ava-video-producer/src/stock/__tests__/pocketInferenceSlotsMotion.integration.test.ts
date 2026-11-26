@@ -8,8 +8,15 @@ import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoTheme
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { DEFAULT_INPUT } from "../presets/PocketInference/PocketInference.fixtures";
 import { JournalParameterOfflinePocketFixtures } from "./JournalParameterOfflinePocketFixtures";
+import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-const { patchTheme, report } = JournalParameterOfflinePocketFixtures;
+const { patchTheme, render, report } = JournalParameterOfflinePocketFixtures;
+
+function _hasUnsupportedSlot(checked: TextFitReport, slotId: string): boolean {
+  return checked.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === "unsupported-geometry";
+  });
+}
 
 test("pocket-inference guards overshooting reveal easing even without cutaway", () => {
   const source = patchTheme({
@@ -39,6 +46,14 @@ test("pocket-inference guards overshooting reveal easing even without cutaway", 
       return issue.reason === "unsupported-geometry";
     }),
   );
+  assert.throws(() => {
+    return render(
+      "pocket-inference",
+      { ...DEFAULT_INPUT, showCutaway: false },
+      source,
+      60,
+    );
+  });
 });
 
 test("pocket-inference remains valid across slow and fast tempo extremes", () => {
@@ -86,7 +101,7 @@ test("pocket-inference attributes rough box only to box-bounded slots", () => {
   );
 });
 
-test("pocket-inference attributes rough shape only to shape-neighboring slots", () => {
+test("pocket-inference attributes rough shape to notch and laptop-base neighbors", () => {
   const roughShapeSource = patchTheme({
     patch: {
       other: {
@@ -104,21 +119,43 @@ test("pocket-inference attributes rough shape only to shape-neighboring slots", 
     { ...DEFAULT_INPUT, deviceShape: "laptop" },
     roughShapeSource,
   );
-  assert.equal(tabletShape.ok, false);
-  assert.equal(
-    tabletShape.issues.some((issue) => {
-      return issue.slotId === "input.label" || issue.slotId === "copy.boundary";
+  assert.ok(_hasUnsupportedSlot(tabletShape, "copy.device"));
+  assert.equal(_hasUnsupportedSlot(tabletShape, "input.label"), false);
+  assert.equal(_hasUnsupportedSlot(tabletShape, "copy.boundary"), false);
+  assert.ok(_hasUnsupportedSlot(laptopShape, "copy.boundary"));
+  assert.equal(_hasUnsupportedSlot(laptopShape, "copy.device"), false);
+});
+
+test("pocket-inference attributes rough box and laptop shape to copy.example when copy.boundary is blank", () => {
+  const blankBoundaryLaptop = {
+    ...DEFAULT_INPUT,
+    deviceShape: "laptop" as const,
+    copy: { ...DEFAULT_INPUT.copy, boundary: " " },
+  };
+  const roughBox = report(
+    "pocket-inference",
+    blankBoundaryLaptop,
+    patchTheme({
+      patch: {
+        other: {
+          video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
+        },
+      },
     }),
-    false,
   );
-  assert.ok(
-    laptopShape.issues.some((issue) => {
-      return (
-        issue.slotId === "copy.boundary" &&
-        issue.reason === "unsupported-geometry"
-      );
+  const roughShape = report(
+    "pocket-inference",
+    blankBoundaryLaptop,
+    patchTheme({
+      patch: {
+        other: {
+          video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
+        },
+      },
     }),
   );
+  assert.ok(_hasUnsupportedSlot(roughBox, "copy.example"));
+  assert.ok(_hasUnsupportedSlot(roughShape, "copy.example"));
 });
 
 test("pocket-inference admits extreme Classic theme overrides without rejection", () => {
@@ -154,4 +191,9 @@ test("pocket-inference admits extreme Classic theme overrides without rejection"
     "classic",
   );
   assert.equal(report("pocket-inference", DEFAULT_INPUT, source).ok, true);
+  [26, 44, 150].forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return render("pocket-inference", DEFAULT_INPUT, source, frame);
+    });
+  });
 });

@@ -26,12 +26,6 @@ type PresetId =
   | "offline-ledger"
   | "pocket-inference";
 
-type PatchThemeOptions = {
-  font?: string;
-  lineHeight?: number;
-  patch: VideoThemePatch;
-};
-
 type PatchDataTextOptions = {
   font?: string;
   lineHeight?: number;
@@ -124,7 +118,11 @@ function _patchTheme({
   font = "figtreeStudio",
   lineHeight = 1.5,
   patch,
-}: Readonly<PatchThemeOptions>): VideoThemeSource {
+}: Readonly<{
+  font?: string;
+  lineHeight?: number;
+  patch: VideoThemePatch;
+}>): VideoThemeSource {
   return getScopedVideoThemeSource({
     outer: _theme(font, lineHeight),
     inner: { patches: [_validatePatchDocument(patch)] },

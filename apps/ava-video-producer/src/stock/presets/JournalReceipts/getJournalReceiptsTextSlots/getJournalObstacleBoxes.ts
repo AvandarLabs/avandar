@@ -29,6 +29,23 @@ const LEGEND_DOT_BOXES: readonly StockObstacleBox[] = [
 /** Exact miter tip projection of the 4x6 serrated receipt notch (`1/2` px). */
 const RECEIPT_NOTCH_RIGHT = 4.61;
 
+/** Exact leftward SVG miter projection at the `(0, H)` acute receipt corner. */
+const RECEIPT_CORNER_LEFT_OUTSET =
+  (JOURNAL_UNIT_HALF_STROKE * (Math.hypot(4, 6) + 4)) / 6;
+
+function _getFlapBaselineMiterOutset(rise: number, leg: number): number {
+  const half = JOURNAL_UNIT_HALF_STROKE;
+  if (rise <= 0) {
+    return half;
+  }
+  const hypotenuse = Math.hypot(rise, leg);
+  const sinHalfAngle = Math.sqrt((1 - leg / hypotenuse) / 2);
+  if (sinHalfAngle < 0.25) {
+    return half;
+  }
+  return (half * (hypotenuse + leg)) / rise;
+}
+
 function _getTabDimensions(foldDirection: Input["foldDirection"]): {
   width: number;
   height: number;
@@ -69,19 +86,23 @@ function _getTabOuterBoxes(
 ): StockObstacleBox[] {
   const { width, height } = _getTabDimensions(foldDirection);
   const half = JOURNAL_UNIT_HALF_STROKE;
+  const miterOutset = _getFlapBaselineMiterOutset(
+    rise,
+    foldDirection === "horizontal" ? 12 : 10,
+  );
   const flapBox: StockObstacleBox =
     foldDirection === "horizontal"
       ? {
-          xMin: origin.x - half,
-          xMax: origin.x + width + half,
+          xMin: origin.x - miterOutset,
+          xMax: origin.x + width + miterOutset,
           yMin: origin.y - rise - half,
           yMax: origin.y + half,
         }
       : {
           xMin: origin.x - rise - half,
           xMax: origin.x + half,
-          yMin: origin.y - half,
-          yMax: origin.y + height + half,
+          yMin: origin.y - miterOutset,
+          yMax: origin.y + height + miterOutset,
         };
   return [
     {
@@ -101,7 +122,7 @@ function _getReceiptOuterBox(
   const { width, height } = _getReceiptDimensions(foldDirection);
   const half = JOURNAL_UNIT_HALF_STROKE;
   return {
-    xMin: origin.x - half,
+    xMin: origin.x - RECEIPT_CORNER_LEFT_OUTSET,
     xMax: origin.x + width + half,
     yMin: origin.y - half,
     yMax: origin.y + height + half,

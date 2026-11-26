@@ -43,10 +43,42 @@ const PHASE_SPECS = [
   },
 ] as const;
 
+function _getPhaseSlots(
+  context: Readonly<RehearsalBuildContext>,
+): WrappedTextSlot[] {
+  const { input, theme } = context;
+  return PHASE_SPECS.map(({ field, isVisible }) => {
+    const baseSlot = getStockLabelSlot(
+      theme,
+      LINKED_PARAMETER_REHEARSAL_ITEM,
+      ["phaseLabels", field],
+      input.phaseLabels[field],
+      64,
+      102,
+      832,
+      18,
+      2,
+    );
+    return finalizeRehearsalSlot({
+      context,
+      baseSlot,
+      isVisible,
+      includeShapeNeighbor: true,
+    });
+  });
+}
+
 function _getHeaderSlots(
   context: Readonly<RehearsalBuildContext>,
 ): WrappedTextSlot[] {
   const { input, theme } = context;
+  const hasBlankPhaseSeparator = [
+    input.phaseLabels.baseline,
+    input.phaseLabels.trial,
+    input.phaseLabels.restored,
+  ].some((label) => {
+    return label.trim().length === 0;
+  });
   const contextSlot = getStockLabelSlot(
     theme,
     LINKED_PARAMETER_REHEARSAL_ITEM,
@@ -59,35 +91,49 @@ function _getHeaderSlots(
     2,
   );
   return [
-    finalizeRehearsalSlot(
+    finalizeRehearsalSlot({
       context,
-      contextSlot,
-      (pose) => {
+      baseSlot: contextSlot,
+      isVisible: (pose) => {
         return pose.introVisible;
       },
-      false,
-    ),
-    ...PHASE_SPECS.map(({ field, isVisible }) => {
-      const base = getStockLabelSlot(
-        theme,
-        LINKED_PARAMETER_REHEARSAL_ITEM,
-        ["phaseLabels", field],
-        input.phaseLabels[field],
-        64,
-        102,
-        832,
-        18,
-        2,
-      );
-      return finalizeRehearsalSlot(context, base, isVisible, true);
+      includeShapeNeighbor: hasBlankPhaseSeparator,
     }),
+    ..._getPhaseSlots(context),
   ];
+}
+
+function _getRuleSlot(
+  context: Readonly<RehearsalBuildContext>,
+  index: number,
+  laneY: number,
+  isVisible: (pose: Readonly<RehearsalFramePose>) => boolean,
+): WrappedTextSlot {
+  const { input, theme } = context;
+  const output = input.outputs[index];
+  const baseSlot = getStockLabelSlot(
+    theme,
+    LINKED_PARAMETER_REHEARSAL_ITEM,
+    ["outputs", index, "rule"],
+    `${output.multiplier} × ${input.source.label} + (${output.offset})`,
+    32,
+    laneY + 56,
+    896,
+    12,
+    1,
+  );
+  return finalizeRehearsalSlot({
+    context,
+    baseSlot,
+    isVisible,
+    includeShapeNeighbor: true,
+  });
 }
 
 function _getOutputSlots(
   context: Readonly<RehearsalBuildContext>,
 ): WrappedTextSlot[] {
-  const { input, theme, timeline } = context;
+  const { input, timeline } = context;
   return input.outputs.flatMap((output, index) => {
     const laneY = 252 + index * 90;
     const isVisible = (pose: Readonly<RehearsalFramePose>) => {
@@ -106,24 +152,9 @@ function _getOutputSlots(
       }),
       isVisible,
     });
-    if (!input.showRules) {
-      return rulerSlots;
-    }
-    const ruleSlot = getStockLabelSlot(
-      theme,
-      LINKED_PARAMETER_REHEARSAL_ITEM,
-      ["outputs", index, "rule"],
-      `${output.multiplier} × ${input.source.label} + (${output.offset})`,
-      32,
-      laneY + 56,
-      896,
-      12,
-      1,
-    );
-    return [
-      ...rulerSlots,
-      finalizeRehearsalSlot(context, ruleSlot, isVisible, true),
-    ];
+    return input.showRules
+      ? [...rulerSlots, _getRuleSlot(context, index, laneY, isVisible)]
+      : rulerSlots;
   });
 }
 

@@ -77,6 +77,13 @@ test("pocket-inference matches live moving coordinates for cartridge and input s
       });
     });
   });
+  const hiddenMarkup = render(
+    "pocket-inference",
+    { ...DEFAULT_INPUT, showLabels: false },
+    source,
+    150,
+  );
+  assert.doesNotMatch(hiddenMarkup, /data-text-slot=/);
 });
 
 test("pocket-inference rejects unsupported glyphs on curated faces while Classic admits them", () => {
@@ -84,15 +91,20 @@ test("pocket-inference rejects unsupported glyphs on curated faces while Classic
     ...DEFAULT_INPUT,
     response: { label: "Unsupported 界", lines: ["Local only"] },
   };
+  const curatedSource = patchDataText({ font: "figtreeStudio", weight: 400 });
   assert.equal(
     report("pocket-inference", unsupported, DEFAULT_VIDEO_THEME_SOURCE).ok,
     true,
   );
-  const checked = report(
-    "pocket-inference",
-    unsupported,
-    patchDataText({ font: "figtreeStudio", weight: 400 }),
-  );
+  assert.doesNotThrow(() => {
+    return render(
+      "pocket-inference",
+      unsupported,
+      DEFAULT_VIDEO_THEME_SOURCE,
+      150,
+    );
+  });
+  const checked = report("pocket-inference", unsupported, curatedSource);
   assert.equal(checked.ok, false);
   assert.ok(
     checked.issues.some((issue) => {
@@ -102,4 +114,7 @@ test("pocket-inference rejects unsupported glyphs on curated faces while Classic
       );
     }),
   );
+  assert.throws(() => {
+    return render("pocket-inference", unsupported, curatedSource, 150);
+  }, /response\.label/);
 });

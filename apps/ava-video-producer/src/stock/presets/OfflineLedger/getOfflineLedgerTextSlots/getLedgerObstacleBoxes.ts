@@ -60,6 +60,7 @@ function _getConnectionBoxes(
 
 function _getStorageAndImpressionBoxes(
   pose: Readonly<LedgerFramePose>,
+  casingHalf: number,
 ): StockObstacleBox[] {
   const half = LEDGER_UNIT_HALF_STROKE;
   const impressionBoxes = pose.impressions.flatMap((impression, index) => {
@@ -71,8 +72,11 @@ function _getStorageAndImpressionBoxes(
       {
         xMin: left - half,
         xMax: left + 112 + half,
-        yMin: impression.y - half,
-        yMax: impression.y + 22 + half,
+        yMin: Math.min(impression.y - half, impression.y + 8 - casingHalf),
+        yMax: Math.max(
+          impression.y + 22 + half,
+          impression.y + 14 + casingHalf,
+        ),
       },
     ];
   });
@@ -110,7 +114,7 @@ export function getLedgerOuterCopyObstacles(
     casingBox,
     ...laptopBase,
     ...(input.deviceShape === "notebook" ? _getNotebookRingBoxes() : []),
-    ..._getStorageAndImpressionBoxes(pose),
+    ..._getStorageAndImpressionBoxes(pose, metrics.casingHalf),
   ];
 }
 
@@ -125,7 +129,7 @@ export function getLedgerSurfaceLabelObstacles(
     { xMin: 194 - half, xMax: 766 + half, yMin: 162 - half, yMax: 414 + half },
     ..._getConnectionBoxes(pose, metrics.casingHalf),
     ...(input.deviceShape === "notebook" ? _getNotebookRingBoxes() : []),
-    ..._getStorageAndImpressionBoxes(pose),
+    ..._getStorageAndImpressionBoxes(pose, metrics.casingHalf),
   ];
 }
 

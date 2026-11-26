@@ -110,13 +110,20 @@ function _buildLabelAndUnitSlots(
   ];
 }
 
+type FinalizeRehearsalSlotOptions = {
+  context: Readonly<RehearsalBuildContext>;
+  baseSlot: WrappedTextSlot;
+  isVisible: (pose: Readonly<RehearsalFramePose>) => boolean;
+  includeShapeNeighbor: boolean;
+};
+
 /** Finalizes one rehearsal slot against coexisting frame obstacles. */
-export function finalizeRehearsalSlot(
-  context: Readonly<RehearsalBuildContext>,
-  baseSlot: WrappedTextSlot,
-  isVisible: (pose: Readonly<RehearsalFramePose>) => boolean,
-  includeShapeNeighbor: boolean,
-): WrappedTextSlot {
+export function finalizeRehearsalSlot({
+  context,
+  baseSlot,
+  isVisible,
+  includeShapeNeighbor,
+}: Readonly<FinalizeRehearsalSlotOptions>): WrappedTextSlot {
   const { input, theme, timeline, metrics } = context;
   const obstacles = timeline.filter(isVisible).flatMap((pose) => {
     return getRehearsalObstaclesForPose(input, pose, metrics);
@@ -173,6 +180,11 @@ export function getRehearsalRulerSlots(
   const [labelSlot, unitSlot] = _buildLabelAndUnitSlots(theme, spec);
   const tickSlots = _buildRangeTickSlots(theme, spec);
   return [labelSlot, ...tickSlots, unitSlot, valueSlot].map((slot) => {
-    return finalizeRehearsalSlot(context, slot, spec.isVisible, true);
+    return finalizeRehearsalSlot({
+      context,
+      baseSlot: slot,
+      isVisible: spec.isVisible,
+      includeShapeNeighbor: true,
+    });
   });
 }

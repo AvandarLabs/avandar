@@ -181,3 +181,30 @@ test("offline ledger attributes rough box and rough shape accurately while admit
     return fixtures.render(preset, input, classicExtreme, 60);
   });
 });
+
+test("offline ledger attributes rough box and laptop shape to copy.retained when copy.storage is blank", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankStorageLaptop: Input = {
+    ...base,
+    deviceShape: "laptop",
+    copy: { ...base.copy, storage: " " },
+  };
+  const roughBoxReport = fixtures.report(
+    preset,
+    blankStorageLaptop,
+    _patchRoughSketch("box"),
+  );
+  const roughShapeReport = fixtures.report(
+    preset,
+    blankStorageLaptop,
+    _patchRoughSketch("shape"),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(roughBoxReport, "copy.retained", "sketch.box"),
+    JSON.stringify(roughBoxReport.issues),
+  );
+  assert.ok(
+    _hasUnsupportedGeometry(roughShapeReport, "copy.retained", "sketch.shape"),
+    JSON.stringify(roughShapeReport.issues),
+  );
+});

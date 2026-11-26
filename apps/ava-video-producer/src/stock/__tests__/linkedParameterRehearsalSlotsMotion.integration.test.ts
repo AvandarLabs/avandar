@@ -198,3 +198,22 @@ test("linked parameter rehearsal attributes rough shape on ruler-bounded slots w
     return fixtures.render(preset, clearInput, classicExtreme, 60);
   });
 });
+
+test("linked parameter rehearsal attributes rough shape to contextLabel when phase labels are blank", () => {
+  const blankPhases: Input = {
+    ..._createClearInput(),
+    contextLabel: "W".repeat(72),
+    phaseLabels: { baseline: " ", trial: " ", restored: " " },
+    source: { ..._createClearInput().source, label: " ", unit: " " },
+  };
+  const roughShapeReport = fixtures.report(
+    preset,
+    blankPhases,
+    _patchRoughSketch("shape"),
+  );
+  assert.equal(roughShapeReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(roughShapeReport, "contextLabel", "sketch.shape"),
+    JSON.stringify(roughShapeReport.issues),
+  );
+});
