@@ -116,18 +116,22 @@ function _getPoseDynamicObstacles(
   pose: Readonly<ParcelFramePose>,
   metrics: Readonly<ParcelThemeMetrics>,
 ): ParcelObstacle[] {
+  const insetMotions =
+    input.setback === 0 || pose.progress === 0
+      ? STATIC_MOTIONS
+      : TRAVEL_MOTIONS;
   const insetObstacles = pose.parcels.flatMap((geometry) => {
     if (geometry.inset.width <= 0 || geometry.inset.height <= 0) {
       return [];
     }
     return [
-      _createRectObstacle(geometry.inset, metrics.outlineHalf, TRAVEL_MOTIONS),
+      _createRectObstacle(geometry.inset, metrics.outlineHalf, insetMotions),
       ...(input.showDimensions
         ? _createTickObstacles(
             geometry.inset,
             "inside",
             metrics.tickHalf,
-            TRAVEL_MOTIONS,
+            insetMotions,
           )
         : []),
     ];

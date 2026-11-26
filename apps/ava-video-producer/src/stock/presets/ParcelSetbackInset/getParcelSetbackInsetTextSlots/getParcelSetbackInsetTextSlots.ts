@@ -18,6 +18,7 @@ import {
 import {
   clearParcelObstacleBands,
   doesParcelCategoryContribute,
+  doesParcelMotionStrictlyTighten,
 } from "./clearParcelObstacleBands";
 import { getParcelClearanceRelations } from "./getParcelClearanceRelations";
 import { getParcelObstacleBoxes } from "./getParcelObstacleBoxes";
@@ -155,6 +156,22 @@ function _matchesCategory(
   );
 }
 
+function _matchesMotionStrictly(
+  context: ParcelDiagContext,
+  kind: ParcelMotionKind,
+): boolean {
+  const withoutKind = clearParcelObstacleBands(
+    context.bands,
+    context.baseRect,
+    context.obstacles.filter((item) => {
+      return !item.motions.some((motion) => {
+        return motion === kind;
+      });
+    }),
+  );
+  return doesParcelMotionStrictlyTighten(withoutKind, context.allRect);
+}
+
 function _getSlotDiagnostic(
   context: ParcelDiagContext,
 ): ParcelSlotDiagnostic | undefined {
@@ -170,11 +187,7 @@ function _getSlotDiagnostic(
       return item.kind === "shape";
     });
   const motionKinds = MOTION_KINDS.filter((kind) => {
-    return _matchesCategory(context, (item) => {
-      return item.motions.some((motion) => {
-        return motion === kind;
-      });
-    });
+    return _matchesMotionStrictly(context, kind);
   });
   return getParcelSlotDiagnostic({
     theme,

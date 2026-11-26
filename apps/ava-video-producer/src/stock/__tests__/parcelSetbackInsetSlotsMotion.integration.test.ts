@@ -186,6 +186,53 @@ test("parcel setback inset admits valid tempo scaling and skips diagnostics on b
   );
 });
 
+function _createShieldedZeroSetbackInput(): Input {
+  const base = stockContracts[preset].defaultInput;
+  return {
+    ...base,
+    setback: 0,
+    showDimensions: false,
+    parcels: [
+      { id: "a", label: "Parcel A", x: 10, y: 10, width: 60, height: 80 },
+    ],
+    structure: { label: "Demo pavilion", width: 14, height: 10 },
+    placement: { parcelId: "a", centerX: 40, centerY: 40 },
+  };
+}
+
+test("parcel setback inset spares static-shielded slots under positive overshoot and flags negative inset expansion", () => {
+  const positiveTravel = _patchOvershoot("travel", [0.3, 2, 0.6, 2]);
+  const negativeTravel = _patchOvershoot("travel", [0.3, -1, 0.6, -1]);
+  const shieldedReport = fixtures.report(
+    preset,
+    _createShieldedZeroSetbackInput(),
+    positiveTravel,
+  );
+  assert.equal(shieldedReport.ok, true, JSON.stringify(shieldedReport.issues));
+  const defaultInput = stockContracts[preset].defaultInput;
+  const positiveDefault = fixtures.report(preset, defaultInput, positiveTravel);
+  assert.equal(
+    positiveDefault.ok,
+    true,
+    JSON.stringify(positiveDefault.issues),
+  );
+  const negativeDefault = fixtures.report(preset, defaultInput, negativeTravel);
+  assert.equal(negativeDefault.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      negativeDefault,
+      "structure.label",
+      "motion.travel.easing",
+    ) &&
+      !_hasUnsupportedGeometry(
+        negativeDefault,
+        "copy.clearance",
+        "motion.travel.easing",
+      ),
+    JSON.stringify(negativeDefault.issues),
+  );
+});
+
 test("parcel setback inset attributes rough box and rough shape differentially while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBox = fixtures.report(preset, input, _patchRoughSketch("box"));

@@ -182,11 +182,11 @@ test("private case conversation enforces obstacle-free vertical clearance betwee
   }, /roomLabels\.meeting|people\.0\.label/);
 });
 
-test("private case conversation enforces transitive clearance across a whitespace copy.acknowledgement peer", () => {
+test("private case conversation enforces symmetric transitive clearance across a whitespace roomLabels.meeting peer", () => {
   const base = _createClearInput(stockContracts[preset].defaultInput);
   const sameTheme = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 2.4,
+    lineHeight: 4.2,
     weight: 700,
     letterSpacing: 0.4,
   });
@@ -209,7 +209,8 @@ test("private case conversation enforces transitive clearance across a whitespac
   const failReport = fixtures.report(preset, colliding, sameTheme);
   assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(failReport, "requestLabel", "height-overflow"),
+    _hasIssue(failReport, "requestLabel", "height-overflow") &&
+      _hasIssue(failReport, "people.0.label", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
 });

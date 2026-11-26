@@ -186,3 +186,22 @@ export function doesParcelCategoryContribute(
       Math.abs(categoryEdges.bottom - allEdges.bottom) < 1e-6)
   );
 }
+
+/**
+ * Checks whether `allRect` is strictly tighter on any edge than
+ * `withoutMotionRect`, preventing static-edge ties from triggering motion
+ * diagnostics.
+ */
+export function doesParcelMotionStrictlyTighten(
+  withoutMotionRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+): boolean {
+  const withoutEdges = _createEdgesFromRect(withoutMotionRect);
+  const allEdges = _createEdgesFromRect(allRect);
+  return (
+    allEdges.left > withoutEdges.left + 1e-6 ||
+    allEdges.top > withoutEdges.top + 1e-6 ||
+    allEdges.right < withoutEdges.right - 1e-6 ||
+    allEdges.bottom < withoutEdges.bottom - 1e-6
+  );
+}
