@@ -26,7 +26,7 @@ export function PaymentLegend({ input, accent }: Readonly<Props>): ReactNode {
           return (
             <PaymentQuantity
               key={quantity}
-              label={input.labels[quantity]}
+              quantity={quantity}
               index={index}
               total={totals[index]}
               showTotals={input.showTotals}
