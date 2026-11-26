@@ -93,11 +93,28 @@ function _matchesOuterKind(
   );
 }
 
+function _matchesOuterMotion(
+  options: OuterDiagOptions,
+  motion: "travel" | "reveal",
+): boolean {
+  return doesMinimumCountCategoryContribute(
+    options.baseRect,
+    options.allRect,
+    clearMinimumCountObstacleBands(
+      options.bands,
+      options.baseRect,
+      options.obstacles.filter((item) => {
+        return item.motion === motion;
+      }),
+    ),
+  );
+}
+
 function _getOuterDiagnostic(
   options: OuterDiagOptions,
 ): MinimumCountSlotDiagnostic | undefined {
   const { slot, theme } = options;
-  if (slot.unsupportedGeometry) {
+  if (slot.unsupportedGeometry || slot.text.trim().length === 0) {
     return undefined;
   }
   const hasBox =
@@ -106,6 +123,7 @@ function _getOuterDiagnostic(
   const hasShape =
     theme.semantic.sketch.shape.roughness > 0 &&
     _matchesOuterKind(options, "shape");
+  const hasReveal = _matchesOuterMotion(options, "reveal");
   return getMinimumCountSlotDiagnostic({
     theme,
     boxNeighbor: hasBox
@@ -113,6 +131,10 @@ function _getOuterDiagnostic(
       : undefined,
     shapeNeighbor: hasShape
       ? createMinimumCountNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds: hasReveal ? ["reveal"] : [],
+    motionNeighbor: hasReveal
+      ? createMinimumCountNeighbor("shutters.reveal", "motion.reveal.easing")
       : undefined,
   });
 }
@@ -127,20 +149,43 @@ function _clearOneLocalSlot(
     getLocalCellOrigin(index),
     options.metrics.cellCornerRadius,
   );
+  const hasText = slot.text.trim().length > 0;
   return {
     ...slot,
     availableBounds: getIntersectedStockBounds(
       slot.availableBounds ?? STOCK_TEXT_CANVAS,
       inner,
     ),
-    ...getMinimumCountSlotDiagnostic({
-      theme: options.theme,
-      boxNeighbor: createMinimumCountNeighbor(
-        `cells.${index}.local.frame`,
-        "sketch.box",
-      ),
-    }),
+    ...(hasText
+      ? getMinimumCountSlotDiagnostic({
+          theme: options.theme,
+          boxNeighbor: createMinimumCountNeighbor(
+            `cells.${index}.local.frame`,
+            "sketch.box",
+          ),
+        })
+      : undefined),
   };
+}
+
+function _getPublicLabelDiagnostic(
+  cellIndex: number,
+  hasShape: boolean,
+  theme: ResolvedVideoTheme,
+): MinimumCountSlotDiagnostic | undefined {
+  return getMinimumCountSlotDiagnostic({
+    theme,
+    boxNeighbor: createMinimumCountNeighbor(
+      `cells.${cellIndex}.public.frame`,
+      "sketch.box",
+    ),
+    shapeNeighbor: hasShape
+      ? createMinimumCountNeighbor(
+          `cells.${cellIndex}.public.symbol`,
+          "sketch.shape",
+        )
+      : undefined,
+  });
 }
 
 function _clearOnePublicLabelSlot(
@@ -166,25 +211,17 @@ function _clearOnePublicLabelSlot(
     tileBase,
     symbols,
   );
+  const hasText = slot.text.trim().length > 0;
   const hasShape =
+    hasText &&
     options.theme.semantic.sketch.shape.roughness > 0 &&
     doesMinimumCountCategoryContribute(tileBase, allRect, allRect);
   return {
     ...slot,
     availableBounds: getIntersectedStockBounds(allRect, allRect),
-    ...getMinimumCountSlotDiagnostic({
-      theme: options.theme,
-      boxNeighbor: createMinimumCountNeighbor(
-        `cells.${cellIndex}.public.frame`,
-        "sketch.box",
-      ),
-      shapeNeighbor: hasShape
-        ? createMinimumCountNeighbor(
-            `cells.${cellIndex}.public.symbol`,
-            "sketch.shape",
-          )
-        : undefined,
-    }),
+    ...(hasText
+      ? _getPublicLabelDiagnostic(cellIndex, hasShape, options.theme)
+      : undefined),
   };
 }
 

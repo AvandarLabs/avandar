@@ -2,11 +2,16 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { CheckedReconnectLabelText } from "../presets/MissedVisitReconnect/CheckedReconnectLabelText";
 import { getMissedVisitTimelineFromTheme } from "../presets/MissedVisitReconnect/MissedVisitReconnectTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
@@ -176,4 +181,22 @@ test("missed visit reconnect checked paint components throw individually in dire
   assert.throws(() => {
     return fixtures.renderDirect(preset, base, tightLabel, 150);
   }, /outcomes\.unreached\.count/);
+  const declaredSlots = fixtures.slots(preset, base, source);
+  const mismatchedLabel = createElement(CheckedReconnectLabelText, {
+    slotId: "ledger.groupTotal",
+    x: 440,
+    y: 562,
+    children: "999",
+  });
+  const mismatchedTree = createElement(VideoThemeProvider, {
+    source,
+    children: createElement(
+      StockTextSlotsContext.Provider,
+      { value: declaredSlots },
+      createElement("svg", null, mismatchedLabel),
+    ),
+  });
+  assert.throws(() => {
+    return renderToStaticMarkup(mismatchedTree);
+  }, /missed-visit-reconnect\/ledger\.groupTotal: invalid-input slotContext/);
 });

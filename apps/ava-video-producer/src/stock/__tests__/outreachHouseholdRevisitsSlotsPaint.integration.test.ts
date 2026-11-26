@@ -139,7 +139,7 @@ test("outreach household revisits pure timeline agrees with makeVideoMotionFromT
 });
 
 test("outreach household revisits painted SVG spans match preflight across frames, toggles, and Classic", () => {
-  const input = stockContracts[preset].defaultInput;
+  const input = stockContracts[preset].fixtures[3].input;
   const source = fixtures.theme("figtreeStudio");
   assert.equal(fixtures.report(preset, input, source).ok, true);
   [24, 72, 150].forEach((frame) => {
@@ -154,14 +154,15 @@ test("outreach household revisits painted SVG spans match preflight across frame
   assert.doesNotMatch(hiddenMarkup, /data-text-slot="ledger\.visits\.value"/);
   assert.doesNotMatch(hiddenMarkup, /data-text-slot="copy\.visited"/);
   const classicSource = fixtures.classic();
-  assert.equal(fixtures.report(preset, input, classicSource).ok, true);
+  const defaultInput = stockContracts[preset].defaultInput;
+  assert.equal(fixtures.report(preset, defaultInput, classicSource).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, input, classicSource, 150);
+    return fixtures.render(preset, defaultInput, classicSource, 150);
   });
 });
 
 test("outreach household revisits admits and paints all twelve primary face and weight instances", () => {
-  const input = stockContracts[preset].defaultInput;
+  const input = stockContracts[preset].fixtures[3].input;
   PRIMARY_FONTS.forEach((font) => {
     PRIMARY_WEIGHTS.forEach((weight) => {
       const source = fixtures.patchDataText({ font, weight });
@@ -177,7 +178,7 @@ test("outreach household revisits admits and paints all twelve primary face and 
 });
 
 test("outreach household revisits checked paint components throw individually in direct render", () => {
-  const base = stockContracts[preset].defaultInput;
+  const base = stockContracts[preset].fixtures[3].input;
   const source = fixtures.theme("figtreeStudio");
   assert.throws(() => {
     return fixtures.renderDirect(

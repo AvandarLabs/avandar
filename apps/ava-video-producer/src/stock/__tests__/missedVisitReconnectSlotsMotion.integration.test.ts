@@ -6,6 +6,7 @@ import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/MissedVisitReconnect/MissedVisitReconnect.schema";
 
 const preset = "missed-visit-reconnect";
 const OVERSHOOTS = [
@@ -198,4 +199,74 @@ test("missed visit reconnect attributes rough shape differentially and admits ro
   assert.doesNotThrow(() => {
     return fixtures.render(preset, defaultInput, classicExtreme, 96);
   });
+});
+
+test("missed visit reconnect attributes doorstep rough shape on sceneLabel when places are blank", () => {
+  const base = stockContracts[preset].defaultInput;
+  const oneDoorstep: Input = {
+    ...base,
+    sceneLabel: "W".repeat(24),
+    places: { homeLabel: " ", calendarLabel: " ", clinicLabel: " " },
+    cases: [
+      {
+        ...base.cases[0],
+        label: "",
+        channel: "doorstep",
+        outcome: "unreached",
+      },
+    ],
+  };
+  const sceneSlot = fixtures
+    .slots(preset, oneDoorstep, fixtures.theme())
+    .find((slot) => {
+      return slot.slotId === "sceneLabel";
+    });
+  assert.ok(sceneSlot?.availableBounds);
+  assert.ok(sceneSlot.availableBounds.height <= 146.5 + 1e-6);
+  const shapeReport = fixtures.report(
+    preset,
+    oneDoorstep,
+    _patchSketch("shape"),
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(shapeReport, "sceneLabel", "sketch.shape"),
+    true,
+    JSON.stringify(shapeReport.issues),
+  );
+});
+
+test("missed visit reconnect skips travel and entrance overshoot diagnostics on blank case labels", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankRows: Input = {
+    ...base,
+    cases: base.cases.map((item, index) => {
+      return index < 2 ? { ...item, label: "" } : item;
+    }),
+  };
+  const travelReport = fixtures.report(
+    preset,
+    blankRows,
+    _patchOvershoot("travel", [0.3, 2, 0.6, 2]),
+  );
+  const entranceReport = fixtures.report(
+    preset,
+    blankRows,
+    _patchOvershoot("entrance", [0.3, 2, 0.6, 2]),
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(
+      travelReport,
+      "cases.0.label",
+      "motion.travel.easing",
+    ),
+    false,
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(
+      entranceReport,
+      "cases.1.label",
+      "motion.entrance.easing",
+    ),
+    false,
+  );
 });

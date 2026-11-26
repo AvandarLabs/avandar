@@ -240,3 +240,27 @@ test("minimum count map suppression attributes rough shape only where symbols ti
     false,
   );
 });
+
+test("minimum count map suppression skips rough box diagnostics on blank cell labels", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
+  const blankInput: Input = {
+    ...defaultInput,
+    cells: defaultInput.cells.map((cell, index) => {
+      return index === 0 ? { ...cell, label: "" } : cell;
+    }),
+  };
+  const report = fixtures.report(preset, blankInput, _patchSketch("box"));
+  assert.equal(report.ok, false);
+  assert.equal(
+    _hasUnsupportedGeometry(report, "cells.0.local.label", "sketch.box"),
+    false,
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(report, "cells.0.public.label", "sketch.box"),
+    false,
+  );
+  assert.equal(
+    _hasUnsupportedGeometry(report, "cells.1.local.label", "sketch.box"),
+    true,
+  );
+});

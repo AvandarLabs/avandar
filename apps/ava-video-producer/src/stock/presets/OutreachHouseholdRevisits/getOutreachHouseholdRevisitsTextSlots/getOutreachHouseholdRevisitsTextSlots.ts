@@ -77,13 +77,12 @@ function _getSlotDiagnostic(
   });
 }
 
-function _clearMapIndexSlot(
+function _getMapIndexInnerBase(
   slot: Readonly<WrappedTextSlot>,
   index: number,
   input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
   metrics: Readonly<OutreachThemeMetrics>,
-): WrappedTextSlot {
+): StockTextRectangle {
   const household = input.households[index];
   const point = getOutreachHouseholdPoint(household);
   const strokeHalf = getOutreachHouseholdMaxStrokeHalf(
@@ -97,19 +96,62 @@ function _clearMapIndexSlot(
       return visit.householdId === household.id;
     });
   const inner = getOutreachHouseInnerBounds(point, strokeHalf, slot, hasStamps);
+  return getIntersectedStockBounds(
+    slot.availableBounds ?? STOCK_TEXT_CANVAS,
+    inner,
+  );
+}
+
+function _clearMapIndexSlot(
+  slot: Readonly<WrappedTextSlot>,
+  index: number,
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  metrics: Readonly<OutreachThemeMetrics>,
+  obstacleSets: OutreachObstacleSets,
+): WrappedTextSlot {
+  const innerBase = _getMapIndexInnerBase(slot, index, input, metrics);
+  const bands = getStockSlotLineBounds(slot);
+  const mapIndexObstacles = [
+    ...obstacleSets.worker,
+    ...obstacleSets.leadersByHousehold.slice(index + 1).flat(),
+  ];
+  const allRect = clearOutreachObstacleBands(
+    bands,
+    innerBase,
+    mapIndexObstacles,
+  );
+  const hasTravel = doesOutreachCategoryContribute(
+    innerBase,
+    allRect,
+    clearOutreachObstacleBands(bands, innerBase, obstacleSets.worker),
+  );
   return {
     ...slot,
-    availableBounds: getIntersectedStockBounds(
-      slot.availableBounds ?? STOCK_TEXT_CANVAS,
-      inner,
-    ),
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
     ...getOutreachSlotDiagnostic({
       theme,
       shapeNeighbor: createOutreachNeighbor(
         `households.${index}.outline`,
         "sketch.shape",
       ),
+      motionNeighbor: hasTravel
+        ? createOutreachNeighbor("worker.travel", "motion.travel.easing")
+        : undefined,
     }),
+  };
+}
+
+function _clampEmptySlot(slot: TextSlot): TextSlot {
+  if (!slot.availableBounds) {
+    return slot;
+  }
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(
+      slot.availableBounds,
+      slot.availableBounds,
+    ),
   };
 }
 
@@ -121,19 +163,18 @@ function _clearOneSlot(
   obstacleSets: OutreachObstacleSets,
 ): TextSlot {
   if (slot.policy === "single-line" || slot.text.trim().length === 0) {
-    return slot.availableBounds
-      ? {
-          ...slot,
-          availableBounds: getIntersectedStockBounds(
-            slot.availableBounds,
-            slot.availableBounds,
-          ),
-        }
-      : slot;
+    return _clampEmptySlot(slot);
   }
   const mapMatch = slot.slotId.match(/^households\.(\d+)\.mapIndex$/);
   if (mapMatch) {
-    return _clearMapIndexSlot(slot, Number(mapMatch[1]), input, theme, metrics);
+    return _clearMapIndexSlot(
+      slot,
+      Number(mapMatch[1]),
+      input,
+      theme,
+      metrics,
+      obstacleSets,
+    );
   }
   const isListIndex = /^households\.\d+\.listIndex$/.test(slot.slotId);
   const obstacles = isListIndex

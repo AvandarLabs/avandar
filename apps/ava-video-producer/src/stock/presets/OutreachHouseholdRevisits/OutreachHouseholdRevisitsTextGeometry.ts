@@ -200,9 +200,10 @@ export function getOutreachHouseInnerBounds(
         )
       : wallHalf;
   const innerHalf = Math.min(wallHalf, roofHalf);
+  const wallBottom = point.y + 20 - strokeHalf;
   const innerBottom = hasVisibleStamps
-    ? point.y + 11
-    : point.y + 20 - strokeHalf;
+    ? Math.min(point.y + 11, wallBottom)
+    : wallBottom;
   return {
     x: point.x - innerHalf,
     y: innerApexY,

@@ -88,7 +88,7 @@ test("outreach household revisits enforces symmetric whitespace-peer clearance a
     letterSpacing: 0.4,
   });
   const passingControl = _createCompactOutreachControl(
-    stockContracts[preset].defaultInput,
+    stockContracts[preset].fixtures[3].input,
   );
   const failingCounterpart: Input = {
     ...passingControl,
@@ -111,8 +111,29 @@ test("outreach household revisits enforces symmetric whitespace-peer clearance a
   }, /households\.[02]\.label/);
 });
 
-test("outreach household revisits tightens mapIndex bottom for visit stamps and rejects thick roof strokes", () => {
-  const base = stockContracts[preset].defaultInput;
+function _patchEmphasisStroke(width: number): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            strokeWidth: { heavyRoof: width },
+            multiplier: { heavy: 2 },
+          },
+          semantic: {
+            stroke: {
+              emphasis: "$atomic.strokeWidth.heavyRoof",
+              scale: "$atomic.multiplier.heavy",
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("outreach household revisits tightens mapIndex bottom for visit stamps, heavy walls, and roof strokes", () => {
+  const base = stockContracts[preset].fixtures[3].input;
   const source = fixtures.theme("figtreeStudio");
   const stampedSlot = fixtures.slots(preset, base, source).find((slot) => {
     return slot.slotId === "households.0.mapIndex";
@@ -127,29 +148,83 @@ test("outreach household revisits tightens mapIndex bottom for visit stamps and 
     stampedSlot.availableBounds.y + stampedSlot.availableBounds.height <
       unstampedSlot.availableBounds.y + unstampedSlot.availableBounds.height,
   );
-  const thickRoof = fixtures.patchTheme({
-    patch: {
-      other: {
-        video: {
-          atomic: {
-            strokeWidth: { heavyRoof: 12 },
-            multiplier: { heavy: 2 },
-          },
-          semantic: {
-            stroke: {
-              emphasis: "$atomic.strokeWidth.heavyRoof",
-              scale: "$atomic.multiplier.heavy",
-            },
-          },
-        },
-      },
-    },
+  const heavyWall = _patchEmphasisStroke(10);
+  const heavyStamped = fixtures.slots(preset, base, heavyWall).find((slot) => {
+    return slot.slotId === "households.0.mapIndex";
   });
-  const thickReport = fixtures.report(preset, base, thickRoof);
+  const heavyUnstamped = fixtures
+    .slots(preset, { ...base, showVisitStamps: false }, heavyWall)
+    .find((slot) => {
+      return slot.slotId === "households.0.mapIndex";
+    });
+  assert.ok(heavyStamped?.availableBounds && heavyUnstamped?.availableBounds);
+  assert.ok(
+    heavyStamped.availableBounds.y + heavyStamped.availableBounds.height <=
+      heavyUnstamped.availableBounds.y +
+        heavyUnstamped.availableBounds.height +
+        1e-9,
+  );
+  const thickReport = fixtures.report(preset, base, _patchEmphasisStroke(12));
   assert.equal(thickReport.ok, false);
   assert.ok(
     _hasIssue(thickReport, "households.0.mapIndex", "word-overflow"),
     JSON.stringify(thickReport.issues),
+  );
+});
+
+test("outreach household revisits rejects collinear worker collisions across mapIndex digits", () => {
+  const base = stockContracts[preset].fixtures[3].input;
+  const workerCrossing: Input = {
+    ...base,
+    showUniqueLedger: false,
+    showVisitStamps: false,
+    households: [
+      { id: "h1", label: "H1", x: 0.15, y: 0.5 },
+      { id: "h2", label: "H2", x: 0.5, y: 0.5 },
+      { id: "h3", label: "H3", x: 0.85, y: 0.5 },
+    ],
+    visits: [
+      { householdId: "h1", contacted: false },
+      { householdId: "h3", contacted: true },
+    ],
+  };
+  const workerReport = fixtures.report(
+    preset,
+    workerCrossing,
+    fixtures.theme(),
+  );
+  assert.equal(workerReport.ok, false);
+  assert.ok(
+    workerReport.issues.some((issue) => {
+      return issue.slotId === "households.1.mapIndex";
+    }),
+    JSON.stringify(workerReport.issues),
+  );
+});
+
+test("outreach household revisits rejects later household leader collisions across mapIndex digits", () => {
+  const base = stockContracts[preset].fixtures[3].input;
+  const leaderCrossing: Input = {
+    ...base,
+    showVisitStamps: false,
+    households: [
+      { id: "h0", label: "H0", x: 0.5, y: 0.35 },
+      { id: "h1", label: "H1", x: 0.1, y: 0.5 },
+      { id: "h2", label: "H2", x: 0.85, y: 0.85 },
+    ],
+    visits: [{ householdId: "h2", contacted: false }],
+  };
+  const leaderReport = fixtures.report(
+    preset,
+    leaderCrossing,
+    fixtures.theme(),
+  );
+  assert.equal(leaderReport.ok, false);
+  assert.ok(
+    leaderReport.issues.some((issue) => {
+      return issue.slotId === "households.0.mapIndex";
+    }),
+    JSON.stringify(leaderReport.issues),
   );
 });
 

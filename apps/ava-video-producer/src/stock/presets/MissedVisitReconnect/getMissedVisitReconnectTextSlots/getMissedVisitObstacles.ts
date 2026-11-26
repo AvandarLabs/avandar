@@ -132,6 +132,35 @@ function _createStructureObstacles(): MissedVisitObstacle[] {
   ];
 }
 
+function _createContactAttemptObstacles(
+  channel: Input["cases"][number]["channel"],
+  rowY: number,
+): MissedVisitObstacle[] {
+  const half = MISSED_VISIT_STROKE_HALF;
+  const iconBox =
+    channel === "phone"
+      ? {
+          xMin: 296 - half,
+          xMax: 316 + half,
+          yMin: rowY - 10 - half,
+          yMax: rowY + 10 + half,
+        }
+      : {
+          xMin: 295 - half,
+          xMax: 315 + half,
+          yMin: rowY - 13 - half,
+          yMax: rowY + 12 + half,
+        };
+  return [
+    { shape: "box", box: iconBox, kind: "shape" },
+    {
+      shape: "box",
+      box: { xMin: 325, xMax: 337, yMin: rowY - half, yMax: rowY + half },
+      kind: "shape",
+    },
+  ];
+}
+
 function _createCaseStaticObstacles(
   input: Readonly<Input>,
   metrics: Readonly<MissedVisitThemeMetrics>,
@@ -161,6 +190,7 @@ function _createCaseStaticObstacles(
         },
         kind: "box",
       },
+      ..._createContactAttemptObstacles(item.channel, rowY),
       ..._createOutcomeMarkObstacles(item.outcome, 395, rowY),
     ];
   });

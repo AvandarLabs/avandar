@@ -1,4 +1,5 @@
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { getScalarTextFromChildren } from "../../graphics-common/getScalarTextFromChildren";
 import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GenericReconnectLabelText } from "./GenericReconnectLabelText";
@@ -18,8 +19,9 @@ function _getCheckedLabelLayout(
   slot: ReturnType<typeof useStockRawTextSlot>,
   x: number,
   y: number,
+  text: string,
 ): StockTextLayout {
-  if (slot.x !== x || slot.y !== y) {
+  if (slot.x !== x || slot.y !== y || slot.text !== text) {
     throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
   }
   const measured = getStockTextLayoutFromSlot(slot);
@@ -48,7 +50,12 @@ export function CheckedReconnectLabelText({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const slot = useStockRawTextSlot(slotId);
-  const layout = _getCheckedLabelLayout(slot, x, y);
+  const layout = _getCheckedLabelLayout(
+    slot,
+    x,
+    y,
+    getScalarTextFromChildren(children),
+  );
   if (layout.profile === "generic") {
     return (
       <GenericReconnectLabelText

@@ -41,26 +41,37 @@ test("outreach household revisits declares map, household, and conditional ledge
   assert.equal(toggledIds.has("ledger.contacted.value"), true);
 });
 
-test("outreach household revisits admits shipped fixtures across Classic and curated faces", () => {
+test("outreach household revisits classifies shipped fixtures honestly across Classic and curated faces", () => {
+  const curatedPass = new Set(["minimum", "changed"]);
   const sources = [
-    ["classic", fixtures.classic()],
-    ["figtreeStudio", fixtures.theme("figtreeStudio")],
-    ["inter", fixtures.theme("inter")],
-    ["jetbrainsMono", fixtures.theme("jetbrainsMono")],
+    ["classic", fixtures.classic(), true],
+    ["figtreeStudio", fixtures.theme("figtreeStudio"), false],
+    ["inter", fixtures.theme("inter"), false],
+    ["jetbrainsMono", fixtures.theme("jetbrainsMono"), false],
   ] as const;
-  sources.forEach(([label, source]) => {
+  sources.forEach(([label, source, isClassic]) => {
     stockContracts[preset].fixtures.forEach((fixture) => {
       const report = fixtures.report(preset, fixture.input, source);
+      const shouldPass = isClassic || curatedPass.has(fixture.id);
       assert.equal(
         report.ok,
-        true,
+        shouldPass,
         `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
       );
-      [24, 72, 150].forEach((frame) => {
-        assert.doesNotThrow(() => {
-          return fixtures.render(preset, fixture.input, source, frame);
+      if (shouldPass) {
+        [24, 72, 150].forEach((frame) => {
+          assert.doesNotThrow(() => {
+            return fixtures.render(preset, fixture.input, source, frame);
+          });
         });
-      });
+      } else {
+        assert.ok(
+          report.issues.some((issue) => {
+            return /^households\.[01]\.mapIndex$/.test(issue.slotId);
+          }),
+          `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
+        );
+      }
     });
   });
 });

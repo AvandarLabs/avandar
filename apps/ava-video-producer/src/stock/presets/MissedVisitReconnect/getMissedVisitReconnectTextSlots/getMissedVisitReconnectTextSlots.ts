@@ -118,6 +118,12 @@ function _clearOneSlot(
   obstacles: readonly MissedVisitObstacle[],
 ): TextSlot {
   const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (slot.text.trim().length === 0) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
   const paint =
     slot.policy === "single-line" ? getStockTextPaint(slot) : undefined;
   const bands =

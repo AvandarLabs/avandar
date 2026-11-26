@@ -16,6 +16,8 @@ import type { Input } from "../OutreachHouseholdRevisits.schema";
 export type OutreachObstacleSets = Readonly<{
   withoutTicks: readonly OutreachObstacle[];
   withTicks: readonly OutreachObstacle[];
+  worker: readonly OutreachObstacle[];
+  leadersByHousehold: ReadonlyArray<readonly OutreachObstacle[]>;
 }>;
 
 function _createHouseObstacles(
@@ -65,35 +67,43 @@ function _createWorkerObstacles(
 function _createLeaderObstacles(input: Readonly<Input>): {
   diagonalLeaders: OutreachObstacle[];
   leaderTicks: OutreachObstacle[];
+  leadersByHousehold: OutreachObstacle[][];
 } {
-  const diagonalLeaders = input.households.flatMap((household, index) => {
+  const perHousehold = input.households.map((household, index) => {
     const point = getOutreachHouseholdPoint(household);
-    return getOutreachPolylinePolygons({
+    const rowY = 112 + index * 38;
+    const diagonal = getOutreachPolylinePolygons({
       points: [
         { x: point.x + 19, y: point.y },
-        { x: 600, y: 112 + index * 38 },
+        { x: 600, y: rowY },
       ],
       halfStroke: OUTREACH_STROKE_HALF,
     }).map((points): OutreachObstacle => {
       return { shape: "polygon", points, kind: "shape" };
     });
+    const tick: OutreachObstacle = {
+      shape: "box",
+      box: {
+        xMin: 600 - OUTREACH_STROKE_HALF,
+        xMax: 620 + OUTREACH_STROKE_HALF,
+        yMin: rowY - OUTREACH_STROKE_HALF,
+        yMax: rowY + OUTREACH_STROKE_HALF,
+      },
+      kind: "shape",
+    };
+    return { diagonal, tick };
   });
-  const leaderTicks = input.households.map(
-    (_household, index): OutreachObstacle => {
-      const rowY = 112 + index * 38;
-      return {
-        shape: "box",
-        box: {
-          xMin: 600 - OUTREACH_STROKE_HALF,
-          xMax: 620 + OUTREACH_STROKE_HALF,
-          yMin: rowY - OUTREACH_STROKE_HALF,
-          yMax: rowY + OUTREACH_STROKE_HALF,
-        },
-        kind: "shape",
-      };
-    },
-  );
-  return { diagonalLeaders, leaderTicks };
+  return {
+    diagonalLeaders: perHousehold.flatMap((entry) => {
+      return entry.diagonal;
+    }),
+    leaderTicks: perHousehold.map((entry) => {
+      return entry.tick;
+    }),
+    leadersByHousehold: perHousehold.map((entry) => {
+      return [...entry.diagonal, entry.tick];
+    }),
+  };
 }
 
 /** Collects house pentagons, leaders, ticks, and animated worker obstacles. */
@@ -111,11 +121,17 @@ export function getOutreachObstacles(
     );
     return _createHouseObstacles(point, strokeHalf);
   });
-  const { diagonalLeaders, leaderTicks } = _createLeaderObstacles(input);
+  const { diagonalLeaders, leaderTicks, leadersByHousehold } =
+    _createLeaderObstacles(input);
   const worker = _createWorkerObstacles(
     getOutreachTimelineFromTheme(input, theme),
     metrics.personStrokeHalf,
   );
   const withoutTicks = [...houses, ...diagonalLeaders, ...worker];
-  return { withoutTicks, withTicks: [...withoutTicks, ...leaderTicks] };
+  return {
+    withoutTicks,
+    withTicks: [...withoutTicks, ...leaderTicks],
+    worker,
+    leadersByHousehold,
+  };
 }

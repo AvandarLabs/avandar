@@ -162,3 +162,26 @@ test("missed visit reconnect clamps extreme post-clearance bounds without emitti
     [],
   );
 });
+
+test("missed visit reconnect bounds contacted ledger count below six doorstep contact attempts", () => {
+  const base = stockContracts[preset].defaultInput;
+  const sixDoorstep: Input = {
+    ...base,
+    showOutcomeLedger: true,
+    showAttemptCount: false,
+    cases: Array.from({ length: 6 }, (_unused, index) => {
+      const seed = base.cases[index % base.cases.length];
+      return { ...seed, id: `case-${index}`, channel: "doorstep" as const };
+    }),
+  };
+  const contactedSlot = fixtures
+    .slots(preset, sixDoorstep, fixtures.theme())
+    .find((slot) => {
+      return slot.slotId === "outcomes.contacted.count";
+    });
+  assert.ok(contactedSlot?.availableBounds);
+  assert.ok(
+    contactedSlot.availableBounds.y >= 412.5,
+    `expected clearance below row-5 doorstep glyph, got ${contactedSlot.availableBounds.y}`,
+  );
+});
