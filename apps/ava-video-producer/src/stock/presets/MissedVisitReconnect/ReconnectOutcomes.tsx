@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CheckedReconnectLabelText } from "./CheckedReconnectLabelText";
 import { ReconnectOutcomeMark } from "./ReconnectOutcomeMark";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./MissedVisitReconnect.schema";
@@ -28,18 +29,16 @@ export function ReconnectOutcomes({ input }: Readonly<Props>): ReactNode {
                   frame={150}
                   accent={tokens.color.text}
                 />
-                <text
+                <CheckedReconnectLabelText
+                  slotId={`outcomes.${outcome}.count`}
                   x={55 + index * 230}
                   y={480}
-                  fill={tokens.color.text}
-                  fontSize={tokens.text.graphic.label.fontSize}
-                  fontFamily={tokens.text.graphic.label.fontFamily}
-                  fontWeight={tokens.text.graphic.label.fontWeight}
                 >
                   {input.cases.filter(propEq("outcome", outcome)).length}/
                   {input.cases.length}
-                </text>
+                </CheckedReconnectLabelText>
                 <SceneLabel
+                  slotId={`copy.${outcome}`}
                   text={input.copy[outcome]}
                   x={22 + index * 230}
                   y={505}

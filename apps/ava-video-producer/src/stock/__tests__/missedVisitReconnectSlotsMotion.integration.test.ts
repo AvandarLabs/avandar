@@ -1,0 +1,190 @@
+/** Missed Visit Reconnect motion, tempo, rough-box, and rough-shape checks. */
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { stockContracts } from "../registry/stockContracts";
+import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+
+const preset = "missed-visit-reconnect";
+
+function _hasUnsupportedGeometry(
+  report: TextFitReport,
+  slotId: string,
+  field: string,
+): boolean {
+  return report.issues.some((issue) => {
+    return (
+      issue.slotId === slotId &&
+      issue.reason === "unsupported-geometry" &&
+      issue.field === field
+    );
+  });
+}
+
+function _patchOvershoot(kind: "travel" | "entrance"): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, -1, 0.6, 2] } },
+          semantic: {
+            motion: {
+              easingProfile: "authored",
+              [kind]: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+function _patchTempo(tempo: number): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { tempo: { selected: tempo } },
+          semantic: { motion: { tempo: "$atomic.tempo.selected" } },
+        },
+      },
+    },
+  });
+}
+
+function _patchSketch(kind: "box" | "shape"): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: { semantic: { sketch: { [kind]: "$sketch.profile.rough" } } },
+      },
+    },
+  });
+}
+
+function _createClassicExtreme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "arial",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            tempo: { slow: 0.8 },
+            easing: { overshoot: [0.3, -1, 0.6, 2] },
+          },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              tempo: "$atomic.tempo.slow",
+              travel: { easing: "$atomic.easing.overshoot" },
+              entrance: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("missed visit reconnect guards travel and entrance easing on moving rows", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
+  const travelReport = fixtures.report(
+    preset,
+    defaultInput,
+    _patchOvershoot("travel"),
+  );
+  assert.equal(travelReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      travelReport,
+      "cases.0.label",
+      "motion.travel.easing",
+    ) &&
+      !_hasUnsupportedGeometry(
+        travelReport,
+        "cases.1.label",
+        "motion.travel.easing",
+      ),
+    JSON.stringify(travelReport.issues),
+  );
+  const entranceReport = fixtures.report(
+    preset,
+    defaultInput,
+    _patchOvershoot("entrance"),
+  );
+  assert.equal(entranceReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      entranceReport,
+      "cases.1.label",
+      "motion.entrance.easing",
+    ) &&
+      !_hasUnsupportedGeometry(
+        entranceReport,
+        "cases.0.label",
+        "motion.entrance.easing",
+      ),
+    JSON.stringify(entranceReport.issues),
+  );
+});
+
+test("missed visit reconnect admits slower and faster tempos across moving rows", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
+  [0.8, 1.5].forEach((tempo) => {
+    const source = _patchTempo(tempo);
+    assert.equal(fixtures.report(preset, defaultInput, source).ok, true);
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, defaultInput, source, 96);
+    });
+  });
+});
+
+test("missed visit reconnect attributes rough shape accurately and admits rough box and Classic", () => {
+  const defaultInput = stockContracts[preset].defaultInput;
+  const shapeReport = fixtures.report(
+    preset,
+    defaultInput,
+    _patchSketch("shape"),
+  );
+  assert.equal(shapeReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(
+      shapeReport,
+      "places.calendarLabel",
+      "sketch.shape",
+    ) &&
+      _hasUnsupportedGeometry(
+        shapeReport,
+        "places.clinicLabel",
+        "sketch.shape",
+      ) &&
+      _hasUnsupportedGeometry(
+        shapeReport,
+        "outcomes.unreached.count",
+        "sketch.shape",
+      ) &&
+      !_hasUnsupportedGeometry(shapeReport, "sceneLabel", "sketch.shape") &&
+      !_hasUnsupportedGeometry(
+        shapeReport,
+        "places.homeLabel",
+        "sketch.shape",
+      ) &&
+      !_hasUnsupportedGeometry(shapeReport, "copy.group", "sketch.shape"),
+    JSON.stringify(shapeReport.issues),
+  );
+  assert.equal(
+    fixtures.report(preset, defaultInput, _patchSketch("box")).ok,
+    true,
+  );
+  const classicExtreme = _createClassicExtreme();
+  assert.equal(fixtures.report(preset, defaultInput, classicExtreme).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, defaultInput, classicExtreme, 96);
+  });
+});

@@ -1,4 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CheckedReconnectLabelText } from "./CheckedReconnectLabelText";
 import { ReconnectLedgerAttemptTotal } from "./ReconnectLedgerAttemptTotal/ReconnectLedgerAttemptTotal";
 import { ReconnectOutcomes } from "./ReconnectOutcomes";
 import { SceneLabel } from "./SceneLabel";
@@ -8,7 +9,6 @@ import type { ReactNode } from "react";
 type Props = { input: Input; frame: number };
 /** Unique people, attempts and exclusive outcomes retain separate totals. */
 export function ReconnectLedger({ input, frame }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const numAttempts = input.cases.reduce((sum, item) => {
     return sum + item.attempts;
@@ -19,24 +19,22 @@ export function ReconnectLedger({ input, frame }: Readonly<Props>): ReactNode {
     >
       <ReconnectOutcomes input={input} />
       <SceneLabel
+        slotId="copy.group"
         text={input.copy.group}
         x={32}
         y={562}
         width={400}
         lines={3}
       />
-      <text
-        data-group-total={input.cases.length}
+      <CheckedReconnectLabelText
+        slotId="ledger.groupTotal"
+        dataGroupTotal={input.cases.length}
         x={440}
         y={562}
-        fill={tokens.color.text}
-        fontSize={tokens.text.graphic.label.fontSize}
-        fontFamily={tokens.text.graphic.label.fontFamily}
-        fontWeight={tokens.text.graphic.label.fontWeight}
       >
         {input.cases.length}
-      </text>
-      <ReconnectLedgerAttemptTotal {...{ input, numAttempts, tokens }} />
+      </CheckedReconnectLabelText>
+      <ReconnectLedgerAttemptTotal input={input} numAttempts={numAttempts} />
     </g>
   );
 }

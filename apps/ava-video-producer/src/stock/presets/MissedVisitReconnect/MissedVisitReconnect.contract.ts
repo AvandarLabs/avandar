@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getMissedVisitReconnectTextSlots } from "./getMissedVisitReconnectTextSlots/getMissedVisitReconnectTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./MissedVisitReconnect.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const missedVisitReconnectContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getMissedVisitReconnectTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
