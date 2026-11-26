@@ -62,7 +62,7 @@ function _createGoodQuantityBaseSlot(
 }
 
 /** Declares un-cleared good label slots and optional raw quantity slots. */
-export function getShelfGoodBaseSlots(
+export function getShelfGoodSlots(
   context: Readonly<ShelfGoodContext>,
 ): TextSlot[] {
   return context.input.goods.flatMap((_good, goodIndex) => {

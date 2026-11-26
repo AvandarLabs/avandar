@@ -11,6 +11,7 @@ import {
 } from "../presets/ResidentBudgetBallots/ResidentBudgetBallots.fixtures";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const { classic, patchTheme, report } = ConsentReturnBallotShelfFixtures;
 const PRESET = "resident-budget-ballots";
@@ -29,6 +30,43 @@ const CLEAN_BALLOT_INPUT = {
   ],
   showTotals: true,
 };
+
+const BALLOT_HAND_INPUT = {
+  ...CLEAN_BALLOT_INPUT,
+  projects: [
+    { id: "bench", label: "", symbol: "bench" as const },
+    { id: "books", label: "", symbol: "books" as const },
+  ],
+  ballots: [
+    { id: "b1", projectId: null },
+    { id: "b2", projectId: "bench" },
+  ],
+  labels: {
+    choices: "WWWWWWWWWWWWWWWWWWW WWW",
+    box: "",
+    tally: "",
+    abstained: "",
+    unit: "",
+    example: "",
+  },
+  showTotals: false,
+  closingNote: " ",
+};
+
+function _hasIssue(
+  checked: Readonly<TextFitReport>,
+  slotId: string,
+  reason?: string,
+  field?: string,
+): boolean {
+  return checked.issues.some((issue) => {
+    return (
+      issue.slotId === slotId &&
+      (reason === undefined || issue.reason === reason) &&
+      (field === undefined || issue.field === field)
+    );
+  });
+}
 
 function _patchOvershoot(
   kind: "travel" | "exit",
@@ -52,68 +90,38 @@ function _patchOvershoot(
 }
 
 test("resident-budget-ballots guards positive and negative travel overshoot differentially", () => {
-  const posTravel = report(
+  const positiveTravel = report(
     PRESET,
     CLEAN_BALLOT_INPUT,
     _patchOvershoot("travel", [0.3, 2, 0.6, 2]),
   );
-  const negTravel = report(
+  const negativeTravel = report(
     PRESET,
     CLEAN_BALLOT_INPUT,
     _patchOvershoot("travel", [0.3, -1, 0.6, -1]),
   );
-  [posTravel, negTravel].forEach((checked) => {
+  [positiveTravel, negativeTravel].forEach((checked) => {
     assert.equal(checked.ok, false);
-    assert.ok(
-      checked.issues.some((issue) => {
-        return (
-          issue.slotId === "ballots.0.id" &&
-          issue.reason === "unsupported-geometry"
-        );
-      }),
-    );
-    assert.equal(
-      checked.issues.some((issue) => {
-        return issue.slotId === "closingNote";
-      }),
-      false,
-    );
+    assert.ok(_hasIssue(checked, "ballots.0.id", "unsupported-geometry"));
+    assert.equal(_hasIssue(checked, "closingNote"), false);
   });
 });
 
 test("resident-budget-ballots guards positive and negative exit overshoot differentially", () => {
-  const posExit = report(
+  const positiveExit = report(
     PRESET,
     CLEAN_BALLOT_INPUT,
     _patchOvershoot("exit", [0.3, 2, 0.6, 2]),
   );
-  const negExit = report(
+  const negativeExit = report(
     PRESET,
     CLEAN_BALLOT_INPUT,
     _patchOvershoot("exit", [0.3, -1, 0.6, -1]),
   );
-  assert.ok(
-    posExit.issues.some((issue) => {
-      return issue.slotId === "labels.example";
-    }),
-  );
-  assert.equal(
-    posExit.issues.some((issue) => {
-      return issue.slotId === "closingNote";
-    }),
-    false,
-  );
-  assert.ok(
-    negExit.issues.some((issue) => {
-      return issue.slotId === "closingNote";
-    }),
-  );
-  assert.equal(
-    negExit.issues.some((issue) => {
-      return issue.slotId === "labels.example";
-    }),
-    false,
-  );
+  assert.ok(_hasIssue(positiveExit, "labels.example"));
+  assert.equal(_hasIssue(positiveExit, "closingNote"), false);
+  assert.ok(_hasIssue(negativeExit, "closingNote"));
+  assert.equal(_hasIssue(negativeExit, "labels.example"), false);
 });
 
 test("resident-budget-ballots spares whitespace slots under rough sketch and overshoot", () => {
@@ -181,22 +189,9 @@ test("resident-budget-ballots attributes rough box differentially", () => {
     }),
   );
   assert.equal(roughBox.ok, false);
-  assert.ok(
-    roughBox.issues.some((issue) => {
-      return (
-        issue.slotId === "ballots.0.id" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.equal(
-    roughBox.issues.some((issue) => {
-      return (
-        issue.slotId === "labels.example" || issue.slotId === "closingNote"
-      );
-    }),
-    false,
-  );
+  assert.ok(_hasIssue(roughBox, "ballots.0.id", "unsupported-geometry"));
+  assert.equal(_hasIssue(roughBox, "labels.example"), false);
+  assert.equal(_hasIssue(roughBox, "closingNote"), false);
 });
 
 test("resident-budget-ballots attributes rough shape differentially", () => {
@@ -212,22 +207,9 @@ test("resident-budget-ballots attributes rough shape differentially", () => {
     }),
   );
   assert.equal(roughShape.ok, false);
-  assert.ok(
-    roughShape.issues.some((issue) => {
-      return (
-        issue.slotId === "labels.abstained" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.equal(
-    roughShape.issues.some((issue) => {
-      return (
-        issue.slotId === "labels.example" || issue.slotId === "closingNote"
-      );
-    }),
-    false,
-  );
+  assert.ok(_hasIssue(roughShape, "labels.abstained", "unsupported-geometry"));
+  assert.equal(_hasIssue(roughShape, "labels.example"), false);
+  assert.equal(_hasIssue(roughShape, "closingNote"), false);
 });
 
 test("resident-budget-ballots admits extreme Classic theme overrides without rejection", () => {
@@ -260,4 +242,36 @@ test("resident-budget-ballots admits extreme Classic theme overrides without rej
   });
   assert.equal(makeResolvedVideoThemeFromSource(classic()).id, "classic");
   assert.equal(report(PRESET, DEFAULT_INPUT, source).ok, true);
+});
+
+test("resident-budget-ballots attributes rough ballot hand shape onto choices label", () => {
+  const roughHandSource = patchTheme({
+    font: "figtreeStudio",
+    lineHeight: 3.74,
+    patch: {
+      lineHeights: { selected: "3.74" },
+      other: {
+        video: {
+          atomic: { strokeWidth: { heavy: 12 }, multiplier: { triple: 3 } },
+          semantic: {
+            sketch: { shape: "$sketch.profile.rough" },
+            stroke: {
+              emphasis: "$atomic.strokeWidth.heavy",
+              scale: "$atomic.multiplier.triple",
+            },
+          },
+        },
+      },
+    },
+  });
+  const checked = report(PRESET, BALLOT_HAND_INPUT, roughHandSource);
+  assert.equal(checked.ok, false);
+  assert.ok(
+    _hasIssue(
+      checked,
+      "labels.choices",
+      "unsupported-geometry",
+      "sketch.shape",
+    ),
+  );
 });

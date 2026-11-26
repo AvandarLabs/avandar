@@ -62,7 +62,7 @@ function _createLedgerPairForColumn(
 }
 
 /** Declares un-cleared ledger counter and label slots when enabled. */
-export function getReturnLedgerBaseSlots(
+export function getReturnLedgerSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): WrappedTextSlot[] {

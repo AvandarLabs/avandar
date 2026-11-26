@@ -2,17 +2,58 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getConsentClearanceRelations } from "../presets/ReferralConsentWithdrawal/getReferralConsentWithdrawalTextSlots/getConsentClearanceRelations";
 import {
   DEFAULT_INPUT,
   fixtures,
 } from "../presets/ReferralConsentWithdrawal/ReferralConsentWithdrawal.fixtures";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextRectangle,
+  TextFitReport,
+  TextSlot,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const { patchDataText, patchTheme, report, slots } =
   ConsentReturnBallotShelfFixtures;
 const PRESET = "referral-consent-withdrawal";
+
+const WHITESPACE_PURPOSE_BASE = {
+  ...fixtures[1].input,
+  showPurpose: true,
+  people: { participant: "P", worker: "W" },
+  labels: {
+    permitted: "",
+    withdrawn: "",
+    held: "",
+    history: "",
+    example: "Ex",
+  },
+  permissions: [
+    { id: "p1", recipient: "Clinic", purpose: " ", withdrawn: true },
+  ],
+  plannedContacts: [{ id: "c1", permissionId: "p1", label: "W".repeat(26) }],
+};
+
+const WITH_STATUS_LABELS = {
+  ...WHITESPACE_PURPOSE_BASE.labels,
+  permitted: "Ok",
+  withdrawn: "Ok",
+  held: "Ok",
+};
+
+const TIGHT_STYLE = patchDataText({
+  font: "inter",
+  lineHeight: 3.5,
+  weight: 700,
+  letterSpacing: 0.4,
+});
 
 function _getBounds(
   input: unknown,
@@ -26,19 +67,13 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _patchCornerScale(cornerScale: number): VideoThemeSource {
-  return patchTheme({
-    font: "inter",
-    patch: {
-      other: {
-        video: {
-          atomic: { multiplier: { selectedCorner: cornerScale } },
-          semantic: {
-            corner: { scale: "$atomic.multiplier.selectedCorner" },
-          },
-        },
-      },
-    },
+function _hasIssue(
+  checked: Readonly<TextFitReport>,
+  slotId: string,
+  reason: string,
+): boolean {
+  return checked.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === reason;
   });
 }
 
@@ -106,6 +141,28 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespacePurposeCollision(
+  pairedInput: typeof WHITESPACE_PURPOSE_BASE,
+): TextFitReport {
+  const peerSlots: TextSlot[] = slots(PRESET, pairedInput, TIGHT_STYLE).map(
+    (slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "permissions.0.status" ? 210 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    },
+  );
+  return getTextFitReportFromContent({
+    item: PRESET,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getConsentClearanceRelations(pairedInput),
+    ),
+  });
+}
+
 test("referral-consent-withdrawal separates faces on the same permission status width", () => {
   const input = {
     ...fixtures[1].input,
@@ -128,130 +185,83 @@ test("referral-consent-withdrawal separates faces on the same permission status 
   );
   assert.equal(figtree.ok, true);
   assert.equal(inter.ok, false);
-  assert.ok(
-    inter.issues.some((issue) => {
-      return (
-        issue.slotId === "permissions.0.status" &&
-        issue.reason === "line-overflow"
-      );
-    }),
-  );
+  assert.ok(_hasIssue(inter, "permissions.0.status", "line-overflow"));
 });
 
 test("referral-consent-withdrawal tightens history record bounds for rounded corners and worker stroke", () => {
-  const squareRecord = _getBounds(
-    DEFAULT_INPUT,
-    _patchCornerScale(0),
-    "priorRecords.0.recipient",
-  );
-  const roundedRecord = _getBounds(
-    DEFAULT_INPUT,
-    _patchCornerScale(3),
-    "priorRecords.0.recipient",
-  );
+  const [squareRecord, roundedRecord] = [0, 3].map((scale) => {
+    return _getBounds(
+      DEFAULT_INPUT,
+      patchTheme({
+        font: "inter",
+        patch: {
+          other: {
+            video: {
+              atomic: { multiplier: { selected: scale } },
+              semantic: { corner: { scale: "$atomic.multiplier.selected" } },
+            },
+          },
+        },
+      }),
+      "priorRecords.0.recipient",
+    );
+  });
   assert.ok(roundedRecord.x > squareRecord.x);
   const wrappedWorker = {
     ...fixtures[1].input,
     people: { participant: "P", worker: "WWWWWWWWWW WWWWWWWWWW" },
   };
-  const lightBounds = _getBounds(
-    wrappedWorker,
-    _patchStrokeScale(1),
-    "people.worker",
-  );
-  const heavyBounds = _getBounds(
-    wrappedWorker,
-    _patchStrokeScale(3),
-    "people.worker",
-  );
-  assert.ok(
-    heavyBounds.y + heavyBounds.height < lightBounds.y + lightBounds.height,
-  );
+  const [light, heavy] = [1, 3].map((scale) => {
+    return _getBounds(wrappedWorker, _patchStrokeScale(scale), "people.worker");
+  });
+  assert.ok(heavy.y + heavy.height < light.y + light.height);
 });
 
-const WHITESPACE_PURPOSE_BASE = {
-  ...fixtures[1].input,
-  showPurpose: true,
-  people: { participant: "P", worker: "W" },
-  labels: {
-    permitted: "",
-    withdrawn: "",
-    held: "",
-    history: "",
-    example: "Ex",
-  },
-  permissions: [
-    { id: "p1", recipient: "Clinic", purpose: " ", withdrawn: true },
-  ],
-  plannedContacts: [{ id: "c1", permissionId: "p1", label: "W".repeat(26) }],
-};
-
-test("referral-consent-withdrawal skips whitespace purpose transitively to peer status", () => {
-  const tightStyle = patchDataText({
-    font: "inter",
-    lineHeight: 3.5,
-    weight: 700,
-    letterSpacing: 0.4,
-  });
-  const withStatusInput = {
+test("referral-consent-withdrawal skips whitespace purpose transitively across both peers", () => {
+  const pairedInput = {
     ...WHITESPACE_PURPOSE_BASE,
-    labels: {
-      ...WHITESPACE_PURPOSE_BASE.labels,
-      permitted: "Ok",
-      withdrawn: "Ok",
-      held: "Ok",
-    },
+    labels: WITH_STATUS_LABELS,
+    plannedContacts: [{ id: "c1", permissionId: "p1", label: "Ok" }],
   };
-  const openRecipient = _getBounds(
+  const blankRecipientInput = {
+    ...pairedInput,
+    permissions: [{ id: "p1", recipient: "", purpose: " ", withdrawn: true }],
+  };
+  const [openRecipient, pairedRecipient] = [
     WHITESPACE_PURPOSE_BASE,
-    tightStyle,
-    "permissions.0.recipient",
+    pairedInput,
+  ].map((input) => {
+    return _getBounds(input, TIGHT_STYLE, "permissions.0.recipient");
+  });
+  const [openStatus, pairedStatus] = [blankRecipientInput, pairedInput].map(
+    (input) => {
+      return _getBounds(input, TIGHT_STYLE, "permissions.0.status");
+    },
   );
-  const peerRecipient = _getBounds(
-    withStatusInput,
-    tightStyle,
-    "permissions.0.recipient",
-  );
+  assert.equal(report(PRESET, pairedInput, TIGHT_STYLE).ok, true);
   assert.ok(
-    peerRecipient.y + peerRecipient.height <
-      openRecipient.y + openRecipient.height,
+    pairedRecipient.y + pairedRecipient.height <
+      openRecipient.y + openRecipient.height && pairedStatus.y > openStatus.y,
   );
+  const colliding = _checkWhitespacePurposeCollision(pairedInput);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "permissions.0.recipient", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "permissions.0.status", "height-overflow"));
 });
 
 test("referral-consent-withdrawal enforces two-sided symmetric contact card clearance", () => {
-  const tightStyle = patchDataText({
-    font: "inter",
-    lineHeight: 3.5,
-    weight: 700,
-    letterSpacing: 0.4,
-  });
   const withStatusInput = {
     ...WHITESPACE_PURPOSE_BASE,
-    labels: {
-      ...WHITESPACE_PURPOSE_BASE.labels,
-      permitted: "Ok",
-      withdrawn: "Ok",
-      held: "Ok",
-    },
+    labels: WITH_STATUS_LABELS,
   };
-  assert.equal(report(PRESET, WHITESPACE_PURPOSE_BASE, tightStyle).ok, true);
-  const collidingPair = report(PRESET, withStatusInput, tightStyle);
+  assert.equal(report(PRESET, WHITESPACE_PURPOSE_BASE, TIGHT_STYLE).ok, true);
+  const collidingPair = report(PRESET, withStatusInput, TIGHT_STYLE);
   assert.equal(collidingPair.ok, false);
   assert.ok(
-    collidingPair.issues.some((issue) => {
-      return (
-        issue.slotId === "plannedContacts.0.label" &&
-        issue.reason === "height-overflow"
-      );
-    }),
+    _hasIssue(collidingPair, "plannedContacts.0.label", "height-overflow"),
   );
   assert.ok(
-    collidingPair.issues.some((issue) => {
-      return (
-        issue.slotId === "plannedContacts.0.status" &&
-        issue.reason === "height-overflow"
-      );
-    }),
+    _hasIssue(collidingPair, "plannedContacts.0.status", "height-overflow"),
   );
 });
 

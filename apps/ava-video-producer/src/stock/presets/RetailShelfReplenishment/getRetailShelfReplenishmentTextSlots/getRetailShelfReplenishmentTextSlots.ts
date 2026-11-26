@@ -15,7 +15,7 @@ import {
   doesShelfMotionStrictlyTighten,
 } from "./clearShelfObstacleBands";
 import { getShelfClearanceRelations } from "./getShelfClearanceRelations";
-import { getShelfGoodBaseSlots } from "./getShelfGoodSlots";
+import { getShelfGoodSlots } from "./getShelfGoodSlots";
 import {
   getShelfDynamicObstacles,
   getShelfStaticObstacles,
@@ -200,7 +200,7 @@ export function getRetailShelfReplenishmentTextSlots({
   const bottomRails = _getBottomRailSeeds(input).map((seed) => {
     return createShelfBaseSlot(seed, theme);
   });
-  const goodSlots = getShelfGoodBaseSlots({ input, theme, timeline });
+  const goodSlots = getShelfGoodSlots({ input, theme, timeline });
   const orderSlot = input.showOrderSlip ? topRails.slice(0, 1) : [];
   const remainingTop = input.showOrderSlip ? topRails.slice(1) : topRails;
   return withStockTextClearance(

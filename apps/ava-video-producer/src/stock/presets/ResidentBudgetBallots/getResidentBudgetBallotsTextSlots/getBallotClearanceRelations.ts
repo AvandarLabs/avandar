@@ -30,8 +30,8 @@ function _getColumnVerticalEdges(input: Readonly<Input>): RelationEdge[] {
   const columnCount = input.projects.length + 1;
   const columnWidth = 864 / columnCount;
   return Array.from({ length: columnCount }, (_unused, columnIndex) => {
-    const colMin = 48 + columnIndex * columnWidth;
-    const colMax = colMin + columnWidth - 16;
+    const columnMin = 48 + columnIndex * columnWidth;
+    const columnMax = columnMin + columnWidth - 16;
     const labelId =
       columnIndex < input.projects.length
         ? `projects.${columnIndex}.label`
@@ -47,7 +47,7 @@ function _getColumnVerticalEdges(input: Readonly<Input>): RelationEdge[] {
       "closingNote",
     ];
     const matchingHeaders = HEADER_RANGES.filter((header) => {
-      return header.xMin < colMax && header.xMax > colMin;
+      return header.xMin < columnMax && header.xMax > columnMin;
     });
     return matchingHeaders.flatMap((header) => {
       return _createChainEdges(

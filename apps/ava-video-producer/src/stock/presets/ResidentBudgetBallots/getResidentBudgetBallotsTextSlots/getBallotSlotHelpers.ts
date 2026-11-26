@@ -180,8 +180,16 @@ export function getProjectSymbolObstacles(
   motions: readonly BallotMotionKind[],
 ): BallotObstacle[] {
   if (symbol === "bench") {
+    const horizontalReach = Math.max(22, 20 + halfStroke);
+    const bottomReach = Math.max(16, 4 + halfStroke);
     return [
-      _createStaticBox(x - 22, x + 22, y - 15 - halfStroke, y + 16, motions),
+      _createStaticBox(
+        x - horizontalReach,
+        x + horizontalReach,
+        y - 15 - halfStroke,
+        y + bottomReach,
+        motions,
+      ),
     ];
   }
   if (symbol === "books") {
@@ -228,12 +236,35 @@ export function getBallotBoxObstacles(
   ];
 }
 
-/** Returns resident `PersonGlyph` and `PrivacyScreen` obstacles at one pose. */
+/** Returns stroked `BallotHand` segment obstacles while a resident handles. */
+export function createBallotHandObstacles(
+  paper: Readonly<BallotFramePose["papers"][number]>,
+  emphasisHalf: number,
+): BallotObstacle[] {
+  if (!paper.isHandling) {
+    return [];
+  }
+  const motions: readonly BallotMotionKind[] =
+    paper.cast !== 0 || paper.lift !== 0 || paper.unfold !== 0
+      ? ["travel"]
+      : [];
+  return getBallotPolylinePolygons({
+    points: [
+      { x: paper.sourceX - 10, y: 136 },
+      { x: paper.x + 14, y: paper.y + 16 },
+    ],
+    halfStroke: emphasisHalf,
+    kind: "shape",
+    motions,
+  });
+}
+
+/** Returns resident `PersonGlyph`, `PrivacyScreen`, and `BallotHand` boxes. */
 export function getBallotResidentObstacles(
   pose: Readonly<BallotFramePose>,
   metrics: Readonly<BallotThemeMetrics>,
 ): BallotObstacle[] {
-  const { personHalf } = metrics;
+  const { personHalf, emphasisHalf } = metrics;
   const scale = 28 / 48;
   return pose.papers.flatMap((paper) => {
     const personX = paper.sourceX - 10;
@@ -259,33 +290,7 @@ export function getBallotResidentObstacles(
           },
         ]
       : [];
-    return [personBox, ...screenBox];
+    const hand = createBallotHandObstacles(paper, emphasisHalf);
+    return [personBox, ...screenBox, ...hand];
   });
-}
-
-/** Shifts any ballot obstacle vertically by `-deltaY` into slot coords. */
-export function shiftBallotObstacleY(
-  obstacle: BallotObstacle,
-  deltaY: number,
-): BallotObstacle {
-  if (obstacle.shape === "box") {
-    return {
-      ...obstacle,
-      box: {
-        xMin: obstacle.box.xMin,
-        xMax: obstacle.box.xMax,
-        yMin: obstacle.box.yMin - deltaY,
-        yMax: obstacle.box.yMax - deltaY,
-      },
-    };
-  }
-  if (obstacle.shape === "polygon") {
-    return {
-      ...obstacle,
-      points: obstacle.points.map((point) => {
-        return { x: point.x, y: point.y - deltaY };
-      }),
-    };
-  }
-  return { ...obstacle, cy: obstacle.cy - deltaY };
 }

@@ -17,6 +17,7 @@ import {
 import { getBallotPolylinePolygons } from "./getBallotPolylinePolygons";
 import {
   createBallotBaseSlot,
+  createBallotHandObstacles,
   getBallotBoxObstacles,
   getBallotPaperInset,
   getBallotSlotLineBands,
@@ -58,6 +59,7 @@ const PAPER_MOTION_KINDS: readonly BallotMotionKind[] = [
 function _getLaterPaperObstacles(
   paperIndex: number,
   pose: Readonly<BallotFramePose>,
+  emphasisHalf: number,
 ): BallotObstacle[] {
   return pose.papers.slice(paperIndex + 1).flatMap((paper) => {
     const moveMotions: readonly BallotMotionKind[] =
@@ -88,7 +90,8 @@ function _getLaterPaperObstacles(
             motions: [...moveMotions, "entrance"],
           })
         : [];
-    return [card, ...mark];
+    const hand = createBallotHandObstacles(paper, emphasisHalf);
+    return [card, ...mark, ...hand];
   });
 }
 
@@ -124,7 +127,7 @@ function _getForegroundObstaclesAtPose(
     };
   });
   return [
-    ..._getLaterPaperObstacles(paperIndex, pose),
+    ..._getLaterPaperObstacles(paperIndex, pose, context.metrics.emphasisHalf),
     ...getBallotBoxObstacles(pose, context.metrics),
     ...symbols,
     ...shiftedTallyText,

@@ -1,3 +1,4 @@
+import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
   getStockSlotLineBounds,
@@ -6,7 +7,10 @@ import {
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import { REFERRAL_CONSENT_ITEM } from "../ReferralConsentWithdrawalTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextRectangle,
+  WrappedTextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { ConsentObstacle } from "./clearConsentObstacleBands";
 
@@ -116,9 +120,37 @@ export function getPhoneHandsetObstacle(halfStroke: number): ConsentObstacle {
   };
 }
 
+/** Returns the inner safe rectangle of a rounded consent container box. */
+export function getConsentBoxInnerRect(
+  slot: Readonly<WrappedTextSlot>,
+  leftEdge: number,
+  box: Readonly<ConsentContainerBox>,
+): StockTextRectangle {
+  const inset = getConsentSlotMaxInset(slot, box);
+  return {
+    x: leftEdge + box.stroke + inset,
+    y: box.top + box.stroke,
+    width: Math.max(0.01, box.width - 2 * (box.stroke + inset)),
+    height: Math.max(0.01, box.height - 2 * box.stroke),
+  };
+}
+
+/** Clamps a slot's bounds to at least 0.01 px and merges optional fields. */
+export function finalizeConsentSlot(
+  slot: Readonly<WrappedTextSlot>,
+  bounds: Readonly<StockTextRectangle>,
+  diagnostic?: Readonly<Pick<WrappedTextSlot, "unsupportedGeometry">>,
+): WrappedTextSlot {
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(bounds, bounds),
+    ...(diagnostic ?? {}),
+  };
+}
+
 /** Shifts a consent obstacle by `(-deltaX, -deltaY)` to slot coords. */
 export function shiftConsentObstacle(
-  obstacle: ConsentObstacle,
+  obstacle: Readonly<ConsentObstacle>,
   deltaX: number,
   deltaY: number,
 ): ConsentObstacle {

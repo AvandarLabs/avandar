@@ -100,7 +100,7 @@ function _getStaticTrayObstacles(
 }
 
 function _getHistoryBoxObstacles(input: Readonly<Input>): ConsentObstacle[] {
-  return input.priorRecords.map((_rec, index) => {
+  return input.priorRecords.map((_record, index) => {
     const top = 524 + index * 38;
     return _createBox(
       48 - CONSENT_UNIT_HALF_STROKE,
@@ -113,7 +113,7 @@ function _getHistoryBoxObstacles(input: Readonly<Input>): ConsentObstacle[] {
 }
 
 function _getStaticSlipObstacles(input: Readonly<Input>): ConsentObstacle[] {
-  return input.permissions.map((_perm, index) => {
+  return input.permissions.map((_permission, index) => {
     const top = 190 + index * 102;
     return _createBox(
       48 - CONSENT_UNIT_HALF_STROKE,
@@ -123,6 +123,27 @@ function _getStaticSlipObstacles(input: Readonly<Input>): ConsentObstacle[] {
       "box",
     );
   });
+}
+
+function _getContactPoseObstacles(
+  contact: Readonly<ConsentFramePose["contacts"][number]>,
+  heavyHalf: number,
+): ConsentObstacle[] {
+  const card: ConsentObstacle = {
+    shape: "box",
+    box: {
+      xMin: contact.x - CONSENT_UNIT_HALF_STROKE,
+      xMax: contact.x + 350 + CONSENT_UNIT_HALF_STROKE,
+      yMin: contact.y - CONSENT_UNIT_HALF_STROKE,
+      yMax: contact.y + 100 + CONSENT_UNIT_HALF_STROKE,
+    },
+    kind: "box",
+    motions: contact.progress !== 0 ? ["entrance"] : [],
+  };
+  const workerHand = contact.hand
+    ? createConsentRoundSegmentObstacles(contact.hand, heavyHalf, "shape")
+    : [];
+  return [card, ...workerHand];
 }
 
 function _getDynamicSceneObstacles(
@@ -138,25 +159,7 @@ function _getDynamicSceneObstacles(
         )
       : [];
     const contacts = pose.contacts.flatMap((contact) => {
-      const card: ConsentObstacle = {
-        shape: "box",
-        box: {
-          xMin: contact.x - CONSENT_UNIT_HALF_STROKE,
-          xMax: contact.x + 350 + CONSENT_UNIT_HALF_STROKE,
-          yMin: contact.y - CONSENT_UNIT_HALF_STROKE,
-          yMax: contact.y + 100 + CONSENT_UNIT_HALF_STROKE,
-        },
-        kind: "box",
-        motions: contact.progress !== 0 ? ["entrance"] : [],
-      };
-      const workerHand = contact.hand
-        ? createConsentRoundSegmentObstacles(
-            contact.hand,
-            metrics.heavyHalf,
-            "shape",
-          )
-        : [];
-      return [card, ...workerHand];
+      return _getContactPoseObstacles(contact, metrics.heavyHalf);
     });
     return [...turnHand, ...contacts];
   });
@@ -204,6 +207,24 @@ export function getConsentSceneObstacles(
     ..._getHistoryBoxObstacles(input),
     ..._getStaticTrayObstacles(input, metrics.emphasisHalf),
     ..._getDynamicSceneObstacles(timeline, metrics),
+  ];
+}
+
+/** Returns foreground contact and history obstacles for permission slots. */
+export function getConsentPermissionForegroundObstacles(
+  input: Readonly<Input>,
+  timeline: readonly ConsentFramePose[],
+  metrics: Readonly<ConsentThemeMetrics>,
+): ConsentObstacle[] {
+  const contacts = timeline.flatMap((pose) => {
+    return pose.contacts.flatMap((contact) => {
+      return _getContactPoseObstacles(contact, metrics.heavyHalf);
+    });
+  });
+  return [
+    ..._getHistoryBoxObstacles(input),
+    ..._getStaticTrayObstacles(input, metrics.emphasisHalf),
+    ...contacts,
   ];
 }
 

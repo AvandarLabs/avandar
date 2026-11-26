@@ -11,19 +11,73 @@ import {
 } from "../presets/ReferralConsentWithdrawal/ReferralConsentWithdrawal.fixtures";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-const { classic, patchTheme, report } = ConsentReturnBallotShelfFixtures;
+const { classic, patchDataText, patchTheme, report } =
+  ConsentReturnBallotShelfFixtures;
 const PRESET = "referral-consent-withdrawal";
+
+const FOREGROUND_CONTACT_OVERLAP_INPUT = {
+  people: { participant: "", worker: "" },
+  permissions: [
+    {
+      id: "p0",
+      recipient: "Dest A",
+      purpose: "W".repeat(27),
+      withdrawn: false,
+    },
+    { id: "p1", recipient: "", purpose: "", withdrawn: true },
+  ],
+  plannedContacts: [{ id: "c0", permissionId: "p1", label: "" }],
+  priorRecords: [],
+  labels: { permitted: "", withdrawn: "", held: "", history: "", example: "" },
+  showPurpose: true,
+};
+
+function _hasIssue(
+  checked: Readonly<TextFitReport>,
+  slotId: string,
+  reason?: string,
+  field?: string,
+): boolean {
+  return checked.issues.some((issue) => {
+    return (
+      issue.slotId === slotId &&
+      (reason === undefined || issue.reason === reason) &&
+      (field === undefined || issue.field === field)
+    );
+  });
+}
 
 function _patchOvershootEntrance(
   curve: readonly [number, number, number, number],
+  wideBoldData = false,
 ): VideoThemeSource {
+  const dataPatch = wideBoldData
+    ? {
+        graphic: {
+          data: {
+            family: "$atomic.fontFamily.selected",
+            size: "$fontSizes.3xs",
+            weight: "$atomic.fontWeight.bold",
+            lineHeight: "$lineHeights.selected",
+            letterSpacing: "$atomic.letterSpacing.selected",
+            color: "$color.text",
+          },
+        },
+      }
+    : undefined;
   return patchTheme({
+    ...(wideBoldData ? { font: "inter", lineHeight: 1.5 } : {}),
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [...curve] } },
+          atomic: {
+            ...(wideBoldData ? { letterSpacing: { selected: 0.32 } } : {}),
+            easing: { overshoot: [...curve] },
+          },
           semantic: {
+            ...(dataPatch ? { text: dataPatch } : {}),
             motion: {
               easingProfile: "authored",
               entrance: { easing: "$atomic.easing.overshoot" },
@@ -35,32 +89,37 @@ function _patchOvershootEntrance(
   });
 }
 
+function _patchRoughSketch(kind: "box" | "shape"): VideoThemeSource {
+  return patchTheme({
+    patch: {
+      other: {
+        video: { semantic: { sketch: { [kind]: "$sketch.profile.rough" } } },
+      },
+    },
+  });
+}
+
 test("referral-consent-withdrawal guards positive and negative overshoot entrance easing differentially", () => {
-  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
-    [0.3, 2, 0.6, 2],
-    [0.3, -1, 0.6, -1],
-  ];
   const shieldedIds = new Set([
     "labels.example",
     "people.participant",
-    "permissions.1.recipient",
     "plannedContacts.1.label",
     "priorRecords.0.summary",
   ]);
-  curves.forEach((curve) => {
-    const checked = report(
-      PRESET,
-      DEFAULT_INPUT,
-      _patchOvershootEntrance(curve),
-    );
+  const positive = report(
+    PRESET,
+    DEFAULT_INPUT,
+    _patchOvershootEntrance([0.3, 2, 0.6, 2]),
+  );
+  const negative = report(
+    PRESET,
+    DEFAULT_INPUT,
+    _patchOvershootEntrance([0.3, -1, 0.6, -1]),
+  );
+  [positive, negative].forEach((checked) => {
     assert.equal(checked.ok, false);
     assert.ok(
-      checked.issues.some((issue) => {
-        return (
-          issue.slotId === "plannedContacts.0.label" &&
-          issue.reason === "unsupported-geometry"
-        );
-      }),
+      _hasIssue(checked, "plannedContacts.0.label", "unsupported-geometry"),
     );
     assert.ok(
       checked.issues.every((issue) => {
@@ -71,6 +130,13 @@ test("referral-consent-withdrawal guards positive and negative overshoot entranc
       }),
     );
   });
+  assert.equal(
+    _hasIssue(positive, "permissions.1.recipient", "unsupported-geometry"),
+    false,
+  );
+  assert.ok(
+    _hasIssue(negative, "permissions.1.recipient", "unsupported-geometry"),
+  );
 });
 
 test("referral-consent-withdrawal spares whitespace slots under rough sketch and overshoot", () => {
@@ -130,65 +196,21 @@ test("referral-consent-withdrawal remains valid across slow and fast tempo extre
 });
 
 test("referral-consent-withdrawal attributes rough box differentially", () => {
-  const roughBox = report(
-    PRESET,
-    DEFAULT_INPUT,
-    patchTheme({
-      patch: {
-        other: {
-          video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
-        },
-      },
-    }),
-  );
+  const roughBox = report(PRESET, DEFAULT_INPUT, _patchRoughSketch("box"));
   assert.equal(roughBox.ok, false);
   assert.ok(
-    roughBox.issues.some((issue) => {
-      return (
-        issue.slotId === "permissions.0.recipient" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
+    _hasIssue(roughBox, "permissions.0.recipient", "unsupported-geometry"),
   );
-  assert.equal(
-    roughBox.issues.some((issue) => {
-      return issue.slotId === "labels.example";
-    }),
-    false,
-  );
+  assert.equal(_hasIssue(roughBox, "labels.example"), false);
 });
 
 test("referral-consent-withdrawal attributes rough shape differentially", () => {
-  const roughShape = report(
-    PRESET,
-    DEFAULT_INPUT,
-    patchTheme({
-      patch: {
-        other: {
-          video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
-        },
-      },
-    }),
-  );
+  const roughShape = report(PRESET, DEFAULT_INPUT, _patchRoughSketch("shape"));
   assert.equal(roughShape.ok, false);
-  assert.ok(
-    roughShape.issues.some((issue) => {
-      return (
-        issue.slotId === "people.worker" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.equal(
-    roughShape.issues.some((issue) => {
-      return (
-        issue.slotId === "labels.example" ||
-        issue.slotId === "permissions.0.recipient" ||
-        issue.slotId === "priorRecords.0.summary"
-      );
-    }),
-    false,
-  );
+  assert.ok(_hasIssue(roughShape, "people.worker", "unsupported-geometry"));
+  assert.equal(_hasIssue(roughShape, "labels.example"), false);
+  assert.equal(_hasIssue(roughShape, "permissions.0.recipient"), false);
+  assert.equal(_hasIssue(roughShape, "priorRecords.0.summary"), false);
 });
 
 test("referral-consent-withdrawal admits extreme Classic theme overrides without rejection", () => {
@@ -221,4 +243,32 @@ test("referral-consent-withdrawal admits extreme Classic theme overrides without
   });
   assert.equal(makeResolvedVideoThemeFromSource(classic()).id, "classic");
   assert.equal(report(PRESET, DEFAULT_INPUT, source).ok, true);
+});
+
+test("referral-consent-withdrawal rejects negative entrance overshoot colliding with non-withdrawn purpose", () => {
+  const smooth = patchDataText({
+    font: "inter",
+    weight: 700,
+    lineHeight: 1.5,
+    letterSpacing: 0.32,
+  });
+  assert.equal(
+    report(PRESET, FOREGROUND_CONTACT_OVERLAP_INPUT, smooth).ok,
+    true,
+  );
+  const checked = report(
+    PRESET,
+    FOREGROUND_CONTACT_OVERLAP_INPUT,
+    _patchOvershootEntrance([0.3, -1, 0.6, -1], true),
+  );
+  assert.equal(checked.ok, false);
+  assert.ok(
+    _hasIssue(
+      checked,
+      "permissions.0.purpose",
+      "unsupported-geometry",
+      "motion.entrance.easing",
+    ),
+  );
+  assert.equal(_hasIssue(checked, "permissions.0.recipient"), false);
 });

@@ -247,24 +247,21 @@ export function getConsentTimelineFromTheme(
   const { scaleStagger } = createVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
-  const withdrawnIds = input.permissions
-    .filter((permission) => {
-      return permission.withdrawn;
-    })
-    .map((permission) => {
-      return permission.id;
-    });
+  const withdrawnIds: string[] = [];
+  const withdrawnIndexById = new Map<string, number>();
+  input.permissions.forEach((permission) => {
+    if (permission.withdrawn) {
+      withdrawnIndexById.set(permission.id, withdrawnIds.length);
+      withdrawnIds.push(permission.id);
+    }
+  });
   const heldOrders = _getHeldContactOrders(input);
   return LOOP_FRAMES.map((frame) => {
     return {
       frame,
       permissionTurns: input.permissions.map((permission) => {
-        return _getPermissionTurnAtFrame(
-          withdrawnIds.indexOf(permission.id),
-          frame,
-          theme,
-          scaleStagger,
-        );
+        const order = withdrawnIndexById.get(permission.id) ?? -1;
+        return _getPermissionTurnAtFrame(order, frame, theme, scaleStagger);
       }),
       turningHand: _getTurningHandAtFrame(
         input,
@@ -274,13 +271,8 @@ export function getConsentTimelineFromTheme(
         scaleStagger,
       ),
       contacts: input.plannedContacts.map((_contact, index) => {
-        return _getContactPoseAtFrame(
-          index,
-          heldOrders[index],
-          frame,
-          theme,
-          scaleStagger,
-        );
+        const order = heldOrders[index];
+        return _getContactPoseAtFrame(index, order, frame, theme, scaleStagger);
       }),
     };
   });

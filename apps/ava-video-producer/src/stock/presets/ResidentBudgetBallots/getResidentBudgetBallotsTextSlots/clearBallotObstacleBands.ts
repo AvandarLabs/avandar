@@ -249,3 +249,29 @@ export function doesBallotMotionStrictlyTighten(
     allEdges.bottom < withoutEdges.bottom - 1e-6
   );
 }
+
+/** Shifts one obstacle vertically by `-deltaY` into display group coords. */
+export function shiftBallotObstacleY(
+  obstacle: Readonly<BallotObstacle>,
+  deltaY: number,
+): BallotObstacle {
+  if (obstacle.shape === "box") {
+    return {
+      ...obstacle,
+      box: {
+        ...obstacle.box,
+        yMin: obstacle.box.yMin - deltaY,
+        yMax: obstacle.box.yMax - deltaY,
+      },
+    };
+  }
+  if (obstacle.shape === "polygon") {
+    return {
+      ...obstacle,
+      points: obstacle.points.map((point) => {
+        return { x: point.x, y: point.y - deltaY };
+      }),
+    };
+  }
+  return { ...obstacle, cy: obstacle.cy - deltaY };
+}

@@ -27,7 +27,10 @@ import {
   getConsentHistoryBaseSlots,
   getConsentPermissionBaseSlots,
 } from "./getConsentPermissionAndHistorySlots";
-import { getConsentSceneObstacles } from "./getConsentSceneObstacles";
+import {
+  getConsentPermissionForegroundObstacles,
+  getConsentSceneObstacles,
+} from "./getConsentSceneObstacles";
 import {
   createConsentBaseSlot,
   getConsentSlotLineBands,
@@ -167,10 +170,16 @@ function _clearOneConsentSlot(
   slot: Readonly<WrappedTextSlot>,
   context: Readonly<ConsentContactContext>,
   sceneObstacles: readonly ConsentObstacle[],
+  permissionForegroundObstacles: readonly ConsentObstacle[],
 ): WrappedTextSlot {
   const [group, rawIndex] = slot.fieldPath;
   if (group === "permissions" && typeof rawIndex === "number") {
-    return clearConsentPermissionSlot(slot, rawIndex, context);
+    return clearConsentPermissionSlot(
+      slot,
+      rawIndex,
+      permissionForegroundObstacles,
+      context,
+    );
   }
   if (group === "plannedContacts" && typeof rawIndex === "number") {
     return clearConsentContactSlot(slot, rawIndex, context);
@@ -199,6 +208,11 @@ export function getReferralConsentWithdrawalTextSlots({
     ...getConsentHistoryBaseSlots(context),
   ];
   const sceneObstacles = getConsentSceneObstacles(input, timeline, metrics);
+  const permissionForegroundObstacles = getConsentPermissionForegroundObstacles(
+    input,
+    timeline,
+    metrics,
+  );
   return withStockTextClearance(
     baseSlots,
     getConsentClearanceRelations(input),
@@ -207,6 +221,7 @@ export function getReferralConsentWithdrawalTextSlots({
       slot as WrappedTextSlot,
       context,
       sceneObstacles,
+      permissionForegroundObstacles,
     );
   });
 }

@@ -2,17 +2,35 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getReturnClearanceRelations } from "../presets/ReferralReturnAcknowledgement/getReferralReturnAcknowledgementTextSlots/getReturnClearanceRelations";
 import {
   DEFAULT_INPUT,
   fixtures,
 } from "../presets/ReferralReturnAcknowledgement/ReferralReturnAcknowledgement.fixtures";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextRectangle,
+  TextFitReport,
+  TextSlot,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const { patchDataText, patchTheme, report, slots } =
   ConsentReturnBallotShelfFixtures;
 const PRESET = "referral-return-acknowledgement";
+
+const REFERRING_CLEARANCE_BASE = {
+  ...fixtures[1].input,
+  services: { referring: "W".repeat(24), receiving: "Service" },
+  referrals: [
+    { id: "r1", personLabel: " ", attended: false, acknowledged: false },
+  ],
+};
 
 function _getBounds(
   input: unknown,
@@ -24,6 +42,16 @@ function _getBounds(
   });
   assert.ok(slot?.availableBounds, slotId);
   return slot.availableBounds;
+}
+
+function _hasIssue(
+  checked: Readonly<TextFitReport>,
+  slotId: string,
+  reason: string,
+): boolean {
+  return checked.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === reason;
+  });
 }
 
 function _patchExtremeOverflowTheme(): VideoThemeSource {
@@ -66,6 +94,31 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespaceLedgerCollision(
+  pairedInput: (typeof fixtures)[number]["input"],
+  ledgerSource: VideoThemeSource,
+): TextFitReport {
+  const collidingSlots: TextSlot[] = slots(
+    PRESET,
+    pairedInput,
+    ledgerSource,
+  ).map((slot) => {
+    return {
+      ...slot,
+      x: slot.slotId === "ledger.closed.label" ? 52 : slot.x,
+      availableBounds: STOCK_TEXT_CANVAS,
+    };
+  });
+  return getTextFitReportFromContent({
+    item: PRESET,
+    revision: 0,
+    slots: withStockTextClearance(
+      collidingSlots,
+      getReturnClearanceRelations(pairedInput),
+    ),
+  });
+}
+
 test("referral-return-acknowledgement separates faces on referring service wrap height", () => {
   const input = {
     ...fixtures[1].input,
@@ -93,14 +146,7 @@ test("referral-return-acknowledgement separates faces on referring service wrap 
   );
   assert.equal(mono.ok, true);
   assert.equal(inter.ok, false);
-  assert.ok(
-    inter.issues.some((issue) => {
-      return (
-        issue.slotId === "services.referring" &&
-        issue.reason === "height-overflow"
-      );
-    }),
-  );
+  assert.ok(_hasIssue(inter, "services.referring", "height-overflow"));
 });
 
 test("referral-return-acknowledgement detects attended person label crossing state marker", () => {
@@ -137,23 +183,8 @@ test("referral-return-acknowledgement detects attended person label crossing sta
   );
   assert.equal(waiting.ok, true);
   assert.equal(attended.ok, false);
-  assert.ok(
-    attended.issues.some((issue) => {
-      return (
-        issue.slotId === "referrals.0.personLabel" &&
-        issue.reason === "height-overflow"
-      );
-    }),
-  );
+  assert.ok(_hasIssue(attended, "referrals.0.personLabel", "height-overflow"));
 });
-
-const REFERRING_CLEARANCE_BASE = {
-  ...fixtures[1].input,
-  services: { referring: "W".repeat(24), receiving: "Service" },
-  referrals: [
-    { id: "r1", personLabel: " ", attended: false, acknowledged: false },
-  ],
-};
 
 test("referral-return-acknowledgement enforces two-sided referring-to-person clearance", () => {
   const stroked = patchDataText({
@@ -177,40 +208,47 @@ test("referral-return-acknowledgement enforces two-sided referring-to-person cle
   assert.equal(report(PRESET, REFERRING_CLEARANCE_BASE, stroked).ok, true);
   const collidingPair = report(PRESET, collidingInput, stroked);
   assert.equal(collidingPair.ok, false);
+  assert.ok(_hasIssue(collidingPair, "services.referring", "height-overflow"));
   assert.ok(
-    collidingPair.issues.some((issue) => {
-      return (
-        issue.slotId === "services.referring" &&
-        issue.reason === "height-overflow"
-      );
-    }),
-  );
-  assert.ok(
-    collidingPair.issues.some((issue) => {
-      return (
-        issue.slotId === "referrals.0.personLabel" &&
-        issue.reason === "height-overflow"
-      );
-    }),
+    _hasIssue(collidingPair, "referrals.0.personLabel", "height-overflow"),
   );
 });
 
-test("referral-return-acknowledgement skips whitespace ledger peer transitively", () => {
+test("referral-return-acknowledgement skips whitespace ledger peer transitively across both peers", () => {
   const ledgerSource = patchDataText({ font: "inter", weight: 400 });
-  const denseLedger = _getBounds(
-    fixtures[1].input,
+  const pairedInput = {
+    ...fixtures[1].input,
+    copy: { ...fixtures[1].input.copy, attendedOpen: " " },
+  };
+  const openWaiting = _getBounds(
+    { ...pairedInput, copy: { ...pairedInput.copy, closed: " " } },
     ledgerSource,
     "ledger.waiting.label",
   );
-  const skippedLedger = _getBounds(
-    {
-      ...fixtures[1].input,
-      copy: { ...fixtures[1].input.copy, attendedOpen: " " },
-    },
+  const openClosed = _getBounds(
+    { ...pairedInput, copy: { ...pairedInput.copy, waiting: " " } },
+    ledgerSource,
+    "ledger.closed.label",
+  );
+  const pairedWaiting = _getBounds(
+    pairedInput,
     ledgerSource,
     "ledger.waiting.label",
   );
-  assert.ok(skippedLedger.width > denseLedger.width + 100);
+  const pairedClosed = _getBounds(
+    pairedInput,
+    ledgerSource,
+    "ledger.closed.label",
+  );
+  assert.equal(report(PRESET, pairedInput, ledgerSource).ok, true);
+  assert.ok(
+    pairedWaiting.x + pairedWaiting.width < openWaiting.x + openWaiting.width,
+  );
+  assert.ok(pairedClosed.x > openClosed.x && pairedClosed.x < 195);
+  const colliding = _checkWhitespaceLedgerCollision(pairedInput, ledgerSource);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "ledger.waiting.label", "word-overflow"));
+  assert.ok(_hasIssue(colliding, "ledger.closed.label", "word-overflow"));
 });
 
 test("referral-return-acknowledgement clamps extreme post-clearance bounds without invalid-input", () => {

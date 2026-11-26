@@ -16,7 +16,7 @@ import {
   getReturnLaneBaseSlots,
   type ReturnLaneContext,
 } from "./getReturnLaneSlots";
-import { getReturnLedgerBaseSlots } from "./getReturnLedgerSlots";
+import { getReturnLedgerSlots } from "./getReturnLedgerSlots";
 import {
   createReturnBaseSlot,
   getReturnDividerObstacle,
@@ -122,11 +122,6 @@ function _getServiceObstacles(
   return [...RETURN_BRACKET_OBSTACLES, laneZeroDivider, ...dynamicObstacles];
 }
 
-function _getLedgerObstacles(input: Readonly<Input>): ReturnObstacle[] {
-  const lastLaneY = 162 + (input.referrals.length - 1) * 58;
-  return [getReturnDividerObstacle(lastLaneY, true)];
-}
-
 function _getSlotBandsById(
   slots: readonly WrappedTextSlot[],
 ): Map<string, StockSlotLineBox[]> {
@@ -194,10 +189,12 @@ export function getReferralReturnAcknowledgementTextSlots({
   const baseSlots = [
     ..._getHeaderBaseSlots(input, theme),
     ...getReturnLaneBaseSlots(context),
-    ...getReturnLedgerBaseSlots(input, theme),
+    ...getReturnLedgerSlots(input, theme),
   ];
   const bandsById = _getSlotBandsById(baseSlots);
-  const ledgerObstacles = _getLedgerObstacles(input);
+  const ledgerObstacles = [
+    getReturnDividerObstacle(162 + (input.referrals.length - 1) * 58, true),
+  ];
   return withStockTextClearance(
     baseSlots,
     getReturnClearanceRelations(input),

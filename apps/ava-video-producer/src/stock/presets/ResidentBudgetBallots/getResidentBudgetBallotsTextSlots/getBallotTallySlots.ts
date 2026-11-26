@@ -16,6 +16,7 @@ import {
   clearBallotObstacleBands,
   doesBallotCategoryContribute,
   doesBallotMotionStrictlyTighten,
+  shiftBallotObstacleY,
   type BallotObstacle,
 } from "./clearBallotObstacleBands";
 import {
@@ -25,7 +26,6 @@ import {
   getBallotSlotLineBands,
   getProjectSymbolObstacles,
   isBlankBallotSlot,
-  shiftBallotObstacleY,
 } from "./getBallotSlotHelpers";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -108,7 +108,7 @@ function _createTallyBaseForColumn(
   project: Input["projects"][number] | null,
   context: Readonly<BallotTallyContext>,
 ): TextSlot[] {
-  const colX = 48 + columnIndex * columnWidth;
+  const columnX = 48 + columnIndex * columnWidth;
   const labelField = project
     ? (["projects", columnIndex, "label"] as const)
     : (["labels", "abstained"] as const);
@@ -116,7 +116,7 @@ function _createTallyBaseForColumn(
     {
       fieldPath: labelField,
       text: project ? project.label : context.input.labels.abstained,
-      x: colX,
+      x: columnX,
       y: 224,
       width: columnWidth - 16,
       fontSize: 14,
@@ -138,7 +138,7 @@ function _createTallyBaseForColumn(
     slotId: totalField.join("."),
     fieldPath: totalField,
     text: String(total),
-    x: colX + (project ? 100 : 30),
+    x: columnX + (project ? 100 : 30),
     y: 200,
     width: STOCK_TEXT_CANVAS.width,
     anchor: "start",
@@ -206,24 +206,21 @@ function _getTallyDiagnostic(
 }
 
 function _getTallyObstaclesAcrossPoses(
-  columnIndex: number,
   staticTextBands: readonly StockSlotLineBox[],
   context: Readonly<BallotTallyContext>,
 ): BallotObstacle[] {
   const columnWidth = 864 / (context.input.projects.length + 1);
-  const project =
-    columnIndex < context.input.projects.length
-      ? context.input.projects[columnIndex]
-      : null;
-  const symbolObstacles = project
-    ? getProjectSymbolObstacles(
+  const symbolObstacles = context.input.projects.flatMap(
+    (project, projectIndex) => {
+      return getProjectSymbolObstacles(
         project.symbol,
-        48 + columnIndex * columnWidth + 30,
+        48 + projectIndex * columnWidth + 30,
         191,
         context.metrics.emphasisHalf,
         [],
-      )
-    : [];
+      );
+    },
+  );
   const worldObstacles = context.timeline.flatMap((pose) => {
     return _getWorldObstaclesAtPose(pose, staticTextBands, context).map(
       (item) => {
@@ -256,7 +253,7 @@ export function getBallotTallyBaseSlots(
 /** Clears one moving tally label or total slot across all 180 display poses. */
 export function clearBallotTallySlot(
   slot: Readonly<TextSlot>,
-  columnIndex: number,
+  _columnIndex: number,
   staticTextBands: readonly StockSlotLineBox[],
   context: Readonly<BallotTallyContext>,
 ): TextSlot {
@@ -274,11 +271,7 @@ export function clearBallotTallySlot(
     };
   }
   const bands = getBallotSlotLineBands(slot);
-  const obstacles = _getTallyObstaclesAcrossPoses(
-    columnIndex,
-    staticTextBands,
-    context,
-  );
+  const obstacles = _getTallyObstaclesAcrossPoses(staticTextBands, context);
   const allRect = clearBallotObstacleBands(bands, poseCanvasBase, obstacles);
   const diagnostic = _getTallyDiagnostic({
     poseCanvasBase,
