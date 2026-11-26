@@ -16,7 +16,7 @@ import {
   type PlannerFramePose,
   type PlannerThemeMetrics,
 } from "../PersonLedSupportCalendarTextGeometry";
-import { getPlannerObstaclesForPose } from "./getPlannerObstacleBoxes";
+import { getPlannerObstacleBoxes } from "./getPlannerObstacleBoxes";
 import {
   getClippedSegmentBoxesForBands,
   type PlannerPoseObstacles,
@@ -78,13 +78,16 @@ export function buildPlannerStaticClearedSlot(
 ): WrappedTextSlot {
   const { baseSlot, initial, poses, getObstacles, theme } = options;
   const bands = getStockSlotLineBounds(baseSlot);
-  const obstacles = poses.flatMap((pose) => {
-    const collected = getObstacles(pose);
-    return [
-      ...collected.boxes,
-      ...getClippedSegmentBoxesForBands(collected.segments, bands),
-    ];
-  });
+  const obstacles =
+    bands.length === 0
+      ? []
+      : poses.flatMap((pose) => {
+          const collected = getObstacles(pose);
+          return [
+            ...collected.boxes,
+            ...getClippedSegmentBoxesForBands(collected.segments, bands),
+          ];
+        });
   return {
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({ bands, initial, obstacles }),
@@ -122,7 +125,7 @@ function _getDaySlots(
       initial: getPlannerPanelInnerEdges(baseSlot, metrics),
       poses: timeline,
       getObstacles: (pose) => {
-        return getPlannerObstaclesForPose({
+        return getPlannerObstacleBoxes({
           input,
           pose,
           metrics,
@@ -158,7 +161,7 @@ function _getBandSlots(
       initial: PLANNER_CANVAS_EDGES,
       poses: timeline,
       getObstacles: (pose) => {
-        return getPlannerObstaclesForPose({
+        return getPlannerObstacleBoxes({
           input,
           pose,
           metrics,

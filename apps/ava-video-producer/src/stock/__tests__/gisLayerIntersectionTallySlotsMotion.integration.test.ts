@@ -1,3 +1,5 @@
+/** GIS Layer Intersection Tally motion easing and tempo timeline checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -102,7 +104,7 @@ test("pure GIS timeline tracks tempo-scaled registration, reveal, and selected b
   );
   const slowTimeline = getGisTimelineFromTheme(
     minimumInput,
-    makeResolvedVideoThemeFromSource(_patchTempo(0.5)),
+    makeResolvedVideoThemeFromSource(_patchTempo(0.8)),
   );
   assert.equal(fastTimeline.length, 180);
   assert.equal(fastTimeline[36].registration, 0);

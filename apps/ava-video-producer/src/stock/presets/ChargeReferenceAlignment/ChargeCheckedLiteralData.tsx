@@ -1,7 +1,7 @@
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { ClassicLiteralDataText } from "../../primitives/LiteralDataText/ClassicLiteralDataText";
 import { GenericLiteralDataText } from "../../primitives/LiteralDataText/GenericLiteralDataText";
-import { useStockSingleLineTextSlot } from "../../primitives/useStockSingleLineTextSlot";
+import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -37,7 +37,7 @@ export function ChargeCheckedLiteralData(props: Readonly<Props>): ReactNode {
   const { slotId, value, x, y } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const data = tokens.text.graphic.data;
-  const slot = useStockSingleLineTextSlot(slotId);
+  const slot = useStockRawTextSlot(slotId);
   if (!_matchesSlot(slot, data, props)) {
     throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
   }

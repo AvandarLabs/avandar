@@ -1,4 +1,5 @@
 /** Pooled Donor Allocation slot inventory and shipped fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -60,6 +61,12 @@ test("pooled donor allocation declares caption, donor, conditional total, envelo
   assert.ok(!hiddenIds.includes("pool.remaining"));
   assert.ok(!hiddenIds.includes("requests.0.allocatedCredits"));
   assert.ok(!hiddenIds.includes("requests.1.allocatedCredits"));
+  const hiddenTotals = { ...minimumInput, showAllocationTotals: false };
+  [fixtures.classic(), _patchZeroStagger()].forEach((source) => {
+    const markup = fixtures.render(preset, hiddenTotals, source, 150);
+    assert.doesNotMatch(markup, /data-pool-balance=/);
+    assert.doesNotMatch(markup, /data-allocation-total=/);
+  });
 });
 
 test("pooled donor allocation classifies shipped fixtures honestly across Classic and curated faces", () => {
@@ -91,6 +98,9 @@ test("pooled donor allocation classifies shipped fixtures honestly across Classi
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
       if (fixture.id === "minimum") {
+        assert.throws(() => {
+          return fixtures.render(preset, fixture.input, source, 150);
+        }, /requests\.0\.ordinal/);
         const cleared = fixtures.report(
           preset,
           fixture.input,

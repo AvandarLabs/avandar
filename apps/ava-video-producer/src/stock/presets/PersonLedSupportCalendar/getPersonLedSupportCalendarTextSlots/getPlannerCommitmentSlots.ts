@@ -27,7 +27,7 @@ import {
   getPlannerPanelInnerEdges,
   type PlannerBuildContext,
 } from "./getPlannerGridSlots";
-import { getPlannerObstaclesForPose } from "./getPlannerObstacleBoxes";
+import { getPlannerObstacleBoxes } from "./getPlannerObstacleBoxes";
 import { getClippedSegmentBoxesForBands } from "./getPlannerSegmentObstacles";
 import type {
   StockTextRectangle,
@@ -114,7 +114,7 @@ function _buildExistingSlot(
     },
     poses: timeline,
     getObstacles: (pose) => {
-      return getPlannerObstaclesForPose({
+      return getPlannerObstacleBoxes({
         input,
         pose,
         metrics,
@@ -144,7 +144,7 @@ function _getSupportPoseBounds(
   const { context, bands, agreed, baseRect, pose } = options;
   const deltaX = pose.supportX - agreed.x;
   const deltaY = pose.supportY - agreed.y;
-  const collected = getPlannerObstaclesForPose({
+  const collected = getPlannerObstacleBoxes({
     input: context.input,
     pose,
     metrics: context.metrics,
@@ -210,7 +210,7 @@ function _getSupportProposalSlot(
       return pose.isProposal;
     }),
     getObstacles: (pose) => {
-      return getPlannerObstaclesForPose({
+      return getPlannerObstacleBoxes({
         input,
         pose,
         metrics,

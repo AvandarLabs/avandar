@@ -130,7 +130,7 @@ function _getDifferenceBracketBoxes(
 }
 
 /** Collects all window, notch, ruler, and bracket obstacles for one pose. */
-export function getChargeObstaclesForPose(
+export function getChargeObstacleBoxes(
   options: Readonly<ChargePoseObstacleOptions>,
 ): StockObstacleBox[] {
   const { input, pose, excludeInvoiceIndex, excludeReferenceIndex } = options;

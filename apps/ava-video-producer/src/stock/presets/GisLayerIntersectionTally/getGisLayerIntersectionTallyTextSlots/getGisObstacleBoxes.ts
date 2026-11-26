@@ -119,7 +119,7 @@ function _getHouseholdObstacles(
 }
 
 /** Collects map polygon, bracket, anchor, leader, and badge obstacles. */
-export function getGisObstaclesForPose(
+export function getGisObstacleBoxes(
   options: Readonly<GisPoseObstacleOptions>,
 ): GisPoseObstacles {
   const { input, pose, metrics, includeBackgroundLayers, minHouseholdIndex } =

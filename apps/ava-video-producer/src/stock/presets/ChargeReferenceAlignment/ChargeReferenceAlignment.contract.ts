@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ChargeReferenceAlignment.fixtures";
 import {
   METADATA,
@@ -29,10 +30,8 @@ export const chargeReferenceAlignmentContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: {
+  textLayout: createStockTextLayoutContract({
     structuralSchema: inputSchema,
-    getSlots: ({ input, theme }) => {
-      return getChargeReferenceAlignmentTextSlots({ input, theme });
-    },
-  },
+    getSlots: getChargeReferenceAlignmentTextSlots,
+  }),
 } satisfies StockContract<Input>;

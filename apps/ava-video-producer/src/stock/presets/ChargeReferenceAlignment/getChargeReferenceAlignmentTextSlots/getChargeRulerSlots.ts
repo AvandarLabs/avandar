@@ -14,7 +14,7 @@ import {
   CHARGE_CANVAS_EDGES,
   type ChargeBuildContext,
 } from "./getChargeContextSlots";
-import { getChargeObstaclesForPose } from "./getChargeObstacleBoxes";
+import { getChargeObstacleBoxes } from "./getChargeObstacleBoxes";
 import type {
   TextSlotIdentity,
   WrappedTextSlot,
@@ -56,7 +56,7 @@ function _buildClearedLabelSlot(
     : label;
   const bands = getStockSlotLineBounds(baseSlot);
   const obstacles = timeline.flatMap((pose) => {
-    return getChargeObstaclesForPose({ input, pose });
+    return getChargeObstacleBoxes({ input, pose });
   });
   return {
     ...baseSlot,
@@ -255,7 +255,7 @@ function _getRulerSpecs(
 }
 
 /** Declares top-level captions, ruler totals, and eligible difference slots. */
-export function getChargeRulerAndCaptionSlots(
+export function getChargeRulerSlots(
   context: Readonly<ChargeBuildContext>,
 ): WrappedTextSlot[] {
   return [

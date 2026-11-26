@@ -18,8 +18,11 @@ import {
   type AllocationFramePose,
   type AllocationThemeMetrics,
 } from "../PooledDonorAllocationTextGeometry";
-import { getAllocationObstaclesForPose } from "./getAllocationObstacleBoxes";
-import { getClippedAllocationSegmentBoxes } from "./getAllocationSegmentObstacles";
+import { getAllocationObstacleBoxes } from "./getAllocationObstacleBoxes";
+import {
+  getClippedAllocationSegmentBoxes,
+  type AllocationPoseObstacles,
+} from "./getAllocationSegmentObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -35,6 +38,7 @@ export type AllocationBuildContext = {
   theme: ResolvedVideoTheme;
   timeline: readonly AllocationFramePose[];
   metrics: AllocationThemeMetrics;
+  getDefaultPoseObstacles: () => readonly AllocationPoseObstacles[];
 };
 
 /** Full viewBox edges for outer canvas clearance checks. */
@@ -58,31 +62,51 @@ function _getDistinctWitnesses(values: readonly number[]): string[] {
     .map(String);
 }
 
+function _collectAllocationObstacles(
+  context: Readonly<AllocationBuildContext>,
+  bands: readonly StockSlotLineBox[],
+  excludeEnvelopeIndex?: number,
+) {
+  if (bands.length === 0) {
+    return [];
+  }
+  const { input, timeline, metrics } = context;
+  const poses =
+    excludeEnvelopeIndex === undefined
+      ? context.getDefaultPoseObstacles()
+      : timeline.map((pose) => {
+          return getAllocationObstacleBoxes({
+            input,
+            pose,
+            metrics,
+            excludeEnvelopeIndex,
+          });
+        });
+  return poses.flatMap((collected) => {
+    return [
+      ...collected.boxes,
+      ...getClippedAllocationSegmentBoxes(collected.segments, bands),
+    ];
+  });
+}
+
 function _clearRawSlot(
   context: Readonly<AllocationBuildContext>,
   baseSlot: SingleLineTextSlot,
   initial: Readonly<StockBoundsEdges>,
   excludeEnvelopeIndex?: number,
 ): SingleLineTextSlot {
-  const { input, theme, timeline, metrics } = context;
   const bands = _getRawSlotBands(baseSlot);
-  const obstacles = timeline.flatMap((pose) => {
-    const collected = getAllocationObstaclesForPose({
-      input,
-      pose,
-      metrics,
-      excludeEnvelopeIndex,
-    });
-    return [
-      ...collected.boxes,
-      ...getClippedAllocationSegmentBoxes(collected.segments, bands),
-    ];
-  });
+  const obstacles = _collectAllocationObstacles(
+    context,
+    bands,
+    excludeEnvelopeIndex,
+  );
   return {
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({ bands, initial, obstacles }),
     ...getAllocationSlotDiagnostic({
-      theme,
+      theme: context.theme,
       boxNeighbor:
         excludeEnvelopeIndex === undefined
           ? createAllocationNeighbor("funding.pool", "sketch.box")
@@ -145,7 +169,7 @@ function _getEnvelopeLabelSlot(
   context: Readonly<AllocationBuildContext>,
   index: number,
 ): WrappedTextSlot {
-  const { input, theme, timeline, metrics } = context;
+  const { input, theme } = context;
   const env = getAllocationEnvelopeGeometry(input, index);
   const baseSlot = getStockLabelSlot(
     theme,
@@ -159,13 +183,7 @@ function _getEnvelopeLabelSlot(
     3,
   );
   const bands = getStockSlotLineBounds(baseSlot);
-  const obstacles = timeline.flatMap((pose) => {
-    const collected = getAllocationObstaclesForPose({ input, pose, metrics });
-    return [
-      ...collected.boxes,
-      ...getClippedAllocationSegmentBoxes(collected.segments, bands),
-    ];
-  });
+  const obstacles = _collectAllocationObstacles(context, bands);
   return {
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({

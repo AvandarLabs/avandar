@@ -1,7 +1,8 @@
+/** GIS Layer Intersection Tally slot inventory and shipped fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
-import { VideoThemePresets } from "../../videoTheme/VideoThemePresets/VideoThemePresets";
+import { prop, propEq } from "@avandar/utils";
 import { gisLayerIntersectionTallyContract } from "../presets/GisLayerIntersectionTally/GisLayerIntersectionTally.contract";
 import {
   changedInput,
@@ -73,9 +74,7 @@ test("default, changed, and dense GIS fixtures honestly reject traveling badge o
   );
   assert.equal(defaultReport.ok, false);
   assert.ok(
-    defaultReport.issues.some((issue) => {
-      return issue.slotId === "households.1.badge";
-    }),
+    defaultReport.issues.some(propEq("slotId", "households.1.badge")),
     JSON.stringify(defaultReport.issues),
   );
   const changedReport = SupportAllocationAlignmentGisFixtures.report(
@@ -85,21 +84,33 @@ test("default, changed, and dense GIS fixtures honestly reject traveling badge o
   );
   assert.equal(changedReport.ok, false);
   assert.ok(
-    changedReport.issues.some((issue) => {
-      return issue.slotId === "households.0.badge";
-    }),
+    changedReport.issues.some(propEq("slotId", "households.0.badge")),
     JSON.stringify(changedReport.issues),
   );
-  const denseReport = SupportAllocationAlignmentGisFixtures.report(
-    PRESET,
-    denseInput,
-    theme,
+  assert.equal(
+    SupportAllocationAlignmentGisFixtures.report(PRESET, denseInput, theme).ok,
+    false,
   );
-  assert.equal(denseReport.ok, false);
+  assert.throws(() => {
+    return SupportAllocationAlignmentGisFixtures.render(
+      PRESET,
+      DEFAULT_INPUT,
+      theme,
+      150,
+    );
+  }, /households\.1\.badge/);
+  assert.throws(() => {
+    return SupportAllocationAlignmentGisFixtures.render(
+      PRESET,
+      { ...minimumInput, copy: { ...minimumInput.copy, context: "界" } },
+      theme,
+      150,
+    );
+  }, /copy\.context/);
 });
 
-test("classic theme admits all four shipped GIS fixtures without false failures", () => {
-  const classic = VideoThemePresets.getSourceById("classic");
+test("classic theme admits all four shipped GIS fixtures and hidden outlines render cleanly", () => {
+  const classic = SupportAllocationAlignmentGisFixtures.classic();
   fixtures.forEach(({ id, input }) => {
     const report = SupportAllocationAlignmentGisFixtures.report(
       PRESET,
@@ -111,5 +122,19 @@ test("classic theme admits all four shipped GIS fixtures without false failures"
       true,
       `classic ${id} failed: ${JSON.stringify(report.issues)}`,
     );
+  });
+  const hiddenOutlines = {
+    ...minimumInput,
+    showLayerOutlines: false,
+    measure: "households" as const,
+  };
+  [classic, SupportAllocationAlignmentGisFixtures.theme()].forEach((source) => {
+    const markup = SupportAllocationAlignmentGisFixtures.render(
+      PRESET,
+      hiddenOutlines,
+      source,
+      150,
+    );
+    assert.match(markup, /data-selected-quantity="1" data-total-quantity="2"/);
   });
 });

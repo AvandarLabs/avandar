@@ -1,4 +1,5 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { getGisLayerIntersectionTallyTextSlots } from "./getGisLayerIntersectionTallyTextSlots/getGisLayerIntersectionTallyTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./GisLayerIntersectionTally.fixtures";
 import {
@@ -29,10 +30,8 @@ export const gisLayerIntersectionTallyContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
-  textLayout: {
+  textLayout: createStockTextLayoutContract({
     structuralSchema: inputSchema,
-    getSlots: ({ input, theme }) => {
-      return getGisLayerIntersectionTallyTextSlots({ input, theme });
-    },
-  },
+    getSlots: getGisLayerIntersectionTallyTextSlots,
+  }),
 } satisfies StockContract<Input>;

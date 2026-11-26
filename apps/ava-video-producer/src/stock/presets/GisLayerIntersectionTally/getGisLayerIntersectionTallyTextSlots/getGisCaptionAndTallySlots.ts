@@ -9,7 +9,7 @@ import {
   type GisFramePose,
 } from "../GisLayerIntersectionTallyTextGeometry";
 import { GIS_CANVAS_EDGES, type GisBuildContext } from "./getGisHouseholdSlots";
-import { getGisObstaclesForPose } from "./getGisObstacleBoxes";
+import { getGisObstacleBoxes } from "./getGisObstacleBoxes";
 import { getClippedGisObstacles } from "./getGisSegmentObstacles";
 import type {
   TextSlotIdentity,
@@ -51,7 +51,7 @@ function _buildClearedGisLabel(
   const baseSlot = spec.slotId ? { ...label, slotId: spec.slotId } : label;
   const bands = getStockSlotLineBounds(baseSlot);
   const obstacles = spec.visibleFrames.flatMap((pose) => {
-    const poseObstacles = getGisObstaclesForPose({
+    const poseObstacles = getGisObstacleBoxes({
       input,
       pose,
       metrics,

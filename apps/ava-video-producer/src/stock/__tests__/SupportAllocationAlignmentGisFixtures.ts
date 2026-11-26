@@ -5,7 +5,10 @@ import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedV
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
@@ -78,6 +81,16 @@ function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   return validatedPatch;
 }
 
+function _graphicRole(size: string, color: string) {
+  return {
+    family: "$atomic.fontFamily.selected",
+    size,
+    weight: "$atomic.fontWeight.regular",
+    lineHeight: "$lineHeights.selected",
+    color,
+  };
+}
+
 function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
   const document = VideoThemeSchemas.parseVideoThemeDocument({
     schemaVersion: 1,
@@ -88,22 +101,14 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     other: {
       video: {
         atomic: {
-          fontFamily: {
-            arial: font,
-            courier: font,
-            selected: font,
-          },
+          fontFamily: { arial: font, courier: font, selected: font },
         },
         semantic: {
           text: {
             graphic: {
-              data: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.3xs",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                color: "$color.text",
-              },
+              data: _graphicRole("$fontSizes.3xs", "$color.text"),
+              secondary: _graphicRole("$fontSizes.md", "$color.textMuted"),
+              value: _graphicRole("$fontSizes.xs", "$color.text"),
             },
           },
         },
@@ -111,11 +116,7 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     },
   });
   return VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: document.id,
-      patches: [],
-      documents: [document],
-    },
+    snapshot: { themeId: document.id, patches: [], documents: [document] },
     overrideIds: [],
   });
 }
@@ -155,14 +156,11 @@ function _patchDataText({
             text: {
               graphic: {
                 data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
+                  ..._graphicRole("$fontSizes.3xs", "$color.text"),
                   weight: "$atomic.fontWeight.selected",
-                  lineHeight: "$lineHeights.selected",
                   ...(letterSpacing !== undefined
                     ? { letterSpacing: "$atomic.letterSpacing.selected" }
                     : {}),
-                  color: "$color.text",
                 },
               },
             },
@@ -225,12 +223,52 @@ function _render(
   );
 }
 
+function _extremeTheme(): VideoThemeSource {
+  return _patchTheme({
+    font: "inter",
+    lineHeight: 3.8,
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            fontWeight: { selected: 700 },
+            letterSpacing: { wideExtreme: 0.35 },
+            multiplier: { max: 3 },
+          },
+          semantic: {
+            corner: { scale: "$atomic.multiplier.max" },
+            stroke: { scale: "$atomic.multiplier.max" },
+            text: {
+              graphic: {
+                data: {
+                  ..._graphicRole("$fontSizes.3xs", "$color.text"),
+                  weight: "$atomic.fontWeight.selected",
+                  letterSpacing: "$atomic.letterSpacing.wideExtreme",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 /**
  * Pure Node preflight and checked SSR render harness for
  * `person-led-support-calendar`, `pooled-donor-allocation`,
  * `charge-reference-alignment`, and `gis-layer-intersection-tally`.
  */
 export const SupportAllocationAlignmentGisFixtures = {
+  /** Returns the built-in Classic theme source. */
+  classic: (): VideoThemeSource => {
+    return VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    });
+  },
+  /** Returns an extreme curated theme that collapses tight peer clearance. */
+  extremeTheme: _extremeTheme,
   /** Returns a validated theme source bound to `font` and `lineHeight`. */
   theme: _theme,
   /** Validates a sparse patch via `VideoThemeSchemas` over the base theme. */

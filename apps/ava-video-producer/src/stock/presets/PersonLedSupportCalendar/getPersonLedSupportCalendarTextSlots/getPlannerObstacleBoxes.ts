@@ -254,7 +254,7 @@ function _getPanelBoxes(
 }
 
 /** Collects all planner graphic obstacles for one frame pose. */
-export function getPlannerObstaclesForPose(
+export function getPlannerObstacleBoxes(
   options: Readonly<PlannerPoseObstacleOptions>,
 ): PlannerPoseObstacles {
   const {

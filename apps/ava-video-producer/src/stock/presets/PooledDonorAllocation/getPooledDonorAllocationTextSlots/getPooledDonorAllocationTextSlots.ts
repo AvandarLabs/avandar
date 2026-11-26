@@ -18,8 +18,11 @@ import {
   getAllocationEnvelopeAndPoolSlots,
   type AllocationBuildContext,
 } from "./getAllocationEnvelopeAndPoolSlots";
-import { getAllocationObstaclesForPose } from "./getAllocationObstacleBoxes";
-import { getClippedAllocationSegmentBoxes } from "./getAllocationSegmentObstacles";
+import { getAllocationObstacleBoxes } from "./getAllocationObstacleBoxes";
+import {
+  getClippedAllocationSegmentBoxes,
+  type AllocationPoseObstacles,
+} from "./getAllocationSegmentObstacles";
 import { getAllocationTimelineFromTheme } from "./getAllocationTimelineFromTheme";
 import { getAllocationTokenSlots } from "./getAllocationTokenSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -35,15 +38,17 @@ function _clearLabelSlot(
   context: Readonly<AllocationBuildContext>,
   baseSlot: WrappedTextSlot,
 ): WrappedTextSlot {
-  const { input, theme, timeline, metrics } = context;
+  const { theme } = context;
   const bands = getStockSlotLineBounds(baseSlot);
-  const obstacles = timeline.flatMap((pose) => {
-    const collected = getAllocationObstaclesForPose({ input, pose, metrics });
-    return [
-      ...collected.boxes,
-      ...getClippedAllocationSegmentBoxes(collected.segments, bands),
-    ];
-  });
+  const obstacles =
+    bands.length === 0
+      ? []
+      : context.getDefaultPoseObstacles().flatMap((collected) => {
+          return [
+            ...collected.boxes,
+            ...getClippedAllocationSegmentBoxes(collected.segments, bands),
+          ];
+        });
   return {
     ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
@@ -132,11 +137,20 @@ export function getPooledDonorAllocationTextSlots({
   input: Input;
   theme: ResolvedVideoTheme;
 }>): TextSlot[] {
+  const timeline = getAllocationTimelineFromTheme(input, theme);
+  const metrics = getAllocationThemeMetrics(theme);
+  let cachedDefaultObstacles: AllocationPoseObstacles[] | undefined;
   const context: AllocationBuildContext = {
     input,
     theme,
-    timeline: getAllocationTimelineFromTheme(input, theme),
-    metrics: getAllocationThemeMetrics(theme),
+    timeline,
+    metrics,
+    getDefaultPoseObstacles: () => {
+      cachedDefaultObstacles ??= timeline.map((pose) => {
+        return getAllocationObstacleBoxes({ input, pose, metrics });
+      });
+      return cachedDefaultObstacles;
+    },
   };
   const slots: TextSlot[] = [
     ..._getFundingAndDonorLabelSlots(context),

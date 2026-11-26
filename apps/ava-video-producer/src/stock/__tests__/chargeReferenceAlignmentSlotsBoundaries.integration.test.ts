@@ -1,3 +1,5 @@
+/** Charge Reference Alignment face, clearance, corner, and sketch bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
@@ -5,13 +7,13 @@ import {
   DEFAULT_INPUT,
   DENSE_INPUT,
 } from "../presets/ChargeReferenceAlignment/ChargeReferenceAlignment.fixtures";
-import { SupportAllocationAlignmentGisFixtures } from "./SupportAllocationAlignmentGisFixtures";
+import { SupportAllocationAlignmentGisFixtures as fixtures } from "./SupportAllocationAlignmentGisFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
 const PRESET = "charge-reference-alignment" as const;
 
 function _patchCornerScale(scale: number): VideoThemeSource {
-  return SupportAllocationAlignmentGisFixtures.patchTheme({
+  return fixtures.patchTheme({
     font: "inter",
     patch: {
       other: {
@@ -25,7 +27,7 @@ function _patchCornerScale(scale: number): VideoThemeSource {
 }
 
 function _patchRoughSketch(kind: "box" | "shape"): VideoThemeSource {
-  return SupportAllocationAlignmentGisFixtures.patchTheme({
+  return fixtures.patchTheme({
     patch: {
       other: {
         video: {
@@ -44,16 +46,16 @@ test("charge-reference-alignment face boundary passes under JetBrains Mono and r
       invoice: "WWWWWWWWWWW WWWWWWWWWWW WWWWWWWW",
     },
   };
-  const monoReport = SupportAllocationAlignmentGisFixtures.report(
+  const monoReport = fixtures.report(
     PRESET,
     boundaryInput,
-    SupportAllocationAlignmentGisFixtures.theme("jetbrainsMono", 3.8),
+    fixtures.theme("jetbrainsMono", 3.8),
   );
   assert.equal(monoReport.ok, true, JSON.stringify(monoReport.issues));
-  const figtreeReport = SupportAllocationAlignmentGisFixtures.report(
+  const figtreeReport = fixtures.report(
     PRESET,
     boundaryInput,
-    SupportAllocationAlignmentGisFixtures.theme("figtreeStudio", 3.8),
+    fixtures.theme("figtreeStudio", 3.8),
   );
   assert.equal(figtreeReport.ok, false);
   assert.ok(
@@ -64,10 +66,10 @@ test("charge-reference-alignment face boundary passes under JetBrains Mono and r
     }),
     JSON.stringify(figtreeReport.issues),
   );
-  const interReport = SupportAllocationAlignmentGisFixtures.report(
+  const interReport = fixtures.report(
     PRESET,
     boundaryInput,
-    SupportAllocationAlignmentGisFixtures.theme("inter", 3.8),
+    fixtures.theme("inter", 3.8),
   );
   assert.equal(interReport.ok, false);
   assert.ok(
@@ -77,52 +79,43 @@ test("charge-reference-alignment face boundary passes under JetBrains Mono and r
 });
 
 test("obstacle-free text-to-text clearance rejects wrapped copy.procedure overlapping copy.provider", () => {
-  const spacedTheme = SupportAllocationAlignmentGisFixtures.patchDataText({
+  const spacedTheme = fixtures.patchDataText({
     font: "figtreeStudio",
     lineHeight: 3.2,
     letterSpacing: 0.25,
   });
-  const controlInput = {
+  const procedure = "WWWWWWWW WWWWWWW";
+  const control = {
     ...DEFAULT_INPUT,
-    copy: { ...DEFAULT_INPUT.copy, procedure: "Proc" },
+    copy: { ...DEFAULT_INPUT.copy, procedure, provider: " " },
   };
-  const controlReport = SupportAllocationAlignmentGisFixtures.report(
-    PRESET,
-    controlInput,
-    spacedTheme,
-  );
-  assert.equal(controlReport.ok, true, JSON.stringify(controlReport.issues));
-  const collidingInput = {
+  const colliding = {
     ...DEFAULT_INPUT,
-    copy: { ...DEFAULT_INPUT.copy, procedure: "WWWWWWWW WWWWWWW" },
+    copy: { ...DEFAULT_INPUT.copy, procedure, provider: "Provider" },
   };
-  const collidingReport = SupportAllocationAlignmentGisFixtures.report(
-    PRESET,
-    collidingInput,
-    spacedTheme,
-  );
-  assert.equal(collidingReport.ok, false);
-  assert.ok(
-    collidingReport.issues.some((issue) => {
-      return (
-        issue.slotId === "copy.procedure" && issue.reason === "height-overflow"
-      );
-    }),
-    JSON.stringify(collidingReport.issues),
-  );
+  const passReport = fixtures.report(PRESET, control, spacedTheme);
+  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.doesNotThrow(() => {
+    return fixtures.render(PRESET, control, spacedTheme, 150);
+  });
+  const failReport = fixtures.report(PRESET, colliding, spacedTheme);
+  assert.equal(failReport.ok, false);
+  ["copy.procedure", "copy.provider"].forEach((slotId) => {
+    assert.ok(
+      failReport.issues.some((issue) => {
+        return issue.slotId === slotId && issue.reason === "height-overflow";
+      }),
+      JSON.stringify(failReport.issues),
+    );
+  });
+  assert.throws(() => {
+    return fixtures.render(PRESET, colliding, spacedTheme, 150);
+  }, /copy\.(procedure|provider)/);
 });
 
 test("rounded chip corners additively inset literal-data window bounds", () => {
-  const sharpSlots = SupportAllocationAlignmentGisFixtures.slots(
-    PRESET,
-    DENSE_INPUT,
-    _patchCornerScale(0),
-  );
-  const pillSlots = SupportAllocationAlignmentGisFixtures.slots(
-    PRESET,
-    DENSE_INPUT,
-    _patchCornerScale(6),
-  );
+  const sharpSlots = fixtures.slots(PRESET, DENSE_INPUT, _patchCornerScale(0));
+  const pillSlots = fixtures.slots(PRESET, DENSE_INPUT, _patchCornerScale(3));
   const sharpSlot = sharpSlots.find(propEq("slotId", "invoice.providerKey"));
   const pillSlot = pillSlots.find(propEq("slotId", "invoice.providerKey"));
   assert.ok(sharpSlot?.availableBounds && pillSlot?.availableBounds);
@@ -134,7 +127,7 @@ test("rounded chip corners additively inset literal-data window bounds", () => {
 });
 
 test("rough box sketch profiles attribute sketch.box to window-bounded slots", () => {
-  const boxReport = SupportAllocationAlignmentGisFixtures.report(
+  const boxReport = fixtures.report(
     PRESET,
     DEFAULT_INPUT,
     _patchRoughSketch("box"),
@@ -155,7 +148,7 @@ test("rough box sketch profiles attribute sketch.box to window-bounded slots", (
 });
 
 test("rough shape sketch profiles attribute sketch.shape to ruler and bracket slots", () => {
-  const shapeReport = SupportAllocationAlignmentGisFixtures.report(
+  const shapeReport = fixtures.report(
     PRESET,
     DEFAULT_INPUT,
     _patchRoughSketch("shape"),
@@ -173,4 +166,14 @@ test("rough shape sketch profiles attribute sketch.shape to ruler and bracket sl
       JSON.stringify(shapeReport.issues),
     );
   });
+});
+
+test("charge-reference-alignment clamps collapsed post-clearance bounds without invalid-input issues", () => {
+  const report = fixtures.report(PRESET, DENSE_INPUT, fixtures.extremeTheme());
+  assert.equal(report.ok, false);
+  assert.equal(
+    report.issues.filter(propEq("reason", "invalid-input")).length,
+    0,
+    JSON.stringify(report.issues),
+  );
 });

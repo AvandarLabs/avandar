@@ -20,9 +20,9 @@ type BatchBounds = {
 };
 
 type TokenFrameContext = {
-  input: Input;
   theme: ResolvedVideoTheme;
   identities: ReturnType<typeof getAllocationIdentitiesFromInput>;
+  placements: ReadonlyArray<ReturnType<typeof getAllocationTokenPlacement>>;
   trays: readonly AllocationTrayPose[];
   frame: number;
   poolStagger: number;
@@ -93,7 +93,7 @@ function _getSingleTokenPose(
   index: number,
 ): AllocationTokenPose {
   const token = ctx.identities[index];
-  const place = getAllocationTokenPlacement(ctx.input, ctx.identities, index);
+  const place = ctx.placements[index];
   const tray = ctx.trays[token.donorIndex];
   const pooling = getAllocationProgress(
     ctx.theme,
@@ -131,23 +131,13 @@ function _getSingleTokenPose(
 }
 
 function _getTokensForFrame(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
+  ctx: Readonly<Omit<TokenFrameContext, "trays" | "frame">>,
   trays: readonly AllocationTrayPose[],
   frame: number,
 ): AllocationTokenPose[] {
-  const identities = getAllocationIdentitiesFromInput(input);
-  const ctx: TokenFrameContext = {
-    input,
-    theme,
-    identities,
-    trays,
-    frame,
-    poolStagger: getAllocationScaledStagger(theme, 3),
-    batchStagger: getAllocationScaledStagger(theme, 20),
-  };
-  return identities.map((_token, index) => {
-    return _getSingleTokenPose(ctx, index);
+  const frameCtx: TokenFrameContext = { ...ctx, trays, frame };
+  return ctx.identities.map((_token, index) => {
+    return _getSingleTokenPose(frameCtx, index);
   });
 }
 
@@ -247,15 +237,26 @@ export function getAllocationTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): AllocationFramePose[] {
+  const identities = getAllocationIdentitiesFromInput(input);
+  const placements = identities.map((_token, index) => {
+    return getAllocationTokenPlacement(input, identities, index);
+  });
+  const tokenCtx = {
+    theme,
+    identities,
+    placements,
+    poolStagger: getAllocationScaledStagger(theme, 3),
+    batchStagger: getAllocationScaledStagger(theme, 20),
+  };
   const settledTrays = input.contributions.map((_donor, donorIndex) => {
     return _getTrayPose(input, theme, 150, donorIndex);
   });
-  const settledTokens = _getTokensForFrame(input, theme, settledTrays, 150);
+  const settledTokens = _getTokensForFrame(tokenCtx, settledTrays, 150);
   return LOOP_FRAMES.map((frame) => {
     const trays = input.contributions.map((_donor, donorIndex) => {
       return _getTrayPose(input, theme, frame, donorIndex);
     });
-    const tokens = _getTokensForFrame(input, theme, trays, frame);
+    const tokens = _getTokensForFrame(tokenCtx, trays, frame);
     return {
       frame,
       trays,

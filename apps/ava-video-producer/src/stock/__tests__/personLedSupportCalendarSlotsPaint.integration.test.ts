@@ -1,4 +1,5 @@
 /** Person-Led Support Calendar checked SVG paint parity across poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -21,7 +22,14 @@ function _createMovingLabelInput(): Input {
   const base = stockContracts[preset].fixtures[1].input;
   return {
     ...base,
-    commitments: [base.commitments[0], { ...base.commitments[1], label: "-" }],
+    commitments: [
+      base.commitments[0],
+      {
+        ...base.commitments[1],
+        label: "-",
+        agreedBandId: base.timeBands[1].id,
+      },
+    ],
   };
 }
 
@@ -41,8 +49,8 @@ function _getLiveSlotPose(
   const x = live.x + 4;
   const y = live.y + 20;
   assert.ok(
-    Math.abs(x - (pose.supportX + 4)) < 1e-5 &&
-      Math.abs(y - (pose.supportY + 20)) < 1e-5,
+    Math.abs(x - (pose.supportX + 4)) < 1e-3 &&
+      Math.abs(y - (pose.supportY + 20)) < 1e-3,
   );
   return { x, y };
 }

@@ -9,7 +9,7 @@ import {
   getChargeContextSlots,
   type ChargeBuildContext,
 } from "./getChargeContextSlots";
-import { getChargeRulerAndCaptionSlots } from "./getChargeRulerSlots";
+import { getChargeRulerSlots } from "./getChargeRulerSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ChargeReferenceAlignment.schema";
@@ -44,7 +44,7 @@ export function getChargeReferenceAlignmentTextSlots({
     metrics: getChargeThemeMetrics(theme),
   };
   const slots: TextSlot[] = [
-    ...getChargeRulerAndCaptionSlots(context),
+    ...getChargeRulerSlots(context),
     ...getChargeContextSlots(context),
   ];
   return withStockTextClearance(slots, getChargeClearanceRelations(input)).map(

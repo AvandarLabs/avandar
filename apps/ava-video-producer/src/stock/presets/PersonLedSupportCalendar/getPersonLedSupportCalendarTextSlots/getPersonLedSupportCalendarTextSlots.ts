@@ -16,7 +16,7 @@ import {
   getPlannerGridSlots,
   type PlannerBuildContext,
 } from "./getPlannerGridSlots";
-import { getPlannerObstaclesForPose } from "./getPlannerObstacleBoxes";
+import { getPlannerObstacleBoxes } from "./getPlannerObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,
@@ -77,7 +77,7 @@ function _getSceneSlots(
       initial: PLANNER_CANVAS_EDGES,
       poses: activePoses,
       getObstacles: (pose) => {
-        return getPlannerObstaclesForPose({
+        return getPlannerObstacleBoxes({
           input,
           pose,
           metrics,

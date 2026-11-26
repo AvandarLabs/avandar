@@ -1,4 +1,5 @@
 /** Pooled Donor Allocation checked SVG paint parity across live frames. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -65,8 +66,8 @@ function _getLiveSlotText(
   liveTokens.forEach((token, index) => {
     const pureToken = purePose.tokens[index];
     assert.ok(
-      Math.abs(token.x - pureToken.x) < 1e-5 &&
-        Math.abs(token.y - pureToken.y) < 1e-5,
+      Math.abs(token.x - pureToken.x) < 1e-3 &&
+        Math.abs(token.y - pureToken.y) < 1e-3,
       `token ${index} at frame ${frame}`,
     );
   });

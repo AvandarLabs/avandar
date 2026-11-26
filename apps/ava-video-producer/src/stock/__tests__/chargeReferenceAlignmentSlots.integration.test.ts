@@ -1,8 +1,9 @@
+/** Charge Reference Alignment slot inventory and shipped fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { VideoThemePresets } from "../../videoTheme/VideoThemePresets/VideoThemePresets";
 import { chargeReferenceAlignmentContract } from "../presets/ChargeReferenceAlignment/ChargeReferenceAlignment.contract";
 import {
   CHANGED_INPUT,
@@ -80,7 +81,7 @@ test("all four shipped charge-reference-alignment fixtures pass across curated f
 });
 
 test("classic theme admits dense and CJK charge alignment inputs without false failures", () => {
-  const classicTheme = VideoThemePresets.getSourceById("classic");
+  const classicTheme = SupportAllocationAlignmentGisFixtures.classic();
   const cjkInput = {
     ...DENSE_INPUT,
     invoice: {
@@ -109,4 +110,40 @@ test("classic theme admits dense and CJK charge alignment inputs without false f
       .roughness,
     0,
   );
+  assert.doesNotThrow(() => {
+    return SupportAllocationAlignmentGisFixtures.render(
+      PRESET,
+      cjkInput,
+      classicTheme,
+      150,
+    );
+  });
+});
+
+test("charge-reference-alignment renders hidden difference toggles cleanly and rejects CJK literal data", () => {
+  const hiddenDiff = { ...DEFAULT_INPUT, showDifference: false };
+  [
+    SupportAllocationAlignmentGisFixtures.classic(),
+    SupportAllocationAlignmentGisFixtures.theme(),
+  ].forEach((source) => {
+    const markup = SupportAllocationAlignmentGisFixtures.render(
+      PRESET,
+      hiddenDiff,
+      source,
+      150,
+    );
+    assert.doesNotMatch(markup, /data-difference-minor=/);
+  });
+  const literalCjk = {
+    ...DEFAULT_INPUT,
+    invoice: { ...DEFAULT_INPUT.invoice, procedureCode: "界" },
+  };
+  assert.throws(() => {
+    return SupportAllocationAlignmentGisFixtures.render(
+      PRESET,
+      literalCjk,
+      SupportAllocationAlignmentGisFixtures.theme(),
+      150,
+    );
+  }, /invoice\.procedureCode/);
 });

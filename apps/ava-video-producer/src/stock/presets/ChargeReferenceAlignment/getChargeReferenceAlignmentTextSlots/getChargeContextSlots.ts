@@ -23,7 +23,7 @@ import {
   type ChargeThemeMetrics,
 } from "../ChargeReferenceAlignmentTextGeometry";
 import { CONTEXT_FIELDS } from "../CONTEXT_FIELDS.constants";
-import { getChargeObstaclesForPose } from "./getChargeObstacleBoxes";
+import { getChargeObstacleBoxes } from "./getChargeObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -134,7 +134,7 @@ function _buildFieldLabelSlot(
   );
   const bands = getStockSlotLineBounds(baseSlot);
   const obstacles = timeline.flatMap((pose) => {
-    return getChargeObstaclesForPose({ input, pose });
+    return getChargeObstacleBoxes({ input, pose });
   });
   return {
     ...baseSlot,
@@ -176,7 +176,7 @@ function _buildInvoiceLiteralSlot(
   );
   const bands = _getSingleLineBands(baseSlot);
   const obstacles = timeline.flatMap((pose) => {
-    return getChargeObstaclesForPose({
+    return getChargeObstacleBoxes({
       input,
       pose,
       excludeInvoiceIndex: index,
@@ -228,7 +228,7 @@ function _getReferenceAvailableBounds(
       right: Math.min(ownEdges.right, STOCK_TEXT_CANVAS.width),
       bottom: Math.min(ownEdges.bottom, STOCK_TEXT_CANVAS.height - deltaY),
     };
-    const obstacles = getChargeObstaclesForPose({
+    const obstacles = getChargeObstacleBoxes({
       input,
       pose,
       excludeReferenceIndex: index,

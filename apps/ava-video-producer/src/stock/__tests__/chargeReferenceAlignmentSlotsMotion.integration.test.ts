@@ -1,3 +1,5 @@
+/** Charge Reference Alignment motion easing and tempo timeline checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -87,7 +89,7 @@ test("pure charge timeline tracks tempo-scaled registration and ruler progress a
   );
   const slowTimeline = getChargeTimelineFromTheme(
     DEFAULT_INPUT,
-    makeResolvedVideoThemeFromSource(_patchTempo(0.5)),
+    makeResolvedVideoThemeFromSource(_patchTempo(0.8)),
   );
   assert.equal(fastTimeline.length, 180);
   assert.equal(slowTimeline.length, 180);

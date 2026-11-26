@@ -21,7 +21,7 @@ import {
   type GisFramePose,
   type GisThemeMetrics,
 } from "../GisLayerIntersectionTallyTextGeometry";
-import { getGisObstaclesForPose } from "./getGisObstacleBoxes";
+import { getGisObstacleBoxes } from "./getGisObstacleBoxes";
 import {
   getClippedGisObstacles,
   shiftGisPoseObstacles,
@@ -94,7 +94,7 @@ function _getBadgePoseBounds(
     bottom: Math.min(ownEdges.bottom, STOCK_TEXT_CANVAS.height - deltaY),
   };
   const later = shiftGisPoseObstacles(
-    getGisObstaclesForPose({
+    getGisObstacleBoxes({
       input,
       pose,
       metrics,
@@ -198,7 +198,7 @@ function _clearHouseholdCaptionSlot(
   const bands = getStockSlotLineBounds(baseSlot);
   const obstacles = timeline.flatMap((pose) => {
     return getClippedGisObstacles(
-      getGisObstaclesForPose({
+      getGisObstacleBoxes({
         input,
         pose,
         metrics,

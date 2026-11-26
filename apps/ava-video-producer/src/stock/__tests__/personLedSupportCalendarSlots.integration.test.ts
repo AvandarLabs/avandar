@@ -1,4 +1,5 @@
 /** Person-Led Support Calendar slot inventory and shipped fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -32,6 +33,14 @@ test("person-led support calendar declares people, copy, grid, existing, proposa
   assert.equal(denseIds.length, 18);
   assert.ok(denseIds.includes("commitments.4.proposalLabel"));
   assert.ok(denseIds.includes("commitments.4.label"));
+  const hiddenGhost = {
+    ...stockContracts[preset].fixtures[1].input,
+    showOriginalAppointment: false,
+  };
+  [fixtures.classic(), fixtures.theme("figtreeStudio")].forEach((source) => {
+    const markup = fixtures.render(preset, hiddenGhost, source, 76);
+    assert.doesNotMatch(markup, /data-proposal-ghost=/);
+  });
 });
 
 test("person-led support calendar classifies shipped fixtures honestly across Classic and curated faces", () => {

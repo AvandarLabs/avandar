@@ -1,4 +1,5 @@
 /** Pooled Donor Allocation face, clearance, scoop, and witness bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -112,8 +113,13 @@ test("pooled donor allocation admits JetBrains Mono and rejects Inter when pool 
 
 test("pooled donor allocation enforces obstacle-free vertical clearance between pool and remaining labels", () => {
   const base = _getMinimumInput();
-  const tallTheme = _patchZeroStaggerData({ font: "inter", lineHeight: 2.2 });
-  const threeLinePool = `${"W".repeat(10)} ${"W".repeat(10)} ${"W".repeat(4)}`;
+  const tallTheme = _patchZeroStaggerData({
+    font: "inter",
+    lineHeight: 2.2,
+    weight: 700,
+    letterSpacing: 0.3,
+  });
+  const threeLinePool = "W".repeat(26);
   const controlInput: Input = {
     ...base,
     showAllocationTotals: false,
@@ -179,5 +185,18 @@ test("pooled donor allocation detects later-token occlusion on overlapping pooli
       );
     }),
     JSON.stringify(defaultReport.issues),
+  );
+});
+
+test("pooled donor allocation clamps collapsed post-clearance bounds without invalid-input issues", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());
+  assert.equal(report.ok, false);
+  assert.equal(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }).length,
+    0,
+    JSON.stringify(report.issues),
   );
 });

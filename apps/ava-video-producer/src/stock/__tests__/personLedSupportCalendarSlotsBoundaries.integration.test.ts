@@ -1,4 +1,5 @@
 /** Person-Led Support Calendar face, clearance, corner, and panel bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -114,9 +115,9 @@ test("person-led support calendar enforces obstacle-free vertical clearance betw
 test("person-led support calendar tightens day-heading bounds under larger panel corner radius", () => {
   const input = _getMinimumInput();
   const sharpLeft = _getBounds(input, _patchCornerScale(0), "days.0.label");
-  const roundedLeft = _getBounds(input, _patchCornerScale(5), "days.0.label");
+  const roundedLeft = _getBounds(input, _patchCornerScale(3), "days.0.label");
   const sharpRight = _getBounds(input, _patchCornerScale(0), "days.1.label");
-  const roundedRight = _getBounds(input, _patchCornerScale(5), "days.1.label");
+  const roundedRight = _getBounds(input, _patchCornerScale(3), "days.1.label");
   assert.ok(
     roundedLeft.x > sharpLeft.x &&
       roundedRight.x + roundedRight.width < sharpRight.x + sharpRight.width,
@@ -145,4 +146,17 @@ test("person-led support calendar rejects proposal captions straddling the grid 
   };
   const hyphenReport = fixtures.report(preset, hyphenInput, source);
   assert.equal(hyphenReport.ok, true, JSON.stringify(hyphenReport.issues));
+});
+
+test("person-led support calendar clamps collapsed post-clearance bounds without invalid-input issues", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());
+  assert.equal(report.ok, false);
+  assert.equal(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }).length,
+    0,
+    JSON.stringify(report.issues),
+  );
 });

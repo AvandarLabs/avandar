@@ -238,7 +238,7 @@ function _getTokenBoxes(
 }
 
 /** Collects pool, envelopes, trays, coordinator, scoop, and token obstacles. */
-export function getAllocationObstaclesForPose(
+export function getAllocationObstacleBoxes(
   options: Readonly<AllocationPoseObstacleOptions>,
 ): AllocationPoseObstacles {
   const { input, pose, metrics, excludeEnvelopeIndex } = options;

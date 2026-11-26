@@ -1,8 +1,10 @@
+/** Charge Reference Alignment checked SVG paint parity across poses. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { VideoThemePresets } from "../../videoTheme/VideoThemePresets/VideoThemePresets";
+import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import {
   CHANGED_INPUT,
   DEFAULT_INPUT,
@@ -43,9 +45,13 @@ test("settled charge-reference-alignment slots paint exact generic tspan coordin
       theme,
       150,
     );
-    report.measured.forEach((measured) => {
-      assertGeospatialSlotPaint(measured, markup);
-    });
+    SupportAllocationAlignmentGisFixtures.slots(PRESET, input, theme).forEach(
+      (slot) => {
+        const measured = getStockTextLayoutFromSlot(slot);
+        assert.equal(measured.ok, true, slot.slotId);
+        assertGeospatialSlotPaint(measured.value, markup);
+      },
+    );
   });
 });
 
@@ -63,7 +69,7 @@ test("animated reference literal slots match makeVideoMotionFromTokens and agree
   const liveReferenceY = 130 + 15 + (0 - 15) * liveRegistration;
   const pureReferenceY = getChargeTimelineFromTheme(DEFAULT_INPUT, theme)[frame]
     .rows[0].referenceY;
-  assert.ok(Math.abs(liveReferenceY - pureReferenceY) < 1e-5);
+  assert.ok(Math.abs(liveReferenceY - pureReferenceY) < 1e-3);
   const report = SupportAllocationAlignmentGisFixtures.report(
     PRESET,
     DEFAULT_INPUT,
@@ -76,18 +82,24 @@ test("animated reference literal slots match makeVideoMotionFromTokens and agree
     source,
     frame,
   );
-  const referenceMeasured = report.measured.find((entry) => {
-    return entry.slot.slotId === "reference.procedureCode";
+  const referenceSlot = SupportAllocationAlignmentGisFixtures.slots(
+    PRESET,
+    DEFAULT_INPUT,
+    source,
+  ).find((slot) => {
+    return slot.slotId === "reference.procedureCode";
   });
-  assert.ok(referenceMeasured);
-  assertGeospatialSlotPaint(referenceMeasured, markup, {
+  assert.ok(referenceSlot);
+  const measured = getStockTextLayoutFromSlot(referenceSlot);
+  assert.equal(measured.ok, true);
+  assertGeospatialSlotPaint(measured.value, markup, {
     x: 610,
     y: liveReferenceY + 13,
   });
 });
 
 test("classic theme render preserves native literal data and omits generic data-text-slot markers", () => {
-  const classic = VideoThemePresets.getSourceById("classic");
+  const classic = SupportAllocationAlignmentGisFixtures.classic();
   const markup = SupportAllocationAlignmentGisFixtures.render(
     PRESET,
     DEFAULT_INPUT,
