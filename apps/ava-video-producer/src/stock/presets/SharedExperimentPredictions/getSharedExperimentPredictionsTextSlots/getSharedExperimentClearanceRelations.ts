@@ -91,16 +91,21 @@ function _buildLaneRelations(
 function _buildFooterRelations(
   flatLaneIds: readonly string[],
 ): StockTextNeighbors[] {
+  const aboveFooter = [
+    "labels.experiment",
+    "labels.prediction",
+    ...flatLaneIds,
+  ];
   return [
     {
       slotId: "labels.observation",
-      above: flatLaneIds,
+      above: aboveFooter,
       below: ["observation.value", "caption"],
       right: ["labels.origin", "track.range"],
     },
     {
       slotId: "observation.value",
-      above: [...flatLaneIds, "labels.observation"],
+      above: [...aboveFooter, "labels.observation"],
       below: ["caption"],
       right: ["labels.origin", "track.range"],
     },
@@ -118,7 +123,7 @@ function _buildFooterRelations(
     {
       slotId: "caption",
       above: [
-        ...flatLaneIds,
+        ...aboveFooter,
         "labels.observation",
         "observation.value",
         "labels.origin",
@@ -139,18 +144,24 @@ export function getSharedExperimentClearanceRelations(
     return _getLaneIds(input, index);
   });
   const flatLaneIds = allLaneIds.flat();
+  const belowHeadings = [
+    ...flatLaneIds,
+    "labels.observation",
+    "observation.value",
+    "caption",
+  ];
   const laneRelations = allLaneIds.flatMap((_ids, index) => {
     return _buildLaneRelations(input, index, allLaneIds);
   });
   return [
     {
       slotId: "labels.experiment",
-      below: ["labels.prediction", ...flatLaneIds],
+      below: ["labels.prediction", ...belowHeadings],
     },
     {
       slotId: "labels.prediction",
       above: ["labels.experiment"],
-      below: flatLaneIds,
+      below: belowHeadings,
     },
     ...laneRelations,
     ..._buildFooterRelations(flatLaneIds),

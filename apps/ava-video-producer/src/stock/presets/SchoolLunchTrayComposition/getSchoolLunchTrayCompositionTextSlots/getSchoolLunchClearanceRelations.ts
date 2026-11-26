@@ -41,9 +41,9 @@ export function getSchoolLunchClearanceRelations(
     ...(input.emphasizeMissingComponents ? ["labels.missing"] : []),
   ];
   return [
-    { slotId: "labels.plan", below: legendIds },
+    { slotId: "labels.plan", below: [...legendIds, ...learnerIds] },
     ..._getRowRelations(legendIds, ["labels.plan"], learnerIds),
-    ..._getRowRelations(learnerIds, legendIds, []),
+    ..._getRowRelations(learnerIds, ["labels.plan", ...legendIds], []),
     ..._getRowRelations(tallyIds, [], ["caption"]),
     { slotId: "caption", above: tallyIds },
   ];

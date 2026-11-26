@@ -5,8 +5,108 @@ import {
 } from "../HouseholdMarketChoiceTextGeometry";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 
+type MarketPoint2D = {
+  x: number;
+  y: number;
+};
+
+type MiterCornerOptions = {
+  before: Readonly<MarketPoint2D>;
+  vertex: Readonly<MarketPoint2D>;
+  after: Readonly<MarketPoint2D>;
+  halfStroke: number;
+};
+
 const RETAILER_SCALE = 52 / 48;
 const SHOPPER_SCALE = 32 / 48;
+const SVG_MITER_LIMIT = 4;
+
+function _getUnitVector(
+  origin: Readonly<MarketPoint2D>,
+  target: Readonly<MarketPoint2D>,
+): MarketPoint2D | undefined {
+  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
+  if (length === 0) {
+    return undefined;
+  }
+  return {
+    x: (target.x - origin.x) / length,
+    y: (target.y - origin.y) / length,
+  };
+}
+
+function _getOuterCorner(
+  vertex: Readonly<MarketPoint2D>,
+  unitEdge: Readonly<MarketPoint2D>,
+  unitBisector: Readonly<MarketPoint2D>,
+  halfStroke: number,
+): MarketPoint2D {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
+}
+
+function _getBoxFromPoints(points: readonly MarketPoint2D[]): StockObstacleBox {
+  const xs = points.map((point) => {
+    return point.x;
+  });
+  const ys = points.map((point) => {
+    return point.y;
+  });
+  return {
+    xMin: Math.min(...xs),
+    xMax: Math.max(...xs),
+    yMin: Math.min(...ys),
+    yMax: Math.max(...ys),
+  };
+}
+
+function _getMiterCornerBox({
+  before,
+  vertex,
+  after,
+  halfStroke,
+}: Readonly<MiterCornerOptions>): StockObstacleBox | undefined {
+  const unitIn = _getUnitVector(vertex, before);
+  const unitOut = _getUnitVector(vertex, after);
+  if (!unitIn || !unitOut) {
+    return undefined;
+  }
+  const bisectorX = -(unitIn.x + unitOut.x);
+  const bisectorY = -(unitIn.y + unitOut.y);
+  const bisectorLength = Math.hypot(bisectorX, bisectorY);
+  const sinHalfAngle =
+    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
+    return undefined;
+  }
+  const unitBisector = {
+    x: bisectorX / bisectorLength,
+    y: bisectorY / bisectorLength,
+  };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  const miterDistance = halfStroke / sinHalfAngle;
+  const tip = {
+    x: vertex.x + unitBisector.x * miterDistance,
+    y: vertex.y + unitBisector.y * miterDistance,
+  };
+  return _getBoxFromPoints(
+    1 / sinHalfAngle <= SVG_MITER_LIMIT
+      ? [vertex, firstCorner, tip, secondCorner]
+      : [vertex, firstCorner, secondCorner],
+  );
+}
 
 function _getStaticSceneryBoxes(
   metrics: Readonly<MarketThemeMetrics>,
@@ -36,14 +136,34 @@ function _getStaticSceneryBoxes(
   ];
 }
 
+function _getSegmentBox(
+  first: Readonly<MarketPoint2D>,
+  second: Readonly<MarketPoint2D>,
+  half: number,
+): StockObstacleBox {
+  return {
+    xMin: Math.min(first.x, second.x) - half,
+    xMax: Math.max(first.x, second.x) + half,
+    yMin: Math.min(first.y, second.y) - half,
+    yMax: Math.max(first.y, second.y) + half,
+  };
+}
+
 function _getShopperBoxes(
   pose: Readonly<MarketFramePose>,
   metrics: Readonly<MarketThemeMetrics>,
 ): StockObstacleBox[] {
   const { x, y, handX, handY } = pose.shopper;
   const half = metrics.personHalfStroke;
-  const elbowX = x - 12;
-  const elbowY = handY + 8;
+  const shoulder = { x, y };
+  const elbow = { x: x - 12, y: handY + 8 };
+  const hand = { x: handX, y: handY };
+  const elbowMiter = _getMiterCornerBox({
+    before: shoulder,
+    vertex: elbow,
+    after: hand,
+    halfStroke: half,
+  });
   return [
     {
       xMin: x - (10 + half) * SHOPPER_SCALE,
@@ -51,18 +171,9 @@ function _getShopperBoxes(
       yMin: y - (21 + half) * SHOPPER_SCALE,
       yMax: y + (25 + half) * SHOPPER_SCALE,
     },
-    {
-      xMin: Math.min(x, elbowX) - half,
-      xMax: Math.max(x, elbowX) + half,
-      yMin: Math.min(y, elbowY) - half,
-      yMax: Math.max(y, elbowY) + half,
-    },
-    {
-      xMin: Math.min(elbowX, handX) - half,
-      xMax: Math.max(elbowX, handX) + half,
-      yMin: Math.min(elbowY, handY) - half,
-      yMax: Math.max(elbowY, handY) + half,
-    },
+    _getSegmentBox(shoulder, elbow, half),
+    _getSegmentBox(elbow, hand, half),
+    ...(elbowMiter ? [elbowMiter] : []),
     {
       xMin: handX - 3.5,
       xMax: handX + 3.5,
@@ -70,23 +181,16 @@ function _getShopperBoxes(
       yMax: handY + 3.5,
     },
     ...(pose.tenderArmVisible
-      ? [
-          {
-            xMin: x - half,
-            xMax: x + 12 + half,
-            yMin: y - half,
-            yMax: y + 10 + half,
-          },
-        ]
+      ? [_getSegmentBox(shoulder, { x: x + 12, y: y + 10 }, half)]
       : []),
   ];
 }
 
 /**
- * Collects shelf, retailer, basket, product card, shopper, arm, and tender
- * obstacle boxes at `pose` for all static market labels and readouts.
+ * Collects shelf, retailer, basket, product card, shopper, arm miter/bevel,
+ * and tender obstacle boxes at `pose` for all static market labels and numbers.
  */
-export function getMarketStaticObstaclesForPose(
+export function getMarketObstacleBoxes(
   pose: Readonly<MarketFramePose>,
   metrics: Readonly<MarketThemeMetrics>,
 ): StockObstacleBox[] {

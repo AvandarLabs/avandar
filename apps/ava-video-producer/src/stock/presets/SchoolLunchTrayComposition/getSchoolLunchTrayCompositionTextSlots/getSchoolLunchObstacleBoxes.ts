@@ -14,6 +14,9 @@ type FoodSymbolLocalSpan = Readonly<{
   xMax: number;
   yMin: number;
   yMax: number;
+  leftMiter?: number;
+  rightMiter?: number;
+  bottomMiter?: number;
 }>;
 
 type CompartmentObstacleOptions = {
@@ -34,14 +37,22 @@ const PERSON_SCALE = 32 / 48;
 
 /**
  * Exact local extents of each `FoodSymbol` outline before stroke expansion,
- * including Bezier extrema for beans, fruit stem, vegetables, and cup.
+ * including Bezier extrema and SVG miter outsets for vegetables and cup.
  */
 const FOOD_SYMBOL_SPANS: Record<FoodSymbolKind, FoodSymbolLocalSpan> = {
   grain: { xMin: -7, xMax: 7, yMin: -8, yMax: 8 },
   beans: { xMin: -9, xMax: 9, yMin: -7.125, yMax: 10 },
   fruit: { xMin: -8, xMax: 8, yMin: -12.167, yMax: 8 },
-  vegetables: { xMin: -8, xMax: 8, yMin: -10, yMax: 10 },
-  cup: { xMin: -7, xMax: 81 / 7, yMin: -9, yMax: 9 },
+  vegetables: {
+    xMin: -8,
+    xMax: 8,
+    yMin: -10,
+    yMax: 10,
+    leftMiter: 1.219,
+    rightMiter: 1.219,
+    bottomMiter: Math.hypot(8, 12) / 8,
+  },
+  cup: { xMin: -7, xMax: 81 / 7, yMin: -9, yMax: 9, leftMiter: 1.118 },
 };
 
 function _getFoodSymbolBox(
@@ -52,10 +63,10 @@ function _getFoodSymbolBox(
 ): StockObstacleBox {
   const span = FOOD_SYMBOL_SPANS[symbol];
   return {
-    xMin: centerX + span.xMin - halfStroke,
-    xMax: centerX + span.xMax + halfStroke,
+    xMin: centerX + span.xMin - halfStroke * (span.leftMiter ?? 1),
+    xMax: centerX + span.xMax + halfStroke * (span.rightMiter ?? 1),
     yMin: centerY + span.yMin - halfStroke,
-    yMax: centerY + span.yMax + halfStroke,
+    yMax: centerY + span.yMax + halfStroke * (span.bottomMiter ?? 1),
   };
 }
 
@@ -105,8 +116,9 @@ function _getTrayCompartmentBoxes(
     const tray = input.trays.find((candidate) => {
       return candidate.learnerId === learner.id;
     });
+    const servedIds = new Set(tray?.componentIds ?? []);
     return input.plannedComponents.map((component, componentIndex) => {
-      const isServed = tray?.componentIds.includes(component.id) ?? false;
+      const isServed = servedIds.has(component.id);
       const halfStroke =
         !isServed && input.emphasizeMissingComponents
           ? pose.emphasisHalfStroke
@@ -165,9 +177,9 @@ export function getSchoolLunchCompartmentObstaclesForPose(
   const tray = input.trays.find((candidate) => {
     return candidate.learnerId === learner.id;
   });
+  const servedIds = new Set(tray?.componentIds ?? []);
   return input.plannedComponents.flatMap((component, componentIndex) => {
-    const isServed = tray?.componentIds.includes(component.id) ?? false;
-    if (!isServed) {
+    if (!servedIds.has(component.id)) {
       return [];
     }
     const foodX = learnerX - 50;

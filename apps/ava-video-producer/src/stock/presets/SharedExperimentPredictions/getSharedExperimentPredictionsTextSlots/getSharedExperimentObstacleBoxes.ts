@@ -32,7 +32,7 @@ function _getDifferenceArrowBox(laneY: number): StockObstacleBox {
  * Collects the track panel frame and visible difference arrows at `pose` for
  * all static outside-track labels.
  */
-export function getSharedExperimentStaticObstaclesForPose(
+export function getSharedExperimentObstacleBoxes(
   input: Readonly<Input>,
   pose: Readonly<SharedExperimentFramePose>,
 ): StockObstacleBox[] {

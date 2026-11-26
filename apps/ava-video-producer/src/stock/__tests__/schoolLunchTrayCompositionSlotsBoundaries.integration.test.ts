@@ -1,4 +1,5 @@
 /** School Lunch Tray Composition face, toggle, corner, and clearance bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -97,19 +98,24 @@ test("school lunch admits the same long component label when showComponentNames 
   const base = stockContracts[preset].defaultInput;
   const tallTheme = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.9,
+    lineHeight: 1.75,
     weight: 700,
     letterSpacing: 0.2,
   });
   const namedInput: Input = {
     ...base,
     plannedComponents: [
-      { ...base.plannedComponents[0], label: `${"W".repeat(18)}g` },
+      { ...base.plannedComponents[0], label: "WWWW WWWW WWWW WWWW" },
       ...base.plannedComponents.slice(1),
     ],
   };
   const indexedInput: Input = { ...namedInput, showComponentNames: false };
-  assert.equal(fixtures.report(preset, namedInput, tallTheme).ok, false);
+  const namedReport = fixtures.report(preset, namedInput, tallTheme);
+  assert.equal(namedReport.ok, false);
+  assert.ok(
+    _hasIssue(namedReport, "trays.0.compartments.0.label", "height-overflow"),
+    JSON.stringify(namedReport.issues),
+  );
   const indexedReport = fixtures.report(preset, indexedInput, tallTheme);
   assert.equal(indexedReport.ok, true, JSON.stringify(indexedReport.issues));
   assert.doesNotThrow(() => {
@@ -148,31 +154,26 @@ test("school lunch tightens missing compartment bounds under scaled stroke and c
 
 test("school lunch enforces obstacle-free vertical clearance between tally matchesPlan and caption", () => {
   const base = stockContracts[preset].defaultInput;
-  const clearanceInput: Input = {
-    ...base,
-    labels: {
-      ...base.labels,
-      matchesPlan: "WWWWWWWWW WWWWWWWWW WWWWWW",
-    },
-  };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.5,
-    weight: 700,
-    letterSpacing: 0.2,
-  });
   const tallSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.0,
     weight: 700,
     letterSpacing: 0.2,
   });
-  const passReport = fixtures.report(preset, clearanceInput, compactSource);
+  const shared: Input = {
+    ...base,
+    labels: {
+      ...base.labels,
+      matchesPlan: "WWWWWWWWW WWWWWWWWW WWWWWW",
+    },
+  };
+  const controlInput: Input = { ...shared, caption: " " };
+  const passReport = fixtures.report(preset, controlInput, tallSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, clearanceInput, compactSource, 150);
+    return fixtures.render(preset, controlInput, tallSource, 150);
   });
-  const failReport = fixtures.report(preset, clearanceInput, tallSource);
+  const failReport = fixtures.report(preset, shared, tallSource);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "labels.matchesPlan", "height-overflow") &&
@@ -180,6 +181,19 @@ test("school lunch enforces obstacle-free vertical clearance between tally match
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, clearanceInput, tallSource, 150);
+    return fixtures.render(preset, shared, tallSource, 150);
   }, /labels\.matchesPlan|caption/);
+});
+
+test("school lunch clamps collapsed post-clearance bounds without invalid-input issues", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());
+  assert.equal(report.ok, false);
+  assert.equal(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }).length,
+    0,
+    JSON.stringify(report.issues),
+  );
 });

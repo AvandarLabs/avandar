@@ -1,4 +1,5 @@
 /** Shared Experiment motion easing, tempo, stagger, and sketch checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -148,8 +149,9 @@ test("shared experiment attributes rough box and rough shape honestly while admi
   assert.equal(roughBox.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(roughBox, "labels.origin", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "labels.experiment", "sketch.box") &&
       _hasUnsupportedGeometry(roughBox, "learners.0.value", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBox, "labels.experiment", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "caption", "sketch.box") &&
       !_hasUnsupportedGeometry(roughBox, "learners.0.flag", "sketch.box"),
     JSON.stringify(roughBox.issues),
   );
@@ -160,6 +162,11 @@ test("shared experiment attributes rough box and rough shape honestly while admi
       _hasUnsupportedGeometry(
         roughShape,
         "learners.0.difference",
+        "sketch.shape",
+      ) &&
+      _hasUnsupportedGeometry(
+        roughShape,
+        "labels.observation",
         "sketch.shape",
       ) &&
       !_hasUnsupportedGeometry(roughShape, "labels.origin", "sketch.shape"),

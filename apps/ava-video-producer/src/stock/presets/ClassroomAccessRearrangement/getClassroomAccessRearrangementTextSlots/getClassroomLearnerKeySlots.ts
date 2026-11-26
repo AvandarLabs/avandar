@@ -18,7 +18,7 @@ import {
   type ClassroomFramePose,
   type ClassroomThemeMetrics,
 } from "../ClassroomAccessRearrangementTextGeometry";
-import { getClassroomObstaclesForPose } from "./getClassroomObstacleBoxes";
+import { getClassroomObstacleBoxes } from "./getClassroomObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
@@ -109,7 +109,7 @@ function _getKeyPoseObstacles(
     });
     return _shiftBoxes(
       [
-        ...getClassroomObstaclesForPose(input, pose, metrics, globalBands),
+        ...getClassroomObstacleBoxes(input, pose, metrics, globalBands),
         ...otherKeyBoxes,
       ],
       deltaX,

@@ -1,4 +1,5 @@
 /** Shared Experiment face, track-panel, toggle, and clearance boundaries. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -108,40 +109,48 @@ test("shared experiment bounds track origin top and difference readout left agai
   );
 });
 
-test("shared experiment enforces obstacle-free vertical clearance between observation label and value", () => {
+test("shared experiment enforces obstacle-free vertical clearance between track origin and caption", () => {
   const base = stockContracts[preset].defaultInput;
-  const clearanceInput: Input = {
+  const tallSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+    letterSpacing: 0.25,
+  });
+  const shared: Input = {
     ...base,
     labels: {
       ...base.labels,
-      observation: `${"W".repeat(23)}g`,
+      origin: "WWWWWWWW WWWWWWW WWWWWWW",
     },
   };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.5,
-    weight: 700,
-    letterSpacing: 0.2,
-  });
-  const tallSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 2.6,
-    weight: 700,
-    letterSpacing: 0.2,
-  });
-  const passReport = fixtures.report(preset, clearanceInput, compactSource);
+  const controlInput: Input = { ...shared, caption: " " };
+  const passReport = fixtures.report(preset, controlInput, tallSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, clearanceInput, compactSource, 150);
+    return fixtures.render(preset, controlInput, tallSource, 150);
   });
-  const failReport = fixtures.report(preset, clearanceInput, tallSource);
+  const failReport = fixtures.report(preset, shared, tallSource);
   assert.equal(failReport.ok, false);
   assert.ok(
-    _hasIssue(failReport, "labels.observation", "height-overflow") &&
-      _hasIssue(failReport, "observation.value", "height-overflow"),
+    _hasIssue(failReport, "labels.origin", "height-overflow") &&
+      _hasIssue(failReport, "caption", "height-overflow"),
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, clearanceInput, tallSource, 150);
-  }, /labels\.observation|observation\.value/);
+    return fixtures.render(preset, shared, tallSource, 150);
+  }, /labels\.origin|caption/);
+});
+
+test("shared experiment clamps collapsed post-clearance bounds without invalid-input issues", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());
+  assert.equal(report.ok, false);
+  assert.equal(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }).length,
+    0,
+    JSON.stringify(report.issues),
+  );
 });

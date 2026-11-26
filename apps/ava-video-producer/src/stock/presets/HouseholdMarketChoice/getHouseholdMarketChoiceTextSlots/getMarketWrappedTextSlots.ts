@@ -9,29 +9,24 @@ import {
   createMarketNeighbor,
   getMarketSlotDiagnostic,
 } from "../HouseholdMarketChoiceTextGeometry";
-import { getMarketStaticObstaclesForPose } from "./getMarketObstacleBoxes";
+import { getMarketObstacleBoxes } from "./getMarketObstacleBoxes";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { MarketBuildContext } from "./getMarketRawTextSlots";
 
-type WrappedSlotSpec = {
-  slot: WrappedTextSlot;
-  box: boolean;
-  shape: boolean;
-  motionKinds: ReadonlyArray<"travel" | "reveal">;
-};
+const STATIC_MARKET_MOTION = ["travel", "reveal"] as const;
 
 function _finalizeWrappedSlot(
   context: Readonly<MarketBuildContext>,
-  spec: Readonly<WrappedSlotSpec>,
+  baseSlot: WrappedTextSlot,
 ): WrappedTextSlot {
   const { theme, timeline, metrics } = context;
   const obstacles = timeline.flatMap((pose) => {
-    return getMarketStaticObstaclesForPose(pose, metrics);
+    return getMarketObstacleBoxes(pose, metrics);
   });
   return {
-    ...spec.slot,
+    ...baseSlot,
     availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(spec.slot),
+      bands: getStockSlotLineBounds(baseSlot),
       initial: {
         left: STOCK_TEXT_CANVAS.x,
         top: STOCK_TEXT_CANVAS.y,
@@ -42,23 +37,20 @@ function _finalizeWrappedSlot(
     }),
     ...getMarketSlotDiagnostic({
       theme,
-      boxNeighbor: spec.box
-        ? createMarketNeighbor("market.product", "sketch.box")
-        : undefined,
-      shapeNeighbor: spec.shape
-        ? createMarketNeighbor("market.scenery", "sketch.shape")
-        : undefined,
-      motionKinds: spec.motionKinds,
-      motionNeighbor: spec.motionKinds.length
-        ? createMarketNeighbor("market.travel", "motion.travel.easing")
-        : undefined,
+      boxNeighbor: createMarketNeighbor("market.product", "sketch.box"),
+      shapeNeighbor: createMarketNeighbor("market.scenery", "sketch.shape"),
+      motionKinds: STATIC_MARKET_MOTION,
+      motionNeighbor: createMarketNeighbor(
+        "market.travel",
+        "motion.travel.easing",
+      ),
     }),
   };
 }
 
-function _getHeaderAndRoleSpecs(
+function _getHeaderAndRoleSlots(
   context: Readonly<MarketBuildContext>,
-): WrappedSlotSpec[] {
+): WrappedTextSlot[] {
   const { input, theme } = context;
   const caption = getStockLabelSlot(
     theme,
@@ -76,58 +68,48 @@ function _getHeaderAndRoleSpecs(
     ["retailer", input.labels.retailer, 710, 210],
   ];
   return [
-    { slot: caption, box: false, shape: false, motionKinds: [] },
-    ...roleRows.map(([key, text, x, width]): WrappedSlotSpec => {
-      return {
-        slot: getStockLabelSlot(
-          theme,
-          HOUSEHOLD_MARKET_ITEM,
-          ["labels", key],
-          text,
-          x,
-          340,
-          width,
-          14,
-          3,
-        ),
-        box: true,
-        shape: true,
-        motionKinds: ["travel", "reveal"],
-      };
+    caption,
+    ...roleRows.map(([key, text, x, width]) => {
+      return getStockLabelSlot(
+        theme,
+        HOUSEHOLD_MARKET_ITEM,
+        ["labels", key],
+        text,
+        x,
+        340,
+        width,
+        14,
+        3,
+      );
     }),
   ];
 }
 
-function _getRemainingSpec(
+function _getRemainingSlot(
   context: Readonly<MarketBuildContext>,
-): WrappedSlotSpec[] {
+): WrappedTextSlot[] {
   const { input, theme } = context;
   if (!input.showRemainingBalance) {
     return [];
   }
   return [
-    {
-      slot: getStockLabelSlot(
-        theme,
-        HOUSEHOLD_MARKET_ITEM,
-        ["labels", "remaining"],
-        input.labels.remaining,
-        40,
-        521,
-        190,
-        12,
-        3,
-      ),
-      box: false,
-      shape: true,
-      motionKinds: ["travel", "reveal"],
-    },
+    getStockLabelSlot(
+      theme,
+      HOUSEHOLD_MARKET_ITEM,
+      ["labels", "remaining"],
+      input.labels.remaining,
+      40,
+      521,
+      190,
+      12,
+      3,
+    ),
   ];
 }
 
-function _getCheckoutLabelSpecs(
+function _getCheckoutLabelSlots(
   context: Readonly<MarketBuildContext>,
-): WrappedSlotSpec[] {
+): WrappedTextSlot[] {
   const { input, theme } = context;
   const rowSpecs: ReadonlyArray<[string, string, number, number]> = [
     ["total", input.labels.total, 280, 220],
@@ -145,26 +127,21 @@ function _getCheckoutLabelSpecs(
     1,
   );
   return [
-    ..._getRemainingSpec(context),
-    ...rowSpecs.map(([key, text, x, width]): WrappedSlotSpec => {
-      return {
-        slot: getStockLabelSlot(
-          theme,
-          HOUSEHOLD_MARKET_ITEM,
-          ["labels", key],
-          text,
-          x,
-          521,
-          width,
-          12,
-          3,
-        ),
-        box: false,
-        shape: true,
-        motionKinds: ["travel", "reveal"],
-      };
+    ..._getRemainingSlot(context),
+    ...rowSpecs.map(([key, text, x, width]) => {
+      return getStockLabelSlot(
+        theme,
+        HOUSEHOLD_MARKET_ITEM,
+        ["labels", key],
+        text,
+        x,
+        521,
+        width,
+        12,
+        3,
+      );
     }),
-    { slot: tender, box: false, shape: false, motionKinds: [] },
+    tender,
   ];
 }
 
@@ -173,31 +150,24 @@ export function getMarketWrappedTextSlots(
   context: Readonly<MarketBuildContext>,
 ): WrappedTextSlot[] {
   const { input, theme } = context;
-  const productSpecs: WrappedSlotSpec[] = input.products.map(
-    (product, index) => {
-      return {
-        slot: getStockLabelSlot(
-          theme,
-          HOUSEHOLD_MARKET_ITEM,
-          ["products", index, "label"],
-          product.label,
-          42 + index * 176,
-          128,
-          156,
-          14,
-          4,
-        ),
-        box: false,
-        shape: false,
-        motionKinds: [],
-      };
-    },
-  );
+  const productSlots = input.products.map((product, index) => {
+    return getStockLabelSlot(
+      theme,
+      HOUSEHOLD_MARKET_ITEM,
+      ["products", index, "label"],
+      product.label,
+      42 + index * 176,
+      128,
+      156,
+      14,
+      4,
+    );
+  });
   return [
-    ..._getHeaderAndRoleSpecs(context),
-    ...productSpecs,
-    ..._getCheckoutLabelSpecs(context),
-  ].map((spec) => {
-    return _finalizeWrappedSlot(context, spec);
+    ..._getHeaderAndRoleSlots(context),
+    ...productSlots,
+    ..._getCheckoutLabelSlots(context),
+  ].map((slot) => {
+    return _finalizeWrappedSlot(context, slot);
   });
 }

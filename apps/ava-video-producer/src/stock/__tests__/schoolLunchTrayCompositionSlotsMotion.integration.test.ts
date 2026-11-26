@@ -1,4 +1,5 @@
 /** School Lunch Tray Composition motion easing, tempo, stagger, and sketch. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -148,7 +149,8 @@ test("school lunch attributes rough box and rough shape honestly while admitting
     ) &&
       _hasUnsupportedGeometry(roughBox, "learners.0.label", "sketch.box") &&
       _hasUnsupportedGeometry(roughBox, "labels.matchesPlan", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBox, "labels.plan", "sketch.box"),
+      _hasUnsupportedGeometry(roughBox, "labels.plan", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "caption", "sketch.box"),
     JSON.stringify(roughBox.issues),
   );
   const roughShape = fixtures.report(preset, input, _patchRoughSketch("shape"));
@@ -164,11 +166,13 @@ test("school lunch attributes rough box and rough shape honestly while admitting
         "plannedComponents.2.label",
         "sketch.shape",
       ) &&
+      _hasUnsupportedGeometry(roughShape, "labels.plan", "sketch.shape") &&
       !_hasUnsupportedGeometry(
         roughShape,
         "plannedComponents.0.label",
         "sketch.shape",
-      ),
+      ) &&
+      !_hasUnsupportedGeometry(roughShape, "caption", "sketch.shape"),
     JSON.stringify(roughShape.issues),
   );
   const classicExtreme = _createClassicExtremeTheme();

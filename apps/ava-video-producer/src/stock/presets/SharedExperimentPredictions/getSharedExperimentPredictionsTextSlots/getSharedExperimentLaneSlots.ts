@@ -56,7 +56,7 @@ function _getLearnerIdentitySlots(
       context,
       baseSlot,
       isVisible: _alwaysVisible,
-      includeBoxNeighbor: false,
+      includeBoxNeighbor: true,
       includeShapeNeighbor: input.showDistanceDifferences,
     });
   });

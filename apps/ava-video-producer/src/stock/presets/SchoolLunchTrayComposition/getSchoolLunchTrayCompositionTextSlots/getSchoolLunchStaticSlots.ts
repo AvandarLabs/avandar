@@ -21,9 +21,7 @@ type StaticSlotOptions = {
   context: Readonly<SchoolLunchBuildContext>;
   baseSlot: WrappedTextSlot;
   isVisible: (pose: Readonly<SchoolLunchFramePose>) => boolean;
-  includeBoxNeighbor: boolean;
   includeShapeNeighbor: boolean;
-  includeTravelGuard: boolean;
 };
 
 type SchoolLunchStaticSlots = {
@@ -34,6 +32,8 @@ type SchoolLunchStaticSlots = {
   captionSlot: WrappedTextSlot;
 };
 
+type TallyRowSpec = readonly [readonly string[], string, number, number];
+
 function _alwaysVisible(): boolean {
   return true;
 }
@@ -42,13 +42,17 @@ function _isTallyVisible(pose: Readonly<SchoolLunchFramePose>): boolean {
   return pose.tallyVisible;
 }
 
+function _isSketchedFoodSymbol(
+  symbol: Input["plannedComponents"][number]["symbol"] | undefined,
+): boolean {
+  return symbol === "fruit" || symbol === "vegetables";
+}
+
 function _finalizeStaticSlot({
   context,
   baseSlot,
   isVisible,
-  includeBoxNeighbor,
   includeShapeNeighbor,
-  includeTravelGuard,
 }: Readonly<StaticSlotOptions>): WrappedTextSlot {
   const { input, theme, timeline, metrics } = context;
   const obstacles = timeline.filter(isVisible).flatMap((pose) => {
@@ -68,16 +72,15 @@ function _finalizeStaticSlot({
     }),
     ...getSchoolLunchSlotDiagnostic({
       theme,
-      boxNeighbor: includeBoxNeighbor
-        ? createSchoolLunchNeighbor("lunch.table", "sketch.box")
-        : undefined,
+      boxNeighbor: createSchoolLunchNeighbor("lunch.table", "sketch.box"),
       shapeNeighbor: includeShapeNeighbor
         ? createSchoolLunchNeighbor("lunch.symbol", "sketch.shape")
         : undefined,
-      motionKinds: includeTravelGuard ? ["travel"] : undefined,
-      motionNeighbor: includeTravelGuard
-        ? createSchoolLunchNeighbor("trays.travel", "motion.travel.easing")
-        : undefined,
+      motionKinds: ["travel"],
+      motionNeighbor: createSchoolLunchNeighbor(
+        "trays.travel",
+        "motion.travel.easing",
+      ),
     }),
   };
 }
@@ -86,7 +89,7 @@ function _buildLegendPair(
   theme: ResolvedVideoTheme,
   component: Readonly<Input["plannedComponents"][number]>,
   index: number,
-): WrappedTextSlot[] {
+): [WrappedTextSlot, WrappedTextSlot] {
   const baseX = 48 + index * 220;
   return [
     {
@@ -121,17 +124,29 @@ function _buildLegendPair(
 function _getLegendSlots(
   context: Readonly<SchoolLunchBuildContext>,
 ): WrappedTextSlot[] {
-  return context.input.plannedComponents.flatMap((component, index) => {
-    const isSketchedSymbol =
-      component.symbol === "fruit" || component.symbol === "vegetables";
-    return _buildLegendPair(context.theme, component, index).map((baseSlot) => {
+  const components = context.input.plannedComponents;
+  return components.flatMap((component, index) => {
+    const isSketched = _isSketchedFoodSymbol(component.symbol);
+    const hasSketchedRight = _isSketchedFoodSymbol(
+      components[index + 1]?.symbol,
+    );
+    const [indexSlot, labelSlot] = _buildLegendPair(
+      context.theme,
+      component,
+      index,
+    );
+    return [
+      { baseSlot: indexSlot, includeShapeNeighbor: isSketched },
+      {
+        baseSlot: labelSlot,
+        includeShapeNeighbor: isSketched || hasSketchedRight,
+      },
+    ].map(({ baseSlot, includeShapeNeighbor }) => {
       return _finalizeStaticSlot({
         context,
         baseSlot,
         isVisible: _alwaysVisible,
-        includeBoxNeighbor: false,
-        includeShapeNeighbor: isSketchedSymbol,
-        includeTravelGuard: false,
+        includeShapeNeighbor,
       });
     });
   });
@@ -139,6 +154,7 @@ function _getLegendSlots(
 
 function _getLearnerSlots(
   context: Readonly<SchoolLunchBuildContext>,
+  hasSketchedLegendSymbol: boolean,
 ): WrappedTextSlot[] {
   const { input, theme } = context;
   return input.learners.map((learner, index) => {
@@ -160,14 +176,10 @@ function _getLearnerSlots(
       context,
       baseSlot,
       isVisible: _alwaysVisible,
-      includeBoxNeighbor: true,
-      includeShapeNeighbor: false,
-      includeTravelGuard: true,
+      includeShapeNeighbor: hasSketchedLegendSymbol,
     });
   });
 }
-
-type TallyRowSpec = readonly [readonly string[], string, number, number];
 
 function _buildTallyBaseSlots(
   input: Readonly<Input>,
@@ -176,13 +188,12 @@ function _buildTallyBaseSlots(
   const complete = input.trays.filter((tray) => {
     return tray.componentIds.length === input.plannedComponents.length;
   }).length;
-  const missingRows: readonly TallyRowSpec[] = input.emphasizeMissingComponents
-    ? [[["labels", "missing"], input.labels.missing, 690, 220]]
-    : [];
   const rows: readonly TallyRowSpec[] = [
     [["labels", "matchesPlan"], input.labels.matchesPlan, 180, 230],
     [["labels", "plannedTrays"], input.labels.plannedTrays, 440, 220],
-    ...missingRows,
+    ...(input.emphasizeMissingComponents
+      ? ([[["labels", "missing"], input.labels.missing, 690, 220]] as const)
+      : []),
   ];
   return [
     {
@@ -215,47 +226,45 @@ function _buildTallyBaseSlots(
   ];
 }
 
-function _getEdgeSlots(context: Readonly<SchoolLunchBuildContext>): {
-  planSlot: WrappedTextSlot;
-  captionSlot: WrappedTextSlot;
-} {
+function _getEdgeSlots(
+  context: Readonly<SchoolLunchBuildContext>,
+  hasSketchedLegendSymbol: boolean,
+): { planSlot: WrappedTextSlot; captionSlot: WrappedTextSlot } {
   const { input, theme } = context;
+  const planBase = getStockLabelSlot(
+    theme,
+    SCHOOL_LUNCH_ITEM,
+    ["labels", "plan"],
+    input.labels.plan,
+    48,
+    34,
+    864,
+    20,
+    1,
+  );
+  const captionBase = getStockLabelSlot(
+    theme,
+    SCHOOL_LUNCH_ITEM,
+    ["caption"],
+    input.caption,
+    48,
+    589,
+    864,
+    12,
+    1,
+  );
   return {
     planSlot: _finalizeStaticSlot({
       context,
-      baseSlot: getStockLabelSlot(
-        theme,
-        SCHOOL_LUNCH_ITEM,
-        ["labels", "plan"],
-        input.labels.plan,
-        48,
-        34,
-        864,
-        20,
-        1,
-      ),
+      baseSlot: planBase,
       isVisible: _alwaysVisible,
-      includeBoxNeighbor: false,
-      includeShapeNeighbor: false,
-      includeTravelGuard: false,
+      includeShapeNeighbor: hasSketchedLegendSymbol,
     }),
     captionSlot: _finalizeStaticSlot({
       context,
-      baseSlot: getStockLabelSlot(
-        theme,
-        SCHOOL_LUNCH_ITEM,
-        ["caption"],
-        input.caption,
-        48,
-        589,
-        864,
-        12,
-        1,
-      ),
+      baseSlot: captionBase,
       isVisible: _alwaysVisible,
-      includeBoxNeighbor: false,
       includeShapeNeighbor: false,
-      includeTravelGuard: true,
     }),
   };
 }
@@ -264,23 +273,26 @@ function _getEdgeSlots(context: Readonly<SchoolLunchBuildContext>): {
 export function getSchoolLunchStaticSlots(
   context: Readonly<SchoolLunchBuildContext>,
 ): SchoolLunchStaticSlots {
-  const { planSlot, captionSlot } = _getEdgeSlots(context);
+  const hasSketchedLegend = context.input.plannedComponents.some(
+    ({ symbol }) => {
+      return _isSketchedFoodSymbol(symbol);
+    },
+  );
+  const { planSlot, captionSlot } = _getEdgeSlots(context, hasSketchedLegend);
   const tallySlots = _buildTallyBaseSlots(context.input, context.theme).map(
     (baseSlot) => {
       return _finalizeStaticSlot({
         context,
         baseSlot,
         isVisible: _isTallyVisible,
-        includeBoxNeighbor: true,
         includeShapeNeighbor: false,
-        includeTravelGuard: true,
       });
     },
   );
   return {
     planSlot,
     legendSlots: _getLegendSlots(context),
-    learnerSlots: _getLearnerSlots(context),
+    learnerSlots: _getLearnerSlots(context, hasSketchedLegend),
     tallySlots,
     captionSlot,
   };

@@ -24,6 +24,32 @@ function _buildRosterRelations(
   });
 }
 
+const HEADING_IDS = [
+  "activity.label",
+  "phaseLabels.before",
+  "phaseLabels.after",
+] as const;
+
+function _buildFooterRelations(
+  adaptationIds: readonly string[],
+  flatRosterIds: readonly string[],
+): StockTextNeighbors[] {
+  const aboveFooter = [...HEADING_IDS, ...flatRosterIds];
+  const adaptationRelations = adaptationIds.map((slotId, index) => {
+    return {
+      slotId,
+      above: aboveFooter,
+      below: ["caption"],
+      left: adaptationIds.slice(0, index),
+      right: adaptationIds.slice(index + 1),
+    };
+  });
+  return [
+    ...adaptationRelations,
+    { slotId: "caption", above: [...aboveFooter, ...adaptationIds] },
+  ];
+}
+
 /**
  * Returns symmetric transitive horizontal and vertical clearance relations
  * for `classroom-access-rearrangement` headings, adaptations, roster, and
@@ -39,32 +65,23 @@ export function getClassroomClearanceRelations(
     return [`roster.${index}.index`, `roster.${index}.label`] as const;
   });
   const flatRosterIds = rosterRows.flat();
-  const adaptationRelations = adaptationIds.map((slotId, index) => {
-    return {
-      slotId,
-      above: flatRosterIds,
-      below: ["caption"],
-      left: adaptationIds.slice(0, index),
-      right: adaptationIds.slice(index + 1),
-    };
-  });
+  const belowHeadings = [...flatRosterIds, ...adaptationIds, "caption"];
   return [
     {
       slotId: "activity.label",
-      below: ["phaseLabels.before", "phaseLabels.after", ...flatRosterIds],
+      below: ["phaseLabels.before", "phaseLabels.after", ...belowHeadings],
     },
     {
       slotId: "phaseLabels.before",
       above: ["activity.label"],
-      below: flatRosterIds,
+      below: belowHeadings,
     },
     {
       slotId: "phaseLabels.after",
       above: ["activity.label"],
-      below: flatRosterIds,
+      below: belowHeadings,
     },
     ..._buildRosterRelations(rosterRows, adaptationIds),
-    ...adaptationRelations,
-    { slotId: "caption", above: [...flatRosterIds, ...adaptationIds] },
+    ..._buildFooterRelations(adaptationIds, flatRosterIds),
   ];
 }

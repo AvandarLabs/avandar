@@ -1,4 +1,5 @@
 /** Household Market Choice motion easing, tempo, stagger, and sketch. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -22,7 +23,9 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "travel" | "reveal"): VideoThemeSource {
+function _patchOvershoot(
+  kind: "travel" | "reveal" | "entrance" | "exit",
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
@@ -102,35 +105,38 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("household market guards travel and reveal easing while admitting tempo and stagger scales", () => {
+test("household market guards travel and reveal easing while ignoring unused easing kinds", () => {
   const input = stockContracts[preset].defaultInput;
   (["travel", "reveal"] as const).forEach((kind) => {
     const source = _patchOvershoot(kind);
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(
-        report,
-        "labels.shopper",
-        `motion.${kind}.easing`,
-      ) &&
-        _hasUnsupportedGeometry(
-          report,
-          "tender.total",
-          `motion.${kind}.easing`,
-        ) &&
-        !_hasUnsupportedGeometry(
-          report,
-          "scenarioCaption",
-          `motion.${kind}.easing`,
-        ),
-      `${kind}:${JSON.stringify(report.issues)}`,
-    );
+    ["labels.shopper", "tender.total", "scenarioCaption"].forEach((slotId) => {
+      assert.ok(
+        _hasUnsupportedGeometry(report, slotId, `motion.${kind}.easing`),
+        `${kind}/${slotId}:${JSON.stringify(report.issues)}`,
+      );
+    });
     assert.throws(() => {
       return fixtures.render(preset, input, source, 43);
     });
   });
+  (["entrance", "exit"] as const).forEach((unusedKind) => {
+    const unusedReport = fixtures.report(
+      preset,
+      input,
+      _patchOvershoot(unusedKind),
+    );
+    assert.equal(
+      unusedReport.ok,
+      true,
+      `${unusedKind}:${JSON.stringify(unusedReport.issues)}`,
+    );
+  });
+});
 
+test("household market admits tempo and stagger scales across live frames", () => {
+  const input = stockContracts[preset].defaultInput;
   [
     { tempo: 0.8, staggerScale: 0 },
     { tempo: 1.5, staggerScale: 3 },
@@ -153,7 +159,7 @@ test("household market attributes rough box and rough shape honestly while admit
   assert.ok(
     _hasUnsupportedGeometry(roughBox, "products.0.price", "sketch.box") &&
       _hasUnsupportedGeometry(roughBox, "labels.shopper", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBox, "scenarioCaption", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "scenarioCaption", "sketch.box") &&
       !_hasUnsupportedGeometry(roughBox, "tender.total", "sketch.box"),
     JSON.stringify(roughBox.issues),
   );
@@ -162,7 +168,7 @@ test("household market attributes rough box and rough shape honestly while admit
   assert.ok(
     _hasUnsupportedGeometry(roughShape, "tender.total", "sketch.shape") &&
       _hasUnsupportedGeometry(roughShape, "labels.retailer", "sketch.shape") &&
-      !_hasUnsupportedGeometry(roughShape, "products.0.price", "sketch.shape"),
+      _hasUnsupportedGeometry(roughShape, "products.0.price", "sketch.shape"),
     JSON.stringify(roughShape.issues),
   );
   const classicExtreme = _createClassicExtremeTheme();

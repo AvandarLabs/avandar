@@ -25,6 +25,43 @@ function _buildProductRelations(
   return [...labelRelations, ...priceRelations];
 }
 
+function _buildLowerMarketRelations(
+  input: Readonly<Input>,
+): StockTextNeighbors[] {
+  const roleIds = ["labels.shopper", "labels.retailer"];
+  const bottomRowIds = [
+    ...(input.showRemainingBalance
+      ? ["labels.remaining", "balance.value"]
+      : []),
+    "labels.total",
+    "checkout.total",
+    "labels.unit",
+  ];
+  const bottomRowRelations = bottomRowIds.map((slotId, index) => {
+    return {
+      slotId,
+      above: roleIds,
+      below: ["labels.tender"],
+      left: bottomRowIds.slice(0, index),
+      right: bottomRowIds.slice(index + 1),
+    };
+  });
+  return [
+    {
+      slotId: "labels.shopper",
+      right: ["labels.retailer"],
+      below: [...bottomRowIds, "labels.tender"],
+    },
+    {
+      slotId: "labels.retailer",
+      left: ["labels.shopper"],
+      below: [...bottomRowIds, "labels.tender"],
+    },
+    ...bottomRowRelations,
+    { slotId: "labels.tender", above: [...roleIds, ...bottomRowIds] },
+  ];
+}
+
 /**
  * Returns symmetric transitive horizontal and vertical clearance relations
  * for `household-market-choice` headings, shelf products, roles, and footer.
@@ -38,31 +75,12 @@ export function getMarketClearanceRelations(
   const productPriceIds = input.products.map((_product, index) => {
     return `products.${index}.price`;
   });
-  const bottomRowIds = [
-    ...(input.showRemainingBalance
-      ? ["labels.remaining", "balance.value"]
-      : []),
-    "labels.total",
-    "checkout.total",
-    "labels.unit",
-  ];
-  const bottomRowRelations = bottomRowIds.map((slotId, index) => {
-    return {
-      slotId,
-      below: ["labels.tender"],
-      left: bottomRowIds.slice(0, index),
-      right: bottomRowIds.slice(index + 1),
-    };
-  });
   return [
     {
       slotId: "scenarioCaption",
       below: [...productLabelIds, ...productPriceIds],
     },
     ..._buildProductRelations(productLabelIds, productPriceIds),
-    { slotId: "labels.shopper", right: ["labels.retailer"] },
-    { slotId: "labels.retailer", left: ["labels.shopper"] },
-    ...bottomRowRelations,
-    { slotId: "labels.tender", above: bottomRowIds },
+    ..._buildLowerMarketRelations(input),
   ];
 }

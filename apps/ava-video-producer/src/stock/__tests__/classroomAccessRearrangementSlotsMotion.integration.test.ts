@@ -1,4 +1,5 @@
 /** Classroom Access motion easing, tempo, stagger, and sketch checks. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -90,32 +91,48 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("classroom access guards travel easing while admitting tempo scaling across both layouts", () => {
+test("classroom access guards travel easing across animated layouts", () => {
   const input = stockContracts[preset].defaultInput;
   const overshootSource = _patchTravelOvershoot();
   const report = fixtures.report(preset, input, overshootSource);
   assert.equal(report.ok, false);
+  [
+    "learners.0.key",
+    "activity.boardText.after",
+    "activity.label",
+    "caption",
+  ].forEach((slotId) => {
+    assert.ok(
+      _hasUnsupportedGeometry(report, slotId, "motion.travel.easing"),
+      `${slotId}:${JSON.stringify(report.issues)}`,
+    );
+  });
+  const minimumReport = fixtures.report(
+    preset,
+    stockContracts[preset].fixtures[1].input,
+    overshootSource,
+  );
   assert.ok(
-    _hasUnsupportedGeometry(report, "learners.0.key", "motion.travel.easing") &&
-      _hasUnsupportedGeometry(
-        report,
-        "activity.boardText.after",
-        "motion.travel.easing",
-      ) &&
-      !_hasUnsupportedGeometry(
-        report,
-        "activity.label",
-        "motion.travel.easing",
-      ),
-    JSON.stringify(report.issues),
+    !_hasUnsupportedGeometry(
+      minimumReport,
+      "activity.boardText",
+      "motion.travel.easing",
+    ),
+    JSON.stringify(minimumReport.issues),
   );
   assert.throws(() => {
     return fixtures.render(preset, input, overshootSource, 92);
   });
+});
 
+test("classroom access admits tempo scaling across both layouts", () => {
+  const variants = [
+    stockContracts[preset].defaultInput,
+    stockContracts[preset].fixtures[3].input,
+  ];
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
-    [input, stockContracts[preset].fixtures[3].input].forEach((variant) => {
+    variants.forEach((variant) => {
       const timedReport = fixtures.report(preset, variant, source);
       assert.equal(timedReport.ok, true, JSON.stringify(timedReport.issues));
       [24, 72, 92, 150].forEach((frame) => {
@@ -139,7 +156,8 @@ test("classroom access attributes rough box and rough shape honestly while admit
     ) &&
       _hasUnsupportedGeometry(roughBox, "learners.0.key", "sketch.box") &&
       _hasUnsupportedGeometry(roughBox, "roster.0.index", "sketch.box") &&
-      !_hasUnsupportedGeometry(roughBox, "activity.label", "sketch.box"),
+      _hasUnsupportedGeometry(roughBox, "activity.label", "sketch.box") &&
+      _hasUnsupportedGeometry(roughBox, "caption", "sketch.box"),
     JSON.stringify(roughBox.issues),
   );
   const roughShape = fixtures.report(preset, input, _patchRoughSketch("shape"));
@@ -151,6 +169,7 @@ test("classroom access attributes rough box and rough shape honestly while admit
         "adaptations.0.label",
         "sketch.shape",
       ) &&
+      _hasUnsupportedGeometry(roughShape, "activity.label", "sketch.shape") &&
       !_hasUnsupportedGeometry(
         roughShape,
         "activity.boardText.after",

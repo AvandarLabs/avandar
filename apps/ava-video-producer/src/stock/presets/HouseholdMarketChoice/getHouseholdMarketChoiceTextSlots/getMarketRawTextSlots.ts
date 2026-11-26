@@ -13,12 +13,13 @@ import {
   type MarketFramePose,
   type MarketThemeMetrics,
 } from "../HouseholdMarketChoiceTextGeometry";
-import { getMarketStaticObstaclesForPose } from "./getMarketObstacleBoxes";
+import { getMarketObstacleBoxes } from "./getMarketObstacleBoxes";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
   StockTextRectangle,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../HouseholdMarketChoice.schema";
 
 /** Shared theme, timeline, and stroke metrics for Household Market slots. */
@@ -29,12 +30,7 @@ export type MarketBuildContext = {
   metrics: Readonly<MarketThemeMetrics>;
 };
 
-function _getRawSlotBands(slot: SingleLineTextSlot): Array<{
-  xMin: number;
-  xMax: number;
-  yMin: number;
-  yMax: number;
-}> {
+function _getRawSlotBands(slot: SingleLineTextSlot): StockSlotLineBox[] {
   const paint = getStockTextPaint(slot);
   return paint
     ? [
@@ -57,7 +53,7 @@ function _finalizeRawStaticSlot(
 ): SingleLineTextSlot {
   const { theme, timeline, metrics } = context;
   const obstacles = timeline.flatMap((pose) => {
-    return getMarketStaticObstaclesForPose(pose, metrics);
+    return getMarketObstacleBoxes(pose, metrics);
   });
   return {
     ...baseSlot,
@@ -110,7 +106,10 @@ function _buildProductPriceSlots(
       classicValidation: { policy: "unbounded" },
       availableBounds: STOCK_TEXT_CANVAS,
     };
-    return _finalizeRawStaticSlot(context, baseSlot, true, false, ["travel"]);
+    return _finalizeRawStaticSlot(context, baseSlot, true, true, [
+      "travel",
+      "reveal",
+    ]);
   });
 }
 
@@ -215,7 +214,7 @@ function _buildBalanceSlots(
     availableBounds: STOCK_TEXT_CANVAS,
   };
   return [
-    _finalizeRawStaticSlot(context, slot, false, true, ["travel", "reveal"]),
+    _finalizeRawStaticSlot(context, slot, true, true, ["travel", "reveal"]),
   ];
 }
 
@@ -243,7 +242,7 @@ export function getMarketRawTextSlots(
       classicValidation: { policy: "unbounded" },
       availableBounds: STOCK_TEXT_CANVAS,
     },
-    false,
+    true,
     true,
     ["travel", "reveal"],
   );

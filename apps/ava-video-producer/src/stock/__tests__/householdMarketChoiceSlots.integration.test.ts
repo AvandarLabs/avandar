@@ -1,4 +1,5 @@
 /** Household Market Choice slot inventory and shipped fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -41,6 +42,10 @@ test("household market declares wrapped labels and raw numeric price, balance, t
   assert.ok(!minimumIds.includes("labels.remaining"));
   assert.ok(!minimumIds.includes("balance.value"));
   assert.equal(minimumIds.length, 12);
+  [fixtures.classic(), fixtures.theme("figtreeStudio")].forEach((source) => {
+    const markup = fixtures.render(preset, minimumInput, source, 150);
+    assert.doesNotMatch(markup, /data-balance=/);
+  });
 });
 
 test("household market admits every shipped fixture across Classic and curated faces", () => {

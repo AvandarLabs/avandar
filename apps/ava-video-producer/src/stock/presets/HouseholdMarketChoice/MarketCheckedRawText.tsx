@@ -2,7 +2,10 @@ import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getS
 import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { ClassicMarketRawText } from "./ClassicMarketRawText";
 import { GenericMarketRawText } from "./GenericMarketRawText";
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  SingleLineTextSlot,
+  StockTextLayout,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -29,10 +32,7 @@ function _formatIssues(
 function _measureCheckedRawSlot(
   slot: SingleLineTextSlot,
   liveText: string,
-): Extract<
-  ReturnType<typeof getStockTextLayoutFromSlot>,
-  { ok: true }
->["value"] {
+): StockTextLayout {
   const checked = getStockTextLayoutFromSlot(slot);
   if (!checked.ok) {
     throw new Error(_formatIssues(checked.issues));

@@ -5,7 +5,10 @@ import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedV
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
@@ -37,7 +40,15 @@ type PatchDataTextOptions = {
   lineHeight?: number;
   weight?: number;
   letterSpacing?: number;
-  strokeWidth?: number;
+  shapeScale?: number;
+};
+
+type GraphicRolePatch = {
+  family: string;
+  size: string;
+  weight: string;
+  lineHeight: string;
+  color: string;
 };
 
 function _createProps<Id extends PresetId>(
@@ -79,6 +90,16 @@ function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   return validatedPatch;
 }
 
+function _graphicRole(size: string, color: string): GraphicRolePatch {
+  return {
+    family: "$atomic.fontFamily.selected",
+    size,
+    weight: "$atomic.fontWeight.regular",
+    lineHeight: "$lineHeights.selected",
+    color,
+  };
+}
+
 function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
   const document = VideoThemeSchemas.parseVideoThemeDocument({
     schemaVersion: 1,
@@ -89,22 +110,14 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     other: {
       video: {
         atomic: {
-          fontFamily: {
-            arial: font,
-            courier: font,
-            selected: font,
-          },
+          fontFamily: { arial: font, courier: font, selected: font },
         },
         semantic: {
           text: {
             graphic: {
-              data: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.3xs",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                color: "$color.text",
-              },
+              data: _graphicRole("$fontSizes.3xs", "$color.text"),
+              secondary: _graphicRole("$fontSizes.md", "$color.textMuted"),
+              value: _graphicRole("$fontSizes.xs", "$color.text"),
             },
           },
         },
@@ -112,11 +125,7 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     },
   });
   return VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: document.id,
-      patches: [],
-      documents: [document],
-    },
+    snapshot: { themeId: document.id, patches: [], documents: [document] },
     overrideIds: [],
   });
 }
@@ -132,63 +141,52 @@ function _patchTheme({
   });
 }
 
-type DataTextPatchInput = Required<
-  Pick<PatchDataTextOptions, "font" | "lineHeight" | "weight">
-> &
-  Pick<PatchDataTextOptions, "letterSpacing" | "strokeWidth">;
-
 function _buildDataTextPatch(
-  input: Readonly<DataTextPatchInput>,
+  options: Readonly<PatchDataTextOptions>,
 ): VideoThemePatch {
-  const { font, lineHeight, weight, letterSpacing, strokeWidth } = input;
+  const { letterSpacing, shapeScale, weight = 400 } = options;
+  const font = options.font ?? "figtreeStudio";
+  const lineHeight = options.lineHeight ?? 1.5;
   const atomic = {
     fontFamily: { selected: font },
     fontWeight: { selected: weight },
-    ...(letterSpacing === undefined
-      ? {}
-      : { letterSpacing: { selected: letterSpacing } }),
-    ...(strokeWidth === undefined
-      ? {}
-      : { strokeWidth: { selected: strokeWidth } }),
+    ...(letterSpacing !== undefined
+      ? { letterSpacing: { selected: letterSpacing } }
+      : {}),
+    ...(shapeScale !== undefined ? { multiplier: { shape: shapeScale } } : {}),
   };
-  const dataRole = {
-    family: "$atomic.fontFamily.selected",
-    size: "$fontSizes.3xs",
-    weight: "$atomic.fontWeight.selected",
-    lineHeight: "$lineHeights.selected",
-    ...(letterSpacing === undefined
-      ? {}
-      : { letterSpacing: "$atomic.letterSpacing.selected" }),
-    ...(strokeWidth === undefined
-      ? {}
-      : { strokeWidth: "$atomic.strokeWidth.selected" }),
-    color: "$color.text",
+  const semantic = {
+    ...(shapeScale !== undefined
+      ? {
+          corner: { scale: "$atomic.multiplier.shape" },
+          stroke: { scale: "$atomic.multiplier.shape" },
+        }
+      : {}),
+    text: {
+      graphic: {
+        data: {
+          ..._graphicRole("$fontSizes.3xs", "$color.text"),
+          weight: "$atomic.fontWeight.selected",
+          ...(letterSpacing !== undefined
+            ? { letterSpacing: "$atomic.letterSpacing.selected" }
+            : {}),
+        },
+      },
+    },
   };
   return {
     lineHeights: { selected: String(lineHeight) },
-    other: {
-      video: { atomic, semantic: { text: { graphic: { data: dataRole } } } },
-    },
+    other: { video: { atomic, semantic } },
   };
 }
 
-function _patchDataText({
-  font = "figtreeStudio",
-  lineHeight = 1.5,
-  weight = 400,
-  letterSpacing,
-  strokeWidth,
-}: Readonly<PatchDataTextOptions>): VideoThemeSource {
+function _patchDataText(
+  options: Readonly<PatchDataTextOptions>,
+): VideoThemeSource {
   return _patchTheme({
-    font,
-    lineHeight,
-    patch: _buildDataTextPatch({
-      font,
-      lineHeight,
-      weight,
-      letterSpacing,
-      strokeWidth,
-    }),
+    font: options.font ?? "figtreeStudio",
+    lineHeight: options.lineHeight ?? 1.5,
+    patch: _buildDataTextPatch(options),
   });
 }
 
@@ -239,8 +237,27 @@ function _createGraphicElement(
   );
 }
 
+function _extremeTheme(): VideoThemeSource {
+  return _patchDataText({
+    font: "inter",
+    lineHeight: 3.8,
+    weight: 700,
+    letterSpacing: 0.35,
+    shapeScale: 3,
+  });
+}
+
 /** Preflight and SSR harness for lunch, experiment, classroom, and market. */
 export const LunchExperimentClassroomMarketFixtures = {
+  /** Returns the built-in Classic theme source. */
+  classic: (): VideoThemeSource => {
+    return VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    });
+  },
+  /** Returns an extreme curated theme that collapses tight peer clearance. */
+  extremeTheme: _extremeTheme,
   /** Returns a validated theme bound to the selected face and line height. */
   theme: _theme,
   /** Validates a sparse theme patch and scopes it over the base theme. */

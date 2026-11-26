@@ -99,7 +99,7 @@ function _clipTableVertical(
       return _intersectVertical(first, second, band.xMax);
     },
   );
-  if (clipped.length < 2) {
+  if (clipped.length === 0) {
     return [];
   }
   const ys = clipped.map((point) => {
@@ -136,7 +136,7 @@ function _clipTableHorizontal(
       return _intersectHorizontal(first, second, band.yMax);
     },
   );
-  if (clipped.length < 2) {
+  if (clipped.length === 0) {
     return [];
   }
   const xs = clipped.map((point) => {
@@ -212,7 +212,7 @@ function _getApproachTraceBoxes(
  * Collects board, desk, approach-trace, learner-body, and exact rotated-table
  * slice obstacles in global coordinates at `pose` for `bands`.
  */
-export function getClassroomObstaclesForPose(
+export function getClassroomObstacleBoxes(
   input: Readonly<Input>,
   pose: Readonly<ClassroomFramePose>,
   metrics: Readonly<ClassroomThemeMetrics>,

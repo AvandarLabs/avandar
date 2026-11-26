@@ -1,4 +1,5 @@
 /** Shared Experiment slot inventory and shipped fixture outcomes. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -44,12 +45,16 @@ test("shared experiment declares headings, track, lanes, flags, and conditional 
   assert.ok(!changedIds.includes("learners.0.value"));
   assert.ok(changedIds.includes("learners.0.difference"));
   assert.equal(changedIds.length, 19);
+  [fixtures.classic(), fixtures.theme("figtreeStudio")].forEach((source) => {
+    const markup = fixtures.render(preset, changedInput, source, 150);
+    assert.ok(!markup.includes('data-text-slot="learners.0.value"'));
+  });
 });
 
 test("shared experiment classifies shipped fixtures honestly across Classic and curated faces", () => {
   const curatedFaces = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
   stockContracts[preset].fixtures.forEach((fixture) => {
-    const classic = fixtures.theme("arial");
+    const classic = fixtures.classic();
     assert.equal(fixtures.report(preset, fixture.input, classic).ok, true);
     [0, 42, 70, 92, 108, 150, 179].forEach((frame) => {
       assert.doesNotThrow(() => {

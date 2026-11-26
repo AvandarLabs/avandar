@@ -11,7 +11,7 @@ import {
   type ClassroomFramePose,
 } from "../ClassroomAccessRearrangementTextGeometry";
 import { getClassroomBoardSlots } from "./getClassroomBoardSlots";
-import { getClassroomObstaclesForPose } from "./getClassroomObstacleBoxes";
+import { getClassroomObstacleBoxes } from "./getClassroomObstacleBoxes";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ClassroomBuildContext } from "./getClassroomLearnerKeySlots";
 
@@ -47,7 +47,7 @@ function _finalizeStaticSlot({
   const { input, theme, timeline, metrics } = context;
   const bands = getStockSlotLineBounds(baseSlot);
   const obstacles = timeline.filter(isVisible).flatMap((pose) => {
-    return getClassroomObstaclesForPose(input, pose, metrics, bands);
+    return getClassroomObstacleBoxes(input, pose, metrics, bands);
   });
   return {
     ...baseSlot,
@@ -103,8 +103,8 @@ function _getPhaseSlots(
       ),
       isVisible,
       includeBoxNeighbor: true,
-      includeShapeNeighbor: false,
-      includeTravelGuard: false,
+      includeShapeNeighbor: input.showApproachTrace,
+      includeTravelGuard: true,
     });
   });
 }
@@ -129,9 +129,9 @@ function _getHeadingSlots(
       context,
       baseSlot: activity,
       isVisible: _alwaysVisible,
-      includeBoxNeighbor: false,
-      includeShapeNeighbor: false,
-      includeTravelGuard: false,
+      includeBoxNeighbor: true,
+      includeShapeNeighbor: input.showApproachTrace,
+      includeTravelGuard: true,
     }),
     ..._getPhaseSlots(context),
   ];
@@ -175,9 +175,9 @@ function _getAdaptationAndCaptionSlots(
       1,
     ),
     isVisible: _alwaysVisible,
-    includeBoxNeighbor: false,
-    includeShapeNeighbor: false,
-    includeTravelGuard: false,
+    includeBoxNeighbor: true,
+    includeShapeNeighbor: input.showApproachTrace,
+    includeTravelGuard: true,
   });
   return [...adaptations, caption];
 }
@@ -237,9 +237,9 @@ function _buildRosterRow(
         slotId: `roster.${index}.label`,
       },
       isVisible: _alwaysVisible,
-      includeBoxNeighbor: false,
+      includeBoxNeighbor: true,
       includeShapeNeighbor: false,
-      includeTravelGuard: false,
+      includeTravelGuard: true,
     }),
   ];
 }

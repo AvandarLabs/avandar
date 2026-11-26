@@ -232,13 +232,14 @@ export function getSchoolLunchCompartmentSlots(
     const tray = input.trays.find((candidate) => {
       return candidate.learnerId === learner.id;
     });
-    const hasAnyServedInColumn = (tray?.componentIds.length ?? 0) > 0;
+    const servedIds = new Set(tray?.componentIds ?? []);
+    const hasAnyServedInColumn = servedIds.size > 0;
     return input.plannedComponents.map((component, componentIndex) => {
       return _buildCompartmentSlot({
         context,
         learnerIndex,
         componentIndex,
-        isServed: tray?.componentIds.includes(component.id) ?? false,
+        isServed: servedIds.has(component.id),
         hasAnyServedInColumn,
       });
     });

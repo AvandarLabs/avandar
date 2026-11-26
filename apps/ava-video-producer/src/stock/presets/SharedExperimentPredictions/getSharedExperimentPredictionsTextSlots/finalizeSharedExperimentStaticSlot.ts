@@ -6,7 +6,7 @@ import {
   getSharedExperimentSlotDiagnostic,
   type SharedExperimentFramePose,
 } from "../SharedExperimentPredictionsTextGeometry";
-import { getSharedExperimentStaticObstaclesForPose } from "./getSharedExperimentObstacleBoxes";
+import { getSharedExperimentObstacleBoxes } from "./getSharedExperimentObstacleBoxes";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { SharedExperimentBuildContext } from "./getSharedExperimentFlagSlots";
 
@@ -28,7 +28,7 @@ export function finalizeSharedExperimentStaticSlot({
 }: Readonly<SharedExperimentStaticSlotOptions>): WrappedTextSlot {
   const { input, theme, timeline } = context;
   const obstacles = timeline.filter(isVisible).flatMap((pose) => {
-    return getSharedExperimentStaticObstaclesForPose(input, pose);
+    return getSharedExperimentObstacleBoxes(input, pose);
   });
   return {
     ...baseSlot,

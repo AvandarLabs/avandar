@@ -11,6 +11,7 @@ type HeaderSlotSpec = {
   slot: WrappedTextSlot;
   isVisible: (pose: Readonly<SharedExperimentFramePose>) => boolean;
   box: boolean;
+  shape: boolean;
 };
 
 function _alwaysVisible(): boolean {
@@ -50,8 +51,8 @@ function _buildTopSpecs(
     2,
   );
   return [
-    { slot: experiment, isVisible: _alwaysVisible, box: false },
-    { slot: prediction, isVisible: _alwaysVisible, box: true },
+    { slot: experiment, isVisible: _alwaysVisible, box: true, shape: false },
+    { slot: prediction, isVisible: _alwaysVisible, box: true, shape: false },
   ];
 }
 
@@ -85,8 +86,18 @@ function _buildObservationSpecs(
     slotId: "observation.value",
   };
   return [
-    { slot: observation, isVisible: _isObservationVisible, box: true },
-    { slot: observationValue, isVisible: _isObservationVisible, box: false },
+    {
+      slot: observation,
+      isVisible: _isObservationVisible,
+      box: true,
+      shape: input.showDistanceDifferences,
+    },
+    {
+      slot: observationValue,
+      isVisible: _isObservationVisible,
+      box: true,
+      shape: input.showDistanceDifferences,
+    },
   ];
 }
 
@@ -120,8 +131,8 @@ function _buildTrackSpecs(
     slotId: "track.range",
   };
   return [
-    { slot: origin, isVisible: _alwaysVisible, box: true },
-    { slot: trackRange, isVisible: _alwaysVisible, box: true },
+    { slot: origin, isVisible: _alwaysVisible, box: true, shape: false },
+    { slot: trackRange, isVisible: _alwaysVisible, box: true, shape: false },
   ];
 }
 
@@ -141,7 +152,8 @@ function _buildCaptionSpec(
       1,
     ),
     isVisible: _alwaysVisible,
-    box: false,
+    box: true,
+    shape: false,
   };
 }
 
@@ -154,13 +166,13 @@ export function getSharedExperimentStaticSlots(
     ..._buildObservationSpecs(context),
     ..._buildTrackSpecs(context),
     _buildCaptionSpec(context),
-  ].map(({ slot, isVisible, box }) => {
+  ].map(({ slot, isVisible, box, shape }) => {
     return finalizeSharedExperimentStaticSlot({
       context,
       baseSlot: slot,
       isVisible,
       includeBoxNeighbor: box,
-      includeShapeNeighbor: false,
+      includeShapeNeighbor: shape,
     });
   });
 }

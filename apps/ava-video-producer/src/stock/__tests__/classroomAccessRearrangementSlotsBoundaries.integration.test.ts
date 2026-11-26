@@ -1,4 +1,5 @@
 /** Classroom Access face, large-print board, corner, and clearance bounds. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../registry/stockContracts";
@@ -148,31 +149,26 @@ test("classroom access tightens board bounds under scaled stroke and corner toke
 
 test("classroom access enforces obstacle-free vertical clearance between adaptation labels and caption", () => {
   const base = stockContracts[preset].defaultInput;
-  const clearanceInput: Input = {
-    ...base,
-    adaptations: [
-      { ...base.adaptations[0], label: "WWWWWWWWWW WWWWWWWWWW WWWWWW" },
-      ...base.adaptations.slice(1),
-    ],
-  };
-  const compactSource = fixtures.patchDataText({
-    font: "inter",
-    lineHeight: 1.5,
-    weight: 700,
-    letterSpacing: 0.2,
-  });
   const tallSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.2,
     weight: 700,
     letterSpacing: 0.2,
   });
-  const passReport = fixtures.report(preset, clearanceInput, compactSource);
+  const shared: Input = {
+    ...base,
+    adaptations: [
+      { ...base.adaptations[0], label: "WWWWWWWWWW WWWWWWWWWW WWWWWW" },
+      ...base.adaptations.slice(1),
+    ],
+  };
+  const controlInput: Input = { ...shared, caption: " " };
+  const passReport = fixtures.report(preset, controlInput, tallSource);
   assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, clearanceInput, compactSource, 150);
+    return fixtures.render(preset, controlInput, tallSource, 150);
   });
-  const failReport = fixtures.report(preset, clearanceInput, tallSource);
+  const failReport = fixtures.report(preset, shared, tallSource);
   assert.equal(failReport.ok, false);
   assert.ok(
     _hasIssue(failReport, "adaptations.0.label", "height-overflow") &&
@@ -180,6 +176,19 @@ test("classroom access enforces obstacle-free vertical clearance between adaptat
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {
-    return fixtures.render(preset, clearanceInput, tallSource, 150);
+    return fixtures.render(preset, shared, tallSource, 150);
   }, /adaptations\.0\.label|caption/);
+});
+
+test("classroom access clamps collapsed post-clearance bounds without invalid-input issues", () => {
+  const denseInput = stockContracts[preset].fixtures[2].input;
+  const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());
+  assert.equal(report.ok, false);
+  assert.equal(
+    report.issues.filter((issue) => {
+      return issue.reason === "invalid-input";
+    }).length,
+    0,
+    JSON.stringify(report.issues),
+  );
 });
