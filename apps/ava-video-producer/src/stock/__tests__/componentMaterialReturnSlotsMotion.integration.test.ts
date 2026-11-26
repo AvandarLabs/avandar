@@ -2,12 +2,10 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { DEFAULT_INPUT } from "../presets/ComponentMaterialReturn/ComponentMaterialReturn.fixtures";
 import { CommunityMaterialComputeContactFixtures as harness } from "./CommunityMaterialComputeContactFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/ComponentMaterialReturn/ComponentMaterialReturn.schema";
 
 const PRESET = "component-material-return";
@@ -16,133 +14,175 @@ const APPLIANCE_DEFAULT: Input = {
   assemblyShape: "appliance",
 };
 
-test("component-material-return rejects overshooting travel and reveal easing on motion-coupled slots", () => {
-  const source = harness.patchTheme({
+function _hasGeometryIssue(
+  report: TextFitReport,
+  slotId: string,
+  field: string,
+): boolean {
+  return report.issues.some((issue) => {
+    return (
+      issue.slotId === slotId &&
+      issue.reason === "unsupported-geometry" &&
+      issue.field === field
+    );
+  });
+}
+
+function _patchOvershoot(
+  axis: "travel" | "reveal",
+  bezier: readonly [number, number, number, number],
+): VideoThemeSource {
+  return harness.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.2, -0.4, 0.8, 1.4] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
-              travel: { easing: "$atomic.easing.overshoot" },
+              [axis]: { easing: "$atomic.easing.overshoot" },
             },
           },
         },
       },
     },
   });
-  const checked = harness.report(PRESET, APPLIANCE_DEFAULT, source);
-  assert.equal(checked.ok, false);
-  assert.ok(
-    checked.issues.some((issue) => {
-      return (
-        issue.slotId === "items.0.ordinal" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.equal(
-    checked.issues.some((issue) => {
-      return issue.slotId === "copy.disclaimer";
-    }),
-    false,
-  );
-});
+}
 
-test("component-material-return stays valid across slow and fast tempo extremes", () => {
-  [0.8, 1.5].forEach((tempo) => {
-    const source = harness.patchTheme({
-      patch: { other: { video: { semantic: { motion: { tempo } } } } },
+function _patchTempo(tempo: number): VideoThemeSource {
+  return harness.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { tempo: { selected: tempo } },
+          semantic: { motion: { tempo: "$atomic.tempo.selected" } },
+        },
+      },
+    },
+  });
+}
+
+function _patchSketch(kind: "box" | "shape"): VideoThemeSource {
+  return harness.patchTheme({
+    patch: {
+      other: {
+        video: { semantic: { sketch: { [kind]: "$sketch.profile.rough" } } },
+      },
+    },
+  });
+}
+
+function _createClassicExtreme(): VideoThemeSource {
+  return harness.patchTheme({
+    font: "arial",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            tempo: { slow: 0.8 },
+            multiplier: { extreme: 3 },
+            easing: { overshoot: [0.3, -1, 0.6, 2] },
+          },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            stroke: { scale: "$atomic.multiplier.extreme" },
+            corner: { scale: "$atomic.multiplier.extreme" },
+            motion: {
+              easingProfile: "authored",
+              tempo: "$atomic.tempo.slow",
+              travel: { easing: "$atomic.easing.overshoot" },
+              reveal: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("component-material-return guards positive and negative travel and reveal overshoot", () => {
+  (
+    [
+      ["travel", "items.0.ordinal", "motion.travel.easing"],
+      ["reveal", "quantities.assembled", "motion.reveal.easing"],
+    ] as const
+  ).forEach(([axis, slotId, field]) => {
+    (
+      [
+        [0.3, 2, 0.6, 2],
+        [0.3, -1, 0.6, -1],
+      ] as const
+    ).forEach((bezier) => {
+      const checked = harness.report(
+        PRESET,
+        APPLIANCE_DEFAULT,
+        _patchOvershoot(axis, bezier),
+      );
+      assert.equal(checked.ok, false);
+      assert.ok(
+        _hasGeometryIssue(checked, slotId, field) &&
+          !_hasGeometryIssue(checked, "copy.disclaimer", field) &&
+          !_hasGeometryIssue(checked, "decision.actorLabel", field),
+        JSON.stringify(checked.issues),
+      );
     });
-    assert.equal(harness.report(PRESET, APPLIANCE_DEFAULT, source).ok, true);
   });
 });
 
-test("component-material-return attributes sketch.box only to box-neighboring slots", () => {
-  const roughBox = harness.report(
+test("component-material-return admits fast tempo and catches slow-tempo hand collision", () => {
+  const fastSource = _patchTempo(1.5);
+  assert.equal(harness.report(PRESET, APPLIANCE_DEFAULT, fastSource).ok, true);
+  assert.doesNotThrow(() => {
+    return harness.render(PRESET, APPLIANCE_DEFAULT, fastSource, 150);
+  });
+  const slowReport = harness.report(
     PRESET,
     APPLIANCE_DEFAULT,
-    harness.patchTheme({
-      patch: {
-        other: { video: { semantic: { sketch: { box: { roughness: 0.6 } } } } },
-      },
-    }),
+    _patchTempo(0.8),
   );
-  assert.equal(roughBox.ok, false);
+  assert.equal(slowReport.ok, false);
   assert.ok(
-    roughBox.issues.some((issue) => {
+    slowReport.issues.some((issue) => {
       return (
-        issue.slotId === "quantities.assembled" &&
-        issue.reason === "unsupported-geometry"
+        issue.slotId === "items.3.ordinal" && issue.reason === "height-overflow"
       );
     }),
-  );
-  assert.equal(
-    roughBox.issues.some((issue) => {
-      return issue.slotId === "decision.actorLabel";
-    }),
-    false,
+    JSON.stringify(slowReport.issues),
   );
 });
 
-test("component-material-return attributes sketch.shape only to shape-neighboring slots", () => {
+test("component-material-return attributes sketch.box and sketch.shape differentially", () => {
+  const roughBox = harness.report(
+    PRESET,
+    APPLIANCE_DEFAULT,
+    _patchSketch("box"),
+  );
+  assert.ok(
+    _hasGeometryIssue(roughBox, "quantities.assembled", "sketch.box") &&
+      !_hasGeometryIssue(roughBox, "decision.actorLabel", "sketch.box") &&
+      !_hasGeometryIssue(roughBox, "copy.disclaimer", "sketch.box"),
+    JSON.stringify(roughBox.issues),
+  );
   const roughShape = harness.report(
     PRESET,
     APPLIANCE_DEFAULT,
-    harness.patchTheme({
-      patch: {
-        other: {
-          video: { semantic: { sketch: { shape: { roughness: 0.6 } } } },
-        },
-      },
-    }),
+    _patchSketch("shape"),
   );
-  assert.equal(roughShape.ok, false);
   assert.ok(
-    roughShape.issues.some((issue) => {
-      return (
-        issue.slotId === "quantities.returned" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.equal(
-    roughShape.issues.some((issue) => {
-      return issue.slotId === "copy.disclaimer";
-    }),
-    false,
+    _hasGeometryIssue(roughShape, "quantities.returned", "sketch.shape") &&
+      !_hasGeometryIssue(roughShape, "decision.actorLabel", "sketch.shape") &&
+      !_hasGeometryIssue(roughShape, "copy.disclaimer", "sketch.shape"),
+    JSON.stringify(roughShape.issues),
   );
 });
 
 test("component-material-return admits extreme Classic overrides without rejection", () => {
-  const extremeClassic = VideoThemeSchemas.parseVideoThemeDocument({
-    schemaVersion: 1,
-    id: "material-extreme-classic",
-    label: "Material Extreme Classic",
-    extends: "classic",
-    other: {
-      video: {
-        atomic: { multiplier: { extreme: 3 } },
-        semantic: {
-          sketch: { box: { roughness: 1 }, shape: { roughness: 1 } },
-          stroke: { scale: "$atomic.multiplier.extreme" },
-          corner: { scale: "$atomic.multiplier.extreme" },
-        },
-      },
-    },
+  const classicExtreme = _createClassicExtreme();
+  assert.equal(harness.report(PRESET, DEFAULT_INPUT, classicExtreme).ok, true);
+  assert.doesNotThrow(() => {
+    return harness.render(PRESET, DEFAULT_INPUT, classicExtreme, 150);
   });
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: extremeClassic.id,
-      patches: [],
-      documents: [extremeClassic],
-    },
-    overrideIds: [],
-  });
-  assert.equal(
-    makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).id,
-    "classic",
-  );
-  assert.equal(harness.report(PRESET, DEFAULT_INPUT, source).ok, true);
 });

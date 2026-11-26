@@ -139,6 +139,36 @@ test("community-coordination-table enforces obstacle-free vertical text clearanc
   );
 });
 
+test("community-coordination-table keeps symmetric transitive clearance across a whitespace service label on the same theme", () => {
+  const source = harness.patchDataText({
+    font: "inter",
+    lineHeight: 8.5,
+    letterSpacing: 0.25,
+  });
+  const controlInput: Input = {
+    ...DEFAULT_INPUT,
+    teams: [
+      { ...DEFAULT_INPUT.teams[0], label: "Team A", serviceLabel: " " },
+      ...DEFAULT_INPUT.teams.slice(1),
+    ],
+  };
+  const collidingInput: Input = {
+    ...controlInput,
+    teams: [
+      { ...controlInput.teams[0], label: "W".repeat(24) },
+      ...controlInput.teams.slice(1),
+    ],
+  };
+  assert.equal(harness.report(PRESET, controlInput, source).ok, true);
+  const failed = harness.report(PRESET, collidingInput, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "teams.0.label", "height-overflow") &&
+      _hasIssue(failed, "teams.1.label", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
+});
+
 test("community-coordination-table tightens request card bounds additively with rounded corners", () => {
   const wideRequest: Input = {
     ...DEFAULT_INPUT,

@@ -1,7 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockLabelSlot,
   getStockRawSlot,
@@ -10,8 +8,6 @@ import {
 import {
   COORDINATION_ITEM,
   COORDINATION_UNIT_HALF_STROKE,
-  createCoordinationNeighbor,
-  getCoordinationSlotDiagnostic,
   type CoordinationThemeMetrics,
 } from "../CommunityCoordinationTableTextGeometry";
 import { getCoordinationOrdinalSlot } from "./getCoordinationOrdinalSlot";
@@ -26,20 +22,9 @@ import type {
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type {
-  StockBoundsEdges,
-  StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../CommunityCoordinationTable.schema";
 
-const CANVAS_EDGES: StockBoundsEdges = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-};
-
-function _buildAssignmentKeySlot(
+function _createAssignmentKeySlot(
   theme: ResolvedVideoTheme,
   slotId: string,
   index: number,
@@ -68,13 +53,6 @@ function _buildAssignmentKeySlot(
     ...base,
     width: bounds.width,
     availableBounds: bounds,
-    ...getCoordinationSlotDiagnostic({
-      theme,
-      shapeNeighbor: createCoordinationNeighbor(
-        `teams.${index}.assignmentCircle`,
-        "sketch.shape",
-      ),
-    }),
   };
 }
 
@@ -102,7 +80,7 @@ function _getLegendBounds(
   };
 }
 
-function _buildTeamLegendKeySlot(
+function _createTeamLegendKeySlot(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   metrics: Readonly<CoordinationThemeMetrics>,
@@ -126,60 +104,33 @@ function _buildTeamLegendKeySlot(
     ...base,
     width: bounds.width,
     availableBounds: bounds,
-    ...getCoordinationSlotDiagnostic({
-      theme,
-      boxNeighbor: createCoordinationNeighbor(
-        `teams.${index}.legendMarker`,
-        "sketch.box",
-      ),
-    }),
   };
 }
 
-function _buildRailLabelSlot(
-  context: Readonly<CoordinationSlotContext>,
+function _createRailLabelSlot(
+  theme: ResolvedVideoTheme,
   field: "label" | "serviceLabel",
   text: string,
   index: number,
   y: number,
-  railObstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot {
-  const { theme } = context;
-  const base = getStockLabelSlot(
-    theme,
-    COORDINATION_ITEM,
-    ["teams", index, field],
-    text,
-    660,
-    y,
-    260,
-    12,
-    3,
-  );
   return {
-    ...base,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(base),
-      initial: CANVAS_EDGES,
-      obstacles: railObstacles,
-    }),
-    ...getCoordinationSlotDiagnostic({
+    ...getStockLabelSlot(
       theme,
-      boxNeighbor: createCoordinationNeighbor(
-        `teams.${index}.legendMarker`,
-        "sketch.box",
-      ),
-      shapeNeighbor: createCoordinationNeighbor(
-        field === "label"
-          ? `teams.${index}.assignmentConnector`
-          : `teams.${index}.assignmentCircle`,
-        "sketch.shape",
-      ),
-    }),
+      COORDINATION_ITEM,
+      ["teams", index, field],
+      text,
+      660,
+      y,
+      260,
+      12,
+      3,
+    ),
+    availableBounds: STOCK_TEXT_CANVAS,
   };
 }
 
-function _buildAssignmentKeys(
+function _createAssignmentKeys(
   context: Readonly<CoordinationSlotContext>,
   team: Readonly<Input["teams"][number]>,
   index: number,
@@ -191,7 +142,7 @@ function _buildAssignmentKeys(
   const initialKey =
     team.initialPlaceId !== team.agreedPlaceId
       ? [
-          _buildAssignmentKeySlot(
+          _createAssignmentKeySlot(
             theme,
             `teams.${index}.initialAssignmentKey`,
             index,
@@ -202,7 +153,7 @@ function _buildAssignmentKeys(
       : [];
   return [
     ...initialKey,
-    _buildAssignmentKeySlot(
+    _createAssignmentKeySlot(
       theme,
       `teams.${index}.assignmentKey`,
       index,
@@ -212,32 +163,23 @@ function _buildAssignmentKeys(
   ];
 }
 
-function _buildOneTeamSlots(
+function _createOneTeamSlots(
   context: Readonly<CoordinationSlotContext>,
   team: Readonly<Input["teams"][number]>,
   index: number,
-  railObstacles: readonly StockObstacleBox[],
 ): TextSlot[] {
   const { input, theme, metrics } = context;
   const rowY = 130 + 100 * index;
   return [
-    _buildTeamLegendKeySlot(input, theme, metrics, index, rowY),
-    ..._buildAssignmentKeys(context, team, index, rowY),
-    _buildRailLabelSlot(
-      context,
-      "label",
-      team.label,
-      index,
-      rowY,
-      railObstacles,
-    ),
-    _buildRailLabelSlot(
-      context,
+    _createTeamLegendKeySlot(input, theme, metrics, index, rowY),
+    ..._createAssignmentKeys(context, team, index, rowY),
+    _createRailLabelSlot(theme, "label", team.label, index, rowY),
+    _createRailLabelSlot(
+      theme,
       "serviceLabel",
       team.serviceLabel,
       index,
       rowY + 47,
-      railObstacles,
     ),
     getCoordinationOrdinalSlot(context, index),
   ];
@@ -247,14 +189,7 @@ function _buildOneTeamSlots(
 export function getCoordinationTeamSlots(
   context: Readonly<CoordinationSlotContext>,
 ): TextSlot[] {
-  const { input, obstacles } = context;
-  const railObstacles: StockObstacleBox[] = [
-    obstacles.tableSurface,
-    ...obstacles.teamLegendMarkers,
-    ...obstacles.teamAssignmentShapes,
-    ...obstacles.openPlaceCircles,
-  ];
-  return input.teams.flatMap((team, index) => {
-    return _buildOneTeamSlots(context, team, index, railObstacles);
+  return context.input.teams.flatMap((team, index) => {
+    return _createOneTeamSlots(context, team, index);
   });
 }

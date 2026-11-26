@@ -1,10 +1,10 @@
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { withStockTextClearance } from "../../../primitives/stockTextSlots";
 import {
   getComputeThemeMetrics,
   getComputeTimelineFromTheme,
 } from "../ComputeCapacityConsolidationTextGeometry";
 import { makeJobTransfersFromInput } from "../makeJobTransfersFromInput";
+import { clearComputeTextSlots } from "./clearComputeTextSlots";
 import { getComputeChromeSlots } from "./getComputeChromeSlots";
 import { getComputeClearanceRelations } from "./getComputeClearanceRelations";
 import { getComputeHostSlots } from "./getComputeHostSlots";
@@ -16,18 +16,6 @@ type ComputeSlotsOptions = {
   input: Input;
   theme: ResolvedVideoTheme;
 };
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
-}
 
 /**
  * Declares every painted text slot in `compute-capacity-consolidation` from
@@ -47,24 +35,28 @@ export function getComputeCapacityConsolidationTextSlots({
     timeline,
     hasMovingJobs: plan.transfers.length > 0,
   };
-  const chromeSlots = getComputeChromeSlots(context);
-  const hostSlots = getComputeHostSlots(context);
-  const rawSlots = [...chromeSlots, ...hostSlots];
+  const rawSlots = [
+    ...getComputeChromeSlots(context),
+    ...getComputeHostSlots(context),
+  ];
   const hasAction = timeline.some((pose) => {
     return pose.actionVisible;
   });
   const hasSummary = timeline.some((pose) => {
     return pose.summaryVisible;
   });
-  const emptyIndices = timeline[0].bays.flatMap((bay, index) => {
-    return bay.isEmpty && hasSummary ? [index] : [];
-  });
-  return withStockTextClearance(
+  const emptyIndexSet = new Set(
+    timeline[0].bays.flatMap((bay, index) => {
+      return bay.isEmpty && hasSummary ? [index] : [];
+    }),
+  );
+  const clearedByText = withStockTextClearance(
     rawSlots,
     getComputeClearanceRelations(input, {
       hasAction,
       hasSummary,
-      emptyIndices,
+      emptyIndexSet,
     }),
-  ).map(_clampClearedSlot);
+  );
+  return clearComputeTextSlots(clearedByText, context);
 }

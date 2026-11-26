@@ -1,9 +1,9 @@
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { withStockTextClearance } from "../../../primitives/stockTextSlots";
 import {
   getCoordinationThemeMetrics,
   getCoordinationTimelineFromTheme,
 } from "../CommunityCoordinationTableTextGeometry";
+import { clearCoordinationTextSlots } from "./clearCoordinationTextSlots";
 import { getCoordinationClearanceRelations } from "./getCoordinationClearanceRelations";
 import { getCoordinationStaticObstacles } from "./getCoordinationObstacles";
 import { getCoordinationPlaceSlots } from "./getCoordinationPlaceSlots";
@@ -17,18 +17,6 @@ type CoordinationSlotsOptions = {
   input: Input;
   theme: ResolvedVideoTheme;
 };
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
-}
 
 /**
  * Declares every painted text slot in `community-coordination-table` from
@@ -47,8 +35,9 @@ export function getCommunityCoordinationTableTextSlots({
     ...getCoordinationPlaceSlots(context),
     ...getCoordinationTeamSlots(context),
   ];
-  return withStockTextClearance(
+  const clearedByText = withStockTextClearance(
     rawSlots,
     getCoordinationClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  );
+  return clearCoordinationTextSlots(clearedByText, context);
 }

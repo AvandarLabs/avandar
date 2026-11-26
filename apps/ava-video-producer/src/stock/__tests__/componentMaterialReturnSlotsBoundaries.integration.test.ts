@@ -149,6 +149,33 @@ test("component-material-return enforces obstacle-free vertical text clearance b
   );
 });
 
+test("component-material-return keeps symmetric transitive clearance across a whitespace reuse label on the same theme", () => {
+  const source = harness.patchDataText({
+    font: "inter",
+    lineHeight: 8.5,
+    letterSpacing: 0.25,
+  });
+  const controlInput: Input = {
+    ...APPLIANCE_DEFAULT,
+    copy: { ...APPLIANCE_DEFAULT.copy, returned: "Returned", reuse: " " },
+  };
+  const collidingInput: Input = {
+    ...controlInput,
+    copy: {
+      ...controlInput.copy,
+      returned: "W".repeat(30),
+    },
+  };
+  assert.equal(harness.report(PRESET, controlInput, source).ok, true);
+  const failed = harness.report(PRESET, collidingInput, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "copy.returned", "height-overflow") &&
+      _hasIssue(failed, "copy.replacement", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
+});
+
 test("component-material-return tightens part-box bounds additively with rounded corners", () => {
   const sharpBounds = _getBounds(
     APPLIANCE_DEFAULT,

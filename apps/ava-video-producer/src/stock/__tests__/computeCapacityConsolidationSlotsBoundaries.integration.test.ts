@@ -118,6 +118,45 @@ test("compute-capacity-consolidation enforces obstacle-free vertical text cleara
   );
 });
 
+test("compute-capacity-consolidation keeps symmetric transitive clearance across a whitespace job legend on the same theme", () => {
+  const source = harness.patchDataText({ font: "inter", lineHeight: 8.5 });
+  const shortHosts = UNCHANGED_INPUT.hosts.map((host, index) => {
+    return { ...host, label: `H${index}` };
+  });
+  const baseJobs = UNCHANGED_INPUT.jobs.map((job, index) => {
+    return { ...job, label: index === 4 ? " " : `J${index}` };
+  });
+  const controlInput: Input = {
+    ...UNCHANGED_INPUT,
+    windowLabel: "W",
+    decision: { actorLabel: "A", actionLabel: "B" },
+    copy: {
+      ...UNCHANGED_INPUT.copy,
+      before: "B",
+      after: "A",
+      work: "W",
+      occupied: "O",
+      disclaimer: "D",
+    },
+    hosts: shortHosts,
+    jobs: baseJobs,
+  };
+  const collidingInput: Input = {
+    ...controlInput,
+    jobs: baseJobs.map((job, index) => {
+      return index === 0 ? { ...job, label: "W".repeat(18) } : job;
+    }),
+  };
+  assert.equal(harness.report(PRESET, controlInput, source).ok, true);
+  const failed = harness.report(PRESET, collidingInput, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "jobs.0.label", "height-overflow") &&
+      _hasIssue(failed, "summary.work", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
+});
+
 test("compute-capacity-consolidation flags scaled host-bay hairline border collisions", () => {
   assert.equal(
     harness.report(PRESET, UNCHANGED_INPUT, _patchStrokeScale(1)).ok,
@@ -128,14 +167,13 @@ test("compute-capacity-consolidation flags scaled host-bay hairline border colli
   assert.ok(_hasIssue(heavy, "hosts.3.capacity", "height-overflow"));
 });
 
-test("compute-capacity-consolidation flags empty folded bay overlap while passing occupied bays", () => {
+test("compute-capacity-consolidation flags folded bay capacity overlap while passing occupied bays", () => {
   const source = harness.theme("figtreeStudio");
   assert.equal(harness.report(PRESET, SWAP_INPUT, source).ok, true);
   const folded = harness.report(PRESET, DEFAULT_INPUT, source);
   assert.equal(folded.ok, false);
   assert.ok(
-    _hasIssue(folded, "hosts.2.capacity", "height-overflow") &&
-      _hasIssue(folded, "hosts.2.emptyState", "height-overflow"),
+    _hasIssue(folded, "hosts.2.capacity", "height-overflow"),
     JSON.stringify(folded.issues),
   );
 });

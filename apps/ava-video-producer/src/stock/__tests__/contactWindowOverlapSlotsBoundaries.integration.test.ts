@@ -86,17 +86,22 @@ test("contact-window-overlap separates JetBrains Mono from proportional faces at
 
 test("contact-window-overlap enforces obstacle-free vertical text clearance between ledger and qualifier", () => {
   const tallTheme = harness.patchDataText({
-    font: "figtreeStudio",
-    lineHeight: 2.6,
+    font: "inter",
+    lineHeight: 3.1,
+    letterSpacing: 0.35,
   });
-  const controlInput: Input = { ...CHANGED_INPUT };
-  const collidingInput: Input = {
+  const controlInput: Input = {
     ...CHANGED_INPUT,
+    investigationWindow: {
+      ...CHANGED_INPUT.investigationWindow,
+      label: "Window",
+    },
+  };
+  const collidingInput: Input = {
+    ...controlInput,
     copy: {
-      ...CHANGED_INPUT.copy,
-      overlap: Array.from({ length: 6 }, () => {
-        return "OverlapSummary";
-      }).join(" "),
+      ...controlInput.copy,
+      overlap: "WWWWWWWWWWWW WWWWWWWWWWWW WWWWWWWWWWWW",
     },
   };
   assert.equal(harness.report(PRESET, controlInput, tallTheme).ok, true);
@@ -105,6 +110,38 @@ test("contact-window-overlap enforces obstacle-free vertical text clearance betw
   assert.ok(
     _hasIssue(failed, "ledger.0.label", "height-overflow") &&
       _hasIssue(failed, "copy.qualifier", "height-overflow"),
+    JSON.stringify(failed.issues),
+  );
+});
+
+test("contact-window-overlap keeps symmetric transitive clearance across a whitespace ribbon label on the same theme", () => {
+  const source = harness.patchDataText({
+    font: "inter",
+    lineHeight: 8,
+    letterSpacing: 0.25,
+  });
+  const controlInput: Input = {
+    ...CHANGED_INPUT,
+    investigationWindow: {
+      ...CHANGED_INPUT.investigationWindow,
+      label: "Window",
+    },
+    records: CHANGED_INPUT.records.map((record, index) => {
+      return index === 1 ? { ...record, label: " " } : record;
+    }),
+  };
+  const collidingInput: Input = {
+    ...controlInput,
+    records: controlInput.records.map((record, index) => {
+      return index === 0 ? { ...record, label: "W".repeat(18) } : record;
+    }),
+  };
+  assert.equal(harness.report(PRESET, controlInput, source).ok, true);
+  const failed = harness.report(PRESET, collidingInput, source);
+  assert.equal(failed.ok, false);
+  assert.ok(
+    _hasIssue(failed, "records.0.label", "height-overflow") &&
+      _hasIssue(failed, "records.2.label", "height-overflow"),
     JSON.stringify(failed.issues),
   );
 });

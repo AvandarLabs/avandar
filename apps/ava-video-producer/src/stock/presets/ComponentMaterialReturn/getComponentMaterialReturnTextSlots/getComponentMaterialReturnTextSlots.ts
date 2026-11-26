@@ -1,10 +1,10 @@
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { withStockTextClearance } from "../../../primitives/stockTextSlots";
 import {
   getMaterialThemeMetrics,
   getMaterialTimelineFromTheme,
 } from "../ComponentMaterialReturnTextGeometry";
 import { getMaterialBalanceFromInput } from "../getMaterialBalanceFromInput";
+import { clearMaterialTextSlots } from "./clearMaterialTextSlots";
 import { getMaterialClearanceRelations } from "./getMaterialClearanceRelations";
 import { getMaterialCopyAndLegendSlots } from "./getMaterialCopyAndLegendSlots";
 import { getMaterialPartSlots } from "./getMaterialPartSlots";
@@ -17,18 +17,6 @@ type MaterialSlotsOptions = {
   input: Input;
   theme: ResolvedVideoTheme;
 };
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
-}
 
 /**
  * Declares every painted text slot in `component-material-return` from
@@ -48,8 +36,9 @@ export function getComponentMaterialReturnTextSlots({
     ...getMaterialPartSlots(context),
     ...quantitySlots,
   ];
-  return withStockTextClearance(
+  const clearedByText = withStockTextClearance(
     rawSlots,
     getMaterialClearanceRelations(input, quantitySlots.length > 0),
-  ).map(_clampClearedSlot);
+  );
+  return clearMaterialTextSlots(clearedByText, context);
 }

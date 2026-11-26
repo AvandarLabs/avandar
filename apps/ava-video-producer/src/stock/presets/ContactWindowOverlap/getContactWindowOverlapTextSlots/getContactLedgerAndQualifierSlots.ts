@@ -1,50 +1,29 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockLabelSlot,
   getStockRawSlot,
-  getStockTextPaint,
   STOCK_TEXT_CANVAS,
 } from "../../../primitives/stockTextSlots";
 import {
   CONTACT_OVERLAP_ITEM,
-  createContactNeighbor,
   getContactOverlapCounts,
-  getContactSlotDiagnostic,
 } from "../ContactWindowOverlapTextGeometry";
-import {
-  getContactRibbonObstacles,
-  getContactStencilObstacles,
-} from "./getContactObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type {
-  StockBoundsEdges,
-  StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { ContactSlotContext } from "./getContactSettingAndAxisSlots";
-
-const CANVAS_EDGES: StockBoundsEdges = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-};
 
 const LEDGER_KEYS = ["overlap", "none", "unknown"] as const;
 
-function _buildLedgerCountSlot(
+function _createLedgerCountSlot(
   context: Readonly<ContactSlotContext>,
   index: number,
   count: number,
-  obstacles: readonly StockObstacleBox[],
 ): SingleLineTextSlot {
   const { input, theme } = context;
-  const base = getStockRawSlot(theme, {
+  return getStockRawSlot(theme, {
     item: CONTACT_OVERLAP_ITEM,
     slotId: `ledger.${index}.count`,
     fieldPath: ["records"],
@@ -55,37 +34,17 @@ function _buildLedgerCountSlot(
     anchor: "start",
     roleName: "body",
     nativeAttributes: true,
+    availableBounds: STOCK_TEXT_CANVAS,
   });
-  const paint = getStockTextPaint(base);
-  const cleared = getBoundsClearedOfObstacles({
-    bands: paint ? [paint] : [],
-    initial: CANVAS_EDGES,
-    obstacles,
-  });
-  return {
-    ...base,
-    width: cleared.width,
-    availableBounds: cleared,
-    ...getContactSlotDiagnostic({
-      theme,
-      boxNeighbor: createContactNeighbor("window.stencil", "sketch.box"),
-      motionKinds: ["reveal", "travel"],
-      motionNeighbor: createContactNeighbor(
-        `ledger.${index}.count`,
-        "motion.reveal.easing",
-      ),
-    }),
-  };
 }
 
-function _buildLedgerLabelSlot(
+function _createLedgerLabelSlot(
   context: Readonly<ContactSlotContext>,
   key: (typeof LEDGER_KEYS)[number],
   index: number,
-  obstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot {
   const { input, theme } = context;
-  const base: WrappedTextSlot = {
+  return {
     ...getStockLabelSlot(
       theme,
       CONTACT_OVERLAP_ITEM,
@@ -98,26 +57,11 @@ function _buildLedgerLabelSlot(
       3,
     ),
     slotId: `ledger.${index}.label`,
-  };
-  return {
-    ...base,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(base),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...getContactSlotDiagnostic({
-      theme,
-      motionKinds: ["reveal"],
-      motionNeighbor: createContactNeighbor(
-        `ledger.${index}.label`,
-        "motion.reveal.easing",
-      ),
-    }),
+    availableBounds: STOCK_TEXT_CANVAS,
   };
 }
 
-function _buildQualifierSlot(
+function _createQualifierSlot(
   theme: ResolvedVideoTheme,
   text: string,
 ): WrappedTextSlot {
@@ -141,33 +85,18 @@ function _buildQualifierSlot(
 export function getContactLedgerAndQualifierSlots(
   context: Readonly<ContactSlotContext>,
 ): TextSlot[] {
-  const { input, theme, metrics, timeline } = context;
-  const ledgerPoses = timeline.filter((pose) => {
+  const { input, theme, timeline } = context;
+  const hasLedger = timeline.some((pose) => {
     return pose.ledgerVisible;
   });
   const counts = getContactOverlapCounts(input);
-  const ledgerObstacles = [
-    ...getContactStencilObstacles(metrics, ledgerPoses),
-    ...getContactRibbonObstacles(input, metrics),
-  ];
-  const ledgerSlots: TextSlot[] =
-    ledgerPoses.length > 0
-      ? LEDGER_KEYS.flatMap((key, index) => {
-          const countSlot = input.showOverlapFractions
-            ? [
-                _buildLedgerCountSlot(
-                  context,
-                  index,
-                  counts[index],
-                  ledgerObstacles,
-                ),
-              ]
-            : [];
-          return [
-            _buildLedgerLabelSlot(context, key, index, ledgerObstacles),
-            ...countSlot,
-          ];
-        })
-      : [];
-  return [...ledgerSlots, _buildQualifierSlot(theme, input.copy.qualifier)];
+  const ledgerSlots: TextSlot[] = hasLedger
+    ? LEDGER_KEYS.flatMap((key, index) => {
+        const countSlot = input.showOverlapFractions
+          ? [_createLedgerCountSlot(context, index, counts[index])]
+          : [];
+        return [_createLedgerLabelSlot(context, key, index), ...countSlot];
+      })
+    : [];
+  return [...ledgerSlots, _createQualifierSlot(theme, input.copy.qualifier)];
 }

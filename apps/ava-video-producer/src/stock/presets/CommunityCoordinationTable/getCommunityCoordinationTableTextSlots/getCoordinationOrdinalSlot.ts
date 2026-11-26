@@ -11,6 +11,7 @@ import {
   createCoordinationNeighbor,
   getCoordinationSlotDiagnostic,
   type CoordinationMarkerPoint,
+  type CoordinationSlotDiagnostic,
   type CoordinationThemeMetrics,
 } from "../CommunityCoordinationTableTextGeometry";
 import { getCoordinationTeamMarkerOuterBox } from "./getCoordinationObstacles";
@@ -25,7 +26,9 @@ import type {
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { CoordinationSlotContext } from "./getCoordinationPlaceSlots";
 
-function _rectToEdges(rect: Readonly<StockTextRectangle>): StockBoundsEdges {
+function _createEdgesFromRect(
+  rect: Readonly<StockTextRectangle>,
+): StockBoundsEdges {
   return {
     left: rect.x,
     top: rect.y,
@@ -45,6 +48,18 @@ function _shiftBox(
     yMin: box.yMin - deltaY,
     yMax: box.yMax - deltaY,
   };
+}
+
+function _boundsMatch(
+  first: Readonly<StockTextRectangle>,
+  second: Readonly<StockTextRectangle>,
+): boolean {
+  return (
+    Math.abs(first.x - second.x) < 1e-6 &&
+    Math.abs(first.y - second.y) < 1e-6 &&
+    Math.abs(first.width - second.width) < 1e-6 &&
+    Math.abs(first.height - second.height) < 1e-6
+  );
 }
 
 function _getMarkerInnerBounds(
@@ -86,6 +101,7 @@ function _clearOrdinalAcrossPoses(
   settled: Readonly<CoordinationMarkerPoint>,
   inner: Readonly<StockTextRectangle>,
   bands: readonly StockObstacleBox[],
+  includeStaticMarkers: boolean,
 ): StockTextRectangle {
   const { input, metrics, timeline } = context;
   return timeline.reduce<StockTextRectangle>((current, pose) => {
@@ -98,20 +114,27 @@ function _clearOrdinalAcrossPoses(
       width: STOCK_TEXT_CANVAS.width,
       height: STOCK_TEXT_CANVAS.height,
     };
-    const foreground = pose.markers.slice(index + 1).map((later) => {
-      return _shiftBox(
-        getCoordinationTeamMarkerOuterBox(
-          input.markerStyle,
-          later,
-          metrics.defaultHalf,
-        ),
-        deltaX,
-        deltaY,
-      );
-    });
+    const foreground = pose.markers
+      .slice(index + 1)
+      .filter((later) => {
+        return includeStaticMarkers || later.moved;
+      })
+      .map((later) => {
+        return _shiftBox(
+          getCoordinationTeamMarkerOuterBox(
+            input.markerStyle,
+            later,
+            metrics.defaultHalf,
+          ),
+          deltaX,
+          deltaY,
+        );
+      });
     const poseCleared = getBoundsClearedOfObstacles({
       bands,
-      initial: _rectToEdges(getIntersectedStockBounds(inner, canvasRect)),
+      initial: _createEdgesFromRect(
+        getIntersectedStockBounds(inner, canvasRect),
+      ),
       obstacles: foreground,
     });
     return getIntersectedStockBounds(current, poseCleared);
@@ -121,7 +144,8 @@ function _clearOrdinalAcrossPoses(
 function _getOrdinalDiagnostic(
   context: Readonly<CoordinationSlotContext>,
   index: number,
-) {
+  isMotionCoupled: boolean,
+): CoordinationSlotDiagnostic | undefined {
   const { input, theme } = context;
   const isWood = input.markerStyle === "wooden-pieces";
   return getCoordinationSlotDiagnostic({
@@ -132,21 +156,21 @@ function _getOrdinalDiagnostic(
     shapeNeighbor: isWood
       ? undefined
       : createCoordinationNeighbor(`teams.${index}.marker`, "sketch.shape"),
-    motionNeighbor: createCoordinationNeighbor(
-      `teams.${index}.marker`,
-      "motion.travel.easing",
-    ),
+    motionNeighbor: isMotionCoupled
+      ? createCoordinationNeighbor(
+          `teams.${index}.marker`,
+          "motion.travel.easing",
+        )
+      : undefined,
   });
 }
 
-/** Declares one map team ordinal slot with per-pose foreground clearance. */
-export function getCoordinationOrdinalSlot(
-  context: Readonly<CoordinationSlotContext>,
+function _createOrdinalBaseSlot(
+  theme: CoordinationSlotContext["theme"],
+  settled: Readonly<CoordinationMarkerPoint>,
   index: number,
 ): SingleLineTextSlot {
-  const { input, theme, metrics, timeline } = context;
-  const settled = timeline[timeline.length - 1].markers[index];
-  const base = getStockRawSlot(theme, {
+  return getStockRawSlot(theme, {
     item: COORDINATION_ITEM,
     slotId: `teams.${index}.ordinal`,
     fieldPath: ["teams", index],
@@ -157,6 +181,16 @@ export function getCoordinationOrdinalSlot(
     anchor: "middle",
     nativeAttributes: true,
   });
+}
+
+/** Declares one map team ordinal slot with per-pose foreground clearance. */
+export function getCoordinationOrdinalSlot(
+  context: Readonly<CoordinationSlotContext>,
+  index: number,
+): SingleLineTextSlot {
+  const { input, theme, metrics, timeline } = context;
+  const settled = timeline[timeline.length - 1].markers[index];
+  const base = _createOrdinalBaseSlot(theme, settled, index);
   const inner = _getMarkerInnerBounds(
     base,
     input.markerStyle,
@@ -164,17 +198,31 @@ export function getCoordinationOrdinalSlot(
     metrics,
   );
   const paint = getStockTextPaint(base);
+  const bands = paint ? [paint] : [];
   const cleared = _clearOrdinalAcrossPoses(
     context,
     index,
     settled,
     inner,
-    paint ? [paint] : [],
+    bands,
+    true,
+  );
+  const movingOnly = _clearOrdinalAcrossPoses(
+    context,
+    index,
+    settled,
+    inner,
+    bands,
+    false,
   );
   return {
     ...base,
     width: cleared.width,
     availableBounds: cleared,
-    ..._getOrdinalDiagnostic(context, index),
+    ..._getOrdinalDiagnostic(
+      context,
+      index,
+      settled.moved || !_boundsMatch(inner, movingOnly),
+    ),
   };
 }

@@ -1,9 +1,9 @@
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { withStockTextClearance } from "../../../primitives/stockTextSlots";
 import {
   getContactThemeMetrics,
   getContactTimelineFromTheme,
 } from "../ContactWindowOverlapTextGeometry";
+import { clearContactTextSlots } from "./clearContactTextSlots";
 import { getContactClearanceRelations } from "./getContactClearanceRelations";
 import { getContactLedgerAndQualifierSlots } from "./getContactLedgerAndQualifierSlots";
 import { getContactRibbonSlots } from "./getContactRibbonSlots";
@@ -16,18 +16,6 @@ type ContactSlotsOptions = {
   input: Input;
   theme: ResolvedVideoTheme;
 };
-
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
-}
 
 /**
  * Declares every painted text slot in `contact-window-overlap` from authored
@@ -55,8 +43,9 @@ export function getContactWindowOverlapTextSlots({
   const hasLedger = timeline.some((pose) => {
     return pose.ledgerVisible;
   });
-  return withStockTextClearance(
+  const clearedByText = withStockTextClearance(
     rawSlots,
     getContactClearanceRelations(input, { visibleRecords, hasLedger }),
-  ).map(_clampClearedSlot);
+  );
+  return clearContactTextSlots(clearedByText, context);
 }

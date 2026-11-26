@@ -2,153 +2,168 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
   DEFAULT_INPUT,
   fixtures,
 } from "../presets/ContactWindowOverlap/ContactWindowOverlap.fixtures";
 import { CommunityMaterialComputeContactFixtures as harness } from "./CommunityMaterialComputeContactFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/ContactWindowOverlap/ContactWindowOverlap.schema";
 
 const PRESET = "contact-window-overlap";
 const CHANGED_INPUT: Input = fixtures[3].input;
 
-test("contact-window-overlap rejects overshooting travel easing on stencil-coupled slots", () => {
-  const source = harness.patchTheme({
+function _hasGeometryIssue(
+  report: TextFitReport,
+  slotId: string,
+  field: string,
+): boolean {
+  return report.issues.some((issue) => {
+    return (
+      issue.slotId === slotId &&
+      issue.reason === "unsupported-geometry" &&
+      issue.field === field
+    );
+  });
+}
+
+function _patchOvershoot(
+  axis: "travel" | "reveal",
+  bezier: readonly [number, number, number, number],
+): VideoThemeSource {
+  return harness.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.2, -0.4, 0.8, 1.4] } },
+          atomic: { easing: { overshoot: [...bezier] } },
           semantic: {
             motion: {
               easingProfile: "authored",
-              travel: { easing: "$atomic.easing.overshoot" },
+              [axis]: { easing: "$atomic.easing.overshoot" },
             },
           },
         },
       },
     },
   });
-  const checked = harness.report(PRESET, CHANGED_INPUT, source);
-  assert.equal(checked.ok, false);
-  assert.ok(
-    checked.issues.some((issue) => {
-      return (
-        issue.slotId === "investigationWindow.label" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.equal(
-    checked.issues.some((issue) => {
-      return issue.slotId === "copy.qualifier";
-    }),
-    false,
-  );
-});
+}
 
-test("contact-window-overlap stays valid across slow and fast tempo extremes", () => {
-  [0.8, 1.5].forEach((tempo) => {
-    const source = harness.patchTheme({
-      patch: { other: { video: { semantic: { motion: { tempo } } } } },
+function _patchTempo(tempo: number): VideoThemeSource {
+  return harness.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { tempo: { selected: tempo } },
+          semantic: { motion: { tempo: "$atomic.tempo.selected" } },
+        },
+      },
+    },
+  });
+}
+
+function _patchSketch(kind: "box" | "shape"): VideoThemeSource {
+  return harness.patchTheme({
+    patch: {
+      other: {
+        video: { semantic: { sketch: { [kind]: "$sketch.profile.rough" } } },
+      },
+    },
+  });
+}
+
+function _createClassicExtreme(): VideoThemeSource {
+  return harness.patchTheme({
+    font: "arial",
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            tempo: { slow: 0.8 },
+            multiplier: { extreme: 3 },
+            easing: { overshoot: [0.3, -1, 0.6, 2] },
+          },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            stroke: { scale: "$atomic.multiplier.extreme" },
+            motion: {
+              easingProfile: "authored",
+              tempo: "$atomic.tempo.slow",
+              travel: { easing: "$atomic.easing.overshoot" },
+              reveal: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("contact-window-overlap guards positive and negative travel and reveal overshoot while admitting tempo", () => {
+  (
+    [
+      ["travel", "investigationWindow.label", "motion.travel.easing"],
+      ["reveal", "ledger.0.label", "motion.reveal.easing"],
+    ] as const
+  ).forEach(([axis, slotId, field]) => {
+    (
+      [
+        [0.3, 2, 0.6, 2],
+        [0.3, -1, 0.6, -1],
+      ] as const
+    ).forEach((bezier) => {
+      const checked = harness.report(
+        PRESET,
+        CHANGED_INPUT,
+        _patchOvershoot(axis, bezier),
+      );
+      assert.equal(checked.ok, false);
+      assert.ok(
+        _hasGeometryIssue(checked, slotId, field) &&
+          !_hasGeometryIssue(checked, "copy.qualifier", field),
+        JSON.stringify(checked.issues),
+      );
     });
+  });
+  [0.8, 1.5].forEach((tempo) => {
+    const source = _patchTempo(tempo);
     assert.equal(harness.report(PRESET, CHANGED_INPUT, source).ok, true);
+    assert.doesNotThrow(() => {
+      return harness.render(PRESET, CHANGED_INPUT, source, 150);
+    });
   });
 });
 
-test("contact-window-overlap attributes sketch.box only to stencil-adjacent slots", () => {
-  const roughBox = harness.report(
-    PRESET,
-    CHANGED_INPUT,
-    harness.patchTheme({
-      patch: {
-        other: { video: { semantic: { sketch: { box: { roughness: 0.6 } } } } },
-      },
-    }),
-  );
-  assert.equal(roughBox.ok, false);
+test("contact-window-overlap attributes sketch.box and sketch.shape differentially", () => {
+  const roughBox = harness.report(PRESET, CHANGED_INPUT, _patchSketch("box"));
   assert.ok(
-    roughBox.issues.some((issue) => {
-      return (
-        issue.slotId === "investigationWindow.label" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
+    _hasGeometryIssue(roughBox, "investigationWindow.label", "sketch.box") &&
+      !_hasGeometryIssue(roughBox, "sceneLabel", "sketch.box") &&
+      !_hasGeometryIssue(roughBox, "copy.qualifier", "sketch.box"),
+    JSON.stringify(roughBox.issues),
   );
-  assert.equal(
-    roughBox.issues.some((issue) => {
-      return issue.slotId === "sceneLabel" || issue.slotId === "copy.qualifier";
-    }),
-    false,
-  );
-});
-
-test("contact-window-overlap attributes sketch.shape only to axis-adjacent slots", () => {
   const roughShape = harness.report(
     PRESET,
     CHANGED_INPUT,
-    harness.patchTheme({
-      patch: {
-        other: {
-          video: { semantic: { sketch: { shape: { roughness: 0.6 } } } },
-        },
-      },
-    }),
-  );
-  assert.equal(roughShape.ok, false);
-  assert.ok(
-    roughShape.issues.some((issue) => {
-      return (
-        issue.slotId === "axis.unitLabel" &&
-        issue.reason === "unsupported-geometry"
-      );
-    }),
+    _patchSketch("shape"),
   );
   assert.ok(
-    roughShape.issues.some((issue) => {
-      return (
-        issue.slotId === "axis.start" && issue.reason === "unsupported-geometry"
-      );
-    }),
-  );
-  assert.equal(
-    roughShape.issues.some((issue) => {
-      return issue.slotId === "sceneLabel" || issue.slotId === "copy.qualifier";
-    }),
-    false,
+    _hasGeometryIssue(roughShape, "axis.start", "sketch.shape") &&
+      _hasGeometryIssue(roughShape, "axis.end", "sketch.shape") &&
+      _hasGeometryIssue(roughShape, "records.3.label", "sketch.shape") &&
+      !_hasGeometryIssue(roughShape, "sceneLabel", "sketch.shape") &&
+      !_hasGeometryIssue(roughShape, "copy.qualifier", "sketch.shape"),
+    JSON.stringify(roughShape.issues),
   );
 });
 
 test("contact-window-overlap admits extreme Classic overrides without rejection", () => {
-  const extremeClassic = VideoThemeSchemas.parseVideoThemeDocument({
-    schemaVersion: 1,
-    id: "contact-extreme-classic",
-    label: "Contact Extreme Classic",
-    extends: "classic",
-    other: {
-      video: {
-        atomic: { multiplier: { extreme: 3 } },
-        semantic: {
-          sketch: { box: { roughness: 1 }, shape: { roughness: 1 } },
-          stroke: { scale: "$atomic.multiplier.extreme" },
-        },
-      },
-    },
+  const classicExtreme = _createClassicExtreme();
+  assert.equal(harness.report(PRESET, DEFAULT_INPUT, classicExtreme).ok, true);
+  assert.doesNotThrow(() => {
+    return harness.render(PRESET, DEFAULT_INPUT, classicExtreme, 150);
   });
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: extremeClassic.id,
-      patches: [],
-      documents: [extremeClassic],
-    },
-    overrideIds: [],
-  });
-  assert.equal(
-    makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).id,
-    "classic",
-  );
-  assert.equal(harness.report(PRESET, DEFAULT_INPUT, source).ok, true);
 });

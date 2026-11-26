@@ -7,6 +7,12 @@ type RelationEdge = Readonly<{
   direction: "above" | "below" | "left" | "right";
 }>;
 
+type ComputeClearanceOptions = Readonly<{
+  hasAction: boolean;
+  hasSummary: boolean;
+  emptyIndexSet: ReadonlySet<number>;
+}>;
+
 function _pairVertical(top: string, bottom: string): RelationEdge[] {
   return [
     { from: top, to: bottom, direction: "below" },
@@ -21,110 +27,141 @@ function _pairHorizontal(left: string, right: string): RelationEdge[] {
   ];
 }
 
-function _getHeaderEdges(hasAction: boolean): RelationEdge[] {
-  const base: RelationEdge[] = [
-    ..._pairHorizontal("windowLabel", "copy.before"),
-    ..._pairHorizontal("windowLabel", "copy.after"),
-    ..._pairVertical("windowLabel", "decision.actorLabel"),
-  ];
-  if (!hasAction) {
-    return base;
-  }
+function _pairVerticalChain(ids: readonly string[]): RelationEdge[] {
+  return ids.flatMap((topId, topIndex) => {
+    return ids.slice(topIndex + 1).flatMap((bottomId) => {
+      return _pairVertical(topId, bottomId);
+    });
+  });
+}
+
+function _pairHorizontalChain(ids: readonly string[]): RelationEdge[] {
+  return ids.flatMap((leftId, leftIndex) => {
+    return ids.slice(leftIndex + 1).flatMap((rightId) => {
+      return _pairHorizontal(leftId, rightId);
+    });
+  });
+}
+
+function _getColumnChain(
+  input: Readonly<Input>,
+  column: number,
+  options: ComputeClearanceOptions,
+  topHeaderId: string,
+): string[] {
+  const isLeft = column < 2;
+  const subHeader = isLeft
+    ? ["decision.actorLabel"]
+    : options.hasAction
+      ? ["decision.actionLabel"]
+      : [];
+  const hostIds =
+    column < input.hosts.length
+      ? [
+          ...(options.emptyIndexSet.has(column)
+            ? [`hosts.${column}.emptyState`]
+            : []),
+          `hosts.${column}.capacity`,
+          `hosts.${column}.label`,
+        ]
+      : [];
+  const jobIds = [column, column + 4]
+    .filter((jobIndex) => {
+      return jobIndex < input.jobs.length;
+    })
+    .map((jobIndex) => {
+      return `jobs.${jobIndex}.label`;
+    });
+  const summaryId = isLeft
+    ? ["summary.work"]
+    : options.hasSummary
+      ? ["summary.occupied"]
+      : [];
   return [
-    ...base,
-    ..._pairHorizontal("decision.actorLabel", "decision.actionLabel"),
-    ..._pairVertical("copy.before", "decision.actionLabel"),
-    ..._pairVertical("copy.after", "decision.actionLabel"),
+    topHeaderId,
+    ...subHeader,
+    ...hostIds,
+    ...jobIds,
+    ...summaryId,
+    "copy.disclaimer",
   ];
 }
 
-function _getHostEdges(
+function _getVerticalColumnEdges(
   input: Readonly<Input>,
-  emptyIndices: readonly number[],
+  options: ComputeClearanceOptions,
 ): RelationEdge[] {
-  const hostCount = input.hosts.length;
-  return input.hosts.flatMap((_host, index) => {
-    const isEmpty = emptyIndices.includes(index);
-    const right =
-      index + 1 < hostCount
-        ? [
-            ..._pairHorizontal(
-              `hosts.${index}.label`,
-              `hosts.${index + 1}.label`,
-            ),
-            ..._pairHorizontal(
-              `hosts.${index}.capacity`,
-              `hosts.${index + 1}.capacity`,
-            ),
-          ]
-        : [];
-    const empty = isEmpty
-      ? _pairVertical(`hosts.${index}.emptyState`, `hosts.${index}.capacity`)
-      : [];
-    const toLegend =
-      index < input.jobs.length
-        ? _pairVertical(`hosts.${index}.label`, `jobs.${index}.label`)
-        : [];
+  const columnCount = Math.max(
+    input.hosts.length,
+    Math.min(4, input.jobs.length),
+  );
+  return Array.from({ length: columnCount }, (_unused, column) => {
+    return column;
+  }).flatMap((column) => {
+    if (column < 2) {
+      return _pairVerticalChain(
+        _getColumnChain(input, column, options, "windowLabel"),
+      );
+    }
     return [
-      ..._pairVertical(`hosts.${index}.capacity`, `hosts.${index}.label`),
-      ...right,
-      ...empty,
-      ...toLegend,
+      ..._pairVerticalChain(
+        _getColumnChain(input, column, options, "copy.before"),
+      ),
+      ..._pairVerticalChain(
+        _getColumnChain(input, column, options, "copy.after"),
+      ),
     ];
   });
 }
 
-function _getJobLegendEdges(input: Readonly<Input>): RelationEdge[] {
-  const jobCount = input.jobs.length;
-  return input.jobs.flatMap((_job, index) => {
-    const right =
-      index % 4 < 3 && index + 1 < jobCount
-        ? _pairHorizontal(`jobs.${index}.label`, `jobs.${index + 1}.label`)
-        : [];
-    const below =
-      index + 4 < jobCount
-        ? _pairVertical(`jobs.${index}.label`, `jobs.${index + 4}.label`)
-        : [];
-    return [...right, ...below];
-  });
+function _getJobRowIds(jobCount: number, row: number): string[] {
+  return [0, 1, 2, 3]
+    .map((offset) => {
+      return row * 4 + offset;
+    })
+    .filter((index) => {
+      return index < jobCount;
+    })
+    .map((index) => {
+      return `jobs.${index}.label`;
+    });
 }
 
-function _getSummaryEdges(
+function _getHorizontalRowEdges(
   input: Readonly<Input>,
-  hasSummary: boolean,
+  options: ComputeClearanceOptions,
 ): RelationEdge[] {
-  const jobCount = input.jobs.length;
-  const lastRowStart = Math.floor((jobCount - 1) / 4) * 4;
-  const bottomJobs = Array.from({ length: jobCount }, (_unused, index) => {
+  const hostIndices = input.hosts.map((_host, index) => {
     return index;
-  }).filter((index) => {
-    return index >= lastRowStart;
   });
-  const toWork = bottomJobs
+  const emptyRow = hostIndices
     .filter((index) => {
-      return index % 4 < 2;
+      return options.emptyIndexSet.has(index);
     })
-    .flatMap((index) => {
-      return _pairVertical(`jobs.${index}.label`, "summary.work");
+    .map((index) => {
+      return `hosts.${index}.emptyState`;
     });
-  const toOccupied = hasSummary
-    ? bottomJobs
-        .filter((index) => {
-          return index % 4 >= 2;
-        })
-        .flatMap((index) => {
-          return _pairVertical(`jobs.${index}.label`, "summary.occupied");
-        })
-    : [];
   return [
-    ...toWork,
-    ...toOccupied,
-    ..._pairVertical("summary.work", "copy.disclaimer"),
-    ...(hasSummary
-      ? [
-          ..._pairHorizontal("summary.work", "summary.occupied"),
-          ..._pairVertical("summary.occupied", "copy.disclaimer"),
-        ]
+    ..._pairHorizontal("windowLabel", "copy.before"),
+    ..._pairHorizontal("windowLabel", "copy.after"),
+    ...(options.hasAction
+      ? _pairHorizontal("decision.actorLabel", "decision.actionLabel")
+      : []),
+    ..._pairHorizontalChain(emptyRow),
+    ..._pairHorizontalChain(
+      hostIndices.map((index) => {
+        return `hosts.${index}.capacity`;
+      }),
+    ),
+    ..._pairHorizontalChain(
+      hostIndices.map((index) => {
+        return `hosts.${index}.label`;
+      }),
+    ),
+    ..._pairHorizontalChain(_getJobRowIds(input.jobs.length, 0)),
+    ..._pairHorizontalChain(_getJobRowIds(input.jobs.length, 1)),
+    ...(options.hasSummary
+      ? _pairHorizontal("summary.work", "summary.occupied")
       : []),
   ];
 }
@@ -165,19 +202,16 @@ function _collectBySlot(edges: readonly RelationEdge[]): StockTextNeighbors[] {
   });
 }
 
-/** Builds symmetric text-to-text clearance relations for compute slots. */
+/**
+ * Returns symmetric, transitive text-to-text clearance relations for
+ * `compute-capacity-consolidation` slots across all host and job counts.
+ */
 export function getComputeClearanceRelations(
   input: Readonly<Input>,
-  options: Readonly<{
-    hasAction: boolean;
-    hasSummary: boolean;
-    emptyIndices: readonly number[];
-  }>,
+  options: ComputeClearanceOptions,
 ): StockTextNeighbors[] {
   return _collectBySlot([
-    ..._getHeaderEdges(options.hasAction),
-    ..._getHostEdges(input, options.emptyIndices),
-    ..._getJobLegendEdges(input),
-    ..._getSummaryEdges(input, options.hasSummary),
+    ..._getVerticalColumnEdges(input, options),
+    ..._getHorizontalRowEdges(input, options),
   ]);
 }

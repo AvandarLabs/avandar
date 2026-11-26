@@ -8,14 +8,30 @@ import {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ComputeCapacityConsolidation.schema";
 
+/** Obstacle box tagged with rough-geometry and motion-curve provenance. */
+export type ComputeObstacle = StockObstacleBox &
+  Readonly<{
+    kind: "box" | "shape" | "static";
+    motion?: "reveal" | "travel";
+  }>;
+
+function _tag(
+  box: StockObstacleBox,
+  kind: ComputeObstacle["kind"],
+  motion?: "reveal" | "travel",
+): ComputeObstacle {
+  return motion ? { ...box, kind, motion } : { ...box, kind };
+}
+
 /** Returns the four stroked border bars of one host bay rectangle. */
 export function getComputeHostBayBorders(
   bay: ComputeHostBayState,
   hairlineHalf: number,
-): StockObstacleBox[] {
+): ComputeObstacle[] {
   const top = 370 - bay.bayHeight;
   const right = bay.x + 180;
-  return [
+  const motion = bay.isEmpty ? "reveal" : undefined;
+  const bars: readonly StockObstacleBox[] = [
     {
       xMin: bay.x - hairlineHalf,
       xMax: right + hairlineHalf,
@@ -41,13 +57,16 @@ export function getComputeHostBayBorders(
       yMax: 370 + hairlineHalf,
     },
   ];
+  return bars.map((bar) => {
+    return _tag(bar, "box", motion);
+  });
 }
 
 /** Returns optional dashed capacity guide lines across all hosts. */
 export function getComputeCapacityGuides(
   input: Readonly<Input>,
   metrics: Readonly<ComputeThemeMetrics>,
-): StockObstacleBox[] {
+): ComputeObstacle[] {
   if (!input.showCapacityGuides) {
     return [];
   }
@@ -55,42 +74,52 @@ export function getComputeCapacityGuides(
   return input.hosts.map((host, index) => {
     const x = 55 + index * 215;
     const y = 370 - (host.capacityCpuHours / metrics.maxCapacity) * 110;
-    return {
-      xMin: x,
-      xMax: x + 180,
-      yMin: y - unit,
-      yMax: y + unit,
-    };
+    return _tag(
+      {
+        xMin: x,
+        xMax: x + 180,
+        yMin: y - unit,
+        yMax: y + unit,
+      },
+      "shape",
+    );
   });
 }
 
 /** Returns static legend swatch boxes beside the job legend labels. */
 export function getComputeLegendSwatchObstacles(
   input: Readonly<Input>,
-): StockObstacleBox[] {
+): ComputeObstacle[] {
   return input.jobs.map((_job, index) => {
     const legendX = 55 + (index % 4) * 215;
     const legendY = 437 + Math.floor(index / 4) * 44;
-    return {
-      xMin: legendX,
-      xMax: legendX + 10,
-      yMin: legendY - 10,
-      yMax: legendY,
-    };
+    return _tag(
+      {
+        xMin: legendX,
+        xMax: legendX + 10,
+        yMin: legendY - 10,
+        yMax: legendY,
+      },
+      "static",
+    );
   });
 }
 
 /** Converts opaque job blocks at one pose into obstacle boxes. */
 export function getComputeJobObstacles(
   jobs: readonly ComputeJobBox[],
-): StockObstacleBox[] {
+): ComputeObstacle[] {
   return jobs.map((job) => {
-    return {
-      xMin: job.x,
-      xMax: job.x + job.width,
-      yMin: job.y,
-      yMax: job.y + job.height,
-    };
+    return _tag(
+      {
+        xMin: job.x,
+        xMax: job.x + job.width,
+        yMin: job.y,
+        yMax: job.y + job.height,
+      },
+      "static",
+      job.isMoving ? "travel" : undefined,
+    );
   });
 }
 
@@ -99,10 +128,12 @@ export function getComputeDynamicObstacles(
   input: Readonly<Input>,
   metrics: Readonly<ComputeThemeMetrics>,
   poses: readonly ComputeFramePose[],
-): StockObstacleBox[] {
+): ComputeObstacle[] {
   const guides = getComputeCapacityGuides(input, metrics);
+  const swatches = getComputeLegendSwatchObstacles(input);
   return [
     ...guides,
+    ...swatches,
     ...poses.flatMap((pose) => {
       const borders = pose.bays.flatMap((bay) => {
         return getComputeHostBayBorders(bay, metrics.hairlineHalf);

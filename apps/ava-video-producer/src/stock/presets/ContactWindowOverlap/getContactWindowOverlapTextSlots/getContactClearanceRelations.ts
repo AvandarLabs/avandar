@@ -7,6 +7,11 @@ type RelationEdge = Readonly<{
   direction: "above" | "below" | "left" | "right";
 }>;
 
+type ContactClearanceOptions = Readonly<{
+  visibleRecords: readonly number[];
+  hasLedger: boolean;
+}>;
+
 function _pairVertical(top: string, bottom: string): RelationEdge[] {
   return [
     { from: top, to: bottom, direction: "below" },
@@ -21,77 +26,100 @@ function _pairHorizontal(left: string, right: string): RelationEdge[] {
   ];
 }
 
-function _getTopAndAxisEdges(): RelationEdge[] {
+function _pairVerticalBands(
+  bands: ReadonlyArray<readonly string[]>,
+): RelationEdge[] {
+  return bands.flatMap((topBand, topIndex) => {
+    return bands.slice(topIndex + 1).flatMap((bottomBand) => {
+      return topBand.flatMap((topId) => {
+        return bottomBand.flatMap((bottomId) => {
+          return _pairVertical(topId, bottomId);
+        });
+      });
+    });
+  });
+}
+
+function _pairHorizontalChain(ids: readonly string[]): RelationEdge[] {
+  return ids.flatMap((leftId, leftIndex) => {
+    return ids.slice(leftIndex + 1).flatMap((rightId) => {
+      return _pairHorizontal(leftId, rightId);
+    });
+  });
+}
+
+function _getLeftColumnBands(
+  input: Readonly<Input>,
+  options: ContactClearanceOptions,
+): string[][] {
+  const recordBands = options.visibleRecords.map((recordIndex) => {
+    return [`records.${recordIndex}.label`];
+  });
+  const ledgerBands = options.hasLedger
+    ? [
+        ...(input.showOverlapFractions ? [["ledger.0.count"]] : []),
+        ["ledger.0.label"],
+      ]
+    : [];
   return [
-    ..._pairVertical("sceneLabel", "copy.denominator"),
-    ..._pairVertical("sceneLabel", "axis.venueLabel"),
-    ..._pairHorizontal("copy.denominator", "axis.venueLabel"),
-    ..._pairVertical("copy.denominator", "records.count"),
-    ..._pairVertical("records.count", "axis.unitLabel"),
-    ..._pairVertical("axis.venueLabel", "investigationWindow.label"),
-    ..._pairHorizontal("records.count", "investigationWindow.label"),
-    ..._pairHorizontal("axis.unitLabel", "axis.start"),
-    ..._pairHorizontal("axis.start", "axis.end"),
-    ..._pairVertical("investigationWindow.label", "axis.start"),
-    ..._pairVertical("investigationWindow.label", "axis.end"),
+    ["sceneLabel"],
+    ["copy.denominator"],
+    ["records.count"],
+    ["axis.unitLabel"],
+    ...recordBands,
+    ...ledgerBands,
+    ["copy.qualifier"],
   ];
 }
 
-function _getRibbonEdges(visibleRecords: readonly number[]): RelationEdge[] {
-  return visibleRecords.flatMap((recordIndex, position) => {
-    const firstToUnit =
-      position === 0
-        ? _pairVertical("axis.unitLabel", `records.${recordIndex}.label`)
-        : [];
-    const nextRecord =
-      position + 1 < visibleRecords.length
-        ? _pairVertical(
-            `records.${recordIndex}.label`,
-            `records.${visibleRecords[position + 1]}.label`,
-          )
-        : [];
-    return [...firstToUnit, ...nextRecord];
-  });
+function _getRightColumnBands(
+  input: Readonly<Input>,
+  options: ContactClearanceOptions,
+): string[][] {
+  const ledgerBands = options.hasLedger
+    ? [
+        ...(input.showOverlapFractions
+          ? [["ledger.1.count", "ledger.2.count"]]
+          : []),
+        ["ledger.1.label", "ledger.2.label"],
+      ]
+    : [];
+  return [
+    ["sceneLabel"],
+    ["axis.venueLabel"],
+    ["investigationWindow.label"],
+    ["axis.start", "axis.end"],
+    ...ledgerBands,
+    ["copy.qualifier"],
+  ];
 }
 
-function _getLedgerEdges(
+function _getHorizontalEdges(
   input: Readonly<Input>,
-  visibleRecords: readonly number[],
+  hasLedger: boolean,
 ): RelationEdge[] {
-  const lastRecord = visibleRecords[visibleRecords.length - 1];
-  const ledgerTop = input.showOverlapFractions
-    ? "ledger.0.count"
-    : "ledger.0.label";
-  const recordToLedger =
-    lastRecord !== undefined
-      ? _pairVertical(`records.${lastRecord}.label`, ledgerTop)
-      : [];
-  const columnEdges = [0, 1, 2].flatMap((index) => {
-    const nextCol =
-      index < 2
-        ? [
-            ..._pairHorizontal(
-              `ledger.${index}.label`,
-              `ledger.${index + 1}.label`,
-            ),
-            ...(input.showOverlapFractions
-              ? _pairHorizontal(
-                  `ledger.${index}.count`,
-                  `ledger.${index + 1}.count`,
-                )
-              : []),
-          ]
-        : [];
-    const countToLabel = input.showOverlapFractions
-      ? _pairVertical(`ledger.${index}.count`, `ledger.${index}.label`)
-      : [];
-    return [
-      ...countToLabel,
-      ...nextCol,
-      ..._pairVertical(`ledger.${index}.label`, "copy.qualifier"),
-    ];
-  });
-  return [...recordToLedger, ...columnEdges];
+  const ledgerEdges = hasLedger
+    ? [
+        ..._pairHorizontalChain([
+          "ledger.0.label",
+          "ledger.1.label",
+          "ledger.2.label",
+        ]),
+        ...(input.showOverlapFractions
+          ? _pairHorizontalChain([
+              "ledger.0.count",
+              "ledger.1.count",
+              "ledger.2.count",
+            ])
+          : []),
+      ]
+    : [];
+  return [
+    ..._pairHorizontal("copy.denominator", "axis.venueLabel"),
+    ..._pairHorizontal("records.count", "investigationWindow.label"),
+    ..._pairHorizontalChain(["axis.unitLabel", "axis.start", "axis.end"]),
+    ...ledgerEdges,
+  ];
 }
 
 function _collectBySlot(edges: readonly RelationEdge[]): StockTextNeighbors[] {
@@ -130,16 +158,17 @@ function _collectBySlot(edges: readonly RelationEdge[]): StockTextNeighbors[] {
   });
 }
 
-/** Builds symmetric text-to-text clearance relations for overlap slots. */
+/**
+ * Returns symmetric, transitive text-to-text clearance relations for
+ * `contact-window-overlap` slots across all record counts and toggles.
+ */
 export function getContactClearanceRelations(
   input: Readonly<Input>,
-  options: Readonly<{ visibleRecords: readonly number[]; hasLedger: boolean }>,
+  options: ContactClearanceOptions,
 ): StockTextNeighbors[] {
   return _collectBySlot([
-    ..._getTopAndAxisEdges(),
-    ..._getRibbonEdges(options.visibleRecords),
-    ...(options.hasLedger
-      ? _getLedgerEdges(input, options.visibleRecords)
-      : []),
+    ..._pairVerticalBands(_getLeftColumnBands(input, options)),
+    ..._pairVerticalBands(_getRightColumnBands(input, options)),
+    ..._getHorizontalEdges(input, options.hasLedger),
   ]);
 }

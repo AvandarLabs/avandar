@@ -3,13 +3,51 @@ import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObs
 type Point2D = Readonly<{ x: number; y: number }>;
 
 type MiterVertexOptions = {
-  previous: Point2D;
+  previousVertex: Point2D;
   vertex: Point2D;
-  next: Point2D;
+  nextVertex: Point2D;
   halfStroke: number;
 };
 
-const MITER_LIMIT = 4;
+const SVG_MITER_LIMIT = 4;
+
+function _unitVector(from: Point2D, to: Point2D): Point2D | undefined {
+  const deltaX = to.x - from.x;
+  const deltaY = to.y - from.y;
+  const length = Math.hypot(deltaX, deltaY);
+  return length > 1e-9 ? { x: deltaX / length, y: deltaY / length } : undefined;
+}
+
+function _getOuterCorner(
+  vertex: Point2D,
+  unitEdge: Point2D,
+  unitBisector: Point2D,
+  halfStroke: number,
+): Point2D {
+  const normalX = -unitEdge.y;
+  const normalY = unitEdge.x;
+  const sign =
+    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
+  return {
+    x: vertex.x + sign * normalX * halfStroke,
+    y: vertex.y + sign * normalY * halfStroke,
+  };
+}
+
+function _createBoxFromPoints(points: readonly Point2D[]): StockObstacleBox {
+  const xs = points.map((point) => {
+    return point.x;
+  });
+  const ys = points.map((point) => {
+    return point.y;
+  });
+  return {
+    xMin: Math.min(...xs),
+    xMax: Math.max(...xs),
+    yMin: Math.min(...ys),
+    yMax: Math.max(...ys),
+  };
+}
 
 function _getSegmentBox(
   start: Point2D,
@@ -19,7 +57,7 @@ function _getSegmentBox(
   const deltaX = end.x - start.x;
   const deltaY = end.y - start.y;
   const length = Math.hypot(deltaX, deltaY);
-  if (length === 0) {
+  if (length <= 1e-9) {
     return {
       xMin: start.x - halfStroke,
       xMax: start.x + halfStroke,
@@ -37,46 +75,54 @@ function _getSegmentBox(
   };
 }
 
-function _getMiterJoinBox({
-  previous,
+function _getCornerJoinBox({
+  previousVertex,
   vertex,
-  next,
+  nextVertex,
   halfStroke,
 }: Readonly<MiterVertexOptions>): StockObstacleBox | undefined {
-  const inLen = Math.hypot(previous.x - vertex.x, previous.y - vertex.y);
-  const outLen = Math.hypot(next.x - vertex.x, next.y - vertex.y);
-  if (inLen === 0 || outLen === 0) {
+  const unitIn = _unitVector(vertex, previousVertex);
+  const unitOut = _unitVector(vertex, nextVertex);
+  if (!unitIn || !unitOut) {
     return undefined;
   }
-  const unitInX = (previous.x - vertex.x) / inLen;
-  const unitInY = (previous.y - vertex.y) / inLen;
-  const unitOutX = (next.x - vertex.x) / outLen;
-  const unitOutY = (next.y - vertex.y) / outLen;
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
+  const bisectorX = -(unitIn.x + unitOut.x);
+  const bisectorY = -(unitIn.y + unitOut.y);
   const bisectorLen = Math.hypot(bisectorX, bisectorY);
-  if (
-    sinHalfAngle <= 0 ||
-    bisectorLen <= 1e-9 ||
-    1 / sinHalfAngle > MITER_LIMIT
-  ) {
+  const sinHalfAngle =
+    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
+  if (sinHalfAngle <= 1e-9 || bisectorLen <= 1e-9) {
     return undefined;
   }
-  const miterLength = halfStroke / sinHalfAngle;
-  const tipX = vertex.x + (bisectorX / bisectorLen) * miterLength;
-  const tipY = vertex.y + (bisectorY / bisectorLen) * miterLength;
-  return {
-    xMin: Math.min(vertex.x, tipX),
-    xMax: Math.max(vertex.x, tipX),
-    yMin: Math.min(vertex.y, tipY),
-    yMax: Math.max(vertex.y, tipY),
+  const unitBisector = {
+    x: bisectorX / bisectorLen,
+    y: bisectorY / bisectorLen,
   };
+  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
+  const secondCorner = _getOuterCorner(
+    vertex,
+    unitOut,
+    unitBisector,
+    halfStroke,
+  );
+  if (1 / sinHalfAngle > SVG_MITER_LIMIT) {
+    return _createBoxFromPoints([vertex, firstCorner, secondCorner]);
+  }
+  const miterDistance = halfStroke / sinHalfAngle;
+  return _createBoxFromPoints([
+    vertex,
+    firstCorner,
+    {
+      x: vertex.x + unitBisector.x * miterDistance,
+      y: vertex.y + unitBisector.y * miterDistance,
+    },
+    secondCorner,
+  ]);
 }
 
 /**
- * Returns segment and exact SVG miter-join boxes for a butt-capped stroked
- * polyline using `strokeMiterlimit="4"`.
+ * Returns segment boxes plus 4-vertex SVG miter quads (or 3-vertex bevel
+ * fallbacks when `1 / sinHalfAngle > 4`) for a butt-capped stroked polyline.
  */
 export function getCoordinationPolylineObstacles(
   points: readonly Point2D[],
@@ -85,14 +131,14 @@ export function getCoordinationPolylineObstacles(
   const segments = points.slice(0, -1).map((start, index) => {
     return _getSegmentBox(start, points[index + 1], halfStroke);
   });
-  const miters = points.slice(1, -1).flatMap((vertex, index) => {
-    const join = _getMiterJoinBox({
-      previous: points[index],
+  const joins = points.slice(1, -1).flatMap((vertex, index) => {
+    const join = _getCornerJoinBox({
+      previousVertex: points[index],
       vertex,
-      next: points[index + 2],
+      nextVertex: points[index + 2],
       halfStroke,
     });
     return join ? [join] : [];
   });
-  return [...segments, ...miters];
+  return [...segments, ...joins];
 }

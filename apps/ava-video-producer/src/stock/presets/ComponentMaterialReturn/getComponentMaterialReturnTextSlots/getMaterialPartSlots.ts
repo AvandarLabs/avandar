@@ -22,6 +22,7 @@ import {
   getMaterialOutputShellBorders,
   getMaterialPartBox,
   getMaterialShellAndBinObstacles,
+  type MaterialObstacle,
 } from "./getMaterialObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -34,7 +35,7 @@ import type {
 } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ComponentMaterialReturn.schema";
 
-/** Shared context for building material return text slots. */
+/** Shared context for creating material return text slots. */
 export type MaterialSlotContext = {
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
@@ -52,7 +53,9 @@ type RoundedBoxSpec = Readonly<{
   stroke: number;
 }>;
 
-function _rectToEdges(rect: Readonly<StockTextRectangle>): StockBoundsEdges {
+function _createEdgesFromRect(
+  rect: Readonly<StockTextRectangle>,
+): StockBoundsEdges {
   return {
     left: rect.x,
     top: rect.y,
@@ -61,12 +64,13 @@ function _rectToEdges(rect: Readonly<StockTextRectangle>): StockBoundsEdges {
   };
 }
 
-function _shiftBox(
-  box: Readonly<StockObstacleBox>,
+function _shiftObstacle(
+  box: Readonly<MaterialObstacle>,
   deltaX: number,
   deltaY: number,
-): StockObstacleBox {
+): MaterialObstacle {
   return {
+    ...box,
     xMin: box.xMin - deltaX,
     xMax: box.xMax - deltaX,
     yMin: box.yMin - deltaY,
@@ -102,7 +106,7 @@ function _getPoseObstaclesForPart(
   index: number,
   deltaX: number,
   deltaY: number,
-): StockObstacleBox[] {
+): MaterialObstacle[] {
   const { input, metrics, assembled } = context;
   const shells = getMaterialShellAndBinObstacles(input, metrics, pose.lidOpen);
   const outputBorders =
@@ -115,7 +119,7 @@ function _getPoseObstaclesForPart(
   });
   return [...shells, ...outputBorders, ...operator, ...otherParts].map(
     (box) => {
-      return _shiftBox(box, deltaX, deltaY);
+      return _shiftObstacle(box, deltaX, deltaY);
     },
   );
 }
@@ -144,13 +148,12 @@ function _getShellInnerForPart(
 
 function _clearPartAcrossPoses(
   context: Readonly<MaterialSlotContext>,
-  base: WrappedTextSlot,
+  bands: readonly StockObstacleBox[],
   index: number,
   settled: MaterialPoint,
   partInner: Readonly<StockTextRectangle>,
+  shellInner: Readonly<StockTextRectangle> | undefined,
 ): StockTextRectangle {
-  const bands = getStockSlotLineBounds(base);
-  const shellInner = _getShellInnerForPart(context, base, index);
   return context.timeline.reduce<StockTextRectangle>((current, pose) => {
     const own = pose.parts[index];
     const deltaX = own.x - settled.x;
@@ -168,7 +171,7 @@ function _clearPartAcrossPoses(
         : inCanvas;
     const cleared = getBoundsClearedOfObstacles({
       bands,
-      initial: _rectToEdges(initialRect),
+      initial: _createEdgesFromRect(initialRect),
       obstacles: _getPoseObstaclesForPart(context, pose, index, deltaX, deltaY),
     });
     return getIntersectedStockBounds(current, cleared);
@@ -201,7 +204,7 @@ function _createPartBaseSlot(
   };
 }
 
-function _buildPartOrdinalSlot(
+function _createPartOrdinalSlot(
   context: Readonly<MaterialSlotContext>,
   item: ReturnType<typeof getMaterialItemsFromInput>[number],
   index: number,
@@ -220,14 +223,17 @@ function _buildPartOrdinalSlot(
         : metrics.sourceRadius,
     stroke: MATERIAL_UNIT_HALF_STROKE,
   });
+  const shellInner = _getShellInnerForPart(context, base, index);
+  const bands = getStockSlotLineBounds(base);
   return {
     ...base,
     availableBounds: _clearPartAcrossPoses(
       context,
-      base,
+      bands,
       index,
       settled,
       partInner,
+      shellInner,
     ),
     ...getMaterialSlotDiagnostic({
       theme,
@@ -247,6 +253,6 @@ export function getMaterialPartSlots(
   context: Readonly<MaterialSlotContext>,
 ): WrappedTextSlot[] {
   return getMaterialItemsFromInput(context.input).map((item, index) => {
-    return _buildPartOrdinalSlot(context, item, index);
+    return _createPartOrdinalSlot(context, item, index);
   });
 }

@@ -36,6 +36,7 @@ export type ComputeJobBox = Readonly<{
   y: number;
   width: number;
   height: number;
+  isMoving: boolean;
 }>;
 
 /** One host bay height and fold progress at a single integer frame. */
@@ -142,12 +143,13 @@ function _getJobBoxAtFrame(
 ): ComputeJobBox {
   const slot = plan.slots[index];
   if (!slot.isMoving) {
-    return slot.initial;
+    return { ...slot.initial, isMoving: false };
   }
   if (frame <= 48) {
     return {
       ...slot.initial,
       y: slot.initial.y - 160 * _travelRamp(theme, frame, 36, 12),
+      isMoving: true,
     };
   }
   const order = plan.transfers.findIndex(propEq("index", index));
@@ -162,6 +164,7 @@ function _getJobBoxAtFrame(
     y: point.y,
     width: slot.initial.width,
     height: slot.initial.height,
+    isMoving: true,
   };
 }
 

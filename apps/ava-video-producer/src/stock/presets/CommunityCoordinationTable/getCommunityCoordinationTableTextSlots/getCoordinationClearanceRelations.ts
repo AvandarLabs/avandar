@@ -22,132 +22,115 @@ function _pairHorizontal(left: string, right: string): RelationEdge[] {
   ];
 }
 
-function _getPlanToRailsEdges(planSlotId: string): RelationEdge[] {
-  return [
-    ..._pairVertical(planSlotId, "places.0.key"),
-    ..._pairVertical(planSlotId, "places.0.label"),
-    ..._pairVertical(planSlotId, "teams.0.legendKey"),
-    ..._pairVertical(planSlotId, "teams.0.label"),
-  ];
-}
-
-function _getOpenRequestEdges(
-  open: ReturnType<typeof getCoordinationOpenPlaces>,
+function _pairVerticalBands(
+  bands: ReadonlyArray<readonly string[]>,
 ): RelationEdge[] {
-  const perOpen = open.flatMap(({ index }, ordinal) => {
-    const keyId = `openRequests.${index}.key`;
-    const labelId = `openRequests.${index}.label`;
-    const below =
-      ordinal === 0
-        ? [
-            ..._pairVertical(keyId, "places.0.key"),
-            ..._pairVertical(labelId, "places.0.label"),
-          ]
-        : [
-            ..._pairVertical(labelId, "teams.0.legendKey"),
-            ..._pairVertical(labelId, "teams.0.label"),
-          ];
-    return [
-      ..._pairVertical("planLabels.agreed", keyId),
-      ..._pairVertical("planLabels.agreed", labelId),
-      ..._pairHorizontal(keyId, labelId),
-      ...below,
-    ];
+  return bands.flatMap((topBand, topIndex) => {
+    return bands.slice(topIndex + 1).flatMap((bottomBand) => {
+      return topBand.flatMap((topId) => {
+        return bottomBand.flatMap((bottomId) => {
+          return _pairVertical(topId, bottomId);
+        });
+      });
+    });
   });
-  const betweenOpen =
-    open.length >= 2
-      ? [
-          ..._pairHorizontal(
-            `openRequests.${open[0].index}.label`,
-            `openRequests.${open[1].index}.key`,
-          ),
-          ..._pairHorizontal(
-            `openRequests.${open[0].index}.label`,
-            `openRequests.${open[1].index}.label`,
-          ),
-        ]
-      : [];
-  return [...perOpen, ...betweenOpen];
 }
 
-function _getTopAndOpenEdges(input: Readonly<Input>): RelationEdge[] {
+function _pairHorizontalChain(ids: readonly string[]): RelationEdge[] {
+  return ids.flatMap((leftId, leftIndex) => {
+    return ids.slice(leftIndex + 1).flatMap((rightId) => {
+      return _pairHorizontal(leftId, rightId);
+    });
+  });
+}
+
+function _getPlaceColumnBands(
+  input: Readonly<Input>,
+): Readonly<{ keys: string[][]; labels: string[][] }> {
+  return {
+    keys: input.places.map((_place, index) => {
+      return [`places.${index}.key`];
+    }),
+    labels: input.places.flatMap((_place, index) => {
+      return [[`places.${index}.label`], [`places.${index}.requestLabel`]];
+    }),
+  };
+}
+
+function _getTeamColumnBands(
+  input: Readonly<Input>,
+  phase: "initial" | "agreed",
+): Readonly<{ keys: string[][]; labels: string[][] }> {
+  return {
+    keys: input.teams.flatMap((team, index) => {
+      const moved = team.initialPlaceId !== team.agreedPlaceId;
+      const assignmentKey =
+        moved && phase === "initial"
+          ? `teams.${index}.initialAssignmentKey`
+          : `teams.${index}.assignmentKey`;
+      return [[`teams.${index}.legendKey`], [assignmentKey]];
+    }),
+    labels: input.teams.flatMap((_team, index) => {
+      return [[`teams.${index}.label`], [`teams.${index}.serviceLabel`]];
+    }),
+  };
+}
+
+type OpenBandsResult = Readonly<{
+  leftKey: string[][];
+  leftLabel: string[][];
+  rightOpen: string[][];
+  horizontal: RelationEdge[];
+}>;
+
+function _getOpenBandsAndHorizontal(input: Readonly<Input>): OpenBandsResult {
   const open = input.showUnassignedRequests
     ? getCoordinationOpenPlaces(input)
     : [];
-  const initialEdges = _getPlanToRailsEdges("planLabels.initial");
   if (open.length === 0) {
-    return [...initialEdges, ..._getPlanToRailsEdges("planLabels.agreed")];
+    return { leftKey: [], leftLabel: [], rightOpen: [], horizontal: [] };
   }
-  return [...initialEdges, ..._getOpenRequestEdges(open)];
+  const firstKey = `openRequests.${open[0].index}.key`;
+  const firstLabel = `openRequests.${open[0].index}.label`;
+  const secondIds =
+    open.length >= 2
+      ? [
+          `openRequests.${open[1].index}.key`,
+          `openRequests.${open[1].index}.label`,
+        ]
+      : [];
+  return {
+    leftKey: [[firstKey]],
+    leftLabel: [[firstLabel]],
+    rightOpen: secondIds.length > 0 ? [secondIds] : [],
+    horizontal: _pairHorizontalChain([firstKey, firstLabel, ...secondIds]),
+  };
 }
 
-function _getPlaceRailEdges(input: Readonly<Input>): RelationEdge[] {
-  const count = input.places.length;
-  const perPlace = input.places.flatMap((_place, index) => {
-    const nextEdges =
-      index + 1 < count
-        ? [
-            ..._pairVertical(
-              `places.${index}.requestLabel`,
-              `places.${index + 1}.key`,
-            ),
-            ..._pairVertical(
-              `places.${index}.requestLabel`,
-              `places.${index + 1}.label`,
-            ),
-          ]
-        : [];
-    return [
-      ..._pairHorizontal(`places.${index}.key`, `places.${index}.label`),
-      ..._pairVertical(`places.${index}.label`, `places.${index}.requestLabel`),
-      ...nextEdges,
-    ];
+function _getHorizontalEdges(input: Readonly<Input>): RelationEdge[] {
+  const placeHorizontal = input.places.flatMap((_place, index) => {
+    return _pairHorizontal(`places.${index}.key`, `places.${index}.label`);
   });
-  const lastRequest = `places.${count - 1}.requestLabel`;
-  return [
-    ...perPlace,
-    ..._pairVertical(lastRequest, "scenarioCaption"),
-    ...(count >= 4 ? _pairHorizontal(lastRequest, "communityLabel") : []),
-  ];
-}
-
-function _getTeamRailEdges(input: Readonly<Input>): RelationEdge[] {
-  const count = input.teams.length;
-  const perTeam = input.teams.flatMap((team, index) => {
+  const teamHorizontal = input.teams.flatMap((team, index) => {
     const moved = team.initialPlaceId !== team.agreedPlaceId;
     const keys = moved
       ? [`teams.${index}.initialAssignmentKey`, `teams.${index}.assignmentKey`]
       : [`teams.${index}.assignmentKey`];
-    const keyEdges = keys.flatMap((keyId) => {
-      const nextLegend =
-        index + 1 < count
-          ? _pairVertical(keyId, `teams.${index + 1}.legendKey`)
-          : [];
-      return [
-        ..._pairHorizontal(keyId, `teams.${index}.serviceLabel`),
-        ..._pairVertical(`teams.${index}.legendKey`, keyId),
-        ...nextLegend,
-      ];
-    });
-    const nextLabel =
-      index + 1 < count
-        ? _pairVertical(
-            `teams.${index}.serviceLabel`,
-            `teams.${index + 1}.label`,
-          )
-        : [];
     return [
       ..._pairHorizontal(`teams.${index}.legendKey`, `teams.${index}.label`),
-      ..._pairVertical(`teams.${index}.label`, `teams.${index}.serviceLabel`),
-      ...keyEdges,
-      ...nextLabel,
+      ...keys.flatMap((keyId) => {
+        return _pairHorizontal(keyId, `teams.${index}.serviceLabel`);
+      }),
     ];
   });
-  return [
-    ...perTeam,
-    ..._pairVertical(`teams.${count - 1}.serviceLabel`, "communityLabel"),
-    ..._pairVertical("communityLabel", "scenarioCaption"),
-  ];
+  const bottomCross =
+    input.places.length >= 4
+      ? _pairHorizontal(
+          `places.${input.places.length - 1}.requestLabel`,
+          "communityLabel",
+        )
+      : [];
+  return [...placeHorizontal, ...teamHorizontal, ...bottomCross];
 }
 
 function _collectBySlot(edges: readonly RelationEdge[]): StockTextNeighbors[] {
@@ -186,13 +169,59 @@ function _collectBySlot(edges: readonly RelationEdge[]): StockTextNeighbors[] {
   });
 }
 
-/** Builds symmetric text-to-text clearance relations for coexisting slots. */
+function _getPhaseVerticalEdges(
+  input: Readonly<Input>,
+  phase: "initial" | "agreed",
+  open: ReturnType<typeof _getOpenBandsAndHorizontal>,
+): RelationEdge[] {
+  const plan = phase === "initial" ? "planLabels.initial" : "planLabels.agreed";
+  const places = _getPlaceColumnBands(input);
+  const teams = _getTeamColumnBands(input, phase);
+  const leftKeyOpen = phase === "agreed" ? open.leftKey : [];
+  const leftLabelOpen = phase === "agreed" ? open.leftLabel : [];
+  const rightOpen = phase === "agreed" ? open.rightOpen : [];
+  return [
+    ..._pairVerticalBands([
+      [plan],
+      ...leftKeyOpen,
+      ...places.keys,
+      ["scenarioCaption"],
+    ]),
+    ..._pairVerticalBands([
+      [plan],
+      ...leftLabelOpen,
+      ...places.labels,
+      ["scenarioCaption"],
+    ]),
+    ..._pairVerticalBands([
+      [plan],
+      ...rightOpen,
+      ...teams.keys,
+      ["communityLabel"],
+      ["scenarioCaption"],
+    ]),
+    ..._pairVerticalBands([
+      [plan],
+      ...rightOpen,
+      ...teams.labels,
+      ["communityLabel"],
+      ["scenarioCaption"],
+    ]),
+  ];
+}
+
+/**
+ * Returns symmetric, transitive text-to-text clearance relations for every
+ * coexisting pair of `community-coordination-table` slots.
+ */
 export function getCoordinationClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
+  const open = _getOpenBandsAndHorizontal(input);
   return _collectBySlot([
-    ..._getTopAndOpenEdges(input),
-    ..._getPlaceRailEdges(input),
-    ..._getTeamRailEdges(input),
+    ..._getPhaseVerticalEdges(input, "initial", open),
+    ..._getPhaseVerticalEdges(input, "agreed", open),
+    ...open.horizontal,
+    ..._getHorizontalEdges(input),
   ]);
 }

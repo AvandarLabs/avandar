@@ -1,36 +1,22 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockLabelSlot,
   getStockRawSlot,
-  getStockTextPaint,
   STOCK_TEXT_CANVAS,
 } from "../../../primitives/stockTextSlots";
 import {
   CONTACT_OVERLAP_ITEM,
-  createContactNeighbor,
-  getContactSlotDiagnostic,
   type ContactFramePose,
   type ContactThemeMetrics,
 } from "../ContactWindowOverlapTextGeometry";
-import {
-  getContactAxisLineObstacle,
-  getContactBuildingObstacle,
-  getContactStencilObstacles,
-} from "./getContactObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type {
-  StockBoundsEdges,
-  StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ContactWindowOverlap.schema";
 
-/** Shared context for building contact window overlap text slots. */
+/** Shared context for creating contact window overlap text slots. */
 export type ContactSlotContext = {
   input: Readonly<Input>;
   theme: ResolvedVideoTheme;
@@ -38,28 +24,7 @@ export type ContactSlotContext = {
   timeline: readonly ContactFramePose[];
 };
 
-const CANVAS_EDGES: StockBoundsEdges = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.x + STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
-};
-
-function _clearWrappedSlot(
-  base: WrappedTextSlot,
-  obstacles: readonly StockObstacleBox[],
-): WrappedTextSlot {
-  return {
-    ...base,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(base),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-  };
-}
-
-function _buildNativeLabelRawSlot(
+function _createNativeLabelRawSlot(
   theme: ResolvedVideoTheme,
   text: string,
 ): SingleLineTextSlot {
@@ -90,158 +55,88 @@ function _buildNativeLabelRawSlot(
   };
 }
 
-function _buildVenueSlot(
-  context: Readonly<ContactSlotContext>,
-  obstacles: readonly StockObstacleBox[],
+function _createCanvasLabelSlot(
+  theme: ResolvedVideoTheme,
+  fieldPath: ReadonlyArray<string | number>,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  maxLines: number,
 ): WrappedTextSlot {
-  const { input, theme } = context;
-  const base = getStockLabelSlot(
-    theme,
-    CONTACT_OVERLAP_ITEM,
-    ["axis", "venueLabel"],
-    input.axis.venueLabel,
-    525,
-    60,
-    380,
-    12,
-    2,
-  );
   return {
-    ..._clearWrappedSlot(base, obstacles),
-    ...getContactSlotDiagnostic({
+    ...getStockLabelSlot(
       theme,
-      boxNeighbor: createContactNeighbor("window.stencil", "sketch.box"),
-      motionKinds: ["reveal", "travel"],
-      motionNeighbor: createContactNeighbor(
-        "window.stencil",
-        "motion.travel.easing",
-      ),
-    }),
+      CONTACT_OVERLAP_ITEM,
+      fieldPath,
+      text,
+      x,
+      y,
+      width,
+      12,
+      maxLines,
+    ),
+    availableBounds: STOCK_TEXT_CANVAS,
   };
 }
 
-function _buildSettingSlots(
+function _createSettingSlots(
   context: Readonly<ContactSlotContext>,
-  stencilObstacles: readonly StockObstacleBox[],
 ): TextSlot[] {
-  const { input, theme, metrics } = context;
-  const building = getContactBuildingObstacle(metrics);
-  const sceneSlot = _clearWrappedSlot(
-    getStockLabelSlot(
+  const { input, theme } = context;
+  return [
+    _createCanvasLabelSlot(
       theme,
-      CONTACT_OVERLAP_ITEM,
       ["sceneLabel"],
       input.sceneLabel,
       32,
       30,
       700,
-      12,
       3,
     ),
-    [building],
-  );
-  const denomSlot = _clearWrappedSlot(
-    getStockLabelSlot(
+    _createCanvasLabelSlot(
       theme,
-      CONTACT_OVERLAP_ITEM,
+      ["axis", "venueLabel"],
+      input.axis.venueLabel,
+      525,
+      60,
+      380,
+      2,
+    ),
+    _createCanvasLabelSlot(
+      theme,
       ["copy", "denominator"],
       input.copy.denominator,
       32,
       70,
       300,
-      12,
       3,
     ),
-    [building],
-  );
-  return [
-    sceneSlot,
-    _buildVenueSlot(context, [building, ...stencilObstacles]),
-    denomSlot,
-    _buildNativeLabelRawSlot(theme, String(input.records.length)),
+    _createNativeLabelRawSlot(theme, String(input.records.length)),
   ];
 }
 
-function _buildAxisEndSlot(
+function _createAxisLabelSlots(
   context: Readonly<ContactSlotContext>,
-  kind: "start" | "end",
-  obstacles: readonly StockObstacleBox[],
-): SingleLineTextSlot {
-  const { input, theme } = context;
-  const base = getStockRawSlot(theme, {
-    item: CONTACT_OVERLAP_ITEM,
-    slotId: `axis.${kind}`,
-    fieldPath: ["axis", kind],
-    text: String(input.axis[kind]),
-    x: kind === "start" ? 280 : 910,
-    y: 170,
-    width: 630,
-    anchor: kind === "start" ? "start" : "end",
-    nativeAttributes: true,
-  });
-  const paint = getStockTextPaint(base);
-  const cleared = getBoundsClearedOfObstacles({
-    bands: paint ? [paint] : [],
-    initial: CANVAS_EDGES,
-    obstacles,
-  });
-  return {
-    ...base,
-    width: cleared.width,
-    availableBounds: cleared,
-    ...getContactSlotDiagnostic({
-      theme,
-      boxNeighbor: createContactNeighbor("window.stencil", "sketch.box"),
-      shapeNeighbor: createContactNeighbor("axis.line", "sketch.shape"),
-      motionKinds: ["reveal", "travel"],
-      motionNeighbor: createContactNeighbor(
-        "window.stencil",
-        "motion.travel.easing",
-      ),
-    }),
-  };
-}
-
-function _buildWindowSlot(
-  context: Readonly<ContactSlotContext>,
-  obstacles: readonly StockObstacleBox[],
-): WrappedTextSlot {
-  const { input, theme } = context;
-  const base = getStockLabelSlot(
-    theme,
-    CONTACT_OVERLAP_ITEM,
-    ["investigationWindow", "label"],
-    input.investigationWindow.label,
-    350,
-    125,
-    530,
-    12,
-    2,
-  );
-  return {
-    ..._clearWrappedSlot(base, obstacles),
-    ...getContactSlotDiagnostic({
-      theme,
-      boxNeighbor: createContactNeighbor("window.stencil", "sketch.box"),
-      motionKinds: ["reveal", "travel"],
-      motionNeighbor: createContactNeighbor(
-        "window.stencil",
-        "motion.travel.easing",
-      ),
-    }),
-  };
-}
-
-function _buildAxisLabelSlots(
-  context: Readonly<ContactSlotContext>,
-  stencilObstacles: readonly StockObstacleBox[],
 ): WrappedTextSlot[] {
-  const { input, theme, metrics } = context;
-  const building = getContactBuildingObstacle(metrics);
-  const axisLine = getContactAxisLineObstacle();
-  const unitSlot: WrappedTextSlot = {
-    ..._clearWrappedSlot(
-      getStockLabelSlot(
+  const { input, theme } = context;
+  return [
+    {
+      ...getStockLabelSlot(
+        theme,
+        CONTACT_OVERLAP_ITEM,
+        ["investigationWindow", "label"],
+        input.investigationWindow.label,
+        350,
+        125,
+        530,
+        12,
+        2,
+      ),
+      availableBounds: STOCK_TEXT_CANVAS,
+    },
+    {
+      ...getStockLabelSlot(
         theme,
         CONTACT_OVERLAP_ITEM,
         ["axis", "unitLabel"],
@@ -252,32 +147,38 @@ function _buildAxisLabelSlots(
         12,
         3,
       ),
-      [axisLine],
-    ),
-    ...getContactSlotDiagnostic({
-      theme,
-      shapeNeighbor: createContactNeighbor("axis.line", "sketch.shape"),
-    }),
-  };
-  return [
-    _buildWindowSlot(context, [building, axisLine, ...stencilObstacles]),
-    unitSlot,
+      availableBounds: STOCK_TEXT_CANVAS,
+    },
   ];
+}
+
+function _createAxisEndSlot(
+  context: Readonly<ContactSlotContext>,
+  kind: "start" | "end",
+): SingleLineTextSlot {
+  const { input, theme } = context;
+  return getStockRawSlot(theme, {
+    item: CONTACT_OVERLAP_ITEM,
+    slotId: `axis.${kind}`,
+    fieldPath: ["axis", kind],
+    text: String(input.axis[kind]),
+    x: kind === "start" ? 280 : 910,
+    y: 170,
+    width: 630,
+    anchor: kind === "start" ? "start" : "end",
+    nativeAttributes: true,
+    availableBounds: STOCK_TEXT_CANVAS,
+  });
 }
 
 /** Declares setting and axis text slots for contact window overlap. */
 export function getContactSettingAndAxisSlots(
   context: Readonly<ContactSlotContext>,
 ): TextSlot[] {
-  const stencilObstacles = getContactStencilObstacles(
-    context.metrics,
-    context.timeline,
-  );
-  const axisObstacles = [getContactAxisLineObstacle(), ...stencilObstacles];
   return [
-    ..._buildSettingSlots(context, stencilObstacles),
-    ..._buildAxisLabelSlots(context, stencilObstacles),
-    _buildAxisEndSlot(context, "start", axisObstacles),
-    _buildAxisEndSlot(context, "end", axisObstacles),
+    ..._createSettingSlots(context),
+    ..._createAxisLabelSlots(context),
+    _createAxisEndSlot(context, "start"),
+    _createAxisEndSlot(context, "end"),
   ];
 }
