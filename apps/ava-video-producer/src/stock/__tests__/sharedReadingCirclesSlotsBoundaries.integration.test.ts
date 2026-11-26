@@ -1,0 +1,131 @@
+/** Shared Reading Circles face, clearance, stroke, and shelf bounds. */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { stockContracts } from "../registry/stockContracts";
+import { SocialSectorLearningFixtures as fixtures } from "./SocialSectorLearningFixtures";
+import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type {
+  StockTextRectangle,
+  TextFitReport,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/SharedReadingCircles/SharedReadingCircles.schema";
+
+const preset = "shared-reading-circles";
+
+function _hasIssue(
+  report: TextFitReport,
+  slotId: string,
+  reason: string,
+): boolean {
+  return report.issues.some((issue) => {
+    return issue.slotId === slotId && issue.reason === reason;
+  });
+}
+
+function _getBounds(
+  input: Input,
+  source: VideoThemeSource,
+  slotId: string,
+): StockTextRectangle {
+  const slot = fixtures.slots(preset, input, source).find((candidate) => {
+    return candidate.slotId === slotId;
+  });
+  assert.ok(slot?.availableBounds, slotId);
+  return slot.availableBounds;
+}
+
+function _patchStrokeScale(scale: number): VideoThemeSource {
+  return fixtures.patchTheme({
+    font: "inter",
+    patch: {
+      other: {
+        video: {
+          atomic: { multiplier: { selected: scale } },
+          semantic: { stroke: { scale: "$atomic.multiplier.selected" } },
+        },
+      },
+    },
+  });
+}
+
+test("shared reading circles admits JetBrains Mono and rejects Inter on obstacle-free book-to-page clearance", () => {
+  const base = stockContracts[preset].defaultInput;
+  const boundaryInput: Input = {
+    ...base,
+    books: [
+      { ...base.books[0], label: `${"W".repeat(8)} ${"W".repeat(8)} WWWg` },
+      ...base.books.slice(1),
+    ],
+  };
+  const monoSource = fixtures.patchDataText({
+    font: "jetbrainsMono",
+    lineHeight: 2.0,
+    weight: 700,
+    letterSpacing: 0.15,
+  });
+  const interSource = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+    letterSpacing: 0.15,
+  });
+  assert.equal(fixtures.report(preset, boundaryInput, monoSource).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, boundaryInput, monoSource, 150);
+  });
+  const interReport = fixtures.report(preset, boundaryInput, interSource);
+  assert.equal(interReport.ok, false);
+  assert.ok(
+    _hasIssue(interReport, "readingGroups.0.bookLabel", "height-overflow") &&
+      _hasIssue(interReport, "readingGroups.0.pageLabel", "height-overflow"),
+    JSON.stringify(interReport.issues),
+  );
+  assert.throws(() => {
+    return fixtures.render(preset, boundaryInput, interSource, 150);
+  }, /readingGroups\.0\.(bookLabel|pageLabel)/);
+});
+
+test("shared reading circles tightens group count and reader badge bounds under scaled strokes", () => {
+  const input = stockContracts[preset].defaultInput;
+  const baseSource = _patchStrokeScale(1);
+  const heavySource = _patchStrokeScale(3);
+  const countBase = _getBounds(input, baseSource, "readingGroups.0.groupCount");
+  const countHeavy = _getBounds(
+    input,
+    heavySource,
+    "readingGroups.0.groupCount",
+  );
+  assert.ok(
+    countHeavy.y > countBase.y,
+    `expected scaled table ellipse stroke to raise groupCount top: ${countHeavy.y} vs ${countBase.y}`,
+  );
+  const badgeBase = _getBounds(input, baseSource, "learners.0.badge");
+  const badgeHeavy = _getBounds(input, heavySource, "learners.0.badge");
+  assert.ok(
+    badgeHeavy.x > badgeBase.x,
+    `expected scaled person glyph stroke to push badge left edge right: ${badgeHeavy.x} vs ${badgeBase.x}`,
+  );
+});
+
+test("shared reading circles admits side-shelf four-reader group when showGroupCounts is enabled", () => {
+  const sideCountsInput: Input = {
+    ...stockContracts[preset].fixtures[3].input,
+    showGroupCounts: true,
+  };
+  const report = fixtures.report(
+    preset,
+    sideCountsInput,
+    fixtures.theme("figtreeStudio"),
+  );
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  [24, 96, 118, 150].forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return fixtures.render(
+        preset,
+        sideCountsInput,
+        fixtures.theme("figtreeStudio"),
+        frame,
+      );
+    });
+  });
+});

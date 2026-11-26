@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSharedReadingCirclesTextSlots } from "./getSharedReadingCirclesTextSlots/getSharedReadingCirclesTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SharedReadingCircles.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const sharedReadingCirclesContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSharedReadingCirclesTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

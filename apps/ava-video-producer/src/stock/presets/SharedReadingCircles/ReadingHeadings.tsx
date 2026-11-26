@@ -1,4 +1,4 @@
-import { SceneText } from "./SceneText";
+import { ReadingCheckedLabel } from "./ReadingCheckedLabel";
 import type { Input } from "./SharedReadingCircles.schema";
 import type { ReactNode } from "react";
 
@@ -7,35 +7,15 @@ type Props = { input: Input };
 export function ReadingHeadings({ input }: Readonly<Props>): ReactNode {
   return (
     <>
-      <SceneText
-        text={input.labels.books}
-        anchor="middle"
-        slot={[250, 27, 410, 14, 2]}
-      />
-      <SceneText
-        text={input.labels.class}
-        anchor="middle"
-        slot={[710, 27, 410, 14, 2]}
-      />
+      <ReadingCheckedLabel slotId="labels.books" />
+      <ReadingCheckedLabel slotId="labels.class" />
       {input.showGroupCounts ? (
         <g>
-          <SceneText
-            text={String(input.books.length)}
-            anchor="middle"
-            slot={[250, 78, 410, 24, 1]}
-          />
-          <SceneText
-            text={String(input.learners.length)}
-            anchor="middle"
-            slot={[710, 78, 410, 24, 1]}
-          />
+          <ReadingCheckedLabel slotId="counts.books" />
+          <ReadingCheckedLabel slotId="counts.learners" />
         </g>
       ) : undefined}
-      <SceneText
-        text={input.labels.readers}
-        anchor="middle"
-        slot={[480, 103, 850, 14, 1]}
-      />
+      <ReadingCheckedLabel slotId="labels.readers" />
     </>
   );
 }
