@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AidCargoCheckedLabel } from "./AidCargoCheckedLabel";
 import { CargoParcelLabels } from "./CargoParcelLabels/CargoParcelLabels";
 import type { Input } from "./AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
@@ -10,42 +10,17 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <FitText
-        text={input.scenarioCaption}
-        x={40}
-        y={38}
-        width={880}
-        fontSize={16}
-        maxLines={2}
-        normalizeWhitespace
-        breakLongWords
-      />
-      <FitText
-        text={input.receivingLabel}
-        x={625}
-        y={100}
-        width={280}
-        fontSize={14}
-        maxLines={3}
-        normalizeWhitespace
-        breakLongWords
-      />
+      <AidCargoCheckedLabel slotId="scenarioCaption" />
+      <AidCargoCheckedLabel slotId="receivingLabel" />
       {input.carriers.map((carrier, index) => {
         return (
-          <FitText
+          <AidCargoCheckedLabel
             key={carrier.id}
-            text={carrier.handoffLabel}
-            x={60 + (index * 620) / (input.carriers.length - 1)}
-            y={410}
-            width={250}
-            fontSize={14}
-            maxLines={3}
-            normalizeWhitespace
-            breakLongWords
+            slotId={`carriers.${index}.handoffLabel`}
           />
         );
       })}
-      <CargoParcelLabels {...{ input, accent, tokens }} />
+      <CargoParcelLabels input={input} accent={accent} tokens={tokens} />
     </g>
   );
 }
