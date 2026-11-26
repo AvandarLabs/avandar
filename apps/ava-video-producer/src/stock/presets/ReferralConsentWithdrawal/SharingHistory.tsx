@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ConsentCheckedLabel } from "./ConsentCheckedLabel";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 import type { ReactNode } from "react";
 /** Inputs for SharingHistory. */
@@ -11,7 +11,9 @@ export function SharingHistory({ input }: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g data-history="retained">
-      <LabelSlots labels={[[input.labels.history, 48, 518, 864, 14, 1]]} />
+      <g>
+        <ConsentCheckedLabel slotId="labels.history" />
+      </g>
       {input.priorRecords.map((record, index) => {
         return (
           <g key={record.id} data-record={record.id}>
@@ -24,13 +26,11 @@ export function SharingHistory({ input }: Readonly<Props>): ReactNode {
               fill={tokens.color.surface}
               stroke={tokens.color.line}
             />
-            <LabelSlots
-              labels={[
-                [record.recipient, 58, 536 + index * 38, 410, 12, 1],
-                [record.dateLabel, 490, 536 + index * 38, 410, 12, 1],
-                [record.summary, 58, 552 + index * 38, 844, 12, 1],
-              ]}
-            />
+            <g>
+              <ConsentCheckedLabel slotId={`priorRecords.${index}.recipient`} />
+              <ConsentCheckedLabel slotId={`priorRecords.${index}.dateLabel`} />
+              <ConsentCheckedLabel slotId={`priorRecords.${index}.summary`} />
+            </g>
           </g>
         );
       })}

@@ -51,6 +51,7 @@ export function PreparedContact({
       />
       <ContactCard
         contact={contact}
+        index={index}
         x={x}
         y={y}
         isHeld={progress === 1}
