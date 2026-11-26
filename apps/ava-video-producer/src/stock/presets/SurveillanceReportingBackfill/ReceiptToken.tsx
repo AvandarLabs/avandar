@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BackfillCheckedLabel } from "./BackfillCheckedLabel";
 import { getRecordPlacementsFromInputAndFrame } from "./getRecordPlacementsFromInputAndFrame";
 import type { ReactNode } from "react";
 
@@ -25,8 +25,10 @@ export function ReceiptToken({ record, accent }: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={record.firstSnapshot === 1 ? accent : tokens.color.accentAlt}
       />
-      <LabelSlots
-        labels={[[String(record.key), record.x - 9, record.y, 20, 12, 1]]}
+      <BackfillCheckedLabel
+        slotId={`tokens.${record.key - 1}.key`}
+        x={record.x - 9}
+        y={record.y}
       />
     </g>
   );

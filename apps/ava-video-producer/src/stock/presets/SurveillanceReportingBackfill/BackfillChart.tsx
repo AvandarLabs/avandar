@@ -27,7 +27,6 @@ export function BackfillChart({
           <BackfillBar
             key={bin.id}
             id={bin.id}
-            label={bin.label}
             index={index}
             width={480 / input.eventBins.length}
             prior={items.filter(propEq("firstSnapshot", 0)).length}
