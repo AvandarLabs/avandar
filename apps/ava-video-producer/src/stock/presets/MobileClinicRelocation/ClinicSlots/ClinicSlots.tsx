@@ -1,6 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClinicCheckedLabel } from "../ClinicCheckedLabel";
 import { SlotTab } from "./SlotTab";
 import type { Input } from "../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
@@ -31,15 +30,14 @@ export function ClinicSlots({
               frame={frame}
               accent={accent}
             />
-            <FitText
+            <ClinicCheckedLabel
+              slotId={`slots.${index}.label`}
               text={slot.label}
               x={680}
               y={162 + index * 44}
               width={240}
               fontSize={14}
               maxLines={2}
-              breakLongWords
-              normalizeWhitespace
             />
           </g>
         );

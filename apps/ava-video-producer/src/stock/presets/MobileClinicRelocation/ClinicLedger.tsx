@@ -13,19 +13,32 @@ export function ClinicLedger({ input, frame }: Readonly<Props>): ReactNode {
     return slotId !== null;
   }).length;
   const rows = [
-    { label: input.copy.people, value: input.people.length, visible: true },
-    { label: input.copy.booked, value: numBooked, visible: true },
     {
+      key: "people" as const,
+      label: input.copy.people,
+      value: input.people.length,
+      visible: true,
+    },
+    {
+      key: "booked" as const,
+      label: input.copy.booked,
+      value: numBooked,
+      visible: true,
+    },
+    {
+      key: "unbooked" as const,
       label: input.copy.unbooked,
       value: input.people.length - numBooked,
       visible: true,
     },
     {
+      key: "slots" as const,
       label: input.copy.slots,
       value: `${numBooked} / ${input.slots.length}`,
       visible: input.showSlotLedger,
     },
     {
+      key: "open" as const,
       label: input.copy.open,
       value: input.slots.length - numBooked,
       visible: input.showSlotLedger,

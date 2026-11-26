@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getMobileClinicRelocationTextSlots } from "./getMobileClinicRelocationTextSlots/getMobileClinicRelocationTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./MobileClinicRelocation.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const mobileClinicRelocationContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getMobileClinicRelocationTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;
