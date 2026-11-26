@@ -31,13 +31,7 @@ export function CustodyStops({
               size={32}
               color={accent}
             />
-            <SceneLabel
-              text={stop.label}
-              x={200 + index * 230}
-              y={100}
-              width={220}
-              lines={3}
-            />
+            <SceneLabel slotId={`stops.${index}.label`} />
           </g>
         );
       })}

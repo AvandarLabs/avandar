@@ -1,3 +1,4 @@
+import { ColdChainCheckedRawText } from "../ColdChainCheckedRawText";
 import { SceneLabel } from "../SceneLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ColdChainCustody.schema";
@@ -24,23 +25,22 @@ export function CustodyLegendLedger({
           data-ledger="custody"
           opacity={motion.ramp(frame, 116, motion.scale(10))}
         >
-          <SceneLabel
-            text={input.copy.total}
-            x={32}
-            y={562}
-            width={280}
-            lines={3}
-          />
-          <text
-            x={315}
-            y={562}
+          <SceneLabel slotId="copy.total" />
+          <ColdChainCheckedRawText
+            slotId="totals.total"
             fill={tokens.color.text}
-            fontFamily={tokens.text.graphic.value.fontFamily}
-            fontWeight={tokens.text.graphic.value.fontWeight}
-            fontSize={tokens.text.graphic.value.fontSize}
           >
-            {input.crates.length}
-          </text>
+            <text
+              x={315}
+              y={562}
+              fill={tokens.color.text}
+              fontFamily={tokens.text.graphic.value.fontFamily}
+              fontWeight={tokens.text.graphic.value.fontWeight}
+              fontSize={tokens.text.graphic.value.fontSize}
+            >
+              {input.crates.length}
+            </text>
+          </ColdChainCheckedRawText>
         </g>
       ) : undefined}
     </>

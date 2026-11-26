@@ -21,23 +21,26 @@ export function CustodyLegend({
           return (
             <CustodyLegendEntry
               key={`${column}-${row}`}
-              {...{ input, frame, accent, column, row }}
+              input={input}
+              frame={frame}
+              accent={accent}
+              column={column}
+              row={row}
             />
           );
         });
       })}
-      <CustodyLegendLedger {...{ input, motion, frame, tokens }} />
+      <CustodyLegendLedger
+        input={input}
+        motion={motion}
+        frame={frame}
+        tokens={tokens}
+      />
       <g
         data-physical-receipt={input.crates.length}
         opacity={motion.ramp(frame, 116, motion.scale(10))}
       >
-        <SceneLabel
-          text={input.copy.arrival}
-          x={335}
-          y={562}
-          width={580}
-          lines={2}
-        />
+        <SceneLabel slotId="copy.arrival" />
       </g>
     </g>
   );
