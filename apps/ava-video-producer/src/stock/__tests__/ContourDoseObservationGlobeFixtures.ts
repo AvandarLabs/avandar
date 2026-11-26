@@ -23,7 +23,8 @@ import type {
 type PresetId =
   | "contour-sediment-retention"
   | "dose-cohort-return-paths"
-  | "environmental-observation-gaps";
+  | "environmental-observation-gaps"
+  | "fictional-conflict-globe";
 
 type PatchThemeOptions = {
   font?: string;
@@ -194,8 +195,8 @@ function _slots(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `contour-sediment-retention`, `dose-cohort-return-paths`, and
- * `environmental-observation-gaps`.
+ * `contour-sediment-retention`, `dose-cohort-return-paths`,
+ * `environmental-observation-gaps`, and `fictional-conflict-globe`.
  */
 export const ContourDoseObservationGlobeFixtures = {
   /**
@@ -245,10 +246,15 @@ export const ContourDoseObservationGlobeFixtures = {
               StockGraphic,
               _createProps(preset, input, source, frame),
             )
-          : createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            );
+          : preset === "environmental-observation-gaps"
+            ? createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              )
+            : createElement(
+                StockGraphic,
+                _createProps(preset, input, source, frame),
+              );
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
         source,
