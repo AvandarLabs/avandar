@@ -1,4 +1,7 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BookingRequest } from "./BookingRequest";
+import { getSharedWorkshopBookingTextSlots } from "./getSharedWorkshopBookingTextSlots/getSharedWorkshopBookingTextSlots";
 import { SharedMachine } from "./SharedMachine";
 import { WorkshopCaptions } from "./WorkshopCaptions";
 import { WorkshopTimeRuler } from "./WorkshopTimeRuler";
@@ -15,22 +18,26 @@ export function SharedWorkshopBooking({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getSharedWorkshopBookingTextSlots({ input, theme });
   return (
-    <g>
-      <WorkshopCaptions input={input} />
-      <WorkshopTimeRuler input={input} />{" "}
-      <SharedMachine input={input} accent={accent} />
-      {input.requests.map((request, index) => {
-        return (
-          <BookingRequest
-            key={request.id}
-            input={input}
-            frame={frame}
-            index={index}
-            accent={accent}
-          />
-        );
-      })}
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <WorkshopCaptions input={input} />
+        <WorkshopTimeRuler input={input} />{" "}
+        <SharedMachine input={input} accent={accent} />
+        {input.requests.map((request, index) => {
+          return (
+            <BookingRequest
+              key={request.id}
+              input={input}
+              frame={frame}
+              index={index}
+              accent={accent}
+            />
+          );
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

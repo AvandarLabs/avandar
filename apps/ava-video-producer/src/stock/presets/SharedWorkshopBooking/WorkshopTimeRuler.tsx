@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SharedWorkshopCheckedLabel } from "./SharedWorkshopCheckedLabel";
 import type { Input } from "./SharedWorkshopBooking.schema";
 import type { ReactNode } from "react";
 /** Inputs for WorkshopTimeRuler. */
@@ -24,18 +24,9 @@ export function WorkshopTimeRuler({ input }: Readonly<Props>): ReactNode {
               fill="none"
               stroke={tokens.color.inactive}
             />
-            <LabelSlots
-              labels={[
-                [
-                  slot.label,
-                  395 + index * slotWidth,
-                  515,
-                  slotWidth - 15,
-                  12,
-                  5,
-                ],
-              ]}
-            />
+            <g>
+              <SharedWorkshopCheckedLabel slotId={`timeSlots.${index}.label`} />
+            </g>
           </g>
         );
       })}

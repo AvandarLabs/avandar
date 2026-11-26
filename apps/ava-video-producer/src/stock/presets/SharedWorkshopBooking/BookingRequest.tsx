@@ -1,10 +1,10 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AgreementTab } from "./AgreementTab";
 import { BookingParticipant } from "./BookingParticipant/BookingParticipant";
 import { getBookingFromFrame } from "./getBookingFromFrame";
 import { OriginalRequest } from "./OriginalRequest";
+import { SharedWorkshopCheckedLabel } from "./SharedWorkshopCheckedLabel";
 import type { Input } from "./SharedWorkshopBooking.schema";
 import type { ReactNode } from "react";
 
@@ -36,13 +36,15 @@ export function BookingRequest({
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.default)}
       />
-      <LabelSlots
-        labels={[
-          [String(index + 1), scene.x + 10, scene.y + 26, 40, 16, 1],
-          [`${index + 1}`, 48, 130 + index * 58, 30, 14, 1],
-          [request.participant, 85, 130 + index * 58, 245, 14, 3],
-        ]}
-      />
+      <g>
+        <SharedWorkshopCheckedLabel
+          slotId={`requests.${index}.stripNumber`}
+          liveX={scene.x + 10}
+          liveY={scene.y + 26}
+        />
+        <SharedWorkshopCheckedLabel slotId={`requests.${index}.legendNumber`} />
+        <SharedWorkshopCheckedLabel slotId={`requests.${index}.participant`} />
+      </g>
       <AgreementTab scene={scene} requestId={request.id} accent={accent} />
       <BookingParticipant
         input={input}

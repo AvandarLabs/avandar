@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SharedWorkshopCheckedLabel } from "./SharedWorkshopCheckedLabel";
 import type { Input } from "./SharedWorkshopBooking.schema";
 import type { ReactNode } from "react";
 /** Inputs for WorkshopCaptions. */
@@ -10,20 +10,17 @@ type Props = { input: Input };
 export function WorkshopCaptions({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const unresolved: Array<[string, number, number, number, 14, number]> =
-    input.requests.some(propEq("agreedSlotId", null))
-      ? [[input.labels.unresolved, 390, 360, 540, 14, 2]]
-      : [];
+  const hasUnresolved = input.requests.some(propEq("agreedSlotId", null));
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.labels.example, 48, 40, 864, 16, 2],
-          [input.labels.requested, 390, 96, 540, 14, 2],
-          [input.labels.agreed, 48, 304, 280, 14, 3],
-          ...unresolved,
-        ]}
-      />
+      <g>
+        <SharedWorkshopCheckedLabel slotId="labels.example" />
+        <SharedWorkshopCheckedLabel slotId="labels.requested" />
+        <SharedWorkshopCheckedLabel slotId="labels.agreed" />
+        {hasUnresolved ? (
+          <SharedWorkshopCheckedLabel slotId="labels.unresolved" />
+        ) : undefined}
+      </g>
       <g data-agreed-caption-guide="">
         <SketchedShape
           shape={{

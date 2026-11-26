@@ -1,5 +1,5 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
+import { SharedWorkshopCheckedLabel } from "../SharedWorkshopCheckedLabel";
 import { RequestArm } from "./RequestArm";
 import type { getBookingFromFrame } from "../getBookingFromFrame";
 import type { Input } from "../SharedWorkshopBooking.schema";
@@ -34,18 +34,13 @@ export function BookingPersonAndUseMarker(options: Readonly<Props>): ReactNode {
         color={options.accent}
         posture={options.scene.use === 1 ? "seated" : "standing"}
       />
-      <LabelSlots
-        labels={[
-          [
-            String(options.index + 1),
-            options.personX - 28,
-            options.personY - 18,
-            20,
-            12,
-            1,
-          ],
-        ]}
-      />
+      <g>
+        <SharedWorkshopCheckedLabel
+          slotId={`requests.${options.index}.personNumber`}
+          liveX={options.personX - 28}
+          liveY={options.personY - 18}
+        />
+      </g>
       <RequestArm
         requestId={options.request.id}
         person={{ x: options.personX, y: options.personY }}
