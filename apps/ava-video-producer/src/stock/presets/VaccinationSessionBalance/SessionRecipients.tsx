@@ -32,7 +32,10 @@ export function SessionRecipients({
               size={30}
               color={accent}
             />
-            <SceneLabel slotId={`recipients.${index}.label`} />
+            <SceneLabel
+              slotId={`recipients.${index}.label`}
+              text={recipient.label}
+            />
           </g>
         );
       })}

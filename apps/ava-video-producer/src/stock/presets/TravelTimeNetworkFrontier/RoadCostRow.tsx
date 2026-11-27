@@ -19,7 +19,7 @@ export function RoadCostRow({
   const minutesSlot = useStockRawTextSlot(`roads.${index}.minutes`);
   return (
     <g opacity={opacity}>
-      <TravelFrontierCheckedLabel slotId={`roads.${index}.id`} />
+      <TravelFrontierCheckedLabel slotId={`roads.${index}.id`} text={road.id} />
       <Text
         slotContext={minutesSlot}
         x={238 + (index % 4) * 220}

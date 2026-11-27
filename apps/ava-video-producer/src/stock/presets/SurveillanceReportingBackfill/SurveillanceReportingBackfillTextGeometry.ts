@@ -15,6 +15,9 @@ export const SURVEILLANCE_BACKFILL_ITEM = "surveillance-reporting-backfill";
 /** Half-width of unscaled 1 px SVG strokes in Backfill scenes. */
 export const BACKFILL_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing kinds animating Surveillance Reporting Backfill geometry. */
+export type BackfillMotionKind = "entrance" | "travel";
+
 /** Scaled stroke half-widths and token corner radius for Backfill scenes. */
 export type BackfillThemeMetrics = {
   emphasisHalf: number;
@@ -27,6 +30,7 @@ export type BackfillTokenPose = {
   id: string;
   eventBinId: string;
   firstSnapshot: 0 | 1;
+  progress: number;
   x: number;
   y: number;
   finalX: number;
@@ -36,30 +40,30 @@ export type BackfillTokenPose = {
 /** Reporting tab x-position and token coordinates at one authored frame. */
 export type BackfillFramePose = {
   frame: number;
+  tabProgress: number;
   tabX: number;
   tokens: readonly BackfillTokenPose[];
 };
+
+/** Geometry diagnostic fields attached to a backfill text slot. */
+export type BackfillSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type BackfillDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: ReadonlyArray<"entrance" | "travel">;
+  motionKinds?: readonly BackfillMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
-
-type BackfillSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 type OrderedRecordMeta = {
   recordIndex: number;
   id: string;
   eventBinId: string;
   firstSnapshot: 0 | 1;
-  binIndex: number;
-  rank: number;
   arrival: number;
   finalX: number;
   finalY: number;
@@ -88,34 +92,38 @@ function _sortRecordsBySnapshot(
     });
 }
 
-function _buildOrderedRecordMeta(input: Readonly<Input>): OrderedRecordMeta[] {
+function _createOrderedRecordMeta(input: Readonly<Input>): OrderedRecordMeta[] {
   const ordered = _sortRecordsBySnapshot(input.records);
-  const laterIds = ordered
-    .filter(({ record }) => {
-      return record.firstSnapshot === 1;
-    })
-    .map(({ record }) => {
-      return record.id;
-    });
-  return ordered.map(({ record, recordIndex }) => {
-    const binIndex = input.eventBins.findIndex((bin) => {
-      return bin.id === record.eventBinId;
-    });
-    const rank = ordered
-      .filter((entry) => {
-        return entry.record.eventBinId === record.eventBinId;
+  const binIndexById = new Map(
+    input.eventBins.map((bin, binIndex) => {
+      return [bin.id, binIndex] as const;
+    }),
+  );
+  const arrivalById = new Map(
+    ordered
+      .filter(({ record }) => {
+        return record.firstSnapshot === 1;
       })
-      .findIndex((entry) => {
-        return entry.record.id === record.id;
-      });
+      .map(({ record }, arrivalIndex) => {
+        return [record.id, arrivalIndex] as const;
+      }),
+  );
+  const rankById = new Map<string, number>();
+  const binCountById = new Map<string, number>();
+  ordered.forEach(({ record }) => {
+    const rank = binCountById.get(record.eventBinId) ?? 0;
+    rankById.set(record.id, rank);
+    binCountById.set(record.eventBinId, rank + 1);
+  });
+  return ordered.map(({ record, recordIndex }) => {
+    const binIndex = binIndexById.get(record.eventBinId) ?? -1;
+    const rank = rankById.get(record.id) ?? 0;
     return {
       recordIndex,
       id: record.id,
       eventBinId: record.eventBinId,
       firstSnapshot: record.firstSnapshot,
-      binIndex,
-      rank,
-      arrival: laterIds.indexOf(record.id),
+      arrival: arrivalById.get(record.id) ?? -1,
       finalX: 68 + ((binIndex + 0.5) * 480) / input.eventBins.length,
       finalY: 470 - rank * 18,
     };
@@ -182,7 +190,7 @@ export function getBackfillTimelineFromTheme(
   const { scaleStagger } = createVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
-  const meta = _buildOrderedRecordMeta(input);
+  const meta = _createOrderedRecordMeta(input);
   return LOOP_FRAMES.map((frame) => {
     const tabProgress = getMotionEasingProgressFromTheme({
       theme,
@@ -208,12 +216,13 @@ export function getBackfillTimelineFromTheme(
         id: entry.id,
         eventBinId: entry.eventBinId,
         firstSnapshot: entry.firstSnapshot,
+        progress,
         x: startX + (entry.finalX - startX) * progress,
         y: 265 + (entry.finalY - 265) * progress,
         finalX: entry.finalX,
         finalY: entry.finalY,
       };
     });
-    return { frame, tabX: 60 + 440 * tabProgress, tokens };
+    return { frame, tabProgress, tabX: 60 + 440 * tabProgress, tokens };
   });
 }

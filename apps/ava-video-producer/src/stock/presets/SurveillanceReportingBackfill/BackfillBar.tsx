@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 const BAR_TINT = 0.18;
 type Props = {
   id: string;
+  label: string;
   index: number;
   width: number;
   prior: number;
@@ -17,6 +18,7 @@ type Props = {
 /** Bar area and the retained outline share the same event-date baseline. */
 export function BackfillBar({
   id,
+  label,
   index,
   width,
   prior,
@@ -52,7 +54,7 @@ export function BackfillBar({
           strokeDasharray={atomic.dash.stitch.join(" ")}
         />
       ) : undefined}
-      <BackfillCheckedLabel slotId={`eventBins.${index}.label`} />
+      <BackfillCheckedLabel slotId={`eventBins.${index}.label`} text={label} />
     </g>
   );
 }

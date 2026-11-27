@@ -1,37 +1,36 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
-import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
-import {
-  STOCK_TEXT_CANVAS,
-  getStockLabelSlot,
-} from "../../../primitives/stockTextSlots";
+import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
   REUNION_UNIT_HALF_STROKE,
   VOLUNTARY_REUNION_ITEM,
-  createReunionNeighbor,
-  getReunionSlotDiagnostic,
   type ReunionFramePose,
-  type ReunionMemberPose,
   type ReunionThemeMetrics,
 } from "../VoluntaryFamilyReunionTextGeometry";
-import { getReunionCardObstacles } from "./getReunionObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../VoluntaryFamilyReunion.schema";
 
-function _getCardInnerRect(
-  baseSlot: WrappedTextSlot,
-  cardX: number,
+/** Base slot plus card/member clearance metadata before obstacle tightening. */
+export type ReunionBaseSlotEntry = {
+  slot: WrappedTextSlot;
+  cardGroupIndex?: number;
+  isAcceptance?: boolean;
+  memberGlobalIndex?: number;
+};
+
+/** Returns the inner rounded-rect bounds of an invitation card for `slot`. */
+export function getReunionCardInnerRect(
+  slot: Readonly<WrappedTextSlot>,
+  groupIndex: number,
   metrics: Readonly<ReunionThemeMetrics>,
 ): StockTextRectangle {
+  const cardX = groupIndex === 0 ? 60 : 680;
   const half = REUNION_UNIT_HALF_STROKE;
   const inset = getRoundedRectInsetFromTextSlot({
-    slot: baseSlot,
+    slot,
     width: 220,
     height: 116,
     radius: metrics.cardRadius,
@@ -46,161 +45,115 @@ function _getCardInnerRect(
   };
 }
 
-function _buildCardDiagnostic(
+function _createCardSlotEntry(
   theme: ResolvedVideoTheme,
-  groupIndex: number,
-  isAcceptance: boolean,
-) {
-  return getReunionSlotDiagnostic({
-    theme,
-    boxNeighbor: createReunionNeighbor(
-      `invitations.${groupIndex}.card`,
-      "sketch.box",
-    ),
-    shapeNeighbor: isAcceptance
-      ? createReunionNeighbor(`invitations.${groupIndex}.mark`, "sketch.shape")
-      : undefined,
-    motionKinds: isAcceptance ? ["travel"] : undefined,
-    motionNeighbor: isAcceptance
-      ? createReunionNeighbor("reunion.hand", "motion.travel.easing")
-      : undefined,
-  });
-}
-
-function _buildCardSlot(
-  theme: ResolvedVideoTheme,
-  timeline: readonly ReunionFramePose[],
-  metrics: Readonly<ReunionThemeMetrics>,
   groupIndex: number,
   kind: "heading" | "acceptance",
   text: string,
-): WrappedTextSlot {
+): ReunionBaseSlotEntry {
   const cardX = groupIndex === 0 ? 60 : 680;
   const isAcceptance = kind === "acceptance";
-  const baseSlot: WrappedTextSlot = {
-    ...getStockLabelSlot(
-      theme,
-      VOLUNTARY_REUNION_ITEM,
-      ["invitationLabels", kind],
-      text,
-      cardX + 14,
-      isAcceptance ? 270 : 216,
-      isAcceptance ? 168 : 192,
-      12,
-      3,
-    ),
-    slotId: `invitations.${groupIndex}.${kind}`,
-  };
-  const inner = _getCardInnerRect(baseSlot, cardX, metrics);
-  const bands = getStockSlotLineBounds(baseSlot);
   return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands,
-      initial: {
-        left: inner.x,
-        top: inner.y,
-        right: inner.x + inner.width,
-        bottom: inner.y + inner.height,
-      },
-      obstacles: getReunionCardObstacles(
-        timeline,
-        groupIndex,
-        isAcceptance,
-        metrics,
-        bands,
+    slot: {
+      ...getStockLabelSlot(
+        theme,
+        VOLUNTARY_REUNION_ITEM,
+        ["invitationLabels", kind],
+        text,
+        cardX + 14,
+        isAcceptance ? 270 : 216,
+        isAcceptance ? 168 : 192,
+        12,
+        3,
       ),
-    }),
-    ..._buildCardDiagnostic(theme, groupIndex, isAcceptance),
+      slotId: `invitations.${groupIndex}.${kind}`,
+    },
+    cardGroupIndex: groupIndex,
+    isAcceptance,
   };
 }
 
-function _getShiftedCanvasBounds(
-  timeline: readonly ReunionFramePose[],
-  globalIndex: number,
-): StockTextRectangle {
-  return timeline.reduce<StockTextRectangle>((current, pose) => {
-    const member = pose.members[globalIndex];
-    const deltaX = member.x - member.finalX;
-    return getIntersectedStockBounds(current, {
-      x: STOCK_TEXT_CANVAS.x - deltaX,
-      y: STOCK_TEXT_CANVAS.y,
-      width: STOCK_TEXT_CANVAS.width,
-      height: STOCK_TEXT_CANVAS.height,
-    });
-  }, STOCK_TEXT_CANVAS);
-}
-
-function _buildMemberSlot(
+function _createGroupCaptionEntries(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  timeline: readonly ReunionFramePose[],
-  outerObstacles: readonly StockObstacleBox[],
-  member: Readonly<ReunionMemberPose>,
-): WrappedTextSlot {
-  const authored = input.groups[member.groupIndex].members[member.memberIndex];
-  const baseSlot: WrappedTextSlot = {
-    ...getStockLabelSlot(
+): ReunionBaseSlotEntry[] {
+  return input.groups.map((group, groupIndex) => {
+    return {
+      slot: getStockLabelSlot(
+        theme,
+        VOLUNTARY_REUNION_ITEM,
+        ["groups", groupIndex, "label"],
+        group.label,
+        groupIndex === 0 ? 60 : 580,
+        132,
+        320,
+        14,
+        3,
+      ),
+    };
+  });
+}
+
+/** Declares base outer meeting, group caption, and scenario entries. */
+export function getReunionOuterSlotEntries(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): {
+  meetingEntry: ReunionBaseSlotEntry;
+  groupEntries: ReunionBaseSlotEntry[];
+  scenarioEntry: ReunionBaseSlotEntry;
+} {
+  const meetingEntry: ReunionBaseSlotEntry = {
+    slot: {
+      ...getStockLabelSlot(
+        theme,
+        VOLUNTARY_REUNION_ITEM,
+        ["meetingLabel"],
+        input.meetingLabel,
+        480,
+        62,
+        820,
+        16,
+        2,
+      ),
+      anchor: "middle",
+    },
+  };
+  const scenarioEntry: ReunionBaseSlotEntry = {
+    slot: getStockLabelSlot(
       theme,
       VOLUNTARY_REUNION_ITEM,
-      ["groups", member.groupIndex, "members", member.memberIndex, "label"],
-      authored.label,
-      member.finalX,
-      444,
-      82,
+      ["scenarioCaption"],
+      input.scenarioCaption,
+      50,
+      570,
+      860,
       12,
-      5,
+      2,
     ),
-    anchor: "middle",
   };
-  const canvas = _getShiftedCanvasBounds(timeline, member.globalIndex);
-  const shiftedObstacles = timeline.flatMap((pose) => {
-    const deltaX = pose.members[member.globalIndex].x - member.finalX;
-    return outerObstacles.map((box) => {
-      return {
-        xMin: box.xMin - deltaX,
-        xMax: box.xMax - deltaX,
-        yMin: box.yMin,
-        yMax: box.yMax,
-      };
-    });
-  });
   return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: {
-        left: canvas.x,
-        top: canvas.y,
-        right: canvas.x + canvas.width,
-        bottom: canvas.y + canvas.height,
-      },
-      obstacles: shiftedObstacles,
-    }),
+    meetingEntry,
+    groupEntries: _createGroupCaptionEntries(input, theme),
+    scenarioEntry,
   };
 }
 
-/** Declares heading and acceptance slots inside both invitation cards. */
+/** Declares base heading and acceptance entries inside both cards. */
 export function getReunionInvitationSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-  timeline: readonly ReunionFramePose[],
-  metrics: Readonly<ReunionThemeMetrics>,
-): WrappedTextSlot[] {
+): ReunionBaseSlotEntry[] {
   return [0, 1].flatMap((groupIndex) => {
     return [
-      _buildCardSlot(
+      _createCardSlotEntry(
         theme,
-        timeline,
-        metrics,
         groupIndex,
         "heading",
         input.invitationLabels.heading,
       ),
-      _buildCardSlot(
+      _createCardSlotEntry(
         theme,
-        timeline,
-        metrics,
         groupIndex,
         "acceptance",
         input.invitationLabels.acceptance,
@@ -209,30 +162,35 @@ export function getReunionInvitationSlots(
   });
 }
 
-/** Declares moving member label slots when `showMemberLabels` is enabled. */
+/** Declares base moving member label entries when `showMemberLabels` is on. */
 export function getReunionMemberSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
   timeline: readonly ReunionFramePose[],
-  outerObstacles: readonly StockObstacleBox[],
-): WrappedTextSlot[] {
+): ReunionBaseSlotEntry[] {
   const firstPose = timeline[0];
   if (!input.showMemberLabels || !firstPose) {
     return [];
   }
-  const diagnostic = getReunionSlotDiagnostic({
-    theme,
-    shapeNeighbor: createReunionNeighbor("meeting.structure", "sketch.shape"),
-    motionKinds: ["travel"],
-    motionNeighbor: createReunionNeighbor(
-      "reunion.travel",
-      "motion.travel.easing",
-    ),
-  });
   return firstPose.members.map((member) => {
+    const authored =
+      input.groups[member.groupIndex].members[member.memberIndex];
     return {
-      ..._buildMemberSlot(input, theme, timeline, outerObstacles, member),
-      ...diagnostic,
+      slot: {
+        ...getStockLabelSlot(
+          theme,
+          VOLUNTARY_REUNION_ITEM,
+          ["groups", member.groupIndex, "members", member.memberIndex, "label"],
+          authored.label,
+          member.finalX,
+          444,
+          82,
+          12,
+          5,
+        ),
+        anchor: "middle",
+      },
+      memberGlobalIndex: member.globalIndex,
     };
   });
 }

@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { SurveillanceReportingBackfill } from "../presets/SurveillanceReportingBackfill/SurveillanceReportingBackfill";
+import { TravelTimeNetworkFrontier } from "../presets/TravelTimeNetworkFrontier/TravelTimeNetworkFrontier";
+import { VaccinationSessionBalance } from "../presets/VaccinationSessionBalance/VaccinationSessionBalance";
+import { VoluntaryFamilyReunion } from "../presets/VoluntaryFamilyReunion/VoluntaryFamilyReunion";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
@@ -26,39 +33,43 @@ type PresetId =
   | "vaccination-session-balance"
   | "voluntary-family-reunion";
 
-type PatchThemeOptions = {
-  font?: string;
-  lineHeight?: number;
-  patch: VideoThemePatch;
-};
-
 type PatchDataTextOptions = {
   font?: string;
   lineHeight?: number;
   weight?: number;
   letterSpacing?: number;
+  strokeWidth?: number;
 };
 
-function _createProps<Id extends PresetId>(
-  preset: Id,
-  input: unknown,
-  source: VideoThemeSource,
-  frame: number,
-): {
-  preset: Id;
-  input: ReturnType<typeof parseStockInput<Id>>;
+type PatchThemeOptions = PatchDataTextOptions & { patch: VideoThemePatch };
+
+type GraphicRolePatch = {
+  family: string;
+  size: string;
+  weight: string;
+  lineHeight: string;
+  color: string;
+  letterSpacing?: string;
+  stroke?: string;
+};
+
+type DirectProps = {
+  input: unknown;
   frame: number;
-} {
-  return {
-    preset,
-    input: parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    }),
-    frame,
-  };
-}
+  accent: string;
+  id: string;
+};
+
+const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
+  "surveillance-reporting-backfill":
+    SurveillanceReportingBackfill as ComponentType<DirectProps>,
+  "travel-time-network-frontier":
+    TravelTimeNetworkFrontier as ComponentType<DirectProps>,
+  "vaccination-session-balance":
+    VaccinationSessionBalance as ComponentType<DirectProps>,
+  "voluntary-family-reunion":
+    VoluntaryFamilyReunion as ComponentType<DirectProps>,
+};
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const parsed = VideoThemeSchemas.parseVideoThemeDocument({
@@ -68,17 +79,55 @@ function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
     extends: "classic",
     ...patch,
   });
-  const {
-    schemaVersion: _schemaVersion,
-    id: _id,
-    label: _label,
-    extends: _extends,
-    ...validatedPatch
-  } = parsed;
-  return validatedPatch;
+  return {
+    ...(parsed.fontSizes ? { fontSizes: parsed.fontSizes } : {}),
+    ...(parsed.lineHeights ? { lineHeights: parsed.lineHeights } : {}),
+    ...(parsed.other ? { other: parsed.other } : {}),
+  };
 }
 
-function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
+function _createGraphicRoles(
+  weight: string,
+  letterSpacing?: string,
+  stroke?: string,
+): Record<string, GraphicRolePatch> {
+  const createRole = (
+    size: string,
+    color = "$color.text",
+  ): GraphicRolePatch => {
+    return {
+      family: "$atomic.fontFamily.selected",
+      size,
+      weight,
+      lineHeight: "$lineHeights.selected",
+      color,
+    };
+  };
+  return {
+    body: createRole("$fontSizes.2xl"),
+    label: createRole("$fontSizes.md"),
+    data: {
+      ...createRole("$fontSizes.3xs"),
+      ...(letterSpacing ? { letterSpacing } : {}),
+      ...(stroke ? { stroke } : {}),
+    },
+    secondary: createRole("$fontSizes.md", "$color.textMuted"),
+    value: createRole("$fontSizes.xs"),
+    question: createRole("$fontSizes.6xl"),
+  };
+}
+
+function _createThemeSource({
+  font = "figtreeStudio",
+  lineHeight = 1.5,
+  weight = 400,
+  letterSpacing,
+  strokeWidth,
+}: Readonly<PatchDataTextOptions> = {}): VideoThemeSource {
+  const tracking =
+    letterSpacing !== undefined ? "$atomic.letterSpacing.selected" : undefined;
+  const stroke =
+    strokeWidth !== undefined ? "$atomic.strokeWidth.selected" : undefined;
   const document = VideoThemeSchemas.parseVideoThemeDocument({
     schemaVersion: 1,
     id: "surveillance-travel-vaccination-reunion-base",
@@ -88,89 +137,45 @@ function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
     other: {
       video: {
         atomic: {
-          fontFamily: {
-            arial: font,
-            courier: font,
-            selected: font,
-          },
+          fontFamily: { arial: font, courier: font, selected: font },
+          fontWeight: { selected: weight },
+          ...(tracking ? { letterSpacing: { selected: letterSpacing } } : {}),
+          ...(stroke ? { strokeWidth: { selected: strokeWidth } } : {}),
         },
         semantic: {
           text: {
-            graphic: {
-              data: {
-                family: "$atomic.fontFamily.selected",
-                size: "$fontSizes.3xs",
-                weight: "$atomic.fontWeight.regular",
-                lineHeight: "$lineHeights.selected",
-                color: "$color.text",
-              },
-            },
+            graphic: _createGraphicRoles(
+              "$atomic.fontWeight.selected",
+              tracking,
+              stroke,
+            ),
           },
         },
       },
     },
   });
   return VideoThemeSnapshots.toSource({
-    snapshot: {
-      themeId: document.id,
-      patches: [],
-      documents: [document],
-    },
+    snapshot: { themeId: document.id, patches: [], documents: [document] },
     overrideIds: [],
   });
 }
 
-function _patchTheme({
-  font = "figtreeStudio",
-  lineHeight = 1.5,
-  patch,
-}: Readonly<PatchThemeOptions>): VideoThemeSource {
+function _theme(font = "figtreeStudio", lineHeight = 1.5): VideoThemeSource {
+  return _createThemeSource({ font, lineHeight });
+}
+
+function _patchTheme(options: Readonly<PatchThemeOptions>): VideoThemeSource {
+  const { patch, ...baseOptions } = options;
   return getScopedVideoThemeSource({
-    outer: _theme(font, lineHeight),
+    outer: _createThemeSource(baseOptions),
     inner: { patches: [_validatePatchDocument(patch)] },
   });
 }
 
-function _patchDataText({
-  font = "figtreeStudio",
-  lineHeight = 1.5,
-  weight = 400,
-  letterSpacing,
-}: Readonly<PatchDataTextOptions>): VideoThemeSource {
-  return _patchTheme({
-    font,
-    lineHeight,
-    patch: {
-      lineHeights: { selected: String(lineHeight) },
-      other: {
-        video: {
-          atomic: {
-            fontFamily: { selected: font },
-            fontWeight: { selected: weight },
-            ...(letterSpacing !== undefined
-              ? { letterSpacing: { selected: letterSpacing } }
-              : {}),
-          },
-          semantic: {
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.selected",
-                  lineHeight: "$lineHeights.selected",
-                  ...(letterSpacing !== undefined
-                    ? { letterSpacing: "$atomic.letterSpacing.selected" }
-                    : {}),
-                  color: "$color.text",
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
+function _patchDataText(
+  options: Readonly<PatchDataTextOptions>,
+): VideoThemeSource {
+  return _createThemeSource(options);
 }
 
 function _slots(
@@ -185,12 +190,22 @@ function _slots(
     ...capability.getSlots({
       input,
       theme: makeResolvedVideoThemeFromSource(source),
-      canvas: {
-        width: STOCK_TEXT_CANVAS.width,
-        height: STOCK_TEXT_CANVAS.height,
-      },
+      canvas: STOCK_TEXT_CANVAS,
     }),
   ];
+}
+
+function _paintWithTheme(
+  source: VideoThemeSource,
+  child: ReturnType<typeof createElement>,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: child,
+    }),
+  );
 }
 
 /**
@@ -199,20 +214,18 @@ function _slots(
  * `vaccination-session-balance`, and `voluntary-family-reunion`.
  */
 export const SurveillanceTravelVaccinationReunionFixtures = {
-  /**
-   * Returns a schema-validated theme source with every graphic text role
-   * bound to the selected face and line height.
-   */
+  /** Returns the built-in Classic theme source. */
+  classic: (): VideoThemeSource => {
+    return VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    });
+  },
+  /** Returns a validated theme source with all graphic roles aligned. */
   theme: _theme,
-  /**
-   * Validates a sparse theme patch through `VideoThemeSchemas` and scopes it
-   * over the selected base theme source.
-   */
+  /** Validates and scopes a sparse patch over the selected base theme. */
   patchTheme: _patchTheme,
-  /**
-   * Validates a complete `text.graphic.data` typography override through
-   * `VideoThemeSchemas` and returns the scoped theme source.
-   */
+  /** Validates graphic typography overrides for all graphic roles. */
   patchDataText: _patchDataText,
   /** Returns declared text slots for one preset and theme source. */
   slots: _slots,
@@ -228,39 +241,40 @@ export const SurveillanceTravelVaccinationReunionFixtures = {
       slots: _slots(preset, input, source),
     });
   },
-  /** Renders one checked SVG frame of the preset under the given theme. */
+  /** Renders one checked SVG frame via `parseStockInput` and `StockGraphic`. */
   render: (
     preset: PresetId,
     input: unknown,
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const graphic =
-      preset === "surveillance-reporting-backfill"
-        ? createElement(
-            StockGraphic,
-            _createProps(preset, input, source, frame),
-          )
-        : preset === "travel-time-network-frontier"
-          ? createElement(
-              StockGraphic,
-              _createProps(preset, input, source, frame),
-            )
-          : preset === "vaccination-session-balance"
-            ? createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              )
-            : createElement(
-                StockGraphic,
-                _createProps(preset, input, source, frame),
-              );
-    return renderToStaticMarkup(
-      createElement(VideoThemeProvider, {
-        source,
-        element: "none",
-        children: graphic,
-      }),
+    const parsed = parseStockInput({
+      preset,
+      rawInput: input,
+      theme: makeResolvedVideoThemeFromSource(source),
+    });
+    return _paintWithTheme(
+      source,
+      createElement(StockGraphic, {
+        preset,
+        input: parsed,
+        frame,
+      } as Parameters<typeof StockGraphic>[0]),
     );
+  },
+  /** Renders the preset component directly so checked paint slots throw. */
+  renderDirect: (
+    preset: PresetId,
+    input: unknown,
+    source: VideoThemeSource = _theme(),
+    frame = 150,
+  ): string => {
+    const child = createElement(DIRECT_COMPONENTS[preset], {
+      input,
+      frame,
+      accent: "#9fefca",
+      id: "t",
+    });
+    return _paintWithTheme(source, createElement("svg", null, child));
   },
 };

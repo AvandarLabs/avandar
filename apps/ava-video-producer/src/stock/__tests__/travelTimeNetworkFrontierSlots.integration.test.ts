@@ -51,9 +51,44 @@ test("travel time network frontier declares headers, markers, ledger rows, and c
   assert.equal(hiddenCostsIds.length, 14);
 });
 
+function _assertCuratedFixtureOutcome(
+  fixtureId: string,
+  input: unknown,
+  font: (typeof CURATED_FACES)[number],
+): void {
+  const source = fixtures.theme(font);
+  const report = fixtures.report(preset, input, source);
+  if (fixtureId === "minimum") {
+    assert.equal(report.ok, false);
+    assert.ok(
+      report.issues.some((issue) => {
+        return (
+          issue.slotId === "roads.1.id" &&
+          issue.reason === "unsupported-sequence"
+        );
+      }),
+      `${fixtureId}/${font}:${JSON.stringify(report.issues)}`,
+    );
+    assert.throws(() => {
+      return fixtures.render(preset, input, source, 150);
+    });
+    return;
+  }
+  assert.equal(
+    report.ok,
+    true,
+    `${fixtureId}/${font}:${JSON.stringify(report.issues)}`,
+  );
+  [0, 68, 150].forEach((frame) => {
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, input, source, frame);
+    });
+  });
+}
+
 test("travel time network frontier classifies shipped fixtures across Classic and curated faces", () => {
+  const classic = fixtures.classic();
   stockContracts[preset].fixtures.forEach((fixture) => {
-    const classic = fixtures.theme("arial");
     assert.equal(fixtures.report(preset, fixture.input, classic).ok, true);
     [0, 68, 150].forEach((frame) => {
       assert.doesNotThrow(() => {
@@ -61,34 +96,7 @@ test("travel time network frontier classifies shipped fixtures across Classic an
       });
     });
     CURATED_FACES.forEach((font) => {
-      const source = fixtures.theme(font);
-      const report = fixtures.report(preset, fixture.input, source);
-      if (fixture.id === "minimum") {
-        assert.equal(report.ok, false);
-        assert.ok(
-          report.issues.some((issue) => {
-            return (
-              issue.slotId === "roads.1.id" &&
-              issue.reason === "unsupported-sequence"
-            );
-          }),
-          `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-        );
-        assert.throws(() => {
-          return fixtures.render(preset, fixture.input, source, 150);
-        });
-        return;
-      }
-      assert.equal(
-        report.ok,
-        true,
-        `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
-      );
-      [0, 68, 150].forEach((frame) => {
-        assert.doesNotThrow(() => {
-          return fixtures.render(preset, fixture.input, source, frame);
-        });
-      });
+      _assertCuratedFixtureOutcome(fixture.id, fixture.input, font);
     });
   });
 });

@@ -1,124 +1,173 @@
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../TravelTimeNetworkFrontier.schema";
 
-function _getHeaderRelations(input: Readonly<Input>): StockTextNeighbors[] {
-  const firstRowBelow = [
-    "nodes.0.index",
-    "nodes.0.label",
-    ...(input.showCosts ? ["nodes.0.cost"] : []),
-  ];
-  return [
-    { slotId: "modeLabel", below: ["budgetMinutes"] },
-    { slotId: "budgetMinutes", above: ["modeLabel"], below: firstRowBelow },
-  ];
-}
+type NeighborSets = {
+  above: Set<string>;
+  below: Set<string>;
+  left: Set<string>;
+  right: Set<string>;
+};
 
-function _getRowVerticalNeighbors(
-  index: number,
-  count: number,
-  field: "index" | "label" | "cost",
-  rightRailIds: readonly string[],
-): Pick<StockTextNeighbors, "above" | "below"> {
-  const isLast = index + 1 === count;
-  return {
-    above: index === 0 ? ["budgetMinutes"] : [`nodes.${index - 1}.${field}`],
-    below: !isLast
-      ? [`nodes.${index + 1}.${field}`]
-      : rightRailIds.length
-        ? rightRailIds
-        : undefined,
+function _ensureEntry(
+  map: Map<string, NeighborSets>,
+  slotId: string,
+): NeighborSets {
+  const existing = map.get(slotId);
+  if (existing) {
+    return existing;
+  }
+  const created: NeighborSets = {
+    above: new Set<string>(),
+    below: new Set<string>(),
+    left: new Set<string>(),
+    right: new Set<string>(),
   };
+  map.set(slotId, created);
+  return created;
 }
 
-function _getLedgerRelations(input: Readonly<Input>): StockTextNeighbors[] {
-  const count = input.nodes.length;
-  const rightRailIds = input.showCosts
-    ? input.roads.flatMap((_road, index) => {
-        return index >= 2 && index < 4
-          ? [`roads.${index}.id`, `roads.${index}.minutes`]
-          : [];
-      })
-    : [];
-  return input.nodes.flatMap((_node, index) => {
-    const base: StockTextNeighbors[] = [
-      {
-        slotId: `nodes.${index}.index`,
-        ..._getRowVerticalNeighbors(index, count, "index", rightRailIds),
-        right: [`nodes.${index}.label`],
-      },
-      {
-        slotId: `nodes.${index}.label`,
-        ..._getRowVerticalNeighbors(index, count, "label", rightRailIds),
-        left: [`nodes.${index}.index`],
-        right: input.showCosts ? [`nodes.${index}.cost`] : undefined,
-      },
-    ];
-    return input.showCosts
-      ? [
-          ...base,
-          {
-            slotId: `nodes.${index}.cost`,
-            ..._getRowVerticalNeighbors(index, count, "cost", rightRailIds),
-            left: [`nodes.${index}.label`],
-          },
-        ]
-      : base;
+function _linkPairs(
+  map: Map<string, NeighborSets>,
+  firstIds: readonly string[],
+  secondIds: readonly string[],
+  axis: "vertical" | "horizontal",
+): void {
+  firstIds.forEach((firstId) => {
+    const first = _ensureEntry(map, firstId);
+    secondIds.forEach((secondId) => {
+      if (firstId === secondId) {
+        return;
+      }
+      const second = _ensureEntry(map, secondId);
+      if (axis === "vertical") {
+        first.below.add(secondId);
+        second.above.add(firstId);
+      } else {
+        first.right.add(secondId);
+        second.left.add(firstId);
+      }
+    });
   });
 }
 
-function _getRoadCostRelations(input: Readonly<Input>): StockTextNeighbors[] {
+function _linkChain(
+  map: Map<string, NeighborSets>,
+  ids: readonly string[],
+  axis: "vertical" | "horizontal",
+): void {
+  ids.forEach((firstId, index) => {
+    _linkPairs(map, [firstId], ids.slice(index + 1), axis);
+  });
+}
+
+function _getRightRailRoadIds(input: Readonly<Input>): string[] {
   if (!input.showCosts) {
     return [];
   }
-  const roadCount = input.roads.length;
-  const lastLedger = input.nodes.length - 1;
-  const ledgerAbove = [
-    `nodes.${lastLedger}.index`,
-    `nodes.${lastLedger}.label`,
-    `nodes.${lastLedger}.cost`,
-  ];
   return input.roads.flatMap((_road, index) => {
-    const col = index % 4;
-    const row = Math.floor(index / 4);
-    const hasBelow = index + 4 < roadCount;
-    const hasRightCol = col < 3 && index + 1 < roadCount;
-    const aboveId =
-      row > 0 ? [`roads.${index - 4}.id`] : col >= 2 ? ledgerAbove : undefined;
-    const aboveMinutes =
-      row > 0
-        ? [`roads.${index - 4}.minutes`]
-        : col >= 2
-          ? ledgerAbove
-          : undefined;
-    return [
-      {
-        slotId: `roads.${index}.id`,
-        above: aboveId,
-        below: hasBelow ? [`roads.${index + 4}.id`] : undefined,
-        left: col > 0 ? [`roads.${index - 1}.minutes`] : undefined,
-        right: [`roads.${index}.minutes`],
-      },
-      {
-        slotId: `roads.${index}.minutes`,
-        above: aboveMinutes,
-        below: hasBelow ? [`roads.${index + 4}.minutes`] : undefined,
-        left: [`roads.${index}.id`],
-        right: hasRightCol ? [`roads.${index + 1}.id`] : undefined,
-      },
-    ];
+    return index % 4 >= 2
+      ? [`roads.${index}.id`, `roads.${index}.minutes`]
+      : [];
+  });
+}
+
+function _addLedgerRelations(
+  map: Map<string, NeighborSets>,
+  input: Readonly<Input>,
+  rightRailIds: readonly string[],
+): void {
+  const indexIds = input.nodes.map((_node, index) => {
+    return `nodes.${index}.index`;
+  });
+  const labelIds = input.nodes.map((_node, index) => {
+    return `nodes.${index}.label`;
+  });
+  const costIds = input.showCosts
+    ? input.nodes.map((_node, index) => {
+        return `nodes.${index}.cost`;
+      })
+    : [];
+  _linkChain(map, ["modeLabel", "budgetMinutes", ...indexIds], "vertical");
+  _linkChain(map, ["modeLabel", "budgetMinutes", ...labelIds], "vertical");
+  if (costIds.length > 0) {
+    _linkChain(map, ["modeLabel", "budgetMinutes", ...costIds], "vertical");
+  }
+  if (rightRailIds.length > 0) {
+    _linkPairs(
+      map,
+      ["modeLabel", "budgetMinutes", ...indexIds, ...labelIds, ...costIds],
+      rightRailIds,
+      "vertical",
+    );
+  }
+  input.nodes.forEach((_node, index) => {
+    _linkChain(
+      map,
+      [
+        `nodes.${index}.index`,
+        `nodes.${index}.label`,
+        ...(input.showCosts ? [`nodes.${index}.cost`] : []),
+      ],
+      "horizontal",
+    );
+  });
+}
+
+function _addRoadCostRelations(
+  map: Map<string, NeighborSets>,
+  input: Readonly<Input>,
+): void {
+  if (!input.showCosts) {
+    return;
+  }
+  const allRoadIds = input.roads.flatMap((_road, index) => {
+    return [`roads.${index}.id`, `roads.${index}.minutes`];
+  });
+  _linkPairs(map, ["modeLabel"], allRoadIds, "vertical");
+  [0, 1].forEach((row) => {
+    const rowIds = input.roads.flatMap((_road, index) => {
+      return Math.floor(index / 4) === row
+        ? [`roads.${index}.id`, `roads.${index}.minutes`]
+        : [];
+    });
+    _linkChain(map, rowIds, "horizontal");
+  });
+  input.roads.forEach((_road, index) => {
+    if (index + 4 < input.roads.length) {
+      _linkPairs(
+        map,
+        [`roads.${index}.id`],
+        [`roads.${index + 4}.id`],
+        "vertical",
+      );
+      _linkPairs(
+        map,
+        [`roads.${index}.minutes`],
+        [`roads.${index + 4}.minutes`],
+        "vertical",
+      );
+    }
   });
 }
 
 /**
- * Returns symmetric text-to-text clearance relations across the header,
- * destination ledger, and optional road cost rail.
+ * Returns symmetric, transitively closed text-to-text clearance relations
+ * across the header, destination ledger, and optional road cost rail.
  */
 export function getTravelFrontierClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  return [
-    ..._getHeaderRelations(input),
-    ..._getLedgerRelations(input),
-    ..._getRoadCostRelations(input),
-  ];
+  const map = new Map<string, NeighborSets>();
+  const rightRailIds = _getRightRailRoadIds(input);
+  _addLedgerRelations(map, input, rightRailIds);
+  _addRoadCostRelations(map, input);
+  return [...map.entries()].map(([slotId, sets]) => {
+    return {
+      slotId,
+      above: sets.above.size > 0 ? [...sets.above] : undefined,
+      below: sets.below.size > 0 ? [...sets.below] : undefined,
+      left: sets.left.size > 0 ? [...sets.left] : undefined,
+      right: sets.right.size > 0 ? [...sets.right] : undefined,
+    };
+  });
 }

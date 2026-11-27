@@ -18,6 +18,9 @@ export const VACCINATION_SESSION_ITEM = "vaccination-session-balance";
 /** Half-width of unscaled 1 px SVG strokes in Vaccination Session Balance. */
 export const SESSION_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing kinds animating Vaccination Session Balance geometry. */
+export type SessionMotionKind = "entrance" | "reveal" | "travel";
+
 /** Scaled stroke half-widths and corner radius for session shapes. */
 export type SessionThemeMetrics = {
   emphasisHalf: number;
@@ -26,7 +29,9 @@ export type SessionThemeMetrics = {
   sessionRadius: number;
 };
 
-type SessionDosePose = {
+/** One dose token's live travel progress, coordinates, and visibility. */
+export type SessionDosePose = {
+  progress: number;
   x: number;
   y: number;
   visible: boolean;
@@ -35,6 +40,7 @@ type SessionDosePose = {
 /** Carrier lid, visibility flags, and dose positions at one authored frame. */
 export type SessionFramePose = {
   frame: number;
+  lidProgress: number;
   lidX: number;
   lidY: number;
   recipientVisible: readonly boolean[];
@@ -42,18 +48,28 @@ export type SessionFramePose = {
   doses: readonly SessionDosePose[];
 };
 
+/** Geometry diagnostic fields attached to a vaccination session text slot. */
+export type SessionSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
+
 type SessionDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: ReadonlyArray<"entrance" | "reveal" | "travel">;
+  motionKinds?: readonly SessionMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
 
-type SessionSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
+type DoseSampleContext = {
+  input: Readonly<Input>;
+  theme: ResolvedVideoTheme;
+  frame: number;
+  listStagger: number;
+  revealDuration: number;
+  destinations: ReadonlyArray<{ destinationX: number; destinationY: number }>;
+};
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -163,13 +179,10 @@ export function getSessionSlotDiagnostic(
 }
 
 function _sampleDosePoses(
-  input: Readonly<Input>,
-  theme: ResolvedVideoTheme,
-  frame: number,
-  listStagger: number,
-  revealDuration: number,
-  destinations: ReadonlyArray<{ destinationX: number; destinationY: number }>,
+  context: Readonly<DoseSampleContext>,
 ): SessionDosePose[] {
+  const { input, theme, frame, listStagger, revealDuration, destinations } =
+    context;
   return input.units.map((_unit, index) => {
     const progress = getMotionEasingProgressFromTheme({
       theme,
@@ -189,11 +202,53 @@ function _sampleDosePoses(
     const startX = 60 + (index % 4) * 48;
     const startY = 225 + Math.floor(index / 4) * 60;
     return {
+      progress,
       x: startX + (destinations[index].destinationX - startX) * progress,
       y: startY + (destinations[index].destinationY - startY) * progress,
       visible,
     };
   });
+}
+
+function _sampleSessionPose(
+  context: Readonly<DoseSampleContext>,
+): SessionFramePose {
+  const { input, theme, frame, listStagger, revealDuration } = context;
+  const lidProgress = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "entrance",
+    frame,
+    startFrame: 16,
+    authoredFrames: 20,
+  });
+  const recipientVisible = input.recipients.map((_recipient, index) => {
+    return (
+      getMotionEasingProgressFromTheme({
+        theme,
+        kind: "reveal",
+        frame,
+        startFrame: 70 + index * listStagger,
+        authoredFrames: theme.semantic.motion.word,
+      }) > 0
+    );
+  });
+  const totalsVisible =
+    getMotionEasingProgressFromTheme({
+      theme,
+      kind: "reveal",
+      frame,
+      startFrame: 112,
+      authoredFrames: revealDuration,
+    }) > 0;
+  return {
+    frame,
+    lidProgress,
+    lidX: 245 + (200 - 245) * lidProgress,
+    lidY: 195 + (155 - 195) * lidProgress,
+    recipientVisible,
+    totalsVisible,
+    doses: _sampleDosePoses(context),
+  };
 }
 
 /** Samples carrier lid, visibility states, and dose poses over 180 frames. */
@@ -209,46 +264,13 @@ export function getSessionTimelineFromTheme(
     return _getDoseDestination(input, unit);
   });
   return LOOP_FRAMES.map((frame) => {
-    const lidT = getMotionEasingProgressFromTheme({
+    return _sampleSessionPose({
+      input,
       theme,
-      kind: "entrance",
       frame,
-      startFrame: 16,
-      authoredFrames: 20,
+      listStagger,
+      revealDuration,
+      destinations,
     });
-    const recipientVisible = input.recipients.map((_recipient, index) => {
-      return (
-        getMotionEasingProgressFromTheme({
-          theme,
-          kind: "reveal",
-          frame,
-          startFrame: 70 + index * listStagger,
-          authoredFrames: motion.word,
-        }) > 0
-      );
-    });
-    const totalsVisible =
-      getMotionEasingProgressFromTheme({
-        theme,
-        kind: "reveal",
-        frame,
-        startFrame: 112,
-        authoredFrames: revealDuration,
-      }) > 0;
-    return {
-      frame,
-      lidX: 245 + (200 - 245) * lidT,
-      lidY: 195 + (155 - 195) * lidT,
-      recipientVisible,
-      totalsVisible,
-      doses: _sampleDosePoses(
-        input,
-        theme,
-        frame,
-        listStagger,
-        revealDuration,
-        destinations,
-      ),
-    };
   });
 }

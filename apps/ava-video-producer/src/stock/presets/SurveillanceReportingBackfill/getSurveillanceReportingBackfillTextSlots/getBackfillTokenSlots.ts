@@ -1,4 +1,3 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -12,29 +11,43 @@ import {
   createBackfillNeighbor,
   getBackfillSlotDiagnostic,
   type BackfillFramePose,
+  type BackfillMotionKind,
+  type BackfillSlotDiagnostic,
   type BackfillThemeMetrics,
   type BackfillTokenPose,
 } from "../SurveillanceReportingBackfillTextGeometry";
+import {
+  clearBackfillObstacleBands,
+  doesBackfillMotionStrictlyTighten,
+} from "./clearBackfillObstacleBands";
 import { getBackfillTokenObstaclesForIndex } from "./getBackfillObstacles";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 
 type TokenSlotBuildOptions = {
   theme: ResolvedVideoTheme;
   timeline: readonly BackfillFramePose[];
   metrics: Readonly<BackfillThemeMetrics>;
+  foregroundRecordBoxes: readonly StockObstacleBox[];
 };
 
 function _getShiftedCanvasBounds(
   timeline: readonly BackfillFramePose[],
   orderedIndex: number,
   initial: Readonly<StockTextRectangle>,
+  includeMovingPoses: boolean,
 ): StockTextRectangle {
   return timeline.reduce<StockTextRectangle>((current, pose) => {
     const token = pose.tokens[orderedIndex];
+    const isMoving =
+      token.firstSnapshot === 1 && Math.abs(token.progress) > 1e-9;
+    if (!includeMovingPoses && isMoving) {
+      return current;
+    }
     const deltaX = token.x - token.finalX;
     const deltaY = token.y - token.finalY;
     return getIntersectedStockBounds(current, {
@@ -47,7 +60,7 @@ function _getShiftedCanvasBounds(
 }
 
 function _getTokenInnerBox(
-  baseSlot: WrappedTextSlot,
+  baseSlot: Readonly<WrappedTextSlot>,
   finalX: number,
   finalY: number,
   metrics: Readonly<BackfillThemeMetrics>,
@@ -69,13 +82,41 @@ function _getTokenInnerBox(
   };
 }
 
-function _buildTokenSlot(
-  options: Readonly<TokenSlotBuildOptions>,
+function _createTokenDiagnostic(
+  theme: ResolvedVideoTheme,
+  slot: Readonly<WrappedTextSlot>,
+  recordIndex: number,
+  withoutTravel: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+): BackfillSlotDiagnostic | undefined {
+  if (slot.text.trim().length === 0) {
+    return undefined;
+  }
+  const motionKinds: BackfillMotionKind[] = doesBackfillMotionStrictlyTighten(
+    withoutTravel,
+    allRect,
+  )
+    ? ["travel"]
+    : [];
+  return getBackfillSlotDiagnostic({
+    theme,
+    boxNeighbor: createBackfillNeighbor(
+      `tokens.${recordIndex}.box`,
+      "sketch.box",
+    ),
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createBackfillNeighbor(slot.slotId, "motion.travel.easing")
+        : undefined,
+  });
+}
+
+function _createBaseTokenSlot(
+  theme: ResolvedVideoTheme,
   token: Readonly<BackfillTokenPose>,
-  orderedIndex: number,
 ): WrappedTextSlot {
-  const { theme, timeline, metrics } = options;
-  const baseSlot: WrappedTextSlot = {
+  return {
     ...getStockLabelSlot(
       theme,
       SURVEILLANCE_BACKFILL_ITEM,
@@ -89,35 +130,73 @@ function _buildTokenSlot(
     ),
     slotId: `tokens.${token.recordIndex}.key`,
   };
-  const container = _getShiftedCanvasBounds(
+}
+
+function _getTokenClearedBounds(
+  options: Readonly<TokenSlotBuildOptions>,
+  baseSlot: Readonly<WrappedTextSlot>,
+  token: Readonly<BackfillTokenPose>,
+  orderedIndex: number,
+): { withoutTravel: StockTextRectangle; allRect: StockTextRectangle } {
+  const { timeline, metrics, foregroundRecordBoxes } = options;
+  const innerBox = _getTokenInnerBox(
+    baseSlot,
+    token.finalX,
+    token.finalY,
+    metrics,
+  );
+  const staticBase = _getShiftedCanvasBounds(
     timeline,
     orderedIndex,
-    _getTokenInnerBox(baseSlot, token.finalX, token.finalY, metrics),
+    innerBox,
+    false,
+  );
+  const poseBase = _getShiftedCanvasBounds(
+    timeline,
+    orderedIndex,
+    innerBox,
+    true,
+  );
+  const bands = getStockSlotLineBounds(baseSlot);
+  const obstacles = getBackfillTokenObstaclesForIndex(
+    timeline,
+    orderedIndex,
+    foregroundRecordBoxes,
+  );
+  const allRect = clearBackfillObstacleBands(bands, poseBase, obstacles);
+  const withoutTravel = clearBackfillObstacleBands(
+    bands,
+    staticBase,
+    obstacles.filter((obstacle) => {
+      return obstacle.motions.length === 0;
+    }),
+  );
+  return { withoutTravel, allRect };
+}
+
+function _createTokenSlot(
+  options: Readonly<TokenSlotBuildOptions>,
+  token: Readonly<BackfillTokenPose>,
+  orderedIndex: number,
+): WrappedTextSlot {
+  const baseSlot = _createBaseTokenSlot(options.theme, token);
+  const { withoutTravel, allRect } = _getTokenClearedBounds(
+    options,
+    baseSlot,
+    token,
+    orderedIndex,
+  );
+  const diagnostic = _createTokenDiagnostic(
+    options.theme,
+    baseSlot,
+    token.recordIndex,
+    withoutTravel,
+    allRect,
   );
   return {
     ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: {
-        left: container.x,
-        top: container.y,
-        right: container.x + container.width,
-        bottom: container.y + container.height,
-      },
-      obstacles: getBackfillTokenObstaclesForIndex(timeline, orderedIndex),
-    }),
-    ...getBackfillSlotDiagnostic({
-      theme,
-      boxNeighbor: createBackfillNeighbor(
-        `tokens.${token.recordIndex}.box`,
-        "sketch.box",
-      ),
-      motionKinds: ["travel"],
-      motionNeighbor: createBackfillNeighbor(
-        "tokens.motion",
-        "motion.travel.easing",
-      ),
-    }),
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
   };
 }
 
@@ -136,7 +215,7 @@ export function getBackfillTokenSlots(
     .map((token, orderedIndex) => {
       return {
         recordIndex: token.recordIndex,
-        slot: _buildTokenSlot(options, token, orderedIndex),
+        slot: _createTokenSlot(options, token, orderedIndex),
       };
     })
     .sort((first, second) => {

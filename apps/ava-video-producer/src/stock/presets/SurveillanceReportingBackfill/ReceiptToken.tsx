@@ -27,6 +27,7 @@ export function ReceiptToken({ record, accent }: Readonly<Props>): ReactNode {
       />
       <BackfillCheckedLabel
         slotId={`tokens.${record.key - 1}.key`}
+        text={String(record.key)}
         x={record.x - 9}
         y={record.y}
       />

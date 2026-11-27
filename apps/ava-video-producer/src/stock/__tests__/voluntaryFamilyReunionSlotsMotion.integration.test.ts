@@ -6,6 +6,7 @@ import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/VoluntaryFamilyReunion/VoluntaryFamilyReunion.schema";
 
 const preset = "voluntary-family-reunion";
 
@@ -23,12 +24,14 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchTravelOvershoot(): VideoThemeSource {
+function _patchTravelOvershoot(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -93,32 +96,88 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("voluntary reunion guards travel easing on acceptance and moving member labels while admitting tempo", () => {
+test("voluntary reunion guards positive and negative travel overshoot on acceptance and member labels", () => {
   const shownMembers = stockContracts[preset].fixtures[3].input;
-  const travelReport = fixtures.report(
-    preset,
-    shownMembers,
-    _patchTravelOvershoot(),
-  );
-  assert.equal(travelReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      travelReport,
-      "invitations.0.acceptance",
-      "motion.travel.easing",
-    ) &&
+  const extendedAcceptance: Input = {
+    ...shownMembers,
+    invitationLabels: {
+      ...shownMembers.invitationLabels,
+      acceptance: "We agree to meet today ok",
+    },
+  };
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const travelReport = fixtures.report(
+      preset,
+      extendedAcceptance,
+      _patchTravelOvershoot(curve),
+    );
+    assert.equal(travelReport.ok, false);
+    assert.ok(
       _hasUnsupportedGeometry(
         travelReport,
-        "groups.0.members.0.label",
+        "invitations.0.acceptance",
         "motion.travel.easing",
       ) &&
-      !_hasUnsupportedGeometry(
-        travelReport,
-        "meetingLabel",
-        "motion.travel.easing",
-      ),
-    JSON.stringify(travelReport.issues),
-  );
+        _hasUnsupportedGeometry(
+          travelReport,
+          "groups.0.members.0.label",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          travelReport,
+          "meetingLabel",
+          "motion.travel.easing",
+        ),
+    );
+  });
+});
+
+function _createBlankReunionInput(shownMembers: Readonly<Input>): Input {
+  return {
+    ...shownMembers,
+    groups: shownMembers.groups.map((group, groupIndex) => {
+      return groupIndex === 0
+        ? {
+            ...group,
+            label: " ",
+            members: group.members.map((member, memberIndex) => {
+              return memberIndex === 0 ? { ...member, label: "" } : member;
+            }),
+          }
+        : group;
+    }),
+    invitationLabels: { heading: " ", acceptance: "" },
+  };
+}
+
+function _patchCombinedRoughAndOvershoot(): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              travel: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("voluntary reunion admits tempos and spares blank labels under rough sketch and overshoot", () => {
+  const shownMembers = stockContracts[preset].fixtures[3].input;
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
     assert.equal(fixtures.report(preset, shownMembers, source).ok, true);
@@ -126,6 +185,20 @@ test("voluntary reunion guards travel easing on acceptance and moving member lab
       return fixtures.render(preset, shownMembers, source, 84);
     });
   });
+  const blankIds = new Set([
+    "groups.0.label",
+    "invitations.0.heading",
+    "invitations.0.acceptance",
+    "groups.0.members.0.label",
+  ]);
+  const blankInput = _createBlankReunionInput(shownMembers);
+  const combined = _patchCombinedRoughAndOvershoot();
+  assert.deepEqual(
+    fixtures.report(preset, blankInput, combined).issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
+  );
 });
 
 test("voluntary reunion attributes rough box and rough shape accurately while admitting Classic", () => {
@@ -144,7 +217,6 @@ test("voluntary reunion attributes rough box and rough shape accurately while ad
     ) &&
       _hasUnsupportedGeometry(roughBoxReport, "groups.0.label", "sketch.box") &&
       !_hasUnsupportedGeometry(roughBoxReport, "meetingLabel", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
   );
   const roughShapeReport = fixtures.report(
     preset,
@@ -155,20 +227,14 @@ test("voluntary reunion attributes rough box and rough shape accurately while ad
   assert.ok(
     _hasUnsupportedGeometry(
       roughShapeReport,
-      "invitations.0.acceptance",
+      "groups.0.members.0.label",
       "sketch.shape",
     ) &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "groups.0.members.0.label",
-        "sketch.shape",
-      ) &&
       !_hasUnsupportedGeometry(
         roughShapeReport,
         "meetingLabel",
         "sketch.shape",
       ),
-    JSON.stringify(roughShapeReport.issues),
   );
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, shownMembers, classicExtreme).ok, true);

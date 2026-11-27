@@ -7,6 +7,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   halfWidth: number;
+  meetingLabel?: string;
 };
 
 /** Renders the meeting place and label in authored paint order. */
@@ -23,7 +24,7 @@ export function MeetingPlaceAndLabel(options: Readonly<Props>): ReactNode {
         stroke={options.tokens.color.line}
         strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
       />
-      <ReunionCheckedLabel slotId="meetingLabel" />
+      <ReunionCheckedLabel slotId="meetingLabel" text={options.meetingLabel} />
     </>
   );
 }

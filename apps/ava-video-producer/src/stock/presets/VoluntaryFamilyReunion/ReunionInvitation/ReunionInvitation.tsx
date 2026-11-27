@@ -31,7 +31,10 @@ export function ReunionInvitation(props: Readonly<Props>): ReactNode {
           presentation.accepted ? props.accent : presentation.tokens.color.line
         }
       />
-      <ReunionCheckedLabel slotId={`invitations.${props.groupIndex}.heading`} />
+      <ReunionCheckedLabel
+        slotId={`invitations.${props.groupIndex}.heading`}
+        text={props.input.invitationLabels.heading}
+      />
       {presentation.accepted ? (
         <ReunionAcceptance {...presentation} />
       ) : undefined}

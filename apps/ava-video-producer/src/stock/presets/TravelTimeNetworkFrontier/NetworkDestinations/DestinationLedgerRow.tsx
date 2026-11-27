@@ -44,7 +44,10 @@ export function DestinationLedgerRow({
       >
         {index + 1}·
       </Text>
-      <TravelFrontierCheckedLabel slotId={`nodes.${index}.label`} />
+      <TravelFrontierCheckedLabel
+        slotId={`nodes.${index}.label`}
+        text={node.label}
+      />
       {input.showCosts ? <CostLabel node={node} index={index} /> : undefined}
     </g>
   );

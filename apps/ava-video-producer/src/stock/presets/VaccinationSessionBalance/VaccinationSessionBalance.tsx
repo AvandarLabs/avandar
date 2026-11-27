@@ -23,7 +23,7 @@ export function VaccinationSessionBalance({
   return (
     <StockTextSlotsContext.Provider value={slots}>
       <g>
-        <SessionHeadings />
+        <SessionHeadings input={input} />
         <SessionCarrier frame={frame} accent={accent} />
         <SessionFurniture />
         <SessionRecipients input={input} frame={frame} accent={accent} />

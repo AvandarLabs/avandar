@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useReunionInvitationPresentation>,
-  "groupIndex" | "x" | "tokens" | "accent" | "scales"
+  "input" | "groupIndex" | "x" | "tokens" | "accent" | "scales"
 >;
 /** Render the reunion acceptance. */
 export function ReunionAcceptance(props: Readonly<Props>): ReactNode {
@@ -13,6 +13,7 @@ export function ReunionAcceptance(props: Readonly<Props>): ReactNode {
     <g>
       <ReunionCheckedLabel
         slotId={`invitations.${props.groupIndex}.acceptance`}
+        text={props.input.invitationLabels.acceptance}
       />
       <g data-acceptance-mark>
         <SketchedShape

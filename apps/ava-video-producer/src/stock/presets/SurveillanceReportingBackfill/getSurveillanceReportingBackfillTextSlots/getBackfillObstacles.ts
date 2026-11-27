@@ -1,11 +1,17 @@
 import {
   BACKFILL_UNIT_HALF_STROKE,
   type BackfillFramePose,
+  type BackfillMotionKind,
   type BackfillThemeMetrics,
   type BackfillTokenPose,
 } from "../SurveillanceReportingBackfillTextGeometry";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../SurveillanceReportingBackfill.schema";
+import type { BackfillObstacle } from "./clearBackfillObstacleBands";
+
+const NO_MOTION: readonly BackfillMotionKind[] = [];
+const ENTRANCE_MOTION: readonly BackfillMotionKind[] = ["entrance"];
+const TRAVEL_MOTION: readonly BackfillMotionKind[] = ["travel"];
 
 function _getRectStrokeEdges(
   x: number,
@@ -13,8 +19,8 @@ function _getRectStrokeEdges(
   width: number,
   height: number,
   half: number,
-): StockObstacleBox[] {
-  return [
+): BackfillObstacle[] {
+  const boxes: StockObstacleBox[] = [
     { xMin: x - half, xMax: x + width + half, yMin: y - half, yMax: y + half },
     {
       xMin: x - half,
@@ -30,9 +36,12 @@ function _getRectStrokeEdges(
       yMax: y + height + half,
     },
   ];
+  return boxes.map((box) => {
+    return { box, kind: "box", motions: NO_MOTION };
+  });
 }
 
-function _getPriorOutlineBoxes(input: Readonly<Input>): StockObstacleBox[] {
+function _getPriorOutlineObstacles(input: Readonly<Input>): BackfillObstacle[] {
   if (!input.showPriorOutline) {
     return [];
   }
@@ -54,61 +63,114 @@ function _getPriorOutlineBoxes(input: Readonly<Input>): StockObstacleBox[] {
   });
 }
 
-function _getTokenBox(
+function _createTokenObstacle(
   token: Readonly<BackfillTokenPose>,
+  motions: readonly BackfillMotionKind[],
   deltaX = 0,
   deltaY = 0,
-): StockObstacleBox {
+): BackfillObstacle {
   const half = BACKFILL_UNIT_HALF_STROKE;
   return {
-    xMin: token.x - 13 - half - deltaX,
-    xMax: token.x + 13 + half - deltaX,
-    yMin: token.y - 12 - half - deltaY,
-    yMax: token.y + 4 + half - deltaY,
+    box: {
+      xMin: token.x - 13 - half - deltaX,
+      xMax: token.x + 13 + half - deltaX,
+      yMin: token.y - 12 - half - deltaY,
+      yMax: token.y + 4 + half - deltaY,
+    },
+    kind: "box",
+    motions,
   };
 }
 
+function _getPoseKey(pose: Readonly<BackfillFramePose>): string {
+  const tokenPart = pose.tokens
+    .map((token) => {
+      return `${token.x.toFixed(3)},${token.y.toFixed(3)},${Math.abs(token.progress) > 1e-9 ? 1 : 0}`;
+    })
+    .join(";");
+  return `${pose.tabX.toFixed(3)}:${Math.abs(pose.tabProgress) > 1e-9 ? 1 : 0}|${tokenPart}`;
+}
+
 /**
- * Returns non-text stroke and opaque token obstacles across all 180 frames
- * for static `surveillance-reporting-backfill` labels.
+ * Returns deduplicated static and per-pose reporting tab, prior outline, and
+ * receipt-token obstacles across `timeline` for static backfill labels.
  */
 export function getBackfillStaticObstacles(
   input: Readonly<Input>,
   timeline: readonly BackfillFramePose[],
   metrics: Readonly<BackfillThemeMetrics>,
-): StockObstacleBox[] {
-  const priorOutlines = _getPriorOutlineBoxes(input);
+): BackfillObstacle[] {
+  const priorOutlines = _getPriorOutlineObstacles(input);
+  const seenKeys = new Set<string>();
   const frameObstacles = timeline.flatMap((pose) => {
-    const tab: StockObstacleBox = {
-      xMin: pose.tabX,
-      xMax: pose.tabX + 380,
-      yMin: 198 - metrics.emphasisHalf,
-      yMax: 198 + metrics.emphasisHalf,
+    const key = _getPoseKey(pose);
+    if (seenKeys.has(key)) {
+      return [];
+    }
+    seenKeys.add(key);
+    const tabObstacle: BackfillObstacle = {
+      box: {
+        xMin: pose.tabX,
+        xMax: pose.tabX + 380,
+        yMin: 198 - metrics.emphasisHalf,
+        yMax: 198 + metrics.emphasisHalf,
+      },
+      kind: "shape",
+      motions: Math.abs(pose.tabProgress) > 1e-9 ? ENTRANCE_MOTION : NO_MOTION,
     };
-    return [
-      tab,
-      ...pose.tokens.map((token) => {
-        return _getTokenBox(token);
-      }),
-    ];
+    const tokenObstacles = pose.tokens.map((token) => {
+      const motions =
+        token.firstSnapshot === 1 && Math.abs(token.progress) > 1e-9
+          ? TRAVEL_MOTION
+          : NO_MOTION;
+      return _createTokenObstacle(token, motions);
+    });
+    return [tabObstacle, ...tokenObstacles];
   });
   return [...priorOutlines, ...frameObstacles];
 }
 
 /**
- * Returns later-painted opaque token boxes shifted into the static reference
- * frame of `orderedIndex` across all 180 frames.
+ * Returns later-painted opaque token boxes and foreground record text bands
+ * shifted into the static reference frame of `orderedIndex` across `timeline`.
  */
 export function getBackfillTokenObstaclesForIndex(
   timeline: readonly BackfillFramePose[],
   orderedIndex: number,
-): StockObstacleBox[] {
+  foregroundRecordBoxes: readonly StockObstacleBox[],
+): BackfillObstacle[] {
+  const seenKeys = new Set<string>();
   return timeline.flatMap((pose) => {
     const self = pose.tokens[orderedIndex];
     const deltaX = self.x - self.finalX;
     const deltaY = self.y - self.finalY;
-    return pose.tokens.slice(orderedIndex + 1).map((other) => {
-      return _getTokenBox(other, deltaX, deltaY);
+    const selfMoving =
+      self.firstSnapshot === 1 && Math.abs(self.progress) > 1e-9;
+    const key = _getPoseKey(pose);
+    if (seenKeys.has(key)) {
+      return [];
+    }
+    seenKeys.add(key);
+    const laterTokens = pose.tokens.slice(orderedIndex + 1).map((other) => {
+      const otherMoving =
+        other.firstSnapshot === 1 && Math.abs(other.progress) > 1e-9;
+      const motions = selfMoving || otherMoving ? TRAVEL_MOTION : NO_MOTION;
+      return _createTokenObstacle(other, motions, deltaX, deltaY);
     });
+    const shiftedForeground: BackfillObstacle[] = foregroundRecordBoxes.map(
+      (box) => {
+        return {
+          box: {
+            xMin: box.xMin - deltaX,
+            xMax: box.xMax - deltaX,
+            yMin: box.yMin - deltaY,
+            yMax: box.yMax - deltaY,
+          },
+          kind: "static",
+          motions: selfMoving ? TRAVEL_MOTION : NO_MOTION,
+        };
+      },
+    );
+    return [...laterTokens, ...shiftedForeground];
   });
 }

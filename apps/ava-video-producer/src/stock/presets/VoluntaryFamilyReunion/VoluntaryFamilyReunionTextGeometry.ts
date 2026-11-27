@@ -15,6 +15,9 @@ export const VOLUNTARY_REUNION_ITEM = "voluntary-family-reunion";
 /** Half-width of unscaled 1 px SVG strokes in Voluntary Family Reunion. */
 export const REUNION_UNIT_HALF_STROKE = 0.5;
 
+/** Motion easing kinds animating Voluntary Family Reunion geometry. */
+export type ReunionMotionKind = "travel";
+
 /** Scaled stroke half-widths and card corner radius for reunion scenes. */
 export type ReunionThemeMetrics = {
   defaultHalf: number;
@@ -33,6 +36,7 @@ export type ReunionMemberPose = {
   stride: number;
   greeting: number;
   accepting: boolean;
+  acceptProgress: number;
   handX: number;
   handY: number;
 };
@@ -40,22 +44,25 @@ export type ReunionMemberPose = {
 /** Invitation acceptance flags and member poses at one authored frame. */
 export type ReunionFramePose = {
   frame: number;
+  travel: number;
+  greeting: number;
   accepted: readonly [boolean, boolean];
   members: readonly ReunionMemberPose[];
 };
+
+/** Geometry diagnostic fields attached to a reunion text slot. */
+export type ReunionSlotDiagnostic = Pick<
+  WrappedTextSlot,
+  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
+>;
 
 type ReunionDiagnosticOptions = {
   theme: ResolvedVideoTheme;
   boxNeighbor?: TextSlotIdentity;
   shapeNeighbor?: TextSlotIdentity;
-  motionKinds?: ReadonlyArray<"travel">;
+  motionKinds?: readonly ReunionMotionKind[];
   motionNeighbor?: TextSlotIdentity;
 };
-
-type ReunionSlotDiagnostic = Pick<
-  WrappedTextSlot,
-  "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
->;
 
 type MemberSampleContext = {
   input: Input;
@@ -71,39 +78,75 @@ const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
 });
 
+function _getMemberHandPosition(
+  context: Readonly<MemberSampleContext>,
+  groupIndex: number,
+  x: number,
+  y: number,
+  accepting: boolean,
+  acceptProgress: number,
+): { handX: number; handY: number } {
+  const side = groupIndex === 0 ? 1 : -1;
+  if (accepting) {
+    return {
+      handX:
+        x + 18 + ((groupIndex === 0 ? 246 : 866) - (x + 18)) * acceptProgress,
+      handY: y - 28 + (282 - (y - 28)) * acceptProgress,
+    };
+  }
+  const isWave = context.input.greeting === "wave";
+  return {
+    handX: x + side * (isWave ? 22 : 34) * context.greeting,
+    handY: y - 28 - (isWave ? 36 : 8) * context.greeting,
+  };
+}
+
+function _getMemberAcceptState(
+  context: Readonly<MemberSampleContext>,
+  groupIndex: number,
+  memberIndex: number,
+): { accepting: boolean; acceptProgress: number } {
+  const acceptStart = 28 + groupIndex * context.stagger18;
+  const accepting =
+    memberIndex === 0 &&
+    context.frame >= acceptStart &&
+    context.frame <= 40 + groupIndex * context.stagger18;
+  const acceptProgress = getMotionEasingProgressFromTheme({
+    theme: context.theme,
+    kind: "travel",
+    frame: context.frame,
+    startFrame: acceptStart,
+    authoredFrames: context.theme.semantic.motion.whip,
+  });
+  return { accepting, acceptProgress };
+}
+
 function _sampleMemberPose(
   context: Readonly<MemberSampleContext>,
   groupIndex: number,
   memberIndex: number,
   globalIndex: number,
 ): ReunionMemberPose {
-  const { input, theme, frame, travel, greeting, numMembers, stagger18 } =
-    context;
+  const { frame, travel, greeting, numMembers } = context;
   const startX = (groupIndex === 0 ? 100 : 680) + memberIndex * 90;
   const finalX = 480 + (globalIndex - (numMembers - 1) / 2) * 90;
   const x = startX + (finalX - startX) * travel;
   const y = 390;
-  const side = groupIndex === 0 ? 1 : -1;
   const stride =
     travel > 0 && travel < 1 ? Math.sin(frame * 0.5 + memberIndex) * 7 : 0;
-  const acceptStart = 28 + groupIndex * stagger18;
-  const accepting =
-    memberIndex === 0 &&
-    frame >= acceptStart &&
-    frame <= 40 + groupIndex * stagger18;
-  const acceptProgress = getMotionEasingProgressFromTheme({
-    theme,
-    kind: "travel",
-    frame,
-    startFrame: acceptStart,
-    authoredFrames: theme.semantic.motion.whip,
-  });
-  const handX = accepting
-    ? x + 18 + ((groupIndex === 0 ? 246 : 866) - (x + 18)) * acceptProgress
-    : x + side * (input.greeting === "wave" ? 22 : 34) * greeting;
-  const handY = accepting
-    ? y - 28 + (282 - (y - 28)) * acceptProgress
-    : y - 28 - (input.greeting === "wave" ? 36 : 8) * greeting;
+  const { accepting, acceptProgress } = _getMemberAcceptState(
+    context,
+    groupIndex,
+    memberIndex,
+  );
+  const { handX, handY } = _getMemberHandPosition(
+    context,
+    groupIndex,
+    x,
+    y,
+    accepting,
+    acceptProgress,
+  );
   return {
     groupIndex,
     memberIndex,
@@ -114,6 +157,7 @@ function _sampleMemberPose(
     stride,
     greeting,
     accepting,
+    acceptProgress,
     handX,
     handY,
   };
@@ -172,6 +216,62 @@ export function getReunionSlotDiagnostic(
   });
 }
 
+function _sampleGroupMembers(
+  sampleContext: Readonly<MemberSampleContext>,
+): ReunionMemberPose[] {
+  const groupZeroCount = sampleContext.input.groups[0].members.length;
+  return sampleContext.input.groups.flatMap((group, groupIndex) => {
+    const offset = groupIndex === 0 ? 0 : groupZeroCount;
+    return group.members.map((_member, memberIndex) => {
+      return _sampleMemberPose(
+        sampleContext,
+        groupIndex,
+        memberIndex,
+        offset + memberIndex,
+      );
+    });
+  });
+}
+
+function _sampleFramePose(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  frame: number,
+  numMembers: number,
+  stagger18: number,
+): ReunionFramePose {
+  const travel = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "travel",
+    frame,
+    startFrame: 60,
+    authoredFrames: 48,
+  });
+  const greeting = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "travel",
+    frame,
+    startFrame: 108,
+    authoredFrames: 22,
+  });
+  const sampleContext: MemberSampleContext = {
+    input,
+    theme,
+    frame,
+    travel,
+    greeting,
+    numMembers,
+    stagger18,
+  };
+  return {
+    frame,
+    travel,
+    greeting,
+    accepted: [frame >= 36, frame >= 54] as const,
+    members: _sampleGroupMembers(sampleContext),
+  };
+}
+
 /** Samples invitation acceptances and member trajectories across 180 frames. */
 export function getReunionTimelineFromTheme(
   input: Readonly<Input>,
@@ -184,46 +284,7 @@ export function getReunionTimelineFromTheme(
   const numMembers = input.groups.reduce((sum, group) => {
     return sum + group.members.length;
   }, 0);
-  const groupZeroCount = input.groups[0].members.length;
   return LOOP_FRAMES.map((frame) => {
-    const travel = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: 60,
-      authoredFrames: 48,
-    });
-    const greeting = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: 108,
-      authoredFrames: 22,
-    });
-    const sampleContext: MemberSampleContext = {
-      input,
-      theme,
-      frame,
-      travel,
-      greeting,
-      numMembers,
-      stagger18,
-    };
-    const members = input.groups.flatMap((group, groupIndex) => {
-      const offset = groupIndex === 0 ? 0 : groupZeroCount;
-      return group.members.map((_member, memberIndex) => {
-        return _sampleMemberPose(
-          sampleContext,
-          groupIndex,
-          memberIndex,
-          offset + memberIndex,
-        );
-      });
-    });
-    return {
-      frame,
-      accepted: [frame >= 36, frame >= 54] as const,
-      members,
-    };
+    return _sampleFramePose(input, theme, frame, numMembers, stagger18);
   });
 }

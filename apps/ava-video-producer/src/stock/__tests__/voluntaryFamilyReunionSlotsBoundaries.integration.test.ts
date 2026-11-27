@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getReunionClearanceRelations } from "../presets/VoluntaryFamilyReunion/getVoluntaryFamilyReunionTextSlots/getReunionClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/VoluntaryFamilyReunion/VoluntaryFamilyReunion.schema";
 
@@ -24,7 +31,7 @@ function _hasIssue(
 }
 
 function _getBounds(
-  input: Input,
+  input: Readonly<Input>,
   source: VideoThemeSource,
   slotId: string,
 ): StockTextRectangle {
@@ -53,38 +60,46 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
     lineHeight: 5,
+    weight: 700,
+    letterSpacing: 0.4,
+    strokeWidth: 12,
     patch: {
-      lineHeights: { selected: "5" },
       other: {
         video: {
-          atomic: {
-            letterSpacing: { selected: 0.4 },
-            strokeWidth: { extreme: 12 },
-            multiplier: { extreme: 3 },
-          },
+          atomic: { strokeWidth: { extreme: 12 }, multiplier: { extreme: 3 } },
           semantic: {
             stroke: {
               default: "$atomic.strokeWidth.extreme",
               emphasis: "$atomic.strokeWidth.extreme",
               scale: "$atomic.multiplier.extreme",
             },
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.bold",
-                  lineHeight: "$lineHeights.selected",
-                  letterSpacing: "$atomic.letterSpacing.selected",
-                  stroke: "$atomic.strokeWidth.extreme",
-                  color: "$color.text",
-                },
-              },
-            },
           },
         },
       },
     },
+  });
+}
+
+function _checkWhitespacePeerCollision(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "scenarioCaption" ? 66 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getReunionClearanceRelations(input),
+    ),
   });
 }
 
@@ -115,10 +130,7 @@ test("voluntary reunion admits JetBrains Mono and rejects Inter on the invitatio
   });
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
-  assert.ok(
-    _hasIssue(interReport, "invitations.0.heading", "height-overflow"),
-    JSON.stringify(interReport.issues),
-  );
+  assert.ok(_hasIssue(interReport, "invitations.0.heading", "height-overflow"));
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
   }, /invitations\.0\.heading|invitations\.0\.acceptance/);
@@ -169,11 +181,30 @@ test("voluntary reunion enforces obstacle-free vertical clearance between headin
   assert.ok(
     _hasIssue(tallReport, "invitations.0.heading", "height-overflow") &&
       _hasIssue(tallReport, "invitations.0.acceptance", "height-overflow"),
-    JSON.stringify(tallReport.issues),
   );
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tall, 150);
   }, /invitations\.0\.heading|invitations\.0\.acceptance/);
+});
+
+test("voluntary reunion skips whitespace group captions transitively across meeting and scenario", () => {
+  const base = stockContracts[preset].defaultInput;
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 1.6,
+    weight: 700,
+  });
+  const pairedInput: Input = {
+    ...base,
+    groups: base.groups.map((group) => {
+      return { ...group, label: " " };
+    }),
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const colliding = _checkWhitespacePeerCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "meetingLabel", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "scenarioCaption", "height-overflow"));
 });
 
 test("voluntary reunion clamps extreme post-clearance bounds without emitting invalid-input", () => {

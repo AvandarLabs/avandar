@@ -6,6 +6,7 @@ import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/VaccinationSessionBalance/VaccinationSessionBalance.schema";
 
 const preset = "vaccination-session-balance";
 
@@ -25,12 +26,13 @@ function _hasUnsupportedGeometry(
 
 function _patchOvershoot(
   kind: "entrance" | "reveal" | "travel",
+  curve: readonly [number, number, number, number],
 ): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
@@ -97,101 +99,123 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("vaccination session guards entrance, reveal, and travel easing while admitting varied tempo", () => {
+function _assertCurveOvershoot(
+  input: Readonly<Input>,
+  curve: readonly [number, number, number, number],
+): void {
+  const checks: ReadonlyArray<
+    readonly ["entrance" | "reveal" | "travel", string]
+  > = [
+    ["entrance", "copy.opening"],
+    ["travel", "copy.remaining"],
+    ["reveal", "copy.remaining"],
+  ];
+  checks.forEach(([kind, targetSlotId]) => {
+    const report = fixtures.report(preset, input, _patchOvershoot(kind, curve));
+    const field = `motion.${kind}.easing`;
+    assert.ok(
+      _hasUnsupportedGeometry(report, targetSlotId, field) &&
+        !_hasUnsupportedGeometry(report, "sceneLabel", field),
+    );
+  });
+}
+
+test("vaccination session guards positive and negative entrance, reveal, and travel overshoot", () => {
   const input = stockContracts[preset].defaultInput;
-  const entranceReport = fixtures.report(
-    preset,
-    input,
-    _patchOvershoot("entrance"),
-  );
-  assert.equal(entranceReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      entranceReport,
-      "copy.opening",
-      "motion.entrance.easing",
-    ) &&
-      !_hasUnsupportedGeometry(
-        entranceReport,
-        "sceneLabel",
-        "motion.entrance.easing",
-      ),
-    JSON.stringify(entranceReport.issues),
-  );
-  const travelReport = fixtures.report(
-    preset,
-    input,
-    _patchOvershoot("travel"),
-  );
-  assert.equal(travelReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      travelReport,
-      "recipients.0.label",
-      "motion.travel.easing",
-    ),
-    JSON.stringify(travelReport.issues),
-  );
-  const revealReport = fixtures.report(
-    preset,
-    input,
-    _patchOvershoot("reveal"),
-  );
-  assert.equal(revealReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      revealReport,
-      "totals.equation",
-      "motion.reveal.easing",
-    ),
-    JSON.stringify(revealReport.issues),
-  );
-  [0.8, 1.5].forEach((tempo) => {
-    const source = _patchTempo(tempo);
-    assert.equal(fixtures.report(preset, input, source).ok, true);
-    assert.doesNotThrow(() => {
-      return fixtures.render(preset, input, source, 120);
-    });
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    _assertCurveOvershoot(input, curve);
   });
 });
 
-test("vaccination session attributes rough box and rough shape accurately while admitting Classic", () => {
+function _patchCombinedRoughAndOvershoot(): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              entrance: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("vaccination session evaluates tempos accurately and spares blank slots under rough sketch and overshoot", () => {
+  const base = stockContracts[preset].defaultInput;
+  assert.deepEqual(
+    fixtures.report(preset, base, _patchTempo(0.8)).issues.map((issue) => {
+      return issue.slotId;
+    }),
+    ["recipients.1.label"],
+  );
+  [1.2, 1.5].forEach((tempo) => {
+    const source = _patchTempo(tempo);
+    assert.equal(fixtures.report(preset, base, source).ok, true);
+    assert.doesNotThrow(() => {
+      return fixtures.render(preset, base, source, 120);
+    });
+  });
+  const blankInput: Input = {
+    ...base,
+    recipients: base.recipients.map((recipient, index) => {
+      return index === 0 ? { ...recipient, label: "" } : recipient;
+    }),
+    copy: { ...base.copy, opening: " " },
+  };
+  const blankIds = new Set(["copy.opening", "recipients.0.label"]);
+  assert.deepEqual(
+    fixtures
+      .report(preset, blankInput, _patchCombinedRoughAndOvershoot())
+      .issues.filter((issue) => {
+        return blankIds.has(issue.slotId);
+      }),
+    [],
+  );
+});
+
+function _assertRoughSketchCase(
+  input: Readonly<Input>,
+  kind: "box" | "shape",
+  expectedSlots: readonly string[],
+  exemptSlots: readonly string[],
+): void {
+  const report = fixtures.report(preset, input, _patchRoughSketch(kind));
+  const field = `sketch.${kind}`;
+  assert.equal(report.ok, false);
+  expectedSlots.forEach((slotId) => {
+    assert.ok(_hasUnsupportedGeometry(report, slotId, field), slotId);
+  });
+  exemptSlots.forEach((slotId) => {
+    assert.equal(_hasUnsupportedGeometry(report, slotId, field), false, slotId);
+  });
+}
+
+test("vaccination session attributes rough box and rough shape differentially while admitting Classic", () => {
   const input = stockContracts[preset].defaultInput;
-  const roughBoxReport = fixtures.report(
-    preset,
+  _assertRoughSketchCase(
     input,
-    _patchRoughSketch("box"),
+    "box",
+    ["recipients.0.label", "copy.administered"],
+    ["sceneLabel"],
   );
-  assert.equal(roughBoxReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(
-      roughBoxReport,
-      "recipients.0.label",
-      "sketch.box",
-    ) &&
-      _hasUnsupportedGeometry(
-        roughBoxReport,
-        "copy.administered",
-        "sketch.box",
-      ) &&
-      !_hasUnsupportedGeometry(roughBoxReport, "sceneLabel", "sketch.box"),
-    JSON.stringify(roughBoxReport.issues),
-  );
-  const roughShapeReport = fixtures.report(
-    preset,
+  _assertRoughSketchCase(
     input,
-    _patchRoughSketch("shape"),
-  );
-  assert.equal(roughShapeReport.ok, false);
-  assert.ok(
-    _hasUnsupportedGeometry(roughShapeReport, "copy.opening", "sketch.shape") &&
-      _hasUnsupportedGeometry(
-        roughShapeReport,
-        "copy.remaining",
-        "sketch.shape",
-      ) &&
-      !_hasUnsupportedGeometry(roughShapeReport, "sceneLabel", "sketch.shape"),
-    JSON.stringify(roughShapeReport.issues),
+    "shape",
+    ["copy.opening", "copy.discarded"],
+    ["copy.remaining", "sceneLabel"],
   );
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, input, classicExtreme).ok, true);

@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getTravelFrontierClearanceRelations } from "../presets/TravelTimeNetworkFrontier/getTravelTimeNetworkFrontierTextSlots/getTravelFrontierClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/TravelTimeNetworkFrontier/TravelTimeNetworkFrontier.schema";
 
@@ -24,7 +31,7 @@ function _hasIssue(
 }
 
 function _getBounds(
-  input: Input,
+  input: Readonly<Input>,
   source: VideoThemeSource,
   slotId: string,
 ): StockTextRectangle {
@@ -35,14 +42,29 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _patchStrokeScale(scale: number): VideoThemeSource {
+function _patchDefaultStroke(
+  scale: number,
+  defaultWidth?: number,
+): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
     patch: {
       other: {
         video: {
-          atomic: { multiplier: { selected: scale } },
-          semantic: { stroke: { scale: "$atomic.multiplier.selected" } },
+          atomic: {
+            multiplier: { selected: scale },
+            ...(defaultWidth !== undefined
+              ? { strokeWidth: { selected: defaultWidth } }
+              : {}),
+          },
+          semantic: {
+            stroke: {
+              scale: "$atomic.multiplier.selected",
+              ...(defaultWidth !== undefined
+                ? { default: "$atomic.strokeWidth.selected" }
+                : {}),
+            },
+          },
         },
       },
     },
@@ -53,33 +75,18 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
     lineHeight: 5,
+    weight: 700,
+    letterSpacing: 0.4,
+    strokeWidth: 12,
     patch: {
-      lineHeights: { selected: "5" },
       other: {
         video: {
-          atomic: {
-            letterSpacing: { selected: 0.4 },
-            strokeWidth: { extreme: 12 },
-            multiplier: { extreme: 3 },
-          },
+          atomic: { strokeWidth: { extreme: 12 }, multiplier: { extreme: 3 } },
           semantic: {
             stroke: {
               default: "$atomic.strokeWidth.extreme",
               emphasis: "$atomic.strokeWidth.extreme",
               scale: "$atomic.multiplier.extreme",
-            },
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.bold",
-                  lineHeight: "$lineHeights.selected",
-                  letterSpacing: "$atomic.letterSpacing.selected",
-                  stroke: "$atomic.strokeWidth.extreme",
-                  color: "$color.text",
-                },
-              },
             },
           },
         },
@@ -88,24 +95,43 @@ function _patchExtremeOverflowTheme(): VideoThemeSource {
   });
 }
 
-test("travel frontier admits JetBrains Mono and rejects Inter on the ledger label face boundary", () => {
-  const base = stockContracts[preset].defaultInput;
+function _checkWhitespacePeerCollision(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "nodes.2.label" ? 160 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getTravelFrontierClearanceRelations(input),
+    ),
+  });
+}
+
+test("travel frontier admits JetBrains Mono and rejects Inter on the mode label face boundary", () => {
   const boundaryInput: Input = {
-    ...base,
-    nodes: [
-      { ...base.nodes[0], label: "WWWWWW WWWWWW WW" },
-      ...base.nodes.slice(1),
-    ],
+    ...stockContracts[preset].defaultInput,
+    modeLabel: "W".repeat(34),
   };
   const monoSource = fixtures.patchDataText({
     font: "jetbrainsMono",
-    lineHeight: 1.8,
+    lineHeight: 2.5,
     weight: 700,
     letterSpacing: 0.4,
   });
   const interSource = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.8,
+    lineHeight: 2.5,
     weight: 700,
     letterSpacing: 0.4,
   });
@@ -115,19 +141,24 @@ test("travel frontier admits JetBrains Mono and rejects Inter on the ledger labe
   });
   const interReport = fixtures.report(preset, boundaryInput, interSource);
   assert.equal(interReport.ok, false);
-  assert.ok(
-    _hasIssue(interReport, "nodes.0.label", "height-overflow"),
-    JSON.stringify(interReport.issues),
-  );
+  assert.ok(_hasIssue(interReport, "modeLabel", "height-overflow"));
   assert.throws(() => {
     return fixtures.render(preset, boundaryInput, interSource, 150);
-  }, /nodes\.0\.label/);
+  }, /modeLabel/);
 });
 
 test("travel frontier tightens destination marker interior bounds against scaled circle stroke", () => {
   const input = stockContracts[preset].defaultInput;
-  const baseBounds = _getBounds(input, _patchStrokeScale(1), "nodes.0.marker");
-  const heavyBounds = _getBounds(input, _patchStrokeScale(3), "nodes.0.marker");
+  const baseBounds = _getBounds(
+    input,
+    _patchDefaultStroke(1),
+    "nodes.0.marker",
+  );
+  const heavyBounds = _getBounds(
+    input,
+    _patchDefaultStroke(3),
+    "nodes.0.marker",
+  );
   assert.ok(
     heavyBounds.height < baseBounds.height &&
       Math.abs(heavyBounds.height - 14) < 1e-6,
@@ -136,33 +167,26 @@ test("travel frontier tightens destination marker interior bounds against scaled
   const overflowingReport = fixtures.report(
     preset,
     input,
-    _patchStrokeScale(6),
+    _patchDefaultStroke(3, 6),
   );
   assert.equal(overflowingReport.ok, false);
-  assert.ok(
-    _hasIssue(overflowingReport, "nodes.0.marker", "height-overflow"),
-    JSON.stringify(overflowingReport.issues),
-  );
+  assert.ok(_hasIssue(overflowingReport, "nodes.0.marker", "height-overflow"));
 });
 
-test("travel frontier enforces obstacle-free vertical clearance between adjacent ledger labels", () => {
-  const base = stockContracts[preset].defaultInput;
+test("travel frontier enforces obstacle-free vertical clearance between mode label and budget", () => {
   const stackedInput: Input = {
-    ...base,
-    nodes: [
-      { ...base.nodes[0], label: "WWWWWW WWWWWW WW" },
-      ...base.nodes.slice(1),
-    ],
+    ...stockContracts[preset].defaultInput,
+    modeLabel: "W".repeat(34),
   };
   const compact = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.5,
+    lineHeight: 2.0,
     weight: 700,
     letterSpacing: 0.4,
   });
   const tall = fixtures.patchDataText({
     font: "inter",
-    lineHeight: 1.8,
+    lineHeight: 2.5,
     weight: 700,
     letterSpacing: 0.4,
   });
@@ -170,13 +194,32 @@ test("travel frontier enforces obstacle-free vertical clearance between adjacent
   const tallReport = fixtures.report(preset, stackedInput, tall);
   assert.equal(tallReport.ok, false);
   assert.ok(
-    _hasIssue(tallReport, "nodes.0.label", "height-overflow") &&
-      _hasIssue(tallReport, "nodes.1.label", "height-overflow"),
-    JSON.stringify(tallReport.issues),
+    _hasIssue(tallReport, "modeLabel", "height-overflow") &&
+      _hasIssue(tallReport, "budgetMinutes", "height-overflow"),
   );
   assert.throws(() => {
     return fixtures.render(preset, stackedInput, tall, 150);
-  }, /nodes\.0\.label|nodes\.1\.label/);
+  }, /modeLabel|budgetMinutes/);
+});
+
+test("travel frontier skips whitespace ledger label transitively across adjacent nodes", () => {
+  const base = stockContracts[preset].defaultInput;
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 1.6,
+    weight: 700,
+  });
+  const pairedInput: Input = {
+    ...base,
+    nodes: base.nodes.map((node, index) => {
+      return index === 1 ? { ...node, label: " " } : node;
+    }),
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const colliding = _checkWhitespacePeerCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "nodes.0.label", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "nodes.2.label", "height-overflow"));
 });
 
 test("travel frontier clamps extreme post-clearance bounds without emitting invalid-input", () => {

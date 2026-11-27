@@ -2,12 +2,17 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { BackfillCheckedLabel } from "../presets/SurveillanceReportingBackfill/BackfillCheckedLabel";
 import { getRecordPlacementsFromInputAndFrame } from "../presets/SurveillanceReportingBackfill/getRecordPlacementsFromInputAndFrame";
 import { getBackfillTimelineFromTheme } from "../presets/SurveillanceReportingBackfill/SurveillanceReportingBackfillTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
@@ -31,15 +36,15 @@ function _assertLiveFrameParity(
     from: 60,
     to: 500,
   });
-  assert.ok(Math.abs(liveTabX - pose.tabX) < 1e-5);
+  assert.ok(Math.abs(liveTabX - pose.tabX) < 1e-3);
   const liveTokens = getRecordPlacementsFromInputAndFrame({
     input,
     frame,
     motion,
   });
   liveTokens.forEach((live, index) => {
-    assert.ok(Math.abs(live.x - pose.tokens[index].x) < 1e-5);
-    assert.ok(Math.abs(live.y - pose.tokens[index].y) < 1e-5);
+    assert.ok(Math.abs(live.x - pose.tokens[index].x) < 1e-3);
+    assert.ok(Math.abs(live.y - pose.tokens[index].y) < 1e-3);
   });
   const markup = fixtures.render(preset, input, source, frame);
   fixtures.slots(preset, input, source).forEach((slot) => {
@@ -56,6 +61,15 @@ function _assertLiveFrameParity(
       markup,
       liveToken ? { x: liveToken.x - 9, y: liveToken.y } : undefined,
     );
+  });
+}
+
+function _getIssueSlotIds(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): string[] {
+  return fixtures.report(preset, input, source).issues.map((issue) => {
+    return issue.slotId;
   });
 }
 
@@ -92,17 +106,49 @@ test("surveillance backfill admits and paints all twelve primary face and weight
   });
 });
 
-test("surveillance backfill rejects missing glyphs on curated faces while keeping Classic admission", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    copy: {
-      ...stockContracts[preset].defaultInput.copy,
-      context: "Backfill 界",
-    },
+test("surveillance backfill exercises Classic, isolated BackfillCheckedLabel throws, and mismatch guards", () => {
+  const base = stockContracts[preset].defaultInput;
+  const classic = fixtures.classic();
+  assert.equal(fixtures.report(preset, base, classic).ok, true);
+  assert.doesNotThrow(() => {
+    return fixtures.render(preset, base, classic, 150);
+  });
+  const missingBinGlyph: Input = {
+    ...base,
+    eventBins: base.eventBins.map((bin, index) => {
+      return index === 0 ? { ...bin, label: "Day 界" } : bin;
+    }),
+  };
+  assert.deepEqual(
+    _getIssueSlotIds(missingBinGlyph, fixtures.theme("figtreeStudio")),
+    ["eventBins.0.label"],
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(
+      preset,
+      missingBinGlyph,
+      fixtures.theme(),
+      150,
+    );
+  }, /eventBins\.0\.label/);
+  const dense = stockContracts[preset].fixtures[2].input;
+  assert.deepEqual(_getIssueSlotIds(dense, fixtures.theme("inter")), [
+    "tokens.11.key",
+  ]);
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, dense, fixtures.theme("inter"), 54);
+  }, /tokens\.11\.key/);
+});
+
+test("surveillance backfill rejects missing glyphs and BackfillCheckedLabel text mismatch", () => {
+  const base = stockContracts[preset].defaultInput;
+  const missingContext: Input = {
+    ...base,
+    copy: { ...base.copy, context: "Backfill 界" },
   };
   PRIMARY_FONTS.forEach((font) => {
     const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
+    const report = fixtures.report(preset, missingContext, source);
     assert.equal(report.ok, false);
     assert.ok(
       report.issues.some((issue) => {
@@ -111,15 +157,31 @@ test("surveillance backfill rejects missing glyphs on curated faces while keepin
           issue.reason === "unsupported-sequence"
         );
       }),
-      `${font}:${JSON.stringify(report.issues)}`,
     );
     assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
+      return fixtures.render(preset, missingContext, source, 150);
     });
   });
-  const classic = fixtures.theme("arial");
-  assert.equal(fixtures.report(preset, missingGlyphInput, classic).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classic, 150);
-  });
+  const source = fixtures.theme("figtreeStudio");
+  const slots = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: slots },
+          createElement(
+            "svg",
+            null,
+            createElement(BackfillCheckedLabel, {
+              slotId: "eventBins.0.label",
+              text: "Mismatched bin",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

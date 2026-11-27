@@ -16,6 +16,10 @@ export function ReunionMemberCaption(options: Readonly<Props>): ReactNode {
       {options.input.showMemberLabels ? (
         <ReunionCheckedLabel
           slotId={`groups.${options.groupIndex}.members.${options.index}.label`}
+          text={
+            options.input.groups[options.groupIndex].members[options.index]
+              .label
+          }
           x={options.x}
         />
       ) : undefined}

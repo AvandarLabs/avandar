@@ -1,248 +1,141 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  getStockSlotLineBounds,
+  type StockSlotLineBox,
+} from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
-  getStockLabelSlot,
   withStockTextClearance,
 } from "../../../primitives/stockTextSlots";
 import {
-  SURVEILLANCE_BACKFILL_ITEM,
   createBackfillNeighbor,
   getBackfillSlotDiagnostic,
   getBackfillThemeMetrics,
   getBackfillTimelineFromTheme,
+  type BackfillMotionKind,
+  type BackfillSlotDiagnostic,
 } from "../SurveillanceReportingBackfillTextGeometry";
+import {
+  clearBackfillObstacleBands,
+  doesBackfillCategoryContribute,
+  doesBackfillMotionStrictlyTighten,
+  type BackfillObstacle,
+} from "./clearBackfillObstacleBands";
 import { getBackfillClearanceRelations } from "./getBackfillClearanceRelations";
 import { getBackfillStaticObstacles } from "./getBackfillObstacles";
+import { getBackfillStaticBaseSlots } from "./getBackfillStaticBaseSlots";
 import { getBackfillTokenSlots } from "./getBackfillTokenSlots";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StockTextRectangle,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../SurveillanceReportingBackfill.schema";
 
-type MotionKind = "entrance" | "travel";
-
-type StaticSlotSpec = {
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  fontSize: FitTextSize;
-  maxLines: number;
-  hasBoxNeighbor: boolean;
-  hasShapeNeighbor: boolean;
-  motionKinds: readonly MotionKind[];
+type BackfillClearContext = {
+  theme: ResolvedVideoTheme;
+  obstacles: readonly BackfillObstacle[];
 };
 
-const CANVAS_EDGES = {
-  left: STOCK_TEXT_CANVAS.x,
-  top: STOCK_TEXT_CANVAS.y,
-  right: STOCK_TEXT_CANVAS.width,
-  bottom: STOCK_TEXT_CANVAS.height,
-} as const;
+const MOTION_ORDER: readonly BackfillMotionKind[] = ["entrance", "travel"];
 
-const NO_MOTION: readonly MotionKind[] = [];
-const ENTRANCE_MOTION: readonly MotionKind[] = ["entrance"];
-const TRAVEL_MOTION: readonly MotionKind[] = ["travel"];
-const TAB_AND_TOKEN_MOTION: readonly MotionKind[] = ["entrance", "travel"];
-
-function _spec(
-  slotId: string,
-  fieldPath: ReadonlyArray<string | number>,
-  text: string,
-  layout: readonly [number, number, number, FitTextSize, number],
-  flags: readonly [boolean, boolean, readonly MotionKind[]] = [
-    false,
-    false,
-    NO_MOTION,
-  ],
-): StaticSlotSpec {
-  const [x, y, width, fontSize, maxLines] = layout;
-  const [hasBoxNeighbor, hasShapeNeighbor, motionKinds] = flags;
-  return {
-    slotId,
-    fieldPath,
-    text,
-    x,
-    y,
-    width,
-    fontSize,
-    maxLines,
-    hasBoxNeighbor,
-    hasShapeNeighbor,
-    motionKinds,
-  };
+function _getCategoryRect(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  obstacles: readonly BackfillObstacle[],
+  kind: "box" | "shape",
+): StockTextRectangle {
+  return clearBackfillObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((obstacle) => {
+      return obstacle.kind === kind;
+    }),
+  );
 }
 
-function _buildHeaderSpecs(input: Readonly<Input>): StaticSlotSpec[] {
-  const earlier = input.records.filter((record) => {
-    return record.firstSnapshot === 0;
-  }).length;
-  return [
-    _spec(
-      "copy.context",
-      ["copy", "context"],
-      input.copy.context,
-      [60, 30, 840, 16, 2],
-    ),
-    _spec(
-      "copy.earlier",
-      ["copy", "earlier"],
-      input.copy.earlier,
-      [60, 68, 400, 14, 3],
-    ),
-    _spec(
-      "copy.revised",
-      ["copy", "revised"],
-      input.copy.revised,
-      [500, 68, 400, 14, 3],
-    ),
-    _spec(
-      "snapshots.0.label",
-      ["snapshots", 0, "label"],
-      input.snapshots[0].label,
-      [60, 127, 400, 14, 3],
-    ),
-    _spec(
-      "snapshots.1.label",
-      ["snapshots", 1, "label"],
-      input.snapshots[1].label,
-      [500, 127, 400, 14, 3],
-    ),
-    _spec(
-      "totals.earlier",
-      ["records"],
-      String(earlier),
-      [60, 190, 100, 18, 1],
-      [false, true, ENTRANCE_MOTION],
-    ),
-    _spec(
-      "totals.revised",
-      ["records"],
-      String(input.records.length),
-      [500, 190, 100, 18, 1],
-      [false, true, ENTRANCE_MOTION],
-    ),
-    _spec(
-      "copy.newReports",
-      ["copy", "newReports"],
-      input.copy.newReports,
-      [60, 225, 560, 12, 2],
-      [true, true, TAB_AND_TOKEN_MOTION],
-    ),
-    _spec(
-      "copy.axis",
-      ["copy", "axis"],
-      input.copy.axis,
-      [60, 575, 560, 12, 2],
-    ),
-    _spec(
-      "copy.unit",
-      ["copy", "unit"],
-      input.copy.unit,
-      [670, 548, 230, 12, 4],
-    ),
-  ];
-}
-
-function _buildRecordAndBinSpecs(input: Readonly<Input>): StaticSlotSpec[] {
-  const recordSpecs = input.records.flatMap((record, index) => {
-    const flags: readonly [boolean, boolean, readonly MotionKind[]] =
-      index === 0 ? [false, true, ENTRANCE_MOTION] : [false, false, NO_MOTION];
-    const y = 190 + index * 28;
-    return [
-      _spec(
-        `records.${index}.key`,
-        ["records", index, "id"],
-        String(index + 1),
-        [600, y, 24, 12, 1],
-        flags,
-      ),
-      _spec(
-        `records.${index}.label`,
-        ["records", index, "label"],
-        record.label,
-        [630, y, 280, 12, 1],
-        flags,
-      ),
-    ];
-  });
-  const binWidth = 480 / input.eventBins.length;
-  const binSpecs = input.eventBins.map((bin, index) => {
-    return _spec(
-      `eventBins.${index}.label`,
-      ["eventBins", index, "label"],
-      bin.label,
-      [68 + index * binWidth, 505, binWidth - 10, 12, 4],
-      [true, false, TRAVEL_MOTION],
-    );
-  });
-  return [...recordSpecs, ...binSpecs];
-}
-
-function _buildStaticSlot(
+function _getDifferentialDiagnostic(
+  slot: Readonly<WrappedTextSlot>,
   theme: ResolvedVideoTheme,
-  spec: Readonly<StaticSlotSpec>,
-  obstacles: readonly StockObstacleBox[],
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly BackfillObstacle[],
+): BackfillSlotDiagnostic | undefined {
+  const boxRect = _getCategoryRect(bands, baseRect, obstacles, "box");
+  const shapeRect = _getCategoryRect(bands, baseRect, obstacles, "shape");
+  const motionKinds = MOTION_ORDER.filter((motionKind) => {
+    const withoutKind = clearBackfillObstacleBands(
+      bands,
+      baseRect,
+      obstacles.filter((obstacle) => {
+        return obstacle.motions.every((motion) => {
+          return motion !== motionKind;
+        });
+      }),
+    );
+    return doesBackfillMotionStrictlyTighten(withoutKind, allRect);
+  });
+  return getBackfillSlotDiagnostic({
+    theme,
+    boxNeighbor: doesBackfillCategoryContribute(baseRect, allRect, boxRect)
+      ? createBackfillNeighbor(slot.slotId, "sketch.box")
+      : undefined,
+    shapeNeighbor: doesBackfillCategoryContribute(baseRect, allRect, shapeRect)
+      ? createBackfillNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createBackfillNeighbor(slot.slotId, `motion.${motionKinds[0]}.easing`)
+        : undefined,
+  });
+}
+
+function _clearStaticSlot(
+  slot: Readonly<WrappedTextSlot>,
+  context: Readonly<BackfillClearContext>,
 ): WrappedTextSlot {
-  const baseSlot: WrappedTextSlot = {
-    ...getStockLabelSlot(
-      theme,
-      SURVEILLANCE_BACKFILL_ITEM,
-      spec.fieldPath,
-      spec.text,
-      spec.x,
-      spec.y,
-      spec.width,
-      spec.fontSize,
-      spec.maxLines,
-    ),
-    slotId: spec.slotId,
-  };
-  const motionField =
-    spec.motionKinds[0] === "travel"
-      ? "motion.travel.easing"
-      : "motion.entrance.easing";
+  const baseRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  if (slot.text.trim().length === 0) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const bands = getStockSlotLineBounds(slot);
+  const allRect = clearBackfillObstacleBands(
+    bands,
+    baseRect,
+    context.obstacles,
+  );
+  const diagnostic = _getDifferentialDiagnostic(
+    slot,
+    context.theme,
+    bands,
+    baseRect,
+    allRect,
+    context.obstacles,
+  );
   return {
-    ...baseSlot,
-    availableBounds: getBoundsClearedOfObstacles({
-      bands: getStockSlotLineBounds(baseSlot),
-      initial: CANVAS_EDGES,
-      obstacles,
-    }),
-    ...getBackfillSlotDiagnostic({
-      theme,
-      boxNeighbor: spec.hasBoxNeighbor
-        ? createBackfillNeighbor("backfill.box", "sketch.box")
-        : undefined,
-      shapeNeighbor: spec.hasShapeNeighbor
-        ? createBackfillNeighbor("reporting.tab", "sketch.shape")
-        : undefined,
-      motionKinds: spec.motionKinds,
-      motionNeighbor: spec.motionKinds.length
-        ? createBackfillNeighbor("backfill.motion", motionField)
-        : undefined,
-    }),
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
   };
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _getForegroundRecordBoxes(
+  slots: readonly WrappedTextSlot[],
+): StockObstacleBox[] {
+  return slots
+    .filter((slot) => {
+      return slot.slotId.startsWith("records.");
+    })
+    .flatMap((slot) => {
+      return getStockSlotLineBounds(slot);
+    });
 }
 
 /**
@@ -258,16 +151,22 @@ export function getSurveillanceReportingBackfillTextSlots({
 }>): TextSlot[] {
   const timeline = getBackfillTimelineFromTheme(input, theme);
   const metrics = getBackfillThemeMetrics(theme);
-  const staticObstacles = getBackfillStaticObstacles(input, timeline, metrics);
-  const staticSlots = [
-    ..._buildHeaderSpecs(input),
-    ..._buildRecordAndBinSpecs(input),
-  ].map((spec) => {
-    return _buildStaticSlot(theme, spec, staticObstacles);
-  });
-  const tokenSlots = getBackfillTokenSlots({ theme, timeline, metrics });
-  return withStockTextClearance(
-    [...staticSlots, ...tokenSlots],
+  const staticBaseSlots = getBackfillStaticBaseSlots(input, theme);
+  const clearContext: BackfillClearContext = {
+    theme,
+    obstacles: getBackfillStaticObstacles(input, timeline, metrics),
+  };
+  const clearedStaticSlots = withStockTextClearance(
+    staticBaseSlots,
     getBackfillClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return _clearStaticSlot(slot as WrappedTextSlot, clearContext);
+  });
+  const tokenSlots = getBackfillTokenSlots({
+    theme,
+    timeline,
+    metrics,
+    foregroundRecordBoxes: _getForegroundRecordBoxes(staticBaseSlots),
+  });
+  return [...clearedStaticSlots, ...tokenSlots];
 }

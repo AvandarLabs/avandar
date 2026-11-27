@@ -35,11 +35,15 @@ export function VoluntaryFamilyReunion({
           tokens={tokens}
           scales={scales}
           halfWidth={halfWidth}
+          meetingLabel={input.meetingLabel}
         />
         {input.groups.map((group, groupIndex) => {
           return (
             <g key={group.id}>
-              <ReunionGroupCaption groupIndex={groupIndex} />
+              <ReunionGroupCaption
+                groupIndex={groupIndex}
+                label={group.label}
+              />
               <InvitationAndGroupMembers
                 input={input}
                 frame={frame}
@@ -51,7 +55,7 @@ export function VoluntaryFamilyReunion({
             </g>
           );
         })}
-        <ReunionScenarioCaption />
+        <ReunionScenarioCaption caption={input.scenarioCaption} />
       </g>
     </StockTextSlotsContext.Provider>
   );
