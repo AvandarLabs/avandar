@@ -126,6 +126,25 @@ function _createQuestionGlowTheme(): VideoThemeSource {
   });
 }
 
+function _createRoughShapeTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
+      },
+    },
+  });
+}
+
+function _getIssueSlotIds(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): string[] {
+  return fixtures.report(preset, input, source).issues.map((issue) => {
+    return issue.slotId;
+  });
+}
+
 test("stratified spatial sample painted SVG spans match preflight across raw keys, wrapped labels, and animated counts", () => {
   const source = fixtures.theme("figtreeStudio");
   [
@@ -200,4 +219,44 @@ test("stratified spatial sample exercises Classic, isolated direct throws, and l
       }),
     );
   }, /invalid-input slotContext/);
+});
+
+test("stratified spatial sample throws directly in BoundaryCallout, StratumKey, and SiteKey with earlier slots passing", () => {
+  const base = stockContracts[preset].defaultInput;
+  const roughShape = _createRoughShapeTheme();
+  assert.equal(
+    new Set(_getIssueSlotIds(base, roughShape)).has("strata.0.calloutKey"),
+    true,
+  );
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, base, roughShape, 150);
+  }, /strata\.0\.calloutKey/);
+
+  const wrappedContext: Input = {
+    ...base,
+    copy: { ...base.copy, context: "WWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWW" },
+  };
+  const tallContext = fixtures.patchDataText({
+    font: "figtreeStudio",
+    weight: 700,
+    letterSpacing: 0.4,
+    lineHeight: 2.6,
+  });
+  const keyIssueIds = new Set(_getIssueSlotIds(wrappedContext, tallContext));
+  assert.equal(keyIssueIds.has("strata.0.calloutKey"), false);
+  assert.equal(keyIssueIds.has("strata.0.key"), true);
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, wrappedContext, tallContext, 150);
+  }, /strata\.0\.key/);
+
+  const dense = stockContracts[preset].fixtures[2].input;
+  const mono = fixtures.theme("jetbrainsMono");
+  assert.deepEqual(_getIssueSlotIds(dense, mono), [
+    "sites.9.key",
+    "sites.10.key",
+    "sites.11.key",
+  ]);
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, dense, mono, 150);
+  }, /sites\.9\.key/);
 });
