@@ -108,6 +108,10 @@ function _getInitialFrame(previewFrames: number): number {
     LIVE_FILM_ID === "avandar-home" ? 490 : Math.min(100, previewFrames - 1);
   return Math.min(previewFrames - 1, saved?.frame ?? fallbackFrame);
 }
+function _notifyParentFilmPlaying(): void {
+  postToParentGallery({ type: "film-playing", id: LIVE_FILM_ID });
+}
+
 function useSavedPlayback({
   player,
   state,
@@ -134,16 +138,6 @@ function useSavedPlayback({
       );
     };
   }, [player, captions, speed, loop]);
-  useEffect(() => {
-    const current = player.current;
-    const play = () => {
-      postToParentGallery({ type: "film-playing", id: LIVE_FILM_ID });
-    };
-    current?.addEventListener("play", play);
-    return () => {
-      current?.removeEventListener("play", play);
-    };
-  }, [player]);
 }
 /**
  * The live film's appearance, theme, and transport, seeded from the film and
@@ -283,6 +277,7 @@ export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
           loop={loop}
           autoPlay={saved?.playing ?? false}
           initialFrame={_getInitialFrame(previewFrames)}
+          onPlay={_notifyParentFilmPlaying}
         />
       </VideoTokenUsageContext.Provider>
       {film.plan?.captions && !continuity ? (

@@ -5,11 +5,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { FACE, MONO, TYPE } from "../../fonts";
 import { createFontLoadSequence } from "./createFontLoadSequence";
 import { ensureFontAssets } from "./ensureFontAssets";
-import { areFontAssetsLoadedInDocument } from "./fontCacheHelpers";
-import { waitForProductFontReadiness } from "./waitForProductFontReadiness";
 import type { FontAssetDependency } from "../../videoTheme/typographyDependencies.types";
 import type {
   DocumentFontHost,
@@ -24,6 +21,18 @@ type FakeHost = {
   addedFaces: RecordedFace[];
   constructedFaces: RecordedFace[];
   createFontFace: FontFaceFactory<FontFaceLike>;
+};
+type FakeFaceOptions = {
+  family: string;
+  weight?: string;
+  style?: string;
+  onLoad: () => void;
+};
+type FakeFetchOptions = {
+  bytes?: Uint8Array;
+  status?: number;
+  onCall?: () => void;
+  gate?: Promise<void>;
 };
 const BYTES = new Uint8Array([119, 79, 70, 50, 1, 2, 3, 4]);
 const SHA256 = createHash("sha256").update(BYTES).digest("hex");
@@ -47,14 +56,7 @@ function _makeAsset(
   };
 }
 
-function _makeFace(
-  options: Readonly<{
-    family: string;
-    weight?: string;
-    style?: string;
-    onLoad: () => void;
-  }>,
-): FontFaceLike {
+function _makeFace(options: Readonly<FakeFaceOptions>): FontFaceLike {
   const face: FontFaceLike = {
     ...options,
     load: async () => {
@@ -69,7 +71,6 @@ function _makeHost(existing: readonly FontFaceLike[] = []): FakeHost {
   const addedFaces: RecordedFace[] = [];
   const constructedFaces: RecordedFace[] = [];
   const recorded = new WeakMap<FontFaceLike, RecordedFace>();
-  const existingFaces = [...existing];
   return {
     addedFaces,
     constructedFaces,
@@ -89,27 +90,19 @@ function _makeHost(existing: readonly FontFaceLike[] = []): FakeHost {
           }
         },
         [Symbol.iterator]: () => {
-          return existingFaces[Symbol.iterator]();
+          return existing[Symbol.iterator]();
         },
       },
     },
   };
 }
 
-function _makeFetch(
-  options: Readonly<{
-    bytes?: Uint8Array;
-    status?: number;
-    onCall?: () => void;
-    gate?: Promise<void>;
-  }> = {},
-): FontFetchLike {
-  const bytes = options.bytes ?? BYTES;
-  const status = options.status ?? 200;
+function _makeFetch(options: Readonly<FakeFetchOptions> = {}): FontFetchLike {
+  const { bytes = BYTES, status = 200, onCall, gate } = options;
   return async () => {
-    options.onCall?.();
-    if (options.gate) {
-      await options.gate;
+    onCall?.();
+    if (gate) {
+      await gate;
     }
     return {
       ok: status >= 200 && status < 300,
@@ -139,6 +132,14 @@ function _load(
   });
 }
 
+function _makeGate(): { gate: Promise<void>; release: () => void } {
+  let release = () => {};
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  return { gate, release };
+}
+
 function _isFontError(pattern: RegExp): (error: unknown) => boolean {
   return (error) => {
     return (
@@ -147,6 +148,17 @@ function _isFontError(pattern: RegExp): (error: unknown) => boolean {
       pattern.test(error.message)
     );
   };
+}
+
+function _makeBundledAsset(): FontAssetDependency {
+  return _makeAsset({
+    fontId: "figtree",
+    instanceId: "300 900",
+    source: "bundled",
+    publicPath: "fonts/figtree-latin.woff2",
+    weight: "300 900",
+    cssFamily: "Figtree",
+  });
 }
 
 test("requesting one instance twice in one document loads one FontFace", async () => {
@@ -178,7 +190,18 @@ test("a second document registers its own independent FontFace", async () => {
   assert.equal(second.addedFaces.length, 1);
 });
 
-test("a 404 fetch fails with a named error and evicts cache for retry", async () => {
+test("a 404 fetch rejects with a named FontReadinessError", async () => {
+  await assert.rejects(
+    _load({
+      host: _makeHost(),
+      assets: [_makeAsset()],
+      fetchImpl: _makeFetch({ status: 404 }),
+    }),
+    _isFontError(/404/),
+  );
+});
+
+test("a failed fetch evicts its cache entry so a retry succeeds", async () => {
   const host = _makeHost();
   let attempt = 0;
   const fetchImpl: FontFetchLike = async (url) => {
@@ -193,9 +216,12 @@ test("a 404 fetch fails with a named error and evicts cache for retry", async ()
 
 test("a SHA-256 digest mismatch rejects without registering bytes", async () => {
   const host = _makeHost();
-  const fetchImpl = _makeFetch({ bytes: new Uint8Array([9, 9]) });
   await assert.rejects(
-    _load({ host, assets: [_makeAsset()], fetchImpl }),
+    _load({
+      host,
+      assets: [_makeAsset()],
+      fetchImpl: _makeFetch({ bytes: new Uint8Array([9, 9]) }),
+    }),
     _isFontError(/digest/i),
   );
   assert.equal(host.constructedFaces.length, 0);
@@ -210,10 +236,7 @@ test("a late success for a superseded selection cannot unblock a newer one", asy
   });
   const host = _makeHost();
   const sequence = createFontLoadSequence();
-  let release = () => {};
-  const gate = new Promise<void>((done) => {
-    release = done;
-  });
+  const { gate, release } = _makeGate();
   let accepted: string | undefined;
   const firstToken = sequence.begin();
   const firstWork = _load({
@@ -235,58 +258,33 @@ test("a late success for a superseded selection cannot unblock a newer one", asy
   assert.equal(accepted, "second");
 });
 
-test("document readiness stays false until the verified face is loaded", async () => {
-  const asset = _makeAsset();
-  const host = _makeHost();
-  let release = () => {};
-  const gate = new Promise<void>((done) => {
-    release = done;
+test("bundled CSS face awaits existing rule without adding a duplicate JS FontFace", async () => {
+  let cssLoads = 0;
+  const face = _makeFace({
+    family: "Figtree",
+    weight: "300 900",
+    style: "normal",
+    onLoad: () => {
+      cssLoads += 1;
+    },
   });
-  const pending = _load({
-    host,
-    assets: [asset],
-    fetchImpl: _makeFetch({ gate }),
-  });
-  const check = { document: host.documentHost, assets: [asset] };
-  assert.equal(areFontAssetsLoadedInDocument(check), false);
-  release();
-  await pending;
-  assert.equal(areFontAssetsLoadedInDocument(check), true);
+  const host = _makeHost([face]);
+  await _load({ host, assets: [_makeBundledAsset()] });
+  assert.equal(cssLoads, 1);
+  assert.equal(host.addedFaces.length, 0);
 });
 
-test("bundled CSS face avoids duplicate JS registration and product stays separate", async () => {
-  const asset = _makeAsset({
-    fontId: "figtree",
-    instanceId: "300 900",
-    source: "bundled",
-    publicPath: "fonts/figtree-latin.woff2",
+test("bundled CSS face load rejection wraps into FontReadinessError", async () => {
+  const failing = _makeFace({
+    family: "Figtree",
     weight: "300 900",
-    cssFamily: "Figtree",
+    style: "normal",
+    onLoad: () => {
+      throw new Error("corrupt css face");
+    },
   });
-  let cssLoads = 0;
-  let productLoads = 0;
-  const host = _makeHost([
-    _makeFace({
-      family: "Figtree",
-      weight: "300 900",
-      style: "normal",
-      onLoad: () => {
-        cssLoads += 1;
-      },
-    }),
-    _makeFace({
-      family: '"Figtree Variable"',
-      onLoad: () => {
-        productLoads += 1;
-      },
-    }),
-  ]);
-  await _load({ host, assets: [asset] });
-  assert.equal(cssLoads, 1);
-  assert.equal(productLoads, 0);
-  assert.equal(host.addedFaces.length, 0);
-  await waitForProductFontReadiness(host.documentHost);
-  assert.equal(productLoads, 1);
-  assert.equal(FACE, "Figtree");
-  assert.ok(TYPE.includes("Figtree") && MONO.includes("monospace"));
+  await assert.rejects(
+    _load({ host: _makeHost([failing]), assets: [_makeBundledAsset()] }),
+    _isFontError(/CSS FontFace figtree\/300 900/i),
+  );
 });

@@ -15,8 +15,18 @@ export type Props = StockRequest & {
 /**
  * Standalone composition picture shares the gallery's validated SVG renderer.
  */
-export function StockClip({ theme, ...request }: Props): ReactNode {
+export function StockClip(props: Readonly<Props>): ReactNode {
+  const { theme, preset, schemaVersion, input, accent, background } = props;
   const frame = useCurrentFrame();
+  const request = useMemo(() => {
+    return {
+      preset,
+      schemaVersion,
+      input,
+      accent,
+      background,
+    } as StockRequest;
+  }, [preset, schemaVersion, input, accent, background]);
   const dependencies = useMemo(() => {
     return getFontDependenciesFromStockRequest({ request, theme });
   }, [request, theme]);
@@ -28,7 +38,7 @@ export function StockClip({ theme, ...request }: Props): ReactNode {
       <VideoThemeProvider
         source={VideoThemeSnapshots.toSource({
           snapshot: theme,
-          overrideIds: [request.preset],
+          overrideIds: [preset],
         })}
         element="none"
       >

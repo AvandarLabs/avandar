@@ -1,3 +1,4 @@
+import { useMemo, type ReactNode, type Ref } from "react";
 import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
 import { GalleryItemTheme } from "../../GalleryVideoTheme/GalleryItemTheme";
 import { Icon } from "../Icon";
@@ -6,7 +7,6 @@ import css from "./MotionCardPreview.module.css";
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { ContentDraft } from "../ContentControls/ContentDraftModule/ContentDraftModule";
 import type { Preset } from "../Preset.types";
-import type { Ref, ReactNode } from "react";
 
 type Props = {
   element: Ref<HTMLButtonElement>;
@@ -25,10 +25,12 @@ export function MotionCardPreview({
   frame,
   onOpen,
 }: Readonly<Props>): ReactNode {
-  const request = {
-    preset: preset.id,
-    input: contentState?.resolvedInput,
-  } as StockRequest;
+  const request = useMemo(() => {
+    return {
+      preset: preset.id,
+      input: contentState?.resolvedInput,
+    } as StockRequest;
+  }, [preset.id, contentState?.resolvedInput]);
   return (
     <button
       ref={element}

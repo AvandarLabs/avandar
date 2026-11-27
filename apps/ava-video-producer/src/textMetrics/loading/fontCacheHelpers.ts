@@ -1,8 +1,8 @@
-import type { FontAssetDependency } from "../../videoTheme/typographyDependencies.types";
 /**
  * Per-document font loading cache helpers shared by `ensureFontAssets`,
  * `waitForProductFontReadiness`, and `useDocumentFontReadiness`.
  */
+import type { FontAssetDependency } from "../../videoTheme/typographyDependencies.types";
 import type { DocumentFontHost, FontFaceLike } from "./fontReadiness.types";
 
 type DocumentFontCache = {

@@ -69,10 +69,15 @@ async function _withTempDirectory(
   }
 }
 
+type PlanWorkspaceOptions = {
+  root: string;
+  planOverrides?: Readonly<Partial<Storyboard>>;
+};
+
 async function _makePlanWorkspace(
-  root: string,
-  planOverrides: Readonly<Partial<Storyboard>> = {},
+  options: Readonly<PlanWorkspaceOptions>,
 ): Promise<{ plan: Storyboard; planPath: string }> {
+  const { root, planOverrides = {} } = options;
   const plan = { ...PipelineTestFixtures.fixture(), ...planOverrides };
   const planPath = path.join(root, "plan.json");
   await fs.mkdir(path.join(root, "src"), { recursive: true });
@@ -84,12 +89,12 @@ async function _makePlanWorkspace(
   return { plan, planPath };
 }
 
-test("stageAssets copies selected curated fonts into subdirectories and omits unselected families", async () => {
+test("stageAssets copies selected curated fonts into nested family subdirectories", async () => {
   await _withTempDirectory(async (directory) => {
     const workspace = path.join(directory, "workspace");
     const stageDirectory = path.join(directory, "stage");
     await fs.mkdir(stageDirectory, { recursive: true });
-    const { plan } = await _makePlanWorkspace(workspace);
+    const { plan } = await _makePlanWorkspace({ root: workspace });
     const publicDir = await stageAssets({
       plan,
       directory: stageDirectory,
@@ -100,14 +105,27 @@ test("stageAssets copies selected curated fonts into subdirectories and omits un
     const stagedFonts = await fs.readdir(path.join(publicDir, "fonts"), {
       recursive: true,
     });
-    assert.ok(
-      stagedFonts.includes(path.join("figtreeStudio", "500.woff2")),
-      `expected figtreeStudio/500.woff2 in ${stagedFonts.join(", ")}`,
-    );
-    assert.ok(
-      stagedFonts.includes(path.join("symbols", "400.woff2")),
-      `expected fallback symbols/400.woff2 in ${stagedFonts.join(", ")}`,
-    );
+    assert.ok(stagedFonts.includes(path.join("figtreeStudio", "500.woff2")));
+    assert.ok(stagedFonts.includes(path.join("symbols", "400.woff2")));
+  });
+});
+
+test("stageAssets omits unselected font families from the staged public directory", async () => {
+  await _withTempDirectory(async (directory) => {
+    const workspace = path.join(directory, "workspace");
+    const stageDirectory = path.join(directory, "stage");
+    await fs.mkdir(stageDirectory, { recursive: true });
+    const { plan } = await _makePlanWorkspace({ root: workspace });
+    const publicDir = await stageAssets({
+      plan,
+      directory: stageDirectory,
+      workspace,
+      theme: _makeCuratedThemeSnapshot(),
+      fontRoot: APP_ROOT,
+    });
+    const stagedFonts = await fs.readdir(path.join(publicDir, "fonts"), {
+      recursive: true,
+    });
     assert.equal(
       stagedFonts.some((entry) => {
         return entry.startsWith("inter");
@@ -134,7 +152,7 @@ test("stageAssets rejects storyboard media colliding with reserved font paths", 
         },
       ],
     };
-    await _makePlanWorkspace(workspace, collidingPlan);
+    await _makePlanWorkspace({ root: workspace, planOverrides: collidingPlan });
     await fs.mkdir(path.join(workspace, "public/fonts/figtreeStudio"), {
       recursive: true,
     });
@@ -162,7 +180,7 @@ test("stageAssets fails with a named error when a required font file is missing"
     const stageDirectory = path.join(directory, "stage");
     await fs.mkdir(path.join(emptyFontRoot, "public"), { recursive: true });
     await fs.mkdir(stageDirectory, { recursive: true });
-    const { plan } = await _makePlanWorkspace(workspace);
+    const { plan } = await _makePlanWorkspace({ root: workspace });
     await assert.rejects(
       stageAssets({
         plan,
@@ -195,7 +213,7 @@ async function _copyCuratedFontsInto(root: string): Promise<string> {
 
 test("fingerprintPlan invalidates cached preview when a selected WOFF2 changes bytes", async () => {
   await _withTempDirectory(async (directory) => {
-    const { plan, planPath } = await _makePlanWorkspace(directory);
+    const { plan, planPath } = await _makePlanWorkspace({ root: directory });
     const fontFile = await _copyCuratedFontsInto(directory);
     const theme = _makeCuratedThemeSnapshot();
     const initial = await fingerprintPlan({
@@ -226,7 +244,7 @@ test("fingerprintPlan invalidates cached preview when a selected WOFF2 changes b
 
 test("fingerprintPlan covers built-in theme documents beyond the original three files", async () => {
   await _withTempDirectory(async (directory) => {
-    const { plan, planPath } = await _makePlanWorkspace(directory);
+    const { plan, planPath } = await _makePlanWorkspace({ root: directory });
     const themeFile = path.join(directory, "themes/figtree-studio.theme.json");
     await fs.mkdir(path.dirname(themeFile), { recursive: true });
     await fs.writeFile(themeFile, '{"id":"figtree-studio","version":1}');

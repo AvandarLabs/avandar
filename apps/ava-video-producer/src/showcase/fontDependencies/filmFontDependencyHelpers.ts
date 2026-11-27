@@ -164,12 +164,13 @@ export function collectStockRequestFontDependencies(
 }
 
 const FIXED_ROLES_BY_KIND: Record<
-  "helper" | "title-study" | "motion-lab",
+  "helper" | "title-study" | "motion-lab" | "demo",
   readonly StageRoleName[]
 > = {
   helper: ["appBody", "command"],
   "title-study": ["title", "kicker"],
   "motion-lab": ["title", "kicker", "appTitle", "appBody"],
+  demo: ["title", "kicker", "appTitle", "appBody"],
 };
 
 function _collectFixedFilm(

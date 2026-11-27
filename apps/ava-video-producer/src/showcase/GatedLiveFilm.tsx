@@ -7,7 +7,7 @@ import type { Film } from "./showcase.types";
 import type { PlayerRef } from "@remotion/player";
 import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type Props = {
   film: Film;
   player: RefObject<PlayerRef | null>;
   previewFrames: number;
@@ -16,7 +16,8 @@ type Props = Readonly<{
   loop: boolean;
   autoPlay: boolean;
   initialFrame: number;
-}>;
+  onPlay?: () => void;
+};
 
 /**
  * Waits for the film's verified local fonts before mounting `LiveFilm`, so
@@ -31,7 +32,8 @@ export function GatedLiveFilm({
   loop,
   autoPlay,
   initialFrame,
-}: Props): ReactNode {
+  onPlay,
+}: Readonly<Props>): ReactNode {
   const effectiveFilm = useMemo(() => {
     return { ...film, frames: previewFrames, showCaptions: captions };
   }, [film, previewFrames, captions]);
@@ -55,6 +57,7 @@ export function GatedLiveFilm({
         loop={loop}
         autoPlay={autoPlay}
         initialFrame={initialFrame}
+        onPlay={onPlay}
       />
     </FontReadinessGate>
   );

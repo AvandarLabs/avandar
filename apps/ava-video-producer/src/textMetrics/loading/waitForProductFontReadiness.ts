@@ -6,10 +6,6 @@ import type { DocumentFontHost, FontFaceLike } from "./fontReadiness.types";
 
 const PRODUCT_FONT_FAMILY = "Figtree Variable";
 
-function _normalizeFamily(family: string | undefined): string {
-  return (family ?? "").trim().replace(/^['"]|['"]$/g, "");
-}
-
 function _listProductFaces<TFace extends FontFaceLike>(
   documentHost: DocumentFontHost<TFace>,
 ): FontFaceLike[] {
@@ -23,7 +19,8 @@ function _listProductFaces<TFace extends FontFaceLike>(
     },
   };
   return Array.from(iterable).filter((face) => {
-    return _normalizeFamily(face.family) === PRODUCT_FONT_FAMILY;
+    const normalized = (face.family ?? "").trim().replace(/^['"]|['"]$/g, "");
+    return normalized === PRODUCT_FONT_FAMILY;
   });
 }
 

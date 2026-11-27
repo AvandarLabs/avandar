@@ -13,6 +13,7 @@ import type { FontAssetDependency } from "../../videoTheme/typographyDependencie
 import type {
   DocumentFontHost,
   FontHostConfig,
+  FontHostMode,
   FontReadinessState,
 } from "./fontReadiness.types";
 
@@ -26,6 +27,29 @@ export type PendingFontHandle = {
 export type SettledFontReadiness = {
   requestKey: string;
   state: FontReadinessState;
+};
+
+type LoadHostFontDependenciesOptions = {
+  documentHost: DocumentFontHost;
+  assets: readonly FontAssetDependency[];
+  config: Readonly<FontHostConfig>;
+  shouldWaitProduct: boolean;
+};
+
+type AcquireRemotionFontHandleOptions = {
+  documentHost: DocumentFontHost | undefined;
+  mode: FontHostMode;
+  status: FontReadinessState["status"];
+  effectiveKey: string;
+  pendingHandleRef: { current: PendingFontHandle | undefined };
+};
+
+type ReportHostFontLoadErrorOptions = {
+  error: unknown;
+  mode: FontHostMode;
+  effectiveKey: string;
+  pendingHandleRef: { current: PendingFontHandle | undefined };
+  onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
 };
 
 /** Filters bundled legacy fonts out on hosts that preserve legacy fallback. */
@@ -65,12 +89,7 @@ export function isHostFontReadinessCached(
 
 /** Loads video font assets and optional product CSS fonts in parallel. */
 export function loadHostFontDependencies(
-  options: Readonly<{
-    documentHost: DocumentFontHost;
-    assets: readonly FontAssetDependency[];
-    config: Readonly<FontHostConfig>;
-    shouldWaitProduct: boolean;
-  }>,
+  options: Readonly<LoadHostFontDependenciesOptions>,
 ): Promise<void> {
   const { documentHost, assets, config, shouldWaitProduct } = options;
   const videoFonts = ensureFontAssets({
@@ -99,13 +118,7 @@ export function releasePendingFontHandle(handleRef: {
 
 /** Acquires a synchronous Remotion `delayRender` handle while loading. */
 export function acquireRemotionFontHandle(
-  options: Readonly<{
-    documentHost: DocumentFontHost | undefined;
-    mode: FontHostConfig["mode"];
-    status: FontReadinessState["status"];
-    effectiveKey: string;
-    pendingHandleRef: { current: PendingFontHandle | undefined };
-  }>,
+  options: Readonly<AcquireRemotionFontHandleOptions>,
 ): void {
   const { documentHost, mode, status, effectiveKey, pendingHandleRef } =
     options;
@@ -129,13 +142,7 @@ export function acquireRemotionFontHandle(
 
 /** Cancels Remotion rendering or reports browser font failure state. */
 export function reportHostFontLoadError(
-  options: Readonly<{
-    error: unknown;
-    mode: FontHostConfig["mode"];
-    effectiveKey: string;
-    pendingHandleRef: { current: PendingFontHandle | undefined };
-    onSettled: (next: Readonly<SettledFontReadiness>) => void;
-  }>,
+  options: Readonly<ReportHostFontLoadErrorOptions>,
 ): void {
   const { error, mode, effectiveKey, pendingHandleRef, onSettled } = options;
   const message = error instanceof Error ? error.message : String(error);

@@ -21,8 +21,18 @@ import {
 } from "./planHelpers";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import type { PlanFingerprint } from "./planHelpers.types";
+import type {
+  FingerprintPlanOptions,
+  PlanFingerprint,
+} from "./planHelpers.types";
 import type { Dirent } from "node:fs";
+
+type HashPlanAssetsOptions = {
+  root: string;
+  plan: Readonly<Storyboard>;
+  assetRoot: string;
+  theme?: Readonly<VideoThemeSnapshot>;
+};
 
 /** Renderer, gate, and lockfile paths a render depends on beyond `src/`. */
 const RENDER_SUPPORT_FILES = [
@@ -114,12 +124,7 @@ async function _hashPlanAssets({
   plan,
   assetRoot,
   theme,
-}: Readonly<{
-  root: string;
-  plan: Readonly<Storyboard>;
-  assetRoot: string;
-  theme?: Readonly<VideoThemeSnapshot>;
-}>): Promise<PlanFingerprint["assets"]> {
+}: Readonly<HashPlanAssetsOptions>): Promise<PlanFingerprint["assets"]> {
   const [mediaAssets, fontAssets] = await Promise.all([
     promiseMapSequential(
       getAssetReferencesFromPlan(plan).sort(),
@@ -266,13 +271,7 @@ export async function fingerprintPlan({
   plan,
   assetRoot = root,
   theme,
-}: Readonly<{
-  root: string;
-  filename: string;
-  plan: Readonly<Storyboard>;
-  assetRoot?: string;
-  theme?: Readonly<VideoThemeSnapshot>;
-}>): Promise<PlanFingerprint> {
+}: Readonly<FingerprintPlanOptions>): Promise<PlanFingerprint> {
   root = await fs.realpath(root);
   const sourcePlanSha256 = await getSha256FromFile(
     await safeInputFile({ filename, extensions: [".json"] }),

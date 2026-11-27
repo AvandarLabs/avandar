@@ -50,14 +50,16 @@ export async function listBuiltInThemeFilesFromRoot(
   });
 }
 
+type HashSelectedFontAssetsOptions = {
+  root: string;
+  plan: Readonly<Storyboard>;
+  theme?: Readonly<VideoThemeSnapshot>;
+  assertNoSourceSymlinks: (filename: string) => Promise<void>;
+};
+
 /** Hashes each selected font file's actual bytes on disk under `root`. */
 export async function hashSelectedFontAssetsFromPlan(
-  options: Readonly<{
-    root: string;
-    plan: Readonly<Storyboard>;
-    theme?: Readonly<VideoThemeSnapshot>;
-    assertNoSourceSymlinks: (filename: string) => Promise<void>;
-  }>,
+  options: Readonly<HashSelectedFontAssetsOptions>,
 ): Promise<PlanFingerprint["assets"]> {
   const { root, plan, theme, assertNoSourceSymlinks } = options;
   const dependencies = getFontDependenciesFromStoryboard({

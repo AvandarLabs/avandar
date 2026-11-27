@@ -16,6 +16,7 @@ import type { FontAssetDependency } from "../../videoTheme/typographyDependencie
 import type {
   DocumentFontHost,
   FontHostConfig,
+  FontHostMode,
   FontReadinessState,
 } from "./fontReadiness.types";
 
@@ -35,8 +36,16 @@ type PreparedFontRequest = {
 };
 
 type FontLoadEffectOptions = PreparedFontRequest & {
+  isSettledError: boolean;
   pendingHandleRef: { current: PendingFontHandle | undefined };
-  onSettled: (next: Readonly<SettledFontReadiness>) => void;
+  onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
+};
+
+type RemotionContinueEffectOptions = {
+  mode: FontHostMode;
+  status: FontReadinessState["status"];
+  effectiveKey: string;
+  pendingHandleRef: { current: PendingFontHandle | undefined };
 };
 
 function usePreparedFontRequest(
@@ -70,59 +79,128 @@ function usePreparedFontRequest(
   };
 }
 
-function useFontLoadEffect(options: Readonly<FontLoadEffectOptions>): void {
-  const sequenceRef = useRef(createFontLoadSequence());
+type StartFontLoadOptions = {
+  documentHost: DocumentFontHost;
+  effectiveAssets: readonly FontAssetDependency[];
+  config: Readonly<FontHostConfig>;
+  effectiveKey: string;
+  shouldWaitProduct: boolean;
+  sequence: ReturnType<typeof createFontLoadSequence>;
+  pendingHandleRef: { current: PendingFontHandle | undefined };
+  onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
+};
+
+function _startFontLoad(options: Readonly<StartFontLoadOptions>): () => void {
+  const {
+    documentHost,
+    effectiveAssets,
+    config,
+    effectiveKey,
+    shouldWaitProduct,
+    sequence,
+    pendingHandleRef,
+    onSettled,
+  } = options;
+  const token = sequence.begin();
+  void loadHostFontDependencies({
+    documentHost,
+    assets: effectiveAssets,
+    config,
+    shouldWaitProduct,
+  }).then(
+    () => {
+      if (sequence.isCurrent(token)) {
+        onSettled({ requestKey: effectiveKey, state: { status: "ready" } });
+      }
+    },
+    (error: unknown) => {
+      if (sequence.isCurrent(token)) {
+        reportHostFontLoadError({
+          error,
+          mode: config.mode,
+          effectiveKey,
+          pendingHandleRef,
+          onSettled,
+        });
+      }
+    },
+  );
+  return () => {
+    sequence.cancel();
+  };
+}
+
+function useLatestFontLoadInputs(
+  options: Readonly<{
+    effectiveAssets: readonly FontAssetDependency[];
+    config: Readonly<FontHostConfig>;
+  }>,
+): {
+  current: {
+    effectiveAssets: readonly FontAssetDependency[];
+    config: Readonly<FontHostConfig>;
+  };
+} {
+  const { effectiveAssets, config } = options;
+  const latestRef = useRef({ effectiveAssets, config });
   useEffect(() => {
-    const { documentHost, isAlreadyLoaded, effectiveKey, onSettled } = options;
-    if (!documentHost || isAlreadyLoaded) {
+    latestRef.current = { effectiveAssets, config };
+  }, [effectiveAssets, config]);
+  return latestRef;
+}
+
+function useFontLoadEffect(options: Readonly<FontLoadEffectOptions>): void {
+  const sequenceRef = useRef<
+    ReturnType<typeof createFontLoadSequence> | undefined
+  >(undefined);
+  const latestRef = useLatestFontLoadInputs({
+    effectiveAssets: options.effectiveAssets,
+    config: options.config,
+  });
+  const {
+    documentHost,
+    effectiveKey,
+    isAlreadyLoaded,
+    isSettledError,
+    shouldWaitProduct,
+    pendingHandleRef,
+    onSettled,
+  } = options;
+  const { mode } = options.config;
+  useEffect(() => {
+    if (!documentHost || isAlreadyLoaded || isSettledError) {
       return undefined;
     }
-    const sequence = sequenceRef.current;
-    const token = sequence.begin();
-    void loadHostFontDependencies({
+    sequenceRef.current ??= createFontLoadSequence();
+    return _startFontLoad({
       documentHost,
-      assets: options.effectiveAssets,
-      config: options.config,
-      shouldWaitProduct: options.shouldWaitProduct,
-    }).then(
-      () => {
-        if (sequence.isCurrent(token)) {
-          onSettled({ requestKey: effectiveKey, state: { status: "ready" } });
-        }
-      },
-      (error: unknown) => {
-        if (sequence.isCurrent(token)) {
-          reportHostFontLoadError({
-            error,
-            mode: options.config.mode,
-            effectiveKey,
-            pendingHandleRef: options.pendingHandleRef,
-            onSettled,
-          });
-        }
-      },
-    );
-    return () => {
-      sequence.cancel();
-    };
-  }, [options]);
+      effectiveAssets: latestRef.current.effectiveAssets,
+      config: latestRef.current.config,
+      effectiveKey,
+      shouldWaitProduct,
+      sequence: sequenceRef.current,
+      pendingHandleRef,
+      onSettled,
+    });
+  }, [
+    documentHost,
+    effectiveKey,
+    isAlreadyLoaded,
+    isSettledError,
+    mode,
+    shouldWaitProduct,
+    pendingHandleRef,
+    onSettled,
+    latestRef,
+  ]);
 }
 
 function useRemotionContinueEffect(
-  options: Readonly<{
-    mode: FontHostConfig["mode"];
-    status: FontReadinessState["status"];
-    effectiveKey: string;
-    pendingHandleRef: { current: PendingFontHandle | undefined };
-  }>,
+  options: Readonly<RemotionContinueEffectOptions>,
 ): void {
   const { mode, status, effectiveKey, pendingHandleRef } = options;
   useEffect(() => {
-    if (
-      mode === "remotion" &&
-      status === "ready" &&
-      pendingHandleRef.current?.requestKey === effectiveKey
-    ) {
+    if (mode === "remotion" && status === "ready" && pendingHandleRef.current) {
       releasePendingFontHandle(pendingHandleRef);
     }
   }, [mode, status, effectiveKey, pendingHandleRef]);
@@ -167,10 +245,14 @@ export function useDocumentFontReadiness(
     effectiveKey: prepared.effectiveKey,
     pendingHandleRef,
   });
-  const effectOptions = useMemo(() => {
-    return { ...prepared, pendingHandleRef, onSettled: setSettled };
-  }, [prepared]);
-  useFontLoadEffect(effectOptions);
+  useFontLoadEffect({
+    ...prepared,
+    isSettledError:
+      settled.requestKey === prepared.effectiveKey &&
+      settled.state.status === "error",
+    pendingHandleRef,
+    onSettled: setSettled,
+  });
   useRemotionContinueEffect({
     mode: prepared.config.mode,
     status: currentState.status,

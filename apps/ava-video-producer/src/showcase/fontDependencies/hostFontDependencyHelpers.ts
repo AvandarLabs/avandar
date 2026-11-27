@@ -114,13 +114,10 @@ export function getFontDependenciesFromFixedComposition(
     scopePath: `composition:${kind}`,
     roleNames: FIXED_COMPOSITION_ROLES[kind],
   });
-  const derived =
-    kind === "motion-lab"
-      ? collectDerivedAppBodyFontDependencies({
-          source,
-          film: { kind: "motion-lab" },
-        })
-      : { bindings: [], assets: [] };
+  const derived = collectDerivedAppBodyFontDependencies({
+    source,
+    film: { kind },
+  });
   return makeFontDependenciesFromCollected({
     bindings: [...stage.bindings, ...derived.bindings],
     assets: [...stage.assets, ...derived.assets],

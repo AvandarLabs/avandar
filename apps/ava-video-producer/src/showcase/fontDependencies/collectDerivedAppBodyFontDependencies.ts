@@ -1,7 +1,3 @@
-/**
- * Collects derived `appBody` weight and tabular-figure font dependencies for
- * fixed compositions and helper previews.
- */
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   type FontRegistryInputs,
@@ -13,7 +9,7 @@ import type { CollectedFontDependencies } from "./shotFontDependencyHelpers";
 /** Fixed or helper film discriminator for derived `appBody` roles. */
 export type FixedOrHelperFilm =
   | { kind: "helper"; helper: string }
-  | { kind: "title-study" | "motion-lab" };
+  | { kind: "title-study" | "motion-lab" | "demo" };
 
 type DerivedAppBodyVariant = {
   scopePath: string;
@@ -22,12 +18,15 @@ type DerivedAppBodyVariant = {
   fontVariantNumeric?: "tabular-nums";
 };
 
-const EMPTY_COLLECTED: CollectedFontDependencies = { bindings: [], assets: [] };
+type DerivedAppBodyVariantOptions = {
+  film: Readonly<FixedOrHelperFilm>;
+  theme: ReturnType<typeof makeResolvedVideoThemeFromSource>;
+};
 
 function _getDerivedAppBodyVariants(
-  film: Readonly<FixedOrHelperFilm>,
-  theme: ReturnType<typeof makeResolvedVideoThemeFromSource>,
+  options: Readonly<DerivedAppBodyVariantOptions>,
 ): DerivedAppBodyVariant[] {
+  const { film, theme } = options;
   const { fontWeight, letterSpacing } = theme.atomic;
   if (film.kind === "motion-lab") {
     return [
@@ -37,6 +36,15 @@ function _getDerivedAppBodyVariants(
         letterSpacing: letterSpacing.largeCounter,
         fontVariantNumeric: "tabular-nums",
       },
+    ];
+  }
+  if (film.kind === "demo") {
+    return [
+      {
+        scopePath: "composition:demo:semibold",
+        fontWeight: fontWeight.semibold,
+      },
+      { scopePath: "composition:demo:bold", fontWeight: fontWeight.bold },
     ];
   }
   if (film.kind !== "helper") {
@@ -56,7 +64,10 @@ function _getDerivedAppBodyVariants(
   ];
 }
 
-/** Collects derived `appBody` weight/figure variants for fixed/helper films. */
+/**
+ * Collects derived `appBody` weight and tabular-figure font dependencies for
+ * fixed compositions (`motion-lab`, `demo`) and helper previews.
+ */
 export function collectDerivedAppBodyFontDependencies(
   options: Readonly<
     FontRegistryInputs & {
@@ -67,11 +78,11 @@ export function collectDerivedAppBodyFontDependencies(
 ): CollectedFontDependencies {
   const { source, film, registry, curatedInstances } = options;
   if (film.kind === "title-study") {
-    return EMPTY_COLLECTED;
+    return { bindings: [], assets: [] };
   }
   const theme = makeResolvedVideoThemeFromSource(source);
   const overrideIds = source.scope?.overrideIds ?? [];
-  const results = _getDerivedAppBodyVariants(film, theme).map(
+  const results = _getDerivedAppBodyVariants({ film, theme }).map(
     ({ scopePath, ...overrides }) => {
       return getFontDependenciesFromTypeStyle({
         role: { ...theme.semantic.text.stage.appBody, ...overrides },

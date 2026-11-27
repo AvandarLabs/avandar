@@ -6,6 +6,14 @@ import { ROOT } from "./video.constants";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
+type StageAssetsOptions = {
+  plan: Storyboard;
+  directory: string;
+  workspace: string;
+  theme?: VideoThemeSnapshot;
+  fontRoot?: string;
+};
+
 /**
  * Stages an isolated public directory with only the storyboard's selected
  * font assets from the producer root and its referenced media from `workspace`.
@@ -16,13 +24,7 @@ export async function stageAssets({
   workspace,
   theme,
   fontRoot = ROOT,
-}: Readonly<{
-  plan: Storyboard;
-  directory: string;
-  workspace: string;
-  theme?: VideoThemeSnapshot;
-  fontRoot?: string;
-}>): Promise<string> {
+}: Readonly<StageAssetsOptions>): Promise<string> {
   const target = path.join(directory, "bundle-public");
   const dependencies = getFontDependenciesFromStoryboard({
     plan,

@@ -18,13 +18,38 @@ type FontReadinessError = Error & {
   instanceId: string;
 };
 
+type FontReadinessErrorOptions = {
+  code: FontReadinessErrorCode;
+  fontId: string;
+  instanceId: string;
+  message: string;
+};
+
+type RegisterVerifiedFaceOptions<TFace extends FontFaceLike> = {
+  document: DocumentFontHost<TFace>;
+  asset: Readonly<FontAssetDependency>;
+  bytes: ArrayBuffer;
+  createFontFace: FontFaceFactory<TFace>;
+};
+
+type AssetLoadContext<TFace extends FontFaceLike> = {
+  document: DocumentFontHost<TFace>;
+  asset: Readonly<FontAssetDependency>;
+  fetchImpl: FontFetchLike;
+  createFontFace: FontFaceFactory<TFace>;
+  digestSha256: (bytes: ArrayBuffer) => Promise<string>;
+};
+
+type LoadAndVerifyAssetOptions<TFace extends FontFaceLike> =
+  AssetLoadContext<TFace> & { url: string };
+
+type EnsureSingleAssetOptions<TFace extends FontFaceLike> =
+  AssetLoadContext<TFace> & {
+    urlForAsset: EnsureFontAssetsOptions<TFace>["urlForAsset"];
+  };
+
 function _makeFontReadinessError(
-  options: Readonly<{
-    code: FontReadinessErrorCode;
-    fontId: string;
-    instanceId: string;
-    message: string;
-  }>,
+  options: Readonly<FontReadinessErrorOptions>,
 ): FontReadinessError {
   const error = new Error(options.message) as FontReadinessError;
   error.name = "FontReadinessError";
@@ -129,12 +154,7 @@ async function _fetchAssetBytes(
 }
 
 async function _registerVerifiedFace<TFace extends FontFaceLike>(
-  options: Readonly<{
-    document: DocumentFontHost<TFace>;
-    asset: Readonly<FontAssetDependency>;
-    bytes: ArrayBuffer;
-    createFontFace: FontFaceFactory<TFace>;
-  }>,
+  options: Readonly<RegisterVerifiedFaceOptions<TFace>>,
 ): Promise<void> {
   const { document: documentHost, asset, bytes, createFontFace } = options;
   const face = createFontFace({
@@ -155,30 +175,36 @@ async function _registerVerifiedFace<TFace extends FontFaceLike>(
   }
 }
 
-async function _loadAndVerifyAsset<TFace extends FontFaceLike>(
+async function _loadExistingCssFace(
   options: Readonly<{
-    document: DocumentFontHost<TFace>;
+    face: FontFaceLike;
     asset: Readonly<FontAssetDependency>;
-    url: string;
-    fetchImpl: FontFetchLike;
-    createFontFace: FontFaceFactory<TFace>;
-    digestSha256: (bytes: ArrayBuffer) => Promise<string>;
   }>,
 ): Promise<void> {
-  const {
-    document: documentHost,
-    asset,
-    url,
-    fetchImpl,
-    createFontFace,
-    digestSha256,
-  } = options;
+  const { face, asset } = options;
+  try {
+    await face.load();
+  } catch (error) {
+    throw _makeFontReadinessError({
+      code: "face-load-failed",
+      fontId: asset.fontId,
+      instanceId: asset.instanceId,
+      message: `Failed to load CSS FontFace ${asset.fontId}/${asset.instanceId} (${asset.cssFamily}): ${error instanceof Error ? error.message : String(error)}`,
+    });
+  }
+}
+
+async function _loadAndVerifyAsset<TFace extends FontFaceLike>(
+  options: Readonly<LoadAndVerifyAssetOptions<TFace>>,
+): Promise<void> {
+  const { document: documentHost, asset, url, fetchImpl } = options;
+  const { createFontFace, digestSha256 } = options;
   const existingCssFace = _findExistingCssFace({
     document: documentHost,
     asset,
   });
   if (existingCssFace) {
-    await existingCssFace.load();
+    await _loadExistingCssFace({ face: existingCssFace, asset });
     return;
   }
   const bytes = await _fetchAssetBytes({ asset, url, fetchImpl });
@@ -201,14 +227,7 @@ async function _loadAndVerifyAsset<TFace extends FontFaceLike>(
 }
 
 function _ensureSingleAsset<TFace extends FontFaceLike>(
-  options: Readonly<{
-    document: DocumentFontHost<TFace>;
-    asset: Readonly<FontAssetDependency>;
-    urlForAsset: EnsureFontAssetsOptions<TFace>["urlForAsset"];
-    fetchImpl: FontFetchLike;
-    createFontFace: FontFaceFactory<TFace>;
-    digestSha256: (bytes: ArrayBuffer) => Promise<string>;
-  }>,
+  options: Readonly<EnsureSingleAssetOptions<TFace>>,
 ): Promise<void> {
   const cache = getDocumentFontCache(options.document);
   const key = makeFontAssetCacheKey(options.asset);
@@ -217,12 +236,8 @@ function _ensureSingleAsset<TFace extends FontFaceLike>(
     return cached;
   }
   const work = _loadAndVerifyAsset({
-    document: options.document,
-    asset: options.asset,
+    ...options,
     url: options.urlForAsset(options.asset),
-    fetchImpl: options.fetchImpl,
-    createFontFace: options.createFontFace,
-    digestSha256: options.digestSha256,
   }).then(
     () => {
       cache.loadedKeys.add(key);
