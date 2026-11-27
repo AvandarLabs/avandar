@@ -94,6 +94,18 @@ function _getShiftedMemberPeerObstacles(
   });
 }
 
+function _getMemberPoseKey(
+  pose: Readonly<ReunionFramePose>,
+  deltaX: number,
+): string {
+  const memberPart = pose.members
+    .map((member) => {
+      return `${member.x.toFixed(2)},${member.stride.toFixed(2)},${member.handX.toFixed(2)},${member.handY.toFixed(2)},${member.accepting ? 1 : 0}`;
+    })
+    .join(";");
+  return `${Math.abs(pose.travel) > 1e-9 ? 1 : 0}:${Math.abs(pose.greeting) > 1e-9 ? 1 : 0}:${pose.frame < 60 ? 1 : 0}:${deltaX.toFixed(2)}|${memberPart}`;
+}
+
 function _getShiftedObstaclesForMember(
   options: Readonly<ReunionMemberClearOptions>,
 ): ReunionObstacle[] {
@@ -108,7 +120,7 @@ function _getShiftedObstaclesForMember(
   return timeline.flatMap((pose) => {
     const self = pose.members[globalIndex];
     const deltaX = self.x - self.finalX;
-    const key = `${Math.abs(pose.travel) > 1e-9 ? 1 : 0}:${Math.abs(pose.greeting) > 1e-9 ? 1 : 0}:${pose.frame < 60 ? 1 : 0}:${deltaX.toFixed(2)}:${self.stride.toFixed(2)}:${self.handX.toFixed(2)}:${self.handY.toFixed(2)}`;
+    const key = _getMemberPoseKey(pose, deltaX);
     if (seenKeys.has(key)) {
       return [];
     }

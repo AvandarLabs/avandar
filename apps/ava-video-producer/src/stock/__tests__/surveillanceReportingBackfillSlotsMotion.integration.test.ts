@@ -234,3 +234,25 @@ test("surveillance backfill attributes rough box and rough shape accurately whil
     return fixtures.render(preset, input, classicExtreme, 60);
   });
 });
+
+test("surveillance backfill attributes rough box on empty prior-outline bin while smooth stays clean", () => {
+  const base = stockContracts[preset].defaultInput;
+  const emptyBinInput: Input = {
+    ...base,
+    showPriorOutline: true,
+    records: base.records.filter((record) => {
+      return record.eventBinId !== base.eventBins[2].id;
+    }),
+  };
+  const smoothReport = fixtures.report(preset, emptyBinInput, fixtures.theme());
+  assert.equal(smoothReport.ok, true);
+  const roughReport = fixtures.report(
+    preset,
+    emptyBinInput,
+    _patchRoughSketch("box"),
+  );
+  assert.equal(roughReport.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(roughReport, "eventBins.2.label", "sketch.box"),
+  );
+});

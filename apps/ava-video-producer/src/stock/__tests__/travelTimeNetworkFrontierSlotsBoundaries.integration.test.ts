@@ -246,3 +246,29 @@ test("travel frontier clamps extreme post-clearance bounds without emitting inva
     );
   });
 });
+
+test("travel frontier enforces cross-column vertical clearance across blank ledger labels", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const blankBelowInput: Input = {
+    ...dense,
+    showCosts: false,
+    nodes: dense.nodes.map((node, index) => {
+      return index === 0
+        ? { ...node, label: "WWWWWWWW WWWWWWW" }
+        : { ...node, label: "" };
+    }),
+  };
+  const wideIndexSource = fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 2.2,
+    weight: 700,
+    letterSpacing: 0.2,
+    patch: { fontSizes: { xs: "34px" } },
+  });
+  const report = fixtures.report(preset, blankBelowInput, wideIndexSource);
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasIssue(report, "nodes.0.label", "height-overflow") &&
+      _hasIssue(report, "nodes.1.index", "height-overflow"),
+  );
+});

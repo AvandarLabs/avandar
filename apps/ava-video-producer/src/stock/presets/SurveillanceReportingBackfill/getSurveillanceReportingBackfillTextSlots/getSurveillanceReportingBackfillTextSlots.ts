@@ -154,7 +154,12 @@ export function getSurveillanceReportingBackfillTextSlots({
   const staticBaseSlots = getBackfillStaticBaseSlots(input, theme);
   const clearContext: BackfillClearContext = {
     theme,
-    obstacles: getBackfillStaticObstacles(input, timeline, metrics),
+    obstacles: getBackfillStaticObstacles(
+      input,
+      timeline,
+      metrics,
+      theme.semantic.sketch.box.roughness > 0,
+    ),
   };
   const clearedStaticSlots = withStockTextClearance(
     staticBaseSlots,

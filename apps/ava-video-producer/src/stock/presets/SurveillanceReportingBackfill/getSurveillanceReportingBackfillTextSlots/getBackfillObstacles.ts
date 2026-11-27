@@ -41,22 +41,42 @@ function _getRectStrokeEdges(
   });
 }
 
-function _getPriorOutlineObstacles(input: Readonly<Input>): BackfillObstacle[] {
+function _getPriorOutlineObstacles(
+  input: Readonly<Input>,
+  hasRoughBox: boolean,
+): BackfillObstacle[] {
   if (!input.showPriorOutline) {
     return [];
   }
   const binWidth = 480 / input.eventBins.length;
   return input.eventBins.flatMap((bin, index) => {
+    const x = 68 + index * binWidth + 12;
+    const width = binWidth - 24;
     const prior = input.records.filter((record) => {
       return record.eventBinId === bin.id && record.firstSnapshot === 0;
     }).length;
     if (prior === 0) {
-      return [];
+      if (!hasRoughBox) {
+        return [];
+      }
+      const half = BACKFILL_UNIT_HALF_STROKE;
+      return [
+        {
+          box: {
+            xMin: x - half,
+            xMax: x + width + half,
+            yMin: 480 - half,
+            yMax: 480 + half,
+          },
+          kind: "box",
+          motions: NO_MOTION,
+        },
+      ];
     }
     return _getRectStrokeEdges(
-      68 + index * binWidth + 12,
+      x,
       480 - prior * 18,
-      binWidth - 24,
+      width,
       prior * 18,
       BACKFILL_UNIT_HALF_STROKE,
     );
@@ -99,8 +119,9 @@ export function getBackfillStaticObstacles(
   input: Readonly<Input>,
   timeline: readonly BackfillFramePose[],
   metrics: Readonly<BackfillThemeMetrics>,
+  hasRoughBox: boolean,
 ): BackfillObstacle[] {
-  const priorOutlines = _getPriorOutlineObstacles(input);
+  const priorOutlines = _getPriorOutlineObstacles(input, hasRoughBox);
   const seenKeys = new Set<string>();
   const frameObstacles = timeline.flatMap((pose) => {
     const key = _getPoseKey(pose);

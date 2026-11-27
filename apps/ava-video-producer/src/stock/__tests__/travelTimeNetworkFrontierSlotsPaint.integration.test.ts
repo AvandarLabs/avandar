@@ -26,6 +26,7 @@ import type { Input } from "../presets/TravelTimeNetworkFrontier/TravelTimeNetwo
 const preset = "travel-time-network-frontier";
 const PRIMARY_FONTS = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 const PRIMARY_WEIGHTS = [400, 500, 600, 700] as const;
+const LEDGER_PREFIX = ["nodes.0.marker", "nodes.0.index", "nodes.0.label"];
 
 function _assertLiveFrameParity(
   input: Readonly<Input>,
@@ -84,42 +85,55 @@ function _mountSlotMarkup(
   slots: readonly TextSlot[],
   element: ReturnType<typeof createElement>,
 ): string {
+  const provider = createElement(
+    StockTextSlotsContext.Provider,
+    { value: slots },
+    createElement("svg", null, element),
+  );
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
       element: "none",
-      children: createElement(
-        StockTextSlotsContext.Provider,
-        { value: slots },
-        createElement("svg", null, element),
-      ),
+      children: provider,
     }),
   );
 }
 
-function _createMismatchElements(
+function _createMismatchCases(
   base: Readonly<Input>,
-): ReadonlyArray<ReturnType<typeof createElement>> {
-  const firstNode = getTravelCostsFromInput(base)[0];
+): ReadonlyArray<readonly [string, ReturnType<typeof createElement>, boolean]> {
+  const node = getTravelCostsFromInput(base)[0];
   const nodeProps = {
-    node: firstNode,
+    node,
     index: 0,
     input: base,
     frame: 150,
     accent: "#9fefca",
   };
   return [
-    createElement(TravelFrontierCheckedLabel, {
-      slotId: "nodes.0.label",
-      text: "Wrong label",
-    }),
-    createElement(DestinationMarker, nodeProps),
-    createElement(DestinationLedgerRow, {
-      ...nodeProps,
-      highlightColor: "#ccc",
-    }),
-    createElement(CostLabel, { node: firstNode, index: 0 }),
-    createElement(RoadCostRow, { road: base.roads[0], index: 0, opacity: 1 }),
+    [
+      "nodes.0.label",
+      createElement(TravelFrontierCheckedLabel, {
+        slotId: "nodes.0.label",
+        text: "Wrong",
+      }),
+      false,
+    ],
+    ["nodes.0.marker", createElement(DestinationMarker, nodeProps), true],
+    [
+      "nodes.0.index",
+      createElement(DestinationLedgerRow, {
+        ...nodeProps,
+        highlightColor: "#ccc",
+      }),
+      true,
+    ],
+    ["nodes.0.cost", createElement(CostLabel, { node, index: 0 }), true],
+    [
+      "roads.0.minutes",
+      createElement(RoadCostRow, { road: base.roads[0], index: 0, opacity: 1 }),
+      true,
+    ],
   ];
 }
 
@@ -157,11 +171,6 @@ test("travel frontier admits and paints all twelve primary face and weight insta
 
 test("travel frontier throws directly in DestinationMarker, DestinationLedgerRow, and TravelFrontierCheckedLabel", () => {
   const base = stockContracts[preset].defaultInput;
-  const classic = fixtures.classic();
-  assert.equal(fixtures.report(preset, base, classic).ok, true);
-  assert.doesNotThrow(() => {
-    return fixtures.render(preset, base, classic, 150);
-  });
   const roughShape = fixtures.patchTheme({
     patch: {
       other: {
@@ -190,16 +199,8 @@ test("travel frontier throws directly in DestinationMarker, DestinationLedgerRow
   );
 });
 
-test("travel frontier throws directly in CostLabel and RoadCostRow with earlier mounted slots passing", () => {
+test("travel frontier throws directly in RoadCostRow with earlier mounted slots passing", () => {
   const base = stockContracts[preset].defaultInput;
-  const largeCost = fixtures.patchTheme({
-    patch: { fontSizes: { md: "96px" } },
-  });
-  _assertDirectSlotFailure(base, largeCost, "nodes.0.cost", [
-    "nodes.0.marker",
-    "nodes.0.index",
-    "nodes.0.label",
-  ]);
   const missingRoadId: Input = {
     ...base,
     roads: base.roads.map((road, index) => {
@@ -207,6 +208,7 @@ test("travel frontier throws directly in CostLabel and RoadCostRow with earlier 
     }),
   };
   _assertDirectSlotFailure(missingRoadId, fixtures.theme(), "roads.0.id", [
+    ...LEDGER_PREFIX,
     "nodes.0.cost",
   ]);
   const bottomRoadInput: Input = {
@@ -231,6 +233,8 @@ test("travel frontier throws directly in CostLabel and RoadCostRow with earlier 
     },
   });
   _assertDirectSlotFailure(bottomRoadInput, travelOver, "roads.0.minutes", [
+    ...LEDGER_PREFIX,
+    "nodes.0.cost",
     "roads.0.id",
   ]);
 });
@@ -239,43 +243,42 @@ test("travel frontier throws invalid-input slotContext on mismatch in every chec
   const base = stockContracts[preset].defaultInput;
   const source = fixtures.theme("figtreeStudio");
   const slots = fixtures.slots(preset, base, source);
-  const tamperedIds = new Set([
-    "nodes.0.marker",
-    "nodes.0.index",
-    "nodes.0.cost",
-    "roads.0.minutes",
-  ]);
-  const tamperedSlots = slots.map((slot) => {
-    return tamperedIds.has(slot.slotId) ? { ...slot, text: "MISMATCH" } : slot;
-  });
-  _createMismatchElements(base).forEach((element, index) => {
-    assert.throws(() => {
-      return _mountSlotMarkup(
-        source,
-        index === 0 ? slots : tamperedSlots,
-        element,
-      );
-    }, /invalid-input slotContext/);
+  _createMismatchCases(base).forEach(([slotId, element, tamperSlot]) => {
+    const caseSlots = tamperSlot
+      ? slots.map((slot) => {
+          return slot.slotId === slotId ? { ...slot, text: "MISMATCH" } : slot;
+        })
+      : slots;
+    assert.throws(
+      () => {
+        return _mountSlotMarkup(source, caseSlots, element);
+      },
+      new RegExp(`${slotId.replaceAll(".", "\\.")}: invalid-input slotContext`),
+    );
   });
 });
 
-test("travel frontier rejects missing glyphs on curated faces while keeping Classic admission", () => {
-  const missingGlyphInput: Input = {
-    ...stockContracts[preset].defaultInput,
-    modeLabel: "Walking network 界",
+test("travel frontier rejects CostLabel overflow and missing glyphs while keeping Classic admission", () => {
+  const base = stockContracts[preset].defaultInput;
+  const costInput: Input = {
+    ...base,
+    nodes: base.nodes.map((node) => {
+      return { ...node, label: "" };
+    }),
   };
+  _assertDirectSlotFailure(
+    costInput,
+    fixtures.patchTheme({ patch: { fontSizes: { md: "75px" } } }),
+    "nodes.0.cost",
+    LEDGER_PREFIX,
+  );
+  const missingGlyphInput: Input = { ...base, modeLabel: "Walking network 界" };
   PRIMARY_FONTS.forEach((font) => {
     const source = fixtures.theme(font);
     const report = fixtures.report(preset, missingGlyphInput, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "modeLabel" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-    );
+    assert.equal(report.issues[0]?.slotId, "modeLabel");
+    assert.equal(report.issues[0]?.reason, "unsupported-sequence");
     assert.throws(() => {
       return fixtures.render(preset, missingGlyphInput, source, 150);
     });

@@ -231,3 +231,35 @@ test("voluntary reunion clamps extreme post-clearance bounds without emitting in
     );
   });
 });
+
+test("voluntary reunion rejects invitation heading collisions with checkmark when acceptance is blank", () => {
+  const base = stockContracts[preset].defaultInput;
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.6,
+    weight: 700,
+    letterSpacing: 0.4,
+  });
+  const shortHeadingInput: Input = {
+    ...base,
+    invitationLabels: { heading: "Invitation", acceptance: "" },
+  };
+  assert.equal(fixtures.report(preset, shortHeadingInput, style).ok, true);
+  const collidingInput: Input = {
+    ...base,
+    invitationLabels: {
+      heading: "WWWWWWW WWWWWW WWWWWWWWWWW",
+      acceptance: "",
+    },
+  };
+  const report = fixtures.report(preset, collidingInput, style);
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.issues.some((issue) => {
+      return issue.slotId === "invitations.0.heading";
+    }) &&
+      report.issues.some((issue) => {
+        return issue.slotId === "invitations.1.heading";
+      }),
+  );
+});

@@ -76,41 +76,36 @@ function _addLedgerRelations(
   input: Readonly<Input>,
   rightRailIds: readonly string[],
 ): void {
-  const indexIds = input.nodes.map((_node, index) => {
-    return `nodes.${index}.index`;
+  const rowSlots = input.nodes.map((_node, index) => {
+    return [
+      `nodes.${index}.index`,
+      `nodes.${index}.label`,
+      ...(input.showCosts ? [`nodes.${index}.cost`] : []),
+    ];
   });
-  const labelIds = input.nodes.map((_node, index) => {
-    return `nodes.${index}.label`;
+  const allLedgerIds = rowSlots.flat();
+  _linkPairs(
+    map,
+    ["modeLabel"],
+    ["budgetMinutes", ...allLedgerIds],
+    "vertical",
+  );
+  _linkPairs(map, ["budgetMinutes"], allLedgerIds, "vertical");
+  rowSlots.forEach((rowIds, rowIndex) => {
+    _linkChain(map, rowIds, "horizontal");
+    const laterRowIds = rowSlots.slice(rowIndex + 1).flat();
+    if (laterRowIds.length > 0) {
+      _linkPairs(map, rowIds, laterRowIds, "vertical");
+    }
   });
-  const costIds = input.showCosts
-    ? input.nodes.map((_node, index) => {
-        return `nodes.${index}.cost`;
-      })
-    : [];
-  _linkChain(map, ["modeLabel", "budgetMinutes", ...indexIds], "vertical");
-  _linkChain(map, ["modeLabel", "budgetMinutes", ...labelIds], "vertical");
-  if (costIds.length > 0) {
-    _linkChain(map, ["modeLabel", "budgetMinutes", ...costIds], "vertical");
-  }
   if (rightRailIds.length > 0) {
     _linkPairs(
       map,
-      ["modeLabel", "budgetMinutes", ...indexIds, ...labelIds, ...costIds],
+      ["modeLabel", "budgetMinutes", ...allLedgerIds],
       rightRailIds,
       "vertical",
     );
   }
-  input.nodes.forEach((_node, index) => {
-    _linkChain(
-      map,
-      [
-        `nodes.${index}.index`,
-        `nodes.${index}.label`,
-        ...(input.showCosts ? [`nodes.${index}.cost`] : []),
-      ],
-      "horizontal",
-    );
-  });
 }
 
 function _addRoadCostRelations(
@@ -120,34 +115,20 @@ function _addRoadCostRelations(
   if (!input.showCosts) {
     return;
   }
-  const allRoadIds = input.roads.flatMap((_road, index) => {
-    return [`roads.${index}.id`, `roads.${index}.minutes`];
-  });
-  _linkPairs(map, ["modeLabel"], allRoadIds, "vertical");
-  [0, 1].forEach((row) => {
-    const rowIds = input.roads.flatMap((_road, index) => {
+  const rows = [0, 1].map((row) => {
+    return input.roads.flatMap((_road, index) => {
       return Math.floor(index / 4) === row
         ? [`roads.${index}.id`, `roads.${index}.minutes`]
         : [];
     });
+  });
+  _linkPairs(map, ["modeLabel"], rows.flat(), "vertical");
+  rows.forEach((rowIds) => {
     _linkChain(map, rowIds, "horizontal");
   });
-  input.roads.forEach((_road, index) => {
-    if (index + 4 < input.roads.length) {
-      _linkPairs(
-        map,
-        [`roads.${index}.id`],
-        [`roads.${index + 4}.id`],
-        "vertical",
-      );
-      _linkPairs(
-        map,
-        [`roads.${index}.minutes`],
-        [`roads.${index + 4}.minutes`],
-        "vertical",
-      );
-    }
-  });
+  if (rows[1].length > 0) {
+    _linkPairs(map, rows[0], rows[1], "vertical");
+  }
 }
 
 /**

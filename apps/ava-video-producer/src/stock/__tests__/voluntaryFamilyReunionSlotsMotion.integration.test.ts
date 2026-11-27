@@ -242,3 +242,35 @@ test("voluntary reunion attributes rough box and rough shape accurately while ad
     return fixtures.render(preset, shownMembers, classicExtreme, 84);
   });
 });
+
+test("voluntary reunion attributes rough sketch shape on invitation headings touching checkmark", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankAcceptanceInput: Input = {
+    ...base,
+    invitationLabels: {
+      heading: "WWWWWWW WWWWWW WWWWWWWWWWW",
+      acceptance: "",
+    },
+  };
+  const roughShapeSource = fixtures.patchTheme({
+    font: "inter",
+    lineHeight: 2.6,
+    weight: 700,
+    letterSpacing: 0.4,
+    patch: {
+      other: {
+        video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
+      },
+    },
+  });
+  const report = fixtures.report(
+    preset,
+    blankAcceptanceInput,
+    roughShapeSource,
+  );
+  assert.equal(report.ok, false);
+  assert.ok(
+    _hasUnsupportedGeometry(report, "invitations.0.heading", "sketch.shape") &&
+      _hasUnsupportedGeometry(report, "invitations.1.heading", "sketch.shape"),
+  );
+});

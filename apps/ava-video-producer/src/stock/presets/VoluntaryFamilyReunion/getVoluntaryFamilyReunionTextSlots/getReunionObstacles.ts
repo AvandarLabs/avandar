@@ -144,20 +144,17 @@ function _getCardBoxObstacles(): ReunionObstacle[] {
 export function getReunionCardObstacles(
   timeline: readonly ReunionFramePose[],
   groupIndex: number,
-  includeAcceptanceMark: boolean,
+  acceptedPosesOnly: boolean,
   metrics: Readonly<ReunionThemeMetrics>,
 ): ReunionObstacle[] {
   const cardX = groupIndex === 0 ? 60 : 680;
-  const checkObstacles = includeAcceptanceMark
-    ? _getCheckmarkObstacles(cardX, metrics.emphasisHalf)
-    : [];
-  const activePoses = includeAcceptanceMark
+  const activePoses = acceptedPosesOnly
     ? timeline.filter((pose) => {
         return pose.accepted[groupIndex];
       })
     : timeline;
   return [
-    ...checkObstacles,
+    ..._getCheckmarkObstacles(cardX, metrics.emphasisHalf),
     ..._getDeduplicatedMemberObstacles(activePoses, metrics),
   ];
 }
