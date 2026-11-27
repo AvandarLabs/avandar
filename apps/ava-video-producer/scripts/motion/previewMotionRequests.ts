@@ -7,6 +7,8 @@ import {
   selectComposition,
 } from "@remotion/renderer";
 import { getFontDependenciesFromStockRequest } from "../../src/showcase/fontDependencies/hostFontDependencyHelpers";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
@@ -186,6 +188,15 @@ async function _previewRequest({
 export async function previewMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
+  requests.forEach(({ request, theme, sourceHash }) => {
+    assertTextFitReport(
+      getStockRequestTextFitReport({
+        request,
+        theme,
+        revision: sourceHash,
+      }),
+    );
+  });
   await Promise.all(
     requests.map(({ sourceHash }) => {
       return StockFingerprintModule.verifySources({ root: ROOT, sourceHash });

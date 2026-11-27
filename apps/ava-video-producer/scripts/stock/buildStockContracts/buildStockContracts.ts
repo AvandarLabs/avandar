@@ -13,7 +13,7 @@ type Contracts = Pick<
 > &
   Pick<
     typeof import("../../../src/stock/contracts/stockRequestSchema/stockRequestSchema"),
-    "stockRequestSchema"
+    "stockRequestSchema" | "stockRequestStructureSchema"
   >;
 /** Data for StockContractGeneration. */
 type StockContractGenerationResult = {
@@ -213,7 +213,7 @@ async function _buildGeneration(
     absWorkingDir: root,
     stdin: {
       contents:
-        'export { STOCK_CATALOG, STOCK_FPS } from "./src/stock/stockEntry"; export { stockRequestSchema } from "./src/stock/contracts/stockRequestSchema/stockRequestSchema";',
+        'export { STOCK_CATALOG, STOCK_FPS } from "./src/stock/stockEntry"; export * from "./src/stock/contracts/stockRequestSchema/stockRequestSchema";',
       resolveDir: root,
       sourcefile: "stock-contract-generation.ts",
     },

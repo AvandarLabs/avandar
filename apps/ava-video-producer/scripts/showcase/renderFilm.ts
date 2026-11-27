@@ -9,6 +9,8 @@ import {
 } from "@remotion/renderer";
 import { ContinuityThemePlans } from "../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
 import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../../src/showcase/textFit/getFilmTextFitReport";
 import { buildProduct } from "../buildProduct/buildProduct";
 import { getSha256FromFile } from "../lib/getSha256FromFile";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
@@ -325,6 +327,7 @@ export async function renderFilm({
   expectedStockSourceHash?: string;
 }>): Promise<string> {
   const { privateKey } = requireLicense();
+  assertTextFitReport(getFilmTextFitReport({ film, revision: id }));
   const stockFingerprint = await _getStockFingerprint({
     film,
     expectedStockSourceHash,

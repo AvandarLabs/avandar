@@ -4,6 +4,7 @@ import { prop, propEq } from "@avandar/utils";
 import { match, P } from "ts-pattern";
 import {
   storyboardSchema,
+  storyboardStructureSchema,
   assetPathSchema,
   type Storyboard,
 } from "../../../src/storyboard/schema/schema";
@@ -51,8 +52,14 @@ function _shotAssetReferences(shot: Storyboard["shots"][number]): string[] {
  * non-JSON inputs. The video CLI calls it before planning, previewing, or
  * rendering a film.
  */
-export async function readPlan(filename: string): Promise<Storyboard> {
-  return storyboardSchema.parse(
+export async function readPlan(
+  filename: string,
+  options?: Readonly<{ structuralOnly?: boolean }>,
+): Promise<Storyboard> {
+  const schema = options?.structuralOnly
+    ? storyboardStructureSchema
+    : storyboardSchema;
+  return schema.parse(
     JSON.parse(
       await fs.readFile(
         await safeInputFile({

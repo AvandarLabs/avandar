@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
+import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
+import { TextFitPreflightError } from "../../../src/showcase/textFit/TextFitPreflightError";
 import {
   getAssetReferencesFromPlan,
   getPublicAssetPathFromAsset,
@@ -70,13 +74,20 @@ async function _startExport({
     rawOptions: filmRequest.options,
   });
   ShowcaseFilms.assertExportable(film);
+  const revision = String(context.getGeneration());
+  assertTextFitReport(getFilmTextFitReport({ film, revision }));
+  const fontDependencies = getFontDependenciesFromFilm(film);
   const fingerprint =
     film.kind === "stock"
       ? await ShowcaseFilms.getFingerprintFromFilm(film)
       : undefined;
   const key =
     fingerprint?.configurationHash ??
-    JSON.stringify({ generation: context.getGeneration(), film });
+    JSON.stringify({
+      generation: context.getGeneration(),
+      filmFontSignature: fontDependencies.filmFontSignature,
+      film,
+    });
   _sendJson({
     response,
     status: 202,
@@ -216,7 +227,11 @@ function _sendCaptionFile({
       status: 400,
       body: {
         message:
+          result.report?.issues[0]?.message ??
           "Invalid theme or camera options for this film. Check the showcase terminal.",
+        ...(result.report
+          ? { report: result.report, issues: result.report.issues }
+          : {}),
       },
     });
     return;
@@ -274,7 +289,12 @@ async function _onExportRequest(
       body: {
         message: busy
           ? "Another film is already rendering. Try again when it finishes."
-          : "Invalid film or export options. Check the showcase terminal.",
+          : error instanceof TextFitPreflightError
+            ? error.message
+            : "Invalid film or export options. Check the showcase terminal.",
+        ...(error instanceof TextFitPreflightError
+          ? { report: error.report, issues: error.issues }
+          : {}),
       },
     });
   }

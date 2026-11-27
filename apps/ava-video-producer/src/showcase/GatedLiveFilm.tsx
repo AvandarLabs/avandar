@@ -3,6 +3,7 @@ import { FontReadinessGate } from "../textMetrics/loading/FontReadinessGate";
 import { getFontDependenciesFromFilm } from "./fontDependencies/getFontDependenciesFromFilm";
 import { hasProductShotsInStoryboard } from "./fontDependencies/hostFontDependencyHelpers";
 import { LiveFilm } from "./LiveFilm";
+import { FilmTextFitGate } from "./textFit/FilmTextFitGate";
 import type { Film } from "./showcase.types";
 import type { PlayerRef } from "@remotion/player";
 import type { ReactNode, RefObject } from "react";
@@ -20,8 +21,9 @@ type Props = {
 };
 
 /**
- * Waits for the film's verified local fonts before mounting `LiveFilm`, so
- * browser playback never paints its first accepted frame with fallback fonts.
+ * Preflights themed text fit and waits for verified local fonts before
+ * mounting `LiveFilm`, so browser playback never paints overflowing themed
+ * text or fallback fonts.
  */
 export function GatedLiveFilm({
   film,
@@ -41,24 +43,29 @@ export function GatedLiveFilm({
     return getFontDependenciesFromFilm(effectiveFilm);
   }, [effectiveFilm]);
   return (
-    <FontReadinessGate
-      assets={fontDependencies.assets}
-      requestKey={fontDependencies.filmFontSignature}
-      needsProductFonts={Boolean(
-        film.plan && hasProductShotsInStoryboard(film.plan),
-      )}
+    <FilmTextFitGate
+      film={effectiveFilm}
+      revision={fontDependencies.filmFontSignature}
     >
-      <LiveFilm
-        film={effectiveFilm}
-        player={player}
-        previewFrames={previewFrames}
-        captions={captions}
-        speed={speed}
-        loop={loop}
-        autoPlay={autoPlay}
-        initialFrame={initialFrame}
-        onPlay={onPlay}
-      />
-    </FontReadinessGate>
+      <FontReadinessGate
+        assets={fontDependencies.assets}
+        requestKey={fontDependencies.filmFontSignature}
+        needsProductFonts={Boolean(
+          film.plan && hasProductShotsInStoryboard(film.plan),
+        )}
+      >
+        <LiveFilm
+          film={effectiveFilm}
+          player={player}
+          previewFrames={previewFrames}
+          captions={captions}
+          speed={speed}
+          loop={loop}
+          autoPlay={autoPlay}
+          initialFrame={initialFrame}
+          onPlay={onPlay}
+        />
+      </FontReadinessGate>
+    </FilmTextFitGate>
   );
 }

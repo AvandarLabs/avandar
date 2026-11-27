@@ -16,9 +16,10 @@ export function makeSnapshotFromThemeRequest(
     library: VideoThemeLibrary;
     id: string;
     patch?: VideoThemePatch;
+    expectedTypographySignature?: string;
   }>,
 ): VideoThemeSnapshot {
-  const { library, id, patch } = options;
+  const { library, id, patch, expectedTypographySignature } = options;
   // A present patch marks a draft, even an empty one: the gallery sends `{}`
   // when only another item's override changed. The patch stays in the
   // snapshot so `delivery.json` can record the draft, and an empty patch
@@ -33,5 +34,6 @@ export function makeSnapshotFromThemeRequest(
     library: target.library,
     themeId: target.themeId,
     patches,
+    expectedTypographySignature,
   });
 }

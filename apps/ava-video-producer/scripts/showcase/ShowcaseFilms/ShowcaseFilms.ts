@@ -12,12 +12,18 @@ import {
   HELPER_CANVAS,
   HelperFilmIds,
 } from "../../../src/gallery/HelperGallery/HelperFilmIds";
-import { storyboardSchema } from "../../../src/storyboard/schema/schema";
+import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
+import {
+  makeStoryboardSchemaFromOptions,
+  storyboardStructureSchema,
+} from "../../../src/storyboard/schema/storyboardSchema/storyboardSchema";
 import { StoryboardTimeline } from "../../../src/storyboard/schema/StoryboardTimeline";
 import {
   VIDEO_THEME_SLUG_PATTERN,
   videoThemePatchSchema,
 } from "../../../src/videoTheme/VideoThemeSchemas/VideoThemeSchemas";
+import { VideoThemeSnapshots } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
   buildStockContracts,
   type StockContractGeneration,
@@ -89,6 +95,7 @@ const optionsSchema = z.strictObject({
     .strictObject({
       id: z.string().regex(VIDEO_THEME_SLUG_PATTERN),
       patch: videoThemePatchSchema.optional(),
+      expectedTypographySignature: z.string().min(1).max(128).optional(),
     })
     .optional(),
 }) satisfies z.ZodType;
@@ -136,6 +143,7 @@ async function _loadHelperFilm({
     id,
     theme: await loadVideoThemeSnapshot({
       request: options.theme ?? { id: "classic" },
+      options: { overrideIds: [helper.id] },
     }),
     kind: "helper",
     helper: helper.id,
@@ -190,6 +198,7 @@ async function _loadBaseFilm({
   return {
     theme: await loadVideoThemeSnapshot({
       request: options.theme ?? { id: defaultThemeId },
+      options: { overrideIds: [id] },
     }),
     id,
     fps: 30,
@@ -244,11 +253,11 @@ function _loadStockFilm({
   contracts: StockContractGeneration;
   options: FilmOptions;
 }>): Film {
-  const { STOCK_FPS, stockRequestSchema } = contracts;
+  const { STOCK_FPS, stockRequestStructureSchema } = contracts;
   const film: Film = _freezeSnapshot({
     ...base,
     kind: "stock",
-    ...stockRequestSchema.parse({
+    ...stockRequestStructureSchema.parse({
       preset: stock.id,
       ...excludeUndefinedShallow(omit(options, ["captions", "theme"])),
     }),
@@ -259,6 +268,9 @@ function _loadStockFilm({
     delivery: { width: 1280, height: 800 },
     source: "apps/ava-video-producer/src/stock/StockGraphic/StockGraphic.tsx",
   });
+  assertTextFitReport(
+    getFilmTextFitReport({ film, revision: contracts.sourceHash }),
+  );
   stockGenerations.set(film, contracts);
   return film;
 }
@@ -301,7 +313,7 @@ async function _loadStoryboardFilm({
     throw new Error("Unknown showcase film");
   }
   const source = `storyboards/${PLANS[id]}.json`;
-  const plan = storyboardSchema.parse(
+  const plan = storyboardStructureSchema.parse(
     JSON.parse(await fs.readFile(path.join(appRoot, source), "utf8")),
   );
   const configuredPlan = isContinuity
@@ -310,7 +322,7 @@ async function _loadStoryboardFilm({
         raw: _renderOptions(options),
       })
     : plan;
-  return {
+  const film: Film = {
     ...base,
     kind: "storyboard",
     plan: configuredPlan,
@@ -330,6 +342,14 @@ async function _loadStoryboardFilm({
     loop: plan.purpose === "loop",
     source: `apps/ava-video-producer/${source}`,
   };
+  assertTextFitReport(getFilmTextFitReport({ film, revision: source }));
+  makeStoryboardSchemaFromOptions({
+    themeSource: VideoThemeSnapshots.toSource({
+      snapshot: base.theme,
+      overrideIds: [id],
+    }),
+  }).parse(configuredPlan);
+  return film;
 }
 /**
  * Read current authored inputs and reject unknown IDs or unsupported options.

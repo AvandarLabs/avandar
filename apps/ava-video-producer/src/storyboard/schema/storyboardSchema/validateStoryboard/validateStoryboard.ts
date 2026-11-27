@@ -7,7 +7,10 @@ import { getSafeSceneHeight } from "./getSafeSceneHeight";
 import { validateStoryboardDimensions } from "./validateStoryboardDimensions";
 import { validateStoryboardNarration } from "./validateStoryboardNarration";
 import { validateStoryboardShot } from "./validateStoryboardShot";
-import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../../../videoTheme/videoTheme.types";
 import type {
   StoryboardIssue,
   StoryboardPlan,
@@ -51,6 +54,28 @@ function _getEffectivePlanTheme({
   return makeResolvedVideoThemeFromSource(scoped);
 }
 
+function _getEffectiveShotSource({
+  plan,
+  shot,
+  options,
+}: Readonly<Pick<EffectiveShotThemeOptions, "plan" | "shot" | "options">>):
+  | VideoThemeSource
+  | undefined {
+  if (!options?.themeSource) {
+    return undefined;
+  }
+  const planScoped = getScopedVideoThemeSource({
+    outer: options.themeSource,
+    inner: { patches: makeThemePatchesFromTheme(plan.theme) },
+  });
+  return shot.theme
+    ? getScopedVideoThemeSource({
+        outer: planScoped,
+        inner: { patches: makeThemePatchesFromTheme(shot.theme) },
+      })
+    : planScoped;
+}
+
 function _getEffectiveShotTheme({
   plan,
   shot,
@@ -62,15 +87,8 @@ function _getEffectiveShotTheme({
   if (!options?.themeSource || !shot.theme) {
     return planTheme;
   }
-  const planScoped = getScopedVideoThemeSource({
-    outer: options.themeSource,
-    inner: { patches: makeThemePatchesFromTheme(plan.theme) },
-  });
-  const shotScoped = getScopedVideoThemeSource({
-    outer: planScoped,
-    inner: { patches: makeThemePatchesFromTheme(shot.theme) },
-  });
-  return makeResolvedVideoThemeFromSource(shotScoped);
+  const shotScoped = _getEffectiveShotSource({ plan, shot, options });
+  return shotScoped ? makeResolvedVideoThemeFromSource(shotScoped) : planTheme;
 }
 
 function _validateAllShots({
@@ -88,6 +106,7 @@ function _validateAllShots({
   plan.shots.forEach((shot) => {
     starts.set(shot.id, totalFrames);
     totalFrames += shot.durationInFrames;
+    const shotSource = _getEffectiveShotSource({ plan, shot, options });
     const shotTheme = _getEffectiveShotTheme({
       plan,
       shot,
@@ -99,6 +118,7 @@ function _validateAllShots({
       shot,
       issue,
       theme: shotTheme,
+      shotSource,
       captionOptions: options?.captionOptions,
       sceneHeight,
     });

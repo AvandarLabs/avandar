@@ -5,6 +5,8 @@ import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThe
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm";
 import { hasProductShotsInStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
+import { assertTextFitReport } from "../textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
 import { FilmPicture } from "./FilmPicture";
 import type { Film } from "../showcase.types";
 
@@ -36,7 +38,11 @@ export function FilmComposition({
       : film;
   }, [film]);
   const dependencies = useMemo(() => {
-    return getFontDependenciesFromFilm(film);
+    const computed = getFontDependenciesFromFilm(film);
+    assertTextFitReport(
+      getFilmTextFitReport({ film, revision: computed.filmFontSignature }),
+    );
+    return computed;
   }, [film]);
   return (
     <FontReadinessGate

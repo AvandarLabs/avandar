@@ -4,6 +4,8 @@ import {
   getFontDependenciesFromStoryboard,
   hasProductShotsInStoryboard,
 } from "../showcase/fontDependencies/hostFontDependencyHelpers";
+import { assertTextFitReport } from "../showcase/textFit/assertTextFitReport";
+import { getStoryboardTextFitReport } from "../showcase/textFit/getStoryboardTextFitReport";
 import { FontReadinessGate } from "../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -27,19 +29,26 @@ export function ThemedStoryFilm({
   theme,
   productScene,
 }: Props): ReactNode {
-  const themedPlan = useMemo(() => {
-    return ContinuityThemePlans.fromVideoThemeSnapshot({
+  const { themedPlan, dependencies } = useMemo(() => {
+    const nextPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
       plan,
       snapshot: theme,
       overrideIds: [plan.id],
     });
-  }, [plan, theme]);
-  const dependencies = useMemo(() => {
-    return getFontDependenciesFromStoryboard({
+    const nextDependencies = getFontDependenciesFromStoryboard({
       plan,
       theme,
       showCaptions: plan.captions,
     });
+    assertTextFitReport(
+      getStoryboardTextFitReport({
+        plan,
+        theme,
+        revision: nextDependencies.filmFontSignature,
+        showCaptions: plan.captions,
+      }),
+    );
+    return { themedPlan: nextPlan, dependencies: nextDependencies };
   }, [plan, theme]);
   return (
     <FontReadinessGate

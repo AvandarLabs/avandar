@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { continuitySchema } from "../../../continuity/continuitySchema/continuitySchema";
+import {
+  continuitySchema,
+  continuityStructureSchema,
+} from "../../../continuity/continuitySchema/continuitySchema";
 import {
   stockRequestEnvelopeSchema,
   stockRequestSchema,
@@ -269,8 +272,14 @@ function _makeStockShotSchema(
   });
 }
 
+const continuityStructureShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("continuity"),
+  // A continuity shot can contain twelve independently timed beats.
+  durationInFrames: positiveFrames.max(12 * 1800),
+  props: continuityStructureSchema,
+});
 const sharedShotSchemas = [
-  continuityShotSchema,
   avandarShotSchema,
   titleShotSchema,
   graphShotSchema,
@@ -285,12 +294,14 @@ const sharedShotSchemas = [
 
 /** Structural shot schema without theme-blind geometric stock fitting. */
 export const shotStructureSchema = z.discriminatedUnion("scene", [
+  continuityStructureShotSchema,
   ...sharedShotSchemas,
   _makeStockShotSchema(stockRequestStructureSchema),
 ]);
 
 /** The scene discriminator is also the renderer's exhaustive registry. */
 export const shotSchema = z.discriminatedUnion("scene", [
+  continuityShotSchema,
   ...sharedShotSchemas,
   _makeStockShotSchema(stockRequestSchema),
 ]);

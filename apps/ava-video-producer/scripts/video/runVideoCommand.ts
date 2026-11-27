@@ -9,6 +9,7 @@ import { readPlan } from "../lib/planHelpers/planHelpers";
 import { productRequirements } from "../lib/productRequirements/productRequirements";
 import { requireLicense } from "../requireLicense";
 import { ProducerCli } from "../runProducerCommand/ProducerCli/ProducerCli.mjs";
+import { loadVideoThemeSnapshot } from "../videoTheme/loadVideoThemeSnapshot/loadVideoThemeSnapshot";
 import { alignRecording } from "./alignRecording";
 import { exportPlan } from "./exportPlan";
 import { makeValidationSummaryFromStoryboard } from "./makeValidationSummaryFromStoryboard";
@@ -33,7 +34,9 @@ export async function runVideoCommand(
   });
   // Authorize the plan workspace before opening the supplied plan file.
   // react-doctor-disable-next-line server-sequential-independent-await
-  const plan = await readPlan(options.filename);
+  const plan = await readPlan(options.filename, {
+    structuralOnly: ["preview", "render"].includes(options.command),
+  });
   if (
     ["preview", "render"].includes(options.command) &&
     productRequirements(plan).needsProduct
@@ -98,9 +101,17 @@ async function _runValidatedCommand({
   Readonly<{
     command: "validate" | "plan" | "preview" | "render";
   }>): Promise<void> {
+  const theme =
+    command === "preview" || command === "render"
+      ? await loadVideoThemeSnapshot({
+          request: { id: options.theme ?? "classic" },
+        })
+      : undefined;
   await validate({
     plan,
     workspace,
+    theme,
+    revision: options.filename,
   });
   await match(command)
     .with("validate", () => {

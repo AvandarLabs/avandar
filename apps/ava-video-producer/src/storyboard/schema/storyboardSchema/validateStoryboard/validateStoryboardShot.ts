@@ -10,7 +10,10 @@ import { validateStageShotGeometry } from "./validateStageShotGeometry";
 import { validateTiltedWindowShot } from "./validateTiltedWindowShot";
 import { validateTitleShot } from "./validateTitleShot";
 import { validateTypographyShot } from "./validateTypographyShot";
-import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../../../videoTheme/videoTheme.types";
 import type {
   StoryboardCaptionOptions,
   StoryboardIssue,
@@ -23,6 +26,7 @@ type ShotValidationOptions = {
   shot: StoryboardShot;
   issue: StoryboardIssue;
   theme?: Readonly<ResolvedVideoTheme>;
+  shotSource?: VideoThemeSource;
   captionOptions?: StoryboardCaptionOptions;
   sceneHeight?: number;
 };
@@ -76,6 +80,7 @@ export function validateStoryboardShot({
   shot,
   issue,
   theme,
+  shotSource,
   captionOptions,
   sceneHeight,
 }: Readonly<ShotValidationOptions>): void {
@@ -97,5 +102,12 @@ export function validateStoryboardShot({
     issue(`${shot.id}: the exit must start inside the shot`);
   }
   _checkScene({ plan, shot, issue, theme, captionOptions, sceneHeight });
-  validateStageShotGeometry({ plan, shot, sceneHeight, theme, issue });
+  validateStageShotGeometry({
+    plan,
+    shot,
+    sceneHeight,
+    theme,
+    shotSource,
+    issue,
+  });
 }
