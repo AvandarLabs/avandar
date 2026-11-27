@@ -10,7 +10,7 @@ import {
   getHeaderStageRolesFromProps,
   getStaticStageRolesFromShot,
   type StageRoleName,
-} from "./shotStageRoleHelpers";
+} from "./shotStageRoleHelpers/shotStageRoleHelpers";
 import type { ContinuityBeat } from "../../continuity/continuitySchema/continuitySchema";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { Shot, Storyboard } from "../../storyboard/schema/schema";
@@ -21,8 +21,6 @@ import type {
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { FontRegistryInputs } from "../../videoTheme/VideoThemeHashes/typographyDependencyHelpers";
 import type { Film } from "../showcase.types";
-
-export type { StageRoleName };
 
 /** Raw bindings and assets accumulated before final sorting and hashing. */
 export type CollectedFontDependencies = {

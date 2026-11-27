@@ -16,13 +16,13 @@ import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoT
 import {
   collectPlanFontDependencies,
   type CollectedFontDependencies,
-  type StageRoleName,
 } from "./shotFontDependencyHelpers";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { TextSlot } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
 import type { FontDependencies } from "../../videoTheme/typographyDependencies.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { Film } from "../showcase.types";
+import type { StageRoleName } from "./shotStageRoleHelpers/shotStageRoleHelpers";
 
 const EMPTY_COLLECTED: CollectedFontDependencies = { bindings: [], assets: [] };
 

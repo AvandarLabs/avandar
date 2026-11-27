@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getStaticStageRolesFromShot } from "./shotStageRoleHelpers";
-import type { Shot } from "../../storyboard/schema/schema";
+import type { Shot } from "../../../storyboard/schema/schema";
 
 const BASE_TIMING = {
   id: "shot-1",
@@ -103,24 +103,41 @@ test("tilted-window gates pair headline on pair layout and sceneBody on stat", (
   ]);
 });
 
-test("graph and flowchart emit sceneBody only when links carry labels", () => {
+test("graph emits sceneBody only when an edge carries a label", () => {
+  const nodes = [{ id: "a", label: "A", x: 0.2, y: 0.5 }];
   const plainGraph: Extract<Shot, { scene: "graph" }> = {
     ...BASE_TIMING,
     scene: "graph",
+    props: { nodes, edges: [{ id: "e1", from: "a", to: "a" }] },
+  };
+  const labeledGraph: Extract<Shot, { scene: "graph" }> = {
+    ...BASE_TIMING,
+    scene: "graph",
     props: {
-      nodes: [{ id: "a", label: "A", x: 0.2, y: 0.5 }],
-      edges: [{ id: "e1", from: "a", to: "a" }],
+      nodes,
+      edges: [{ id: "e1", from: "a", to: "a", label: "Calls" }],
     },
+  };
+  assert.deepEqual(getStaticStageRolesFromShot(plainGraph), ["cardTitle"]);
+  assert.deepEqual(getStaticStageRolesFromShot(labeledGraph), [
+    "cardTitle",
+    "sceneBody",
+  ]);
+});
+
+test("flowchart emits sceneBody only when a connector carries a label", () => {
+  const steps = [{ id: "s1", label: "One" }];
+  const plainFlow: Extract<Shot, { scene: "flowchart" }> = {
+    ...BASE_TIMING,
+    scene: "flowchart",
+    props: { steps, connectors: [{ from: "s1", to: "s1" }] },
   };
   const labeledFlow: Extract<Shot, { scene: "flowchart" }> = {
     ...BASE_TIMING,
     scene: "flowchart",
-    props: {
-      steps: [{ id: "s1", label: "One" }],
-      connectors: [{ from: "s1", to: "s1", label: "Next" }],
-    },
+    props: { steps, connectors: [{ from: "s1", to: "s1", label: "Next" }] },
   };
-  assert.deepEqual(getStaticStageRolesFromShot(plainGraph), ["cardTitle"]);
+  assert.deepEqual(getStaticStageRolesFromShot(plainFlow), ["cardTitle"]);
   assert.deepEqual(getStaticStageRolesFromShot(labeledFlow), [
     "cardTitle",
     "sceneBody",
@@ -134,6 +151,11 @@ test("bar-comparison emits sceneBody only when footnote or panel caption is set"
     scene: "bar-comparison",
     props: { panels: [basePanel] },
   };
+  const withFootnote: Extract<Shot, { scene: "bar-comparison" }> = {
+    ...BASE_TIMING,
+    scene: "bar-comparison",
+    props: { panels: [basePanel], footnote: "Fictional benchmark" },
+  };
   const captioned: Extract<Shot, { scene: "bar-comparison" }> = {
     ...BASE_TIMING,
     scene: "bar-comparison",
@@ -142,6 +164,11 @@ test("bar-comparison emits sceneBody only when footnote or panel caption is set"
   assert.deepEqual(getStaticStageRolesFromShot(plain), [
     "barLabel",
     "heroFigure",
+  ]);
+  assert.deepEqual(getStaticStageRolesFromShot(withFootnote), [
+    "barLabel",
+    "heroFigure",
+    "sceneBody",
   ]);
   assert.deepEqual(getStaticStageRolesFromShot(captioned), [
     "barLabel",

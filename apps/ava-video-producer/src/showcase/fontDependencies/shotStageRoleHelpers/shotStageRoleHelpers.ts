@@ -2,8 +2,8 @@
  * Pure stage role lookup for non-stock, non-continuity storyboard shot scenes.
  */
 import { match } from "ts-pattern";
-import type { Shot } from "../../storyboard/schema/schema";
-import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
+import type { Shot } from "../../../storyboard/schema/schema";
+import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
 
 /** Stage semantic text role key name. */
 export type StageRoleName = keyof ResolvedVideoSemantic["text"]["stage"];
@@ -65,9 +65,9 @@ function _getMediaRoles(
   ];
 }
 
-type LabeledLink = { label?: string };
-
-function _hasLabeledLink(items: readonly LabeledLink[]): boolean {
+function _hasLabeledLink(
+  items: ReadonlyArray<Readonly<{ label?: string }>>,
+): boolean {
   return items.some((item) => {
     return Boolean(item.label);
   });
