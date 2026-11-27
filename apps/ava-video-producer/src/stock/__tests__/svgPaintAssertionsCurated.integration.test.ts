@@ -71,11 +71,13 @@ test("measures GenericText curated presentation style, positioned tspans, spaces
       children: createElement(
         "svg",
         {},
-        createElement(
-          Text,
-          { role: "data", x: 60, y: 80, anchor: "start" },
-          "Cafe\u0301 ✓",
-        ),
+        createElement(Text, {
+          role: "data",
+          x: 60,
+          y: 80,
+          anchor: "start",
+          children: "Cafe\u0301 ✓",
+        }),
       ),
     }),
   );
