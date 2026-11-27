@@ -1,5 +1,3 @@
-// Registers the bundled faces the theme's text roles name.
-import "../../fonts";
 import { useVideoShapeScales } from "../../videoTheme/useVideoShapeScales";
 import { useVideoTheme } from "../../videoTheme/videoThemeHelpers";
 import type { CSSProperties } from "react";

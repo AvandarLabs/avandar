@@ -6,9 +6,10 @@ import {
   renderStill,
   selectComposition,
 } from "@remotion/renderer";
+import { getFontDependenciesFromStockRequest } from "../../src/showcase/fontDependencies/hostFontDependencyHelpers";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
-import { ensureDirectory } from "../lib/planHelpers/planHelpers";
+import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
 import { requireLicense } from "../requireLicense";
 import {
   type StockFingerprint,
@@ -24,16 +25,31 @@ type PreviewSession = {
   digest: string;
 };
 /** Bundles the stock renderer once into a fresh temporary folder. */
-async function _bundleStockRenderer(temporary: string): Promise<string> {
-  const publicDir = await ensureDirectory({
-    root: ROOT,
-    relative: "out/motion/bundle/empty-public",
+async function _bundleStockRenderer(
+  options: Readonly<{
+    temporary: string;
+    requests: readonly MotionRequest[];
+  }>,
+): Promise<string> {
+  const publicDir = path.join(options.temporary, "public");
+  const fontAssets = options.requests.flatMap((motionRequest) => {
+    return getFontDependenciesFromStockRequest({
+      request: motionRequest.request,
+      theme: motionRequest.theme,
+    }).assets;
+  });
+  await stageSelectedPublicAssets({
+    targetDirectory: publicDir,
+    fontRoot: ROOT,
+    mediaRoot: ROOT,
+    fontAssets,
+    mediaAssets: [],
   });
   return bundle({
     webpackOverride: makeWorkspaceWebpackConfigFromConfig,
     entryPoint: path.join(ROOT, "src/stock-entry.tsx"),
     rootDir: ROOT,
-    outDir: path.join(temporary, "renderer"),
+    outDir: path.join(options.temporary, "renderer"),
     publicDir,
   });
 }
@@ -180,7 +196,7 @@ export async function previewMotionRequests(
   // directory.
   // react-doctor-disable-next-line server-sequential-independent-await
   const temporary = await makeFreshMotionDirectory("bundle");
-  const serveUrl = await _bundleStockRenderer(temporary);
+  const serveUrl = await _bundleStockRenderer({ temporary, requests });
   // Open the owned browser only after bundling succeeds so a failed bundle
   // cannot leak it.
   // react-doctor-disable-next-line server-sequential-independent-await

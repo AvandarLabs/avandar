@@ -84,6 +84,7 @@ export async function preview({
     plan,
     directory,
     workspace,
+    theme,
   });
   const serveUrl = await bundlePreviewSite({ plan, directory, publicDir });
   const samples = await renderPreviewStills({

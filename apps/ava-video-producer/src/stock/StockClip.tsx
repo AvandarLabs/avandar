@@ -1,10 +1,13 @@
+import { useMemo, type ReactNode } from "react";
 import { useCurrentFrame } from "remotion";
+import { getFontDependenciesFromStockRequest } from "../showcase/fontDependencies/hostFontDependencyHelpers";
+import { FontReadinessGate } from "../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { StockGraphic } from "./StockGraphic/StockGraphic";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { StockRequest } from "./contracts/StockContract.types";
-import type { ReactNode } from "react";
+
 /** A stock request and the theme the `motion` CLI renders it in. */
 export type Props = StockRequest & {
   theme?: VideoThemeSnapshot;
@@ -13,20 +16,24 @@ export type Props = StockRequest & {
  * Standalone composition picture shares the gallery's validated SVG renderer.
  */
 export function StockClip({ theme, ...request }: Props): ReactNode {
+  const frame = useCurrentFrame();
+  const dependencies = useMemo(() => {
+    return getFontDependenciesFromStockRequest({ request, theme });
+  }, [request, theme]);
   return (
-    <VideoThemeProvider
-      source={VideoThemeSnapshots.toSource({
-        snapshot: theme,
-        overrideIds: [request.preset],
-      })}
-      element="none"
+    <FontReadinessGate
+      assets={dependencies.assets}
+      requestKey={dependencies.filmFontSignature}
     >
-      <StockGraphic
-        {...request}
-        frame={useCurrentFrame()}
-        width={1280}
-        height={800}
-      />
-    </VideoThemeProvider>
+      <VideoThemeProvider
+        source={VideoThemeSnapshots.toSource({
+          snapshot: theme,
+          overrideIds: [request.preset],
+        })}
+        element="none"
+      >
+        <StockGraphic {...request} frame={frame} width={1280} height={800} />
+      </VideoThemeProvider>
+    </FontReadinessGate>
   );
 }

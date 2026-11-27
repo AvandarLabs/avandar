@@ -17,7 +17,7 @@ import { StoryboardTimeline } from "../storyboard/schema/StoryboardTimeline";
 import { VideoTokenUsageContext } from "../videoTheme/TokenUsage/TokenUsage";
 import { useObservedTokenUsage } from "../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
 import { CaptionToggle } from "./CaptionToggle";
-import { LiveFilm } from "./LiveFilm";
+import { GatedLiveFilm } from "./GatedLiveFilm";
 import { LIVE_FILM_ID } from "./liveFilmId";
 import { postToParentGallery } from "./postToParentGallery";
 import { readSavedPlayback } from "./readSavedPlayback/readSavedPlayback";
@@ -274,7 +274,7 @@ export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
   return (
     <div className="liveFilm">
       <VideoTokenUsageContext.Provider value={usage.report}>
-        <LiveFilm
+        <GatedLiveFilm
           film={{ ...film, theme, plan: previewPlan }}
           player={player}
           previewFrames={previewFrames}

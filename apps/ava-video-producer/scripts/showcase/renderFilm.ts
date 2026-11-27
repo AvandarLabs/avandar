@@ -8,15 +8,14 @@ import {
   renderFrames,
 } from "@remotion/renderer";
 import { ContinuityThemePlans } from "../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
+import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
 import { buildProduct } from "../buildProduct/buildProduct";
 import { getSha256FromFile } from "../lib/getSha256FromFile";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import { getPreviewFramesFromPlan } from "../lib/planHelpers/getPreviewFramesFromPlan";
-import {
-  getAssetReferencesFromPlan,
-  getPublicAssetPathFromAsset,
-} from "../lib/planHelpers/planHelpers";
+import { getAssetReferencesFromPlan } from "../lib/planHelpers/planHelpers";
+import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
 import { requireLicense } from "../requireLicense";
 import {
   type StockFingerprint,
@@ -126,27 +125,13 @@ async function _prepare({
 }>) {
   await fs.mkdir(directory, { recursive: true });
   const publicDir = path.join(directory, "public");
-  await fs.mkdir(publicDir);
-  await fs.cp(
-    path.join(appRoot, "public/fonts"),
-    path.join(publicDir, "fonts"),
-    { recursive: true },
-  );
-  await Promise.all(
-    (film.plan ? getAssetReferencesFromPlan(film.plan) : []).map(
-      async (asset) => {
-        const target = path.join(publicDir, asset);
-        await fs.mkdir(path.dirname(target), { recursive: true });
-        await fs.copyFile(
-          await getPublicAssetPathFromAsset({
-            root: appRoot,
-            asset,
-          }),
-          target,
-        );
-      },
-    ),
-  );
+  await stageSelectedPublicAssets({
+    targetDirectory: publicDir,
+    fontRoot: appRoot,
+    mediaRoot: appRoot,
+    fontAssets: getFontDependenciesFromFilm(film).assets,
+    mediaAssets: film.plan ? getAssetReferencesFromPlan(film.plan) : [],
+  });
   await buildProduct();
   await fs.writeFile(
     path.join(directory, "inputs.json"),

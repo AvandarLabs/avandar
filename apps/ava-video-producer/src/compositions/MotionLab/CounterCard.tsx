@@ -1,5 +1,3 @@
-// Registers the bundled faces the theme's text roles name.
-import "../../fonts";
 import { Motion } from "../../motion";
 import { TextLayout } from "../../scenes/layout/TextLayout";
 import { StageTheme } from "../../scenes/StageTheme/StageTheme";

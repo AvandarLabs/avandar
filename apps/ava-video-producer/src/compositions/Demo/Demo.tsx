@@ -1,6 +1,4 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-// Registers the bundled faces the theme's text roles name.
-import "../../fonts";
 import { AppFrame } from "../../chrome/chrome";
 import { Motion } from "../../motion";
 import { StageTheme } from "../../scenes/StageTheme/StageTheme";

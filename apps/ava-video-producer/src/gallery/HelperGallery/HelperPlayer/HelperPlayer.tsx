@@ -1,8 +1,10 @@
 import { Player } from "@remotion/player";
+import { useMemo, type ReactNode } from "react";
+import { getFontDependenciesFromFilm } from "../../../showcase/fontDependencies/getFontDependenciesFromFilm";
+import { FontReadinessGate } from "../../../textMetrics/loading/FontReadinessGate";
 import { HelperComposition } from "./HelperComposition";
 import { useHelperFilmTheme } from "./useHelperFilmTheme";
 import type { Film } from "../../../showcase/showcase.types";
-import type { ReactNode } from "react";
 
 type Props = {
   film: Extract<Film, { kind: "helper" }>;
@@ -28,29 +30,37 @@ function _isReducedMotionPreferred(): boolean {
  */
 export function HelperPlayer({ film }: Readonly<Props>): ReactNode {
   const theme = useHelperFilmTheme(film);
+  const dependencies = useMemo(() => {
+    return getFontDependenciesFromFilm({ ...film, theme });
+  }, [film, theme]);
   return (
     <div className="liveFilm">
-      <Player
-        style={PLAYER_STYLE}
-        component={HelperComposition}
-        inputProps={{ helperId: film.helper, theme }}
-        compositionWidth={film.width}
-        compositionHeight={film.height}
-        durationInFrames={film.frames}
-        fps={film.fps}
-        controls
-        loop
-        autoPlay={!_isReducedMotionPreferred()}
-        clickToPlay={false}
-        spaceKeyToPlayOrPause
-        errorFallback={() => {
-          return (
-            <p className="liveError">
-              Preview unavailable. Check the showcase terminal, then reload.
-            </p>
-          );
-        }}
-      />
+      <FontReadinessGate
+        assets={dependencies.assets}
+        requestKey={dependencies.filmFontSignature}
+      >
+        <Player
+          style={PLAYER_STYLE}
+          component={HelperComposition}
+          inputProps={{ helperId: film.helper, theme }}
+          compositionWidth={film.width}
+          compositionHeight={film.height}
+          durationInFrames={film.frames}
+          fps={film.fps}
+          controls
+          loop
+          autoPlay={!_isReducedMotionPreferred()}
+          clickToPlay={false}
+          spaceKeyToPlayOrPause
+          errorFallback={() => {
+            return (
+              <p className="liveError">
+                Preview unavailable. Check the showcase terminal, then reload.
+              </p>
+            );
+          }}
+        />
+      </FontReadinessGate>
     </div>
   );
 }

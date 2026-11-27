@@ -3,8 +3,6 @@ import { AppFrame, Cursor } from "../../chrome/chrome";
 import { MOTION_LAB_LEN } from "../../composition-timing";
 import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
-// Registers the bundled faces the theme's text roles name.
-import "../../fonts";
 import { useVideoTheme } from "../../videoTheme/videoThemeHelpers";
 import { BuildingBlocks } from "./BuildingBlocks";
 import { ClickStudy } from "./ClickStudy";

@@ -52,6 +52,7 @@ async function _renderPicture({
     plan,
     directory,
     workspace,
+    theme,
   });
   await runPictureRender({ plan, directory, props, publicDir });
 }

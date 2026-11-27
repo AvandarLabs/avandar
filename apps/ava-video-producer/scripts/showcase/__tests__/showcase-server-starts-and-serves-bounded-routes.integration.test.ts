@@ -13,6 +13,7 @@ import {
   LICENSE_FIXTURE,
   LicenseFixtures,
 } from "../../../tests/LicenseFixtures";
+import { SHOWCASE_PUBLIC_FILES } from "../showcaseVitePluginHelpers";
 import { ShowcasePortFixture } from "./ShowcasePortFixture/ShowcasePortFixture";
 
 /** Reads every built showcase page and bundle, and the product bundle. */
@@ -116,6 +117,10 @@ const REFUSED_PATHS = [
   "/scripts/showcase/server/server.ts",
   "/out/showcase/exports/",
   "/not-a-page.html",
+  "/fonts/unregistered.woff2",
+  "/fonts/figtreeStudio/900.woff2",
+  "/fonts/README.md",
+  "/fonts/OFL-Figtree.txt",
 ] as const;
 
 type ShowcaseRequest = {
@@ -247,15 +252,20 @@ async function _verifyPages(port: number): Promise<void> {
 }
 
 async function _verifyStaticRoutes(port: number): Promise<void> {
+  const registeredPublicRoutes = Object.keys(SHOWCASE_PUBLIC_FILES);
+  assert.ok(
+    registeredPublicRoutes.includes("/fonts/figtreeStudio/400.woff2"),
+    "curated font route registered",
+  );
   await Promise.all(
     [
-      "/brand/avandar-logo.png",
-      "/fonts/figtree-latin.woff2",
+      ...registeredPublicRoutes,
       "/assets/title-study-poster.jpg",
       "/assets/avandar-home-poster.jpg?v=83129cdbb0e7",
     ].map(async (pathname) => {
       const response = await _request({ port, pathname });
       assert.equal(response.status, 200, pathname);
+      assert.ok(response.body.length > 0, `${pathname} is non-empty`);
     }),
   );
   await Promise.all(

@@ -1,14 +1,35 @@
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
+import { CURATED_FONT_INSTANCES } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { VideoFonts } from "../../src/videoTheme/videoFontRegistry/VideoFonts";
 import { ProductSources } from "../lib/ProductSources";
 import { refreshPalette } from "./refreshPalette";
 import type { Alias, Plugin } from "vite";
 
-/** Brand files from `public/` that showcase pages load, by served path. */
-export const SHOWCASE_PUBLIC_FILES: Readonly<Record<string, string>> = {
-  "/fonts/figtree-latin.woff2": "fonts/figtree-latin.woff2",
-  "/brand/avandar-logo.png": "avandar/logo.png",
-};
+function _buildShowcasePublicFiles(): Readonly<Record<string, string>> {
+  const fontEntries: Array<[string, string]> = [
+    ...VideoFonts.listBundledVideoFonts().map((font): [string, string] => {
+      return [`/${font.file}`, font.file];
+    }),
+    ...CURATED_FONT_INSTANCES.map((instance): [string, string] => {
+      const publicPath = instance.assetPath.startsWith("public/")
+        ? instance.assetPath.slice("public/".length)
+        : instance.assetPath;
+      return [`/${publicPath}`, publicPath];
+    }),
+  ];
+  return Object.freeze({
+    ...Object.fromEntries(fontEntries),
+    "/brand/avandar-logo.png": "avandar/logo.png",
+  });
+}
+
+/**
+ * Exact brand and registered font files from `public/` that showcase pages
+ * serve, derived from the video font registry and curated font manifest.
+ */
+export const SHOWCASE_PUBLIC_FILES: Readonly<Record<string, string>> =
+  _buildShowcasePublicFiles();
 
 /** The id pages and the theme stylesheet link resolve to. */
 const SHOWCASE_THEME_ID = "\0showcase-theme.css";
@@ -37,9 +58,8 @@ export function createProductBundlePlugin(productDirectory: string): Plugin {
 }
 
 /**
- * Aliases for the brand files pages and stylesheets reference by served path,
- * so Vite bundles them instead of copying the whole `public/` folder. CSS
- * `url()` references resolve through aliases, not plugin hooks.
+ * Aliases for the brand and font files pages and stylesheets reference by
+ * served path, so Vite bundles CSS references instead of copying `public/`.
  */
 export function makePublicFileAliasesFromAppRoot(appRoot: string): Alias[] {
   return Object.entries(SHOWCASE_PUBLIC_FILES).map(([servedPath, file]) => {
@@ -50,7 +70,7 @@ export function makePublicFileAliasesFromAppRoot(appRoot: string): Alias[] {
   });
 }
 
-/** Avandar theme sources whose edits refresh the gallery palette. */
+/** Avandar theme and font registry sources whose edits refresh the gallery. */
 async function _findThemeSourceFiles(appRoot: string): Promise<string[]> {
   const product = ProductSources.getProductRootFromProducerRoot(appRoot);
   const themeDirectory = path.join(product, "src/config/Theme");
@@ -60,8 +80,21 @@ async function _findThemeSourceFiles(appRoot: string): Promise<string[]> {
   }).catch(() => {
     return [];
   });
+  const fontFiles = Object.entries(SHOWCASE_PUBLIC_FILES)
+    .filter(([servedPath]) => {
+      return servedPath.startsWith("/fonts/");
+    })
+    .map(([, relativePath]) => {
+      return path.join(appRoot, "public", relativePath);
+    });
   return [
     path.join(product, "shared/config/Theme.ts"),
+    path.join(
+      appRoot,
+      "src/videoTheme/videoFontRegistry/videoFontRegistry.json",
+    ),
+    path.join(appRoot, "src/textMetrics/data/manifest.json"),
+    ...fontFiles,
     ...entries
       .filter((entry) => {
         return entry.isFile() && /\.tsx?$/.test(entry.name);
@@ -74,9 +107,9 @@ async function _findThemeSourceFiles(appRoot: string): Promise<string[]> {
 
 /**
  * Refreshes the palette JSON and theme stylesheet from the Avandar theme at
- * the start of every build, and rebuilds when a theme source changes. The
- * stylesheet is served as a virtual module so writing it never retriggers a
- * watched build.
+ * the start of every build, and rebuilds when a theme or font source changes.
+ * The stylesheet is served as a virtual module so writing it never retriggers
+ * a watched build.
  */
 export function createShowcaseThemePlugin({
   appRoot,
