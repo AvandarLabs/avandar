@@ -140,6 +140,16 @@ function _collectShelterTimelineObstacles(
   };
 }
 
+function _getAlwaysVisibleTextBands(
+  headerSlots: readonly WrappedTextSlot[],
+): StockSlotLineBox[] {
+  return headerSlots
+    .filter((slot) => {
+      return slot.slotId !== "copy.context";
+    })
+    .flatMap(getStockSlotLineBounds);
+}
+
 /**
  * Declares context, accounting, legend, revealed measures/summary, and moving
  * excluded-tile role-number slots for `shelter-usable-area-capacity`.
@@ -165,9 +175,8 @@ export function getShelterUsableAreaCapacityTextSlots({
     theme,
     timeline,
     metrics,
-    foregroundTextBands: [...headerSlots, ...revealedSlots].flatMap(
-      getStockSlotLineBounds,
-    ),
+    alwaysVisibleTextBands: _getAlwaysVisibleTextBands(headerSlots),
+    revealedTextBands: revealedSlots.flatMap(getStockSlotLineBounds),
   };
   return withStockTextClearance(
     [...headerSlots, ...revealedSlots, ...getShelterTileSlots(input, theme)],

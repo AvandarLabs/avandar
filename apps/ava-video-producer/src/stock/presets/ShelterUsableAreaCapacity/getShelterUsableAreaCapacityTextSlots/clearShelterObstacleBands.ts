@@ -25,6 +25,61 @@ function _createEdgesFromRect(
   };
 }
 
+function _appendShelterMotion(
+  motions: readonly ShelterMotionKind[],
+  motionKind: ShelterMotionKind,
+): readonly ShelterMotionKind[] {
+  return motions.some((existing) => {
+    return existing === motionKind;
+  })
+    ? motions
+    : [...motions, motionKind];
+}
+
+/** Shifts one shelter obstacle vertically by `+lift` with relative tagging. */
+export function shiftShelterObstacleY(
+  obstacle: Readonly<ShelterObstacle>,
+  lift: number,
+  addsRelativeEntrance: boolean,
+): ShelterObstacle {
+  const motions =
+    addsRelativeEntrance && Math.abs(lift) > 1e-9
+      ? _appendShelterMotion(obstacle.motions, "entrance")
+      : !addsRelativeEntrance && obstacle.kind === "box"
+        ? []
+        : obstacle.motions;
+  return {
+    ...obstacle,
+    motions,
+    box: {
+      xMin: obstacle.box.xMin,
+      xMax: obstacle.box.xMax,
+      yMin: obstacle.box.yMin + lift,
+      yMax: obstacle.box.yMax + lift,
+    },
+  };
+}
+
+/** Shifts foreground text line bands vertically by `+lift` with motion tags. */
+export function createShiftedShelterTextObstacles(
+  bands: readonly StockSlotLineBox[],
+  lift: number,
+  motions: readonly ShelterMotionKind[],
+): ShelterObstacle[] {
+  return bands.map((band): ShelterObstacle => {
+    return {
+      box: {
+        xMin: band.xMin,
+        xMax: band.xMax,
+        yMin: band.yMin + lift,
+        yMax: band.yMax + lift,
+      },
+      kind: "static",
+      motions,
+    };
+  });
+}
+
 /** Tightens `baseRect` against tagged shelter obstacle boxes. */
 export function clearShelterObstacleBands(
   bands: readonly StockSlotLineBox[],

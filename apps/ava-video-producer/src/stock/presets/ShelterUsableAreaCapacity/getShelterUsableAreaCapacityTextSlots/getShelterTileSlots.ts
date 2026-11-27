@@ -19,8 +19,10 @@ import {
 } from "../ShelterUsableAreaCapacityTextGeometry";
 import {
   clearShelterObstacleBands,
+  createShiftedShelterTextObstacles,
   doesShelterCategoryContribute,
   doesShelterMotionStrictlyTighten,
+  shiftShelterObstacleY,
   type ShelterObstacle,
 } from "./clearShelterObstacleBands";
 import {
@@ -40,7 +42,8 @@ export type ShelterTileClearContext = {
   theme: ResolvedVideoTheme;
   timeline: readonly ShelterFramePose[];
   metrics: Readonly<ShelterThemeMetrics>;
-  foregroundTextBands: readonly StockSlotLineBox[];
+  alwaysVisibleTextBands: readonly StockSlotLineBox[];
+  revealedTextBands: readonly StockSlotLineBox[];
 };
 
 const UNIT = SHELTER_UNIT_HALF_STROKE;
@@ -86,21 +89,6 @@ function _createOwnTileBorderObstacles(
   });
 }
 
-function _shiftObstacleY(
-  obstacle: Readonly<ShelterObstacle>,
-  lift: number,
-): ShelterObstacle {
-  return {
-    ...obstacle,
-    box: {
-      xMin: obstacle.box.xMin,
-      xMax: obstacle.box.xMax,
-      yMin: obstacle.box.yMin + lift,
-      yMax: obstacle.box.yMax + lift,
-    },
-  };
-}
-
 function _getShiftedForegroundObstacles(
   context: Readonly<ShelterTileClearContext>,
   index: number,
@@ -110,32 +98,37 @@ function _getShiftedForegroundObstacles(
     context.metrics.divisionHalf,
   );
   return context.timeline.flatMap((pose) => {
+    const hasLift = Math.abs(pose.lift) > 1e-9;
     const laterTiles = pose.tiles.slice(index + 1).flatMap((other) => {
       return getShelterTileBoxes(other, pose.unroll).map((obstacle) => {
-        return _shiftObstacleY(obstacle, pose.lift);
+        return shiftShelterObstacleY(obstacle, pose.lift, other.isSleeping);
       });
     });
     const shiftedDivisions =
       pose.reveal > 0
         ? divisions.map((obstacle) => {
-            return _shiftObstacleY(obstacle, pose.lift);
+            return shiftShelterObstacleY(obstacle, pose.lift, true);
           })
         : [];
-    const shiftedText: ShelterObstacle[] = context.foregroundTextBands.map(
-      (band) => {
-        return {
-          box: {
-            xMin: band.xMin,
-            xMax: band.xMax,
-            yMin: band.yMin + pose.lift,
-            yMax: band.yMax + pose.lift,
-          },
-          kind: "static",
-          motions: pose.lift !== 0 ? ["entrance"] : [],
-        };
-      },
+    const alwaysVisibleText = createShiftedShelterTextObstacles(
+      context.alwaysVisibleTextBands,
+      pose.lift,
+      hasLift ? ["entrance"] : [],
     );
-    return [...laterTiles, ...shiftedDivisions, ...shiftedText];
+    const revealedText =
+      pose.reveal > 0
+        ? createShiftedShelterTextObstacles(
+            context.revealedTextBands,
+            pose.lift,
+            hasLift ? ["reveal", "entrance"] : ["reveal"],
+          )
+        : [];
+    return [
+      ...laterTiles,
+      ...shiftedDivisions,
+      ...alwaysVisibleText,
+      ...revealedText,
+    ];
   });
 }
 

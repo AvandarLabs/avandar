@@ -9,6 +9,12 @@ import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout
 import type { Input } from "../presets/SharedWorkshopBooking/SharedWorkshopBooking.schema";
 
 const preset = "shared-workshop-booking";
+const OVERSHOOT_CURVES: ReadonlyArray<
+  readonly [number, number, number, number]
+> = [
+  [0.3, 2, 0.6, 2],
+  [0.3, -1, 0.6, -1],
+];
 
 function _createMovingClearInput(): Input {
   const base = stockContracts[preset].defaultInput;
@@ -129,13 +135,46 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
+test("shared-workshop-booking attributes shifted obstacles to travel on stripNumber and personNumber", () => {
+  const badgeInput: Input = {
+    ..._createMovingClearInput(),
+    showUsageTurns: false,
+  };
+  assert.equal(fixtures.report(preset, badgeInput).ok, true);
+  OVERSHOOT_CURVES.forEach((curve) => {
+    const report = fixtures.report(
+      preset,
+      badgeInput,
+      _patchOvershoot("travel", curve),
+    );
+    assert.ok(
+      _hasUnsupportedGeometry(
+        report,
+        "requests.0.stripNumber",
+        "motion.travel.easing",
+      ) &&
+        _hasUnsupportedGeometry(
+          report,
+          "requests.0.personNumber",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "requests.1.stripNumber",
+          "motion.travel.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "requests.1.personNumber",
+          "motion.travel.easing",
+        ),
+    );
+  });
+});
+
 test("shared-workshop-booking guards positive and negative overshoot travel differentially and admits tempos", () => {
   const moving = _createMovingClearInput();
-  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
-    [0.3, 2, 0.6, 2],
-    [0.3, -1, 0.6, -1],
-  ];
-  curves.forEach((curve) => {
+  OVERSHOOT_CURVES.forEach((curve) => {
     const source = _patchOvershoot("travel", curve);
     const report = fixtures.report(preset, moving, source);
     assert.equal(report.ok, false);

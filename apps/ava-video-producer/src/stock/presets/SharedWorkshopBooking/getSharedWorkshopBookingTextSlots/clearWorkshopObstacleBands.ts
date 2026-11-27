@@ -10,34 +10,18 @@ import type { WorkshopMotionKind } from "../SharedWorkshopBookingTextGeometry";
 /** A 2D point in Shared Workshop Booking viewBox coordinates. */
 export type WorkshopPoint = Readonly<{ x: number; y: number }>;
 
-type WorkshopBoxObstacle = Readonly<{
-  shape: "box";
-  box: StockObstacleBox;
-  kind: "box" | "shape" | "static";
-  motions: readonly WorkshopMotionKind[];
-}>;
-
-type WorkshopPolygonObstacle = Readonly<{
-  shape: "polygon";
-  points: readonly WorkshopPoint[];
-  kind: "box" | "shape" | "static";
-  motions: readonly WorkshopMotionKind[];
-}>;
-
-type WorkshopCircleObstacle = Readonly<{
-  shape: "circle";
-  centerX: number;
-  centerY: number;
-  radius: number;
+type WorkshopObstacleMeta = Readonly<{
   kind: "box" | "shape" | "static";
   motions: readonly WorkshopMotionKind[];
 }>;
 
 /** Obstacles with exact geometry, sketch kind, and motion tags. */
-export type WorkshopObstacle =
-  | WorkshopBoxObstacle
-  | WorkshopPolygonObstacle
-  | WorkshopCircleObstacle;
+export type WorkshopObstacle = WorkshopObstacleMeta &
+  Readonly<
+    | { shape: "box"; box: StockObstacleBox }
+    | { shape: "polygon"; points: readonly WorkshopPoint[] }
+    | { shape: "circle"; centerX: number; centerY: number; radius: number }
+  >;
 
 function _createEdgesFromRect(
   rectangle: Readonly<StockTextRectangle>,
@@ -186,16 +170,35 @@ function _sliceCircleForBand(
   return boxes;
 }
 
+function _appendWorkshopMotion(
+  motions: readonly WorkshopMotionKind[],
+  motionKind: WorkshopMotionKind,
+): readonly WorkshopMotionKind[] {
+  return motions.some((existing) => {
+    return existing === motionKind;
+  })
+    ? motions
+    : [...motions, motionKind];
+}
+
 /** Shifts obstacles by `(-deltaX, -deltaY)` into a moving slot's frame. */
 export function shiftWorkshopObstacles(
   obstacles: readonly WorkshopObstacle[],
   deltaX: number,
   deltaY: number,
+  relativeMotion?: WorkshopMotionKind,
 ): WorkshopObstacle[] {
+  const hasRelativeShift =
+    relativeMotion !== undefined &&
+    (Math.abs(deltaX) > 1e-9 || Math.abs(deltaY) > 1e-9);
   return obstacles.map((obstacle) => {
+    const motions = hasRelativeShift
+      ? _appendWorkshopMotion(obstacle.motions, relativeMotion)
+      : obstacle.motions;
     if (obstacle.shape === "box") {
       return {
         ...obstacle,
+        motions,
         box: {
           xMin: obstacle.box.xMin - deltaX,
           xMax: obstacle.box.xMax - deltaX,
@@ -207,6 +210,7 @@ export function shiftWorkshopObstacles(
     if (obstacle.shape === "polygon") {
       return {
         ...obstacle,
+        motions,
         points: obstacle.points.map((point) => {
           return { x: point.x - deltaX, y: point.y - deltaY };
         }),
@@ -214,6 +218,7 @@ export function shiftWorkshopObstacles(
     }
     return {
       ...obstacle,
+      motions,
       centerX: obstacle.centerX - deltaX,
       centerY: obstacle.centerY - deltaY,
     };

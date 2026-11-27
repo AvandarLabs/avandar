@@ -59,6 +59,39 @@ function _createShiftedBandObstacles(
   });
 }
 
+function _createTextObstaclesForRequest(
+  requestPose: Readonly<WorkshopFramePose["requests"][number]>,
+  requestIndex: number,
+  stripBandsByIndex: ReadonlyArray<readonly StockSlotLineBox[]>,
+  personBandsByIndex: ReadonlyArray<readonly StockSlotLineBox[]>,
+  excludeKey?: string,
+): WorkshopObstacle[] {
+  const isStripMoving =
+    requestPose.horizontal !== 0 || requestPose.vertical !== 0;
+  const isPersonMoving = isStripMoving || requestPose.use !== 0;
+  const refPersonX = requestPose.requestedX + requestPose.width / 2;
+  const refPersonY = requestPose.requestedY - 28;
+  const stripObstacles =
+    excludeKey === `strip:${requestIndex}`
+      ? []
+      : _createShiftedBandObstacles(
+          stripBandsByIndex[requestIndex] ?? [],
+          requestPose.x - requestPose.requestedX,
+          requestPose.y - requestPose.requestedY,
+          isStripMoving ? ["travel"] : [],
+        );
+  const personObstacles =
+    excludeKey === `person:${requestIndex}`
+      ? []
+      : _createShiftedBandObstacles(
+          personBandsByIndex[requestIndex] ?? [],
+          requestPose.personX - refPersonX,
+          requestPose.personY - refPersonY,
+          isPersonMoving ? ["travel"] : [],
+        );
+  return [...stripObstacles, ...personObstacles];
+}
+
 function _getTextObstaclesAtPose(
   pose: Readonly<WorkshopFramePose>,
   stripBandsByIndex: ReadonlyArray<readonly StockSlotLineBox[]>,
@@ -66,30 +99,13 @@ function _getTextObstaclesAtPose(
   excludeKey?: string,
 ): WorkshopObstacle[] {
   return pose.requests.flatMap((requestPose, requestIndex) => {
-    const isStripMoving =
-      requestPose.horizontal !== 0 || requestPose.vertical !== 0;
-    const isPersonMoving = isStripMoving || requestPose.use !== 0;
-    const refPersonX = requestPose.requestedX + requestPose.width / 2;
-    const refPersonY = requestPose.requestedY - 28;
-    const stripObstacles =
-      excludeKey === `strip:${requestIndex}`
-        ? []
-        : _createShiftedBandObstacles(
-            stripBandsByIndex[requestIndex] ?? [],
-            requestPose.x - requestPose.requestedX,
-            requestPose.y - requestPose.requestedY,
-            isStripMoving ? ["travel"] : [],
-          );
-    const personObstacles =
-      excludeKey === `person:${requestIndex}`
-        ? []
-        : _createShiftedBandObstacles(
-            personBandsByIndex[requestIndex] ?? [],
-            requestPose.personX - refPersonX,
-            requestPose.personY - refPersonY,
-            isPersonMoving ? ["travel"] : [],
-          );
-    return [...stripObstacles, ...personObstacles];
+    return _createTextObstaclesForRequest(
+      requestPose,
+      requestIndex,
+      stripBandsByIndex,
+      personBandsByIndex,
+      excludeKey,
+    );
   });
 }
 
@@ -150,12 +166,77 @@ export function createWorkshopClearEnvironment(
   };
 }
 
+function _getOtherRequestObstacles(
+  context: Readonly<WorkshopRequestClearContext>,
+  pose: Readonly<WorkshopFramePose>,
+  excludeIndex: number,
+): WorkshopObstacle[] {
+  return pose.requests.flatMap((requestPose, requestIndex) => {
+    return requestIndex === excludeIndex
+      ? []
+      : [
+          ...getWorkshopRequestPoseObstacles(
+            requestPose,
+            context.metrics,
+            true,
+          ),
+          ..._createTextObstaclesForRequest(
+            requestPose,
+            requestIndex,
+            context.stripBandsByIndex,
+            context.personBandsByIndex,
+          ),
+        ];
+  });
+}
+
+function _collectShiftedBadgePoseObstacles(
+  context: Readonly<WorkshopRequestClearContext>,
+  pose: Readonly<WorkshopFramePose>,
+  index: number,
+  badgeKind: "strip" | "person",
+  deltaX: number,
+  deltaY: number,
+): WorkshopObstacle[] {
+  const current = pose.requests[index];
+  const isSameCoMoving = current.use === 0;
+  const sameObstacles = [
+    ...getWorkshopRequestPoseObstacles(
+      current,
+      context.metrics,
+      badgeKind === "person",
+    ),
+    ..._createTextObstaclesForRequest(
+      current,
+      index,
+      context.stripBandsByIndex,
+      context.personBandsByIndex,
+      `${badgeKind}:${index}`,
+    ),
+  ];
+  const relativeObstacles = [
+    ...context.staticObstacles,
+    ...context.staticTextObstacles,
+    ..._getOtherRequestObstacles(context, pose, index),
+    ...(isSameCoMoving ? [] : sameObstacles),
+  ];
+  const coMovingObstacles = isSameCoMoving
+    ? sameObstacles.map((obstacle) => {
+        return { ...obstacle, motions: [] };
+      })
+    : [];
+  return [
+    ...shiftWorkshopObstacles(relativeObstacles, deltaX, deltaY, "travel"),
+    ...shiftWorkshopObstacles(coMovingObstacles, deltaX, deltaY),
+  ];
+}
+
 /** Returns obstacles shifted into one moving strip-number slot's frame. */
 export function getWorkshopShiftedStripObstacles(
   context: Readonly<WorkshopRequestClearContext>,
   index: number,
 ): WorkshopObstacle[] {
-  const { timeline, metrics, staticObstacles, staticTextObstacles } = context;
+  const { timeline, metrics } = context;
   const referencePose = timeline[0].requests[index];
   const ownBorders = getWorkshopRectBorderObstacles(
     referencePose.requestedX,
@@ -168,26 +249,11 @@ export function getWorkshopShiftedStripObstacles(
   );
   const shiftedPerFrame = timeline.flatMap((pose) => {
     const current = pose.requests[index];
-    const poseObstacles = pose.requests.flatMap((requestPose, requestIndex) => {
-      return getWorkshopRequestPoseObstacles(
-        requestPose,
-        metrics,
-        requestIndex !== index,
-      );
-    });
-    const textObstacles = _getTextObstaclesAtPose(
+    return _collectShiftedBadgePoseObstacles(
+      context,
       pose,
-      context.stripBandsByIndex,
-      context.personBandsByIndex,
-      `strip:${index}`,
-    );
-    return shiftWorkshopObstacles(
-      [
-        ...staticObstacles,
-        ...staticTextObstacles,
-        ...poseObstacles,
-        ...textObstacles,
-      ],
+      index,
+      "strip",
       current.x - referencePose.requestedX,
       current.y - referencePose.requestedY,
     );
@@ -202,25 +268,13 @@ export function getWorkshopShiftedPersonObstacles(
   referencePersonX: number,
   referencePersonY: number,
 ): WorkshopObstacle[] {
-  const { timeline, metrics, staticObstacles, staticTextObstacles } = context;
-  return timeline.flatMap((pose) => {
+  return context.timeline.flatMap((pose) => {
     const current = pose.requests[index];
-    const poseObstacles = pose.requests.flatMap((requestPose) => {
-      return getWorkshopRequestPoseObstacles(requestPose, metrics, true);
-    });
-    const textObstacles = _getTextObstaclesAtPose(
+    return _collectShiftedBadgePoseObstacles(
+      context,
       pose,
-      context.stripBandsByIndex,
-      context.personBandsByIndex,
-      `person:${index}`,
-    );
-    return shiftWorkshopObstacles(
-      [
-        ...staticObstacles,
-        ...staticTextObstacles,
-        ...poseObstacles,
-        ...textObstacles,
-      ],
+      index,
+      "person",
       current.personX - referencePersonX,
       current.personY - referencePersonY,
     );

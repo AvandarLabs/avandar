@@ -98,6 +98,80 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _createExcludedFootprintInput(usable: string): Input {
+  const base = stockContracts[preset].defaultInput;
+  return {
+    ...base,
+    floorTiles: [
+      { id: "s0", column: 0, row: 0, role: "sleeping" },
+      { id: "s1", column: 1, row: 0, role: "sleeping" },
+      { id: "c2", column: 0, row: 2, role: "circulation" },
+      { id: "s3", column: 0, row: 1, role: "sleeping" },
+    ],
+    copy: { ...base.copy, usable },
+  };
+}
+
+function _patchWideNegativeEntrance(): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            easing: { overshoot: [0.3, -1, 0.6, -1] },
+            strokeWidth: { wide: 12 },
+          },
+          semantic: {
+            stroke: { default: "$atomic.strokeWidth.wide" },
+            motion: {
+              easingProfile: "authored",
+              entrance: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("shelter-usable-area-capacity gates revealed text on reveal > 0 and tags shifted entrance obstacles", () => {
+  const base = stockContracts[preset].defaultInput;
+  const source = _patchWideNegativeEntrance();
+  const nonBlankSlots = fixtures.slots(
+    preset,
+    _createExcludedFootprintInput(base.copy.usable),
+    source,
+  );
+  const blankSlots = fixtures.slots(
+    preset,
+    _createExcludedFootprintInput(" "),
+    source,
+  );
+  const nonBlankTile = nonBlankSlots.find((slot) => {
+    return slot.slotId === "floorTiles.2.roleNumber";
+  });
+  const blankTile = blankSlots.find((slot) => {
+    return slot.slotId === "floorTiles.2.roleNumber";
+  });
+  assert.ok(nonBlankTile?.availableBounds && blankTile?.availableBounds);
+  assert.equal(
+    nonBlankTile.availableBounds.height,
+    blankTile.availableBounds.height,
+  );
+  const report = fixtures.report(
+    preset,
+    _createExcludedFootprintInput(base.copy.usable),
+    source,
+  );
+  assert.ok(
+    _hasUnsupported(
+      report,
+      "floorTiles.2.roleNumber",
+      "motion.entrance.easing",
+    ),
+  );
+});
+
 test("shelter-usable-area-capacity guards positive and negative entrance and reveal overshoot differentially", () => {
   const base = stockContracts[preset].defaultInput;
   const wideGross: Input = {
