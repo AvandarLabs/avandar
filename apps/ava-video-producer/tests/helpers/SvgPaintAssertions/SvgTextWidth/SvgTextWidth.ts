@@ -24,14 +24,6 @@ export type SvgTextMetrics = {
   bottom: number;
 };
 
-type SvgAttributeMetricsOptions = {
-  text: string;
-  attributes: Readonly<Record<string, string>>;
-  fallbackFontSize?: number;
-  anchor?: "start" | "middle" | "end";
-  baseline?: number;
-};
-
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
@@ -123,62 +115,10 @@ function _getWidthFromText(
   return _getMetricsFromText(options).width;
 }
 
-function _getPositiveFontSize(
-  rawSize: string | undefined,
-  fallbackFontSize: number,
-): number {
-  const parsed = rawSize
-    ? Number(rawSize.replace(/px$/i, ""))
-    : fallbackFontSize;
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallbackFontSize;
-}
-
-function _getMetricsFromSvgAttributes({
-  text,
-  attributes,
-  fallbackFontSize = 16,
-  anchor,
-  baseline,
-}: Readonly<SvgAttributeMetricsOptions>): SvgTextMetrics {
-  const curated = attributes.style
-    ? SvgTextStyleHelpers.getCuratedPresentationStyleFromCss(attributes.style)
-    : undefined;
-  const read = (key: string): string | undefined => {
-    return curated?.[key] ?? attributes[key];
-  };
-  const fontSize = _getPositiveFontSize(read("font-size"), fallbackFontSize);
-  const rawSpacing = read("letter-spacing");
-  const rawAnchor = attributes["text-anchor"];
-  const resolvedAnchor =
-    anchor ??
-    (rawAnchor === "middle" || rawAnchor === "end" ? rawAnchor : "start");
-  return _getMetricsFromText({
-    text,
-    fontSize,
-    fontFamily: read("font-family"),
-    fontWeight: SvgTextStyleHelpers.getFontWeightFromSvgValue({
-      value: read("font-weight"),
-      fallback: undefined,
-    }),
-    letterSpacing: SvgTextStyleHelpers.getLetterSpacingFromSvgValue({
-      value: rawSpacing,
-      fontSize,
-      fallback: 0,
-    }),
-    hasExplicitLetterSpacing: rawSpacing !== undefined,
-    fontVariantNumeric: read("font-variant-numeric"),
-    fontFeatureSettings: read("font-feature-settings"),
-    anchor: resolvedAnchor,
-    baseline,
-  });
-}
-
 /** Style-aware SVG text width and bounds helpers for paint assertions. */
 export const SvgTextWidth = {
   /** Returns the painted advance width for curated or Classic SVG text. */
   fromText: _getWidthFromText,
   /** Returns advance width plus baseline-positioned ink/envelope bounds. */
   getMetricsFromText: _getMetricsFromText,
-  /** Measures text directly from parsed SVG element attributes. */
-  getMetricsFromSvgAttributes: _getMetricsFromSvgAttributes,
 };
