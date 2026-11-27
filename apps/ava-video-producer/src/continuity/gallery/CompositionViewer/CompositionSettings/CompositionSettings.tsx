@@ -28,9 +28,11 @@ type Props = Readonly<{
 function useCompositionDraftTheme({
   selected,
   player,
+  appearance,
 }: Readonly<{
   selected: ContinuityCatalogEntry;
   player: RefObject<HTMLIFrameElement | null>;
+  appearance: ReturnType<typeof useCompositionAppearance>;
 }>) {
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const isScene = isSceneEntry(selected);
@@ -52,14 +54,28 @@ function useCompositionDraftTheme({
       itemId: selected.id,
     });
   }, [library, themeId, validDraft, selected.id]);
+  const appearanceKey = isScene ? "" : JSON.stringify(appearance.draft);
   const theme = useCompositionTheme({
     id: selected.id,
     player,
     snapshot,
+    appearanceKey,
     isScene,
     hasDraftIssues: hasIssues,
   });
   return { isScene, exportTheme, theme };
+}
+
+function _makeCompositionDataAttributes(
+  theme: Readonly<ReturnType<typeof useCompositionTheme>>,
+): Record<string, string> {
+  const identity = theme.acknowledgedIdentity;
+  return {
+    "data-acknowledged-theme-hash": identity?.hash ?? "",
+    "data-acknowledged-font-signature": identity?.filmFontSignature ?? "",
+    "data-acknowledged-request-key": identity?.requestKey ?? "",
+    "data-preview-stale": theme.isPreviewStale ? "true" : "false",
+  };
 }
 
 /**
@@ -71,15 +87,10 @@ export function CompositionSettings(props: Props): ReactNode {
   const { isScene, exportTheme, theme } = useCompositionDraftTheme({
     selected,
     player,
+    appearance,
   });
-  const identity = theme.acknowledgedIdentity;
   return (
-    <div
-      data-acknowledged-theme-hash={identity?.hash ?? ""}
-      data-acknowledged-font-signature={identity?.filmFontSignature ?? ""}
-      data-acknowledged-request-key={identity?.requestKey ?? ""}
-      data-preview-stale={theme.isPreviewStale ? "true" : "false"}
-    >
+    <div {..._makeCompositionDataAttributes(theme)}>
       <AtlasPanelTabs
         tab={tab}
         onTabChange={onTabChange}

@@ -1,22 +1,19 @@
 import { useMemo, useState } from "react";
-import { getFontDependenciesFromStockSource } from "../../../showcase/fontDependencies/hostFontDependencyHelpers";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { useDocumentFontReadiness } from "../../../textMetrics/loading/useDocumentFontReadiness";
-import {
-  type VideoThemeSnapshot,
-  VideoThemeSnapshots,
-} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ThemeDrafts } from "../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { useGalleryVideoTheme } from "../../GalleryVideoTheme/useGalleryVideoTheme";
 import {
   advanceStockPreviewFrame,
   type StockPreviewFrame,
 } from "./advanceStockPreviewFrame";
+import { getStockPreviewFitIdentityFromSnapshot } from "./getStockPreviewFitIdentityFromSnapshot";
 import type { FilmTextFitReport } from "../../../showcase/textFit/filmTextFit.types";
 import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { FontReadinessState } from "../../../textMetrics/loading/fontReadiness.types";
 import type { FontDependencies } from "../../../videoTheme/typographyDependencies.types";
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
+import type { VideoThemeSnapshot } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 /**
  * Current fit report, font readiness, stale-frame state, and export identity
@@ -35,6 +32,7 @@ export type StockPreviewFitState = {
 
 type StockFitContext = {
   snapshot: VideoThemeSnapshot;
+  outerOverrideIds: string[];
   themeSource: VideoThemeSource;
   themeHash: string;
   dependencies: FontDependencies;
@@ -56,74 +54,88 @@ function useStockFitContext(
       itemId: presetId,
     });
   }, [library, themeId, validDraft, presetId]);
-  const resolved = useMemo(() => {
-    return VideoThemeSnapshots.toResolvedTheme({
+  const identity = useMemo(() => {
+    return getStockPreviewFitIdentityFromSnapshot({
+      presetId,
+      request,
       snapshot,
-      overrideIds: [presetId],
     });
-  }, [snapshot, presetId]);
-  const themeSource = useMemo(() => {
-    return VideoThemeSnapshots.toSource({ snapshot, overrideIds: [presetId] });
-  }, [snapshot, presetId]);
-  const dependencies = useMemo(() => {
-    return getFontDependenciesFromStockSource({ source: themeSource, request });
-  }, [themeSource, request]);
+  }, [presetId, request, snapshot]);
   return {
     snapshot,
-    themeSource,
-    themeHash: resolved.hash,
-    dependencies,
+    outerOverrideIds: identity.outerOverrideIds,
+    themeSource: identity.themeSource,
+    themeHash: identity.themeHash,
+    dependencies: identity.dependencies,
     hasIssues,
+  };
+}
+
+function useStockLastValidFrame(
+  options: Readonly<{ candidate: StockPreviewFrame; isReady: boolean }>,
+): { renderedFrame: StockPreviewFrame | undefined; isPreviewStale: boolean } {
+  const [lastValid, setLastValid] = useState<StockPreviewFrame | undefined>();
+  const frameState = advanceStockPreviewFrame({
+    lastValid,
+    candidate: options.candidate,
+    isReady: options.isReady,
+  });
+  if (frameState.nextLastValid !== lastValid) {
+    setLastValid(frameState.nextLastValid);
+  }
+  return {
+    renderedFrame: frameState.renderedFrame,
+    isPreviewStale: frameState.isPreviewStale,
   };
 }
 
 /**
  * Evaluates themed text fit and document font readiness for the active stock
- * motion modal so previews keep stale-labeled last frames with their prior
- * valid theme and content until fit and local font loading both succeed.
+ * motion modal under the exact `stock-<presetId>` export outer scope so
+ * previews keep stale-labeled last frames and export identities match delivery.
  */
 export function useStockPreviewFitState(
   options: Readonly<{ presetId: string; request: Readonly<StockRequest> }>,
 ): StockPreviewFitState {
   const { presetId, request } = options;
-  const { snapshot, themeSource, themeHash, dependencies, hasIssues } =
-    useStockFitContext({ presetId, request });
+  const context = useStockFitContext({ presetId, request });
   const contentKey = useMemo(() => {
     return JSON.stringify(request);
   }, [request]);
-  const requestKey = `${presetId}:${themeHash}:${dependencies.filmFontSignature}:${contentKey}`;
+  const requestKey = `${presetId}:${context.themeHash}:${context.dependencies.filmFontSignature}:${contentKey}`;
   const fitReport = useMemo(() => {
     return getStockRequestTextFitReport({
       request,
-      theme: snapshot,
+      theme: context.snapshot,
       revision: requestKey,
       item: presetId,
-      overrideIds: [presetId],
+      overrideIds: context.outerOverrideIds,
     });
-  }, [request, snapshot, requestKey, presetId]);
+  }, [
+    request,
+    context.snapshot,
+    requestKey,
+    presetId,
+    context.outerOverrideIds,
+  ]);
   const fontReadiness = useDocumentFontReadiness({
-    assets: fitReport.ok ? dependencies.assets : EMPTY_FONT_ASSETS,
+    assets: fitReport.ok ? context.dependencies.assets : EMPTY_FONT_ASSETS,
     requestKey,
   });
   const isReady =
-    !hasIssues && fitReport.ok && fontReadiness.status === "ready";
-  const [lastValid, setLastValid] = useState<StockPreviewFrame | undefined>();
-  const frameState = advanceStockPreviewFrame({
-    lastValid,
-    candidate: { key: requestKey, request, themeSource },
+    !context.hasIssues && fitReport.ok && fontReadiness.status === "ready";
+  const frameState = useStockLastValidFrame({
+    candidate: { key: requestKey, request, themeSource: context.themeSource },
     isReady,
   });
-  if (frameState.nextLastValid !== lastValid) {
-    setLastValid(frameState.nextLastValid);
-  }
   return {
     fitReport,
     fontReadiness,
     isReady,
     isPreviewStale: frameState.isPreviewStale,
     renderedFrame: frameState.renderedFrame,
-    themeHash,
-    filmFontSignature: dependencies.filmFontSignature,
+    themeHash: context.themeHash,
+    filmFontSignature: context.dependencies.filmFontSignature,
     requestKey,
   };
 }
