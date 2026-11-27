@@ -340,3 +340,51 @@ test("batch release preserves Classic admission with rough geometry and large ed
     return fixtures.render(preset, input, classicRough, 150);
   });
 });
+
+test("batch release rejects overshooting or undershooting travel easing while Classic stays admitted", () => {
+  const input = stockContracts[preset].defaultInput;
+  const overshoot = _patchSource({
+    motion: { travel: { easing: [0.34, 1.56, 0.64, 1] } },
+  });
+  const overshootReport = fixtures.report(preset, input, overshoot);
+  assert.equal(overshootReport.ok, false);
+  [
+    "batches.0.label",
+    "batches.0.releaseLabel",
+    "batches.0.items.0.label",
+  ].forEach((slotId) => {
+    assert.ok(
+      overshootReport.issues.some((issue) => {
+        return (
+          issue.slotId === slotId &&
+          issue.reason === "unsupported-geometry" &&
+          issue.field === "motion.travel.easing"
+        );
+      }),
+      `${slotId}:${JSON.stringify(overshootReport.issues)}`,
+    );
+  });
+  const profileOvershoot = _patchSource({
+    motion: {
+      easingProfile: "snappy",
+      easingProfiles: { snappy: [0.34, -0.4, 0.64, 1] },
+    },
+  });
+  const profileReport = fixtures.report(preset, input, profileOvershoot);
+  assert.equal(profileReport.ok, false);
+  assert.ok(
+    profileReport.issues.some((issue) => {
+      return (
+        issue.slotId === "batches.0.label" &&
+        issue.reason === "unsupported-geometry" &&
+        issue.field === "motion.easingProfiles.snappy"
+      );
+    }),
+    JSON.stringify(profileReport.issues),
+  );
+  const classicOvershoot = _patchSource(
+    { motion: { travel: { easing: [0.34, 1.56, 0.64, 1] } } },
+    "arial",
+  );
+  assert.equal(fixtures.report(preset, input, classicOvershoot).ok, true);
+});

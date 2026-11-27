@@ -86,32 +86,38 @@ function _getFooterSlots(
   const copy = LEGACY_DISPLAY_COPY["plexus-field"];
   const margin = theme.semantic.layout.graphic.margin;
   return [
-    _getRawSlot(
-      theme,
-      "footer.particleCount",
-      ["particleCount"],
-      "footnote",
-      getStockDisplayCopyFromDescriptor({
-        descriptor: copy.particleCount,
-        values: { count: input.particleCount },
-      }),
-      margin,
-      FOOTER_Y,
-      "start",
-      480 - margin,
-    ),
-    _getRawSlot(
-      theme,
-      "footer.deterministicField",
-      ["displayCopy", "deterministicField"],
-      "footnote",
-      getStockDisplayCopyFromDescriptor({
-        descriptor: copy.deterministicField,
-      }),
-      960 - margin,
-      FOOTER_Y,
-      "end",
-      480 - margin,
-    ),
+    {
+      ..._getRawSlot(
+        theme,
+        "footer.particleCount",
+        ["particleCount"],
+        "footnote",
+        getStockDisplayCopyFromDescriptor({
+          descriptor: copy.particleCount,
+          values: { count: input.particleCount },
+        }),
+        margin,
+        FOOTER_Y,
+        "start",
+        480 - margin,
+      ),
+      classicValidation: { policy: "unbounded" },
+    },
+    {
+      ..._getRawSlot(
+        theme,
+        "footer.deterministicField",
+        ["displayCopy", "deterministicField"],
+        "footnote",
+        getStockDisplayCopyFromDescriptor({
+          descriptor: copy.deterministicField,
+        }),
+        960 - margin,
+        FOOTER_Y,
+        "end",
+        480 - margin,
+      ),
+      classicValidation: { policy: "unbounded" },
+    },
   ];
 }

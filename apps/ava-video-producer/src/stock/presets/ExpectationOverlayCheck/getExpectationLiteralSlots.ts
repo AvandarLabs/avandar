@@ -1,6 +1,6 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
+import { getRoundedRectInsetFromTextSlot } from "../../primitives/getRoundedRectInsetFromTextSlot";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { getStockTextPaint } from "../../primitives/stockTextSlots";
 import {
   ExpectationGeometry as geometry,
   getExpectationState,
@@ -73,14 +73,14 @@ function _getRegion(
     ? 0.5
     : scales.stroke(theme.semantic.stroke.default) / 2;
   const radius = observed ? 0 : scales.corner(geometry.sheet.corner);
-  const inset = _getRoundedInset(
+  const inset = getRoundedRectInsetFromTextSlot({
     slot,
-    geometry.sheet.width,
-    observed ? geometry.observed.height : geometry.sheet.height,
+    width: geometry.sheet.width,
+    height: observed ? geometry.observed.height : geometry.sheet.height,
     radius,
     stroke,
-    observed ? y + geometry.observed.offsetY : 0,
-  );
+    top: observed ? y + geometry.observed.offsetY : 0,
+  });
   const left = (observed ? geometry.observed.x : 0) + stroke + inset;
   const right =
     (observed ? geometry.observed.x : 0) +
@@ -142,29 +142,4 @@ function _getRoughRelation(
         ]
       : undefined,
   };
-}
-function _getRoundedInset(
-  slot: SingleLineTextSlot,
-  width: number,
-  height: number,
-  radius: number,
-  stroke: number,
-  top: number,
-): number {
-  const paint = getStockTextPaint(slot);
-  const radiusX = Math.min(radius, width / 2);
-  const radiusY = Math.min(radius, height / 2);
-  const minimum = paint ? paint.yMin - top - stroke : 0;
-  const maximum = paint ? paint.yMax - top + stroke : height;
-  const distance =
-    paint && minimum >= 0 && maximum <= height
-      ? Math.min(
-          radiusY,
-          Math.max(0, radiusY - minimum, radiusY - (height - maximum)),
-        )
-      : 0;
-  return radiusY
-    ? Math.ceil(radiusX * (1 - Math.sqrt(1 - (distance / radiusY) ** 2)) * 64) /
-        64
-    : 0;
 }

@@ -26,6 +26,7 @@ export function getEventBusHeadingSlot({
     }),
     width: 650,
     classicReference: { fontId: "arial", fontSize: 14 },
+    classicValidation: undefined,
   };
 }
 

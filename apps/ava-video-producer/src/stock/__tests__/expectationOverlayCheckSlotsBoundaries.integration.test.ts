@@ -252,3 +252,39 @@ test("expectation state glyph reservation is omitted exactly when the glyph is d
     false,
   );
 });
+
+test("expectation rounded-sheet inset stays clamped to radiusY when vertical ink also overflows", () => {
+  const base = stockContracts[preset].defaultInput;
+  const input = {
+    ...base,
+    showStateGlyphs: false,
+    tests: [{ ...base.tests[0], expected: "WWWWWWWWWW", observed: null }],
+  };
+  const source = getScopedVideoThemeSource({
+    outer: getChartSource("figtreeStudio"),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                corner: { scale: 5 },
+                text: { graphic: { data: { size: 38 } } },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+  const report = fixtures.report(preset, input, source);
+  const reasons = report.issues
+    .filter((issue) => {
+      return issue.slotId === "tests.0.expected";
+    })
+    .map((issue) => {
+      return issue.reason;
+    });
+  assert.ok(reasons.includes("height-overflow"), JSON.stringify(reasons));
+  assert.ok(reasons.includes("word-overflow"), JSON.stringify(reasons));
+});

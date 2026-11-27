@@ -128,6 +128,7 @@ function _getLineSlot(
     classicReference: isGutter
       ? undefined
       : { fontId: "courier", fontSize: 21 },
+    classicValidation: isGutter ? { policy: "unbounded" } : undefined,
   });
 }
 function _getLineBounds(

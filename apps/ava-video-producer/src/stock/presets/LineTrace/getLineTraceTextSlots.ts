@@ -1,15 +1,15 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import {
+  HEADING_SIZE,
+  SAMPLE_NOTE_SIZE,
+} from "../../graphics-charts/LineTrace/LineTrace.constants";
+import {
   getChartHeaderSlots,
   getChartTextSlot,
 } from "../legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../legacy/legacyDisplayCopy";
-import {
-  HEADING_SIZE,
-  SAMPLE_NOTE_SIZE,
-} from "../../graphics-charts/LineTrace/LineTrace.constants";
-import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { LineTraceInput } from "./LineTrace.schema";
 
 /** Complete chart labels, independent of the trace reveal. */
@@ -82,6 +82,7 @@ function _getPeriodsSlots({
       y: 491,
       width: 100,
       availableBounds: { x: 121, y: 463, width: 100, height: 60 },
+      classicValidation: { policy: "unbounded" },
     }),
     slot({
       slotId: "period.last",
@@ -93,6 +94,7 @@ function _getPeriodsSlots({
       anchor: "end",
       width: 100,
       availableBounds: { x: 739, y: 463, width: 100, height: 60 },
+      classicValidation: { policy: "unbounded" },
     }),
   ];
 }
@@ -165,6 +167,7 @@ function _getSampleNoteSlots({
       anchor: "end",
       width: 450,
       availableBounds: { x: 446, y: 523, width: 450, height: 50 },
+      classicValidation: { policy: "unbounded" },
     }),
   ];
 }
@@ -197,6 +200,7 @@ function _getGridSlots({
           width: 110,
           height: 60,
         },
+        classicValidation: { policy: "unbounded" },
       });
     }),
   ];

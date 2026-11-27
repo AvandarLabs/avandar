@@ -1,7 +1,7 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
+import { getRoundedRectInsetFromTextSlot } from "../../primitives/getRoundedRectInsetFromTextSlot";
 import {
   getStockLabelSlot,
-  getStockTextPaint,
   withStockTextClearance,
 } from "../../primitives/stockTextSlots";
 import { BackoffGeometry } from "./BackoffGeometry";
@@ -170,25 +170,14 @@ function _withLabelRegion(
   shape: ReturnType<typeof BackoffGeometry.slot>,
   radius: number,
 ): WrappedTextSlot {
-  const paint = getStockTextPaint(slot);
-  const radiusX = Math.min(radius, shape.width / 2);
-  const radiusY = Math.min(radius, shape.height / 2);
-  // SVG clamps rx and ry independently. Outside ink gets its height issue.
-  const distance =
-    paint && paint.yMin >= shape.y && paint.yMax <= shape.y + shape.height
-      ? Math.min(
-          radiusY,
-          Math.max(
-            0,
-            radiusY - (paint.yMin - shape.y),
-            radiusY - (shape.y + shape.height - paint.yMax),
-          ),
-        )
-      : 0;
-  const inset = radiusY
-    ? Math.ceil(radiusX * (1 - Math.sqrt(1 - (distance / radiusY) ** 2)) * 64) /
-      64
-    : 0;
+  const inset = getRoundedRectInsetFromTextSlot({
+    slot,
+    width: shape.width,
+    height: shape.height,
+    radius,
+    stroke: 0,
+    top: shape.y,
+  });
   return {
     ...slot,
     availableBounds: {

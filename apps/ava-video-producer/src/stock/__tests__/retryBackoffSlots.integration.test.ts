@@ -111,7 +111,9 @@ test("retry outcomes have a real-font height boundary without changing authored 
       return [issue.slotId, issue.reason];
     }),
     [
+      ["attempts.0.outcome", "word-overflow"],
       ["attempts.0.outcome", "height-overflow"],
+      ["attempts.1.outcome", "word-overflow"],
       ["attempts.1.outcome", "height-overflow"],
     ],
   );
@@ -254,4 +256,44 @@ test("retry corner certificates respect independently clamped elliptical radii",
       ["attempts.2.outcome", "word-overflow"],
     ],
   );
+});
+
+test("retry rounded corner inset stays clamped to radiusY when vertical ink also overflows", () => {
+  const original = stockContracts[preset].defaultInput;
+  const input = {
+    ...original,
+    showAttemptLabels: false,
+    outcomeLabels: {
+      ...original.outcomeLabels,
+      retry: "WWWWWWWWWWWWWW",
+      complete: "OK",
+    },
+  };
+  const source = getScopedVideoThemeSource({
+    outer: getChartSource("figtreeStudio", 4),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                corner: { label: 30 },
+                text: { graphic: { data: { letterSpacing: 0.25 } } },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+  const report = fixtures.report(preset, input, source);
+  const reasons = report.issues
+    .filter((issue) => {
+      return issue.slotId === "attempts.0.outcome";
+    })
+    .map((issue) => {
+      return issue.reason;
+    });
+  assert.ok(reasons.includes("height-overflow"), JSON.stringify(reasons));
+  assert.ok(reasons.includes("word-overflow"), JSON.stringify(reasons));
 });

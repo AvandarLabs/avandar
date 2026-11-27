@@ -78,6 +78,7 @@ function _getSlot({
       fontSizes: theme.mantine.fontSizes,
     }),
     policy: "single-line",
+    classicValidation: { policy: "unbounded" },
     x,
     y,
     anchor,

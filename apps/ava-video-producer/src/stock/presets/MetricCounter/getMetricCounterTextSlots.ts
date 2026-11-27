@@ -1,19 +1,19 @@
-import { getChartCounterRange } from "../legacy/getChartCounterRange";
-import {
-  buildChartCounterText,
-  getCounterEnvelopeTexts,
-} from "../legacy/getCounterEnvelopeTexts";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { getPillTextSlot } from "../../graphics-common/getSharedGraphicTextSlots";
 import { FIGURE_SIZE } from "../../graphics-charts/MetricCounter/MetricCounter.constants";
+import { getPillTextSlot } from "../../graphics-common/getSharedGraphicTextSlots";
+import { getChartCounterRange } from "../legacy/getChartCounterRange";
 import {
   getChartHeaderSlots,
   getChartTextSlot,
 } from "../legacy/getChartTextSlot";
+import {
+  buildChartCounterText,
+  getCounterEnvelopeTexts,
+} from "../legacy/getCounterEnvelopeTexts";
 import { LEGACY_DISPLAY_COPY } from "../legacy/legacyDisplayCopy";
-import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { MetricCounterInput } from "./MetricCounter.schema";
 
 /** Uses the same integer formatting as every painted animation state. */
@@ -146,5 +146,6 @@ function _getCaptionSlot({
     anchor: "middle",
     width: 832,
     availableBounds: { x: 64, y: 491, width: 832, height: 109 },
+    classicValidation: { policy: "unbounded" },
   });
 }

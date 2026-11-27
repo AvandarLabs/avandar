@@ -73,6 +73,8 @@ function _getSlot({
       field === "ordinal"
         ? undefined
         : { fontId: "arial", fontSize: field === "label" ? 22 : 15 },
+    classicValidation:
+      field === "ordinal" ? { policy: "unbounded" } : undefined,
   };
 }
 function _getBounds(

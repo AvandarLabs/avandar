@@ -24,6 +24,7 @@ export function getPacketStreamFooterSlots(
         fontSizes: theme.mantine.fontSizes,
       }),
       policy: "single-line",
+      classicValidation: { policy: "unbounded" },
       x,
       y: 538,
       anchor: index === 0 ? "start" : index === 1 ? "middle" : "end",

@@ -213,11 +213,8 @@ function _getLayout(
   if (
     slot.height !== undefined &&
     height > slot.height &&
-    !(
-      isUnbounded &&
-      slot.policy === "single-line" &&
-      slot.displayPolicy === "literal-data"
-    )
+    !isUnbounded &&
+    !(slot.policy === "single-line" && slot.classicReference !== undefined)
   ) {
     issues.push({
       reason: "height-overflow",

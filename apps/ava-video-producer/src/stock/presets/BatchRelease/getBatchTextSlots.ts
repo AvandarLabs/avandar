@@ -1,5 +1,6 @@
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getRoundedRectInsetFromTextSlot } from "../../primitives/getRoundedRectInsetFromTextSlot";
+import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import {
   getStockLabelSlot,
   withStockTextClearance,
@@ -48,7 +49,11 @@ function _getLabelSlot(
 
 function _getRoughGeometry(
   context: Readonly<Context>,
-  options: Readonly<{ shape?: TextSlotIdentity; box?: TextSlotIdentity }>,
+  options: Readonly<{
+    shape?: TextSlotIdentity;
+    box?: TextSlotIdentity;
+    motion?: TextSlotIdentity;
+  }>,
 ): Partial<WrappedTextSlot> {
   if (options.shape && context.theme.semantic.sketch.shape.roughness) {
     return {
@@ -64,7 +69,25 @@ function _getRoughGeometry(
       unsupportedNeighbors: [options.box],
     };
   }
+  if (options.motion) {
+    return (
+      getUncertifiedMotionEasingFromTheme({
+        theme: context.theme,
+        kinds: ["travel"],
+        neighbors: [options.motion],
+      }) ?? {}
+    );
+  }
   return {};
+}
+
+function _createTravelNeighbor(index: number): TextSlotIdentity {
+  return {
+    item: "batch-release",
+    slotId: `batches.${index}.travel`,
+    fieldPath: ["batches", index],
+    tokenPath: "motion.travel.easing",
+  };
 }
 
 function _getBoundaryHeadingSlot(
@@ -91,9 +114,24 @@ function _getBoundaryHeadingSlot(
         fieldPath: ["boundaryLabel"],
         tokenPath: "sketch.shape",
       },
+      motion: _createTravelNeighbor(0),
     }),
   };
 }
+
+const HEADING_RELATIONS = [
+  {
+    slotId: "intakeLabel",
+    below: ["boundaryLabel"],
+    right: ["destinationLabel"],
+  },
+  {
+    slotId: "destinationLabel",
+    below: ["boundaryLabel"],
+    left: ["intakeLabel"],
+  },
+  { slotId: "boundaryLabel", above: ["intakeLabel", "destinationLabel"] },
+] as const;
 
 function _getHeadingSlots(
   context: Readonly<Context>,
@@ -107,6 +145,9 @@ function _getHeadingSlots(
     width: geometry.canvas.width,
     height: Math.min(geometry.canvas.height, envelopeTop),
   };
+  const travel = _getRoughGeometry(context, {
+    motion: _createTravelNeighbor(0),
+  });
   const intake = _getLabelSlot(
     context,
     ["intakeLabel"],
@@ -121,23 +162,11 @@ function _getHeadingSlots(
   );
   return withStockTextClearance(
     [
-      { ...intake, availableBounds },
-      { ...destination, availableBounds },
+      { ...intake, availableBounds, ...travel },
+      { ...destination, availableBounds, ...travel },
       _getBoundaryHeadingSlot(context, envelopeTop),
     ],
-    [
-      {
-        slotId: "intakeLabel",
-        below: ["boundaryLabel"],
-        right: ["destinationLabel"],
-      },
-      {
-        slotId: "destinationLabel",
-        below: ["boundaryLabel"],
-        left: ["intakeLabel"],
-      },
-      { slotId: "boundaryLabel", above: ["intakeLabel", "destinationLabel"] },
-    ],
+    HEADING_RELATIONS,
   );
 }
 
@@ -172,6 +201,7 @@ function _getEnvelopeLabelSlot(
         fieldPath: ["batches", index, "items", 0],
         tokenPath: "sketch.box",
       },
+      motion: _createTravelNeighbor(index),
     }),
   };
 }
@@ -203,7 +233,10 @@ function _getReleaseCaptionSlot(
       width: geometry.envelope.width,
       height: bottom - top,
     },
-    ..._getRoughGeometry(context, { shape: frameNeighbor }),
+    ..._getRoughGeometry(context, {
+      shape: frameNeighbor,
+      motion: _createTravelNeighbor(index),
+    }),
   };
 }
 
@@ -244,6 +277,7 @@ function _getItemLabelSlot(
         fieldPath: ["batches", batchIndex, "items", itemIndex],
         tokenPath: "sketch.box",
       },
+      motion: _createTravelNeighbor(batchIndex),
     }),
   };
 }

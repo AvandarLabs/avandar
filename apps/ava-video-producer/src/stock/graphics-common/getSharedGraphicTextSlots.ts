@@ -39,6 +39,7 @@ function _getSlot(
       fontSizes: theme.mantine.fontSizes,
     }),
     policy: "single-line" as const,
+    classicValidation: { policy: "unbounded" as const },
   };
 }
 

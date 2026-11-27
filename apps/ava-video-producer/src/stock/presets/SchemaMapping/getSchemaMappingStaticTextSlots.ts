@@ -37,6 +37,7 @@ export function getSchemaMappingStaticTextSlots(
         fontSizes: theme.mantine.fontSizes,
       }),
       policy: "single-line",
+      classicValidation: { policy: "unbounded" },
       x: 480,
       y: CAPTION_Y,
       anchor: "middle",

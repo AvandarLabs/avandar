@@ -1,21 +1,21 @@
-import { getChartCounterRange } from "../legacy/getChartCounterRange";
-import {
-  getCounterEnvelopeTexts,
-  buildChartCounterText,
-} from "../legacy/getCounterEnvelopeTexts";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import {
   BAR_LABEL_SIZE,
   HEADING_SIZE,
 } from "../../graphics-charts/BarRace/BarRace.constants";
+import { getChartCounterRange } from "../legacy/getChartCounterRange";
 import {
   getChartHeaderSlots,
   getChartTextSlot,
 } from "../legacy/getChartTextSlot";
+import {
+  getCounterEnvelopeTexts,
+  buildChartCounterText,
+} from "../legacy/getCounterEnvelopeTexts";
 import { LEGACY_DISPLAY_COPY } from "../legacy/legacyDisplayCopy";
-import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { BarRaceInput } from "./BarRace.schema";
 
 /**
@@ -133,6 +133,7 @@ function _getGridSlots({
         anchor: "middle",
         width: 150,
         availableBounds: { x: 130 + value * 6, y: 474, width: 150, height: 50 },
+        classicValidation: { policy: "unbounded" },
       });
     }),
   ];
@@ -170,6 +171,7 @@ function _getRowsSlots({
               width: 197,
               height: 42,
             },
+            classicValidation: { policy: "unbounded" },
           });
         })
       : []),
@@ -201,6 +203,7 @@ function _getFooterSlots({
       y: 580,
       width: 500,
       availableBounds: { x: 64, y: 566, width: 500, height: 34 },
+      classicValidation: { policy: "unbounded" },
     }),
     ...(["periodTransition", "periodFinal"] as const).map((name) => {
       return slot({
@@ -215,6 +218,7 @@ function _getFooterSlots({
         anchor: "end",
         width: 332,
         availableBounds: { x: 564, y: 566, width: 332, height: 34 },
+        classicValidation: { policy: "unbounded" },
       });
     }),
   ];

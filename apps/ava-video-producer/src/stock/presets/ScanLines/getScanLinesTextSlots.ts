@@ -99,6 +99,7 @@ function _getFooterSlot(
       width: 345.5,
       height: 114,
     },
+    classicValidation: { policy: "unbounded" },
   });
 }
 /** Row label baseline and clearance to the first placeholder's round cap. */

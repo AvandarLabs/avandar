@@ -100,6 +100,7 @@ function _getPromptSlot(
     classicReference: isSymbol
       ? undefined
       : { fontId: "courier", fontSize: 22 },
+    classicValidation: isSymbol ? { policy: "unbounded" } : undefined,
   });
 }
 /** Step baselines, detail column and check positions for TerminalStep. */
