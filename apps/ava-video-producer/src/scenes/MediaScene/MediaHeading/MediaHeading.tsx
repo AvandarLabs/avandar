@@ -29,6 +29,7 @@ export function MediaHeading({
         ...StageTheme.getStageTextStyle({
           role: cardTitle,
           fields: ["lineHeight", "fontWeight"],
+          sizePx: heading.fontSize,
         }),
         ...motion.enter(frame, 0, {
           y: HEADING_RISE,

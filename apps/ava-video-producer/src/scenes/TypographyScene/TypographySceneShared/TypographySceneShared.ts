@@ -1,5 +1,7 @@
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
+import { StageTheme } from "../../StageTheme/StageTheme";
 import type { CSSProperties } from "react";
+
 /**
  * Each word's type: the caption body or the scene heading role, with
  * emphasised words in the strong brand colour.
@@ -20,23 +22,26 @@ function useWordStyle({
     return {
       display: "inline-block",
       fontSize,
-      fontWeight: role.fontWeight,
-      letterSpacing:
-        isCaption || heading.letterSpacing === undefined
-          ? undefined
-          : `${heading.letterSpacing}em`,
+      ...StageTheme.getStageTextStyle({
+        role,
+        fields: isCaption ? ["fontWeight"] : ["fontWeight", "letterSpacing"],
+        sizePx: fontSize,
+      }),
       color: emphasis.includes(word)
         ? tokens.color.scene.brandStrong
         : tokens.color.scene.foreground,
     };
   };
 }
+
 /**
  * Word styles used by TypographyWords to distinguish headings, captions, and
  * emphasized terms.
  */
 export const TypographySceneShared = {
-  /** Each word's type: the caption body or the scene heading role, with
-    emphasised words in the strong brand colour. */
+  /**
+   * Each word's type: the caption body or the scene heading role, with
+   * emphasised words in the strong brand colour.
+   */
   useWordStyle,
 } as const;

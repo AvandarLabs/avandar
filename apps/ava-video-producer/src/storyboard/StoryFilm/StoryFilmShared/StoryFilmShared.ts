@@ -3,9 +3,18 @@ import { type Storyboard } from "../../schema/schema";
 import { StoryboardTimeline } from "../../schema/StoryboardTimeline";
 import { getShotTransitionLayers } from "../getShotTransitionLayers/getShotTransitionLayers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 
 const OUTGOING_BLUR_ID = "story-film-outgoing-blur";
-/** The shot playing at `frame`, and the one before it, if any. */
+
+/** Theme and caption override options for computing the safe scene height. */
+export type SceneHeightOptions = Readonly<{
+  theme?: Readonly<ResolvedVideoTheme>;
+  fontSize?: number;
+  bottom?: number;
+  borderWidth?: number;
+}>;
+
 function _findShotsAtFrame({
   plan,
   frame,
@@ -25,10 +34,7 @@ function _findShotsAtFrame({
     previous: index > 0 ? shots[index - 1] : undefined,
   };
 }
-/**
- * The shot playing at `frame`, the one before it, the shot's own frame, and
- * the transition layers between them.
- */
+
 function _getShotLayersAtFrame({
   plan,
   frame,
@@ -50,10 +56,7 @@ function _getShotLayersAtFrame({
   });
   return { shot, previous, localFrame, layers };
 }
-/**
- * A loop film's fade back to its ground over its last loop-fade frames. Other
- * films stay opaque.
- */
+
 function _getLoopOutOpacity({
   plan,
   frame,
@@ -72,6 +75,27 @@ function _getLoopOutOpacity({
     1 - motion.ramp(frame, total - loopFade, loopFade, motion.dissolve.easing)
   );
 }
+
+function _getSceneHeight(
+  plan: Pick<Storyboard, "captions" | "narration" | "width" | "height">,
+  options?: SceneHeightOptions,
+): number {
+  return (
+    plan.height -
+    (plan.captions
+      ? CaptionLayout.captionBand({
+          cues: plan.narration,
+          width: plan.width,
+          height: plan.height,
+          theme: options?.theme,
+          fontSize: options?.fontSize,
+          bottom: options?.bottom,
+          borderWidth: options?.borderWidth,
+        })
+      : 0)
+  );
+}
+
 /** Selects shot layers, reserves caption space, and fades looping films out. */
 export const StoryFilmShared = {
   /**
@@ -90,18 +114,7 @@ export const StoryFilmShared = {
    * The height left for shots. A stable caption band is reserved rather
    * than placing text over scene content.
    */
-  getSceneHeight: (plan: Storyboard): number => {
-    return (
-      plan.height -
-      (plan.captions
-        ? CaptionLayout.captionBand({
-            cues: plan.narration,
-            width: plan.width,
-            height: plan.height,
-          })
-        : 0)
-    );
-  },
+  getSceneHeight: _getSceneHeight,
   /** SVG filter id shared by the outgoing shot and its horizontal blur. */
   OUTGOING_BLUR_ID,
 } as const;

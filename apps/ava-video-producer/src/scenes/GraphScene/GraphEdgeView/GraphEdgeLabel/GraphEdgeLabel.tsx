@@ -1,3 +1,5 @@
+import { TextLayout } from "../../../layout/TextLayout";
+import { StageTheme } from "../../../StageTheme/StageTheme";
 import type { useVideoShapeScales } from "../../../../videoTheme/useVideoShapeScales";
 import type {
   useVideoTheme,
@@ -17,7 +19,52 @@ type Props = {
   end: Point;
   labelWidth: number;
 };
-/** Renders graph edge label. */
+
+function _renderEdgeText({
+  label,
+  run,
+  role,
+  fontSizePx,
+  fontSizeToken,
+  color,
+}: Readonly<{
+  label: string | undefined;
+  run: ReturnType<typeof TextLayout.measureTextRun>;
+  role: Props["tokens"]["text"]["stage"]["sceneBody"];
+  fontSizePx: number;
+  fontSizeToken: string;
+  color: string;
+}>): ReactNode {
+  if (!run) {
+    return (
+      <text
+        fill={color}
+        fontSize={fontSizeToken}
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        {label}
+      </text>
+    );
+  }
+  return (
+    <text
+      y={TextLayout.getBaselineOffset({ run, mode: "cap-centered" })}
+      fill={color}
+      fontSize={fontSizePx}
+      textAnchor="middle"
+      style={StageTheme.getStageTextStyle({
+        role,
+        fields: ["fontFamily", "fontWeight"],
+        sizePx: fontSizePx,
+      })}
+    >
+      {label}
+    </text>
+  );
+}
+
+/** Renders a graph edge pill, cap-centered for curated faces. */
 export function GraphEdgeLabel({
   tokens,
   scales,
@@ -28,26 +75,36 @@ export function GraphEdgeLabel({
   end,
   labelWidth,
 }: Readonly<Props>): ReactNode {
+  const fontSizePx = Number.parseFloat(fontSizes.xl);
+  const role = tokens.text.stage.sceneBody;
+  const run = edge.label
+    ? TextLayout.measureTextRun({
+        text: edge.label,
+        fontSize: fontSizePx,
+        role,
+      })
+    : undefined;
+  const pillHeight = run ? Math.max(34, Math.ceil(run.bounds.height + 12)) : 34;
   return (
     <g
       transform={`translate(${(start.x + end.x) / 2}, ${(start.y + end.y) / 2})`}
     >
       <rect
         x={-labelWidth / 2}
-        y={-17}
+        y={-pillHeight / 2}
         width={labelWidth}
-        height={34}
+        height={pillHeight}
         rx={scales.corner(tokens.corner.cell)}
         fill={scene.ground}
       />
-      <text
-        fill={scene.mutedForeground}
-        fontSize={fontSizes.xl}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {edge.label}
-      </text>
+      {_renderEdgeText({
+        label: edge.label,
+        run,
+        role,
+        fontSizePx,
+        fontSizeToken: fontSizes.xl,
+        color: scene.mutedForeground,
+      })}
     </g>
   );
 }

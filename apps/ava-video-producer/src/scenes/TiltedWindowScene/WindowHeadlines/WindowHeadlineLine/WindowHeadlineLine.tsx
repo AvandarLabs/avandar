@@ -36,6 +36,7 @@ export function WindowHeadlineLine({
         ...StageTheme.getStageTextStyle({
           role: theme.semantic.text.stage.windowHeadline,
           fields: ["lineHeight", "fontWeight", "letterSpacing"],
+          sizePx: fitted.fontSize,
         }),
         fontSize: fitted.fontSize,
         color: scene.foreground,

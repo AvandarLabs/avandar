@@ -1,3 +1,4 @@
+import { StageTheme } from "../../StageTheme/StageTheme";
 import css from "./MediaSubtitle.module.css";
 import type { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import type { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
@@ -27,7 +28,11 @@ export function MediaSubtitle({
       className={css.mediaSubtitlep1}
       style={{
         fontSize: subtitle.fontSize,
-        lineHeight: cardTitle.lineHeight,
+        ...StageTheme.getStageTextStyle({
+          role: cardTitle,
+          fields: ["lineHeight"],
+          sizePx: subtitle.fontSize,
+        }),
         color: scene.mutedForeground,
         ...motion.enter(frame, motion.panel, { y: SUBTITLE_RISE }),
       }}

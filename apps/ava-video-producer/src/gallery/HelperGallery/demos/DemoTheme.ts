@@ -1,4 +1,5 @@
 import { makeObjectFromEntries } from "@avandar/utils";
+import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
 import { VideoCssValues } from "../../../videoTheme/VideoCssValues/VideoCssValues";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
@@ -116,7 +117,17 @@ function useDemoThemeStyle(): CSSProperties {
   const theme = useVideoTheme();
   const scales = useVideoShapeScales();
   const colors = _getDemoColorsFromTheme(theme);
+  const stageBodyStyle = StageTheme.getStageTextStyle({
+    role: theme.semantic.text.stage.appBody,
+    fields: [],
+  });
+  const stageCommandStyle = StageTheme.getStageTextStyle({
+    role: theme.semantic.text.stage.command,
+    fields: [],
+  });
+  const { fontFamily: bodyFamily, ...bodyFeatureStyle } = stageBodyStyle;
   return {
+    ...bodyFeatureStyle,
     ...Object.fromEntries(
       Object.entries(colors).map(([name, value]) => {
         return [`--demo-${name}`, value];
@@ -126,8 +137,9 @@ function useDemoThemeStyle(): CSSProperties {
       color: colors.brand,
       alpha: scales.wash(ACTIVE_CELL_WASH),
     }),
-    "--demo-font": theme.semantic.text.stage.appBody.fontFamily,
+    "--demo-font": bodyFamily ?? theme.semantic.text.stage.appBody.fontFamily,
     "--demo-mono":
+      stageCommandStyle.fontFamily ??
       VIDEO_FONT_REGISTRY[theme.atomic.fontFamily.systemMono].stack,
     ..._scaleVariables({ prefix: "font-size", scale: theme.mantine.fontSizes }),
     ..._scaleVariables({

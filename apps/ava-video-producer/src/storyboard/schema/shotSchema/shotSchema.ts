@@ -3,6 +3,7 @@ import { continuitySchema } from "../../../continuity/continuitySchema/continuit
 import {
   stockRequestEnvelopeSchema,
   stockRequestSchema,
+  stockRequestStructureSchema,
 } from "../../../stock/contracts/stockRequestSchema/stockRequestSchema";
 import {
   assetPathSchema,
@@ -306,65 +307,79 @@ const shotBase = {
   note: text.optional(),
 };
 
-/** The scene discriminator is also the renderer's exhaustive registry. */
-export const shotSchema = z.discriminatedUnion("scene", [
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("continuity"),
-    // A continuity shot can contain twelve independently timed beats.
-    durationInFrames: positiveFrames.max(12 * 1800),
-    props: continuitySchema,
+const continuityShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("continuity"),
+  // A continuity shot can contain twelve independently timed beats.
+  durationInFrames: positiveFrames.max(12 * 1800),
+  props: continuitySchema,
+});
+const avandarShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("avandar"),
+  props: z.strictObject({
+    feature: z.enum(["import", "explorer", "dashboards", "cases", "map"]),
+    fromFrame: frame.max(799).default(0),
+    mode: z.enum(["full", "filter", "query", "chart"]).default("full"),
   }),
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("avandar"),
-    props: z.strictObject({
-      feature: z.enum(["import", "explorer", "dashboards", "cases", "map"]),
-      fromFrame: frame.max(799).default(0),
-      mode: z.enum(["full", "filter", "query", "chart"]).default("full"),
-    }),
-  }),
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("title"),
-    props: z.strictObject({ name: text.max(48), kicker: text.max(100) }),
-  }),
-  z.strictObject({ ...shotBase, scene: z.literal("graph"), props: graph }),
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("flowchart"),
-    props: flowchart,
-  }),
-  z.strictObject({ ...shotBase, scene: z.literal("metric"), props: metric }),
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("typography"),
-    props: typography,
-  }),
-  z.strictObject({ ...shotBase, scene: z.literal("media"), props: media }),
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("tilted-window"),
-    props: tiltedWindow,
-  }),
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("brand-lockup"),
-    props: brandLockupSchema,
-  }),
-  z.strictObject({
-    ...shotBase,
-    scene: z.literal("bar-comparison"),
-    props: barComparison,
-  }),
-  z.strictObject({
+});
+const titleShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("title"),
+  props: z.strictObject({ name: text.max(48), kicker: text.max(100) }),
+});
+const graphShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("graph"),
+  props: graph,
+});
+const flowchartShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("flowchart"),
+  props: flowchart,
+});
+const metricShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("metric"),
+  props: metric,
+});
+const typographyShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("typography"),
+  props: typography,
+});
+const mediaShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("media"),
+  props: media,
+});
+const tiltedWindowShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("tilted-window"),
+  props: tiltedWindow,
+});
+const brandLockupShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("brand-lockup"),
+  props: brandLockupSchema,
+});
+const barComparisonShotSchema = z.strictObject({
+  ...shotBase,
+  scene: z.literal("bar-comparison"),
+  props: barComparison,
+});
+
+function _makeStockShotSchema(
+  stockSchema: typeof stockRequestSchema | typeof stockRequestStructureSchema,
+) {
+  return z.strictObject({
     ...shotBase,
     scene: z.literal("stock"),
     props: stockRequestEnvelopeSchema
       .extend(heading)
       .transform((props, context) => {
         const { title, kicker, ...request } = props;
-        const result = stockRequestSchema.safeParse(request);
+        const result = stockSchema.safeParse(request);
         if (!result.success) {
           result.error.issues.forEach((issue) => {
             return context.addIssue({ ...issue });
@@ -377,5 +392,37 @@ export const shotSchema = z.discriminatedUnion("scene", [
           ...(kicker === undefined ? {} : { kicker }),
         };
       }),
-  }),
+  });
+}
+
+/** Structural shot schema without theme-blind geometric stock fitting. */
+export const shotStructureSchema = z.discriminatedUnion("scene", [
+  continuityShotSchema,
+  avandarShotSchema,
+  titleShotSchema,
+  graphShotSchema,
+  flowchartShotSchema,
+  metricShotSchema,
+  typographyShotSchema,
+  mediaShotSchema,
+  tiltedWindowShotSchema,
+  brandLockupShotSchema,
+  barComparisonShotSchema,
+  _makeStockShotSchema(stockRequestStructureSchema),
+]);
+
+/** The scene discriminator is also the renderer's exhaustive registry. */
+export const shotSchema = z.discriminatedUnion("scene", [
+  continuityShotSchema,
+  avandarShotSchema,
+  titleShotSchema,
+  graphShotSchema,
+  flowchartShotSchema,
+  metricShotSchema,
+  typographyShotSchema,
+  mediaShotSchema,
+  tiltedWindowShotSchema,
+  brandLockupShotSchema,
+  barComparisonShotSchema,
+  _makeStockShotSchema(stockRequestSchema),
 ]);

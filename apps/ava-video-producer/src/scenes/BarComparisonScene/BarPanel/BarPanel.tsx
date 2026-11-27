@@ -49,15 +49,7 @@ export function BarPanel({ panel, ...props }: Readonly<Props>): ReactNode {
   );
 }
 
-/** Fits the hero and reserves the caption and ranked row slots. */
-function _getPanelLayoutFromPanel({
-  panel,
-  panelIndex,
-  rect,
-  theme,
-  motion,
-  ...options
-}: Readonly<Props>): {
+type PanelLayout = {
   scene: Props["theme"]["semantic"]["color"]["scene"];
   beats: ReturnType<typeof BarComparisonMotion.getBarComparisonBeats>;
   hero: ReturnType<typeof TextLayout.fitTextLines>;
@@ -65,12 +57,15 @@ function _getPanelLayoutFromPanel({
   captionTop: number;
   rowsTop: number;
   pitch: number;
-} {
-  const scene = theme.semantic.color.scene;
+};
+
+/** Fits the hero and reserves the caption and ranked row slots. */
+function _getPanelLayoutFromPanel(props: Readonly<Props>): PanelLayout {
+  const { panel, panelIndex, rect, theme, motion } = props;
   const beats = BarComparisonMotion.getBarComparisonBeats({
-    revealAtFrame: options.revealAtFrame ?? 1,
+    revealAtFrame: props.revealAtFrame ?? 1,
     panelIndex,
-    panelStaggerFrames: options.panelStaggerFrames ?? motion.rise.stagger,
+    panelStaggerFrames: props.panelStaggerFrames ?? motion.rise.stagger,
     motion,
   });
   const heroText = `${TextLayout.formatMetric({
@@ -83,13 +78,24 @@ function _getPanelLayoutFromPanel({
     height: rect.height * 0.3,
     requested: 150,
     minimum: 40,
+    role: theme.semantic.text.stage.heroFigure,
   });
-  const heroHeight = hero.fontSize * 1.05;
+  const heroHeight = hero.layout
+    ? Math.max(hero.fontSize * 1.05, hero.layout.height)
+    : hero.fontSize * 1.05;
   const captionTop = rect.y + heroHeight + 12;
   const rowsTop = captionTop + (panel.caption ? 64 : 24);
   const pitch = Math.min(
     72,
     (rect.y + rect.height - rowsTop) / panel.rows.length,
   );
-  return { scene, beats, hero, heroHeight, captionTop, rowsTop, pitch };
+  return {
+    scene: theme.semantic.color.scene,
+    beats,
+    hero,
+    heroHeight,
+    captionTop,
+    rowsTop,
+    pitch,
+  };
 }

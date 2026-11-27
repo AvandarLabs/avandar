@@ -3,6 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import "../../fonts";
 import { AppFrame } from "../../chrome/chrome";
 import { Motion } from "../../motion";
+import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
 import { useVideoTokens } from "../../videoTheme/videoThemeHelpers";
 import { DemoCursor } from "./DemoCursor";
@@ -158,7 +159,10 @@ export function Demo(): ReactNode {
       <AbsoluteFill
         style={{
           background: tokens.color.scene.background,
-          fontFamily: tokens.text.stage.appBody.fontFamily,
+          ...StageTheme.getStageTextStyle({
+            role: tokens.text.stage.appBody,
+            fields: ["fontFamily"],
+          }),
           color: tokens.color.scene.foreground,
           opacity: app,
         }}

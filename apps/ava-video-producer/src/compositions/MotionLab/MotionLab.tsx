@@ -1,6 +1,7 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { AppFrame, Cursor } from "../../chrome/chrome";
 import { MOTION_LAB_LEN } from "../../composition-timing";
+import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
 // Registers the bundled faces the theme's text roles name.
 import "../../fonts";
@@ -24,6 +25,18 @@ const POINTER = [
   { at: 180, x: 1260, y: 861 },
   { at: MOTION_LAB_LEN, x: 1260, y: 861 },
 ];
+function _getMotionLabVisibility(
+  frame: number,
+  motion: ReturnType<typeof useVideoMotion>,
+): number {
+  const easing = motion.entrance.easing;
+  const { appIn, appOut } = MotionLabShared.FRAMES;
+  return Math.min(
+    motion.ramp(frame, APP_IN, motion.scale(appIn), easing),
+    1 - motion.ramp(frame, OUT_AT, motion.scale(appOut), easing),
+  );
+}
+
 /**
  * Four building blocks of the motion vocabulary, drawn in the video theme:
  * the scene palette, theme type steps, corners and strokes through the
@@ -34,19 +47,17 @@ export function MotionLab(): ReactNode {
   const { semantic } = useVideoTheme();
   const motion = useVideoMotion();
   const scene = semantic.color.scene;
-  const easing = motion.entrance.easing;
-  const { appIn, appOut } = MotionLabShared.FRAMES;
-  const visibility = Math.min(
-    motion.ramp(frame, APP_IN, motion.scale(appIn), easing),
-    1 - motion.ramp(frame, OUT_AT, motion.scale(appOut), easing),
-  );
+  const bodyStyle = StageTheme.getStageTextStyle({
+    role: semantic.text.stage.appBody,
+    fields: ["fontFamily"],
+  });
   return (
     <AbsoluteFill style={{ background: scene.ground }}>
       <AbsoluteFill
         style={{
-          opacity: visibility,
+          opacity: _getMotionLabVisibility(frame, motion),
           background: scene.background,
-          fontFamily: semantic.text.stage.appBody.fontFamily,
+          ...bodyStyle,
           color: scene.foreground,
         }}
       >

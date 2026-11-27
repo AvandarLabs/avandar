@@ -63,6 +63,12 @@ function _makeMetricStateFromScene({
     ...input,
     width: bounds.width,
     height: bounds.height,
+    roles: {
+      figure: tokens.text.stage.figure,
+      label: tokens.text.stage.caption,
+      unit: tokens.text.stage.sceneBody,
+      detail: tokens.text.stage.sceneBody,
+    },
   });
   const display = _getMetricDisplayFromFrame({ ...input, motion });
 

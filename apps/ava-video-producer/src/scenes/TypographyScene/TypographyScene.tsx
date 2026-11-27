@@ -1,5 +1,8 @@
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
-import { useVideoTheme } from "../../videoTheme/videoThemeHelpers";
+import {
+  useVideoTheme,
+  useVideoTokens,
+} from "../../videoTheme/videoThemeHelpers";
 import { SceneGeometry } from "../layout/SceneGeometry";
 import { TextLayout } from "../layout/TextLayout";
 import { SceneShell } from "../SceneShell/SceneShell";
@@ -40,6 +43,7 @@ export function TypographyScene({
   } = props;
   _validate(props);
   const motion = useVideoMotion();
+  const tokens = useVideoTokens();
   const { spacing } = useVideoTheme().mantine;
   const input = {
     ...props,
@@ -50,7 +54,7 @@ export function TypographyScene({
     wordStaggerFrames,
     size,
   };
-  const layout = _getTypographyLayoutFromScene({ input, motion });
+  const layout = _getTypographyLayoutFromScene({ input, motion, tokens });
   return (
     <SceneShell {...{ frame, width, height, title, kicker, headingReveal }}>
       <TypographyContent
@@ -126,9 +130,11 @@ type TypographyLayout = {
 function _getTypographyLayoutFromScene({
   input,
   motion,
+  tokens,
 }: Readonly<{
   input: TypographyInput;
   motion: ReturnType<typeof useVideoMotion>;
+  tokens: ReturnType<typeof useVideoTokens>;
 }>): TypographyLayout {
   const bounds = SceneGeometry.sceneBounds({
     width: input.width,
@@ -137,29 +143,31 @@ function _getTypographyLayoutFromScene({
   });
   const iconSize = input.icon ? (input.icon.size ?? ICON_SIZE) : 0;
   const isCaption = input.size === "caption";
+  const role = isCaption
+    ? tokens.text.stage.sceneBody
+    : { ...tokens.text.stage.sceneHeading, lineHeight: undefined };
   const fitted = TextLayout.fitTextLines({
     lines: input.lines,
     width: bounds.width,
     height: bounds.height - 56 - (input.icon ? iconSize + 48 : 0),
     requested: isCaption ? CAPTION_FONT_SIZE : (input.fontSize ?? 92),
     minimum: isCaption ? CAPTION_MIN_FONT_SIZE : undefined,
+    role,
   });
-  const isCentered = input.align === "center";
   const { iconAt = input.revealAtFrame, linesAt } =
     TextReveal.getTypographyRevealFrames({
       revealAtFrame: input.revealAtFrame,
       icon: input.icon,
       motion,
     });
-  const wordStarts = _countWordsBefore(fitted.lines);
   return {
     bounds,
     iconSize,
     isCaption,
     fitted,
-    isCentered,
+    isCentered: input.align === "center",
     iconAt,
     linesAt,
-    wordStarts,
+    wordStarts: _countWordsBefore(fitted.lines),
   };
 }

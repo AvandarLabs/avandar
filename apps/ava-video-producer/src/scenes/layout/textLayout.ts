@@ -1,6 +1,27 @@
 import { ClassicTextMetrics } from "../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
-import { SceneGeometry } from "./SceneGeometry";
-import type { MetricSceneProps } from "../scenes.types";
+import { getTextLayoutFromText } from "../../textMetrics/getTextLayoutFromText";
+import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
+import { TEXT_METRICS_LIMITS } from "../../textMetrics/textMetrics.constants";
+import { formatStageMetric } from "./counterRangeCandidates";
+import {
+  fitMetricStack,
+  type FitMetricContentOptions,
+  type MetricContentFit,
+} from "./fitMetricStack";
+import {
+  fitGenericTextLines,
+  resolveGenericStageStyle,
+  type FittedTextLines,
+} from "./fitStageTextLines";
+import {
+  fitCounterRange,
+  getCounterRangeEnvelope,
+} from "./getCounterRangeEnvelope";
+import type { TextRun } from "../../textMetrics/textMetrics.types";
+import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
+
+/** Vertical centering mode for a measured text run inside a box or pill. */
+export type StageBaselineMode = "cap-centered" | "ink-centered" | "line-box";
 
 type FitTextLinesParameters = {
   lines: string[];
@@ -8,267 +29,192 @@ type FitTextLinesParameters = {
   height: number;
   requested?: number;
   minimum?: number;
+  role?: Readonly<ResolvedTypeStyle>;
+  defaultLineHeight?: number;
+  fixedTrackingPx?: number;
 };
-/** Formats a finite metric with fixed precision for scene labels. */
-function _formatMetric({
-  value,
-  precision = 0,
-}: Readonly<{
-  value: number;
-  precision?: number;
-}>): string {
-  SceneGeometry.assertFinite({
-    value,
-    name: "metric value",
-  });
-  if (!Number.isInteger(precision) || precision < 0 || precision > 6) {
-    throw new Error("Metric precision must be an integer from 0 to 6");
-  }
-  const rounded = Number(value.toFixed(precision));
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: precision,
-    maximumFractionDigits: precision,
-  }).format(Object.is(rounded, -0) ? 0 : rounded);
-}
-/** Estimates classic stage text width before rendering. */
+
+type MeasureTextOptions = {
+  text: string;
+  fontSize: number;
+  role?: Readonly<ResolvedTypeStyle>;
+  defaultLineHeight?: number;
+  fixedTrackingPx?: number;
+  classicScale?: number;
+};
+
 function _textUnits(text: string): number {
   return ClassicTextMetrics.stageTextUnits(text);
 }
-/** Wraps text into estimated-width lines for scene layout. */
+
 function _wrapText(
   options: Readonly<{
     text: string;
     maxWidth: number;
     fontSize: number;
+    role?: Readonly<ResolvedTypeStyle>;
+    defaultLineHeight?: number;
+    fixedTrackingPx?: number;
   }>,
 ): string[] {
-  return ClassicTextMetrics.wrapStageText(options);
-}
-/** Wrapped lines and the font size they fit at. */
-type FittedTextLines = {
-  fontSize: number;
-  lines: string[];
-};
-/** The metric stack's fitted copy, type sizes, spacing and heights. */
-type MetricContentFit = {
-  label: FittedTextLines;
-  detail: FittedTextLines | undefined;
-  numberSize: number;
-  numberHeight: number;
-  unitSize: number;
-  paddingX: number;
-  paddingY: number;
-  numberGap: number;
-  unitGap: number;
-  contentHeight: number;
-  requiredHeight: number;
-};
-/** Returns wrapped lines and a font size that fit the scene text box. */
-function _fitTextLines(
-  options: Readonly<FitTextLinesParameters>,
-): FittedTextLines {
-  return ClassicTextMetrics.fitStageTextLines(options);
-}
-type FitMetricContentOptions = Pick<
-  MetricSceneProps,
-  "label" | "value" | "from" | "unit" | "precision" | "detail"
-> & {
-  width: number;
-  height: number;
-};
-/**
- * Fit the complete metric stack once, including padding, gaps and both count
- * endpoints.
- */
-function _fitMetricContent({
-  width,
-  height,
-  label,
-  value,
-  from = 0,
-  unit,
-  precision = 0,
-  detail,
-}: FitMetricContentOptions): MetricContentFit {
-  SceneGeometry.assertFinite({
-    value: width,
-    name: "metric width",
+  const style = resolveGenericStageStyle({
+    role: options.role,
+    sizePx: options.fontSize,
+    defaultLineHeight: options.defaultLineHeight ?? 1.22,
+    fixedTrackingPx: options.fixedTrackingPx,
   });
-  SceneGeometry.assertFinite({
-    value: height,
-    name: "metric height",
-  });
-  const paddingX = 80;
-  const contentWidth = width - paddingX * 2 - 2;
-  const numberWidth = _getMetricNumberWidthFromValues({
-    from,
-    value,
-    precision,
-  });
-  // Prefer the original spacious treatment; compact only when the whole stack
-  // needs it.
-  for (let step = 0; step <= 24; step++) {
-    const fitted = _getMetricStackFromStep({
-      step,
-      contentWidth,
-      numberWidth,
-      paddingX,
-      height,
-      label,
-      detail,
-      unit,
-    });
-    if (fitted) return fitted;
+  if (!style) {
+    return ClassicTextMetrics.wrapStageText(options);
   }
-  throw new Error(
-    "Metric cannot fit legibly; shorten the copy, reduce the unit, or increase the scene height",
-  );
+  const normalized = options.text.trim().replace(/\s+/gu, " ");
+  if (!normalized) {
+    return [];
+  }
+  const measured = getTextLayoutFromText({
+    text: normalized,
+    style,
+    constraints: {
+      width: options.maxWidth,
+      maxLines: TEXT_METRICS_LIMITS.maxLines,
+      normalizeWhitespace: false,
+      breakLongWords: false,
+    },
+  });
+  if (!measured.ok) {
+    const issue = measured.issues[0];
+    throw new Error(
+      `Stage text cannot wrap (${issue?.reason ?? "word-overflow"}: ${issue?.word ?? options.text})`,
+    );
+  }
+  return measured.value.lines.map((line) => {
+    return line.text;
+  });
 }
 
-/** Measures the wider formatted endpoint of a counting metric. */
-function _getMetricNumberWidthFromValues({
-  from,
-  value,
-  precision,
-}: Readonly<{ from: number; value: number; precision: number }>): number {
-  return Math.max(
-    _textUnits(
-      _formatMetric({
-        value: from,
-        precision,
-      }),
-    ),
-    _textUnits(
-      _formatMetric({
-        value,
-        precision,
-      }),
-    ),
-  );
-}
-
-type MetricStepOptions = {
-  step: number;
-  contentWidth: number;
-  numberWidth: number;
-  paddingX: number;
-  height: number;
-  label: string;
-  detail: string | undefined;
-  unit: string | undefined;
-};
-type MetricSizes = Pick<
-  MetricContentFit,
-  "paddingY" | "numberGap" | "unitGap" | "unitSize" | "numberSize"
->;
-/** Interpolates spacing and figure sizes for one metric fit attempt. */
-function _getMetricSizesFromStep({
-  step,
-  contentWidth,
-  numberWidth,
-  unit,
-}: Readonly<
-  Pick<MetricStepOptions, "step" | "contentWidth" | "numberWidth" | "unit">
->): MetricSizes {
-  const amount = step / 24;
-  const choose = (large: number, small: number) => {
-    return Math.round(large + (small - large) * amount);
-  };
-  const paddingY = choose(50, 20),
-    numberGap = choose(28, 12),
-    unitGap = choose(28, 14),
-    unitSize = choose(48, 28);
-  const numberSize = Math.min(
-    choose(154, 48),
-    Math.floor(
-      (contentWidth - (unit ? _textUnits(unit) * unitSize + unitGap : 0)) /
-        numberWidth,
-    ),
-  );
-  return { paddingY, numberGap, unitGap, unitSize, numberSize };
-}
-/** Fits both copy roles at the size used by one metric fit attempt. */
-function _getMetricCopyFromStep({
-  step,
-  contentWidth,
-  label,
-  detail,
-}: Readonly<
-  Pick<MetricStepOptions, "step" | "contentWidth" | "label" | "detail">
->): Pick<MetricContentFit, "label" | "detail"> {
-  const amount = step / 24;
-  const choose = (large: number, small: number) => {
-    return Math.round(large + (small - large) * amount);
-  };
-  return {
-    label: _fitTextLines({
-      lines: [label],
-      width: contentWidth,
-      height: 106,
-      requested: choose(42, 28),
-      minimum: 28,
-    }),
-    detail: detail
-      ? _fitTextLines({
-          lines: [detail],
-          width: contentWidth,
-          height: 110,
-          requested: choose(28, 20),
-          minimum: 20,
-        })
-      : undefined,
-  };
-}
-/** Returns a legible stack for one metric fit attempt, if it fits. */
-function _getMetricStackFromStep(
-  options: Readonly<MetricStepOptions>,
-): MetricContentFit | undefined {
-  const { height, paddingX, unit } = options;
-  const sizes = _getMetricSizesFromStep(options);
-  if (sizes.numberSize < 48) return undefined;
-  let copy: Pick<MetricContentFit, "label" | "detail">;
-  try {
-    copy = _getMetricCopyFromStep(options);
-  } catch {
+function _measureTextRun({
+  text,
+  fontSize,
+  role,
+  defaultLineHeight = 1.22,
+  fixedTrackingPx,
+}: Readonly<Omit<MeasureTextOptions, "classicScale">>): TextRun | undefined {
+  const style = resolveGenericStageStyle({
+    role,
+    sizePx: fontSize,
+    defaultLineHeight,
+    fixedTrackingPx,
+  });
+  if (!style) {
     return undefined;
   }
-  const numberHeight = Math.max(
-    sizes.numberSize * 1.05,
-    unit ? sizes.unitSize * 1.2 : 0,
-  );
-  const contentHeight =
-    copy.label.lines.length * copy.label.fontSize * 1.22 +
-    numberHeight +
-    sizes.numberGap * 2 +
-    (copy.detail ? copy.detail.lines.length * copy.detail.fontSize * 1.3 : 0);
-  const requiredHeight = contentHeight + sizes.paddingY * 2 + 2;
-  return requiredHeight <= height
-    ? {
-        ...copy,
-        ...sizes,
-        numberHeight,
-        paddingX,
-        contentHeight,
-        requiredHeight,
-      }
-    : undefined;
+  const measured = getTextRunFromText({ text, style });
+  if (!measured.ok) {
+    throw new Error(
+      `Stage text cannot be measured (${measured.issues[0]?.reason ?? "invalid-input"})`,
+    );
+  }
+  return measured.value;
 }
 
-/** Formats and fits metric and paragraph text within authored scene bounds. */
+function _measureTextWidth({
+  text,
+  fontSize,
+  role,
+  defaultLineHeight = 1.22,
+  fixedTrackingPx,
+  classicScale = 1,
+}: Readonly<MeasureTextOptions>): number {
+  const run = _measureTextRun({
+    text,
+    fontSize,
+    role,
+    defaultLineHeight,
+    fixedTrackingPx,
+  });
+  return run ? run.bounds.width : _textUnits(text) * fontSize * classicScale;
+}
+
+function _getBaselineOffset({
+  run,
+  mode,
+}: Readonly<{ run: Readonly<TextRun>; mode: StageBaselineMode }>): number {
+  if (mode === "cap-centered") {
+    return run.capHeight / 2;
+  }
+  if (mode === "ink-centered") {
+    return run.inkBounds
+      ? -(run.inkBounds.yMin + run.inkBounds.yMax) / 2
+      : (run.ascender - run.descender) / 2;
+  }
+  return (run.lineHeight - run.ascender - run.descender) / 2 + run.ascender;
+}
+
+function _fitTextLines({
+  lines,
+  width,
+  height,
+  requested = 92,
+  minimum = 40,
+  role,
+  defaultLineHeight = 1.22,
+  fixedTrackingPx,
+}: Readonly<FitTextLinesParameters>): FittedTextLines {
+  const style = resolveGenericStageStyle({
+    role,
+    sizePx: requested,
+    defaultLineHeight,
+    fixedTrackingPx,
+  });
+  if (!style || !role) {
+    return ClassicTextMetrics.fitStageTextLines({
+      lines,
+      width,
+      height,
+      requested,
+      minimum,
+    });
+  }
+  return fitGenericTextLines({
+    lines,
+    width,
+    height,
+    requested,
+    minimum,
+    role,
+    defaultLineHeight,
+    fixedTrackingPx,
+  });
+}
+
+function _fitMetricContent(
+  options: Readonly<FitMetricContentOptions>,
+): MetricContentFit {
+  return fitMetricStack({ ...options, fitLines: _fitTextLines });
+}
+
+export type { MetricContentFit, MetricTextRoles } from "./fitMetricStack";
+export type { FittedTextLines } from "./fitStageTextLines";
+
+/** Fits metric, counter, pill, and paragraph text within scene bounds. */
 export const TextLayout = {
   /** Formats a finite metric with fixed precision for scene labels. */
-  formatMetric: _formatMetric,
-  /**
-   * Conservative width estimate, used for a stable font size before rendering.
-   */
+  formatMetric: formatStageMetric,
+  /** Conservative classic width estimate, preserved for compatibility. */
   textUnits: _textUnits,
-  /** Wraps text into estimated-width lines for scene layout. */
+  /** Wraps text into measured or classic estimated-width lines. */
   wrapText: _wrapText,
+  /** Measures a curated stage text run, or undefined for Classic roles. */
+  measureTextRun: _measureTextRun,
+  /** Measures exact curated run width or delegates to classic units. */
+  measureTextWidth: _measureTextWidth,
+  /** Computes baseline offset for cap, ink, or line-box centering. */
+  getBaselineOffset: _getBaselineOffset,
   /** Returns wrapped lines and a font size that fit the scene text box. */
   fitTextLines: _fitTextLines,
-  /**
-   * Fit the complete metric stack once, including padding, gaps and both count
-   * endpoints.
-   */
+  /** Computes worst-case counter width and height across a range. */
+  getCounterRangeEnvelope,
+  /** Picks the largest readable integer font size for a counter range. */
+  fitCounterRange,
+  /** Fits the metric stack once, including its full counter range. */
   fitMetricContent: _fitMetricContent,
 };

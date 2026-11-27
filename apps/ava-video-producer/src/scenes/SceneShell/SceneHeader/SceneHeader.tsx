@@ -50,6 +50,8 @@ export function SceneHeader({
         height: 74,
         requested: heading.fontSize,
         minimum: TITLE_MIN_FONT_SIZE,
+        role: heading,
+        fixedTrackingPx: (heading.letterSpacing ?? 0) * heading.fontSize,
       }).fontSize
     : heading.fontSize;
 
