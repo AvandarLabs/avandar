@@ -43,15 +43,16 @@ test("specimen aliquot balance declares caption, tube, ledger, and conditional l
       "equation",
     ],
   );
-  const toggledInput = stockContracts[preset].fixtures[4].input;
-  const toggledIds = fixtures
-    .slots(preset, toggledInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
-  assert.equal(toggledIds.includes("parent.id"), false);
-  assert.equal(toggledIds.includes("aliquots.0.id"), false);
-  assert.equal(toggledIds.includes("equation"), false);
+  const toggledIds = new Set(
+    fixtures
+      .slots(preset, stockContracts[preset].fixtures[4].input, fixtures.theme())
+      .map((slot) => {
+        return slot.slotId;
+      }),
+  );
+  assert.equal(toggledIds.has("parent.id"), false);
+  assert.equal(toggledIds.has("aliquots.0.id"), false);
+  assert.equal(toggledIds.has("equation"), false);
 });
 
 test("specimen aliquot balance classifies shipped fixtures honestly across Classic and curated faces", () => {

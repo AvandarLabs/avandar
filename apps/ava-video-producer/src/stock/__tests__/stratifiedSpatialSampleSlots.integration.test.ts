@@ -39,13 +39,15 @@ test("stratified spatial sample declares stratum, site key, conditional site lab
       "counts.unsampled",
     ],
   );
-  const changedIds = fixtures
-    .slots(preset, stockContracts[preset].fixtures[3].input, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
-  assert.equal(changedIds.includes("sites.1.label"), true);
-  assert.equal(changedIds.includes("sites.4.label"), true);
+  const changedIds = new Set(
+    fixtures
+      .slots(preset, stockContracts[preset].fixtures[3].input, fixtures.theme())
+      .map((slot) => {
+        return slot.slotId;
+      }),
+  );
+  assert.equal(changedIds.has("sites.1.label"), true);
+  assert.equal(changedIds.has("sites.4.label"), true);
 });
 
 test("stratified spatial sample classifies shipped fixtures honestly across Classic and curated faces", () => {

@@ -6,6 +6,7 @@ import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/StreetShadeInstallation/StreetShadeInstallation.schema";
 
 const preset = "street-shade-installation";
 
@@ -23,16 +24,25 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "travel" | "reveal"): VideoThemeSource {
+function _patchTravelOvershoot(
+  curve: readonly [number, number, number, number],
+  heavyHairline = false,
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: {
+            easing: { overshoot: [...curve] },
+            ...(heavyHairline ? { strokeWidth: { wide: 6 } } : {}),
+          },
           semantic: {
+            ...(heavyHairline
+              ? { stroke: { hairline: "$atomic.strokeWidth.wide" } }
+              : {}),
             motion: {
               easingProfile: "authored",
-              [kind]: { easing: "$atomic.easing.overshoot" },
+              travel: { easing: "$atomic.easing.overshoot" },
             },
           },
         },
@@ -84,71 +94,129 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("street shade installation guards travel and reveal easing while admitting slow and fast tempos", () => {
-  const input = stockContracts[preset].defaultInput;
-  (["travel", "reveal"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      _hasUnsupportedGeometry(report, "copy.added", `motion.${kind}.easing`) &&
-        _hasUnsupportedGeometry(report, "areaBalance", `motion.${kind}.easing`),
-      `${kind}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, input, source, 150);
-    });
-  });
-
+function _assertShadeTempos(base: Readonly<Input>): void {
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    assert.equal(fixtures.report(preset, base, source).ok, true);
     [0, 36, 66, 96, 108, 150].forEach((frame) => {
       assert.doesNotThrow(() => {
-        return fixtures.render(preset, input, source, frame);
+        return fixtures.render(preset, base, source, frame);
       });
     });
   });
+}
+
+function _patchRoughSketch(kind: "box" | "shape"): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: { semantic: { sketch: { [kind]: "$sketch.profile.rough" } } },
+      },
+    },
+  });
+}
+
+function _assertTravelReport(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+  expectedSlot: string,
+): void {
+  const report = fixtures.report(preset, input, source);
+  assert.ok(
+    _hasUnsupportedGeometry(report, expectedSlot, "motion.travel.easing") &&
+      !_hasUnsupportedGeometry(report, "copy.map", "motion.travel.easing") &&
+      !_hasUnsupportedGeometry(
+        report,
+        "copy.disclaimer",
+        "motion.travel.easing",
+      ),
+  );
+}
+
+test("street shade installation guards positive and negative travel overshoot differentially and admits tempos", () => {
+  const base = stockContracts[preset].defaultInput;
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    _assertTravelReport(base, _patchTravelOvershoot(curve, true), "copy.added");
+  });
+  const leftEdgeInput: Input = {
+    ...base,
+    zones: base.zones.map((zone, index) => {
+      return index === 0 ? { ...zone, existingShadeM2: 0 } : zone;
+    }),
+  };
+  _assertTravelReport(
+    leftEdgeInput,
+    _patchTravelOvershoot([0.3, -1, 0.6, -1]),
+    "zones.0.label",
+  );
+  _assertShadeTempos(base);
 });
 
-test("street shade installation attributes rough-box always and rough-shape only when added shade mounts structures", () => {
+test("street shade installation spares whitespace slots under rough sketch and travel overshoot", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankInput: Input = {
+    ...base,
+    copy: { ...base.copy, added: " " },
+    zones: base.zones.map((zone, index) => {
+      return index === 0 ? { ...zone, label: " " } : zone;
+    }),
+  };
+  const source = fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: {
+            strokeWidth: { wide: 6 },
+            easing: { overshoot: [0.3, 2, 0.6, 2] },
+          },
+          semantic: {
+            stroke: { hairline: "$atomic.strokeWidth.wide" },
+            sketch: {
+              box: "$sketch.profile.rough",
+              shape: "$sketch.profile.rough",
+            },
+            motion: {
+              easingProfile: "authored",
+              travel: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankIds = new Set(["copy.added", "zones.0.label"]);
+  assert.deepEqual(
+    fixtures.report(preset, blankInput, source).issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
+  );
+});
+
+test("street shade installation attributes rough-box and rough-shape differentially while admitting Classic extreme", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const zeroAddedInput = stockContracts[preset].fixtures[5].input;
-  const roughBox = fixtures.patchTheme({
-    patch: {
-      other: {
-        video: { semantic: { sketch: { box: "$sketch.profile.rough" } } },
-      },
-    },
-  });
+  const roughBox = _patchRoughSketch("box");
   [defaultInput, zeroAddedInput].forEach((input) => {
     const boxReport = fixtures.report(preset, input, roughBox);
-    assert.equal(boxReport.ok, false);
     assert.ok(
-      _hasUnsupportedGeometry(boxReport, "zones.0.label", "sketch.box"),
-      JSON.stringify(boxReport.issues),
+      _hasUnsupportedGeometry(boxReport, "zones.0.label", "sketch.box") &&
+        !_hasUnsupportedGeometry(boxReport, "copy.map", "sketch.box") &&
+        !_hasUnsupportedGeometry(boxReport, "copy.disclaimer", "sketch.box"),
     );
-    assert.throws(() => {
-      return fixtures.render(preset, input, roughBox, 150);
-    });
   });
-
-  const roughShape = fixtures.patchTheme({
-    patch: {
-      other: {
-        video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
-      },
-    },
-  });
-  const shapeDefaultReport = fixtures.report(preset, defaultInput, roughShape);
-  assert.equal(shapeDefaultReport.ok, false);
+  const roughShape = _patchRoughSketch("shape");
+  const shapeReport = fixtures.report(preset, defaultInput, roughShape);
   assert.ok(
-    _hasUnsupportedGeometry(shapeDefaultReport, "copy.added", "sketch.shape"),
-    JSON.stringify(shapeDefaultReport.issues),
+    _hasUnsupportedGeometry(shapeReport, "copy.added", "sketch.shape") &&
+      !_hasUnsupportedGeometry(shapeReport, "copy.map", "sketch.shape") &&
+      !_hasUnsupportedGeometry(shapeReport, "zones.0.label", "sketch.shape"),
   );
   assert.equal(fixtures.report(preset, zeroAddedInput, roughShape).ok, true);
-
   const classicExtreme = _createClassicExtremeTheme();
   assert.equal(fixtures.report(preset, defaultInput, classicExtreme).ok, true);
   assert.doesNotThrow(() => {

@@ -3,14 +3,8 @@ import {
   type StormwaterFramePose,
   type StormwaterVolumes,
 } from "../StormwaterStorageSpillTextGeometry";
-import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../StormwaterStorageSpill.schema";
-
-/** Obstacle box optionally owned by a circular key badge slot. */
-export type StormwaterOwnedObstacle = StockObstacleBox &
-  Readonly<{
-    ownerSlotId?: string;
-  }>;
+import type { StormwaterObstacle } from "./clearStormwaterObstacleBands";
 
 type FlowObstacleOptions = {
   overflowSide: Input["overflowSide"];
@@ -19,77 +13,103 @@ type FlowObstacleOptions = {
   emphasisHalf: number;
 };
 
-function _getOutletBoxes(
+function _getInfiltrationObstacles(
   volumes: Readonly<StormwaterVolumes>,
   outletProgress: number,
   emphasisHalf: number,
-): StockObstacleBox[] {
-  if (outletProgress <= 0) {
+): StormwaterObstacle[] {
+  if (volumes.infiltration <= 0) {
     return [];
   }
-  const infiltration: StockObstacleBox[] =
-    volumes.infiltration > 0
+  const poolWidth =
+    ((140 * volumes.infiltration) / volumes.incoming) * outletProgress;
+  return [
+    {
+      shape: "box",
+      box: {
+        xMin: 390 - emphasisHalf,
+        xMax: 390 + emphasisHalf,
+        yMin: 380,
+        yMax: 403 + emphasisHalf,
+      },
+      kind: "shape",
+      motions: ["travel"],
+    },
+    {
+      shape: "box",
+      box: {
+        xMin: 200,
+        xMax: 390 + emphasisHalf,
+        yMin: 403 - emphasisHalf,
+        yMax: 403 + emphasisHalf,
+      },
+      kind: "shape",
+      motions: ["travel"],
+    },
+    ...(poolWidth > 0
       ? [
           {
-            xMin: 390 - emphasisHalf,
-            xMax: 390 + emphasisHalf,
-            yMin: 380,
-            yMax: 403 + emphasisHalf,
-          },
-          {
-            xMin: 200,
-            xMax: 390 + emphasisHalf,
-            yMin: 403 - emphasisHalf,
-            yMax: 403 + emphasisHalf,
-          },
-          {
-            xMin: 130,
-            xMax:
-              130 +
-              ((140 * volumes.infiltration) / volumes.incoming) *
-                outletProgress,
-            yMin: 400,
-            yMax: 412,
+            shape: "box" as const,
+            box: { xMin: 130, xMax: 130 + poolWidth, yMin: 400, yMax: 412 },
+            kind: "static" as const,
+            motions: ["travel" as const],
           },
         ]
-      : [];
-  const discharge: StockObstacleBox[] =
-    volumes.discharge > 0
-      ? [
-          {
-            xMin: 620,
-            xMax: 720 + emphasisHalf,
-            yMin: 360 - emphasisHalf,
-            yMax: 360 + emphasisHalf,
-          },
-          {
-            xMin: 720 - emphasisHalf,
-            xMax: 720 + emphasisHalf,
-            yMin: 360 - emphasisHalf,
-            yMax: 400,
-          },
-          {
-            xMin: 650,
-            xMax:
-              650 +
-              ((140 * volumes.discharge) / volumes.incoming) * outletProgress,
-            yMin: 400,
-            yMax: 412,
-          },
-        ]
-      : [];
-  return [...infiltration, ...discharge];
+      : []),
+  ];
 }
 
-function _getSpillBoxes(
+function _getDischargeObstacles(
   volumes: Readonly<StormwaterVolumes>,
-  spillProgress: number,
+  outletProgress: number,
   emphasisHalf: number,
-): StockObstacleBox[] {
-  if (volumes.overflow <= 0 || spillProgress <= 0) {
+): StormwaterObstacle[] {
+  if (volumes.discharge <= 0) {
     return [];
   }
+  const poolWidth =
+    ((140 * volumes.discharge) / volumes.incoming) * outletProgress;
   return [
+    {
+      shape: "box",
+      box: {
+        xMin: 620,
+        xMax: 720 + emphasisHalf,
+        yMin: 360 - emphasisHalf,
+        yMax: 360 + emphasisHalf,
+      },
+      kind: "shape",
+      motions: ["travel"],
+    },
+    {
+      shape: "box",
+      box: {
+        xMin: 720 - emphasisHalf,
+        xMax: 720 + emphasisHalf,
+        yMin: 360 - emphasisHalf,
+        yMax: 400,
+      },
+      kind: "shape",
+      motions: ["travel"],
+    },
+    ...(poolWidth > 0
+      ? [
+          {
+            shape: "box" as const,
+            box: { xMin: 650, xMax: 650 + poolWidth, yMin: 400, yMax: 412 },
+            kind: "static" as const,
+            motions: ["travel" as const],
+          },
+        ]
+      : []),
+  ];
+}
+
+function _getSpillPathObstacles(
+  volumes: Readonly<StormwaterVolumes>,
+  emphasisHalf: number,
+): StormwaterObstacle[] {
+  const boxes = [
     {
       xMin: volumes.crest - emphasisHalf,
       xMax: volumes.crest + emphasisHalf,
@@ -108,21 +128,48 @@ function _getSpillBoxes(
       yMin: volumes.lip - 10 - emphasisHalf,
       yMax: 400,
     },
-    {
-      xMin: volumes.outside - 25,
-      xMax:
-        volumes.outside -
-        25 +
-        ((50 * volumes.overflow) / volumes.incoming) * spillProgress,
-      yMin: 400,
-      yMax: 412,
-    },
   ];
+  return boxes.map((box) => {
+    return { shape: "box", box, kind: "shape", motions: ["travel"] };
+  });
 }
 
-function _getKeyBadgeBoxes(
+function _getSpillObstacles(
+  volumes: Readonly<StormwaterVolumes>,
+  spillProgress: number,
+  emphasisHalf: number,
+): StormwaterObstacle[] {
+  if (volumes.overflow <= 0 || spillProgress <= 0) {
+    return [];
+  }
+  const poolWidth =
+    ((50 * volumes.overflow) / volumes.incoming) * spillProgress;
+  const pool: StormwaterObstacle[] =
+    poolWidth > 0
+      ? [
+          {
+            shape: "box",
+            box: {
+              xMin: volumes.outside - 25,
+              xMax: volumes.outside - 25 + poolWidth,
+              yMin: 400,
+              yMax: 412,
+            },
+            kind: "static",
+            motions: ["travel"],
+          },
+        ]
+      : [];
+  return [..._getSpillPathObstacles(volumes, emphasisHalf), ...pool];
+}
+
+/**
+ * Returns static circular key badge obstacles for both physical and caption
+ * keys.
+ */
+export function getStormwaterKeyBadgeObstacles(
   overflowSide: Input["overflowSide"],
-): StormwaterOwnedObstacle[] {
+): StormwaterObstacle[] {
   const physicalKeys = [
     { slotId: "keys.physical.infiltration", x: 112, y: 390 },
     { slotId: "keys.physical.discharge", x: 632, y: 390 },
@@ -144,26 +191,38 @@ function _getKeyBadgeBoxes(
   );
   return [...physicalKeys, ...captionKeys].map(({ slotId, x, y }) => {
     return {
+      shape: "circle",
+      centerX: x,
+      centerY: y,
+      radius: 8,
+      kind: "static",
+      motions: [],
       ownerSlotId: slotId,
-      xMin: x - 8,
-      xMax: x + 8,
-      yMin: y - 8,
-      yMax: y + 8,
     };
   });
 }
 
 /**
- * Returns outlet paths, spill crest paths, pools, and key badge circles for
- * one frame pose in `stormwater-storage-spill`.
+ * Returns animated outlet paths, spill crest paths, and pools for one frame
+ * pose in `stormwater-storage-spill`.
  */
 export function getStormwaterFlowObstacleBoxes(
   options: Readonly<FlowObstacleOptions>,
-): StormwaterOwnedObstacle[] {
-  const { overflowSide, volumes, pose, emphasisHalf } = options;
+): StormwaterObstacle[] {
+  const { volumes, pose, emphasisHalf } = options;
+  const outletObstacles =
+    pose.outletProgress > 0
+      ? [
+          ..._getInfiltrationObstacles(
+            volumes,
+            pose.outletProgress,
+            emphasisHalf,
+          ),
+          ..._getDischargeObstacles(volumes, pose.outletProgress, emphasisHalf),
+        ]
+      : [];
   return [
-    ..._getOutletBoxes(volumes, pose.outletProgress, emphasisHalf),
-    ..._getSpillBoxes(volumes, pose.spillProgress, emphasisHalf),
-    ..._getKeyBadgeBoxes(overflowSide),
+    ...outletObstacles,
+    ..._getSpillObstacles(volumes, pose.spillProgress, emphasisHalf),
   ];
 }

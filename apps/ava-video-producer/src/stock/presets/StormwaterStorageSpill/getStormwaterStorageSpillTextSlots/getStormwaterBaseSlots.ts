@@ -4,7 +4,10 @@ import {
   getStormwaterDestinationOrder,
   type StormwaterVolumes,
 } from "../StormwaterStorageSpillTextGeometry";
-import { WATER_DESTINATIONS } from "../waterDestinationKeys";
+import {
+  WATER_DESTINATIONS,
+  type WaterDestination,
+} from "../waterDestinationKeys";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../StormwaterStorageSpill.schema";
@@ -29,89 +32,54 @@ type BaseSlotsOptions = {
   volumes: Readonly<StormwaterVolumes>;
 };
 
-type HeaderSlotSpec = {
-  fieldPath: ReadonlyArray<string | number>;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  maxLines: number;
-};
+type HeaderSlotTuple = readonly [
+  ReadonlyArray<string | number>,
+  string,
+  number,
+  number,
+  number,
+  number,
+];
 
 function _getHeaderAndCapacityEntries(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): StormwaterBaseSlotEntry[] {
-  const specs: HeaderSlotSpec[] = [
-    {
-      fieldPath: ["boundary", "locationLabel"],
-      text: input.boundary.locationLabel,
-      x: 55,
-      y: 34,
-      width: 420,
-      maxLines: 3,
-    },
-    {
-      fieldPath: ["boundary", "periodLabel"],
-      text: input.boundary.periodLabel,
-      x: 500,
-      y: 34,
-      width: 405,
-      maxLines: 3,
-    },
-    {
-      fieldPath: ["decision", "actorLabel"],
-      text: input.decision.actorLabel,
-      x: 55,
-      y: 78,
-      width: 400,
-      maxLines: 3,
-    },
-    {
-      fieldPath: ["decision", "actionLabel"],
-      text: input.decision.actionLabel,
-      x: 500,
-      y: 78,
-      width: 405,
-      maxLines: 3,
-    },
-    {
-      fieldPath: ["copy", "inflow"],
-      text: input.copy.inflow,
-      x: 500,
-      y: 145,
-      width: 215,
-      maxLines: 3,
-    },
-    {
-      fieldPath: ["copy", "capacity"],
-      text: input.copy.capacity,
-      x: 55,
-      y: 130,
-      width: 190,
-      maxLines: 4,
-    },
-    {
-      fieldPath: ["detentionCapacityM3"],
-      text: `${input.detentionCapacityM3} ${input.copy.unit}`,
-      x: 55,
-      y: 205,
-      width: 190,
-      maxLines: 2,
-    },
+  const rows: readonly HeaderSlotTuple[] = [
+    [
+      ["boundary", "locationLabel"],
+      input.boundary.locationLabel,
+      55,
+      34,
+      420,
+      3,
+    ],
+    [["boundary", "periodLabel"], input.boundary.periodLabel, 500, 34, 405, 3],
+    [["decision", "actorLabel"], input.decision.actorLabel, 55, 78, 400, 3],
+    [["decision", "actionLabel"], input.decision.actionLabel, 500, 78, 405, 3],
+    [["copy", "inflow"], input.copy.inflow, 500, 145, 215, 3],
+    [["copy", "capacity"], input.copy.capacity, 55, 130, 190, 4],
+    [
+      ["detentionCapacityM3"],
+      `${input.detentionCapacityM3} ${input.copy.unit}`,
+      55,
+      205,
+      190,
+      2,
+    ],
   ];
-  return specs.map((spec) => {
+  return rows.map(([fieldPath, text, x, y, width, maxLines]) => {
     return {
       slot: getStockLabelSlot(
         theme,
         STORMWATER_STORAGE_SPILL_ITEM,
-        spec.fieldPath,
-        spec.text,
-        spec.x,
-        spec.y,
-        spec.width,
+        fieldPath,
+        text,
+        x,
+        y,
+        width,
         12,
-        spec.maxLines,
+        maxLines,
       ),
     };
   });
@@ -152,62 +120,79 @@ function _getPhysicalKeyEntries(
   });
 }
 
-function _getDestinationEntries(
+function _createCaptionKeyEntry(
+  theme: ResolvedVideoTheme,
+  destination: WaterDestination,
+  badgeX: number,
+): StormwaterBaseSlotEntry {
+  return {
+    slot: {
+      ...getStockLabelSlot(
+        theme,
+        STORMWATER_STORAGE_SPILL_ITEM,
+        ["copy", destination],
+        String(WATER_DESTINATIONS[destination].number),
+        badgeX - 4,
+        440,
+        10,
+        12,
+        1,
+      ),
+      slotId: `keys.caption.${destination}`,
+    },
+    badge: { cx: badgeX, cy: 436, radius: 8 },
+  };
+}
+
+function _createDestinationColumnEntries(
   options: Readonly<BaseSlotsOptions>,
+  destination: WaterDestination,
+  index: number,
 ): StormwaterBaseSlotEntry[] {
   const { input, theme, volumes } = options;
-  const order = getStormwaterDestinationOrder(input.overflowSide);
-  return order.flatMap((destination, index) => {
-    const cx = 40 + index * 220;
-    return [
-      {
-        slot: {
-          ...getStockLabelSlot(
-            theme,
-            STORMWATER_STORAGE_SPILL_ITEM,
-            ["copy", destination],
-            String(WATER_DESTINATIONS[destination].number),
-            cx - 4,
-            440,
-            10,
-            12,
-            1,
-          ),
-          slotId: `keys.caption.${destination}`,
-        },
-        badge: { cx, cy: 436, radius: 8 },
-      },
-      {
-        slot: getStockLabelSlot(
+  const columnX = 55 + index * 220;
+  return [
+    _createCaptionKeyEntry(theme, destination, 40 + index * 220),
+    {
+      slot: getStockLabelSlot(
+        theme,
+        STORMWATER_STORAGE_SPILL_ITEM,
+        ["copy", destination],
+        input.copy[destination],
+        columnX,
+        440,
+        210,
+        12,
+        3,
+      ),
+    },
+    {
+      slot: {
+        ...getStockLabelSlot(
           theme,
           STORMWATER_STORAGE_SPILL_ITEM,
-          ["copy", destination],
-          input.copy[destination],
-          55 + index * 220,
-          440,
-          210,
+          ["event", "incomingM3"],
+          `${volumes[destination]} ${input.copy.unit}`,
+          columnX,
+          492,
+          190,
           12,
           3,
         ),
+        slotId: `destinations.${destination}.amount`,
       },
-      {
-        slot: {
-          ...getStockLabelSlot(
-            theme,
-            STORMWATER_STORAGE_SPILL_ITEM,
-            ["event", "incomingM3"],
-            `${volumes[destination]} ${input.copy.unit}`,
-            55 + index * 220,
-            492,
-            190,
-            12,
-            3,
-          ),
-          slotId: `destinations.${destination}.amount`,
-        },
-      },
-    ];
-  });
+    },
+  ];
+}
+
+function _getDestinationEntries(
+  options: Readonly<BaseSlotsOptions>,
+): StormwaterBaseSlotEntry[] {
+  return getStormwaterDestinationOrder(options.input.overflowSide).flatMap(
+    (destination, index) => {
+      return _createDestinationColumnEntries(options, destination, index);
+    },
+  );
 }
 
 function _getFooterEntries(

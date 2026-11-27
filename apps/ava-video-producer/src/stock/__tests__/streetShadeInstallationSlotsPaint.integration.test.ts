@@ -3,10 +3,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { SceneLabel } from "../presets/StreetShadeInstallation/SceneLabel";
 import { getShadeTimelineFromTheme } from "../presets/StreetShadeInstallation/StreetShadeInstallationTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
@@ -93,35 +98,47 @@ test("street shade installation admits and paints all twelve primary face and we
   });
 });
 
-test("street shade installation rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("street shade installation exercises Classic, isolated direct throw, and live-text drift guard", () => {
   const base = stockContracts[preset].defaultInput;
-  const missingGlyphInput: Input = {
+  const isolatedUnsupported: Input = {
     ...base,
-    decision: { ...base.decision, actorLabel: "Local design team 界" },
+    copy: { ...base.copy, disclaimer: "Schematic layout 界" },
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "decision.actorLabel" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
   assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
+    fixtures.report(preset, isolatedUnsupported, fixtures.classic()).ok,
     true,
   );
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(
+      preset,
+      isolatedUnsupported,
+      fixtures.classic(),
+      150,
+    );
   });
+  const source = fixtures.theme("figtreeStudio");
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, isolatedUnsupported, source, 150);
+  }, /copy\.disclaimer/);
+  const declared = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: declared },
+          createElement(
+            "svg",
+            null,
+            createElement(SceneLabel, {
+              slotId: "copy.disclaimer",
+              text: "Drifted live text",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

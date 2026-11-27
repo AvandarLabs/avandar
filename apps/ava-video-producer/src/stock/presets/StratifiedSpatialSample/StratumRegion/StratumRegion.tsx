@@ -18,7 +18,10 @@ type Props = {
 function _getStratumSites({
   input,
   stratumId,
-}: Readonly<{ input: Input; stratumId: string }>) {
+}: Readonly<{ input: Input; stratumId: string }>): {
+  eligible: Input["sites"];
+  selected: Input["sites"];
+} {
   const eligible = input.sites.filter(propEq("stratumId", stratumId));
   return {
     eligible,

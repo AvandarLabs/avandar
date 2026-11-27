@@ -18,7 +18,7 @@ type SpecimenSlotGroups = Readonly<{
   equationIds: readonly string[];
 }>;
 
-function _buildSlotGroups(input: Readonly<Input>): SpecimenSlotGroups {
+function _createSlotGroups(input: Readonly<Input>): SpecimenSlotGroups {
   const prefixes = [
     "parent",
     ...input.aliquots.map((_aliquot, index) => {
@@ -101,7 +101,7 @@ function _getLedgerRelations(groups: SpecimenSlotGroups): StockTextNeighbors[] {
 export function getSpecimenClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  const groups = _buildSlotGroups(input);
+  const groups = _createSlotGroups(input);
   return [
     {
       slotId: "sceneLabel",

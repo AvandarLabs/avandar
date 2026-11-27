@@ -12,6 +12,9 @@ import type { Input } from "./SpecimenAliquotBalance.schema";
 /** Stock preset identity for Specimen Aliquot Balance text slots. */
 export const SPECIMEN_ALIQUOT_BALANCE_ITEM = "specimen-aliquot-balance";
 
+/** Motion easing kinds animating Specimen Aliquot Balance geometry. */
+export type SpecimenMotionKind = "entrance";
+
 /** Scaled stroke half-widths for Specimen Aliquot Balance geometry. */
 export type SpecimenThemeMetrics = {
   tubeHalf: number;
@@ -27,18 +30,21 @@ export type SpecimenFramePose = {
   parentVolume: number;
   transferred: number;
   aliquotVolumes: readonly number[];
+  aliquotProgresses: readonly number[];
 };
 
-type SpecimenDiagnosticOptions = {
-  theme: ResolvedVideoTheme;
-  shapeNeighbor: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
-};
-
-type SpecimenSlotDiagnostic = Pick<
+/** Geometry diagnostic fields attached to a wrapped specimen text slot. */
+export type SpecimenSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
+
+type SpecimenDiagnosticOptions = {
+  theme: ResolvedVideoTheme;
+  shapeNeighbor?: TextSlotIdentity;
+  motionKinds?: readonly SpecimenMotionKind[];
+  motionNeighbor?: TextSlotIdentity;
+};
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -77,22 +83,65 @@ export function createSpecimenNeighbor(
   };
 }
 
-/** Returns rough-shape or uncertified reveal/entrance easing diagnostics. */
+/** Returns differential rough-shape or entrance easing diagnostics. */
 export function getSpecimenSlotDiagnostic(
   options: Readonly<SpecimenDiagnosticOptions>,
 ): SpecimenSlotDiagnostic | undefined {
-  const { theme, shapeNeighbor, motionNeighbor } = options;
-  if (theme.semantic.sketch.shape.roughness > 0) {
+  const { theme, shapeNeighbor, motionKinds = [], motionNeighbor } = options;
+  if (shapeNeighbor && theme.semantic.sketch.shape.roughness > 0) {
     return {
       unsupportedGeometry: "rough-shape",
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
+  if (motionKinds.length === 0 || !motionNeighbor) {
+    return undefined;
+  }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["reveal", "entrance"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
+}
+
+function _sampleSpecimenPose(
+  frame: number,
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  stagger: number,
+): SpecimenFramePose {
+  const visible =
+    getMotionEasingProgressFromTheme({
+      theme,
+      kind: "reveal",
+      frame,
+      startFrame: ROOT_REVEAL_FRAME,
+      authoredFrames: theme.semantic.motion.hero,
+    }) > 0;
+  const aliquotProgresses = input.aliquots.map((_aliquot, index) => {
+    return getMotionEasingProgressFromTheme({
+      theme,
+      kind: "entrance",
+      frame,
+      startFrame: FILL_START_FRAME + index * stagger,
+      authoredFrames: FILL_DURATION_FRAMES,
+    });
+  });
+  const aliquotVolumes = input.aliquots.map((aliquot, index) => {
+    return aliquot.volume * aliquotProgresses[index];
+  });
+  const transferred = aliquotVolumes.reduce((total, volume) => {
+    return total + volume;
+  }, 0);
+  return {
+    frame,
+    visible,
+    equationVisible: visible && input.showEquation && frame >= EQUATION_FRAME,
+    parentVolume: input.parent.volume - transferred,
+    transferred,
+    aliquotVolumes,
+    aliquotProgresses,
+  };
 }
 
 /** Samples visibility and conserved tube volumes across 180 frames. */
@@ -100,38 +149,11 @@ export function getSpecimenTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): SpecimenFramePose[] {
-  const { motion } = theme.semantic;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const { scaleStagger } = createVideoMotionScalesFromTokens(
+    theme.semantic.motion,
+  );
   const stagger = scaleStagger(FILL_STAGGER_FRAMES);
   return LOOP_FRAMES.map((frame) => {
-    const visible =
-      getMotionEasingProgressFromTheme({
-        theme,
-        kind: "reveal",
-        frame,
-        startFrame: ROOT_REVEAL_FRAME,
-        authoredFrames: motion.hero,
-      }) > 0;
-    const aliquotVolumes = input.aliquots.map((aliquot, index) => {
-      const progress = getMotionEasingProgressFromTheme({
-        theme,
-        kind: "entrance",
-        frame,
-        startFrame: FILL_START_FRAME + index * stagger,
-        authoredFrames: FILL_DURATION_FRAMES,
-      });
-      return aliquot.volume * progress;
-    });
-    const transferred = aliquotVolumes.reduce((total, volume) => {
-      return total + volume;
-    }, 0);
-    return {
-      frame,
-      visible,
-      equationVisible: visible && input.showEquation && frame >= EQUATION_FRAME,
-      parentVolume: input.parent.volume - transferred,
-      transferred,
-      aliquotVolumes,
-    };
+    return _sampleSpecimenPose(frame, input, theme, stagger);
   });
 }

@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getSpecimenClearanceRelations } from "../presets/SpecimenAliquotBalance/getSpecimenAliquotBalanceTextSlots/getSpecimenClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/SpecimenAliquotBalance/SpecimenAliquotBalance.schema";
 
@@ -107,6 +114,29 @@ function _patchExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespacePeerCollision(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "copy.parentVolume" ? 132 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getSpecimenClearanceRelations(input),
+    ),
+  });
+}
+
 function _assertPassAndReject(options: Readonly<PassRejectOptions>): void {
   const { input, passSource, failSource, expectedSlots, frame } = options;
   const failInput = options.failInput ?? input;
@@ -172,11 +202,43 @@ test("specimen aliquot balance enforces obstacle-free vertical clearance between
     failSource: fixtures.patchDataText({
       font: "inter",
       weight: 700,
-      lineHeight: 2.5,
+      lineHeight: 3.5,
     }),
     expectedSlots: ["copy.source", "copy.tubes"],
     frame: 150,
   });
+});
+
+test("specimen aliquot balance skips whitespace ledger peer transitively across both sides", () => {
+  const base = stockContracts[preset].defaultInput;
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+  });
+  const pairedInput: Input = {
+    ...base,
+    copy: { ...base.copy, source: "W".repeat(24), tubes: " " },
+  };
+  const openInput: Input = {
+    ...pairedInput,
+    copy: {
+      ...pairedInput.copy,
+      parentVolume: " ",
+      transferred: " ",
+      remainder: " ",
+    },
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const openSource = _getBounds(openInput, style, "copy.source");
+  const pairedSource = _getBounds(pairedInput, style, "copy.source");
+  assert.ok(
+    pairedSource.y + pairedSource.height < openSource.y + openSource.height,
+  );
+  const colliding = _checkWhitespacePeerCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "copy.source", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "copy.parentVolume", "height-overflow"));
 });
 
 test("specimen aliquot balance rejects parent volume intrusion from scaled tube stroke while admitting lighter stroke", () => {

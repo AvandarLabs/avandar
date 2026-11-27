@@ -13,6 +13,9 @@ import type { Input } from "./StreetShadeInstallation.schema";
 /** Stock preset identity for Street Shade Installation text slots. */
 export const STREET_SHADE_INSTALLATION_ITEM = "street-shade-installation";
 
+/** Motion easing kinds animating Street Shade Installation geometry. */
+export type ShadeMotionKind = "travel";
+
 /** Scaled stroke half-widths for Street Shade Installation geometry. */
 export type ShadeThemeMetrics = {
   hairlineHalf: number;
@@ -36,19 +39,19 @@ export type ShadeFramePose = {
   balanceVisible: boolean;
 };
 
-type ShadeDiagnosticOptions = {
-  theme: ResolvedVideoTheme;
-  hasAddedShade: boolean;
-  showAreaBalance: boolean;
-  boxNeighbor: TextSlotIdentity;
-  shapeNeighbor: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
-};
-
-type ShadeSlotDiagnostic = Pick<
+/** Geometry diagnostic fields attached to a wrapped street shade text slot. */
+export type ShadeSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
+
+type ShadeDiagnosticOptions = {
+  theme: ResolvedVideoTheme;
+  boxNeighbor?: TextSlotIdentity;
+  shapeNeighbor?: TextSlotIdentity;
+  motionKinds?: readonly ShadeMotionKind[];
+  motionNeighbor?: TextSlotIdentity;
+};
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -109,42 +112,36 @@ export function createShadeNeighbor(
 }
 
 /**
- * Returns rough-box, conditional rough-shape, or uncertified motion easing
- * diagnostics for a street shade slot.
+ * Returns differential rough-box, rough-shape, or travel easing diagnostics.
  */
 export function getShadeSlotDiagnostic(
   options: Readonly<ShadeDiagnosticOptions>,
 ): ShadeSlotDiagnostic | undefined {
   const {
     theme,
-    hasAddedShade,
-    showAreaBalance,
     boxNeighbor,
     shapeNeighbor,
+    motionKinds = [],
     motionNeighbor,
   } = options;
-  if (theme.semantic.sketch.box.roughness > 0) {
+  if (boxNeighbor && theme.semantic.sketch.box.roughness > 0) {
     return {
       unsupportedGeometry: "rough-box",
       unsupportedNeighbors: [boxNeighbor],
     };
   }
-  if (hasAddedShade && theme.semantic.sketch.shape.roughness > 0) {
+  if (shapeNeighbor && theme.semantic.sketch.shape.roughness > 0) {
     return {
       unsupportedGeometry: "rough-shape",
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
-  const kinds: Array<"travel" | "reveal"> = [
-    ...(hasAddedShade ? (["travel"] as const) : []),
-    ...(showAreaBalance ? (["reveal"] as const) : []),
-  ];
-  if (kinds.length === 0) {
+  if (motionKinds.length === 0 || !motionNeighbor) {
     return undefined;
   }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds,
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
 }

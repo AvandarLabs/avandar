@@ -12,6 +12,9 @@ import type { WaterDestination } from "./waterDestinationKeys";
 /** Stock preset identity for Stormwater Storage Spill text slots. */
 export const STORMWATER_STORAGE_SPILL_ITEM = "stormwater-storage-spill";
 
+/** Motion easing kinds animating Stormwater Storage Spill geometry. */
+export type StormwaterMotionKind = "reveal" | "travel";
+
 /** Conserved event volumes and spill geometry for Stormwater Storage Spill. */
 export type StormwaterVolumes = {
   incoming: number;
@@ -37,6 +40,7 @@ export type StormwaterThemeMetrics = {
 export type StormwaterFramePose = {
   frame: number;
   inflowVisible: boolean;
+  handleProgress: number;
   handleY: number;
   detentionHeight: number;
   outletProgress: number;
@@ -44,16 +48,18 @@ export type StormwaterFramePose = {
   balanceVisible: boolean;
 };
 
-type StormwaterDiagnosticOptions = {
-  theme: ResolvedVideoTheme;
-  shapeNeighbor: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
-};
-
-type StormwaterSlotDiagnostic = Pick<
+/** Geometry diagnostic fields attached to a wrapped stormwater text slot. */
+export type StormwaterSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
+
+type StormwaterDiagnosticOptions = {
+  theme: ResolvedVideoTheme;
+  shapeNeighbor?: TextSlotIdentity;
+  motionKinds?: readonly StormwaterMotionKind[];
+  motionNeighbor?: TextSlotIdentity;
+};
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -128,22 +134,81 @@ export function createStormwaterNeighbor(
   };
 }
 
-/** Returns rough-shape or uncertified reveal/travel easing diagnostics. */
+/** Returns differential rough-shape or reveal/travel easing diagnostics. */
 export function getStormwaterSlotDiagnostic(
   options: Readonly<StormwaterDiagnosticOptions>,
 ): StormwaterSlotDiagnostic | undefined {
-  const { theme, shapeNeighbor, motionNeighbor } = options;
-  if (theme.semantic.sketch.shape.roughness > 0) {
+  const { theme, shapeNeighbor, motionKinds = [], motionNeighbor } = options;
+  if (shapeNeighbor && theme.semantic.sketch.shape.roughness > 0) {
     return {
       unsupportedGeometry: "rough-shape",
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
+  if (motionKinds.length === 0 || !motionNeighbor) {
+    return undefined;
+  }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["reveal", "travel"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
+}
+
+function _sampleProgress(
+  theme: ResolvedVideoTheme,
+  kind: StormwaterMotionKind,
+  frame: number,
+  startFrame: number,
+  authoredFrames: number,
+): number {
+  return getMotionEasingProgressFromTheme({
+    theme,
+    kind,
+    frame,
+    startFrame,
+    authoredFrames,
+  });
+}
+
+function _sampleStormwaterPose(
+  frame: number,
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+  volumes: Readonly<StormwaterVolumes>,
+  revealAuthored: number,
+): StormwaterFramePose {
+  const sample = (
+    kind: StormwaterMotionKind,
+    startFrame: number,
+    authoredFrames: number,
+  ) => {
+    return _sampleProgress(theme, kind, frame, startFrame, authoredFrames);
+  };
+  const handleProgress = sample("reveal", HANDLE_REVEAL_FRAME, revealAuthored);
+  const inflowHide = sample("reveal", INFLOW_HIDE_FRAME, revealAuthored);
+  const outletProgress = sample(
+    "travel",
+    OUTLET_START_FRAME,
+    OUTLET_DURATION_FRAMES,
+  );
+  const spillProgress = sample(
+    "travel",
+    SPILL_START_FRAME,
+    SPILL_DURATION_FRAMES,
+  );
+  const balanceOpacity = sample("reveal", BALANCE_REVEAL_FRAME, revealAuthored);
+  return {
+    frame,
+    inflowVisible: 1 - inflowHide > 0,
+    handleProgress,
+    handleY: 210 + (185 - 210) * handleProgress,
+    detentionHeight:
+      (volumes.detained / volumes.incoming) * 140 * outletProgress,
+    outletProgress,
+    spillProgress,
+    balanceVisible: input.showBalance && balanceOpacity > 0,
+  };
 }
 
 /** Samples visibility, handle motion, and flow progress across 180 frames. */
@@ -155,50 +220,6 @@ export function getStormwaterTimelineFromTheme(
   const revealAuthored = motion.reveal.duration ?? motion.panel;
   const volumes = getStormwaterVolumes(input);
   return LOOP_FRAMES.map((frame) => {
-    const handleProgress = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "reveal",
-      frame,
-      startFrame: HANDLE_REVEAL_FRAME,
-      authoredFrames: revealAuthored,
-    });
-    const inflowHide = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "reveal",
-      frame,
-      startFrame: INFLOW_HIDE_FRAME,
-      authoredFrames: revealAuthored,
-    });
-    const outletProgress = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: OUTLET_START_FRAME,
-      authoredFrames: OUTLET_DURATION_FRAMES,
-    });
-    const spillProgress = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: SPILL_START_FRAME,
-      authoredFrames: SPILL_DURATION_FRAMES,
-    });
-    const balanceOpacity = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "reveal",
-      frame,
-      startFrame: BALANCE_REVEAL_FRAME,
-      authoredFrames: revealAuthored,
-    });
-    return {
-      frame,
-      inflowVisible: 1 - inflowHide > 0,
-      handleY: 210 + (185 - 210) * handleProgress,
-      detentionHeight:
-        (volumes.detained / volumes.incoming) * 140 * outletProgress,
-      outletProgress,
-      spillProgress,
-      balanceVisible: input.showBalance && balanceOpacity > 0,
-    };
+    return _sampleStormwaterPose(frame, input, theme, volumes, revealAuthored);
   });
 }

@@ -22,18 +22,16 @@ type AllTubeSlotsOptions = {
   settledRemainder: number;
 };
 
-function _buildSingleTubeSlots(
+function _createTubeVolumeSlot(
   options: Readonly<TubeSlotOptions>,
-): WrappedTextSlot[] {
+): WrappedTextSlot {
   const {
     theme,
-    tube,
     fieldPrefix,
     centerX,
     settledVolume,
     minimumVolume,
     maximumVolume,
-    showLineage,
   } = options;
   const volumeBase: WrappedTextSlot = {
     ...getStockLabelSlot(
@@ -50,7 +48,7 @@ function _buildSingleTubeSlots(
     anchor: "middle",
     breakLongWords: false,
   };
-  const volumeSlot: WrappedTextSlot = {
+  return {
     ...volumeBase,
     envelopeTexts: getSpecimenVolumeEnvelopeTexts({
       slot: volumeBase,
@@ -58,6 +56,12 @@ function _buildSingleTubeSlots(
       maximum: maximumVolume,
     }),
   };
+}
+
+function _createSingleTubeSlots(
+  options: Readonly<TubeSlotOptions>,
+): WrappedTextSlot[] {
+  const { theme, tube, fieldPrefix, centerX, showLineage } = options;
   const labelSlot = getStockLabelSlot(
     theme,
     SPECIMEN_ALIQUOT_BALANCE_ITEM,
@@ -84,7 +88,7 @@ function _buildSingleTubeSlots(
         ),
       ]
     : [];
-  return [volumeSlot, labelSlot, ...idSlot];
+  return [_createTubeVolumeSlot(options), labelSlot, ...idSlot];
 }
 
 /**
@@ -95,7 +99,7 @@ export function getSpecimenTubeSlots(
   options: Readonly<AllTubeSlotsOptions>,
 ): WrappedTextSlot[] {
   const { input, theme, settledRemainder } = options;
-  const parentSlots = _buildSingleTubeSlots({
+  const parentSlots = _createSingleTubeSlots({
     theme,
     tube: input.parent,
     fieldPrefix: ["parent"],
@@ -106,7 +110,7 @@ export function getSpecimenTubeSlots(
     showLineage: input.showLineage,
   });
   const childSlots = input.aliquots.flatMap((aliquot, index) => {
-    return _buildSingleTubeSlots({
+    return _createSingleTubeSlots({
       theme,
       tube: aliquot,
       fieldPrefix: ["aliquots", index],

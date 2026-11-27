@@ -11,7 +11,7 @@ type ShadeSlotGroups = Readonly<{
   footerIds: readonly string[];
 }>;
 
-function _buildSlotGroups(input: Readonly<Input>): ShadeSlotGroups {
+function _createSlotGroups(input: Readonly<Input>): ShadeSlotGroups {
   const stageId = `copy.${input.decision.stage}`;
   const headerRow3Ids = ["copy.existing", "copy.added", stageId];
   const allHeaderIds = [
@@ -40,35 +40,51 @@ function _buildSlotGroups(input: Readonly<Input>): ShadeSlotGroups {
   };
 }
 
-function _getHeaderRelations(groups: ShadeSlotGroups): StockTextNeighbors[] {
-  const belowHeader = [
-    ...groups.zoneIds,
-    ...groups.allLegendIds,
-    ...groups.footerIds,
-  ];
+function _getTopHeaderRelations(
+  groups: ShadeSlotGroups,
+  belowHeader: readonly string[],
+): StockTextNeighbors[] {
   return [
     {
       slotId: "copy.map",
       right: ["referenceCondition"],
-      below: ["decision.actorLabel", ...groups.headerRow3Ids, ...belowHeader],
+      below: [
+        "decision.actorLabel",
+        "copy.existing",
+        "copy.added",
+        ...belowHeader,
+      ],
     },
     {
       slotId: "referenceCondition",
       left: ["copy.map"],
-      below: ["decision.actionLabel", ...groups.headerRow3Ids, ...belowHeader],
+      below: [
+        "decision.actionLabel",
+        "copy.added",
+        groups.stageId,
+        ...belowHeader,
+      ],
     },
     {
       slotId: "decision.actorLabel",
       above: ["copy.map"],
       right: ["decision.actionLabel"],
-      below: [...groups.headerRow3Ids, ...belowHeader],
+      below: ["copy.existing", "copy.added", ...belowHeader],
     },
     {
       slotId: "decision.actionLabel",
       above: ["referenceCondition"],
       left: ["decision.actorLabel"],
-      below: [...groups.headerRow3Ids, ...belowHeader],
+      below: ["copy.added", groups.stageId, ...belowHeader],
     },
+  ];
+}
+
+function _getThirdHeaderRowRelations(
+  groups: ShadeSlotGroups,
+  belowHeader: readonly string[],
+): StockTextNeighbors[] {
+  return [
     {
       slotId: "copy.existing",
       above: ["copy.map", "decision.actorLabel"],
@@ -143,14 +159,20 @@ function _getZoneAndLegendRelations(
 export function getShadeClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  const groups = _buildSlotGroups(input);
+  const groups = _createSlotGroups(input);
+  const belowHeader = [
+    ...groups.zoneIds,
+    ...groups.allLegendIds,
+    ...groups.footerIds,
+  ];
   const aboveFooter = [
     ...groups.allHeaderIds,
     ...groups.zoneIds,
     ...groups.allLegendIds,
   ];
   return [
-    ..._getHeaderRelations(groups),
+    ..._getTopHeaderRelations(groups, belowHeader),
+    ..._getThirdHeaderRowRelations(groups, belowHeader),
     ..._getZoneAndLegendRelations(groups),
     ...(input.showAreaBalance
       ? [

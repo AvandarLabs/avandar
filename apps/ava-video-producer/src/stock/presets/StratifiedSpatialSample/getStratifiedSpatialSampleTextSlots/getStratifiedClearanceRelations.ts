@@ -11,7 +11,7 @@ type StratifiedSlotGroups = Readonly<{
   allSummaryIds: readonly string[];
 }>;
 
-function _buildSlotGroups(input: Readonly<Input>): StratifiedSlotGroups {
+function _createSlotGroups(input: Readonly<Input>): StratifiedSlotGroups {
   const selectedIds = new Set(input.selectedSiteIds);
   const stratumColumns = input.strata.map((_stratum, index) => {
     return [
@@ -172,7 +172,7 @@ function _getSummaryRelations(
 export function getStratifiedClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  const groups = _buildSlotGroups(input);
+  const groups = _createSlotGroups(input);
   return [
     {
       slotId: "copy.context",

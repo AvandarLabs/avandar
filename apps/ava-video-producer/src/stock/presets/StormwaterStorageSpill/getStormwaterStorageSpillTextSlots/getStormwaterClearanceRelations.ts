@@ -9,7 +9,17 @@ type StormwaterSlotGroups = Readonly<{
   footerIds: readonly string[];
 }>;
 
-function _buildSlotGroups(input: Readonly<Input>): StormwaterSlotGroups {
+const UPPER_ALL = [
+  "boundary.locationLabel",
+  "boundary.periodLabel",
+  "decision.actorLabel",
+  "decision.actionLabel",
+  "copy.capacity",
+  "detentionCapacityM3",
+  "copy.inflow",
+] as const;
+
+function _createSlotGroups(input: Readonly<Input>): StormwaterSlotGroups {
   const order = getStormwaterDestinationOrder(input.overflowSide);
   const physicalKeyIds =
     input.overflowSide === "left"
@@ -42,38 +52,40 @@ function _buildSlotGroups(input: Readonly<Input>): StormwaterSlotGroups {
   };
 }
 
-function _getHeaderAndUpperRelations(
-  groups: StormwaterSlotGroups,
+function _getHeaderRelations(
+  lowerAll: readonly string[],
 ): StockTextNeighbors[] {
-  const upperBand = ["copy.capacity", "detentionCapacityM3", "copy.inflow"];
-  const lowerAll = [
-    ...groups.physicalKeyIds,
-    ...groups.allCaptionIds,
-    ...groups.footerIds,
-  ];
+  const leftUpper = ["copy.capacity", "detentionCapacityM3"];
   return [
     {
       slotId: "boundary.locationLabel",
       right: ["boundary.periodLabel"],
-      below: ["decision.actorLabel", ...upperBand, ...lowerAll],
+      below: ["decision.actorLabel", ...leftUpper, ...lowerAll],
     },
     {
       slotId: "boundary.periodLabel",
       left: ["boundary.locationLabel"],
-      below: ["decision.actionLabel", ...upperBand, ...lowerAll],
+      below: ["decision.actionLabel", "copy.inflow", ...lowerAll],
     },
     {
       slotId: "decision.actorLabel",
       above: ["boundary.locationLabel"],
       right: ["decision.actionLabel"],
-      below: [...upperBand, ...lowerAll],
+      below: [...leftUpper, ...lowerAll],
     },
     {
       slotId: "decision.actionLabel",
       above: ["boundary.periodLabel"],
       left: ["decision.actorLabel"],
-      below: [...upperBand, ...lowerAll],
+      below: ["copy.inflow", ...lowerAll],
     },
+  ];
+}
+
+function _getUpperBandRelations(
+  lowerAll: readonly string[],
+): StockTextNeighbors[] {
+  return [
     {
       slotId: "copy.capacity",
       above: ["boundary.locationLabel", "decision.actorLabel"],
@@ -95,32 +107,28 @@ function _getHeaderAndUpperRelations(
   ];
 }
 
-function _getPhysicalAndCaptionRelations(
+function _getPhysicalKeyRelations(
   groups: StormwaterSlotGroups,
 ): StockTextNeighbors[] {
-  const upperAll = [
-    "boundary.locationLabel",
-    "boundary.periodLabel",
-    "decision.actorLabel",
-    "decision.actionLabel",
-    "copy.capacity",
-    "detentionCapacityM3",
-    "copy.inflow",
-  ];
-  const physicalRelations = groups.physicalKeyIds.map((slotId, index) => {
+  return groups.physicalKeyIds.map((slotId, index) => {
     return {
       slotId,
-      above: upperAll,
+      above: UPPER_ALL,
       left: groups.physicalKeyIds.slice(0, index),
       right: groups.physicalKeyIds.slice(index + 1),
       below: [...groups.allCaptionIds, ...groups.footerIds],
     };
   });
-  const captionRelations = groups.captionColumns.flatMap((column, index) => {
+}
+
+function _getCaptionColumnRelations(
+  groups: StormwaterSlotGroups,
+): StockTextNeighbors[] {
+  const aboveAll = [...UPPER_ALL, ...groups.physicalKeyIds];
+  return groups.captionColumns.flatMap((column, index) => {
     const [keyId, labelId, amountId] = column;
     const leftColumns = groups.captionColumns.slice(0, index).flat();
     const rightColumns = groups.captionColumns.slice(index + 1).flat();
-    const aboveAll = [...upperAll, ...groups.physicalKeyIds];
     return [
       {
         slotId: keyId,
@@ -145,7 +153,6 @@ function _getPhysicalAndCaptionRelations(
       },
     ];
   });
-  return [...physicalRelations, ...captionRelations];
 }
 
 /**
@@ -156,21 +163,22 @@ function _getPhysicalAndCaptionRelations(
 export function getStormwaterClearanceRelations(
   input: Readonly<Input>,
 ): StockTextNeighbors[] {
-  const groups = _buildSlotGroups(input);
+  const groups = _createSlotGroups(input);
+  const lowerAll = [
+    ...groups.physicalKeyIds,
+    ...groups.allCaptionIds,
+    ...groups.footerIds,
+  ];
   const aboveFooter = [
-    "boundary.locationLabel",
-    "boundary.periodLabel",
-    "decision.actorLabel",
-    "decision.actionLabel",
-    "copy.capacity",
-    "detentionCapacityM3",
-    "copy.inflow",
+    ...UPPER_ALL,
     ...groups.physicalKeyIds,
     ...groups.allCaptionIds,
   ];
   return [
-    ..._getHeaderAndUpperRelations(groups),
-    ..._getPhysicalAndCaptionRelations(groups),
+    ..._getHeaderRelations(lowerAll),
+    ..._getUpperBandRelations(lowerAll),
+    ..._getPhysicalKeyRelations(groups),
+    ..._getCaptionColumnRelations(groups),
     ...(input.showBalance
       ? [
           {

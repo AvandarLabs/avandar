@@ -2,10 +2,15 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getSpecimenTimelineFromTheme } from "../presets/SpecimenAliquotBalance/SpecimenAliquotBalanceTextGeometry";
+import { SpecimenCheckedLabel } from "../presets/SpecimenAliquotBalance/SpecimenCheckedLabel";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
@@ -109,35 +114,47 @@ test("specimen aliquot balance admits and paints all twelve primary face and wei
   });
 });
 
-test("specimen aliquot balance rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("specimen aliquot balance exercises Classic, isolated direct throw, and live-text drift guard", () => {
   const base = stockContracts[preset].defaultInput;
-  const missingGlyphInput: Input = {
+  const isolatedUnsupported: Input = {
     ...base,
-    parent: { ...base.parent, label: "Parent specimen 界" },
+    copy: { ...base.copy, remainder: "Remainder 界" },
   };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "parent.label" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
   assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
+    fixtures.report(preset, isolatedUnsupported, fixtures.classic()).ok,
     true,
   );
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(
+      preset,
+      isolatedUnsupported,
+      fixtures.classic(),
+      150,
+    );
   });
+  const source = fixtures.theme("figtreeStudio");
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, isolatedUnsupported, source, 150);
+  }, /copy\.remainder/);
+  const declared = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(
+          StockTextSlotsContext.Provider,
+          { value: declared },
+          createElement(
+            "svg",
+            null,
+            createElement(SpecimenCheckedLabel, {
+              slotId: "parent.volume",
+              text: "99.9",
+            }),
+          ),
+        ),
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

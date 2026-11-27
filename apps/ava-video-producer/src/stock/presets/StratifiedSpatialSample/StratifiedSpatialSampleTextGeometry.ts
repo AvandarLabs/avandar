@@ -15,6 +15,9 @@ import type { Input } from "./StratifiedSpatialSample.schema";
 /** Stock preset identity for Stratified Spatial Sample text slots. */
 export const STRATIFIED_SPATIAL_SAMPLE_ITEM = "stratified-spatial-sample";
 
+/** Motion easing kinds animating Stratified Spatial Sample geometry. */
+export type StratifiedMotionKind = "entrance" | "travel";
+
 /** Scaled stroke half-widths for Stratified Spatial Sample geometry. */
 export type StratifiedThemeMetrics = {
   outlineHalf: number;
@@ -26,22 +29,25 @@ export type StratifiedFramePose = {
   frame: number;
   boundaryVisible: boolean;
   calloutVisible: boolean;
+  liftProgress: number;
   selectedLift: number;
   displayedCounts: readonly [number, number, number];
   countOpacities: readonly [number, number, number];
 };
 
-type StratifiedDiagnosticOptions = {
-  theme: ResolvedVideoTheme;
-  shapeNeighbor: TextSlotIdentity;
-  motionNeighbor: TextSlotIdentity;
-  questionRole?: Readonly<ResolvedTypeStyle>;
-};
-
-type StratifiedSlotDiagnostic = Pick<
+/** Geometry diagnostic fields attached to a stratified sample text slot. */
+export type StratifiedSlotDiagnostic = Pick<
   WrappedTextSlot,
   "unsupportedGeometry" | "unsupportedGeometryField" | "unsupportedNeighbors"
 >;
+
+type StratifiedDiagnosticOptions = {
+  theme: ResolvedVideoTheme;
+  shapeNeighbor?: TextSlotIdentity;
+  motionKinds?: readonly StratifiedMotionKind[];
+  motionNeighbor?: TextSlotIdentity;
+  questionRole?: Readonly<ResolvedTypeStyle>;
+};
 
 const LOOP_FRAMES = Array.from({ length: 180 }, (_unused, frame) => {
   return frame;
@@ -79,13 +85,19 @@ export function createStratifiedNeighbor(
 }
 
 /**
- * Returns text-effect, rough-shape, or uncertified entrance/reveal/travel
+ * Returns differential text-effect, rough-shape, or uncertified entrance/travel
  * easing diagnostics for a stratified sample slot.
  */
 export function getStratifiedSlotDiagnostic(
   options: Readonly<StratifiedDiagnosticOptions>,
 ): StratifiedSlotDiagnostic | undefined {
-  const { theme, shapeNeighbor, motionNeighbor, questionRole } = options;
+  const {
+    theme,
+    shapeNeighbor,
+    motionKinds = [],
+    motionNeighbor,
+    questionRole,
+  } = options;
   if (
     questionRole &&
     ((questionRole.textShadow && questionRole.textShadow.alpha > 0) ||
@@ -96,17 +108,96 @@ export function getStratifiedSlotDiagnostic(
       unsupportedGeometryField: "text.graphic.question",
     };
   }
-  if (theme.semantic.sketch.shape.roughness > 0) {
+  if (shapeNeighbor && theme.semantic.sketch.shape.roughness > 0) {
     return {
       unsupportedGeometry: "rough-shape",
       unsupportedNeighbors: [shapeNeighbor],
     };
   }
+  if (motionKinds.length === 0 || !motionNeighbor) {
+    return undefined;
+  }
   return getUncertifiedMotionEasingFromTheme({
     theme,
-    kinds: ["entrance", "reveal", "travel"],
+    kinds: motionKinds,
     neighbors: [motionNeighbor],
   });
+}
+
+function _sampleCountTriple(
+  frame: number,
+  totals: readonly [number, number, number],
+  listStagger: number,
+  theme: ResolvedVideoTheme,
+): {
+  displayedCounts: readonly [number, number, number];
+  countOpacities: readonly [number, number, number];
+} {
+  const displayedCounts = totals.map((quantity, index) => {
+    const progress = getMotionEasingProgressFromTheme({
+      theme,
+      kind: "entrance",
+      frame,
+      startFrame: COUNT_START_FRAME + index * listStagger,
+      authoredFrames: COUNT_DURATION_FRAMES,
+    });
+    return Math.round(quantity * progress);
+  }) as [number, number, number];
+  const countOpacities = totals.map((_quantity, index) => {
+    return getMotionEasingProgressFromTheme({
+      theme,
+      kind: "reveal",
+      frame,
+      startFrame: COUNT_START_FRAME + index * listStagger,
+      authoredFrames: theme.semantic.motion.panel,
+    });
+  }) as [number, number, number];
+  return { displayedCounts, countOpacities };
+}
+
+function _sampleStratifiedPose(
+  frame: number,
+  totals: readonly [number, number, number],
+  listStagger: number,
+  theme: ResolvedVideoTheme,
+): StratifiedFramePose {
+  const { motion } = theme.semantic;
+  const boundaryEntrance = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "entrance",
+    frame,
+    startFrame: BOUNDARY_START_FRAME,
+    authoredFrames: motion.hero,
+  });
+  const boundaryReveal = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "reveal",
+    frame,
+    startFrame: BOUNDARY_START_FRAME,
+    authoredFrames: motion.hero,
+  });
+  const liftProgress = getMotionEasingProgressFromTheme({
+    theme,
+    kind: "travel",
+    frame,
+    startFrame: LIFT_START_FRAME,
+    authoredFrames: LIFT_DURATION_FRAMES,
+  });
+  const { displayedCounts, countOpacities } = _sampleCountTriple(
+    frame,
+    totals,
+    listStagger,
+    theme,
+  );
+  return {
+    frame,
+    boundaryVisible: boundaryEntrance > 0 || boundaryReveal > 0,
+    calloutVisible: boundaryEntrance > 0,
+    liftProgress,
+    selectedLift: 14 * liftProgress,
+    displayedCounts,
+    countOpacities,
+  };
 }
 
 /** Samples boundary visibility, stem lift, and counts across 180 frames. */
@@ -114,9 +205,10 @@ export function getStratifiedTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): StratifiedFramePose[] {
-  const { motion } = theme.semantic;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
-  const listStagger = scaleStagger(motion.stagger.list);
+  const { scaleStagger } = createVideoMotionScalesFromTokens(
+    theme.semantic.motion,
+  );
+  const listStagger = scaleStagger(theme.semantic.motion.stagger.list);
   const selectedCount = input.selectedSiteIds.length;
   const eligibleCount = input.sites.length;
   const totals: readonly [number, number, number] = [
@@ -125,53 +217,6 @@ export function getStratifiedTimelineFromTheme(
     eligibleCount - selectedCount,
   ];
   return LOOP_FRAMES.map((frame) => {
-    const boundaryEntrance = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "entrance",
-      frame,
-      startFrame: BOUNDARY_START_FRAME,
-      authoredFrames: motion.hero,
-    });
-    const boundaryReveal = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "reveal",
-      frame,
-      startFrame: BOUNDARY_START_FRAME,
-      authoredFrames: motion.hero,
-    });
-    const liftProgress = getMotionEasingProgressFromTheme({
-      theme,
-      kind: "travel",
-      frame,
-      startFrame: LIFT_START_FRAME,
-      authoredFrames: LIFT_DURATION_FRAMES,
-    });
-    const displayedCounts = totals.map((quantity, index) => {
-      const progress = getMotionEasingProgressFromTheme({
-        theme,
-        kind: "entrance",
-        frame,
-        startFrame: COUNT_START_FRAME + index * listStagger,
-        authoredFrames: COUNT_DURATION_FRAMES,
-      });
-      return Math.round(quantity * progress);
-    }) as [number, number, number];
-    const countOpacities = totals.map((_quantity, index) => {
-      return getMotionEasingProgressFromTheme({
-        theme,
-        kind: "reveal",
-        frame,
-        startFrame: COUNT_START_FRAME + index * listStagger,
-        authoredFrames: motion.panel,
-      });
-    }) as [number, number, number];
-    return {
-      frame,
-      boundaryVisible: boundaryEntrance > 0 || boundaryReveal > 0,
-      calloutVisible: boundaryEntrance > 0,
-      selectedLift: 14 * liftProgress,
-      displayedCounts,
-      countOpacities,
-    };
+    return _sampleStratifiedPose(frame, totals, listStagger, theme);
   });
 }

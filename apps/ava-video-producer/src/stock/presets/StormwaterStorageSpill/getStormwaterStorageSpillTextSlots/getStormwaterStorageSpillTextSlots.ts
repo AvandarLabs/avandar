@@ -1,7 +1,9 @@
-import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
-import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import {
+  getStockSlotLineBounds,
+  type StockSlotLineBox,
+} from "../../../primitives/getStockSlotLineBounds";
 import {
   STOCK_TEXT_CANVAS,
   withStockTextClearance,
@@ -12,15 +14,22 @@ import {
   getStormwaterThemeMetrics,
   getStormwaterTimelineFromTheme,
   getStormwaterVolumes,
-  type StormwaterFramePose,
+  type StormwaterMotionKind,
+  type StormwaterSlotDiagnostic,
 } from "../StormwaterStorageSpillTextGeometry";
+import {
+  clearStormwaterObstacleBands,
+  doesStormwaterCategoryContribute,
+  doesStormwaterMotionStrictlyTighten,
+  type StormwaterObstacle,
+} from "./clearStormwaterObstacleBands";
 import {
   getStormwaterBaseSlots,
   type StormwaterBaseSlotEntry,
   type StormwaterKeyBadge,
 } from "./getStormwaterBaseSlots";
 import { getStormwaterClearanceRelations } from "./getStormwaterClearanceRelations";
-import { getStormwaterObstaclesForPose } from "./getStormwaterObstaclesForPose";
+import { getStormwaterObstaclesForPoses } from "./getStormwaterObstaclesForPoses";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
@@ -28,16 +37,21 @@ import type {
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../StormwaterStorageSpill.schema";
-import type { StormwaterOwnedObstacle } from "./getStormwaterFlowObstacleBoxes";
 
-type FinalizeContext = {
+type ClearContext = Readonly<{
   theme: ResolvedVideoTheme;
-  allObstacles: readonly StormwaterOwnedObstacle[];
-  balanceObstacles: readonly StormwaterOwnedObstacle[];
-};
+  allObstacles: readonly StormwaterObstacle[];
+  balanceObstacles: readonly StormwaterObstacle[];
+  metaById: ReadonlyMap<string, Omit<StormwaterBaseSlotEntry, "slot">>;
+}>;
+
+const STORMWATER_MOTION_KINDS: readonly StormwaterMotionKind[] = [
+  "reveal",
+  "travel",
+];
 
 function _getCircleBounds(
-  slot: WrappedTextSlot,
+  slot: Readonly<WrappedTextSlot>,
   badge: Readonly<StormwaterKeyBadge>,
 ): StockTextRectangle {
   const diameter = badge.radius * 2;
@@ -57,60 +71,113 @@ function _getCircleBounds(
   };
 }
 
-function _finalizeEntry(
-  context: Readonly<FinalizeContext>,
-  entry: Readonly<StormwaterBaseSlotEntry>,
-): WrappedTextSlot {
-  const { theme, allObstacles, balanceObstacles } = context;
-  const sourceObstacles = entry.isBalance ? balanceObstacles : allObstacles;
-  const relevantObstacles = sourceObstacles.filter((obstacle) => {
-    return obstacle.ownerSlotId !== entry.slot.slotId;
+function _getTighteningMotionKinds(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly StormwaterObstacle[],
+): StormwaterMotionKind[] {
+  return STORMWATER_MOTION_KINDS.filter((kind) => {
+    const withoutKind = clearStormwaterObstacleBands(
+      bands,
+      baseRect,
+      obstacles.filter((obstacle) => {
+        return !obstacle.motions.some((motionKind) => {
+          return motionKind === kind;
+        });
+      }),
+    );
+    return doesStormwaterMotionStrictlyTighten(withoutKind, allRect);
   });
-  const cleared = getBoundsClearedOfObstacles({
-    bands: getStockSlotLineBounds(entry.slot),
-    initial: {
-      left: STOCK_TEXT_CANVAS.x,
-      top: STOCK_TEXT_CANVAS.y,
-      right: STOCK_TEXT_CANVAS.width,
-      bottom: STOCK_TEXT_CANVAS.height,
-    },
-    obstacles: relevantObstacles,
-  });
-  const availableBounds = entry.badge
-    ? getIntersectedStockBounds(
-        cleared,
-        _getCircleBounds(entry.slot, entry.badge),
-      )
-    : cleared;
-  return {
-    ...entry.slot,
-    availableBounds,
-    ...getStormwaterSlotDiagnostic({
-      theme,
-      shapeNeighbor: createStormwaterNeighbor("basin.wall", "sketch.shape"),
-      motionNeighbor: createStormwaterNeighbor(
-        "basin.flow",
-        "motion.travel.easing",
-      ),
-    }),
-  };
 }
 
-function _clampClearedSlot(slot: TextSlot): TextSlot {
-  return slot.availableBounds
-    ? {
-        ...slot,
-        availableBounds: getIntersectedStockBounds(
-          slot.availableBounds,
-          slot.availableBounds,
-        ),
-      }
-    : slot;
+function _getDifferentialDiagnostic(
+  slot: Readonly<WrappedTextSlot>,
+  theme: ResolvedVideoTheme,
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  obstacles: readonly StormwaterObstacle[],
+): StormwaterSlotDiagnostic | undefined {
+  const shapeRect = clearStormwaterObstacleBands(
+    bands,
+    baseRect,
+    obstacles.filter((obstacle) => {
+      return obstacle.kind === "shape";
+    }),
+  );
+  const motionKinds = _getTighteningMotionKinds(
+    bands,
+    baseRect,
+    allRect,
+    obstacles,
+  );
+  return getStormwaterSlotDiagnostic({
+    theme,
+    shapeNeighbor: doesStormwaterCategoryContribute(
+      baseRect,
+      allRect,
+      shapeRect,
+    )
+      ? createStormwaterNeighbor(slot.slotId, "sketch.shape")
+      : undefined,
+    motionKinds,
+    motionNeighbor:
+      motionKinds.length > 0
+        ? createStormwaterNeighbor(
+            slot.slotId,
+            `motion.${motionKinds[0]}.easing`,
+          )
+        : undefined,
+  });
+}
+
+function _clearStormwaterSlot(
+  slot: Readonly<WrappedTextSlot>,
+  context: Readonly<ClearContext>,
+): WrappedTextSlot {
+  const meta = context.metaById.get(slot.slotId);
+  const initialRect = slot.availableBounds ?? STOCK_TEXT_CANVAS;
+  const baseRect = meta?.badge
+    ? getIntersectedStockBounds(initialRect, _getCircleBounds(slot, meta.badge))
+    : initialRect;
+  if (slot.text.trim().length === 0) {
+    return {
+      ...slot,
+      availableBounds: getIntersectedStockBounds(baseRect, baseRect),
+    };
+  }
+  const sourceObstacles = meta?.isBalance
+    ? context.balanceObstacles
+    : context.allObstacles;
+  const relevantObstacles = sourceObstacles.filter((obstacle) => {
+    return obstacle.ownerSlotId !== slot.slotId;
+  });
+  const bands = getStockSlotLineBounds(slot);
+  const allRect = clearStormwaterObstacleBands(
+    bands,
+    baseRect,
+    relevantObstacles,
+  );
+  const diagnostic = _getDifferentialDiagnostic(
+    slot,
+    context.theme,
+    bands,
+    baseRect,
+    allRect,
+    relevantObstacles,
+  );
+  return {
+    ...slot,
+    availableBounds: getIntersectedStockBounds(allRect, allRect),
+    ...(diagnostic ?? {}),
+  };
 }
 
 /**
  * Declares header, capacity, numbered key, destination, conditional balance,
- * and disclaimer text slots for `stormwater-storage-spill`.
+ * and disclaimer text slots for `stormwater-storage-spill` with post-clearance
+ * obstacles and symmetric transitive neighbor bounds.
  */
 export function getStormwaterStorageSpillTextSlots({
   input,
@@ -122,25 +189,35 @@ export function getStormwaterStorageSpillTextSlots({
   const volumes = getStormwaterVolumes(input);
   const metrics = getStormwaterThemeMetrics(theme);
   const timeline = getStormwaterTimelineFromTheme(input, theme);
-  const mapPose = (pose: Readonly<StormwaterFramePose>) => {
-    return getStormwaterObstaclesForPose({ input, volumes, pose, metrics });
-  };
-  const context: FinalizeContext = {
+  const entries = getStormwaterBaseSlots({ input, theme, volumes });
+  const context: ClearContext = {
     theme,
-    allObstacles: timeline.flatMap(mapPose),
-    balanceObstacles: timeline
-      .filter((pose) => {
+    allObstacles: getStormwaterObstaclesForPoses({
+      input,
+      volumes,
+      poses: timeline,
+      metrics,
+    }),
+    balanceObstacles: getStormwaterObstaclesForPoses({
+      input,
+      volumes,
+      poses: timeline.filter((pose) => {
         return pose.balanceVisible;
-      })
-      .flatMap(mapPose),
+      }),
+      metrics,
+    }),
+    metaById: new Map(
+      entries.map(({ slot, badge, isBalance }) => {
+        return [slot.slotId, { badge, isBalance }];
+      }),
+    ),
   };
-  const slots = getStormwaterBaseSlots({ input, theme, volumes }).map(
-    (entry) => {
-      return _finalizeEntry(context, entry);
-    },
-  );
   return withStockTextClearance(
-    slots,
+    entries.map((entry) => {
+      return entry.slot;
+    }),
     getStormwaterClearanceRelations(input),
-  ).map(_clampClearedSlot);
+  ).map((slot) => {
+    return _clearStormwaterSlot(slot as WrappedTextSlot, context);
+  });
 }

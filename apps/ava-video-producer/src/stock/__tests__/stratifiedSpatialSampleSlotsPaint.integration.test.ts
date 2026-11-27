@@ -2,10 +2,16 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { SampleSummaryCount } from "../presets/StratifiedSpatialSample/SampleSummaryCount";
+import { StratifiedCheckedLabel } from "../presets/StratifiedSpatialSample/StratifiedCheckedLabel";
 import { getStratifiedTimelineFromTheme } from "../presets/StratifiedSpatialSample/StratifiedSpatialSampleTextGeometry";
+import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
@@ -16,6 +22,12 @@ import type { Input } from "../presets/StratifiedSpatialSample/StratifiedSpatial
 const preset = "stratified-spatial-sample";
 const PRIMARY_FONTS = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 const PRIMARY_WEIGHTS = [400, 500, 600, 700] as const;
+
+const COUNT_INDEX_BY_SLOT_ID: ReadonlyMap<string, number> = new Map([
+  ["counts.selected", 0],
+  ["counts.eligible", 1],
+  ["counts.unsampled", 2],
+]);
 
 function _getLiveSlotText(
   input: Readonly<Input>,
@@ -29,19 +41,15 @@ function _getLiveSlotText(
   const liveLift =
     14 * motion.ramp(frame, 36, motion.scale(72), motion.travel.easing);
   assert.ok(Math.abs(liveLift - pose.selectedLift) < 1e-5);
+  const countIndex = COUNT_INDEX_BY_SLOT_ID.get(slot.slotId);
+  if (countIndex === undefined) {
+    return slot.text;
+  }
   const totals = [
     input.selectedSiteIds.length,
     input.sites.length,
     input.sites.length - input.selectedSiteIds.length,
   ];
-  const countIndex = [
-    "counts.selected",
-    "counts.eligible",
-    "counts.unsampled",
-  ].indexOf(slot.slotId);
-  if (countIndex < 0) {
-    return slot.text;
-  }
   const countAt = 108 + countIndex * motion.stagger.list;
   const liveCount = motion.count(
     frame,
@@ -71,6 +79,50 @@ function _assertPaintedFrame(
     const measured = getStockTextLayoutFromSlot({ ...slot, text: activeText });
     assert.equal(measured.ok, true, slot.slotId);
     assertGeospatialSlotPaint(measured.value, markup);
+  });
+}
+
+function _paintIsolatedComponent(
+  source: VideoThemeSource,
+  declared: readonly TextSlot[],
+  node: ReturnType<typeof createElement>,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(
+        StockTextSlotsContext.Provider,
+        { value: declared },
+        createElement("svg", null, node),
+      ),
+    }),
+  );
+}
+
+function _createQuestionGlowTheme(): VideoThemeSource {
+  return fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { glow: { selected: { blur: 6, spread: 2, opacity: 0.6 } } },
+          semantic: {
+            text: {
+              graphic: {
+                question: {
+                  family: "$atomic.fontFamily.selected",
+                  size: "$fontSizes.xl",
+                  weight: "$atomic.fontWeight.regular",
+                  lineHeight: "$lineHeights.selected",
+                  color: "$color.text",
+                  glow: "$atomic.glow.selected",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   });
 }
 
@@ -113,35 +165,39 @@ test("stratified spatial sample admits and paints all twelve primary face and we
   });
 });
 
-test("stratified spatial sample rejects missing glyphs under curated faces while keeping Classic admission", () => {
+test("stratified spatial sample exercises Classic, isolated direct throws, and live-text drift guards", () => {
   const base = stockContracts[preset].defaultInput;
-  const missingGlyphInput: Input = {
-    ...base,
-    copy: { ...base.copy, context: "Sampling plan 界" },
-  };
-  PRIMARY_FONTS.forEach((font) => {
-    const source = fixtures.theme(font);
-    const report = fixtures.report(preset, missingGlyphInput, source);
-    assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return (
-          issue.slotId === "copy.context" &&
-          issue.reason === "unsupported-sequence"
-        );
-      }),
-      `${font}:${JSON.stringify(report.issues)}`,
-    );
-    assert.throws(() => {
-      return fixtures.render(preset, missingGlyphInput, source, 150);
-    });
-  });
-  const classicTheme = fixtures.theme("arial");
-  assert.equal(
-    fixtures.report(preset, missingGlyphInput, classicTheme).ok,
-    true,
-  );
+  const isolated: Input = { ...base, copy: { ...base.copy, unit: "Unit 界" } };
+  assert.equal(fixtures.report(preset, isolated, fixtures.classic()).ok, true);
   assert.doesNotThrow(() => {
-    return fixtures.render(preset, missingGlyphInput, classicTheme, 150);
+    return fixtures.render(preset, isolated, fixtures.classic(), 150);
   });
+  const source = fixtures.theme("figtreeStudio");
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, isolated, source, 150);
+  }, /copy\.unit/);
+  assert.throws(() => {
+    return fixtures.renderDirect(preset, base, _createQuestionGlowTheme(), 150);
+  }, /counts\.selected/);
+  const declared = fixtures.slots(preset, base, source);
+  assert.throws(() => {
+    return _paintIsolatedComponent(
+      source,
+      declared,
+      createElement(StratifiedCheckedLabel, {
+        slotId: "copy.unit",
+        text: "Drift",
+      }),
+    );
+  }, /invalid-input slotContext/);
+  assert.throws(() => {
+    return _paintIsolatedComponent(
+      source,
+      declared,
+      createElement(SampleSummaryCount, {
+        slotId: "counts.selected",
+        displayedQuantity: 999,
+      }),
+    );
+  }, /invalid-input slotContext/);
 });

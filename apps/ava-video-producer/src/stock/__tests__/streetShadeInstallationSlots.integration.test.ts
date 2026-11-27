@@ -31,20 +31,24 @@ test("street shade installation declares header, active stage, zone, legend, con
       "copy.disclaimer",
     ],
   );
-  const changedIds = fixtures
-    .slots(preset, stockContracts[preset].fixtures[3].input, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
-  assert.equal(changedIds.includes("copy.installed"), true);
-  assert.equal(changedIds.includes("copy.proposal"), false);
+  const changedIds = new Set(
+    fixtures
+      .slots(preset, stockContracts[preset].fixtures[3].input, fixtures.theme())
+      .map((slot) => {
+        return slot.slotId;
+      }),
+  );
+  assert.equal(changedIds.has("copy.installed"), true);
+  assert.equal(changedIds.has("copy.proposal"), false);
 
-  const zeroAddedIds = fixtures
-    .slots(preset, stockContracts[preset].fixtures[5].input, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
-  assert.equal(zeroAddedIds.includes("areaBalance"), false);
+  const zeroAddedIds = new Set(
+    fixtures
+      .slots(preset, stockContracts[preset].fixtures[5].input, fixtures.theme())
+      .map((slot) => {
+        return slot.slotId;
+      }),
+  );
+  assert.equal(zeroAddedIds.has("areaBalance"), false);
 });
 
 test("street shade installation classifies every shipped fixture honestly across Classic and curated faces", () => {

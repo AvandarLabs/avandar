@@ -9,6 +9,7 @@ import type {
   SingleLineTextSlot,
   TextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../StratifiedSpatialSample.schema";
 
 /** Circular badge bounds enclosing a stroked site key number. */
@@ -24,72 +25,93 @@ export type StratifiedBaseSlotEntry = {
   slot: TextSlot;
   badge?: StratifiedKeyBadge;
   isQuestionRole?: boolean;
+  usesEntranceCount?: boolean;
 };
+
+type CopyTuple = readonly [
+  ReadonlyArray<string | number>,
+  string,
+  number,
+  number,
+  number,
+  FitTextSize,
+  number,
+];
+
+function _createStratumKeyAndCallout(
+  index: number,
+  theme: ResolvedVideoTheme,
+): StratifiedBaseSlotEntry[] {
+  const keySlot = getStockRawSlot(theme, {
+    item: STRATIFIED_SPATIAL_SAMPLE_ITEM,
+    slotId: `strata.${index}.key`,
+    fieldPath: ["strata", index],
+    text: String(index + 1),
+    x: 40 + index * 230,
+    y: 88,
+    width: 20,
+    roleName: "data",
+    nativeAttributes: true,
+  });
+  const calloutSlot = getStockRawSlot(theme, {
+    item: STRATIFIED_SPATIAL_SAMPLE_ITEM,
+    slotId: `strata.${index}.calloutKey`,
+    fieldPath: ["strata", index],
+    text: String(index + 1),
+    x: 70 + index * 120,
+    y: 468,
+    width: 40,
+    anchor: "middle",
+    roleName: "data",
+    nativeAttributes: true,
+  });
+  return [{ slot: keySlot }, { slot: calloutSlot }];
+}
+
+function _createOneStratumEntries(
+  input: Readonly<Input>,
+  stratum: Readonly<Input["strata"][number]>,
+  index: number,
+  theme: ResolvedVideoTheme,
+): StratifiedBaseSlotEntry[] {
+  const eligible = input.sites.filter(propEq("stratumId", stratum.id));
+  const selected = eligible.filter(propIsInArray("id", input.selectedSiteIds));
+  const labelX = 60 + index * 230;
+  const [keyEntry, calloutEntry] = _createStratumKeyAndCallout(index, theme);
+  const labelSlot = getStockLabelSlot(
+    theme,
+    STRATIFIED_SPATIAL_SAMPLE_ITEM,
+    ["strata", index, "label"],
+    stratum.label,
+    labelX,
+    88,
+    195,
+    12,
+    3,
+  );
+  const fractionSlot = {
+    ...getStockLabelSlot(
+      theme,
+      STRATIFIED_SPATIAL_SAMPLE_ITEM,
+      ["strata", index],
+      `${selected.length} / ${eligible.length}`,
+      labelX,
+      145,
+      180,
+      20,
+      1,
+    ),
+    slotId: `strata.${index}.fraction`,
+  };
+  return [keyEntry, { slot: labelSlot }, { slot: fractionSlot }, calloutEntry];
+}
 
 function _getStratumEntries(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): StratifiedBaseSlotEntry[] {
   return input.strata.flatMap((stratum, index) => {
-    const eligible = input.sites.filter(propEq("stratumId", stratum.id));
-    const selected = eligible.filter(
-      propIsInArray("id", input.selectedSiteIds),
-    );
-    const labelX = 60 + index * 230;
-    const keySlot = getStockRawSlot(theme, {
-      item: STRATIFIED_SPATIAL_SAMPLE_ITEM,
-      slotId: `strata.${index}.key`,
-      fieldPath: ["strata", index],
-      text: String(index + 1),
-      x: 40 + index * 230,
-      y: 88,
-      width: 20,
-      roleName: "data",
-      nativeAttributes: true,
-    });
-    const calloutSlot = getStockRawSlot(theme, {
-      item: STRATIFIED_SPATIAL_SAMPLE_ITEM,
-      slotId: `strata.${index}.calloutKey`,
-      fieldPath: ["strata", index],
-      text: String(index + 1),
-      x: 70 + index * 120,
-      y: 468,
-      width: 40,
-      anchor: "middle",
-      roleName: "data",
-      nativeAttributes: true,
-    });
-    const labelSlot = getStockLabelSlot(
-      theme,
-      STRATIFIED_SPATIAL_SAMPLE_ITEM,
-      ["strata", index, "label"],
-      stratum.label,
-      labelX,
-      88,
-      195,
-      12,
-      3,
-    );
-    const fractionSlot = {
-      ...getStockLabelSlot(
-        theme,
-        STRATIFIED_SPATIAL_SAMPLE_ITEM,
-        ["strata", index],
-        `${selected.length} / ${eligible.length}`,
-        labelX,
-        145,
-        180,
-        20,
-        1,
-      ),
-      slotId: `strata.${index}.fraction`,
-    };
-    return [
-      { slot: keySlot },
-      { slot: labelSlot },
-      { slot: fractionSlot },
-      { slot: calloutSlot },
-    ];
+    return _createOneStratumEntries(input, stratum, index, theme);
   });
 }
 
@@ -137,120 +159,63 @@ function _getSiteEntries(
   });
 }
 
-function _getCopyAndCountEntries(
+function _getCopyEntries(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): StratifiedBaseSlotEntry[] {
-  const selectedCount = input.selectedSiteIds.length;
-  const eligibleCount = input.sites.length;
-  const copySlots: StratifiedBaseSlotEntry[] = [
-    {
-      slot: getStockLabelSlot(
-        theme,
-        STRATIFIED_SPATIAL_SAMPLE_ITEM,
-        ["copy", "context"],
-        input.copy.context,
-        40,
-        36,
-        880,
-        18,
-        2,
-      ),
-    },
-    {
-      slot: getStockLabelSlot(
-        theme,
-        STRATIFIED_SPATIAL_SAMPLE_ITEM,
-        ["copy", "selected"],
-        input.copy.selected,
-        40,
-        490,
-        290,
-        12,
-        3,
-      ),
-    },
-    {
-      slot: getStockLabelSlot(
-        theme,
-        STRATIFIED_SPATIAL_SAMPLE_ITEM,
-        ["copy", "eligible"],
-        input.copy.eligible,
-        350,
-        490,
-        290,
-        12,
-        3,
-      ),
-    },
-    {
-      slot: getStockLabelSlot(
-        theme,
-        STRATIFIED_SPATIAL_SAMPLE_ITEM,
-        ["copy", "unsampled"],
-        input.copy.unsampled,
-        660,
-        490,
-        290,
-        12,
-        3,
-      ),
-    },
-    {
-      slot: getStockLabelSlot(
-        theme,
-        STRATIFIED_SPATIAL_SAMPLE_ITEM,
-        ["copy", "unit"],
-        input.copy.unit,
-        40,
-        578,
-        880,
-        12,
-        1,
-      ),
-    },
+  const rows: readonly CopyTuple[] = [
+    [["copy", "context"], input.copy.context, 40, 36, 880, 18, 2],
+    [["copy", "selected"], input.copy.selected, 40, 490, 290, 12, 3],
+    [["copy", "eligible"], input.copy.eligible, 350, 490, 290, 12, 3],
+    [["copy", "unsampled"], input.copy.unsampled, 660, 490, 290, 12, 3],
+    [["copy", "unit"], input.copy.unit, 40, 578, 880, 12, 1],
   ];
-  const countSpecs = [
-    {
-      slotId: "counts.selected",
-      fieldPath: ["selectedSiteIds"] as const,
-      quantity: selectedCount,
-    },
-    {
-      slotId: "counts.eligible",
-      fieldPath: ["sites"] as const,
-      quantity: eligibleCount,
-    },
-    {
-      slotId: "counts.unsampled",
-      fieldPath: ["sites"] as const,
-      quantity: eligibleCount - selectedCount,
-    },
-  ];
-  const countEntries: StratifiedBaseSlotEntry[] = countSpecs.map(
-    ({ slotId, fieldPath, quantity }, index) => {
-      const slot: SingleLineTextSlot = {
-        ...getStockRawSlot(theme, {
-          item: STRATIFIED_SPATIAL_SAMPLE_ITEM,
-          slotId,
-          fieldPath,
-          text: String(quantity),
-          x: 40 + index * 310,
-          y: 552,
-          width: 290,
-          roleName: "question",
-        }),
-        envelopeTexts: Array.from(
-          { length: quantity + 1 },
-          (_unused, value) => {
-            return String(value);
-          },
-        ),
-      };
-      return { slot, isQuestionRole: true };
-    },
-  );
-  return [...copySlots, ...countEntries];
+  return rows.map(([fieldPath, text, x, y, width, size, maxLines]) => {
+    return {
+      slot: getStockLabelSlot(
+        theme,
+        STRATIFIED_SPATIAL_SAMPLE_ITEM,
+        fieldPath,
+        text,
+        x,
+        y,
+        width,
+        size,
+        maxLines,
+      ),
+    };
+  });
+}
+
+function _getCountEntries(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): StratifiedBaseSlotEntry[] {
+  const selected = input.selectedSiteIds.length;
+  const eligible = input.sites.length;
+  const specs = [
+    ["counts.selected", ["selectedSiteIds"] as const, selected],
+    ["counts.eligible", ["sites"] as const, eligible],
+    ["counts.unsampled", ["sites"] as const, eligible - selected],
+  ] as const;
+  return specs.map(([slotId, fieldPath, quantity], index) => {
+    const slot: SingleLineTextSlot = {
+      ...getStockRawSlot(theme, {
+        item: STRATIFIED_SPATIAL_SAMPLE_ITEM,
+        slotId,
+        fieldPath,
+        text: String(quantity),
+        x: 40 + index * 310,
+        y: 552,
+        width: 290,
+        roleName: "question",
+      }),
+      envelopeTexts: Array.from({ length: quantity + 1 }, (_unused, value) => {
+        return String(value);
+      }),
+    };
+    return { slot, isQuestionRole: true, usesEntranceCount: quantity > 0 };
+  });
 }
 
 /**
@@ -264,6 +229,7 @@ export function getStratifiedBaseSlots(
   return [
     ..._getStratumEntries(input, theme),
     ..._getSiteEntries(input, theme),
-    ..._getCopyAndCountEntries(input, theme),
+    ..._getCopyEntries(input, theme),
+    ..._getCountEntries(input, theme),
   ];
 }

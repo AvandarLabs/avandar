@@ -6,6 +6,7 @@ import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { Input } from "../presets/SpecimenAliquotBalance/SpecimenAliquotBalance.schema";
 
 const preset = "specimen-aliquot-balance";
 
@@ -23,16 +24,18 @@ function _hasUnsupportedGeometry(
   });
 }
 
-function _patchOvershoot(kind: "reveal" | "entrance"): VideoThemeSource {
+function _patchOvershoot(
+  curve: readonly [number, number, number, number],
+): VideoThemeSource {
   return fixtures.patchTheme({
     patch: {
       other: {
         video: {
-          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          atomic: { easing: { overshoot: [...curve] } },
           semantic: {
             motion: {
               easingProfile: "authored",
-              [kind]: { easing: "$atomic.easing.overshoot" },
+              entrance: { easing: "$atomic.easing.overshoot" },
             },
           },
         },
@@ -81,20 +84,34 @@ function _createClassicExtremeTheme(): VideoThemeSource {
   });
 }
 
-test("specimen aliquot balance guards reveal and entrance easing while admitting slow and fast tempos", () => {
+test("specimen aliquot balance guards positive and negative entrance overshoot differentially and admits tempos", () => {
   const input = stockContracts[preset].defaultInput;
-  (["reveal", "entrance"] as const).forEach((kind) => {
-    const source = _patchOvershoot(kind);
+  const curves: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.3, 2, 0.6, 2],
+    [0.3, -1, 0.6, -1],
+  ];
+  curves.forEach((curve) => {
+    const source = _patchOvershoot(curve);
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, false);
     assert.ok(
-      _hasUnsupportedGeometry(report, "sceneLabel", `motion.${kind}.easing`) &&
+      _hasUnsupportedGeometry(
+        report,
+        "parent.volume",
+        "motion.entrance.easing",
+      ) &&
         _hasUnsupportedGeometry(
           report,
-          "parent.volume",
-          `motion.${kind}.easing`,
-        ),
-      `${kind}:${JSON.stringify(report.issues)}`,
+          "ledger.transferred",
+          "motion.entrance.easing",
+        ) &&
+        !_hasUnsupportedGeometry(
+          report,
+          "sceneLabel",
+          "motion.entrance.easing",
+        ) &&
+        !_hasUnsupportedGeometry(report, "equation", "motion.entrance.easing"),
+      JSON.stringify(report.issues),
     );
     assert.throws(() => {
       return fixtures.render(preset, input, source, 150);
@@ -103,8 +120,7 @@ test("specimen aliquot balance guards reveal and entrance easing while admitting
 
   [0.8, 1.5].forEach((tempo) => {
     const source = _patchTempo(tempo);
-    const report = fixtures.report(preset, input, source);
-    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    assert.equal(fixtures.report(preset, input, source).ok, true);
     [0, 36, 72, 108, 150].forEach((frame) => {
       assert.doesNotThrow(() => {
         return fixtures.render(preset, input, source, frame);
@@ -113,7 +129,40 @@ test("specimen aliquot balance guards reveal and entrance easing while admitting
   });
 });
 
-test("specimen aliquot balance attributes rough-shape honestly while admitting rough-box and Classic extreme", () => {
+test("specimen aliquot balance spares whitespace slots under rough shape and entrance overshoot", () => {
+  const base = stockContracts[preset].defaultInput;
+  const blankInput: Input = {
+    ...base,
+    unitLabel: " ",
+    parent: { ...base.parent, label: "" },
+  };
+  const source = fixtures.patchTheme({
+    patch: {
+      other: {
+        video: {
+          atomic: { easing: { overshoot: [0.3, 2, 0.6, 2] } },
+          semantic: {
+            sketch: { shape: "$sketch.profile.rough" },
+            motion: {
+              easingProfile: "authored",
+              entrance: { easing: "$atomic.easing.overshoot" },
+            },
+          },
+        },
+      },
+    },
+  });
+  const blankIds = new Set(["unitLabel", "parent.label"]);
+  const report = fixtures.report(preset, blankInput, source);
+  assert.deepEqual(
+    report.issues.filter((issue) => {
+      return blankIds.has(issue.slotId);
+    }),
+    [],
+  );
+});
+
+test("specimen aliquot balance attributes rough-shape differentially while admitting rough-box and Classic extreme", () => {
   const input = stockContracts[preset].defaultInput;
   const roughBox = fixtures.patchTheme({
     patch: {
@@ -135,7 +184,9 @@ test("specimen aliquot balance attributes rough-shape honestly while admitting r
   assert.equal(shapeReport.ok, false);
   assert.ok(
     _hasUnsupportedGeometry(shapeReport, "unitLabel", "sketch.shape") &&
-      _hasUnsupportedGeometry(shapeReport, "parent.volume", "sketch.shape"),
+      _hasUnsupportedGeometry(shapeReport, "parent.volume", "sketch.shape") &&
+      !_hasUnsupportedGeometry(shapeReport, "sceneLabel", "sketch.shape") &&
+      !_hasUnsupportedGeometry(shapeReport, "equation", "sketch.shape"),
     JSON.stringify(shapeReport.issues),
   );
   assert.throws(() => {

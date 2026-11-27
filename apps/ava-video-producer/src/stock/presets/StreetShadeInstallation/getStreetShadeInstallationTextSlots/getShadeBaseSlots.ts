@@ -11,79 +11,43 @@ export type ShadeBaseSlotEntry = {
   isBalance?: boolean;
 };
 
-type HeaderSlotSpec = {
-  fieldPath: ReadonlyArray<string | number>;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-};
+type HeaderSlotTuple = readonly [
+  ReadonlyArray<string | number>,
+  string,
+  number,
+  number,
+  number,
+];
 
 function _getHeaderEntries(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): ShadeBaseSlotEntry[] {
-  const specs: HeaderSlotSpec[] = [
-    {
-      fieldPath: ["copy", "map"],
-      text: input.copy.map,
-      x: 45,
-      y: 28,
-      width: 410,
-    },
-    {
-      fieldPath: ["referenceCondition"],
-      text: input.referenceCondition,
-      x: 500,
-      y: 28,
-      width: 410,
-    },
-    {
-      fieldPath: ["decision", "actorLabel"],
-      text: input.decision.actorLabel,
-      x: 45,
-      y: 69,
-      width: 410,
-    },
-    {
-      fieldPath: ["decision", "actionLabel"],
-      text: input.decision.actionLabel,
-      x: 500,
-      y: 69,
-      width: 410,
-    },
-    {
-      fieldPath: ["copy", "existing"],
-      text: input.copy.existing,
-      x: 45,
-      y: 116,
-      width: 220,
-    },
-    {
-      fieldPath: ["copy", "added"],
-      text: input.copy.added,
-      x: 300,
-      y: 116,
-      width: 250,
-    },
-    {
-      fieldPath: ["copy", input.decision.stage],
-      text: input.copy[input.decision.stage],
-      x: 650,
-      y: 116,
-      width: 260,
-    },
+  const rows: readonly HeaderSlotTuple[] = [
+    [["copy", "map"], input.copy.map, 45, 28, 410],
+    [["referenceCondition"], input.referenceCondition, 500, 28, 410],
+    [["decision", "actorLabel"], input.decision.actorLabel, 45, 69, 410],
+    [["decision", "actionLabel"], input.decision.actionLabel, 500, 69, 410],
+    [["copy", "existing"], input.copy.existing, 45, 116, 220],
+    [["copy", "added"], input.copy.added, 300, 116, 250],
+    [
+      ["copy", input.decision.stage],
+      input.copy[input.decision.stage],
+      650,
+      116,
+      260,
+    ],
   ];
-  return specs.map((spec) => {
+  return rows.map(([fieldPath, text, x, y, width]) => {
     return {
       slot: getStockLabelSlot(
         theme,
         STREET_SHADE_INSTALLATION_ITEM,
-        spec.fieldPath,
-        spec.text,
-        spec.x,
-        spec.y,
-        spec.width,
+        fieldPath,
+        text,
+        x,
+        y,
+        width,
         12,
         3,
       ),
@@ -91,11 +55,11 @@ function _getHeaderEntries(
   });
 }
 
-function _getZoneAndLegendEntries(
+function _getZoneEntries(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): ShadeBaseSlotEntry[] {
-  const zoneEntries: ShadeBaseSlotEntry[] = input.zones.map((zone, index) => {
+  return input.zones.map((zone, index) => {
     return {
       slot: getStockLabelSlot(
         theme,
@@ -110,51 +74,54 @@ function _getZoneAndLegendEntries(
       ),
     };
   });
-  const legendEntries: ShadeBaseSlotEntry[] = input.installations.flatMap(
-    (item, index) => {
-      const zoneIndex = input.zones.findIndex(propEq("id", item.zoneId));
-      const zone = input.zones[zoneIndex];
-      const x = 45 + index * 225;
-      return [
-        {
-          slot: getStockLabelSlot(
+}
+
+function _getLegendEntries(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): ShadeBaseSlotEntry[] {
+  return input.installations.flatMap((item, index) => {
+    const zoneIndex = input.zones.findIndex(propEq("id", item.zoneId));
+    const zone = input.zones[zoneIndex];
+    const x = 45 + index * 225;
+    return [
+      {
+        slot: getStockLabelSlot(
+          theme,
+          STREET_SHADE_INSTALLATION_ITEM,
+          ["installations", index, "label"],
+          item.label,
+          x,
+          450,
+          195,
+          12,
+          3,
+        ),
+      },
+      {
+        slot: {
+          ...getStockLabelSlot(
             theme,
             STREET_SHADE_INSTALLATION_ITEM,
-            ["installations", index, "label"],
-            item.label,
+            ["zones", zoneIndex, "label"],
+            zone.label,
             x,
-            450,
+            496,
             195,
             12,
             3,
           ),
+          slotId: `installations.${index}.zoneLabel`,
         },
-        {
-          slot: {
-            ...getStockLabelSlot(
-              theme,
-              STREET_SHADE_INSTALLATION_ITEM,
-              ["zones", zoneIndex, "label"],
-              zone.label,
-              x,
-              496,
-              195,
-              12,
-              3,
-            ),
-            slotId: `installations.${index}.zoneLabel`,
-          },
-        },
-      ];
-    },
-  );
-  return [...zoneEntries, ...legendEntries];
+      },
+    ];
+  });
 }
 
-function _getSummaryEntries(
+function _createAreaBalanceSlot(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
-): ShadeBaseSlotEntry[] {
+): ShadeBaseSlotEntry {
   const total = input.zones.reduce((sum, zone) => {
     return sum + zone.areaM2;
   }, 0);
@@ -165,26 +132,31 @@ function _getSummaryEntries(
     input.installations.reduce((sum, item) => {
       return sum + item.addedShadeM2;
     }, 0);
-  const balanceEntries: ShadeBaseSlotEntry[] = input.showAreaBalance
-    ? [
-        {
-          slot: {
-            ...getStockLabelSlot(
-              theme,
-              STREET_SHADE_INSTALLATION_ITEM,
-              ["zones"],
-              `${input.copy.shaded}: ${shaded} + ${input.copy.unshaded}: ${total - shaded} = ${total} ${input.copy.unit}`,
-              45,
-              552,
-              865,
-              12,
-              2,
-            ),
-            slotId: "areaBalance",
-          },
-          isBalance: true,
-        },
-      ]
+  return {
+    slot: {
+      ...getStockLabelSlot(
+        theme,
+        STREET_SHADE_INSTALLATION_ITEM,
+        ["zones"],
+        `${input.copy.shaded}: ${shaded} + ${input.copy.unshaded}: ${total - shaded} = ${total} ${input.copy.unit}`,
+        45,
+        552,
+        865,
+        12,
+        2,
+      ),
+      slotId: "areaBalance",
+    },
+    isBalance: true,
+  };
+}
+
+function _getSummaryEntries(
+  input: Readonly<Input>,
+  theme: ResolvedVideoTheme,
+): ShadeBaseSlotEntry[] {
+  const balanceEntries = input.showAreaBalance
+    ? [_createAreaBalanceSlot(input, theme)]
     : [];
   const disclaimerEntry: ShadeBaseSlotEntry = {
     slot: getStockLabelSlot(
@@ -212,7 +184,8 @@ export function getShadeBaseSlots(
 ): ShadeBaseSlotEntry[] {
   return [
     ..._getHeaderEntries(input, theme),
-    ..._getZoneAndLegendEntries(input, theme),
+    ..._getZoneEntries(input, theme),
+    ..._getLegendEntries(input, theme),
     ..._getSummaryEntries(input, theme),
   ];
 }

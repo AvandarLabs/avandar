@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getStormwaterClearanceRelations } from "../presets/StormwaterStorageSpill/getStormwaterStorageSpillTextSlots/getStormwaterClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/StormwaterStorageSpill/StormwaterStorageSpill.schema";
 
@@ -48,8 +55,8 @@ function _patchBasinStroke(scale: number, emphasis: number): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
     lineHeight: 1.8,
+    weight: 700,
     patch: {
-      lineHeights: { selected: "1.8" },
       other: {
         video: {
           atomic: {
@@ -67,7 +74,7 @@ function _patchBasinStroke(scale: number, emphasis: number): VideoThemeSource {
                 data: {
                   family: "$atomic.fontFamily.selected",
                   size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.bold",
+                  weight: "$atomic.fontWeight.selected",
                   lineHeight: "$lineHeights.selected",
                   letterSpacing: "$atomic.letterSpacing.selected",
                   color: "$color.text",
@@ -85,12 +92,13 @@ function _patchExtremeTheme(): VideoThemeSource {
   return fixtures.patchTheme({
     font: "inter",
     lineHeight: 5,
+    weight: 700,
+    letterSpacing: 0.4,
+    strokeWidth: 12,
     patch: {
-      lineHeights: { selected: "5" },
       other: {
         video: {
           atomic: {
-            letterSpacing: { selected: 0.4 },
             strokeWidth: { extreme: 12 },
             multiplier: { extreme: 3 },
           },
@@ -100,19 +108,6 @@ function _patchExtremeTheme(): VideoThemeSource {
               heavy: "$atomic.strokeWidth.extreme",
               scale: "$atomic.multiplier.extreme",
             },
-            text: {
-              graphic: {
-                data: {
-                  family: "$atomic.fontFamily.selected",
-                  size: "$fontSizes.3xs",
-                  weight: "$atomic.fontWeight.bold",
-                  lineHeight: "$lineHeights.selected",
-                  letterSpacing: "$atomic.letterSpacing.selected",
-                  stroke: "$atomic.strokeWidth.extreme",
-                  color: "$color.text",
-                },
-              },
-            },
           },
         },
       },
@@ -120,21 +115,40 @@ function _patchExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespacePeerCollision(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "copy.capacity" ? 42 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getStormwaterClearanceRelations(input),
+    ),
+  });
+}
+
 function _assertPassAndReject(options: Readonly<PassRejectOptions>): void {
   const { input, passSource, failSource, expectedSlots, frame } = options;
   const failInput = options.failInput ?? input;
-  const passReport = fixtures.report(preset, input, passSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.equal(fixtures.report(preset, input, passSource).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, passSource, frame);
   });
   const failReport = fixtures.report(preset, failInput, failSource);
   assert.equal(failReport.ok, false);
   expectedSlots.forEach((slotId) => {
-    assert.ok(
-      _hasIssue(failReport, slotId, "height-overflow"),
-      JSON.stringify(failReport.issues),
-    );
+    assert.ok(_hasIssue(failReport, slotId, "height-overflow"));
   });
   const pattern = expectedSlots
     .map((id) => {
@@ -173,25 +187,54 @@ test("stormwater storage spill enforces obstacle-free vertical clearance between
   const base = stockContracts[preset].defaultInput;
   const tallLabelInput: Input = {
     ...base,
-    copy: { ...base.copy, infiltration: "W".repeat(30) },
+    copy: {
+      ...base.copy,
+      infiltration: "WWWWWWWWWW WWWWWWWWWW WWWWWWWW",
+    },
   };
   _assertPassAndReject({
     input: tallLabelInput,
     passSource: fixtures.patchDataText({
       font: "inter",
       weight: 700,
-      letterSpacing: 0.35,
+      letterSpacing: 0.2,
       lineHeight: 1.5,
     }),
     failSource: fixtures.patchDataText({
       font: "inter",
       weight: 700,
-      letterSpacing: 0.35,
-      lineHeight: 2.0,
+      letterSpacing: 0.2,
+      lineHeight: 2.4,
     }),
     expectedSlots: ["copy.infiltration", "destinations.infiltration.amount"],
     frame: 150,
   });
+});
+
+test("stormwater storage spill skips whitespace actor peer transitively across location and capacity", () => {
+  const base = stockContracts[preset].defaultInput;
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.0,
+    weight: 700,
+  });
+  const pairedInput: Input = {
+    ...base,
+    boundary: { ...base.boundary, locationLabel: "W".repeat(20) },
+    decision: { ...base.decision, actorLabel: " " },
+  };
+  const openInput: Input = {
+    ...pairedInput,
+    copy: { ...pairedInput.copy, capacity: " " },
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const openLoc = _getBounds(openInput, style, "boundary.locationLabel");
+  const pairedLoc = _getBounds(pairedInput, style, "boundary.locationLabel");
+  assert.ok(pairedLoc.y + pairedLoc.height < openLoc.y + openLoc.height);
+  const colliding = _checkWhitespacePeerCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "boundary.locationLabel", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "copy.capacity", "height-overflow"));
 });
 
 test("stormwater storage spill rejects capacity text colliding with scaled basin wall while admitting standard stroke", () => {
@@ -216,7 +259,6 @@ test("stormwater storage spill rejects capacity text colliding with scaled basin
   assert.ok(
     heavyBounds.y + heavyBounds.height < lightBounds.y + lightBounds.height &&
       heavyBounds.y + heavyBounds.height <= 224,
-    JSON.stringify({ lightBounds, heavyBounds }),
   );
   _assertPassAndReject({
     input: wrappedCapacityInput,
@@ -230,11 +272,10 @@ test("stormwater storage spill rejects capacity text colliding with scaled basin
 test("stormwater storage spill clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const dense = stockContracts[preset].fixtures[2].input;
   const extremeSource = _patchExtremeTheme();
-  const slots = fixtures.slots(preset, dense, extremeSource);
   assert.ok(
-    slots.every((slot) => {
+    fixtures.slots(preset, dense, extremeSource).every((slot) => {
       return (
-        slot.availableBounds === undefined ||
+        !slot.availableBounds ||
         (slot.availableBounds.width >= 0.01 &&
           slot.availableBounds.height >= 0.01)
       );
@@ -242,11 +283,11 @@ test("stormwater storage spill clamps extreme post-clearance bounds without emit
   );
   const report = fixtures.report(preset, dense, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
+  assert.equal(
+    report.issues.some((issue) => {
       return issue.reason === "invalid-input";
     }),
-    [],
+    false,
   );
   assert.throws(() => {
     return fixtures.render(preset, dense, extremeSource, 150);

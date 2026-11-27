@@ -46,9 +46,11 @@ test("stormwater storage spill declares header, capacity, key, destination, cond
     .map((slot) => {
       return slot.slotId;
     });
-  assert.equal(minimumIds.includes("balance"), false);
+  assert.equal(new Set(minimumIds).has("balance"), false);
   assert.equal(minimumIds[11], "keys.caption.overflow");
 });
+
+const OVERFLOWING_CAPTION_FIXTURES = new Set(["dense", "left-hidden"]);
 
 test("stormwater storage spill classifies every shipped fixture honestly across Classic and curated faces", () => {
   stockContracts[preset].fixtures.forEach((fixture) => {
@@ -56,6 +58,22 @@ test("stormwater storage spill classifies every shipped fixture honestly across 
       (font) => {
         const source = fixtures.theme(font);
         const report = fixtures.report(preset, fixture.input, source);
+        if (font !== "arial" && OVERFLOWING_CAPTION_FIXTURES.has(fixture.id)) {
+          assert.equal(report.ok, false, `${fixture.id}/${font}`);
+          assert.ok(
+            report.issues.some((issue) => {
+              return (
+                issue.slotId === "copy.infiltration" &&
+                issue.reason === "word-overflow"
+              );
+            }),
+            `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
+          );
+          assert.throws(() => {
+            return fixtures.render(preset, fixture.input, source, 150);
+          });
+          return;
+        }
         assert.equal(
           report.ok,
           true,

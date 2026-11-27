@@ -92,21 +92,29 @@ export function getSpecimenVolumeEnvelopeTexts(
   options: Readonly<VolumeEnvelopeOptions>,
 ): readonly string[] | undefined {
   const { slot, minimum, maximum } = options;
+  const lowTenth = Math.round(Math.min(minimum, maximum) * 10);
+  const highTenth = Math.round(Math.max(minimum, maximum) * 10);
+  const lowText = (lowTenth / 10).toFixed(1);
+  const highText = (highTenth / 10).toFixed(1);
   const resolved = getTextStyleFromTypeStyle({
     role: slot.role,
     sizePx: slot.fontSize,
     defaultLineHeight: 1.3,
   });
   if (!resolved.ok || resolved.value.profile === "classic") {
-    return undefined;
+    return [...new Set([lowText, highText])];
   }
-  const lowTenth = Math.round(Math.min(minimum, maximum) * 10);
-  const highTenth = Math.round(Math.max(minimum, maximum) * 10);
   const candidates = Array.from(
     { length: highTenth - lowTenth + 1 },
     (_unused, offset) => {
       return ((lowTenth + offset) / 10).toFixed(1);
     },
   );
-  return _selectWitnesses(slot, candidates, resolved.value);
+  return [
+    ...new Set([
+      lowText,
+      highText,
+      ..._selectWitnesses(slot, candidates, resolved.value),
+    ]),
+  ];
 }

@@ -2,12 +2,19 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
+import { getStratifiedClearanceRelations } from "../presets/StratifiedSpatialSample/getStratifiedSpatialSampleTextSlots/getStratifiedClearanceRelations";
+import {
+  STOCK_TEXT_CANVAS,
+  withStockTextClearance,
+} from "../primitives/stockTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
   TextFitReport,
+  TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../presets/StratifiedSpatialSample/StratifiedSpatialSample.schema";
 
@@ -105,22 +112,41 @@ function _patchExtremeTheme(): VideoThemeSource {
   });
 }
 
+function _checkWhitespacePeerCollision(
+  input: Readonly<Input>,
+  source: VideoThemeSource,
+): TextFitReport {
+  const peerSlots: TextSlot[] = fixtures
+    .slots(preset, input, source)
+    .map((slot) => {
+      return {
+        ...slot,
+        y: slot.slotId === "strata.0.fraction" ? 45 : slot.y,
+        availableBounds: STOCK_TEXT_CANVAS,
+      };
+    });
+  return getTextFitReportFromContent({
+    item: preset,
+    revision: 0,
+    slots: withStockTextClearance(
+      peerSlots,
+      getStratifiedClearanceRelations(input),
+    ),
+  });
+}
+
 function _assertPassAndReject(options: Readonly<PassRejectOptions>): void {
   const { input, passSource, failSource, expectedSlots, reason, frame } =
     options;
   const failInput = options.failInput ?? input;
-  const passReport = fixtures.report(preset, input, passSource);
-  assert.equal(passReport.ok, true, JSON.stringify(passReport.issues));
+  assert.equal(fixtures.report(preset, input, passSource).ok, true);
   assert.doesNotThrow(() => {
     return fixtures.render(preset, input, passSource, frame);
   });
   const failReport = fixtures.report(preset, failInput, failSource);
   assert.equal(failReport.ok, false);
   expectedSlots.forEach((slotId) => {
-    assert.ok(
-      _hasIssue(failReport, slotId, reason),
-      JSON.stringify(failReport.issues),
-    );
+    assert.ok(_hasIssue(failReport, slotId, reason));
   });
   const pattern = expectedSlots
     .map((id) => {
@@ -186,6 +212,26 @@ test("stratified spatial sample enforces obstacle-free vertical clearance betwee
   });
 });
 
+test("stratified spatial sample skips whitespace stratum label transitively across context and fraction", () => {
+  const base = stockContracts[preset].defaultInput;
+  const style = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 1.8,
+    weight: 700,
+  });
+  const pairedInput: Input = {
+    ...base,
+    strata: base.strata.map((stratum) => {
+      return { ...stratum, label: " " };
+    }),
+  };
+  assert.equal(fixtures.report(preset, pairedInput, style).ok, true);
+  const colliding = _checkWhitespacePeerCollision(pairedInput, style);
+  assert.equal(colliding.ok, false);
+  assert.ok(_hasIssue(colliding, "copy.context", "height-overflow"));
+  assert.ok(_hasIssue(colliding, "strata.0.fraction", "height-overflow"));
+});
+
 test("stratified spatial sample rejects stratum fraction intruded by an acute polygon miter under scaled outline stroke", () => {
   const base = stockContracts[preset].defaultInput;
   const spikedInput: Input = {
@@ -211,8 +257,7 @@ test("stratified spatial sample rejects stratum fraction intruded by an acute po
   const lightBounds = _getBounds(spikedInput, lightStroke, "strata.0.fraction");
   const heavyBounds = _getBounds(spikedInput, heavyStroke, "strata.0.fraction");
   assert.ok(
-    heavyBounds.y + heavyBounds.height < lightBounds.y + lightBounds.height &&
-      heavyBounds.y + heavyBounds.height < 110,
+    heavyBounds.height < lightBounds.height && heavyBounds.height <= 0.01,
     JSON.stringify({ lightBounds, heavyBounds }),
   );
   _assertPassAndReject({
