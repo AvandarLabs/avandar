@@ -1,7 +1,3 @@
-/**
- * Pure caption text-fit evaluation matching `CaptionLayout` reservation and
- * drawing with structured cue and caption-band diagnostics.
- */
 import { CaptionLayout } from "../../scenes/layout/CaptionLayout";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type { StoryboardCaptionOptions } from "../../storyboard/schema/storyboardSchema/storyboardSchema";
@@ -11,50 +7,65 @@ import type {
 } from "../../videoTheme/videoTheme.types";
 import type { CaptionCueFit, FilmTextFitIssue } from "./filmTextFit.types";
 
-/** Caption band, fitted cue geometries, safe scene height, and issues. */
-export type CaptionFitEvaluation = {
+type CaptionFitEvaluation = {
   captionBand: number;
   captions: CaptionCueFit[];
   sceneHeight: number;
   issues: FilmTextFitIssue[];
 };
 
-/** Inputs for evaluating storyboard caption band and cue line wrapping. */
-export type EvaluateCaptionsOptions = {
-  plan: Readonly<Storyboard>;
-  planTheme: Readonly<ResolvedVideoTheme>;
+type EvaluateCaptionsOptions = {
+  plan: Storyboard;
+  planTheme: ResolvedVideoTheme;
   item: string;
   showCaptions: boolean;
-  captionOptions?: Readonly<StoryboardCaptionOptions>;
+  captionOptions?: StoryboardCaptionOptions;
 };
 
 type CueFitOptions = {
   cue: Storyboard["narration"][number];
   cueIndex: number;
-  plan: Readonly<Storyboard>;
+  plan: Storyboard;
   item: string;
-  captionRole: Readonly<ResolvedTypeStyle>;
+  captionRole: ResolvedTypeStyle;
+  effectiveCaption: ReturnType<typeof CaptionLayout.getCaptionOptionsFromTheme>;
+};
+
+type CaptionIssueOptions = {
+  item: string;
+  slotId: string;
+  fieldPath: Array<string | number>;
+  role: ResolvedTypeStyle;
+  message: string;
+  required?: number;
+  available?: number;
+  offendingText?: string;
+};
+
+type BandSpaceCheckOptions = {
+  item: string;
+  planHeight: number;
+  reservedBand: number;
+  captionRole: ResolvedTypeStyle;
+  hasCueIssues: boolean;
+};
+
+type EvaluateAllCuesOptions = {
+  plan: Storyboard;
+  item: string;
+  captionRole: ResolvedTypeStyle;
   effectiveCaption: ReturnType<typeof CaptionLayout.getCaptionOptionsFromTheme>;
 };
 
 function _makeCaptionIssue(
-  options: Readonly<{
-    item: string;
-    slotId: string;
-    fieldPath: ReadonlyArray<string | number>;
-    role: Readonly<ResolvedTypeStyle>;
-    message: string;
-    required?: number;
-    available?: number;
-    offendingText?: string;
-  }>,
+  options: Readonly<CaptionIssueOptions>,
 ): FilmTextFitIssue {
   return {
     item: options.item,
     scopePath: "captions",
     slotId: options.slotId,
     field: options.fieldPath.join("."),
-    fieldPath: options.fieldPath,
+    fieldPath: [...options.fieldPath],
     tokenPath: "text.stage.caption",
     fontId: options.role.fontId,
     instanceId: String(options.role.fontWeight),
@@ -110,13 +121,7 @@ function _evaluateSingleCue(options: Readonly<CueFitOptions>): {
 }
 
 function _getBandSpaceIssues(
-  options: Readonly<{
-    item: string;
-    planHeight: number;
-    reservedBand: number;
-    captionRole: Readonly<ResolvedTypeStyle>;
-    hasCueIssues: boolean;
-  }>,
+  options: Readonly<BandSpaceCheckOptions>,
 ): FilmTextFitIssue[] {
   const { item, planHeight, reservedBand, captionRole, hasCueIssues } = options;
   if (hasCueIssues || planHeight - reservedBand >= 640) {
@@ -148,16 +153,10 @@ function _getReservedCaptionBand(fittedCues: readonly CaptionCueFit[]): number {
   );
 }
 
-function _evaluateAllCues(
-  options: Readonly<{
-    plan: Readonly<Storyboard>;
-    item: string;
-    captionRole: Readonly<ResolvedTypeStyle>;
-    effectiveCaption: ReturnType<
-      typeof CaptionLayout.getCaptionOptionsFromTheme
-    >;
-  }>,
-): { fittedCues: CaptionCueFit[]; cueIssues: FilmTextFitIssue[] } {
+function _evaluateAllCues(options: Readonly<EvaluateAllCuesOptions>): {
+  fittedCues: CaptionCueFit[];
+  cueIssues: FilmTextFitIssue[];
+} {
   const results = options.plan.narration.map((cue, cueIndex) => {
     return _evaluateSingleCue({
       cue,

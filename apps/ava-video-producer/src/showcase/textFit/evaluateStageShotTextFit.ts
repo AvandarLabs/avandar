@@ -1,12 +1,10 @@
-/**
- * Pure stage-scene text-fit evaluator dispatching scene shell headings and
- * scene-family geometry checks with structured slot and token diagnostics.
- */
 import { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import { TextLayout } from "../../scenes/layout/TextLayout";
 import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
+import { evaluateBarOrWindowShot } from "./evaluateBarOrWindowShot";
+import { evaluateGraphFamilyShot } from "./evaluateGraphFamilyShot";
+import { evaluateMediaShot } from "./evaluateMediaShot";
 import {
-  evaluateGraphFamilyShot,
   evaluateTypographyOrMetricShot,
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -15,13 +13,12 @@ import type { Storyboard } from "../../storyboard/schema/schema";
 import type { ResolvedVideoTheme } from "../../videoTheme/videoTheme.types";
 import type { FilmTextFitIssue } from "./filmTextFit.types";
 
-/** Inputs for evaluating one shot's stage-level heading and scene text fit. */
-export type EvaluateStageShotOptions = {
-  plan: Readonly<Storyboard>;
+type EvaluateStageShotOptions = {
+  plan: Storyboard;
   shot: Storyboard["shots"][number];
   shotIndex: number;
   sceneHeight: number;
-  theme: Readonly<ResolvedVideoTheme>;
+  theme: ResolvedVideoTheme;
   item: string;
   scopePath: string;
 };
@@ -35,32 +32,6 @@ const SCENE_SHELL_SCENES = new Set([
   "brand-lockup",
   "stock",
 ]);
-
-function _evaluateMediaShot(
-  options: Readonly<StageBodyCheckOptions>,
-): FilmTextFitIssue[] {
-  const { plan, shot, shotIndex, theme, item, scopePath } = options;
-  if (shot.scene !== "media") {
-    return [];
-  }
-  return runStageGeometryCheck({
-    check: () => {
-      StageSceneGeometryValidation.checkMedia({
-        shot,
-        width: plan.width,
-        theme,
-      });
-    },
-    spec: {
-      item,
-      scopePath,
-      slotId: "media",
-      fieldPath: ["shots", shotIndex, "props"],
-      tokenPath: "text.stage.cardTitle",
-      role: theme.semantic.text.stage.cardTitle,
-    },
-  });
-}
 
 function _evaluateTitleShot(
   options: Readonly<StageBodyCheckOptions>,
@@ -94,52 +65,6 @@ function _evaluateTitleShot(
         offendingText: text,
       },
     });
-  });
-}
-
-function _evaluateBarOrWindowShot(
-  options: Readonly<StageBodyCheckOptions>,
-): FilmTextFitIssue[] {
-  const { plan, shot, shotIndex, sceneHeight, bounds, theme, item, scopePath } =
-    options;
-  if (
-    shot.scene !== "bar-comparison" &&
-    shot.scene !== "tilted-window" &&
-    shot.scene !== "brand-lockup"
-  ) {
-    return [];
-  }
-  const stage = theme.semantic.text.stage;
-  const tokenPath =
-    shot.scene === "bar-comparison"
-      ? "text.stage.heroFigure"
-      : shot.scene === "brand-lockup"
-        ? "text.stage.wordmark"
-        : "text.stage.windowHeadline";
-  const role =
-    shot.scene === "bar-comparison"
-      ? stage.heroFigure
-      : shot.scene === "brand-lockup"
-        ? stage.wordmark
-        : stage.windowHeadline;
-  return runStageGeometryCheck({
-    check: () => {
-      StageSceneGeometryValidation.checkBarAndWindow({
-        shot,
-        width: plan.width,
-        height: sceneHeight,
-        bounds,
-        theme,
-      });
-    },
-    spec: {
-      item,
-      scopePath,
-      slotId: shot.scene,
-      fieldPath: ["shots", shotIndex, "props"],
-      tokenPath,
-      role,
-    },
   });
 }
 
@@ -186,9 +111,9 @@ export function evaluateStageShotTextFit(
   return [
     ...headingIssues,
     ...evaluateGraphFamilyShot(bodyOptions),
-    ..._evaluateMediaShot(bodyOptions),
+    ...evaluateMediaShot(bodyOptions),
     ...evaluateTypographyOrMetricShot(bodyOptions),
     ..._evaluateTitleShot(bodyOptions),
-    ..._evaluateBarOrWindowShot(bodyOptions),
+    ...evaluateBarOrWindowShot(bodyOptions),
   ];
 }

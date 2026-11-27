@@ -1,6 +1,6 @@
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getFontDependenciesFromStockSource } from "../fontDependencies/hostFontDependencyHelpers";
-import { evaluateStockRequestTextFit } from "./stockTextFitHelpers";
+import { evaluateStockRequestTextFit } from "./evaluateStockRequestTextFit";
 import type {
   FilmTextFitReport,
   StockRequestTextFitOptions,
@@ -38,8 +38,10 @@ export function getStockRequestTextFitReport(
   });
   const filmFontSignature = hasInvalid
     ? ""
-    : getFontDependenciesFromStockSource({ source: outerSource, request })
-        .filmFontSignature;
+    : getFontDependenciesFromStockSource({
+        source: outerSource,
+        request: evaluation.normalizedRequest ?? request,
+      }).filmFontSignature;
   return {
     ok: evaluation.issues.length === 0,
     revision,

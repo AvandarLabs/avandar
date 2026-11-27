@@ -4,16 +4,26 @@
  * requests share one fit report and never trust client validity flags.
  */
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
 import {
-  makeChoiceTestTheme,
+  makeMixedStoryboardFilm,
+  makeMixedStoryboardPlan,
   OVERFLOW_EXPORT_BODY,
+  OVERFLOW_FORK_INPUT,
 } from "../../src/showcase/textFit/__tests__/filmTextFit.fixtures";
+import {
+  makeChoiceTestTheme,
+  makeCompactCaptionTestTheme,
+} from "../../src/showcase/textFit/__tests__/filmTextFit.themeFixtures";
 import { getFilmTextFitReport } from "../../src/showcase/textFit/getFilmTextFitReport";
 import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { TextFitPreflightError } from "../../src/showcase/textFit/TextFitPreflightError";
-import { DECISION_FORK_DEFAULT_INPUT } from "../../src/stock/presets/DecisionFork/DecisionFork.fixtures";
+import { storyboardSchema } from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
+import { readPlanStructure } from "../lib/planHelpers/planHelpers";
 import { renderMotionRequests } from "../motion/renderMotionRequests";
 import { makeCaptionFilesFromRequest } from "../showcase/makeCaptionFilesFromRequest/makeCaptionFilesFromRequest";
 import { renderFilm } from "../showcase/renderFilm";
@@ -27,82 +37,11 @@ import type { Storyboard } from "../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { MotionRequest } from "../MotionRequests/MotionRequests";
 
-const OVERFLOW_FORK_INPUT = {
-  ...DECISION_FORK_DEFAULT_INPUT,
-  branches: [
-    {
-      id: "rough",
-      condition: "OverflowingConditionWord",
-      outcome: "Idea notebook",
-    },
-    ...DECISION_FORK_DEFAULT_INPUT.branches.slice(1),
-  ],
-};
-
 const OVERFLOWING_CHOICE_PATCH = (
   JSON.parse(OVERFLOW_EXPORT_BODY) as {
     options: { theme: { patch: Record<string, unknown> } };
   }
 ).options.theme.patch;
-
-function _makeMixedPlan(): Storyboard {
-  return {
-    version: 1,
-    id: "mixed-preflight-fixture",
-    title: "Mixed Preflight Fixture",
-    description: "Valid transport fields with one nested decision-fork shot.",
-    sourceNotes: ["Synthetic mixed fixture for themed text preflight."],
-    purpose: "standalone",
-    fps: 30,
-    width: 1600,
-    height: 1000,
-    delivery: { width: 1536, height: 960 },
-    captions: true,
-    shots: [
-      {
-        id: "shot-fork",
-        scene: "stock",
-        durationInFrames: 180,
-        transitionInFrames: 0,
-        props: {
-          preset: "decision-fork",
-          schemaVersion: 1,
-          input: OVERFLOW_FORK_INPUT,
-        },
-      },
-    ],
-    narration: [
-      {
-        id: "cue-1",
-        shotId: "shot-fork",
-        startFrame: 10,
-        endFrame: 120,
-        text: "A concise narration line that fits cleanly in the themed caption band.",
-      },
-    ],
-    soundEffects: [],
-  };
-}
-
-function _makeStoryboardFilm(
-  options: Readonly<{ plan: Storyboard; theme: VideoThemeSnapshot }>,
-): Film {
-  const { plan, theme } = options;
-  return {
-    id: plan.id,
-    kind: "storyboard",
-    source: "apps/ava-video-producer/storyboards/mixed-preflight-fixture.json",
-    frames: 180,
-    fps: 30,
-    width: plan.width,
-    height: plan.height,
-    delivery: plan.delivery,
-    loop: false,
-    showCaptions: true,
-    plan,
-    theme,
-  };
-}
 
 function _pickDiagnostic(issue: Readonly<FilmTextFitIssue>): {
   item: string;
@@ -170,9 +109,9 @@ function _makeFailingEntryActions(
 }
 
 test("CLI validate, preview, direct render, showcase render, and caption requests report the same overflowing nested slot before rendering", async () => {
-  const plan = _makeMixedPlan();
+  const plan = makeMixedStoryboardPlan();
   const theme = makeChoiceTestTheme(28);
-  const film = _makeStoryboardFilm({ plan, theme });
+  const film = makeMixedStoryboardFilm({ plan, theme });
   const expected = {
     item: "mixed-preflight-fixture",
     field: "shots.0.props.input.branches.0.condition",
@@ -198,9 +137,9 @@ test("CLI validate, preview, direct render, showcase render, and caption request
 });
 
 test("under a fitting theme, validate, film report, and caption request return identical wrapped lines and caption band", async () => {
-  const plan = _makeMixedPlan();
+  const plan = makeMixedStoryboardPlan();
   const theme = makeChoiceTestTheme(11);
-  const film = _makeStoryboardFilm({ plan, theme });
+  const film = makeMixedStoryboardFilm({ plan, theme });
   const validateReport = await validate({
     plan,
     workspace: "/nonexistent",
@@ -264,7 +203,57 @@ test("standalone stock render preflight rejects an overflowing request before st
   );
 });
 
-test("showcase server independently recomputes fit report and font signature and rejects client valid flags", async () => {
+test("structural plan loading and themed validate accept copy fitting a narrower curated theme without an Arial gate", async () => {
+  const basePlan = makeMixedStoryboardPlan();
+  const rawPlan: Storyboard = {
+    ...basePlan,
+    width: 1280,
+    height: 810,
+    delivery: { width: 1280, height: 810 },
+    narration: [
+      {
+        id: "cue-1",
+        shotId: "shot-fork",
+        startFrame: 10,
+        endFrame: 120,
+        text: "A clear caption cue that wraps cleanly into two lines in Classic yet leaves enough scene height under a compact twenty-eight pixel curated face.",
+      },
+    ],
+  };
+  assert.equal(storyboardSchema.safeParse(rawPlan).success, false);
+  const directory = mkdtempSync(join(tmpdir(), "ava-preflight-"));
+  const filePath = join(directory, "plan.json");
+  try {
+    writeFileSync(filePath, JSON.stringify(rawPlan), "utf8");
+    const parsed = await readPlanStructure(filePath);
+    const report = await validate({
+      plan: parsed,
+      workspace: "/nonexistent",
+      theme: makeCompactCaptionTestTheme(),
+    });
+    assert.equal(report.ok, true);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("CLI validate still rejects non-text semantic storyboard violations under a fitting theme", async () => {
+  const basePlan = makeMixedStoryboardPlan();
+  const duplicateShotPlan: Storyboard = {
+    ...basePlan,
+    shots: [basePlan.shots[0], { ...basePlan.shots[0] }],
+  };
+  await assert.rejects(
+    validate({
+      plan: duplicateShotPlan,
+      workspace: "/nonexistent",
+      theme: makeChoiceTestTheme(11),
+    }),
+    /Shot IDs must be unique/,
+  );
+});
+
+test("showcase server rejects client-supplied valid flags on draft requests", async () => {
   await assert.rejects(
     ShowcaseFilms.load({
       id: "stock-decision-fork",
@@ -274,6 +263,9 @@ test("showcase server independently recomputes fit report and font signature and
       },
     }),
   );
+});
+
+test("showcase server independently rejects overflowing draft patches with TextFitPreflightError", async () => {
   const error = await _capturePreflightError(() => {
     return ShowcaseFilms.load({
       id: "stock-decision-fork",
@@ -282,6 +274,9 @@ test("showcase server independently recomputes fit report and font signature and
   });
   assert.equal(error.report.item, "stock-decision-fork");
   assert.equal(error.issues[0].tokenPath, "text.graphic.choice");
+});
+
+test("showcase server computes filmFontSignature matching getFontDependenciesFromFilm", async () => {
   const validFilm = await ShowcaseFilms.load({
     id: "stock-decision-fork",
     rawOptions: { theme: { id: "classic" } },

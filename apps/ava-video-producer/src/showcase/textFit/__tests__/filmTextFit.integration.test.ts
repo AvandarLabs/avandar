@@ -1,8 +1,8 @@
 /**
  * Integration tests covering effective paint context (`accent` prop override),
  * live browser playback refusal on overflowing themes, continuity nested stock
- * scopes, server `/api/exports` rejection, and expected typography signature
- * verification at root scope.
+ * scopes, server `/api/exports` rejection, root-scope signature checks,
+ * custom overrideIds forwarding, and normalized unparsed stock requests.
  */
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -12,44 +12,64 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { handleApiRequest } from "../../../../scripts/showcase/server/handleApiRequest";
 import { ShowcaseFilms } from "../../../../scripts/showcase/ShowcaseFilms/ShowcaseFilms";
+import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork/DecisionFork.fixtures";
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { makeContinuityNestedFilm } from "../../__tests__/filmFontDependencies.fixtures";
+import { getFontDependenciesFromFilm } from "../../fontDependencies/getFontDependenciesFromFilm";
 import { FilmTextFitGate } from "../FilmTextFitGate";
 import { getFilmTextFitReport } from "../getFilmTextFitReport";
 import { getStockRequestTextFitReport } from "../getStockRequestTextFitReport";
+import { getStoryboardTextFitReport } from "../getStoryboardTextFitReport";
 import {
-  makeChoiceTestTheme,
+  makeMixedStoryboardFilm,
+  makeMixedStoryboardPlan,
   makeOverflowingDecisionForkFilm,
-  makeTransparentAccentTestTheme,
+  makeStubThemeStore,
   OVERFLOW_EXPORT_BODY,
   sendLocalJsonPost,
 } from "./filmTextFit.fixtures";
+import {
+  makeChoiceTestTheme,
+  makeOverrideScopeTestTheme,
+  makeTransparentAccentTestTheme,
+} from "./filmTextFit.themeFixtures";
 import type { Film } from "../../showcase.types";
 
+function _makeStubExportJobs(onStart: () => void): {
+  start: () => never;
+  get: () => undefined;
+  file: () => undefined;
+} {
+  return {
+    start: () => {
+      onStart();
+      throw new Error("should not start");
+    },
+    get: () => {
+      return undefined;
+    },
+    file: () => {
+      return undefined;
+    },
+  };
+}
+
 async function _withExportApiServer(
-  onStart: () => void,
-  action: (port: number) => Promise<void>,
+  options: Readonly<{
+    onStart: () => void;
+    action: (port: number) => Promise<void>;
+  }>,
 ): Promise<void> {
+  const jobs = _makeStubExportJobs(options.onStart);
   const server = createServer((request, response) => {
     void handleApiRequest({
       request,
       response,
       pathname: request.url ?? "/",
       context: {
-        themeStore: {} as never,
-        jobs: {
-          start: () => {
-            onStart();
-            throw new Error("should not start");
-          },
-          get: () => {
-            return undefined;
-          },
-          file: () => {
-            return undefined;
-          },
-        },
+        themeStore: makeStubThemeStore(),
+        jobs,
         media: new Map(),
         getGeneration: () => {
           return 1;
@@ -62,7 +82,7 @@ async function _withExportApiServer(
   const address = server.address();
   assert.ok(address && typeof address !== "string");
   try {
-    await action(address.port);
+    await options.action(address.port);
   } finally {
     await new Promise<void>((resolve) => {
       server.close(() => {
@@ -149,7 +169,7 @@ test("continuity nested composite diagrams report exact item, field, slot, and t
   assert.equal(report.issues[0].tokenPath, "text.graphic.question");
 });
 
-test("ShowcaseFilms.load validates theme.expectedTypographySignature against the effective root scope", async () => {
+test("ShowcaseFilms.load accepts matching theme.expectedTypographySignature at the effective root scope", async () => {
   const baseline = await ShowcaseFilms.load({ id: "stock-decision-fork" });
   const expected = VideoThemeSnapshots.toResolvedTheme({
     snapshot: baseline.theme,
@@ -162,6 +182,9 @@ test("ShowcaseFilms.load validates theme.expectedTypographySignature against the
     },
   });
   assert.equal(matched.theme?.expectedTypographySignature, expected);
+});
+
+test("ShowcaseFilms.load rejects a stale theme.expectedTypographySignature at the effective root scope", async () => {
   await assert.rejects(
     ShowcaseFilms.load({
       id: "stock-decision-fork",
@@ -173,13 +196,58 @@ test("ShowcaseFilms.load validates theme.expectedTypographySignature against the
   );
 });
 
+test("getStoryboardTextFitReport hashes filmFontSignature using the supplied overrideIds scope", () => {
+  const theme = makeOverrideScopeTestTheme();
+  const plan = makeMixedStoryboardPlan();
+  const defaultReport = getStoryboardTextFitReport({ plan, theme });
+  const scopedReport = getStoryboardTextFitReport({
+    plan,
+    theme,
+    overrideIds: ["custom-scope-id"],
+  });
+  const film = {
+    ...makeMixedStoryboardFilm({ plan, theme }),
+    id: "custom-scope-id",
+  };
+  assert.equal(
+    scopedReport.filmFontSignature,
+    getFontDependenciesFromFilm(film).filmFontSignature,
+  );
+  assert.notEqual(
+    scopedReport.filmFontSignature,
+    defaultReport.filmFontSignature,
+  );
+});
+
+test("getStockRequestTextFitReport normalizes omitted stock input identically for fit layout and font signature", () => {
+  const theme = makeChoiceTestTheme(11);
+  const omittedInputReport = getStockRequestTextFitReport({
+    request: { preset: "decision-fork", schemaVersion: 1 },
+    theme,
+  });
+  const explicitInputReport = getStockRequestTextFitReport({
+    request: {
+      preset: "decision-fork",
+      schemaVersion: 1,
+      input: DECISION_FORK_DEFAULT_INPUT,
+    },
+    theme,
+  });
+  assert.equal(omittedInputReport.ok, true);
+  assert.equal(
+    omittedInputReport.filmFontSignature,
+    explicitInputReport.filmFontSignature,
+  );
+  assert.deepEqual(omittedInputReport.layouts, explicitInputReport.layouts);
+});
+
 test("POST /api/exports rejects overflowing drafts with structured fit diagnostics and never starts a job", async () => {
   let started = false;
-  await _withExportApiServer(
-    () => {
+  await _withExportApiServer({
+    onStart: () => {
       started = true;
     },
-    async (port) => {
+    action: async (port) => {
       const result = await sendLocalJsonPost({
         port,
         pathname: "/api/exports",
@@ -194,5 +262,5 @@ test("POST /api/exports rejects overflowing drafts with structured fit diagnosti
       assert.equal(parsed.report?.item, "stock-decision-fork");
       assert.equal(parsed.issues?.[0]?.tokenPath, "text.graphic.choice");
     },
-  );
+  });
 });

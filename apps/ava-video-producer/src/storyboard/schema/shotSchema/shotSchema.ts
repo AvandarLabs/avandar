@@ -4,10 +4,8 @@ import {
   continuityStructureSchema,
 } from "../../../continuity/continuitySchema/continuitySchema";
 import {
-  stockRequestEnvelopeSchema,
   stockRequestSchema,
   stockRequestStructureSchema,
-  type ResolvedStockRequest,
 } from "../../../stock/contracts/stockRequestSchema/stockRequestSchema";
 import {
   assetPathSchema,
@@ -23,6 +21,7 @@ import { shotTransitionSchema } from "../shotTransitionSchema";
 import { shotThemeSchema } from "../themeSchema";
 import { barComparisonSchema } from "./barComparisonSchema";
 import { brandLockupSchema } from "./brandLockupSchema";
+import { makeStockShotSchema } from "./makeStockShotSchema";
 import { tiltedWindowSchema } from "./tiltedWindowSchema";
 
 /** Elements fading out in place one after another before a cut. */
@@ -228,50 +227,6 @@ const barComparisonShotSchema = z.strictObject({
   props: barComparisonSchema,
 });
 
-type StockEnvelopeWithHeading = ReturnType<
-  typeof stockRequestEnvelopeSchema.extend<typeof heading>
->;
-type StockShotProps = ResolvedStockRequest & {
-  title?: string;
-  kicker?: string;
-};
-type StockShotSchema = z.ZodObject<
-  typeof shotBase & {
-    scene: z.ZodLiteral<"stock">;
-    props: z.ZodPipe<
-      StockEnvelopeWithHeading,
-      z.ZodTransform<StockShotProps, z.output<StockEnvelopeWithHeading>>
-    >;
-  },
-  z.core.$strict
->;
-
-function _makeStockShotSchema(
-  stockSchema: typeof stockRequestSchema | typeof stockRequestStructureSchema,
-): StockShotSchema {
-  return z.strictObject({
-    ...shotBase,
-    scene: z.literal("stock"),
-    props: stockRequestEnvelopeSchema
-      .extend(heading)
-      .transform((props, context): StockShotProps => {
-        const { title, kicker, ...request } = props;
-        const result = stockSchema.safeParse(request);
-        if (!result.success) {
-          result.error.issues.forEach((issue) => {
-            return context.addIssue({ ...issue });
-          });
-          return z.NEVER;
-        }
-        return {
-          ...result.data,
-          ...(title === undefined ? {} : { title }),
-          ...(kicker === undefined ? {} : { kicker }),
-        };
-      }),
-  });
-}
-
 const continuityStructureShotSchema = z.strictObject({
   ...shotBase,
   scene: z.literal("continuity"),
@@ -296,12 +251,12 @@ const sharedShotSchemas = [
 export const shotStructureSchema = z.discriminatedUnion("scene", [
   continuityStructureShotSchema,
   ...sharedShotSchemas,
-  _makeStockShotSchema(stockRequestStructureSchema),
+  makeStockShotSchema(stockRequestStructureSchema),
 ]);
 
 /** The scene discriminator is also the renderer's exhaustive registry. */
 export const shotSchema = z.discriminatedUnion("scene", [
   continuityShotSchema,
   ...sharedShotSchemas,
-  _makeStockShotSchema(stockRequestSchema),
+  makeStockShotSchema(stockRequestSchema),
 ]);

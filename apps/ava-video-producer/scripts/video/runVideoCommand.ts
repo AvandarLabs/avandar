@@ -5,7 +5,7 @@ import { match } from "ts-pattern";
 import { type Storyboard } from "../../src/storyboard/schema/schema";
 import { buildProduct } from "../buildProduct/buildProduct";
 import { getVideoWorkspaceFromPlanPath } from "../lib/getVideoWorkspaceFromPlanPath";
-import { readPlan } from "../lib/planHelpers/planHelpers";
+import { readPlan, readPlanStructure } from "../lib/planHelpers/planHelpers";
 import { productRequirements } from "../lib/productRequirements/productRequirements";
 import { requireLicense } from "../requireLicense";
 import { ProducerCli } from "../runProducerCommand/ProducerCli/ProducerCli.mjs";
@@ -34,9 +34,11 @@ export async function runVideoCommand(
   });
   // Authorize the plan workspace before opening the supplied plan file.
   // react-doctor-disable-next-line server-sequential-independent-await
-  const plan = await readPlan(options.filename, {
-    structuralOnly: ["preview", "render"].includes(options.command),
-  });
+  const plan = ["validate", "plan", "preview", "render"].includes(
+    options.command,
+  )
+    ? await readPlanStructure(options.filename)
+    : await readPlan(options.filename);
   if (
     ["preview", "render"].includes(options.command) &&
     productRequirements(plan).needsProduct
@@ -102,7 +104,7 @@ async function _runValidatedCommand({
     command: "validate" | "plan" | "preview" | "render";
   }>): Promise<void> {
   const theme =
-    command === "preview" || command === "render"
+    command === "validate" || command === "preview" || command === "render"
       ? await loadVideoThemeSnapshot({
           request: { id: options.theme ?? "classic" },
         })

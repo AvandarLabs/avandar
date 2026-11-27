@@ -17,7 +17,7 @@ type ThemeSnapshotRequest = {
 
 type LoadThemeSnapshotOptions = {
   directory?: string;
-  overrideIds?: readonly string[];
+  overrideIds?: string[];
 };
 
 const THEMES_DIRECTORY = fileURLToPath(

@@ -11,7 +11,7 @@ import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/Vi
 import type { Film } from "../showcase.types";
 
 /** Failure reasons reported by unified film and storyboard text preflight. */
-export type FilmTextFitReason =
+type FilmTextFitReason =
   | TextIssue["reason"]
   | "stage-fit"
   | "caption-fit"
@@ -23,7 +23,7 @@ export type FilmTextFitIssue = {
   scopePath: string;
   slotId: string;
   field: string;
-  fieldPath: ReadonlyArray<string | number>;
+  fieldPath: Array<string | number>;
   tokenPath: string;
   fontId: string;
   instanceId: string;
@@ -40,7 +40,7 @@ export type CaptionCueFit = {
   id: string;
   text: string;
   fontSize: number;
-  lines: readonly string[];
+  lines: string[];
   boxHeight: number;
   requiredBand: number;
 };
@@ -55,33 +55,33 @@ export type FilmTextFitReport = {
   item: string;
   filmFontSignature: string;
   captionBand: number;
-  captions: readonly CaptionCueFit[];
+  captions: CaptionCueFit[];
   layouts: Record<string, StockTextLayout>;
-  issues: readonly FilmTextFitIssue[];
+  issues: FilmTextFitIssue[];
 };
 
 /** Inputs for checking a standalone stock request under an optional theme. */
 export type StockRequestTextFitOptions = {
-  request: Readonly<StockRequest>;
+  request: StockRequest;
   theme?: VideoThemeSnapshot;
   revision?: string;
   item?: string;
-  overrideIds?: readonly string[];
+  overrideIds?: string[];
 };
 
 /** Inputs for checking a storyboard plan under an optional theme. */
 export type StoryboardTextFitOptions = {
-  plan: Readonly<Storyboard>;
+  plan: Storyboard;
   theme?: VideoThemeSnapshot;
   revision?: string;
   showCaptions?: boolean;
-  captionOptions?: Readonly<StoryboardCaptionOptions>;
+  captionOptions?: StoryboardCaptionOptions;
   item?: string;
-  overrideIds?: readonly string[];
+  overrideIds?: string[];
 };
 
 /** Inputs for checking any showcase film under its effective scoped theme. */
 export type FilmTextFitOptions = {
-  film: Readonly<Film>;
+  film: Film;
   revision?: string;
 };

@@ -6,14 +6,13 @@ import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedV
 import {
   evaluateStockRequestTextFit,
   type StockFitEvaluation,
-} from "./stockTextFitHelpers";
+} from "./evaluateStockRequestTextFit";
 import type { ContinuityBeat } from "../../continuity/continuitySchema/continuitySchema";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { FilmTextFitIssue } from "./filmTextFit.types";
 
-/** Inputs for evaluating one continuity shot and its nested stock beats. */
-export type EvaluateContinuityShotOptions = {
+type EvaluateContinuityShotOptions = {
   planWidth: number;
   shot: Extract<Storyboard["shots"][number], { scene: "continuity" }>;
   shotIndex: number;
@@ -24,13 +23,23 @@ export type EvaluateContinuityShotOptions = {
   scopePath: string;
 };
 
-type ContinuityBeatEvalOptions = {
-  beat: Readonly<ContinuityBeat>;
+type ContinuityBeatEvaluationOptions = {
+  beat: ContinuityBeat;
   beatIndex: number;
   shotIndex: number;
   shotSource: VideoThemeSource;
   item: string;
   revision: string;
+  scopePath: string;
+};
+
+type ContinuityStageIssueOptions = {
+  planWidth: number;
+  sceneHeight: number;
+  shotId: string;
+  shotIndex: number;
+  shotSource: VideoThemeSource;
+  item: string;
   scopePath: string;
 };
 
@@ -52,7 +61,7 @@ export function mergeStockFitEvaluations(
 }
 
 function _evaluateContinuityBeat(
-  options: Readonly<ContinuityBeatEvalOptions>,
+  options: Readonly<ContinuityBeatEvaluationOptions>,
 ): StockFitEvaluation[] {
   const { beat, beatIndex, shotIndex, shotSource, item, revision, scopePath } =
     options;
@@ -87,15 +96,7 @@ function _evaluateContinuityBeat(
 }
 
 function _makeContinuityStageIssues(
-  options: Readonly<{
-    planWidth: number;
-    sceneHeight: number;
-    shotId: string;
-    shotIndex: number;
-    shotSource: VideoThemeSource;
-    item: string;
-    scopePath: string;
-  }>,
+  options: Readonly<ContinuityStageIssueOptions>,
 ): FilmTextFitIssue[] {
   if (options.planWidth === 1600 && options.sceneHeight === 840) {
     return [];

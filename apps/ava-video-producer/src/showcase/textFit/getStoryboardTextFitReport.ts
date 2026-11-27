@@ -4,16 +4,16 @@ import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedV
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getFontDependenciesFromStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
-import { evaluateCaptionsTextFit } from "./captionTextFitHelpers";
 import {
   evaluateContinuityShotTextFit,
   mergeStockFitEvaluations,
 } from "./continuityTextFitHelpers";
-import { evaluateStageShotTextFit } from "./stageTextFitHelpers";
+import { evaluateCaptionsTextFit } from "./evaluateCaptionsTextFit";
+import { evaluateStageShotTextFit } from "./evaluateStageShotTextFit";
 import {
   evaluateStockRequestTextFit,
   type StockFitEvaluation,
-} from "./stockTextFitHelpers";
+} from "./evaluateStockRequestTextFit";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type {
@@ -22,9 +22,24 @@ import type {
 } from "./filmTextFit.types";
 
 type ShotEvaluationOptions = {
-  plan: Readonly<Storyboard>;
+  plan: Storyboard;
   shot: Storyboard["shots"][number];
   shotIndex: number;
+  planSource: VideoThemeSource;
+  sceneHeight: number;
+  item: string;
+  revision: string;
+};
+
+type ThemedPlanContextOptions = {
+  plan: Storyboard;
+  theme: StoryboardTextFitOptions["theme"];
+  overrideIds: string[];
+  showCaptions: boolean;
+};
+
+type EvaluatePlanShotsOptions = {
+  plan: Storyboard;
   planSource: VideoThemeSource;
   sceneHeight: number;
   item: string;
@@ -34,8 +49,7 @@ type ShotEvaluationOptions = {
 function _evaluateShot(
   options: Readonly<ShotEvaluationOptions>,
 ): StockFitEvaluation {
-  const { plan, shot, shotIndex, planSource, sceneHeight, item, revision } =
-    options;
+  const { plan, shot, shotIndex, planSource, item, revision } = options;
   const shotSource = getScopedVideoThemeSource({
     outer: planSource,
     inner: { patches: makeThemePatchesFromTheme(shot.theme) },
@@ -73,12 +87,7 @@ function _evaluateShot(
 }
 
 function _prepareThemedPlanContext(
-  options: Readonly<{
-    plan: Readonly<Storyboard>;
-    theme: StoryboardTextFitOptions["theme"];
-    overrideIds: readonly string[];
-    showCaptions: boolean;
-  }>,
+  options: Readonly<ThemedPlanContextOptions>,
 ): {
   themedPlan: Storyboard;
   planSource: VideoThemeSource;
@@ -103,18 +112,13 @@ function _prepareThemedPlanContext(
     plan,
     theme,
     showCaptions,
+    overrideIds,
   });
   return { themedPlan, planSource, filmFontSignature };
 }
 
 function _evaluatePlanShots(
-  options: Readonly<{
-    plan: Readonly<Storyboard>;
-    planSource: VideoThemeSource;
-    sceneHeight: number;
-    item: string;
-    revision: string;
-  }>,
+  options: Readonly<EvaluatePlanShotsOptions>,
 ): StockFitEvaluation {
   return mergeStockFitEvaluations(
     options.plan.shots.map((shot, shotIndex) => {
@@ -141,29 +145,29 @@ export function getStoryboardTextFitReport(
   } = options;
   const { themedPlan, planSource, filmFontSignature } =
     _prepareThemedPlanContext({ plan, theme, overrideIds, showCaptions });
-  const captionEval = evaluateCaptionsTextFit({
+  const captionEvaluation = evaluateCaptionsTextFit({
     plan: themedPlan,
     planTheme: makeResolvedVideoThemeFromSource(planSource),
     item,
     showCaptions,
     captionOptions,
   });
-  const shotEval = _evaluatePlanShots({
+  const shotEvaluation = _evaluatePlanShots({
     plan: themedPlan,
     planSource,
-    sceneHeight: captionEval.sceneHeight,
+    sceneHeight: captionEvaluation.sceneHeight,
     item,
     revision,
   });
-  const issues = [...captionEval.issues, ...shotEval.issues];
+  const issues = [...captionEvaluation.issues, ...shotEvaluation.issues];
   return {
     ok: issues.length === 0,
     revision,
     item,
     filmFontSignature,
-    captionBand: captionEval.captionBand,
-    captions: captionEval.captions,
-    layouts: shotEval.layouts,
+    captionBand: captionEvaluation.captionBand,
+    captions: captionEvaluation.captions,
+    layouts: shotEvaluation.layouts,
     issues,
   };
 }

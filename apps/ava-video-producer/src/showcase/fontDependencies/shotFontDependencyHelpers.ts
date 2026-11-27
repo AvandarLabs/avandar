@@ -253,7 +253,7 @@ export function collectPlanFontDependencies(
   const themedPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
     plan,
     snapshot: film.theme,
-    overrideIds: [film.id],
+    overrideIds: filmSource.scope?.overrideIds ?? [film.id],
   });
   const planSource = getScopedVideoThemeSource({
     outer: filmSource,

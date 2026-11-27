@@ -1,7 +1,3 @@
-/**
- * Pure stock-slot text-fit evaluation shared by standalone stock requests,
- * storyboard stock shots, continuity beats, and showcase stock films.
- */
 import { makeStockDataFromContract } from "../../stock/contracts/makeStockDataFromContract/makeStockDataFromContract";
 import { getTextFitReportFromContent } from "../../stock/contracts/stockTextLayout/getTextFitReportFromContent";
 import { STOCK_TEXT_CANVAS } from "../../stock/primitives/stockTextSlots";
@@ -30,22 +26,30 @@ import type { z } from "zod";
 export type StockFitEvaluation = {
   layouts: Record<string, StockTextLayout>;
   issues: FilmTextFitIssue[];
+  normalizedRequest?: StockRequest;
 };
 
-/** Inputs for evaluating one stock request inside its outer theme scope. */
-export type EvaluateStockRequestOptions = {
+type EvaluateStockRequestOptions = {
   outerSource: VideoThemeSource;
-  request: Readonly<StockRequest>;
+  request: StockRequest;
   item: string;
   revision: string;
   scopePath: string;
-  fieldPrefix: ReadonlyArray<string | number>;
+  fieldPrefix: Array<string | number>;
 };
 
 type IssueContext = {
   item: string;
   scopePath: string;
-  fieldPrefix: ReadonlyArray<string | number>;
+  fieldPrefix: Array<string | number>;
+};
+
+type ParsedStockSlotsOptions = IssueContext & {
+  contract: StockContract<StockInputByPreset[StockPresetId]>;
+  input: StockInputByPreset[StockPresetId];
+  theme: ResolvedVideoTheme;
+  revision: string;
+  normalizedRequest: StockRequest;
 };
 
 function _toFilmIssue(
@@ -139,19 +143,20 @@ function _buildScopedStockSource(
 }
 
 function _evaluateParsedStockSlots(
-  options: Readonly<
-    IssueContext & {
-      contract: StockContract<StockInputByPreset[StockPresetId]>;
-      input: StockInputByPreset[StockPresetId];
-      theme: ResolvedVideoTheme;
-      revision: string;
-    }
-  >,
+  options: Readonly<ParsedStockSlotsOptions>,
 ): StockFitEvaluation {
-  const { contract, input, theme, revision, item, scopePath, fieldPrefix } =
-    options;
+  const {
+    contract,
+    input,
+    theme,
+    revision,
+    item,
+    scopePath,
+    fieldPrefix,
+    normalizedRequest,
+  } = options;
   if (!contract.textLayout) {
-    return { layouts: {}, issues: [] };
+    return { layouts: {}, issues: [], normalizedRequest };
   }
   const slots = contract.textLayout.getSlots({
     input,
@@ -173,6 +178,7 @@ function _evaluateParsedStockSlots(
     issues: report.issues.map((issue) => {
       return _toFilmIssue({ item, scopePath, fieldPrefix, issue });
     }),
+    normalizedRequest,
   };
 }
 
@@ -205,6 +211,7 @@ export function evaluateStockRequestTextFit(
       theme: scopedTheme,
     });
   }
+  const normalizedRequest = { ...request, input: parsed.data } as StockRequest;
   return _evaluateParsedStockSlots({
     contract,
     input: parsed.data,
@@ -213,5 +220,6 @@ export function evaluateStockRequestTextFit(
     item,
     scopePath,
     fieldPrefix,
+    normalizedRequest,
   });
 }

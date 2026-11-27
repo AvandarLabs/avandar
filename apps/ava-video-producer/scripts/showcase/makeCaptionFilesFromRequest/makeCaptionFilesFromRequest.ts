@@ -17,20 +17,20 @@ type CaptionLoader<FilmValue extends CaptionFilm> = (
 ) => Promise<FilmValue>;
 
 type FailedCaptionStatus =
-  | Readonly<{ status: 400; report?: FilmTextFitReport }>
-  | Readonly<{ status: 404 }>;
+  | { status: 400; report?: FilmTextFitReport }
+  | { status: 404 };
 
 /**
  * A caption download's film, files, and fitted text report, or the status to
  * answer with instead.
  */
 export type CaptionFilesResult<FilmValue extends CaptionFilm> =
-  | Readonly<{
+  | {
       status: 200;
       film: FilmValue;
       files: ReturnType<typeof makeCaptionFilesFromPlan>;
       fitReport: FilmTextFitReport;
-    }>
+    }
   | FailedCaptionStatus;
 
 async function _statusOfFailedLoad({

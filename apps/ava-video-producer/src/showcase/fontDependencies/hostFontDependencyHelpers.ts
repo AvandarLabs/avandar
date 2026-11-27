@@ -63,21 +63,29 @@ export function getFontDependenciesFromStockRequest(
   });
 }
 
+type StoryboardFontDependenciesOptions = {
+  plan: Storyboard;
+  theme?: VideoThemeSnapshot;
+  showCaptions?: boolean;
+  overrideIds?: string[];
+};
+
 /** Derives font dependencies for a storyboard plan and optional theme. */
 export function getFontDependenciesFromStoryboard(
-  options: Readonly<{
-    plan: Readonly<Storyboard>;
-    theme?: VideoThemeSnapshot;
-    showCaptions?: boolean;
-  }>,
+  options: Readonly<StoryboardFontDependenciesOptions>,
 ): FontDependencies {
-  const { plan, theme, showCaptions = plan.captions } = options;
+  const {
+    plan,
+    theme,
+    showCaptions = plan.captions,
+    overrideIds = [plan.id],
+  } = options;
   const filmSource = VideoThemeSnapshots.toSource({
     snapshot: theme,
-    overrideIds: [plan.id],
+    overrideIds,
   });
   const syntheticFilm = {
-    id: plan.id,
+    id: overrideIds[0] ?? plan.id,
     kind: "storyboard" as const,
     source: "",
     frames: 1,

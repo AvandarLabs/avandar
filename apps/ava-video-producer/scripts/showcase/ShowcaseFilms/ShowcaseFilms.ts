@@ -297,6 +297,48 @@ async function _loadCompositionFilm({
     source: `apps/ava-video-producer/src/compositions/${id === "title-study" ? "TitleStudy" : "MotionLab"}.tsx`,
   };
 }
+type BuildStoryboardFilmOptions = {
+  base: BaseFilm;
+  id: string;
+  source: string;
+  configuredPlan: ReturnType<typeof storyboardStructureSchema.parse>;
+};
+
+function _buildAndVerifyStoryboardFilm({
+  base,
+  id,
+  source,
+  configuredPlan,
+}: Readonly<BuildStoryboardFilmOptions>): Film {
+  const film: Film = {
+    ...base,
+    kind: "storyboard",
+    plan: configuredPlan,
+    // The film keeps the authored plan; FilmComposition applies the theme,
+    // whose camera preset can lengthen beats.
+    frames: StoryboardTimeline.durationInFrames(
+      ContinuityThemePlans.fromVideoThemeSnapshot({
+        plan: configuredPlan,
+        snapshot: base.theme,
+        overrideIds: [id],
+      }),
+    ),
+    fps: configuredPlan.fps,
+    width: configuredPlan.width,
+    height: configuredPlan.height,
+    delivery: configuredPlan.delivery,
+    loop: configuredPlan.purpose === "loop",
+    source: `apps/ava-video-producer/${source}`,
+  };
+  assertTextFitReport(getFilmTextFitReport({ film, revision: source }));
+  makeStoryboardSchemaFromOptions({
+    themeSource: VideoThemeSnapshots.toSource({
+      snapshot: base.theme,
+      overrideIds: [id],
+    }),
+  }).parse(configuredPlan);
+  return film;
+}
 /** A storyboard film, with a continuity film's options applied to its shots. */
 async function _loadStoryboardFilm({
   base,
@@ -322,34 +364,7 @@ async function _loadStoryboardFilm({
         raw: _renderOptions(options),
       })
     : plan;
-  const film: Film = {
-    ...base,
-    kind: "storyboard",
-    plan: configuredPlan,
-    // The film keeps the authored plan; FilmComposition applies the theme,
-    // whose camera preset can lengthen beats.
-    frames: StoryboardTimeline.durationInFrames(
-      ContinuityThemePlans.fromVideoThemeSnapshot({
-        plan: configuredPlan,
-        snapshot: base.theme,
-        overrideIds: [id],
-      }),
-    ),
-    fps: plan.fps,
-    width: plan.width,
-    height: plan.height,
-    delivery: plan.delivery,
-    loop: plan.purpose === "loop",
-    source: `apps/ava-video-producer/${source}`,
-  };
-  assertTextFitReport(getFilmTextFitReport({ film, revision: source }));
-  makeStoryboardSchemaFromOptions({
-    themeSource: VideoThemeSnapshots.toSource({
-      snapshot: base.theme,
-      overrideIds: [id],
-    }),
-  }).parse(configuredPlan);
-  return film;
+  return _buildAndVerifyStoryboardFilm({ base, id, source, configuredPlan });
 }
 /**
  * Read current authored inputs and reject unknown IDs or unsupported options.

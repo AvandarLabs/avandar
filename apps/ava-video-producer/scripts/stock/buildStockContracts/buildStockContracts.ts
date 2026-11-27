@@ -213,7 +213,7 @@ async function _buildGeneration(
     absWorkingDir: root,
     stdin: {
       contents:
-        'export { STOCK_CATALOG, STOCK_FPS } from "./src/stock/stockEntry"; export * from "./src/stock/contracts/stockRequestSchema/stockRequestSchema";',
+        'export { STOCK_CATALOG, STOCK_FPS } from "./src/stock/stockEntry"; export { stockRequestSchema, stockRequestStructureSchema } from "./src/stock/contracts/stockRequestSchema/stockRequestSchema";',
       resolveDir: root,
       sourcefile: "stock-contract-generation.ts",
     },

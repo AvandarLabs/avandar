@@ -1,5 +1,13 @@
 import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
 import { getStoryboardTextFitReport } from "../../src/showcase/textFit/getStoryboardTextFitReport";
+import {
+  makeStoryboardSchemaFromOptions,
+  type StoryboardCaptionOptions,
+} from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
+import {
+  VideoThemeSnapshots,
+  type VideoThemeSnapshot,
+} from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import {
   getAssetReferencesFromPlan,
@@ -7,8 +15,6 @@ import {
 } from "../lib/planHelpers/planHelpers";
 import type { FilmTextFitReport } from "../../src/showcase/textFit/filmTextFit.types";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
-import type { StoryboardCaptionOptions } from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
-import type { VideoThemeSnapshot } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 type ValidatePlanOptions = {
   plan: Storyboard;
@@ -16,13 +22,13 @@ type ValidatePlanOptions = {
   theme?: VideoThemeSnapshot;
   revision?: string;
   showCaptions?: boolean;
-  captionOptions?: Readonly<StoryboardCaptionOptions>;
+  captionOptions?: StoryboardCaptionOptions;
 };
 
 /**
- * Preflights themed text fit before checking that a plan's assets exist and
- * its media timing fits its cues. Defaults to `classic` when `theme` is
- * omitted.
+ * Preflights themed text fit, enforces non-text storyboard semantics in the
+ * same scoped theme, and checks that assets exist and media timing fits cues.
+ * Defaults to `classic` when `theme` is omitted.
  */
 export async function validate({
   plan,
@@ -41,6 +47,13 @@ export async function validate({
       captionOptions,
     }),
   );
+  makeStoryboardSchemaFromOptions({
+    themeSource: VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds: [plan.id],
+    }),
+    captionOptions,
+  }).parse(plan);
   // Reject the first unsafe asset before probing any media.
   await getAssetReferencesFromPlan(plan).reduce<Promise<void>>(
     async (previous, asset) => {

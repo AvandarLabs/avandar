@@ -1,10 +1,8 @@
 /**
- * Scene-specific stage text-fit checks mirroring `StageSceneGeometryValidation`
- * with structured slot, field, and token-path diagnostics.
+ * Shared stage geometry check runner plus typography and metric per-field
+ * text-fit evaluators with exact slot and token-path attribution.
  */
-import { GraphLayout } from "../../scenes/layout/GraphLayout";
 import { TextLayout } from "../../scenes/layout/TextLayout";
-import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import type { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type {
@@ -15,24 +13,23 @@ import type { FilmTextFitIssue } from "./filmTextFit.types";
 
 /** Inputs for evaluating one shot's stage-level scene text fit. */
 export type StageBodyCheckOptions = {
-  plan: Readonly<Storyboard>;
+  plan: Storyboard;
   shot: Storyboard["shots"][number];
   shotIndex: number;
   sceneHeight: number;
   bounds: ReturnType<typeof SceneGeometry.sceneBounds>;
-  theme: Readonly<ResolvedVideoTheme>;
+  theme: ResolvedVideoTheme;
   item: string;
   scopePath: string;
 };
 
-/** Metadata describing one stage text check for failure attribution. */
-export type StageCheckSpec = {
+type StageCheckSpec = {
   item: string;
   scopePath: string;
   slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
+  fieldPath: Array<string | number>;
   tokenPath: string;
-  role: Readonly<ResolvedTypeStyle>;
+  role: ResolvedTypeStyle;
   offendingText?: string;
 };
 
@@ -51,7 +48,7 @@ export function runStageGeometryCheck(
         scopePath: spec.scopePath,
         slotId: spec.slotId,
         field: spec.fieldPath.join("."),
-        fieldPath: spec.fieldPath,
+        fieldPath: [...spec.fieldPath],
         tokenPath: spec.tokenPath,
         fontId: spec.role.fontId,
         instanceId: String(spec.role.fontWeight),
@@ -68,6 +65,71 @@ export function runStageGeometryCheck(
   }
 }
 
+function _diagnoseMetricLabel(
+  options: Readonly<StageBodyCheckOptions>,
+): FilmTextFitIssue[] {
+  const { shot, shotIndex, bounds, theme, item, scopePath } = options;
+  if (shot.scene !== "metric") {
+    return [];
+  }
+  const { caption } = theme.semantic.text.stage;
+  return runStageGeometryCheck({
+    check: () => {
+      TextLayout.fitTextLines({
+        lines: [shot.props.label],
+        width: bounds.width - 162,
+        height: 106,
+        requested: 28,
+        minimum: 28,
+        role: caption,
+        defaultLineHeight: 1.22,
+      });
+    },
+    spec: {
+      item,
+      scopePath,
+      slotId: "metric.label",
+      fieldPath: ["shots", shotIndex, "props", "label"],
+      tokenPath: "text.stage.caption",
+      role: caption,
+      offendingText: shot.props.label,
+    },
+  });
+}
+
+function _diagnoseMetricDetail(
+  options: Readonly<StageBodyCheckOptions>,
+): FilmTextFitIssue[] {
+  const { shot, shotIndex, bounds, theme, item, scopePath } = options;
+  if (shot.scene !== "metric" || !shot.props.detail) {
+    return [];
+  }
+  const { sceneBody } = theme.semantic.text.stage;
+  const detailText = shot.props.detail;
+  return runStageGeometryCheck({
+    check: () => {
+      TextLayout.fitTextLines({
+        lines: [detailText],
+        width: bounds.width - 162,
+        height: 110,
+        requested: 20,
+        minimum: 20,
+        role: sceneBody,
+        defaultLineHeight: 1.3,
+      });
+    },
+    spec: {
+      item,
+      scopePath,
+      slotId: "metric.detail",
+      fieldPath: ["shots", shotIndex, "props", "detail"],
+      tokenPath: "text.stage.sceneBody",
+      role: sceneBody,
+      offendingText: detailText,
+    },
+  });
+}
+
 function _evaluateMetricShot(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
@@ -76,7 +138,7 @@ function _evaluateMetricShot(
     return [];
   }
   const stage = theme.semantic.text.stage;
-  return runStageGeometryCheck({
+  const stackIssues = runStageGeometryCheck({
     check: () => {
       TextLayout.fitMetricContent({
         ...shot.props,
@@ -93,12 +155,20 @@ function _evaluateMetricShot(
     spec: {
       item,
       scopePath,
-      slotId: "metric",
-      fieldPath: ["shots", shotIndex, "props", "label"],
+      slotId: "metric.value",
+      fieldPath: ["shots", shotIndex, "props", "value"],
       tokenPath: "text.stage.figure",
       role: stage.figure,
     },
   });
+  if (stackIssues.length === 0) {
+    return [];
+  }
+  const subfieldIssues = [
+    ..._diagnoseMetricLabel(options),
+    ..._diagnoseMetricDetail(options),
+  ];
+  return subfieldIssues.length > 0 ? subfieldIssues : stackIssues;
 }
 
 function _evaluateTypographyShot(
@@ -131,40 +201,7 @@ function _evaluateTypographyShot(
       fieldPath: ["shots", shotIndex, "props", "lines"],
       tokenPath: isCaption ? "text.stage.sceneBody" : "text.stage.sceneHeading",
       role: isCaption ? stage.sceneBody : stage.sceneHeading,
-    },
-  });
-}
-
-/** Checks graph and flowchart stage scenes for text overflow. */
-export function evaluateGraphFamilyShot(
-  options: Readonly<StageBodyCheckOptions>,
-): FilmTextFitIssue[] {
-  const { shot, shotIndex, bounds, theme, item, scopePath } = options;
-  if (shot.scene !== "graph" && shot.scene !== "flowchart") {
-    return [];
-  }
-  const nodes =
-    shot.scene === "graph"
-      ? shot.props.nodes
-      : GraphLayout.flowNodes(shot.props.steps);
-  const edges =
-    shot.scene === "graph" ? shot.props.edges : shot.props.connectors;
-  return runStageGeometryCheck({
-    check: () => {
-      StageSceneGeometryValidation.checkGraph({ nodes, edges, bounds, theme });
-    },
-    spec: {
-      item,
-      scopePath,
-      slotId: shot.scene,
-      fieldPath: [
-        "shots",
-        shotIndex,
-        "props",
-        shot.scene === "graph" ? "nodes" : "steps",
-      ],
-      tokenPath: "text.stage.cardTitle",
-      role: theme.semantic.text.stage.cardTitle,
+      offendingText: shot.props.lines.join(" "),
     },
   });
 }

@@ -2,6 +2,7 @@
  * Core helpers that collect font dependencies from stock slots, stage roles,
  * fixed compositions, helpers, and storyboards using drawing scope order.
  */
+import { makeStockDataFromContract } from "../../stock/contracts/makeStockDataFromContract/makeStockDataFromContract";
 import { STOCK_TEXT_CANVAS } from "../../stock/primitives/stockTextSlots";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -148,9 +149,16 @@ export function collectStockRequestFontDependencies(
     inner: { overrideIds: [request.preset], patches },
   });
   const contract = stockContracts[request.preset];
+  const candidate =
+    request.input === undefined
+      ? makeStockDataFromContract(contract).defaultInput
+      : request.input;
+  const schema = contract.textLayout?.structuralSchema ?? contract.inputSchema;
+  const parsed = schema.safeParse(candidate);
+  const normalizedInput = parsed.success ? parsed.data : candidate;
   const slots = contract.textLayout
     ? contract.textLayout.getSlots({
-        input: request.input ?? contract.defaultInput,
+        input: normalizedInput,
         theme: makeResolvedVideoThemeFromSource(stockSource),
         canvas: STOCK_TEXT_CANVAS,
       })
