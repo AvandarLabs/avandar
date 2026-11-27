@@ -1,13 +1,13 @@
+import type { DraftPreviewState } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
 import type { ReceivedThemeAcknowledgement } from "../ThemeExportState/ThemeExportState";
 import type { RefObject } from "react";
 
-/** Replies scoped to the film whose iframe produced them. */
+/** Replies and unified fit-preview state scoped to one live film iframe. */
 export type PlayerReplies = {
   id: string;
-  acknowledgement?: ReceivedThemeAcknowledgement;
-  byRequestKey: Readonly<Record<string, ReceivedThemeAcknowledgement>>;
-  lastValidAcknowledgement?: ReceivedThemeAcknowledgement;
-  paths: readonly string[];
+  previewState: DraftPreviewState;
+  currentAcknowledgement?: ReceivedThemeAcknowledgement;
+  paths: string[];
 };
 
 /** Ref to the live same-origin film player. */

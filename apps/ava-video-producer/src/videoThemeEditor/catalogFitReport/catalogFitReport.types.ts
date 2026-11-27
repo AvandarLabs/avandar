@@ -1,0 +1,37 @@
+/** One shipped default or declared fixture evaluated by the catalog runner. */
+export type CatalogFitFixture = {
+  id: string;
+  label: string;
+  check: () => boolean;
+};
+
+/** Progress and failure counts for one draft revision's background check. */
+export type CatalogFitSnapshot = {
+  revision: string;
+  total: number;
+  checked: number;
+  pending: number;
+  failed: number;
+  failedIds: string[];
+  isComplete: boolean;
+};
+
+/** Pluggable scheduler used to chunk background fit work asynchronously. */
+export type CatalogFitScheduler = {
+  schedule: (run: () => void) => number;
+  cancel: (handle: number) => void;
+};
+
+/** Options passed when starting a revision-keyed catalog fit run. */
+export type CatalogFitStartOptions = {
+  revision: string;
+  fixtures: readonly CatalogFitFixture[];
+};
+
+/** Revision-keyed runner that cancels superseded runs and drops stale jobs. */
+export type CatalogFitRunner = {
+  start: (options: Readonly<CatalogFitStartOptions>) => CatalogFitSnapshot;
+  cancel: () => void;
+  getSnapshot: () => CatalogFitSnapshot;
+  getPendingJobCount: () => number;
+};

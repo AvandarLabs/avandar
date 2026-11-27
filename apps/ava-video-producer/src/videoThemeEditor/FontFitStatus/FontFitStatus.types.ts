@@ -1,10 +1,10 @@
-import type { FilmTextFitIssue } from "../showcase/textFit/filmTextFit.types";
+import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 
 /** Identity tuple tying a draft preview and export to one exact revision. */
 export type DraftRevisionIdentity = {
   requestKey: string;
   themeHash: string;
-  filmFontSignature: string;
+  filmFontSignature?: string;
 };
 
 /** Incoming preview validation, font-readiness, or player reply payload. */
@@ -14,7 +14,7 @@ export type DraftPreviewReply = {
   filmFontSignature?: string;
   fitOk?: boolean;
   fontsReady?: boolean;
-  fitIssues?: readonly FilmTextFitIssue[];
+  fitIssues?: FilmTextFitIssue[];
   errorCode?: string;
   errorMessage?: string;
 };
@@ -24,7 +24,7 @@ export type DraftPreviewState = {
   currentRevision: DraftRevisionIdentity;
   lastValidRevision?: DraftRevisionIdentity;
   currentReply?: DraftPreviewReply;
-  currentFitIssues: readonly FilmTextFitIssue[];
+  currentFitIssues: FilmTextFitIssue[];
   fontError?: string;
 };
 
@@ -44,7 +44,7 @@ export type DraftFitStatus = {
   canDownload: boolean;
   isPreviewStale: boolean;
   status: "ready" | "pending" | "fit-failed" | "font-failed";
-  diagnostics: readonly FormattedFitDiagnostic[];
+  diagnostics: FormattedFitDiagnostic[];
   fontError?: string;
   acknowledgedRevision?: DraftRevisionIdentity;
 };

@@ -1,32 +1,82 @@
 import { useEffect, useState } from "react";
+import { FontFitStatus } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus";
 import { receiveCompositionPlayerReply } from "./receiveCompositionPlayerReply";
+import type { DraftRevisionIdentity } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
 import type { Player, PlayerReplies } from "./useCompositionTheme.types";
 
-function _makeEmptyReplies(id: string): PlayerReplies {
-  return { id, byRequestKey: {}, paths: [] };
+type UsePlayerRepliesOptions = {
+  id: string;
+  player: Player;
+  currentRevision: DraftRevisionIdentity;
+  onOptions: () => void;
+};
+
+function _makeEmptyReplies(
+  options: Readonly<{ id: string; revision: Readonly<DraftRevisionIdentity> }>,
+): PlayerReplies {
+  return {
+    id: options.id,
+    previewState: FontFitStatus.createDraftPreviewState(options.revision),
+    paths: [],
+  };
+}
+
+function _syncRepliesWithRevision(
+  options: Readonly<{
+    replies: Readonly<PlayerReplies>;
+    id: string;
+    revision: Readonly<DraftRevisionIdentity>;
+  }>,
+): PlayerReplies {
+  const { replies, id, revision } = options;
+  if (replies.id !== id) {
+    return _makeEmptyReplies({ id, revision });
+  }
+  const current = replies.previewState.currentRevision;
+  const sameRevision =
+    current.requestKey === revision.requestKey &&
+    current.themeHash === revision.themeHash &&
+    current.filmFontSignature === revision.filmFontSignature;
+  if (sameRevision) {
+    return { ...replies };
+  }
+  return {
+    ...replies,
+    previewState: FontFitStatus.advanceDraftRevision({
+      state: replies.previewState,
+      revision,
+    }),
+    currentAcknowledgement: undefined,
+  };
 }
 
 /**
- * The live player's theme acknowledgement, tagged with the request the player
- * echoed (never overwritten by late answers from superseded revisions), and
- * its token usage for film `id`. Both reset whenever `id` changes.
+ * Tracks the live player's revision-matched acknowledgements through
+ * `FontFitStatus` (never reusing stale replies) and collects read tokens for
+ * film `id`. Resets cleanly whenever `id` changes.
  */
-export function usePlayerReplies({
-  id,
-  player,
-  currentRequestKey,
-  onOptions,
-}: Readonly<{
-  id: string;
-  player: Player;
-  currentRequestKey?: string;
-  onOptions: () => void;
-}>): PlayerReplies {
+export function usePlayerReplies(
+  options: Readonly<UsePlayerRepliesOptions>,
+): PlayerReplies {
+  const { id, player, currentRevision, onOptions } = options;
   const [replies, setReplies] = useState<PlayerReplies>(() => {
-    return _makeEmptyReplies(id);
+    return _makeEmptyReplies({ id, revision: currentRevision });
   });
-  if (replies.id !== id) {
-    setReplies(_makeEmptyReplies(id));
+  const synced = _syncRepliesWithRevision({
+    replies,
+    id,
+    revision: currentRevision,
+  });
+  const hasRevisionDrift =
+    replies.id !== id ||
+    replies.previewState.currentRevision.requestKey !==
+      currentRevision.requestKey ||
+    replies.previewState.currentRevision.themeHash !==
+      currentRevision.themeHash ||
+    replies.previewState.currentRevision.filmFontSignature !==
+      currentRevision.filmFontSignature;
+  if (hasRevisionDrift) {
+    setReplies(synced);
   }
   useEffect(
     function receivePlayerReplies() {
@@ -37,20 +87,14 @@ export function usePlayerReplies({
         ) {
           return;
         }
-        receiveCompositionPlayerReply({
-          event,
-          id,
-          currentRequestKey,
-          onOptions,
-          setReplies,
-        });
+        receiveCompositionPlayerReply({ event, id, onOptions, setReplies });
       };
       window.addEventListener("message", receive);
       return () => {
         return window.removeEventListener("message", receive);
       };
     },
-    [id, player, currentRequestKey, onOptions],
+    [id, player, onOptions],
   );
-  return replies.id === id ? replies : _makeEmptyReplies(id);
+  return hasRevisionDrift ? synced : replies;
 }

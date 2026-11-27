@@ -6,7 +6,7 @@ import {
 import { useRowHasIssue } from "../RowIssueContext/RowIssueContext";
 import { useTokenEditor } from "../TokenEditorContext";
 import { getFontPickerOptionsFromRegistry } from "./getFontPickerOptionsFromRegistry";
-import type { TokenRow } from "../TokenRows/TokenRows.types";
+import type { TokenRow } from "../tokenRows/tokenRows.types";
 import type { ValueControlProps } from "./valueControl.types";
 import type { ReactNode } from "react";
 

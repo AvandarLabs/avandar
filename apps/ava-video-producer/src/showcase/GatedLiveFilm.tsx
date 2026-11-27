@@ -7,18 +7,23 @@ import {
   type RefObject,
 } from "react";
 import { useDocumentFontReadiness } from "../textMetrics/loading/useDocumentFontReadiness";
-import { FontFitStatus } from "../videoThemeEditor/fontFitStatus";
 import {
   FilmThemeMessages,
   type FilmThemeAcknowledgement,
 } from "./FilmThemeMessages/FilmThemeMessages";
 import { getFontDependenciesFromFilm } from "./fontDependencies/getFontDependenciesFromFilm";
 import { hasProductShotsInStoryboard } from "./fontDependencies/hostFontDependencyHelpers";
+import { GatedFilmStatus } from "./GatedFilmStatus";
 import { LiveFilm } from "./LiveFilm";
 import { postToParentGallery } from "./postToParentGallery";
 import { getFilmTextFitReport } from "./textFit/getFilmTextFitReport";
+import type { FontReadinessState } from "../textMetrics/loading/fontReadiness.types";
+import type { FontDependencies } from "../videoTheme/typographyDependencies.types";
 import type { Film } from "./showcase.types";
-import type { FilmTextFitIssue } from "./textFit/filmTextFit.types";
+import type {
+  FilmTextFitIssue,
+  FilmTextFitReport,
+} from "./textFit/filmTextFit.types";
 import type { PlayerRef } from "@remotion/player";
 
 type Props = {
@@ -43,16 +48,39 @@ type ValidFrameSnapshot = {
   captions: boolean;
 };
 
+type LastValidFrameOptions = {
+  isReady: boolean;
+  key: string;
+  film: Film;
+  previewFrames: number;
+  captions: boolean;
+};
+
 type GateAcknowledgementOptions = {
   filmId: string;
   themeHash?: string;
   requestKey?: string;
   filmFontSignature: string;
   fitOk: boolean;
-  fitIssues: readonly FilmTextFitIssue[];
+  fitIssues: FilmTextFitIssue[];
   fontStatus: "loading" | "ready" | "error";
   shouldPostToParent: boolean;
 };
+
+type GatedFilmReports = {
+  effectiveFilm: Film;
+  fontDependencies: FontDependencies;
+  fitReport: FilmTextFitReport;
+};
+
+type GatedFilmReadiness = {
+  fitReport: FilmTextFitReport;
+  fontReadiness: FontReadinessState;
+  isCurrentReady: boolean;
+  rendered: ValidFrameSnapshot | undefined;
+};
+
+const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
 
 function _buildGateAcknowledgement(
   options: Readonly<GateAcknowledgementOptions>,
@@ -96,9 +124,38 @@ function _buildGateAcknowledgement(
 function useGateAcknowledgement(
   options: Readonly<GateAcknowledgementOptions>,
 ): void {
+  const {
+    filmId,
+    themeHash,
+    requestKey,
+    filmFontSignature,
+    fitOk,
+    fitIssues,
+    fontStatus,
+    shouldPostToParent,
+  } = options;
   const lastPostedKeyRef = useRef<string | undefined>(undefined);
-  const built = _buildGateAcknowledgement(options);
-  const { shouldPostToParent } = options;
+  const built = useMemo(() => {
+    return _buildGateAcknowledgement({
+      filmId,
+      themeHash,
+      requestKey,
+      filmFontSignature,
+      fitOk,
+      fitIssues,
+      fontStatus,
+      shouldPostToParent,
+    });
+  }, [
+    filmId,
+    themeHash,
+    requestKey,
+    filmFontSignature,
+    fitOk,
+    fitIssues,
+    fontStatus,
+    shouldPostToParent,
+  ]);
   useEffect(() => {
     const isDuplicate = !built || lastPostedKeyRef.current === built.key;
     if (!shouldPostToParent || isDuplicate) {
@@ -109,77 +166,8 @@ function useGateAcknowledgement(
   }, [shouldPostToParent, built]);
 }
 
-function _renderFitDiagnosticAlert(
-  options: Readonly<{ item: string; issues: readonly FilmTextFitIssue[] }>,
-): ReactNode {
-  const primary = options.issues[0];
-  const formatted = primary
-    ? FontFitStatus.formatFitDiagnostic(primary)
-    : undefined;
-  return (
-    <div
-      role="alert"
-      className="liveFitDiagnostics"
-      data-text-fit-error="true"
-      data-text-fit-item={primary?.item ?? options.item}
-      data-text-fit-field={primary?.field ?? ""}
-      data-text-fit-slot={primary?.slotId ?? ""}
-      data-text-fit-token={primary?.tokenPath ?? ""}
-    >
-      <strong>
-        {formatted
-          ? `Text fit error in ${formatted.item} (${formatted.field} · ${formatted.slotId})`
-          : "Themed text cannot fit in the selected composition."}
-      </strong>
-      {formatted ? (
-        <span>
-          {`Face: ${formatted.face}. ${formatted.detail}. ${formatted.message}`}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function _renderGateStatus(
-  options: Readonly<{
-    fitOk: boolean;
-    item: string;
-    issues: readonly FilmTextFitIssue[];
-    fontStatus: "loading" | "ready" | "error";
-    fontMessage?: string;
-  }>,
-): ReactNode {
-  if (!options.fitOk) {
-    return _renderFitDiagnosticAlert({
-      item: options.item,
-      issues: options.issues,
-    });
-  }
-  if (options.fontStatus === "error") {
-    return (
-      <p className="liveError" role="alert">
-        {options.fontMessage}
-      </p>
-    );
-  }
-  if (options.fontStatus === "loading") {
-    return (
-      <p className="liveError" role="status" aria-busy="true">
-        Loading local fonts...
-      </p>
-    );
-  }
-  return null;
-}
-
 function useLastValidFrame(
-  options: Readonly<{
-    isReady: boolean;
-    key: string;
-    film: Film;
-    previewFrames: number;
-    captions: boolean;
-  }>,
+  options: Readonly<LastValidFrameOptions>,
 ): ValidFrameSnapshot | undefined {
   const [lastValid, setLastValid] = useState<ValidFrameSnapshot | undefined>();
   if (options.isReady && lastValid?.key !== options.key) {
@@ -200,7 +188,7 @@ function useLastValidFrame(
     : lastValid;
 }
 
-function useGatedFilmReports(options: Readonly<Props>) {
+function useGatedFilmReports(options: Readonly<Props>): GatedFilmReports {
   const { film, previewFrames, captions, requestKey } = options;
   const effectiveFilm = useMemo(() => {
     return { ...film, frames: previewFrames, showCaptions: captions };
@@ -217,12 +205,12 @@ function useGatedFilmReports(options: Readonly<Props>) {
   return { effectiveFilm, fontDependencies, fitReport };
 }
 
-function useGatedFilmReadiness(options: Readonly<Props>) {
+function useGatedFilmReadiness(options: Readonly<Props>): GatedFilmReadiness {
   const { film, previewFrames, captions, themeHash, requestKey } = options;
   const { effectiveFilm, fontDependencies, fitReport } =
     useGatedFilmReports(options);
   const fontReadiness = useDocumentFontReadiness({
-    assets: fitReport.ok ? fontDependencies.assets : [],
+    assets: fitReport.ok ? fontDependencies.assets : EMPTY_FONT_ASSETS,
     requestKey: `${requestKey ?? ""}:${fontDependencies.filmFontSignature}`,
     needsProductFonts:
       fitReport.ok &&
@@ -260,14 +248,15 @@ export function GatedLiveFilm(props: Readonly<Props>): ReactNode {
     useGatedFilmReadiness(props);
   return (
     <>
-      {_renderGateStatus({
-        fitOk: fitReport.ok,
-        item: fitReport.item,
-        issues: fitReport.issues,
-        fontStatus: fontReadiness.status,
-        fontMessage:
-          fontReadiness.status === "error" ? fontReadiness.message : undefined,
-      })}
+      <GatedFilmStatus
+        fitOk={fitReport.ok}
+        item={fitReport.item}
+        issues={fitReport.issues}
+        fontStatus={fontReadiness.status}
+        fontMessage={
+          fontReadiness.status === "error" ? fontReadiness.message : undefined
+        }
+      />
       {!isCurrentReady && rendered ? (
         <p className="liveStaleBanner" role="status" data-stale-preview="true">
           Stale preview: showing the last valid frame until the current draft

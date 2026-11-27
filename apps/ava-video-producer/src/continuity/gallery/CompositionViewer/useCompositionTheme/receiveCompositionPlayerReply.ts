@@ -1,18 +1,24 @@
 import { FilmThemeMessages } from "../../../../showcase/FilmThemeMessages/FilmThemeMessages";
+import { FontFitStatus } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus";
 import {
   ThemeExportState,
   type ReceivedThemeAcknowledgement,
 } from "../ThemeExportState/ThemeExportState";
+import type { DraftPreviewReply } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
 import type { PlayerReplies } from "./useCompositionTheme.types";
 import type { Dispatch, SetStateAction } from "react";
+
+type ReceiveCompositionPlayerReplyOptions = {
+  event: MessageEvent<unknown>;
+  id: string;
+  onOptions: () => void;
+  setReplies: Dispatch<SetStateAction<PlayerReplies>>;
+};
 
 function _isOptionsFrom({
   data,
   id,
-}: Readonly<{
-  data: unknown;
-  id: string;
-}>): boolean {
+}: Readonly<{ data: unknown; id: string }>): boolean {
   return (
     typeof data === "object" &&
     data !== null &&
@@ -23,49 +29,56 @@ function _isOptionsFrom({
   );
 }
 
+function _toDraftPreviewReply(
+  acknowledgement: Readonly<ReceivedThemeAcknowledgement>,
+): DraftPreviewReply {
+  const [firstIssue] = acknowledgement.issues;
+  const errorCode =
+    acknowledgement.hash === undefined && firstIssue?.path === ""
+      ? firstIssue.message
+      : undefined;
+  return {
+    requestKey: acknowledgement.requestKey,
+    themeHash: acknowledgement.hash,
+    filmFontSignature: acknowledgement.filmFontSignature,
+    fitOk: acknowledgement.fitOk,
+    fontsReady: acknowledgement.fontsReady,
+    fitIssues: acknowledgement.fitIssues
+      ? [...acknowledgement.fitIssues]
+      : undefined,
+    errorCode,
+    errorMessage: firstIssue?.message,
+  };
+}
+
 function _mergeAcknowledgement(
   options: Readonly<{
     current: Readonly<PlayerReplies>;
     acknowledgement: Readonly<ReceivedThemeAcknowledgement>;
-    currentRequestKey: string | undefined;
   }>,
 ): PlayerReplies {
-  const { current, acknowledgement, currentRequestKey } = options;
-  const isValidFrame =
-    acknowledgement.hash !== undefined &&
-    acknowledgement.fitOk !== false &&
-    acknowledgement.fontsReady !== false;
+  const { current, acknowledgement } = options;
+  const reply = _toDraftPreviewReply(acknowledgement);
+  const updatedPreviewState = FontFitStatus.receiveDraftReply({
+    state: current.previewState,
+    reply,
+  });
   const matchesCurrent =
-    currentRequestKey === undefined ||
-    acknowledgement.requestKey === currentRequestKey;
+    acknowledgement.requestKey !== undefined &&
+    acknowledgement.requestKey ===
+      current.previewState.currentRevision.requestKey;
   return {
     ...current,
-    byRequestKey:
-      acknowledgement.requestKey === undefined
-        ? current.byRequestKey
-        : {
-            ...current.byRequestKey,
-            [acknowledgement.requestKey]: acknowledgement,
-          },
-    ...(matchesCurrent ? { acknowledgement } : {}),
-    ...(isValidFrame ? { lastValidAcknowledgement: acknowledgement } : {}),
+    previewState: updatedPreviewState,
+    ...(matchesCurrent ? { currentAcknowledgement: acknowledgement } : {}),
   };
 }
 
 /** Process theme acknowledgements and token usage for the active film only. */
-export function receiveCompositionPlayerReply({
-  event,
-  id,
-  currentRequestKey,
-  onOptions,
-  setReplies,
-}: Readonly<{
-  event: MessageEvent<unknown>;
-  id: string;
-  currentRequestKey?: string;
-  onOptions: () => void;
-  setReplies: Dispatch<SetStateAction<PlayerReplies>>;
-}>): void {
+export function receiveCompositionPlayerReply(
+  options: Readonly<ReceiveCompositionPlayerReplyOptions>,
+): void {
+  const { event, id, onOptions, setReplies } = options;
   const { data } = event;
   if (_isOptionsFrom({ data, id })) {
     onOptions();
@@ -77,11 +90,7 @@ export function receiveCompositionPlayerReply({
   if (acknowledgement) {
     setReplies((current) => {
       return current.id === id
-        ? _mergeAcknowledgement({
-            current,
-            acknowledgement,
-            currentRequestKey,
-          })
+        ? _mergeAcknowledgement({ current, acknowledgement })
         : current;
     });
   }
@@ -90,7 +99,7 @@ export function receiveCompositionPlayerReply({
     const { data: tokensUsed } = tokensMessage;
     setReplies((current) => {
       return current.id === id
-        ? { ...current, paths: tokensUsed.paths }
+        ? { ...current, paths: [...tokensUsed.paths] }
         : current;
     });
   }

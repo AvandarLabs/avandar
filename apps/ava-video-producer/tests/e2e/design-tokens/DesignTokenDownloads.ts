@@ -10,7 +10,7 @@ type DeliveryCheckResult = {
   themeHash: string;
   themeDraft?: true;
   filmFontSignature: string;
-  fontInstanceDigests: ReadonlyArray<{
+  fontInstanceDigests: Array<{
     fontId: string;
     instanceId: string;
     assetSha256: string;

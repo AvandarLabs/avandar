@@ -1,48 +1,18 @@
-import {
-  FontFitStatus,
-  type FormattedFitDiagnostic,
-  type ThemeSavePolicy,
-} from "../fontFitStatus";
+import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
+import { CurrentFitDiagnostics } from "./CurrentFitDiagnostics";
 import css from "./FitReportPanel.module.css";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
-import type { CatalogFitSnapshot } from "../catalogFitReport/CatalogFitReport.types";
+import type { CatalogFitSnapshot } from "../catalogFitReport/catalogFitReport.types";
+import type { ThemeSavePolicy } from "../FontFitStatus/FontFitStatus.types";
 import type { ReactNode } from "react";
 
 type Props = {
   currentFitIssues: readonly FilmTextFitIssue[];
-  catalogReport: Readonly<CatalogFitSnapshot>;
-  savePolicy: Readonly<ThemeSavePolicy>;
+  catalogReport: CatalogFitSnapshot;
+  savePolicy: ThemeSavePolicy;
 };
 
 const MAX_DISPLAYED_ISSUES = 3;
-
-function _renderCurrentDiagnostics(
-  diagnostics: readonly FormattedFitDiagnostic[],
-): ReactNode {
-  if (diagnostics.length === 0) {
-    return null;
-  }
-  return (
-    <div
-      className={css.fitReportAlert}
-      role="alert"
-      data-editor-fit-alert="true"
-    >
-      <strong>Current item text-fit issues</strong>
-      <ul className={css.fitReportList}>
-        {diagnostics.map((diagnostic) => {
-          return (
-            <li
-              key={`${diagnostic.item}:${diagnostic.field}:${diagnostic.slotId}`}
-            >
-              {`${diagnostic.item} · ${diagnostic.field} (${diagnostic.slotId}) · ${diagnostic.face} · ${diagnostic.detail}`}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
 
 /**
  * Displays current-item text-fit diagnostics first, save-with-warning notices
@@ -62,7 +32,7 @@ export function FitReportPanel({
   }
   return (
     <div className={css.fitReportPanel}>
-      {_renderCurrentDiagnostics(diagnostics)}
+      <CurrentFitDiagnostics diagnostics={diagnostics} />
       {savePolicy.hasFitWarning && savePolicy.warningMessage ? (
         <p
           className={css.fitReportWarning}

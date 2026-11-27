@@ -1,21 +1,23 @@
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
-import { AtlasPanelTabs } from "../../../AtlasLayout/AtlasPanelTabs/AtlasPanelTabs";
 import { useRememberedPanelTab } from "../../../AtlasLayout/AtlasPanelTabs/useRememberedPanelTab";
-import { VideoThemePanel } from "../../../VideoThemePanel/VideoThemePanel";
 import { useFrames } from "../../galleryClockHelpers";
 import { isReducedMotionPreferred } from "../../isReducedMotionPreferred";
-import { PreviewDetails } from "../PreviewDetails/PreviewDetails";
 import { PreviewMotionCanvas } from "../PreviewMotionCanvas/PreviewMotionCanvas";
 import { PreviewPlaybackControls } from "../PreviewPlaybackControls/PreviewPlaybackControls";
-import { useStockPreviewFitState } from "../useStockPreviewFitState";
+import {
+  useStockPreviewFitState,
+  type StockPreviewFitState,
+} from "../useStockPreviewFitState";
+import { MotionPreviewTabs } from "./MotionPreviewTabs";
 import css from "./PreviewDialogContent.module.css";
 import type { StockRequest } from "../../../../stock/contracts/StockContract.types";
 import type { StockPresetId } from "../../../../stock/stockEntry";
+import type { AtlasPanelTab } from "../../../AtlasLayout/AtlasPanelTabs/AtlasPanelTabs";
 import type { ContentDraft } from "../../ContentControls/ContentDraftModule/ContentDraftModule";
 import type { Preset } from "../../Preset.types";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 /** Per-motion player, content editor, theme editor, and export controls. */
 export type Props = {
@@ -35,7 +37,20 @@ export type Props = {
   background: string;
 };
 
-function usePlayingUnlessReducedMotion(initialPlaying: boolean) {
+type StockPreviewModalState = {
+  playing: boolean;
+  setPlaying: Dispatch<SetStateAction<boolean>>;
+  frame: number;
+  setFrame: (value: number) => void;
+  tab: AtlasPanelTab;
+  setTab: (tab: AtlasPanelTab) => void;
+  usage: ReturnType<typeof useObservedTokenUsage>;
+  fitState: StockPreviewFitState;
+};
+
+function usePlayingUnlessReducedMotion(
+  initialPlaying: boolean,
+): readonly [boolean, Dispatch<SetStateAction<boolean>>] {
   const [playing, setPlaying] = useState(
     initialPlaying && !isReducedMotionPreferred(),
   );
@@ -60,7 +75,7 @@ function useStockPreviewModal(
     contentState: ContentDraft;
     initialPlaying: boolean;
   }>,
-) {
+): StockPreviewModalState {
   const { preset, contentState, initialPlaying } = options;
   const [playing, setPlaying] = usePlayingUnlessReducedMotion(initialPlaying);
   const [frame, setFrame] = useFrames({
@@ -85,38 +100,23 @@ function useStockPreviewModal(
     tab,
     setTab,
     usage,
-    request,
     fitState,
   };
 }
 
-function _renderMotionTabs(
-  options: Readonly<{
-    detailsProps: Omit<Props, "initialPlaying">;
-    modal: ReturnType<typeof useStockPreviewModal>;
-  }>,
-): ReactNode {
-  const { detailsProps, modal } = options;
-  return (
-    <AtlasPanelTabs
-      tab={modal.tab}
-      onTabChange={modal.setTab}
-      details={
-        <PreviewDetails {...detailsProps} isFitReady={modal.fitState.isReady} />
-      }
-      tokens={
-        <VideoThemePanel
-          item={{
-            id: detailsProps.preset.id,
-            scopeLabel: "This motion only",
-            name: "This motion",
-          }}
-          usedTokens={modal.usage.paths}
-          currentFitIssues={modal.fitState.fitReport.issues}
-        />
-      }
-    />
-  );
+function _makeDialogDataAttributes(
+  fitState: Readonly<StockPreviewFitState>,
+): Record<string, string> {
+  return {
+    "data-acknowledged-theme-hash": fitState.isReady ? fitState.themeHash : "",
+    "data-acknowledged-font-signature": fitState.isReady
+      ? fitState.filmFontSignature
+      : "",
+    "data-acknowledged-request-key": fitState.isReady
+      ? fitState.requestKey
+      : "",
+    "data-preview-stale": fitState.isPreviewStale ? "true" : "false",
+  };
 }
 
 /**
@@ -136,19 +136,10 @@ export function PreviewDialogContent({
         "dialog-layout",
         modal.tab === "tokens" && "is-token-panel",
       )}
-      data-acknowledged-theme-hash={fitState.isReady ? fitState.themeHash : ""}
-      data-acknowledged-font-signature={
-        fitState.isReady ? fitState.filmFontSignature : ""
-      }
-      data-acknowledged-request-key={
-        fitState.isReady ? fitState.requestKey : ""
-      }
-      data-preview-stale={!fitState.isReady ? "true" : "false"}
+      {..._makeDialogDataAttributes(fitState)}
     >
       <div className={css.previewDialogContentDialogPlayer}>
         <PreviewMotionCanvas
-          preset={preset}
-          request={modal.request}
           fitState={fitState}
           frame={modal.frame}
           usage={modal.usage}
@@ -161,7 +152,14 @@ export function PreviewDialogContent({
           loopFrames={preset.loopFrames}
         />
       </div>
-      {_renderMotionTabs({ detailsProps, modal })}
+      <MotionPreviewTabs
+        detailsProps={detailsProps}
+        tab={modal.tab}
+        onTabChange={modal.setTab}
+        isFitReady={fitState.isReady}
+        usedTokens={modal.usage.paths}
+        currentFitIssues={fitState.fitReport.issues}
+      />
     </div>
   );
 }

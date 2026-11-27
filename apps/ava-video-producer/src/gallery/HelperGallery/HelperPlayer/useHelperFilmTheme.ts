@@ -3,10 +3,7 @@ import { FilmThemeMessages } from "../../../showcase/FilmThemeMessages/FilmTheme
 import type { Film } from "../../../showcase/showcase.types";
 import type { VideoThemeSnapshot } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
-/**
- * Active helper film theme snapshot and its pending acknowledgement metadata.
- */
-export type HelperFilmThemeState = {
+type HelperFilmThemeState = {
   theme: VideoThemeSnapshot | undefined;
   themeHash?: string;
   requestKey?: string;

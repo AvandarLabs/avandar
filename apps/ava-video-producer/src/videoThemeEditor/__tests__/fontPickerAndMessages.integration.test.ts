@@ -13,7 +13,7 @@ import { getFontPickerOptionsFromRegistry } from "../controls/getFontPickerOptio
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
 import { getFontFamilyScopeFromRows } from "../TokenRow/getFontFamilyScopeFromRows";
-import { TokenRows } from "../TokenRows/TokenRows";
+import { TokenRows } from "../tokenRows/tokenRows";
 import type { VideoThemeDocument } from "../../videoTheme/videoTheme.types";
 
 const STUDIO_TEST_THEME: VideoThemeDocument = {
@@ -150,7 +150,7 @@ test("DraftThemeResolution flags unsupported curated font weight as a role capab
   );
 });
 
-test("FilmThemeMessages parses optional expectedTypographySignature and strict ready acknowledgements", () => {
+test("FilmThemeMessages parses optional expectedTypographySignature on snapshots", () => {
   const parsed = FilmThemeMessages.parseVideoThemeSnapshot({
     themeId: "classic",
     documents: [],
@@ -158,6 +158,9 @@ test("FilmThemeMessages parses optional expectedTypographySignature and strict r
     expectedTypographySignature: "sig-123",
   });
   assert.equal(parsed.expectedTypographySignature, "sig-123");
+});
+
+test("FilmThemeMessages validates strict ready acknowledgements", () => {
   const ready = FilmThemeMessages.makeReadyAcknowledgementFromTheme({
     id: "shared-object-handoff",
     hash: "hash-1",

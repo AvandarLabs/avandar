@@ -8,15 +8,31 @@ import { useGalleryVideoTheme } from "../../GalleryVideoTheme/useGalleryVideoThe
 import type { VideoThemeLibrary } from "../../../videoTheme/videoTheme.types";
 import type { Props as PreviewProps } from "./PreviewDialogContent/PreviewDialogContent";
 
+type RunStockDownloadOptions = {
+  preset: PreviewProps["preset"];
+  contentState: PreviewProps["contentState"];
+  library: VideoThemeLibrary;
+  themeId: string;
+  validDraft: ThemeDraft;
+  onStatus: (message: string) => void;
+};
+
+type UsePreviewDownloadOptions = Pick<
+  PreviewProps,
+  "preset" | "contentState"
+> & {
+  isFitReady?: boolean;
+};
+
+type PreviewDownloadState = {
+  exporting: boolean;
+  exportStatus: string;
+  canExport: boolean;
+  download: () => Promise<void>;
+};
+
 async function _runStockDownload(
-  options: Readonly<{
-    preset: PreviewProps["preset"];
-    contentState: PreviewProps["contentState"];
-    library: VideoThemeLibrary;
-    themeId: string;
-    validDraft: ThemeDraft;
-    onStatus: (message: string) => void;
-  }>,
+  options: Readonly<RunStockDownloadOptions>,
 ): Promise<void> {
   await FilmDownloads.downloadFilm({
     id: `stock-${options.preset.id}`,
@@ -45,14 +61,7 @@ export function usePreviewDownload({
   preset,
   contentState,
   isFitReady = true,
-}: Readonly<
-  Pick<PreviewProps, "preset" | "contentState"> & { isFitReady?: boolean }
->): {
-  exporting: boolean;
-  exportStatus: string;
-  canExport: boolean;
-  download: () => Promise<void>;
-} {
+}: Readonly<UsePreviewDownloadOptions>): PreviewDownloadState {
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const [exporting, setExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState("");

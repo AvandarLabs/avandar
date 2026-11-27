@@ -62,30 +62,6 @@ function useCompositionDraftTheme({
   return { isScene, exportTheme, theme };
 }
 
-function _renderCompositionTokens(
-  options: Readonly<{
-    isScene: boolean;
-    id: string;
-    theme: ReturnType<typeof useCompositionTheme>;
-  }>,
-): ReactNode {
-  if (options.isScene) {
-    return undefined;
-  }
-  return (
-    <VideoThemePanel
-      key={options.id}
-      item={{
-        id: options.id,
-        scopeLabel: "This composition only",
-        name: "This composition",
-      }}
-      usedTokens={options.theme.usedTokens}
-      currentFitIssues={options.theme.fitIssues}
-    />
-  );
-}
-
 /**
  * The settings column: appearance and downloads, plus the design tokens for the
  * composition.
@@ -117,7 +93,20 @@ export function CompositionSettings(props: Props): ReactNode {
             theme={theme}
           />
         }
-        tokens={_renderCompositionTokens({ isScene, id: selected.id, theme })}
+        tokens={
+          isScene ? undefined : (
+            <VideoThemePanel
+              key={selected.id}
+              item={{
+                id: selected.id,
+                scopeLabel: "This composition only",
+                name: "This composition",
+              }}
+              usedTokens={theme.usedTokens}
+              currentFitIssues={theme.fitIssues}
+            />
+          )
+        }
       />
     </div>
   );

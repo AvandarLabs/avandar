@@ -262,6 +262,9 @@ export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
     theme: state.theme,
     isContinuity: Boolean(continuity),
   });
+  const effectiveFilm = useMemo(() => {
+    return { ...film, theme: state.theme, plan: previewPlan };
+  }, [film, state.theme, previewPlan]);
   useFilmPlayerControls({
     player,
     state,
@@ -273,7 +276,7 @@ export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
     <div className="liveFilm">
       <VideoTokenUsageContext.Provider value={usage.report}>
         <GatedLiveFilm
-          film={{ ...film, theme: state.theme, plan: previewPlan }}
+          film={effectiveFilm}
           player={player}
           previewFrames={previewFrames}
           captions={state.captions}

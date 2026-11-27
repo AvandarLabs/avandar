@@ -4,14 +4,15 @@ import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { FontFitStatus } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus";
 import {
-  type ReceivedThemeAcknowledgement,
   type ThemeExportState,
   ThemeExportState as ThemeExportStateModule,
 } from "../ThemeExportState/ThemeExportState";
 import { usePlayerReplies } from "./usePlayerReplies";
 import type { FilmTextFitIssue } from "../../../../showcase/textFit/filmTextFit.types";
-import type { Player } from "./useCompositionTheme.types";
+import type { DraftRevisionIdentity } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
+import type { Player, PlayerReplies } from "./useCompositionTheme.types";
 
 type Options = {
   id: string;
@@ -21,22 +22,29 @@ type Options = {
   hasDraftIssues: boolean;
 };
 
-/** Identity acknowledged by the live player when fit and fonts are ready. */
-export type AcknowledgedCompositionTheme = {
+type AcknowledgedCompositionTheme = {
   hash: string;
   filmFontSignature?: string;
   requestKey?: string;
 };
 
-/**
- * The live player's theme export state, diagnostics, read tokens, and retry.
- */
-export type CompositionThemeState = {
+type CompositionThemeState = {
   exportState: ThemeExportState;
-  usedTokens: readonly string[];
-  fitIssues: readonly FilmTextFitIssue[];
+  usedTokens: string[];
+  fitIssues: FilmTextFitIssue[];
   isPreviewStale: boolean;
   acknowledgedIdentity?: AcknowledgedCompositionTheme;
+  retry: () => void;
+};
+
+type BuildCompositionThemeResultOptions = {
+  isScene: boolean;
+  hasDraftIssues: boolean;
+  expectedHash: string | undefined;
+  expectedFilmFontSignature?: string;
+  requestKey: string | undefined;
+  isTimedOut: boolean;
+  replies: PlayerReplies;
   retry: () => void;
 };
 
@@ -68,23 +76,6 @@ function _expectedTheme({
   }
 }
 
-function _buildAcknowledgedIdentity(
-  options: Readonly<{
-    exportState: Readonly<ThemeExportState>;
-    acknowledgement: Readonly<ReceivedThemeAcknowledgement> | undefined;
-  }>,
-): AcknowledgedCompositionTheme | undefined {
-  const { exportState, acknowledgement } = options;
-  if (exportState.kind !== "ready" || !acknowledgement?.hash) {
-    return undefined;
-  }
-  return {
-    hash: acknowledgement.hash,
-    filmFontSignature: acknowledgement.filmFontSignature,
-    requestKey: acknowledgement.requestKey,
-  };
-}
-
 function useThemeRequest({
   snapshot,
   id,
@@ -94,10 +85,27 @@ function useThemeRequest({
     return _expectedTheme({ snapshotKey, id });
   }, [snapshotKey, id]);
   const [attempt, setAttempt] = useState(0);
+  const triggerKey = `${id}\0${snapshotKey}\0${attempt}`;
+  const [revisionState, setRevisionState] = useState(() => {
+    return { triggerKey, revision: 1 };
+  });
+  const currentRevisionNumber =
+    revisionState.triggerKey === triggerKey
+      ? revisionState.revision
+      : revisionState.revision + 1;
+  if (revisionState.triggerKey !== triggerKey) {
+    setRevisionState({ triggerKey, revision: currentRevisionNumber });
+  }
   const requestKey = snapshotKey
-    ? `${id}:${expected?.hash}:${attempt}`
+    ? `${id}:r${currentRevisionNumber}:${expected?.hash ?? "invalid"}:${attempt}`
     : undefined;
-  return { snapshotKey, expected, requestKey, setAttempt };
+  return {
+    snapshotKey,
+    expected,
+    expectedFilmFontSignature: snapshot?.expectedTypographySignature,
+    requestKey,
+    setAttempt,
+  };
 }
 
 function useRequestTimeout(requestKey: string | undefined): boolean {
@@ -157,62 +165,67 @@ function useThemeSender({
 }
 
 function _buildCompositionThemeResult(
-  options: Readonly<{
-    isScene: boolean;
-    hasDraftIssues: boolean;
-    expectedHash: string | undefined;
-    requestKey: string | undefined;
-    isTimedOut: boolean;
-    replies: ReturnType<typeof usePlayerReplies>;
-    retry: () => void;
-  }>,
+  options: Readonly<BuildCompositionThemeResultOptions>,
 ): CompositionThemeState {
   const { replies, requestKey } = options;
-  const currentReply =
-    (requestKey ? replies.byRequestKey[requestKey] : undefined) ??
-    replies.acknowledgement;
+  const fitStatus = FontFitStatus.getDraftFitStatus(replies.previewState);
   const acknowledgement = ThemeExportStateModule.getCurrentAcknowledgement({
-    acknowledgement: currentReply,
+    acknowledgement: replies.currentAcknowledgement,
     requestKey,
   });
   const exportState = ThemeExportStateModule.getThemeExportState({
     isScene: options.isScene,
     hasDraftIssues: options.hasDraftIssues,
     expectedHash: options.expectedHash,
+    expectedFilmFontSignature: options.expectedFilmFontSignature,
     expectedRequestKey: requestKey,
     requireStrictReadiness: true,
     acknowledgement,
     isTimedOut: options.isTimedOut,
   });
-  const acknowledgedIdentity = _buildAcknowledgedIdentity({
-    exportState,
-    acknowledgement,
-  });
+  const acknowledged =
+    exportState.kind === "ready" ? fitStatus.acknowledgedRevision : undefined;
   return {
     exportState,
     usedTokens: replies.paths,
-    fitIssues: acknowledgement?.fitIssues ?? [],
-    isPreviewStale: Boolean(
-      replies.lastValidAcknowledgement && exportState.kind !== "ready",
-    ),
-    ...(acknowledgedIdentity ? { acknowledgedIdentity } : {}),
+    fitIssues: replies.previewState.currentFitIssues,
+    isPreviewStale: fitStatus.isPreviewStale,
+    ...(acknowledged
+      ? {
+          acknowledgedIdentity: {
+            hash: acknowledged.themeHash,
+            filmFontSignature: acknowledged.filmFontSignature,
+            requestKey: acknowledged.requestKey,
+          },
+        }
+      : {}),
     retry: options.retry,
   };
 }
 
 /**
- * Keeps the live player on the draft's theme: sends the item's snapshot,
- * tracks revision-matched acknowledgements, exposes fit diagnostics and
- * stale-preview state, and collects read tokens.
+ * Keeps the live player on the draft's theme: sends monotonic revisions,
+ * tracks strict acknowledgements through `FontFitStatus`, exposes fit
+ * diagnostics and stale-preview state, and collects read tokens.
  */
 export function useCompositionTheme(
   options: Readonly<Options>,
 ): CompositionThemeState {
   const { id, player, snapshot, isScene, hasDraftIssues } = options;
-  const { snapshotKey, expected, requestKey, setAttempt } = useThemeRequest({
-    snapshot,
-    id,
-  });
+  const {
+    snapshotKey,
+    expected,
+    expectedFilmFontSignature,
+    requestKey,
+    setAttempt,
+  } = useThemeRequest({ snapshot, id });
+  const currentRevision = useMemo<DraftRevisionIdentity>(() => {
+    return {
+      requestKey: requestKey ?? "",
+      themeHash: expected?.hash ?? "",
+      filmFontSignature: expectedFilmFontSignature,
+    };
+  }, [requestKey, expected?.hash, expectedFilmFontSignature]);
   const send = useThemeSender({
     request: { id, key: requestKey },
     player,
@@ -221,21 +234,22 @@ export function useCompositionTheme(
   const replies = usePlayerReplies({
     id,
     player,
-    currentRequestKey: requestKey,
+    currentRevision,
     onOptions: send,
   });
-  const isTimedOut = useRequestTimeout(requestKey);
+  const retry = useCallback(() => {
+    setAttempt((current) => {
+      return current + 1;
+    });
+  }, [setAttempt]);
   return _buildCompositionThemeResult({
     isScene,
     hasDraftIssues,
     expectedHash: expected?.hash,
+    expectedFilmFontSignature,
     requestKey,
-    isTimedOut,
+    isTimedOut: useRequestTimeout(requestKey),
     replies,
-    retry: () => {
-      return setAttempt((current) => {
-        return current + 1;
-      });
-    },
+    retry,
   });
 }

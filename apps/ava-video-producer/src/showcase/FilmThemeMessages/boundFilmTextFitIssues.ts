@@ -5,6 +5,24 @@ const MAX_TEXT_LENGTH = 512;
 const MAX_FIELD_PATH_SEGMENTS = 32;
 const MAX_FIT_ISSUES = 100;
 
+const FILM_TEXT_FIT_REASONS = [
+  "invalid-input",
+  "unsupported-instance",
+  "unsupported-feature",
+  "unsupported-geometry",
+  "unsupported-numeric-domain",
+  "unsupported-sequence",
+  "missing-glyph",
+  "word-overflow",
+  "line-overflow",
+  "height-overflow",
+  "line-overlap",
+  "limit-exceeded",
+  "stage-fit",
+  "caption-fit",
+  "invalid-storyboard",
+] as const satisfies ReadonlyArray<FilmTextFitIssue["reason"]>;
+
 /** Bounded schema for fit diagnostics sent across player window boundaries. */
 export const filmTextFitIssueSchema = z.strictObject({
   item: z.string().max(MAX_TEXT_LENGTH),
@@ -17,7 +35,7 @@ export const filmTextFitIssueSchema = z.strictObject({
   tokenPath: z.string().max(MAX_TEXT_LENGTH),
   fontId: z.string().max(128),
   instanceId: z.string().max(128),
-  reason: z.string().max(128),
+  reason: z.enum(FILM_TEXT_FIT_REASONS),
   message: z.string().max(1000),
   required: z.number().finite().optional(),
   available: z.number().finite().optional(),

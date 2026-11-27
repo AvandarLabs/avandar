@@ -7,11 +7,17 @@ import {
   type VideoFontId,
 } from "../../videoTheme/videoFontRegistry/VideoFonts";
 
-/** One font option presented by `FontValueControl`. */
-export type FontPickerOption = {
+type FontPickerOption = {
   value: string;
   label: string;
   fontId: VideoFontId;
+};
+
+type FontPickerOptions = {
+  kind: "fontFamily" | "fontStack";
+  admittedFontIds?: readonly VideoFontId[];
+  themeFontIds?: readonly VideoFontId[];
+  currentValue?: string;
 };
 
 function _formatCuratedFontLabel(fontId: VideoFontId): string {
@@ -71,13 +77,8 @@ function _getFontIdFromCurrentValue(
  * from measured Figtree Studio.
  */
 export function getFontPickerOptionsFromRegistry(
-  options: Readonly<{
-    kind: "fontFamily" | "fontStack";
-    admittedFontIds?: readonly VideoFontId[];
-    themeFontIds?: readonly VideoFontId[];
-    currentValue?: string;
-  }>,
-): readonly FontPickerOption[] {
+  options: Readonly<FontPickerOptions>,
+): FontPickerOption[] {
   const admitted = new Set<VideoFontId>(
     options.admittedFontIds ?? VIDEO_FONT_IDS,
   );

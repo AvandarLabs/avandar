@@ -1,26 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
-import { stockContracts } from "../../stock/registry/stockContracts";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
-import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
+import { buildCatalogFitFixturesFromContracts } from "./buildCatalogFitFixturesFromContracts";
 import { createCatalogFitRunner } from "./createCatalogFitRunner";
-import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
+import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import type {
-  CatalogFitFixture,
   CatalogFitRunner,
   CatalogFitSnapshot,
-} from "./CatalogFitReport.types";
+} from "./catalogFitReport.types";
 
-type StockPresetKey = keyof typeof stockContracts;
-type StockContractEntry = readonly [
-  StockPresetKey,
-  (typeof stockContracts)[StockPresetKey],
-];
-
-const PRESET_ENTRIES = Object.entries(
-  stockContracts,
-) as readonly StockContractEntry[];
+type CatalogFitReportOptions = {
+  library: VideoThemeLibrary;
+  themeId: string;
+  draft: ThemeDraft;
+  hasCapabilityIssues: boolean;
+};
 
 const IDLE_SNAPSHOT: CatalogFitSnapshot = {
   revision: "",
@@ -32,50 +26,8 @@ const IDLE_SNAPSHOT: CatalogFitSnapshot = {
   isComplete: true,
 };
 
-function _buildCatalogFixtures(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-    revision: string;
-  }>,
-): readonly CatalogFitFixture[] {
-  const { library, themeId, draft, revision } = options;
-  return PRESET_ENTRIES.map(([presetId, contract]) => {
-    return {
-      id: presetId,
-      label: presetId,
-      check: () => {
-        const snapshot = ThemeDrafts.toSnapshot({
-          library,
-          themeId,
-          draft,
-          itemId: presetId,
-        });
-        const report = getStockRequestTextFitReport({
-          request: {
-            preset: presetId,
-            schemaVersion: 1,
-            input: contract.defaultInput,
-          } as StockRequest,
-          theme: snapshot,
-          revision,
-          item: presetId,
-          overrideIds: [presetId],
-        });
-        return report.ok;
-      },
-    };
-  });
-}
-
 function _buildRevisionKey(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-    hasCapabilityIssues: boolean;
-  }>,
+  options: Readonly<CatalogFitReportOptions>,
 ): string | undefined {
   if (options.hasCapabilityIssues) {
     return undefined;
@@ -98,16 +50,11 @@ function _buildRevisionKey(
 
 /**
  * Schedules non-blocking background text-fit checks across shipped stock
- * defaults with effective per-item overrides, keyed by draft revision and
- * cancelling superseded runs so editor controls stay responsive.
+ * defaults and declared fixtures with effective per-item overrides, keyed by
+ * draft revision so superseded runs cancel cleanly.
  */
 export function useCatalogFitReport(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    themeId: string;
-    draft: ThemeDraft;
-    hasCapabilityIssues: boolean;
-  }>,
+  options: Readonly<CatalogFitReportOptions>,
 ): CatalogFitSnapshot {
   const { library, themeId, draft, hasCapabilityIssues } = options;
   const revision = useMemo(() => {
@@ -131,7 +78,12 @@ export function useCatalogFitReport(
     setSnapshot(
       runner.start({
         revision,
-        fixtures: _buildCatalogFixtures({ library, themeId, draft, revision }),
+        fixtures: buildCatalogFitFixturesFromContracts({
+          library,
+          themeId,
+          draft,
+          revision,
+        }),
       }),
     );
     return () => {

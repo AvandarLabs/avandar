@@ -5,21 +5,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createCatalogFitRunner } from "./catalogFitReport/createCatalogFitRunner";
-import { FontFitStatus } from "./fontFitStatus";
+import { FontFitStatus } from "./FontFitStatus/FontFitStatus";
 import type { FilmTextFitIssue } from "../showcase/textFit/filmTextFit.types";
+import type {
+  CatalogFitFixture,
+  CatalogFitScheduler,
+} from "./catalogFitReport/catalogFitReport.types";
+import type {
+  DraftPreviewReply,
+  DraftRevisionIdentity,
+} from "./FontFitStatus/FontFitStatus.types";
 
-const REV_A = {
-  requestKey: "film:hashA:0",
+type ManualScheduler = {
+  queue: Map<number, () => void>;
+  scheduler: CatalogFitScheduler;
+  flushNext: () => boolean;
+};
+
+const REV_A: DraftRevisionIdentity = {
+  requestKey: "film:r1:hashA:0",
   themeHash: "hashA",
   filmFontSignature: "sigA",
 };
-const REV_B = {
-  requestKey: "film:hashB:0",
+const REV_B: DraftRevisionIdentity = {
+  requestKey: "film:r2:hashB:0",
   themeHash: "hashB",
   filmFontSignature: "sigB",
 };
-const REV_B_FIXED = {
-  requestKey: "film:hashB2:0",
+const REV_B_FIXED: DraftRevisionIdentity = {
+  requestKey: "film:r3:hashB2:0",
   themeHash: "hashB2",
   filmFontSignature: "sigB2",
 };
@@ -54,9 +68,9 @@ const COVERAGE_ISSUE: FilmTextFitIssue = {
 };
 
 function _makeReadyReply(
-  revision: Readonly<typeof REV_A>,
-  overrides: Readonly<Record<string, unknown>> = {},
-) {
+  revision: Readonly<DraftRevisionIdentity>,
+  overrides: Readonly<Partial<DraftPreviewReply>> = {},
+): DraftPreviewReply {
   return {
     requestKey: revision.requestKey,
     themeHash: revision.themeHash,
@@ -69,7 +83,7 @@ function _makeReadyReply(
 
 function _makeFixture(
   options: Readonly<{ id: string; passes: boolean; onCheck?: () => void }>,
-) {
+): CatalogFitFixture {
   return {
     id: options.id,
     label: options.id.toUpperCase(),
@@ -80,7 +94,7 @@ function _makeFixture(
   };
 }
 
-function _makeManualScheduler() {
+function _makeManualScheduler(): ManualScheduler {
   const queue = new Map<number, () => void>();
   let nextHandle = 1;
   return {
@@ -182,7 +196,7 @@ test("download stays disabled until revision, hash, signature, fit, and fonts al
   assert.deepEqual(readyStatus.acknowledgedRevision, REV_B_FIXED);
 });
 
-test("capability-invalid themes refuse save while content-fit-only errors warn and allow save", () => {
+test("capability-invalid themes refuse save", () => {
   const capabilityBlocked = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: true,
     currentItemFitIssues: [],
@@ -190,6 +204,9 @@ test("capability-invalid themes refuse save while content-fit-only errors warn a
   });
   assert.equal(capabilityBlocked.canSave, false);
   assert.equal(capabilityBlocked.blockReason, "capability-invalid");
+});
+
+test("content-fit-only errors warn on save while allowing save", () => {
   const fitWarned = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: false,
     currentItemFitIssues: [OVERFLOW_ISSUE],

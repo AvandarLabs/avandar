@@ -24,11 +24,11 @@ export type ThemeExportState =
  */
 export type ThemeAcknowledgement = {
   hash?: string;
-  issues: readonly VideoThemeIssue[];
+  issues: VideoThemeIssue[];
   filmFontSignature?: string;
   fitOk?: boolean;
   fontsReady?: boolean;
-  fitIssues?: readonly FilmTextFitIssue[];
+  fitIssues?: FilmTextFitIssue[];
 };
 
 /** An acknowledgement with the theme request the player echoed in it. */
@@ -66,18 +66,29 @@ function _reasonFromIssues(
     : "theme-issues";
 }
 
-function _matchesExpectedReadiness(
+function _isForExpectedRequest(
   input: Readonly<ThemeExportStateInput>,
 ): boolean {
-  const { acknowledgement, expectedHash, expectedRequestKey } = input;
-  if (!acknowledgement || acknowledgement.hash !== expectedHash) {
+  const { acknowledgement, expectedRequestKey } = input;
+  if (!acknowledgement) {
     return false;
+  }
+  if (expectedRequestKey === undefined) {
+    return true;
   }
   const ackRequestKey =
     "requestKey" in acknowledgement ? acknowledgement.requestKey : undefined;
+  return ackRequestKey === expectedRequestKey;
+}
+
+function _matchesExpectedReadiness(
+  input: Readonly<ThemeExportStateInput>,
+): boolean {
+  const { acknowledgement, expectedHash } = input;
   if (
-    expectedRequestKey !== undefined &&
-    ackRequestKey !== expectedRequestKey
+    !acknowledgement ||
+    !_isForExpectedRequest(input) ||
+    acknowledgement.hash !== expectedHash
   ) {
     return false;
   }
@@ -101,12 +112,6 @@ function _matchesExpectedReadiness(
   return true;
 }
 
-/**
- * Where a composition's export stands against its live player. Scene studies
- * take no theme, so they are always ready. Otherwise draft issues and player
- * refusals block the export with a reason, matching hash/revision/signature/
- * fit/font readiness makes it ready, and silence times out.
- */
 function _getThemeExportState(
   input: Readonly<ThemeExportStateInput>,
 ): ThemeExportState {
@@ -120,13 +125,18 @@ function _getThemeExportState(
   if (expectedHash === undefined) {
     return { kind: "refused", reason: "theme-unresolvable" };
   }
-  if (acknowledgement && acknowledgement.hash === undefined) {
+  const isCurrentRequest = _isForExpectedRequest(input);
+  if (
+    isCurrentRequest &&
+    acknowledgement &&
+    acknowledgement.hash === undefined
+  ) {
     return {
       kind: "refused",
       reason: _reasonFromIssues(acknowledgement.issues),
     };
   }
-  if (acknowledgement?.fitOk === false) {
+  if (isCurrentRequest && acknowledgement?.fitOk === false) {
     return { kind: "refused", reason: "text-fit-failed" };
   }
   return _matchesExpectedReadiness(input)
@@ -136,11 +146,6 @@ function _getThemeExportState(
       : { kind: "pending" };
 }
 
-/**
- * The acknowledgement that still answers the current theme request. A resolved
- * hash stays so `getThemeExportState` can compare its hash and revision. A
- * refusal only counts for the exact request it answers.
- */
 function _getCurrentAcknowledgement({
   acknowledgement,
   requestKey,
@@ -148,7 +153,14 @@ function _getCurrentAcknowledgement({
   acknowledgement: Readonly<ReceivedThemeAcknowledgement> | undefined;
   requestKey: string | undefined;
 }>): ReceivedThemeAcknowledgement | undefined {
-  if (!acknowledgement || acknowledgement.hash !== undefined) {
+  if (!acknowledgement) {
+    return undefined;
+  }
+  const isRefusalOrIncomplete =
+    acknowledgement.hash === undefined ||
+    acknowledgement.fitOk === false ||
+    acknowledgement.fontsReady === false;
+  if (!isRefusalOrIncomplete) {
     return acknowledgement;
   }
   return acknowledgement.requestKey === requestKey
@@ -156,10 +168,6 @@ function _getCurrentAcknowledgement({
     : undefined;
 }
 
-/**
- * Reads a posted message as the theme answer for film `id`, tagged with the
- * request the player echoed plus optional font signature and fit diagnostics.
- */
 function _receiveThemeAcknowledgement({
   data,
   id,
@@ -188,14 +196,13 @@ function _receiveThemeAcknowledgement({
         : { fontsReady: acknowledgement.fontsReady }),
     };
   }
-  const fitIssues = acknowledgement.fitIssues as
-    | readonly FilmTextFitIssue[]
-    | undefined;
   return {
-    issues: acknowledgement.issues,
+    issues: [...acknowledgement.issues],
     requestKey,
     ...shared,
-    ...(fitIssues === undefined ? {} : { fitIssues }),
+    ...(acknowledgement.fitIssues === undefined
+      ? {}
+      : { fitIssues: [...acknowledgement.fitIssues] }),
   };
 }
 

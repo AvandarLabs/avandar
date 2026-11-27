@@ -3,7 +3,7 @@ import type {
   CatalogFitRunner,
   CatalogFitScheduler,
   CatalogFitSnapshot,
-} from "./CatalogFitReport.types";
+} from "./catalogFitReport.types";
 
 const DEFAULT_CHUNK_SIZE = 4;
 
@@ -19,8 +19,22 @@ const DEFAULT_SCHEDULER: CatalogFitScheduler = {
 type RunnerState = {
   activeToken: number;
   pendingHandle?: number;
-  remaining: readonly CatalogFitFixture[];
+  remaining: CatalogFitFixture[];
   snapshot: CatalogFitSnapshot;
+};
+
+type ScheduleChunkOptions = {
+  state: RunnerState;
+  token: number;
+  chunkSize: number;
+  scheduler: CatalogFitScheduler;
+  onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
+};
+
+type CreateCatalogFitRunnerOptions = {
+  chunkSize?: number;
+  scheduler?: CatalogFitScheduler;
+  onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
 };
 
 function _makeInitialSnapshot(
@@ -44,9 +58,13 @@ function _evaluateChunk(
     remainingCount: number;
   }>,
 ): CatalogFitSnapshot {
-  const newFailedIds = options.batch.reduce<string[]>((ids, fixture) => {
-    return fixture.check() ? ids : [...ids, fixture.id];
-  }, []);
+  const newFailedIds = options.batch
+    .filter((fixture) => {
+      return !fixture.check();
+    })
+    .map((fixture) => {
+      return fixture.id;
+    });
   const checked = options.snapshot.checked + options.batch.length;
   const failedIds = [...options.snapshot.failedIds, ...newFailedIds];
   return {
@@ -75,15 +93,7 @@ function _cancelRunnerState(
   state.remaining = [];
 }
 
-function _scheduleChunk(
-  options: Readonly<{
-    state: RunnerState;
-    token: number;
-    chunkSize: number;
-    scheduler: Readonly<CatalogFitScheduler>;
-    onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
-  }>,
-): void {
+function _scheduleChunk(options: Readonly<ScheduleChunkOptions>): void {
   const { state, token, chunkSize, scheduler, onUpdate } = options;
   state.pendingHandle = scheduler.schedule(() => {
     state.pendingHandle = undefined;
@@ -110,11 +120,7 @@ function _scheduleChunk(
  * editor controls remain responsive.
  */
 export function createCatalogFitRunner(
-  options: Readonly<{
-    chunkSize?: number;
-    scheduler?: Readonly<CatalogFitScheduler>;
-    onUpdate: (snapshot: Readonly<CatalogFitSnapshot>) => void;
-  }>,
+  options: Readonly<CreateCatalogFitRunnerOptions>,
 ): CatalogFitRunner {
   const chunkSize = Math.max(1, options.chunkSize ?? DEFAULT_CHUNK_SIZE);
   const scheduler = options.scheduler ?? DEFAULT_SCHEDULER;

@@ -1,5 +1,5 @@
-import { VIDEO_FONT_REGISTRY } from "../videoTheme/videoFontRegistry/VideoFonts";
-import type { FilmTextFitIssue } from "../showcase/textFit/filmTextFit.types";
+import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
+import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type {
   DraftFitStatus,
   DraftPreviewReply,
@@ -7,16 +7,15 @@ import type {
   DraftRevisionIdentity,
   FormattedFitDiagnostic,
   ThemeSavePolicy,
-} from "./fontFitStatus.types";
+} from "./FontFitStatus.types";
 
-export type {
-  DraftFitStatus,
-  DraftPreviewReply,
-  DraftPreviewState,
-  DraftRevisionIdentity,
-  FormattedFitDiagnostic,
-  ThemeSavePolicy,
-} from "./fontFitStatus.types";
+type CompleteReadyReply = DraftPreviewReply & {
+  requestKey: string;
+  themeHash: string;
+  filmFontSignature: string;
+  fitOk: true;
+  fontsReady: true;
+};
 
 function _formatFaceLabel(
   options: Readonly<{ fontId: string; instanceId: string }>,
@@ -43,16 +42,16 @@ function _formatDiagnosticDetail(issue: Readonly<FilmTextFitIssue>): string {
     : issue.reason;
 }
 
-type CompleteReadyReply = DraftPreviewReply &
-  DraftRevisionIdentity & { fitOk: true; fontsReady: true };
-
 function _isCompleteReadyReply(
   reply: Readonly<DraftPreviewReply>,
 ): reply is Readonly<CompleteReadyReply> {
   return (
     typeof reply.requestKey === "string" &&
+    reply.requestKey.length > 0 &&
     typeof reply.themeHash === "string" &&
+    reply.themeHash.length > 0 &&
     typeof reply.filmFontSignature === "string" &&
+    reply.filmFontSignature.length > 0 &&
     reply.fitOk === true &&
     reply.fontsReady === true &&
     reply.errorCode === undefined &&
@@ -67,10 +66,15 @@ function _matchesRevision(
   }>,
 ): boolean {
   const { revision, reply } = options;
+  if (
+    !_isCompleteReadyReply(reply) ||
+    reply.requestKey !== revision.requestKey ||
+    reply.themeHash !== revision.themeHash
+  ) {
+    return false;
+  }
   return (
-    _isCompleteReadyReply(reply) &&
-    reply.requestKey === revision.requestKey &&
-    reply.themeHash === revision.themeHash &&
+    revision.filmFontSignature === undefined ||
     reply.filmFontSignature === revision.filmFontSignature
   );
 }
@@ -132,6 +136,14 @@ function _receiveStaleReply(
   return { ...state };
 }
 
+function _isFitFailureReply(reply: Readonly<DraftPreviewReply>): boolean {
+  return (
+    reply.errorCode === "text-fit-failed" ||
+    reply.fitOk === false ||
+    (reply.fitIssues !== undefined && reply.fitIssues.length > 0)
+  );
+}
+
 function _receiveDraftReply(
   options: Readonly<{
     state: Readonly<DraftPreviewState>;
@@ -145,31 +157,34 @@ function _receiveDraftReply(
   if (reply.errorCode === "font-load-failed") {
     return {
       ...state,
-      currentReply: reply,
+      currentReply: { ...reply },
       fontError: reply.errorMessage ?? "Required local fonts failed to load.",
     };
   }
-  const hasFitError =
-    reply.errorCode === "text-fit-failed" ||
-    reply.fitOk === false ||
-    (reply.fitIssues !== undefined && reply.fitIssues.length > 0);
-  if (hasFitError) {
+  if (_isFitFailureReply(reply)) {
+    const issues = reply.fitIssues
+      ? [...reply.fitIssues]
+      : state.currentFitIssues;
     return {
       ...state,
-      currentReply: reply,
-      currentFitIssues: reply.fitIssues ?? state.currentFitIssues,
+      currentReply: { ...reply },
+      currentFitIssues: issues,
       fontError: undefined,
     };
   }
   if (_matchesRevision({ revision: state.currentRevision, reply })) {
+    const lastValidRevision: DraftRevisionIdentity = {
+      ...state.currentRevision,
+      filmFontSignature: reply.filmFontSignature,
+    };
     return {
       currentRevision: state.currentRevision,
-      lastValidRevision: state.currentRevision,
-      currentReply: reply,
+      lastValidRevision,
+      currentReply: { ...reply },
       currentFitIssues: [],
     };
   }
-  return { ...state, currentReply: reply, fontError: undefined };
+  return { ...state, currentReply: { ...reply }, fontError: undefined };
 }
 
 function _hasFitFailure(state: Readonly<DraftPreviewState>): boolean {
@@ -183,11 +198,11 @@ function _hasFitFailure(state: Readonly<DraftPreviewState>): boolean {
 function _getDraftFitStatus(
   state: Readonly<DraftPreviewState>,
 ): DraftFitStatus {
-  const isStale = state.lastValidRevision !== undefined;
+  const isPreviewStale = state.lastValidRevision !== undefined;
   if (_hasFitFailure(state)) {
     return {
       canDownload: false,
-      isPreviewStale: isStale,
+      isPreviewStale,
       status: "fit-failed",
       diagnostics: state.currentFitIssues.map(_formatFitDiagnostic),
     };
@@ -195,32 +210,31 @@ function _getDraftFitStatus(
   if (state.fontError !== undefined) {
     return {
       canDownload: false,
-      isPreviewStale: isStale,
+      isPreviewStale,
       status: "font-failed",
       diagnostics: [],
       fontError: state.fontError,
     };
   }
-  const isReady =
-    state.currentReply !== undefined &&
-    _matchesRevision({
-      revision: state.currentRevision,
-      reply: state.currentReply,
-    });
-  return isReady
-    ? {
-        canDownload: true,
-        isPreviewStale: false,
-        status: "ready",
-        diagnostics: [],
-        acknowledgedRevision: state.currentRevision,
-      }
-    : {
-        canDownload: false,
-        isPreviewStale: isStale,
-        status: "pending",
-        diagnostics: [],
-      };
+  const reply = state.currentReply;
+  if (reply && _matchesRevision({ revision: state.currentRevision, reply })) {
+    return {
+      canDownload: true,
+      isPreviewStale: false,
+      status: "ready",
+      diagnostics: [],
+      acknowledgedRevision: {
+        ...state.currentRevision,
+        filmFontSignature: reply.filmFontSignature,
+      },
+    };
+  }
+  return {
+    canDownload: false,
+    isPreviewStale,
+    status: "pending",
+    diagnostics: [],
+  };
 }
 
 function _getThemeSavePolicy(
@@ -257,10 +271,16 @@ function _getThemeSavePolicy(
  * export acknowledgement matching, and save eligibility policy.
  */
 export const FontFitStatus = {
+  /** Formats one text-fit issue with item, field, slot, face, and bounds. */
   formatFitDiagnostic: _formatFitDiagnostic,
+  /** Seeds preview tracking state for an initial draft revision. */
   createDraftPreviewState: _createDraftPreviewState,
+  /** Advances tracking to a new monotonic draft revision, keeping valid. */
   advanceDraftRevision: _advanceDraftRevision,
+  /** Applies an asynchronous player reply without letting stale replies win. */
   receiveDraftReply: _receiveDraftReply,
+  /** Derives export readiness, stale-preview flag, and active diagnostics. */
   getDraftFitStatus: _getDraftFitStatus,
+  /** Separates capability-invalid save refusal from fit-only save warning. */
   getThemeSavePolicy: _getThemeSavePolicy,
 };

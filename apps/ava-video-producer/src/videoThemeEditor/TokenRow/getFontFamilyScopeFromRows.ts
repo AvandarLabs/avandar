@@ -1,5 +1,5 @@
 import { isRecord } from "../isRecord";
-import type { TokenRow } from "../TokenRows/TokenRows.types";
+import type { TokenRow } from "../tokenRows/tokenRows.types";
 
 function _pluralizeRoleCount(
   options: Readonly<{ count: number; surface: "graphic" | "stage" }>,

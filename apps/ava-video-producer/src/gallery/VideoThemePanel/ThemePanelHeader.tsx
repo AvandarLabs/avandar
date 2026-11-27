@@ -1,6 +1,6 @@
 import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
 import { FitReportPanel } from "../../videoThemeEditor/FitReportPanel/FitReportPanel";
-import { FontFitStatus } from "../../videoThemeEditor/fontFitStatus";
+import { FontFitStatus } from "../../videoThemeEditor/FontFitStatus/FontFitStatus";
 import { ChangedOnDiskBanner } from "../../videoThemeEditor/ThemeBar/ChangedOnDiskBanner/ChangedOnDiskBanner";
 import { ThemeBar } from "../../videoThemeEditor/ThemeBar/ThemeBar";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";

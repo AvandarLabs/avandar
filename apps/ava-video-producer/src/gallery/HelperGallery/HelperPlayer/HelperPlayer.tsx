@@ -1,4 +1,3 @@
-import { Player } from "@remotion/player";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import {
   FilmThemeMessages,
@@ -6,10 +5,9 @@ import {
 } from "../../../showcase/FilmThemeMessages/FilmThemeMessages";
 import { getFontDependenciesFromFilm } from "../../../showcase/fontDependencies/getFontDependenciesFromFilm";
 import { useDocumentFontReadiness } from "../../../textMetrics/loading/useDocumentFontReadiness";
-import { HelperComposition } from "./HelperComposition";
+import { HelperPlayerStage } from "./HelperPlayerStage";
 import { useHelperFilmTheme } from "./useHelperFilmTheme";
 import type { Film } from "../../../showcase/showcase.types";
-import type { VideoThemeSnapshot } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 type Props = {
   film: Extract<Film, { kind: "helper" }>;
@@ -22,19 +20,6 @@ type HelperAckOptions = {
   filmFontSignature: string;
   fontStatus: "loading" | "ready" | "error";
 };
-
-/**
- * The Remotion player sizes itself through inline styles, so the full-width
- * fill has to be passed the same way; a class is overridden.
- */
-const PLAYER_STYLE = { width: "100%" } as const;
-
-/** True when the viewer asked the system for less motion. */
-function _isReducedMotionPreferred(): boolean {
-  return (
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
-  );
-}
 
 function _buildHelperAcknowledgement(
   options: Readonly<HelperAckOptions>,
@@ -69,8 +54,18 @@ function _buildHelperAcknowledgement(
 function useHelperThemeAcknowledgement(
   options: Readonly<HelperAckOptions>,
 ): void {
+  const { filmId, themeHash, requestKey, filmFontSignature, fontStatus } =
+    options;
   const lastKeyRef = useRef<string | undefined>(undefined);
-  const built = _buildHelperAcknowledgement(options);
+  const built = useMemo(() => {
+    return _buildHelperAcknowledgement({
+      filmId,
+      themeHash,
+      requestKey,
+      filmFontSignature,
+      fontStatus,
+    });
+  }, [filmId, themeHash, requestKey, filmFontSignature, fontStatus]);
   useEffect(() => {
     if (!built || lastKeyRef.current === built.key) {
       return;
@@ -78,55 +73,6 @@ function useHelperThemeAcknowledgement(
     lastKeyRef.current = built.key;
     window.parent.postMessage(built.message, location.origin);
   }, [built]);
-}
-
-function _renderHelperPlayerFallback(): ReactNode {
-  return (
-    <p className="liveError">
-      Preview unavailable. Check the showcase terminal, then reload.
-    </p>
-  );
-}
-
-function _renderHelperPlayerBody(
-  options: Readonly<{
-    film: Extract<Film, { kind: "helper" }>;
-    theme: VideoThemeSnapshot | undefined;
-    readiness: ReturnType<typeof useDocumentFontReadiness>;
-  }>,
-): ReactNode {
-  const { film, theme, readiness } = options;
-  if (readiness.status === "error") {
-    return (
-      <p className="liveError" role="alert">
-        {readiness.message}
-      </p>
-    );
-  }
-  if (readiness.status !== "ready") {
-    return (
-      <p className="liveError" role="status" aria-busy="true">
-        Loading local fonts...
-      </p>
-    );
-  }
-  return (
-    <Player
-      style={PLAYER_STYLE}
-      component={HelperComposition}
-      inputProps={{ helperId: film.helper, theme }}
-      compositionWidth={film.width}
-      compositionHeight={film.height}
-      durationInFrames={film.frames}
-      fps={film.fps}
-      controls
-      loop
-      autoPlay={!_isReducedMotionPreferred()}
-      clickToPlay={false}
-      spaceKeyToPlayOrPause
-      errorFallback={_renderHelperPlayerFallback}
-    />
-  );
 }
 
 /**
@@ -152,7 +98,7 @@ export function HelperPlayer({ film }: Readonly<Props>): ReactNode {
   });
   return (
     <div className="liveFilm">
-      {_renderHelperPlayerBody({ film, theme, readiness })}
+      <HelperPlayerStage film={film} theme={theme} readiness={readiness} />
     </div>
   );
 }
