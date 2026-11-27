@@ -18,15 +18,10 @@ function _sortValue(value: unknown): unknown {
   }
   return value;
 }
-/**
- * JSON with object keys sorted at every depth and undefined values dropped,
- * so equal content always serializes the same way. Use it before hashing or
- * comparing theme content.
- */
 function _makeCanonicalJsonFromValue(value: unknown): string {
   return JSON.stringify(_sortValue(value));
 }
-/** cyrb53: a fast, well-distributed 53-bit string hash. */
+
 function _cyrb53({
   text,
   seed,
@@ -53,15 +48,10 @@ function _cyrb53({
     Math.imul(accumulatedSecond ^ (accumulatedSecond >>> 13), 3266489909);
   const mixedSecond =
     Math.imul(accumulatedSecond ^ (accumulatedSecond >>> 16), 2246822507) ^
-    Math.imul(accumulatedFirst ^ (accumulatedFirst >>> 13), 3266489909);
+    Math.imul(mixedFirst ^ (mixedFirst >>> 13), 3266489909);
   return 4294967296 * (2097151 & mixedSecond) + (mixedFirst >>> 0);
 }
-/**
- * A synchronous content hash of resolved theme content, stable under key
- * order. The live player acknowledges a theme by this hash and exports
- * record it, so a preview and its MP4 can be matched. It is not a security
- * hash.
- */
+
 function _fromContent(content: unknown): string {
   const text = _makeCanonicalJsonFromValue(content);
   return [
@@ -79,10 +69,7 @@ function _fromContent(content: unknown): string {
     })
     .join("");
 }
-/**
- * A synchronous signature over canonical typography dependencies, wrapped with
- * an explicit schema version so format changes invalidate signatures cleanly.
- */
+
 function _fromTypographyDependencies(dependencies: unknown): string {
   return _fromContent({ schemaVersion: 1, typography: dependencies });
 }
@@ -98,11 +85,13 @@ export const VideoThemeHashes = {
   makeCanonicalJsonFromValue: _makeCanonicalJsonFromValue,
   /**
    * A synchronous content hash of resolved theme content, stable under key
-   * order.
+   * order. The live player acknowledges a theme by this hash and exports
+   * record it, so a preview and its MP4 can be matched. Not a security hash.
    */
   fromContent: _fromContent,
   /**
-   * A synchronous signature over canonical typography dependency manifests.
+   * A synchronous signature over canonical typography dependency manifests,
+   * versioned so manifest schema changes invalidate signatures cleanly.
    */
   fromTypographyDependencies: _fromTypographyDependencies,
 };

@@ -8,7 +8,10 @@ import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { CURATED_FONT_INSTANCES } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  type VideoThemeSnapshot,
+  VideoThemeSnapshots,
+} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getFontDependenciesFromFilmWithRegistry } from "./filmFontDependencyHelpers";
 import { getFontDependenciesFromFilm } from "./getFontDependenciesFromFilm";
 import type {
@@ -51,30 +54,28 @@ function _makeRolePatch(
   };
 }
 
-function _makeSnapshot(overrides: VideoThemeDocument["overrides"] = {}) {
-  const basePatch = _makeRolePatch({
-    atomic: {
-      fontFamily: { primary: "figtreeStudio", code: "jetbrainsMono" },
-      fontWeight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
-    },
-    graphic: { display: PRIMARY_400, data: PRIMARY_400, body: PRIMARY_400 },
-    stage: {
-      title: PRIMARY_700,
-      kicker: CODE_400,
-      caption: {
-        family: "$atomic.fontFamily.primary",
-        weight: "$atomic.fontWeight.medium",
-      },
-      appBody: PRIMARY_400,
-      command: CODE_400,
-    },
-  });
+function _makeSnapshot(
+  overrides: VideoThemeDocument["overrides"] = {},
+): VideoThemeSnapshot {
   const document: VideoThemeDocument = {
     schemaVersion: 1,
     id: "studio-test",
     label: "Studio Test",
     extends: "classic",
-    ...basePatch,
+    ..._makeRolePatch({
+      atomic: {
+        fontFamily: { primary: "figtreeStudio", code: "jetbrainsMono" },
+        fontWeight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
+      },
+      graphic: { display: PRIMARY_400, data: PRIMARY_400, body: PRIMARY_400 },
+      stage: {
+        title: PRIMARY_700,
+        kicker: CODE_400,
+        caption: { ...PRIMARY_400, weight: "$atomic.fontWeight.medium" },
+        appBody: PRIMARY_400,
+        command: CODE_400,
+      },
+    }),
     overrides,
   };
   return VideoThemeSnapshots.fromLibrary({
@@ -88,7 +89,7 @@ const NESTED_PLAN: NonNullable<Film["plan"]> = {
   id: "nested-demo",
   title: "Nested Demo",
   description: "Test storyboard with nested stock shot.",
-  sourceNotes: ["Task 8 unit fixture"],
+  sourceNotes: ["Nested stock shot storyboard fixture"],
   purpose: "standalone",
   fps: 30,
   width: 1600,
@@ -127,18 +128,22 @@ const NESTED_PLAN: NonNullable<Film["plan"]> = {
   soundEffects: [],
 };
 
+const BASE_FILM = {
+  frames: 180,
+  fps: 30,
+  width: 1600,
+  height: 1000,
+  delivery: { width: 1536, height: 960 },
+};
+
 function _makeStoryboardWithStock(
   options: Readonly<{ theme?: Film["theme"]; showCaptions?: boolean }> = {},
 ): Film {
   return {
+    ...BASE_FILM,
     id: "nested-demo",
     kind: "storyboard",
     source: "apps/ava-video-producer/storyboards/nested-demo.json",
-    frames: 180,
-    fps: 30,
-    width: 1600,
-    height: 1000,
-    delivery: { width: 1536, height: 960 },
     loop: false,
     showCaptions: options.showCaptions ?? true,
     theme: options.theme,
@@ -148,14 +153,10 @@ function _makeStoryboardWithStock(
 
 function _makeTitleStudy(theme?: Film["theme"]): Film {
   return {
+    ...BASE_FILM,
     id: "title-study",
     kind: "title-study",
     source: "apps/ava-video-producer/src/compositions/TitleStudy.tsx",
-    frames: 180,
-    fps: 30,
-    width: 1600,
-    height: 1000,
-    delivery: { width: 1536, height: 960 },
     loop: true,
     showCaptions: false,
     theme,
@@ -169,26 +170,28 @@ test("nested preset weight change preserves top-level themeHash while changing s
   const semibold = _makeRolePatch({
     graphic: { display: { weight: "$atomic.fontWeight.semibold" } },
   });
-  const firstFilm = _makeStoryboardWithStock({
-    theme: _makeSnapshot({ "data-pipeline": regular }),
-  });
-  const secondFilm = _makeStoryboardWithStock({
-    theme: _makeSnapshot({ "data-pipeline": semibold }),
-  });
-  const topHash = (film: Film) => {
+  const firstDeps = getFontDependenciesFromFilm(
+    _makeStoryboardWithStock({
+      theme: _makeSnapshot({ "data-pipeline": regular }),
+    }),
+  );
+  const secondDeps = getFontDependenciesFromFilm(
+    _makeStoryboardWithStock({
+      theme: _makeSnapshot({ "data-pipeline": semibold }),
+    }),
+  );
+  const topHash = (patch: VideoThemePatch): string => {
     return VideoThemeSnapshots.toResolvedTheme({
-      snapshot: film.theme,
-      overrideIds: [film.id],
+      snapshot: _makeSnapshot({ "data-pipeline": patch }),
+      overrideIds: ["nested-demo"],
     }).hash;
   };
-  const firstDeps = getFontDependenciesFromFilm(firstFilm);
-  const secondDeps = getFontDependenciesFromFilm(secondFilm);
-  const has600 = (deps: typeof firstDeps) => {
+  const has600 = (deps: typeof firstDeps): boolean => {
     return deps.assets.some((asset) => {
       return asset.fontId === "figtreeStudio" && asset.instanceId === "600";
     });
   };
-  assert.equal(topHash(firstFilm), topHash(secondFilm));
+  assert.equal(topHash(regular), topHash(semibold));
   assert.notEqual(firstDeps.filmFontSignature, secondDeps.filmFontSignature);
   assert.deepEqual([has600(firstDeps), has600(secondDeps)], [false, true]);
 });
@@ -258,20 +261,19 @@ test("toggling showCaptions adds or removes the caption font binding", () => {
 test("helper films resolve overrides under film.helper for command and appBody roles", () => {
   const theme = _makeSnapshot({
     "curve-out": _makeRolePatch({
-      stage: { command: { weight: "$atomic.fontWeight.bold" } },
+      stage: {
+        command: { weight: "$atomic.fontWeight.bold" },
+        appBody: { weight: "$atomic.fontWeight.medium" },
+      },
     }),
   });
   const deps = getFontDependenciesFromFilm({
+    ...BASE_FILM,
     id: "helper-curve-out",
     kind: "helper",
     helper: "curve-out",
     assets: [],
     source: "apps/ava-video-producer/src/motion.ts",
-    frames: 90,
-    fps: 30,
-    width: 960,
-    height: 600,
-    delivery: { width: 960, height: 600 },
     loop: true,
     showCaptions: false,
     theme,
@@ -279,8 +281,15 @@ test("helper films resolve overrides under film.helper for command and appBody r
   const command = deps.bindings.find((binding) => {
     return binding.rolePath === "text.stage.command";
   });
+  const appBody = deps.bindings.find((binding) => {
+    return binding.rolePath === "text.stage.appBody";
+  });
   assert.deepEqual(
     [command?.overrideIds, command?.fontId, command?.instanceId],
     [["curve-out"], "jetbrainsMono", "700"],
+  );
+  assert.deepEqual(
+    [appBody?.overrideIds, appBody?.fontId, appBody?.instanceId],
+    [["curve-out"], "figtreeStudio", "500"],
   );
 });

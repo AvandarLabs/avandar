@@ -9,13 +9,6 @@ import type { VideoThemePatch } from "../videoTheme/videoTheme.types";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { FilmKind } from "./FilmKinds";
 
-export type {
-  FontAssetDependency,
-  FontDependencies,
-  FontInstanceDigest,
-  FontRoleBinding,
-  TextRenderingFeatures,
-} from "../videoTheme/typographyDependencies.types";
 /** Data for Film. */
 type FilmResult = {
   kind: Exclude<FilmKind, "stock" | "helper">;
@@ -68,6 +61,12 @@ export type Film = {
   | HelperFilmResult
 );
 
+type FilmThemeOption = {
+  id: string;
+  patch?: VideoThemePatch;
+  expectedTypographySignature?: string;
+};
+
 /** Viewer choices retained for an export of the displayed composition. */
 export type FilmOptions = {
   schemaVersion?: 1;
@@ -79,12 +78,7 @@ export type FilmOptions = {
   accent?: string;
   background?: string;
   /** A theme from `themes/` and the unsaved draft to apply on top of it. */
-  theme?: Readonly<{
-    id: string;
-    patch?: VideoThemePatch;
-    expectedTypographySignature?: string;
-    expectedFilmFontSignature?: string;
-  }>;
+  theme?: FilmThemeOption;
 };
 
 /** Delivery metadata for the theme and scoped font closure of a film. */

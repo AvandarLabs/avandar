@@ -4,6 +4,7 @@
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import type { StockInputByPreset } from "../../stock/contracts/StockContract.types";
 import type {
   VideoThemeDocument,
   VideoThemePatch,
@@ -127,23 +128,27 @@ export function makeIntegrationSnapshot(
   });
 }
 
+type StockFixtureOptions =
+  | {
+      preset: "dot-matrix";
+      input?: StockInputByPreset["dot-matrix"];
+      theme?: Film["theme"];
+    }
+  | {
+      preset: "map-cluster-unfold";
+      input?: StockInputByPreset["map-cluster-unfold"];
+      theme?: Film["theme"];
+    };
+
 /** Builds a standalone stock film for a preset and optional theme/input. */
 export function makeIntegrationStockFilm(
-  options: Readonly<{
-    preset: "dot-matrix" | "map-cluster-unfold";
-    input?: unknown;
-    theme?: Film["theme"];
-  }>,
+  options: Readonly<StockFixtureOptions>,
 ): Film {
-  const contract = stockContracts[options.preset];
-  return {
+  const base = {
     id: `stock-${options.preset}`,
-    kind: "stock",
-    preset: options.preset,
-    schemaVersion: 1,
-    input: options.input ?? contract.defaultInput,
+    kind: "stock" as const,
+    schemaVersion: 1 as const,
     source: "apps/ava-video-producer/src/stock/StockGraphic/StockGraphic.tsx",
-    frames: contract.loopFrames,
     fps: 30,
     width: 1280,
     height: 800,
@@ -151,7 +156,40 @@ export function makeIntegrationStockFilm(
     loop: true,
     showCaptions: false,
     theme: options.theme,
-  } as Film;
+  };
+  if (options.preset === "dot-matrix") {
+    const contract = stockContracts["dot-matrix"];
+    return {
+      ...base,
+      preset: "dot-matrix",
+      input: options.input ?? contract.defaultInput,
+      frames: contract.loopFrames,
+    };
+  }
+  const contract = stockContracts["map-cluster-unfold"];
+  return {
+    ...base,
+    preset: "map-cluster-unfold",
+    input: options.input ?? contract.defaultInput,
+    frames: contract.loopFrames,
+  };
+}
+
+/** Builds a MotionLab film with an optional theme snapshot. */
+export function makeMotionLabFilm(theme?: Film["theme"]): Film {
+  return {
+    id: "motion-lab",
+    kind: "motion-lab",
+    source: "apps/ava-video-producer/src/compositions/MotionLab/MotionLab.tsx",
+    frames: 240,
+    fps: 30,
+    width: 1600,
+    height: 1000,
+    delivery: { width: 1536, height: 960 },
+    loop: true,
+    showCaptions: false,
+    theme,
+  };
 }
 
 /** Builds a continuity film containing nested stock and composite beats. */
@@ -173,7 +211,7 @@ export function makeContinuityNestedFilm(theme: Film["theme"]): Film {
       id: "continuity-nested",
       title: "Continuity Nested",
       description: "Test continuity storyboard with nested stock scopes.",
-      sourceNotes: ["Task 8 test fixture"],
+      sourceNotes: ["Continuity nested stock storyboard fixture"],
       purpose: "standalone",
       fps: 30,
       width: 1600,

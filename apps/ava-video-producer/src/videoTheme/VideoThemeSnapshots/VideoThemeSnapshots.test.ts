@@ -97,22 +97,22 @@ test("older snapshots without an expected typography signature resolve legacy fo
   assert.ok(resolved.typographySignature.length > 0);
 });
 
-test("matching expected typography signature passes while a stale signature yields a reload diagnostic", () => {
+test("a matching expected typography signature resolves without error", () => {
   const expected = VideoThemeSnapshots.toResolvedTheme({
     snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
     overrideIds: ["occlusion-wipe"],
   }).typographySignature;
-  const currentSnapshot = {
-    ...CLASSIC_VIDEO_THEME_SNAPSHOT,
-    expectedTypographySignature: expected,
-  };
-  assert.equal(
-    VideoThemeSnapshots.toResolvedTheme({
-      snapshot: currentSnapshot,
-      overrideIds: ["occlusion-wipe"],
-    }).typographySignature,
-    expected,
-  );
+  const resolved = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: {
+      ...CLASSIC_VIDEO_THEME_SNAPSHOT,
+      expectedTypographySignature: expected,
+    },
+    overrideIds: ["occlusion-wipe"],
+  });
+  assert.equal(resolved.typographySignature, expected);
+});
+
+test("a stale expected typography signature throws a reload diagnostic", () => {
   assert.throws(
     () => {
       return VideoThemeSnapshots.toResolvedTheme({

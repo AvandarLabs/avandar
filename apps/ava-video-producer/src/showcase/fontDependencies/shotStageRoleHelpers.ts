@@ -22,18 +22,23 @@ function _getTiltedWindowRoles(
   shot: Extract<Shot, { scene: "tilted-window" }>,
 ): StageRoleName[] {
   const { props } = shot;
-  const hasHeadline = Boolean(
-    props.headlines?.length || props.pair || props.badge,
-  );
+  const isPair = props.layout === "pair" && Boolean(props.pair);
+  const hasHeadline = Boolean(props.headlines?.length || isPair);
   const hasSubtitle = Boolean(
     props.headlines?.some((item) => {
       return Boolean(item.subtitle);
     }),
   );
+  const hasPairStat = Boolean(
+    isPair &&
+    props.pair?.some((column) => {
+      return Boolean(column.stat);
+    }),
+  );
   return [
     ...(hasHeadline ? (["windowHeadline"] as const) : []),
     ...(hasSubtitle ? (["windowSubtitle"] as const) : []),
-    ...(props.pair || props.footnote ? (["sceneBody"] as const) : []),
+    ...(hasPairStat || props.footnote ? (["sceneBody"] as const) : []),
   ];
 }
 
@@ -43,7 +48,7 @@ function _getBrandLockupRoles(
   const { props } = shot;
   return [
     ...(props.wordmark ? (["wordmark"] as const) : []),
-    ...(props.cta?.url || props.cta?.badge ? (["badge"] as const) : []),
+    ...(props.cta?.url ? (["badge"] as const) : []),
     ...(props.cta?.command ? (["command"] as const) : []),
     ...(props.cta?.subtitle || props.cta?.badge
       ? (["sceneBody"] as const)
@@ -51,19 +56,33 @@ function _getBrandLockupRoles(
   ];
 }
 
-function _getMetricOrMediaRoles(
-  shot: Extract<Shot, { scene: "metric" | "media" }>,
+function _getMediaRoles(
+  shot: Extract<Shot, { scene: "media" }>,
 ): StageRoleName[] {
-  if (shot.scene === "metric") {
-    return [
-      "figure",
-      "caption",
-      ...(shot.props.unit || shot.props.detail ? (["sceneBody"] as const) : []),
-    ];
-  }
   return [
-    "cardTitle",
+    ...(shot.props.title || shot.props.kicker ? (["cardTitle"] as const) : []),
     ...(shot.props.callouts?.length ? (["caption"] as const) : []),
+  ];
+}
+
+type LabeledLink = { label?: string };
+
+function _hasLabeledLink(items: readonly LabeledLink[]): boolean {
+  return items.some((item) => {
+    return Boolean(item.label);
+  });
+}
+
+function _getBarComparisonRoles(
+  shot: Extract<Shot, { scene: "bar-comparison" }>,
+): StageRoleName[] {
+  const hasCaption = shot.props.panels.some((panel) => {
+    return Boolean(panel.caption);
+  });
+  return [
+    "barLabel",
+    "heroFigure",
+    ...(shot.props.footnote || hasCaption ? (["sceneBody"] as const) : []),
   ];
 }
 
@@ -71,28 +90,41 @@ function _getHeaderSceneRoles(
   shot: Extract<
     Shot,
     {
-      scene:
-        | "graph"
-        | "flowchart"
-        | "metric"
-        | "typography"
-        | "media"
-        | "bar-comparison";
+      scene: "graph" | "flowchart" | "metric" | "typography" | "bar-comparison";
     }
   >,
 ): StageRoleName[] {
   const header = getHeaderStageRolesFromProps(shot.props);
   const body = match(shot)
-    .with({ scene: "graph" }, { scene: "flowchart" }, (): StageRoleName[] => {
-      return ["cardTitle", "sceneBody"];
+    .with({ scene: "graph" }, (matched): StageRoleName[] => {
+      return [
+        "cardTitle",
+        ...(_hasLabeledLink(matched.props.edges)
+          ? (["sceneBody"] as const)
+          : []),
+      ];
     })
-    .with({ scene: "metric" }, { scene: "media" }, _getMetricOrMediaRoles)
+    .with({ scene: "flowchart" }, (matched): StageRoleName[] => {
+      return [
+        "cardTitle",
+        ...(_hasLabeledLink(matched.props.connectors)
+          ? (["sceneBody"] as const)
+          : []),
+      ];
+    })
+    .with({ scene: "metric" }, (matched): StageRoleName[] => {
+      return [
+        "figure",
+        "caption",
+        ...(matched.props.unit || matched.props.detail
+          ? (["sceneBody"] as const)
+          : []),
+      ];
+    })
     .with({ scene: "typography" }, (matched): StageRoleName[] => {
       return [matched.props.size === "caption" ? "sceneBody" : "sceneHeading"];
     })
-    .with({ scene: "bar-comparison" }, (): StageRoleName[] => {
-      return ["barLabel", "heroFigure", "sceneBody"];
-    })
+    .with({ scene: "bar-comparison" }, _getBarComparisonRoles)
     .exhaustive();
   return [...header, ...body];
 }
@@ -110,12 +142,12 @@ export function getStaticStageRolesFromShot(
     })
     .with({ scene: "tilted-window" }, _getTiltedWindowRoles)
     .with({ scene: "brand-lockup" }, _getBrandLockupRoles)
+    .with({ scene: "media" }, _getMediaRoles)
     .with(
       { scene: "graph" },
       { scene: "flowchart" },
       { scene: "metric" },
       { scene: "typography" },
-      { scene: "media" },
       { scene: "bar-comparison" },
       _getHeaderSceneRoles,
     )

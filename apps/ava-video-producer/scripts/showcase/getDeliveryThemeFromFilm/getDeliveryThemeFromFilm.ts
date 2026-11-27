@@ -30,9 +30,10 @@ export function getDeliveryThemeFromFilm(
   const hasDraft =
     film.theme !== undefined &&
     (film.theme.themeId === DRAFT_THEME_ID || film.theme.patches.length > 0);
+  const overrideIds = film.kind === "helper" ? [film.helper] : [film.id];
   const resolved = VideoThemeSnapshots.toResolvedTheme({
     snapshot: film.theme,
-    overrideIds: [film.id],
+    overrideIds,
   });
   const dependencies = getFontDependenciesFromFilm(film);
   return {

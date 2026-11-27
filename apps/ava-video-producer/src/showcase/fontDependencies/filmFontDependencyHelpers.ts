@@ -145,23 +145,36 @@ function _collectStockRequest(
   });
 }
 
-function _collectFixedComposition(
-  options: Readonly<
-    FontRegistryInputs & {
-      scopePath: string;
-      roleNames: readonly StageRoleName[];
-      filmSource: VideoThemeSource;
-    }
-  >,
+function _collectMotionLabCounter(
+  options: Readonly<FontRegistryInputs & { source: VideoThemeSource }>,
 ): CollectedFontDependencies {
-  return _collectStageRoles({
-    source: options.filmSource,
-    scopePath: options.scopePath,
-    roleNames: options.roleNames,
-    registry: options.registry,
-    curatedInstances: options.curatedInstances,
+  const { source, registry, curatedInstances } = options;
+  const theme = makeResolvedVideoThemeFromSource(source);
+  const counterRole = {
+    ...theme.semantic.text.stage.appBody,
+    fontWeight: theme.atomic.fontWeight.semibold,
+    letterSpacing: theme.atomic.letterSpacing.largeCounter,
+    fontVariantNumeric: "tabular-nums" as const,
+  };
+  const result = getFontDependenciesFromTypeStyle({
+    role: counterRole,
+    rolePath: "text.stage.appBody",
+    scopePath: "composition:motion-lab:counter",
+    overrideIds: source.scope?.overrideIds ?? [],
+    registry,
+    curatedInstances,
   });
+  return { bindings: [result.binding], assets: result.assets };
 }
+
+const FIXED_ROLES_BY_KIND: Record<
+  "helper" | "title-study" | "motion-lab",
+  readonly StageRoleName[]
+> = {
+  helper: ["appBody", "command"],
+  "title-study": ["title", "kicker"],
+  "motion-lab": ["title", "kicker", "appTitle", "appBody"],
+};
 
 function _collectByKind(
   options: Readonly<
@@ -194,18 +207,18 @@ function _collectByKind(
     film.kind === "helper"
       ? `helper:${film.helper}`
       : `composition:${film.kind}`;
-  const roleNames: StageRoleName[] =
-    film.kind === "helper"
-      ? ["appBody", "command"]
-      : film.kind === "title-study"
-        ? ["title", "kicker"]
-        : ["title", "kicker", "appTitle", "appBody"];
-  return _collectFixedComposition({
+  const baseRoles = _collectStageRoles({
+    source: filmSource,
     scopePath,
-    roleNames,
-    filmSource,
+    roleNames: FIXED_ROLES_BY_KIND[film.kind],
     ...shared,
   });
+  return film.kind === "motion-lab"
+    ? _mergeCollected([
+        baseRoles,
+        _collectMotionLabCounter({ source: filmSource, ...shared }),
+      ])
+    : baseRoles;
 }
 
 /**

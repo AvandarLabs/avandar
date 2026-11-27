@@ -168,3 +168,42 @@ test("delivery records nested preset font changes while keeping If-Match saved f
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test("helper films resolve delivery themeHash under film.helper", () => {
+  const helperDoc: VideoThemeDocument = {
+    schemaVersion: 1,
+    id: "helper-theme",
+    label: "Helper Theme",
+    extends: "classic",
+    overrides: {
+      "curve-out": GROUND,
+    },
+  };
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: makeVideoThemeLibraryFromDocuments([helperDoc]),
+    themeId: "helper-theme",
+  });
+  const helperFilm: Film = {
+    id: "helper-curve-out",
+    kind: "helper",
+    helper: "curve-out",
+    assets: [],
+    source: "apps/ava-video-producer/src/motion.ts",
+    frames: 90,
+    fps: 30,
+    width: 960,
+    height: 600,
+    delivery: { width: 960, height: 600 },
+    loop: true,
+    showCaptions: false,
+    theme,
+  };
+  const delivery = getDeliveryThemeFromFilm(helperFilm);
+  assert.equal(
+    delivery.themeHash,
+    VideoThemeSnapshots.toResolvedTheme({
+      snapshot: theme,
+      overrideIds: ["curve-out"],
+    }).hash,
+  );
+});

@@ -13,7 +13,6 @@ import {
 } from "../videoFontRegistry/VideoFonts";
 import { VideoThemeError } from "../VideoThemeError";
 import {
-  BUNDLED_FONT_ASSET_SHA256,
   CLASSIC_TYPOGRAPHY_ALGORITHM_VERSION,
   compareCanonicalText,
   compareFontAssets,
@@ -37,8 +36,6 @@ import type {
   ResolvedVideoComponents,
   ResolvedVideoSemantic,
 } from "../videoTheme.types";
-
-export { BUNDLED_FONT_ASSET_SHA256, CLASSIC_TYPOGRAPHY_ALGORITHM_VERSION };
 
 const GENERIC_DISABLED_FEATURES: TextRenderingFeatures = {
   kerning: false,

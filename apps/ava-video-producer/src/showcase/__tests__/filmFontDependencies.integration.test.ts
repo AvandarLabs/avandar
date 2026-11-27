@@ -12,11 +12,15 @@ import {
   makeContinuityNestedFilm,
   makeIntegrationSnapshot,
   makeIntegrationStockFilm,
+  makeMotionLabFilm,
   makeThemePatch,
 } from "./filmFontDependencies.fixtures";
 import type { SingleLineTextSlot } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
+import type { Film } from "../showcase.types";
 
-function _makeClusterTheme(options: Readonly<{ body: string; data: string }>) {
+function _makeClusterTheme(
+  options: Readonly<{ body: string; data: string }>,
+): NonNullable<Film["theme"]> {
   return makeIntegrationSnapshot({
     "map-cluster-unfold": makeThemePatch({
       fontFamily: { primary: options.body, code: options.data },
@@ -143,5 +147,98 @@ test("continuity shots traverse nested stock beats and composite diagram stock o
         binding.overrideIds[1] === "continuity-nested"
       );
     }),
+  );
+});
+
+function _makeMotionLabTheme(
+  semiboldWeight: number,
+): NonNullable<Film["theme"]> {
+  const regular = {
+    family: "$atomic.fontFamily.primary",
+    weight: "$atomic.fontWeight.regular",
+  };
+  const bold = {
+    family: "$atomic.fontFamily.primary",
+    weight: "$atomic.fontWeight.bold",
+  };
+  const appTitle = {
+    family: "$atomic.fontFamily.code",
+    weight: "$atomic.fontWeight.bold",
+  };
+  return makeIntegrationSnapshot({
+    "motion-lab": {
+      other: {
+        video: {
+          atomic: {
+            fontFamily: { primary: "figtreeStudio", code: "inter" },
+            fontWeight: {
+              regular: 400,
+              medium: 500,
+              semibold: semiboldWeight,
+              bold: 700,
+            },
+          },
+          semantic: {
+            text: {
+              stage: {
+                title: bold,
+                kicker: regular,
+                appTitle,
+                appBody: regular,
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+test("motion-lab includes CounterCard derived semibold tabular-nums font dependency", () => {
+  const deps = getFontDependenciesFromFilm(
+    makeMotionLabFilm(_makeMotionLabTheme(600)),
+  );
+  const counterBinding = deps.bindings.find((binding) => {
+    return binding.scopePath === "composition:motion-lab:counter";
+  });
+  assert.deepEqual(
+    [
+      counterBinding?.rolePath,
+      counterBinding?.fontId,
+      counterBinding?.instanceId,
+      counterBinding?.figures,
+    ],
+    ["text.stage.appBody", "figtreeStudio", "600", "tabular"],
+  );
+  assert.ok(
+    deps.assets.some((asset) => {
+      return asset.fontId === "figtreeStudio" && asset.instanceId === "600";
+    }),
+  );
+  assert.ok(
+    deps.instanceDigests.some((digest) => {
+      return digest.fontId === "figtreeStudio" && digest.instanceId === "600";
+    }),
+  );
+});
+
+test("mutating atomic.fontWeight.semibold changes motion-lab filmFontSignature and assets", () => {
+  const semibold600 = getFontDependenciesFromFilm(
+    makeMotionLabFilm(_makeMotionLabTheme(600)),
+  );
+  const semibold500 = getFontDependenciesFromFilm(
+    makeMotionLabFilm(_makeMotionLabTheme(500)),
+  );
+  assert.notEqual(semibold600.filmFontSignature, semibold500.filmFontSignature);
+  assert.ok(
+    semibold500.assets.some((asset) => {
+      return asset.fontId === "figtreeStudio" && asset.instanceId === "500";
+    }),
+  );
+  assert.equal(
+    semibold500.assets.some((asset) => {
+      return asset.fontId === "figtreeStudio" && asset.instanceId === "600";
+    }),
+    false,
   );
 });

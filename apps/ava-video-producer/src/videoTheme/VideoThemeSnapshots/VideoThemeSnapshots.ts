@@ -35,10 +35,14 @@ export const CLASSIC_VIDEO_THEME_SNAPSHOT: VideoThemeSnapshot = {
   documents: [],
   patches: [],
 };
-/**
- * Throws a reload diagnostic when a request specifies an expected typography
- * or film font signature that no longer matches the current resolved assets.
- */
+
+type FromLibraryOptions = {
+  library: VideoThemeLibrary;
+  themeId: string;
+  patches?: readonly VideoThemePatch[];
+  expectedTypographySignature?: string;
+};
+
 function _assertExpectedSignature({
   expected,
   actual,
@@ -57,21 +61,13 @@ function _assertExpectedSignature({
     ]);
   }
 }
-/**
- * A snapshot of one theme from a library, for example the themes read from
- * `themes/` on the showcase server, with optional draft patches.
- */
+
 function _fromLibrary({
   library,
   themeId,
   patches = [],
   expectedTypographySignature,
-}: Readonly<{
-  library: VideoThemeLibrary;
-  themeId: string;
-  patches?: readonly VideoThemePatch[];
-  expectedTypographySignature?: string;
-}>): VideoThemeSnapshot {
+}: Readonly<FromLibraryOptions>): VideoThemeSnapshot {
   const documents = getExtendsChainFromThemeId({
     library,
     themeId,
@@ -87,7 +83,7 @@ function _fromLibrary({
       : { expectedTypographySignature }),
   };
 }
-/** A snapshot with more draft patches applied after its own. */
+
 function _addPatches({
   snapshot,
   patches,
@@ -99,16 +95,12 @@ function _addPatches({
     ? snapshot
     : { ...snapshot, patches: [...snapshot.patches, ...patches] };
 }
+
 const SOURCES = new WeakMap<
   VideoThemeSnapshot,
   Map<string, VideoThemeSource>
 >();
-/**
- * The theme source for one item rendered from a snapshot: the snapshot's
- * theme with that item's overrides and the snapshot's drafts. Returns the
- * same object for the same snapshot and ids. An undefined snapshot is
- * `classic`, so films saved before themes existed still render.
- */
+
 function _toSource({
   snapshot,
   overrideIds,
@@ -132,11 +124,7 @@ function _toSource({
   byIds.set(key, source);
   return source;
 }
-/**
- * The resolved theme of one item rendered from a snapshot. Compares any
- * expected typography signature carried by the request or snapshot, while
- * allowing older snapshots without that field and undefined snapshots.
- */
+
 function _toResolvedTheme({
   snapshot,
   overrideIds,
@@ -174,14 +162,15 @@ export const VideoThemeSnapshots = {
   addPatches: _addPatches,
   /**
    * The theme source for one item rendered from a snapshot: the snapshot's
-   * theme with that item's overrides and the snapshot's drafts.
+   * theme with that item's overrides and the snapshot's drafts. An undefined
+   * snapshot resolves `classic`.
    */
   toSource: _toSource,
-  /** The resolved theme of one item rendered from a snapshot. */
-  toResolvedTheme: _toResolvedTheme,
   /**
-   * Throws a reload diagnostic when an expected typography or film font
-   * signature disagrees with the current resolved assets.
+   * The resolved theme of one item rendered from a snapshot. Compares any
+   * expected typography signature carried by the request or snapshot and
+   * throws a reload diagnostic on mismatch, while allowing older snapshots
+   * without that field and undefined snapshots (`classic`).
    */
-  assertExpectedSignature: _assertExpectedSignature,
+  toResolvedTheme: _toResolvedTheme,
 };

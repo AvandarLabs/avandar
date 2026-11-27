@@ -126,16 +126,16 @@ function _collectContinuityContent(
     .exhaustive();
 }
 
+type ContinuityBeatOptions = FontRegistryInputs &
+  ShotCollectors & {
+    beat: Readonly<ContinuityBeat>;
+    beatIndex: number;
+    shotSource: VideoThemeSource;
+    scopePath: string;
+  };
+
 function _collectContinuityBeat(
-  options: Readonly<
-    FontRegistryInputs &
-      ShotCollectors & {
-        beat: Readonly<ContinuityBeat>;
-        beatIndex: number;
-        shotSource: VideoThemeSource;
-        scopePath: string;
-      }
-  >,
+  options: Readonly<ContinuityBeatOptions>,
 ): CollectedFontDependencies {
   const { beat, beatIndex, shotSource, scopePath, registry, curatedInstances } =
     options;
