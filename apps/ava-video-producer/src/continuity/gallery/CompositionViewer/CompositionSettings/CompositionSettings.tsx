@@ -20,6 +20,7 @@ type Props = Readonly<{
   tab: AtlasPanelTab;
   onTabChange: (tab: AtlasPanelTab) => void;
 }>;
+
 /**
  * The draft's theme for one composition: what its player shows and what its
  * export sends.
@@ -60,48 +61,64 @@ function useCompositionDraftTheme({
   });
   return { isScene, exportTheme, theme };
 }
+
+function _renderCompositionTokens(
+  options: Readonly<{
+    isScene: boolean;
+    id: string;
+    theme: ReturnType<typeof useCompositionTheme>;
+  }>,
+): ReactNode {
+  if (options.isScene) {
+    return undefined;
+  }
+  return (
+    <VideoThemePanel
+      key={options.id}
+      item={{
+        id: options.id,
+        scopeLabel: "This composition only",
+        name: "This composition",
+      }}
+      usedTokens={options.theme.usedTokens}
+      currentFitIssues={options.theme.fitIssues}
+    />
+  );
+}
+
 /**
  * The settings column: appearance and downloads, plus the design tokens for the
  * composition.
  */
-export function CompositionSettings({
-  selected,
-  captions,
-  player,
-  appearance,
-  tab,
-  onTabChange,
-}: Props): ReactNode {
+export function CompositionSettings(props: Props): ReactNode {
+  const { selected, captions, player, appearance, tab, onTabChange } = props;
   const { isScene, exportTheme, theme } = useCompositionDraftTheme({
     selected,
     player,
   });
-  const tokens = isScene ? undefined : (
-    <VideoThemePanel
-      key={selected.id}
-      item={{
-        id: selected.id,
-        scopeLabel: "This composition only",
-        name: "This composition",
-      }}
-      usedTokens={theme.usedTokens}
-    />
-  );
+  const identity = theme.acknowledgedIdentity;
   return (
-    <AtlasPanelTabs
-      tab={tab}
-      onTabChange={onTabChange}
-      details={
-        <CompositionSettingsDetails
-          id={selected.id}
-          captions={captions}
-          appearance={appearance}
-          isScene={isScene}
-          exportTheme={exportTheme}
-          theme={theme}
-        />
-      }
-      tokens={tokens}
-    />
+    <div
+      data-acknowledged-theme-hash={identity?.hash ?? ""}
+      data-acknowledged-font-signature={identity?.filmFontSignature ?? ""}
+      data-acknowledged-request-key={identity?.requestKey ?? ""}
+      data-preview-stale={theme.isPreviewStale ? "true" : "false"}
+    >
+      <AtlasPanelTabs
+        tab={tab}
+        onTabChange={onTabChange}
+        details={
+          <CompositionSettingsDetails
+            id={selected.id}
+            captions={captions}
+            appearance={appearance}
+            isScene={isScene}
+            exportTheme={exportTheme}
+            theme={theme}
+          />
+        }
+        tokens={_renderCompositionTokens({ isScene, id: selected.id, theme })}
+      />
+    </div>
   );
 }

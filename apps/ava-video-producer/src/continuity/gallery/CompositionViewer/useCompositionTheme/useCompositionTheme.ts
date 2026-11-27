@@ -5,10 +5,12 @@ import {
   VideoThemeSnapshots,
 } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
+  type ReceivedThemeAcknowledgement,
   type ThemeExportState,
   ThemeExportState as ThemeExportStateModule,
 } from "../ThemeExportState/ThemeExportState";
 import { usePlayerReplies } from "./usePlayerReplies";
+import type { FilmTextFitIssue } from "../../../../showcase/textFit/filmTextFit.types";
 import type { Player } from "./useCompositionTheme.types";
 
 type Options = {
@@ -18,48 +20,39 @@ type Options = {
   isScene: boolean;
   hasDraftIssues: boolean;
 };
-function useThemeRequest({
-  snapshot,
-  id,
-}: Readonly<Pick<Options, "snapshot" | "id">>): Readonly<{
-  snapshotKey: string;
-  expected: ReturnType<typeof _expectedTheme>;
-  requestKey: string | undefined;
-  setAttempt: import("react").Dispatch<import("react").SetStateAction<number>>;
-}> {
-  const snapshotKey = snapshot ? JSON.stringify(snapshot) : "";
-  const expected = useMemo(() => {
-    return _expectedTheme({
-      snapshotKey,
-      id,
-    });
-  }, [snapshotKey, id]);
-  const [attempt, setAttempt] = useState(0);
-  const requestKey = snapshotKey
-    ? `${id}:${expected?.hash}:${attempt}`
-    : undefined;
-  return { snapshotKey, expected, requestKey, setAttempt };
-}
+
+/** Identity acknowledged by the live player when fit and fonts are ready. */
+export type AcknowledgedCompositionTheme = {
+  hash: string;
+  filmFontSignature?: string;
+  requestKey?: string;
+};
+
+/**
+ * The live player's theme export state, diagnostics, read tokens, and retry.
+ */
+export type CompositionThemeState = {
+  exportState: ThemeExportState;
+  usedTokens: readonly string[];
+  fitIssues: readonly FilmTextFitIssue[];
+  isPreviewStale: boolean;
+  acknowledgedIdentity?: AcknowledgedCompositionTheme;
+  retry: () => void;
+};
+
 /** About 100 ms, so dragging a slider does not flood the player. */
 const THEME_SEND_DELAY_MS = 100;
+
 /**
  * How long the player has to acknowledge a theme before the gallery offers a
  * retry.
  */
 const ACKNOWLEDGEMENT_TIMEOUT_MS = 8000;
-/** The live player's theme export state, read tokens, and retry action. */
-type CompositionThemeState = {
-  exportState: ThemeExportState;
-  usedTokens: readonly string[];
-  retry: () => void;
-};
+
 function _expectedTheme({
   snapshotKey,
   id,
-}: Readonly<{
-  snapshotKey: string;
-  id: string;
-}>) {
+}: Readonly<{ snapshotKey: string; id: string }>) {
   if (!snapshotKey) {
     return undefined;
   }
@@ -74,11 +67,39 @@ function _expectedTheme({
     return undefined;
   }
 }
-/**
- * Whether the request named by `requestKey` has gone unanswered for too
- * long. The timeout clears whenever the key changes, so returning to a key
- * that timed out earlier starts a fresh wait.
- */
+
+function _buildAcknowledgedIdentity(
+  options: Readonly<{
+    exportState: Readonly<ThemeExportState>;
+    acknowledgement: Readonly<ReceivedThemeAcknowledgement> | undefined;
+  }>,
+): AcknowledgedCompositionTheme | undefined {
+  const { exportState, acknowledgement } = options;
+  if (exportState.kind !== "ready" || !acknowledgement?.hash) {
+    return undefined;
+  }
+  return {
+    hash: acknowledgement.hash,
+    filmFontSignature: acknowledgement.filmFontSignature,
+    requestKey: acknowledgement.requestKey,
+  };
+}
+
+function useThemeRequest({
+  snapshot,
+  id,
+}: Readonly<Pick<Options, "snapshot" | "id">>) {
+  const snapshotKey = snapshot ? JSON.stringify(snapshot) : "";
+  const expected = useMemo(() => {
+    return _expectedTheme({ snapshotKey, id });
+  }, [snapshotKey, id]);
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = snapshotKey
+    ? `${id}:${expected?.hash}:${attempt}`
+    : undefined;
+  return { snapshotKey, expected, requestKey, setAttempt };
+}
+
 function useRequestTimeout(requestKey: string | undefined): boolean {
   const [timedOutKey, setTimedOutKey] = useState<string>();
   useEffect(
@@ -98,19 +119,13 @@ function useRequestTimeout(requestKey: string | undefined): boolean {
   );
   return requestKey !== undefined && timedOutKey === requestKey;
 }
-/**
- * Posts the snapshot to the player, debounced while it keeps changing. Each
- * post names its request, which the player echoes in its answer.
- */
+
 function useThemeSender({
   request,
   player,
   snapshotKey,
 }: Readonly<{
-  request: Readonly<{
-    id: string;
-    key: string | undefined;
-  }>;
+  request: Readonly<{ id: string; key: string | undefined }>;
   player: Player;
   snapshotKey: string;
 }>) {
@@ -140,13 +155,55 @@ function useThemeSender({
   );
   return send;
 }
+
+function _buildCompositionThemeResult(
+  options: Readonly<{
+    isScene: boolean;
+    hasDraftIssues: boolean;
+    expectedHash: string | undefined;
+    requestKey: string | undefined;
+    isTimedOut: boolean;
+    replies: ReturnType<typeof usePlayerReplies>;
+    retry: () => void;
+  }>,
+): CompositionThemeState {
+  const { replies, requestKey } = options;
+  const currentReply =
+    (requestKey ? replies.byRequestKey[requestKey] : undefined) ??
+    replies.acknowledgement;
+  const acknowledgement = ThemeExportStateModule.getCurrentAcknowledgement({
+    acknowledgement: currentReply,
+    requestKey,
+  });
+  const exportState = ThemeExportStateModule.getThemeExportState({
+    isScene: options.isScene,
+    hasDraftIssues: options.hasDraftIssues,
+    expectedHash: options.expectedHash,
+    expectedRequestKey: requestKey,
+    requireStrictReadiness: true,
+    acknowledgement,
+    isTimedOut: options.isTimedOut,
+  });
+  const acknowledgedIdentity = _buildAcknowledgedIdentity({
+    exportState,
+    acknowledgement,
+  });
+  return {
+    exportState,
+    usedTokens: replies.paths,
+    fitIssues: acknowledgement?.fitIssues ?? [],
+    isPreviewStale: Boolean(
+      replies.lastValidAcknowledgement && exportState.kind !== "ready",
+    ),
+    ...(acknowledgedIdentity ? { acknowledgedIdentity } : {}),
+    retry: options.retry,
+  };
+}
+
 /**
- * Keeps the live player on the draft's theme: sends the item's snapshot
- * (debounced while editing, and again whenever the player reports its
- * options after loading), tracks what it acknowledges, and collects the
- * tokens it reports reading. Downloads use `exportState`, which never stays
- * pending: a refusal names its reason and a silent player times out with a
- * retry.
+ * Keeps the live player on the draft's theme: sends the item's snapshot,
+ * tracks revision-matched acknowledgements, exposes fit diagnostics and
+ * stale-preview state, and collects read tokens.
  */
 export function useCompositionTheme(
   options: Readonly<Options>,
@@ -164,27 +221,21 @@ export function useCompositionTheme(
   const replies = usePlayerReplies({
     id,
     player,
+    currentRequestKey: requestKey,
     onOptions: send,
   });
   const isTimedOut = useRequestTimeout(requestKey);
-  return {
-    exportState: ThemeExportStateModule.getThemeExportState({
-      isScene,
-      hasDraftIssues,
-      expectedHash: expected?.hash,
-      acknowledgement: ThemeExportStateModule.getCurrentAcknowledgement({
-        acknowledgement: replies.acknowledgement,
-        requestKey,
-      }),
-      isTimedOut,
-    }),
-    usedTokens: replies.paths,
-    // A new attempt is a new request, so the debounced sender posts it
-    // under its own key rather than the one that was refused or timed out.
+  return _buildCompositionThemeResult({
+    isScene,
+    hasDraftIssues,
+    expectedHash: expected?.hash,
+    requestKey,
+    isTimedOut,
+    replies,
     retry: () => {
       return setAttempt((current) => {
         return current + 1;
       });
     },
-  };
+  });
 }

@@ -4,4 +4,25 @@
 
 .previewMotionCanvasDialogCanvas {
   composes: dialog-canvas from global;
+  display: grid;
+  gap: var(--atlas-space-6, 6px);
+}
+
+.previewMotionCanvasFitAlert {
+  background: var(--mantine-color-red-light, rgba(229, 53, 35, 0.14));
+  border: 1px solid var(--mantine-color-red-outline, #e53523);
+  border-radius: var(--atlas-radius-4, 4px);
+  display: grid;
+  font-size: var(--mantine-font-size-xs, 12px);
+  gap: var(--atlas-space-4, 4px);
+  padding: var(--atlas-space-8, 8px);
+}
+
+.previewMotionCanvasStale {
+  background: var(--mantine-color-yellow-light, rgba(241, 198, 23, 0.14));
+  border: 1px solid var(--mantine-color-yellow-outline, #d7ae06);
+  border-radius: var(--atlas-radius-4, 4px);
+  font-size: var(--mantine-font-size-xs, 12px);
+  margin: 0;
+  padding: var(--atlas-space-6, 6px) var(--atlas-space-8, 8px);
 }

@@ -34,6 +34,8 @@ export const ESSENTIAL_TOKEN_PATHS = [
   "color.accent",
   "color.ground",
   "color.text",
+  "atomic.fontFamily.primary",
+  "atomic.fontFamily.code",
   "atomic.fontFamily.figtree",
   "stroke.default",
   "stroke.scale",

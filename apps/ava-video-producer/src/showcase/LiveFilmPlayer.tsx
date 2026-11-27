@@ -21,7 +21,7 @@ import { GatedLiveFilm } from "./GatedLiveFilm";
 import { LIVE_FILM_ID } from "./liveFilmId";
 import { postToParentGallery } from "./postToParentGallery";
 import { readSavedPlayback } from "./readSavedPlayback/readSavedPlayback";
-import { useFilmControl } from "./useFilmControl";
+import { useFilmControl, type AppliedThemeRequest } from "./useFilmControl";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Film } from "./showcase.types";
 
@@ -153,17 +153,25 @@ function useLiveFilmState({
   const [appearance, setAppearance] = useState(() => {
     return _getInitialAppearance(continuity);
   });
-  const [theme, setTheme] = useState<VideoThemeSnapshot | undefined>(
-    film.theme,
-  );
+  const [themeRequest, setThemeRequest] = useState<{
+    snapshot: VideoThemeSnapshot | undefined;
+    hash?: string;
+    requestKey?: string;
+  }>(() => {
+    return { snapshot: film.theme };
+  });
   const [captions, setCaptions] = useState(saved?.captions ?? true);
   const [speed, setSpeed] = useState(saved?.speed ?? 1);
   const [loop, setLoop] = useState(saved?.loop ?? false);
   return {
     appearance,
     setAppearance,
-    theme,
-    setTheme,
+    theme: themeRequest.snapshot,
+    themeHash: themeRequest.hash,
+    requestKey: themeRequest.requestKey,
+    setThemeRequest: (applied: Readonly<AppliedThemeRequest>) => {
+      setThemeRequest({ ...applied });
+    },
     captions,
     setCaptions,
     speed,
@@ -234,7 +242,7 @@ function useLiveFilmControl(options: LiveFilmControlOptions) {
       state.setAppearance(nextAppearance);
       state.setCaptions(nextAppearance.captions);
     },
-    onTheme: state.setTheme,
+    onTheme: state.setThemeRequest,
     onSpeed: state.setSpeed,
     onLoop: state.setLoop,
   });
@@ -246,16 +254,12 @@ function useLiveFilmControl(options: LiveFilmControlOptions) {
 export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
   const player = useRef<PlayerRef>(null);
   const continuity = _findContinuityShot(film);
-  const state = useLiveFilmState({
-    film,
-    continuity,
-  });
-  const { appearance, theme, captions, speed, loop } = state;
+  const state = useLiveFilmState({ film, continuity });
   const usage = useObservedTokenUsage();
   const { previewPlan, previewFrames } = usePreviewTiming({
     film,
-    appearance,
-    theme,
+    appearance: state.appearance,
+    theme: state.theme,
     isContinuity: Boolean(continuity),
   });
   useFilmPlayerControls({
@@ -269,19 +273,22 @@ export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
     <div className="liveFilm">
       <VideoTokenUsageContext.Provider value={usage.report}>
         <GatedLiveFilm
-          film={{ ...film, theme, plan: previewPlan }}
+          film={{ ...film, theme: state.theme, plan: previewPlan }}
           player={player}
           previewFrames={previewFrames}
-          captions={captions}
-          speed={speed}
-          loop={loop}
+          captions={state.captions}
+          speed={state.speed}
+          loop={state.loop}
           autoPlay={saved?.playing ?? false}
           initialFrame={_getInitialFrame(previewFrames)}
+          themeHash={state.themeHash}
+          requestKey={state.requestKey}
+          shouldPostToParent
           onPlay={_notifyParentFilmPlaying}
         />
       </VideoTokenUsageContext.Provider>
       {film.plan?.captions && !continuity ? (
-        <CaptionToggle captions={captions} onChange={state.setCaptions} />
+        <CaptionToggle captions={state.captions} onChange={state.setCaptions} />
       ) : null}
     </div>
   );

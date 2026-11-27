@@ -1,18 +1,53 @@
 import { useState } from "react";
 import { FilmDownloads } from "../../../../showcase/FilmDownloads/FilmDownloads";
-import { ThemeDrafts } from "../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import {
+  ThemeDrafts,
+  type ThemeDraft,
+} from "../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { useGalleryVideoTheme } from "../../GalleryVideoTheme/useGalleryVideoTheme";
+import type { VideoThemeLibrary } from "../../../videoTheme/videoTheme.types";
 import type { Props as PreviewProps } from "./PreviewDialogContent/PreviewDialogContent";
+
+async function _runStockDownload(
+  options: Readonly<{
+    preset: PreviewProps["preset"];
+    contentState: PreviewProps["contentState"];
+    library: VideoThemeLibrary;
+    themeId: string;
+    validDraft: ThemeDraft;
+    onStatus: (message: string) => void;
+  }>,
+): Promise<void> {
+  await FilmDownloads.downloadFilm({
+    id: `stock-${options.preset.id}`,
+    options: {
+      schemaVersion: 1,
+      input: options.contentState.resolvedInput,
+      theme: ThemeDrafts.toExportTheme({
+        library: options.library,
+        themeId: options.themeId,
+        draft: options.validDraft,
+        itemId: options.preset.id,
+      }),
+    },
+    onStatus: (status) => {
+      options.onStatus(status.message);
+    },
+  });
+}
 
 /**
  * Tracks an MP4 download of the previewed motion with the theme the preview
  * shows, unsaved edits included, and surfaces progress and failures. An
- * invalid draft cannot be exported.
+ * invalid or overflowing draft cannot be exported.
  */
 export function usePreviewDownload({
   preset,
   contentState,
-}: Readonly<Pick<PreviewProps, "preset" | "contentState">>): {
+  isFitReady = true,
+}: Readonly<
+  Pick<PreviewProps, "preset" | "contentState"> & { isFitReady?: boolean }
+>): {
   exporting: boolean;
   exportStatus: string;
   canExport: boolean;
@@ -24,21 +59,13 @@ export function usePreviewDownload({
   const download = async () => {
     setExporting(true);
     try {
-      await FilmDownloads.downloadFilm({
-        id: `stock-${preset.id}`,
-        options: {
-          schemaVersion: 1,
-          input: contentState.resolvedInput,
-          theme: ThemeDrafts.toExportTheme({
-            library,
-            themeId,
-            draft: validDraft,
-            itemId: preset.id,
-          }),
-        },
-        onStatus: (status) => {
-          return setExportStatus(status.message);
-        },
+      await _runStockDownload({
+        preset,
+        contentState,
+        library,
+        themeId,
+        validDraft,
+        onStatus: setExportStatus,
       });
     } catch (error) {
       setExportStatus(
@@ -48,5 +75,10 @@ export function usePreviewDownload({
       setExporting(false);
     }
   };
-  return { exporting, exportStatus, canExport: !hasIssues, download };
+  return {
+    exporting,
+    exportStatus,
+    canExport: !hasIssues && isFitReady,
+    download,
+  };
 }

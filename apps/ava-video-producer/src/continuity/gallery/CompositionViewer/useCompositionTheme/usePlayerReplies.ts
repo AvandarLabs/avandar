@@ -1,25 +1,32 @@
 import { useEffect, useState } from "react";
 import { receiveCompositionPlayerReply } from "./receiveCompositionPlayerReply";
 import type { Player, PlayerReplies } from "./useCompositionTheme.types";
+
+function _makeEmptyReplies(id: string): PlayerReplies {
+  return { id, byRequestKey: {}, paths: [] };
+}
+
 /**
- * The live player's theme acknowledgement, tagged with the request the
- * player echoed (never the request that is current on arrival), and its
- * token usage for film `id`. Both reset whenever the id changes, so a reply
- * from an earlier visit to the same film never stands in for its new
- * player's answer.
+ * The live player's theme acknowledgement, tagged with the request the player
+ * echoed (never overwritten by late answers from superseded revisions), and
+ * its token usage for film `id`. Both reset whenever `id` changes.
  */
 export function usePlayerReplies({
   id,
   player,
+  currentRequestKey,
   onOptions,
 }: Readonly<{
   id: string;
   player: Player;
+  currentRequestKey?: string;
   onOptions: () => void;
 }>): PlayerReplies {
-  const [replies, setReplies] = useState<PlayerReplies>({ id, paths: [] });
+  const [replies, setReplies] = useState<PlayerReplies>(() => {
+    return _makeEmptyReplies(id);
+  });
   if (replies.id !== id) {
-    setReplies({ id, paths: [] });
+    setReplies(_makeEmptyReplies(id));
   }
   useEffect(
     function receivePlayerReplies() {
@@ -30,14 +37,20 @@ export function usePlayerReplies({
         ) {
           return;
         }
-        receiveCompositionPlayerReply({ event, id, onOptions, setReplies });
+        receiveCompositionPlayerReply({
+          event,
+          id,
+          currentRequestKey,
+          onOptions,
+          setReplies,
+        });
       };
       window.addEventListener("message", receive);
       return () => {
         return window.removeEventListener("message", receive);
       };
     },
-    [id, player, onOptions],
+    [id, player, currentRequestKey, onOptions],
   );
-  return replies.id === id ? replies : { id, paths: [] };
+  return replies.id === id ? replies : _makeEmptyReplies(id);
 }

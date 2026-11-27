@@ -10,7 +10,12 @@ import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  boundFilmTextFitIssues,
+  filmTextFitIssueSchema,
+} from "./filmThemeFitMessageHelpers";
 import type { VideoThemeIssue } from "../../videoTheme/videoTheme.types";
+import type { FilmTextFitIssue } from "../textFit/filmTextFit.types";
 
 const MAX_ISSUES = 100;
 const MAX_ISSUE_PATH_LENGTH = 512;
@@ -19,6 +24,7 @@ const MAX_TOKEN_PATHS = 4096;
 const MAX_TOKEN_PATH_LENGTH = 256;
 const MAX_FILM_ID_LENGTH = 256;
 const MAX_REQUEST_KEY_LENGTH = 512;
+const MAX_SIGNATURE_LENGTH = 256;
 /**
  * Controls that change a film's look, so they must name the film they target.
  */
@@ -32,17 +38,22 @@ export const FILM_REFUSAL_CODES = [
   "payload-unreadable",
   "theme-unresolvable",
   "film-unsupported",
+  "text-fit-failed",
+  "font-load-failed",
 ] as const;
 const [
   PAYLOAD_TOO_LARGE,
   PAYLOAD_UNREADABLE,
   THEME_UNRESOLVABLE,
   FILM_UNSUPPORTED,
+  TEXT_FIT_FAILED,
+  FONT_LOAD_FAILED,
 ] = FILM_REFUSAL_CODES;
 const snapshotSchema = z.strictObject({
   themeId: z.string().regex(VIDEO_THEME_SLUG_PATTERN),
   documents: z.array(videoThemeDocumentSchema).max(8),
   patches: z.array(videoThemePatchSchema).max(4),
+  expectedTypographySignature: z.string().max(MAX_SIGNATURE_LENGTH).optional(),
 });
 const issueSchema = z.strictObject({
   path: z.string().max(MAX_ISSUE_PATH_LENGTH),
@@ -50,18 +61,24 @@ const issueSchema = z.strictObject({
 });
 /** Names the theme request a control carries, so the answer can echo it. */
 const requestKeySchema = z.string().max(MAX_REQUEST_KEY_LENGTH);
+const signatureSchema = z.string().max(MAX_SIGNATURE_LENGTH);
 const acknowledgementSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("film-theme"),
     id: z.string(),
     hash: z.string(),
     requestKey: requestKeySchema.optional(),
+    filmFontSignature: signatureSchema.optional(),
+    fitOk: z.boolean().optional(),
+    fontsReady: z.boolean().optional(),
   }),
   z.strictObject({
     type: z.literal("film-theme-error"),
     id: z.string(),
     issues: z.array(issueSchema).max(MAX_ISSUES),
     requestKey: requestKeySchema.optional(),
+    filmFontSignature: signatureSchema.optional(),
+    fitIssues: z.array(filmTextFitIssueSchema).max(MAX_ISSUES).optional(),
   }),
 ]);
 const tokensUsedSchema = z.strictObject({
@@ -237,6 +254,65 @@ function _makeUnsupportedThemeErrorFromMessage({
     requestKey,
   });
 }
+/** Builds a ready theme acknowledgement once fit and font loading succeed. */
+function _makeReadyAcknowledgementFromTheme(
+  options: Readonly<{
+    id: string;
+    hash: string;
+    filmFontSignature: string;
+    requestKey?: string;
+  }>,
+): FilmThemeAcknowledgement {
+  return _withRequestKey({
+    message: {
+      type: "film-theme",
+      id: options.id,
+      hash: options.hash,
+      filmFontSignature: options.filmFontSignature,
+      fitOk: true,
+      fontsReady: true,
+    },
+    requestKey: options.requestKey,
+  });
+}
+/** Builds a structured refusal when a draft fails themed text fit. */
+function _makeFitErrorFromIssues(
+  options: Readonly<{
+    id: string;
+    filmFontSignature: string;
+    fitIssues: readonly FilmTextFitIssue[];
+    requestKey?: string;
+  }>,
+): FilmThemeAcknowledgement {
+  return _withRequestKey({
+    message: {
+      type: "film-theme-error",
+      id: options.id,
+      filmFontSignature: options.filmFontSignature,
+      issues: [{ path: "", message: TEXT_FIT_FAILED }],
+      fitIssues: boundFilmTextFitIssues(options.fitIssues),
+    },
+    requestKey: options.requestKey,
+  });
+}
+/** Builds a refusal when required local fonts fail to load in the player. */
+function _makeFontLoadErrorFromMessage(
+  options: Readonly<{
+    id: string;
+    filmFontSignature: string;
+    requestKey?: string;
+  }>,
+): FilmThemeAcknowledgement {
+  return _withRequestKey({
+    message: {
+      type: "film-theme-error",
+      id: options.id,
+      filmFontSignature: options.filmFontSignature,
+      issues: [{ path: "", message: FONT_LOAD_FAILED }],
+    },
+    requestKey: options.requestKey,
+  });
+}
 /**
  * The usage message the live player posts as its film reads tokens. It
  * keeps within the limits the gallery checks: overlong paths are dropped and
@@ -318,6 +394,12 @@ export const FilmThemeMessages = {
    * to apply a theme to, so the gallery stops waiting for a hash.
    */
   makeUnsupportedThemeErrorFromMessage: _makeUnsupportedThemeErrorFromMessage,
+  /** Builds a ready acknowledgement once fit and font loading succeed. */
+  makeReadyAcknowledgementFromTheme: _makeReadyAcknowledgementFromTheme,
+  /** Builds a structured refusal when a draft fails themed text fit. */
+  makeFitErrorFromIssues: _makeFitErrorFromIssues,
+  /** Builds a refusal when required local fonts fail to load in the player. */
+  makeFontLoadErrorFromMessage: _makeFontLoadErrorFromMessage,
   /** The usage message the live player posts as its film reads tokens. */
   makeTokensUsedMessageFromTokens: _makeTokensUsedMessageFromTokens,
   /** Whether a posted message is a theme acknowledgement for this film. */

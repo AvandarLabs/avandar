@@ -4,6 +4,7 @@ import { TokenControl } from "../TokenControl";
 import { useTokenEditor } from "../TokenEditorContext";
 import { TokenRows } from "../TokenRows/TokenRows";
 import { type TokenRow } from "../TokenRows/TokenRows.types";
+import { getFontFamilyScopeFromRows } from "./getFontFamilyScopeFromRows";
 import { ItemOverrideNote } from "./ItemOverrideNote/ItemOverrideNote";
 import css from "./TokenRow.module.css";
 import { TokenRowHeader } from "./TokenRowHeader/TokenRowHeader";
@@ -12,6 +13,23 @@ import { useTokenRowLabel } from "./useTokenRowLabel";
 import type { ReactNode } from "react";
 
 type Props = { row: TokenRow };
+
+function _getRowDescription(
+  options: Readonly<{
+    row: TokenRow;
+    rows: readonly TokenRow[];
+    scopeLabel: string;
+  }>,
+): string {
+  if (!options.row.path.startsWith("atomic.fontFamily.")) {
+    return options.row.definition.description;
+  }
+  return getFontFamilyScopeFromRows({
+    rows: options.rows,
+    tokenPath: options.row.path,
+    scopeLabel: options.scopeLabel,
+  });
+}
 
 /**
  * One token: its name and state, its control, its path and description, and
@@ -28,6 +46,15 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
   });
   const isInherited =
     editor.scope.kind === "item" && row.overrideState === "none";
+  const scopeLabel =
+    editor.scope.kind === "item" && editor.item
+      ? editor.item.scopeLabel
+      : "Whole theme";
+  const description = _getRowDescription({
+    row,
+    rows: editor.rows,
+    scopeLabel,
+  });
   return (
     <div
       className={clsx(css.tokenRow, isInherited && css.tokenRowInherited)}
@@ -44,8 +71,7 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
         <TokenControl row={row} label={label} />
       </RowIssueContext.Provider>
       <p className={css.tokenRowMeta}>
-        <code className={css.tokenRowPath}>{row.path}</code>{" "}
-        {row.definition.description}
+        <code className={css.tokenRowPath}>{row.path}</code> {description}
       </p>
       {issue ? (
         <TokenRowIssue issue={issue} kind={row.definition.kind} />
