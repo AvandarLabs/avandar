@@ -42,56 +42,30 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-function _patchDefaultStroke(
-  scale: number,
-  defaultWidth?: number,
-): VideoThemeSource {
-  return fixtures.patchTheme({
-    font: "inter",
-    patch: {
-      other: {
-        video: {
-          atomic: {
-            multiplier: { selected: scale },
-            ...(defaultWidth !== undefined
-              ? { strokeWidth: { selected: defaultWidth } }
-              : {}),
-          },
-          semantic: {
-            stroke: {
-              scale: "$atomic.multiplier.selected",
-              ...(defaultWidth !== undefined
-                ? { default: "$atomic.strokeWidth.selected" }
-                : {}),
-            },
-          },
-        },
-      },
-    },
-  });
-}
+const BOLD_WIDE = { weight: 700, letterSpacing: 0.4 } as const;
 
-function _patchExtremeOverflowTheme(): VideoThemeSource {
+function _patchStrokeTheme(
+  scale: number,
+  strokeWidth?: number,
+  extreme = false,
+): VideoThemeSource {
+  const atomic = {
+    multiplier: { selected: scale },
+    ...(strokeWidth !== undefined
+      ? { strokeWidth: { selected: strokeWidth } }
+      : {}),
+  };
+  const stroke = {
+    scale: "$atomic.multiplier.selected",
+    ...(strokeWidth !== undefined
+      ? { default: "$atomic.strokeWidth.selected" }
+      : {}),
+    ...(extreme ? { emphasis: "$atomic.strokeWidth.selected" } : {}),
+  };
   return fixtures.patchTheme({
     font: "inter",
-    lineHeight: 5,
-    weight: 700,
-    letterSpacing: 0.4,
-    strokeWidth: 12,
-    patch: {
-      other: {
-        video: {
-          atomic: { strokeWidth: { extreme: 12 }, multiplier: { extreme: 3 } },
-          semantic: {
-            stroke: {
-              default: "$atomic.strokeWidth.extreme",
-              emphasis: "$atomic.strokeWidth.extreme",
-              scale: "$atomic.multiplier.extreme",
-            },
-          },
-        },
-      },
-    },
+    ...(extreme ? { lineHeight: 5, ...BOLD_WIDE, strokeWidth } : {}),
+    patch: { other: { video: { atomic, semantic: { stroke } } } },
   });
 }
 
@@ -126,14 +100,12 @@ test("travel frontier admits JetBrains Mono and rejects Inter on the mode label 
   const monoSource = fixtures.patchDataText({
     font: "jetbrainsMono",
     lineHeight: 2.5,
-    weight: 700,
-    letterSpacing: 0.4,
+    ...BOLD_WIDE,
   });
   const interSource = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.5,
-    weight: 700,
-    letterSpacing: 0.4,
+    ...BOLD_WIDE,
   });
   assert.equal(fixtures.report(preset, boundaryInput, monoSource).ok, true);
   assert.doesNotThrow(() => {
@@ -149,16 +121,8 @@ test("travel frontier admits JetBrains Mono and rejects Inter on the mode label 
 
 test("travel frontier tightens destination marker interior bounds against scaled circle stroke", () => {
   const input = stockContracts[preset].defaultInput;
-  const baseBounds = _getBounds(
-    input,
-    _patchDefaultStroke(1),
-    "nodes.0.marker",
-  );
-  const heavyBounds = _getBounds(
-    input,
-    _patchDefaultStroke(3),
-    "nodes.0.marker",
-  );
+  const baseBounds = _getBounds(input, _patchStrokeTheme(1), "nodes.0.marker");
+  const heavyBounds = _getBounds(input, _patchStrokeTheme(3), "nodes.0.marker");
   assert.ok(
     heavyBounds.height < baseBounds.height &&
       Math.abs(heavyBounds.height - 14) < 1e-6,
@@ -167,7 +131,7 @@ test("travel frontier tightens destination marker interior bounds against scaled
   const overflowingReport = fixtures.report(
     preset,
     input,
-    _patchDefaultStroke(3, 6),
+    _patchStrokeTheme(3, 6),
   );
   assert.equal(overflowingReport.ok, false);
   assert.ok(_hasIssue(overflowingReport, "nodes.0.marker", "height-overflow"));
@@ -181,14 +145,12 @@ test("travel frontier enforces obstacle-free vertical clearance between mode lab
   const compact = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.0,
-    weight: 700,
-    letterSpacing: 0.4,
+    ...BOLD_WIDE,
   });
   const tall = fixtures.patchDataText({
     font: "inter",
     lineHeight: 2.5,
-    weight: 700,
-    letterSpacing: 0.4,
+    ...BOLD_WIDE,
   });
   assert.equal(fixtures.report(preset, stackedInput, compact).ok, true);
   const tallReport = fixtures.report(preset, stackedInput, tall);
@@ -224,7 +186,7 @@ test("travel frontier skips whitespace ledger label transitively across adjacent
 
 test("travel frontier clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const dense = stockContracts[preset].fixtures[2].input;
-  const extremeSource = _patchExtremeOverflowTheme();
+  const extremeSource = _patchStrokeTheme(3, 12, true);
   [stockContracts[preset].defaultInput, dense].forEach((input) => {
     const slots = fixtures.slots(preset, input, extremeSource);
     assert.ok(
@@ -270,5 +232,45 @@ test("travel frontier enforces cross-column vertical clearance across blank ledg
   assert.ok(
     _hasIssue(report, "nodes.0.label", "height-overflow") &&
       _hasIssue(report, "nodes.1.index", "height-overflow"),
+  );
+});
+
+test("travel frontier scopes road cost vertical clearance per column without blaming other columns", () => {
+  const dense = stockContracts[preset].fixtures[2].input;
+  const railStyle = fixtures.patchDataText({
+    font: "inter",
+    lineHeight: 2.4,
+    weight: 700,
+    letterSpacing: 0.2,
+  });
+  const col3Input: Input = {
+    ...dense,
+    showCosts: true,
+    roads: dense.roads.map((road, index) => {
+      return { ...road, id: index === 3 ? "WWWWWWWWWWWW" : `r${index}` };
+    }),
+  };
+  assert.equal(fixtures.report(preset, col3Input, railStyle).ok, true);
+  const col0Input: Input = {
+    ...col3Input,
+    roads: dense.roads.map((road, index) => {
+      return index === 0
+        ? { ...road, id: "WWWWWWWWWWWW" }
+        : index === 4
+          ? { ...road, id: "", minutes: 20 }
+          : { ...road, id: `r${index}` };
+    }),
+  };
+  const col0Issues = new Set(
+    fixtures.report(preset, col0Input, railStyle).issues.map((issue) => {
+      return issue.slotId;
+    }),
+  );
+  assert.equal(col0Issues.has("roads.0.id"), true);
+  assert.equal(col0Issues.has("roads.4.minutes"), true);
+  ["roads.5.id", "roads.5.minutes", "roads.6.id", "roads.6.minutes"].forEach(
+    (slotId) => {
+      assert.equal(col0Issues.has(slotId), false, slotId);
+    },
   );
 });

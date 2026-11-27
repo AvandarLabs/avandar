@@ -126,9 +126,16 @@ function _addRoadCostRelations(
   rows.forEach((rowIds) => {
     _linkChain(map, rowIds, "horizontal");
   });
-  if (rows[1].length > 0) {
-    _linkPairs(map, rows[0], rows[1], "vertical");
-  }
+  input.roads.forEach((_road, index) => {
+    if (index + 4 < input.roads.length) {
+      _linkPairs(
+        map,
+        [`roads.${index}.id`, `roads.${index}.minutes`],
+        [`roads.${index + 4}.id`, `roads.${index + 4}.minutes`],
+        "vertical",
+      );
+    }
+  });
 }
 
 /**
