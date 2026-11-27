@@ -19,6 +19,13 @@ import type {
 import type { Input } from "../presets/TravelTimeNetworkFrontier/TravelTimeNetworkFrontier.schema";
 
 const preset = "travel-time-network-frontier";
+const BOLD_WIDE = { weight: 700, letterSpacing: 0.4 } as const;
+
+type StrokeThemeOptions = {
+  scale: number;
+  strokeWidth?: number;
+  isExtreme?: boolean;
+};
 
 function _hasIssue(
   report: TextFitReport,
@@ -42,13 +49,10 @@ function _getBounds(
   return slot.availableBounds;
 }
 
-const BOLD_WIDE = { weight: 700, letterSpacing: 0.4 } as const;
-
 function _patchStrokeTheme(
-  scale: number,
-  strokeWidth?: number,
-  extreme = false,
+  options: Readonly<StrokeThemeOptions>,
 ): VideoThemeSource {
+  const { scale, strokeWidth, isExtreme = false } = options;
   const atomic = {
     multiplier: { selected: scale },
     ...(strokeWidth !== undefined
@@ -60,11 +64,11 @@ function _patchStrokeTheme(
     ...(strokeWidth !== undefined
       ? { default: "$atomic.strokeWidth.selected" }
       : {}),
-    ...(extreme ? { emphasis: "$atomic.strokeWidth.selected" } : {}),
+    ...(isExtreme ? { emphasis: "$atomic.strokeWidth.selected" } : {}),
   };
   return fixtures.patchTheme({
     font: "inter",
-    ...(extreme ? { lineHeight: 5, ...BOLD_WIDE, strokeWidth } : {}),
+    ...(isExtreme ? { lineHeight: 5, ...BOLD_WIDE, strokeWidth } : {}),
     patch: { other: { video: { atomic, semantic: { stroke } } } },
   });
 }
@@ -121,8 +125,16 @@ test("travel frontier admits JetBrains Mono and rejects Inter on the mode label 
 
 test("travel frontier tightens destination marker interior bounds against scaled circle stroke", () => {
   const input = stockContracts[preset].defaultInput;
-  const baseBounds = _getBounds(input, _patchStrokeTheme(1), "nodes.0.marker");
-  const heavyBounds = _getBounds(input, _patchStrokeTheme(3), "nodes.0.marker");
+  const baseBounds = _getBounds(
+    input,
+    _patchStrokeTheme({ scale: 1 }),
+    "nodes.0.marker",
+  );
+  const heavyBounds = _getBounds(
+    input,
+    _patchStrokeTheme({ scale: 3 }),
+    "nodes.0.marker",
+  );
   assert.ok(
     heavyBounds.height < baseBounds.height &&
       Math.abs(heavyBounds.height - 14) < 1e-6,
@@ -131,7 +143,7 @@ test("travel frontier tightens destination marker interior bounds against scaled
   const overflowingReport = fixtures.report(
     preset,
     input,
-    _patchStrokeTheme(3, 6),
+    _patchStrokeTheme({ scale: 3, strokeWidth: 6 }),
   );
   assert.equal(overflowingReport.ok, false);
   assert.ok(_hasIssue(overflowingReport, "nodes.0.marker", "height-overflow"));
@@ -186,7 +198,11 @@ test("travel frontier skips whitespace ledger label transitively across adjacent
 
 test("travel frontier clamps extreme post-clearance bounds without emitting invalid-input", () => {
   const dense = stockContracts[preset].fixtures[2].input;
-  const extremeSource = _patchStrokeTheme(3, 12, true);
+  const extremeSource = _patchStrokeTheme({
+    scale: 3,
+    strokeWidth: 12,
+    isExtreme: true,
+  });
   [stockContracts[preset].defaultInput, dense].forEach((input) => {
     const slots = fixtures.slots(preset, input, extremeSource);
     assert.ok(
@@ -243,16 +259,16 @@ test("travel frontier scopes road cost vertical clearance per column without bla
     weight: 700,
     letterSpacing: 0.2,
   });
-  const col3Input: Input = {
+  const column3Input: Input = {
     ...dense,
     showCosts: true,
     roads: dense.roads.map((road, index) => {
       return { ...road, id: index === 3 ? "WWWWWWWWWWWW" : `r${index}` };
     }),
   };
-  assert.equal(fixtures.report(preset, col3Input, railStyle).ok, true);
-  const col0Input: Input = {
-    ...col3Input,
+  assert.equal(fixtures.report(preset, column3Input, railStyle).ok, true);
+  const column0Input: Input = {
+    ...column3Input,
     roads: dense.roads.map((road, index) => {
       return index === 0
         ? { ...road, id: "WWWWWWWWWWWW" }
@@ -261,16 +277,16 @@ test("travel frontier scopes road cost vertical clearance per column without bla
           : { ...road, id: `r${index}` };
     }),
   };
-  const col0Issues = new Set(
-    fixtures.report(preset, col0Input, railStyle).issues.map((issue) => {
+  const column0IssueSlotIds = new Set(
+    fixtures.report(preset, column0Input, railStyle).issues.map((issue) => {
       return issue.slotId;
     }),
   );
-  assert.equal(col0Issues.has("roads.0.id"), true);
-  assert.equal(col0Issues.has("roads.4.minutes"), true);
+  assert.equal(column0IssueSlotIds.has("roads.0.id"), true);
+  assert.equal(column0IssueSlotIds.has("roads.4.minutes"), true);
   ["roads.5.id", "roads.5.minutes", "roads.6.id", "roads.6.minutes"].forEach(
     (slotId) => {
-      assert.equal(col0Issues.has(slotId), false, slotId);
+      assert.equal(column0IssueSlotIds.has(slotId), false, slotId);
     },
   );
 });
