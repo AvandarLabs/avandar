@@ -21,7 +21,7 @@ export type Shot = Storyboard["shots"][number];
  * render caption options, or Classic validation when options are omitted.
  */
 export function makeStoryboardSchemaFromOptions(
-  options?: StoryboardValidationOptions,
+  options?: Readonly<StoryboardValidationOptions>,
 ): z.ZodType<Storyboard> {
   return storyboardStructureSchema.superRefine((plan, context) => {
     validateStoryboard(plan, context, options);

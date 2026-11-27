@@ -10,13 +10,13 @@ import type {
   VideoThemeSource,
 } from "../../../videoTheme/videoTheme.types";
 
-/** Overrides for building a curated stage video theme source in tests. */
-export type ThemeSourceOptions = {
+type ThemeSourceOptions = {
   fontId?: "figtreeStudio" | "inter";
   letterSpacing?: number;
   captionSize?: number;
   strokeScale?: number;
   figures?: "normal" | "tabular-nums";
+  heroLineHeight?: number;
 };
 
 /** Long narration sentence that exceeds the minimum 160px caption band. */
@@ -36,24 +36,40 @@ export const AVANDAR_SHOT = {
   props: { feature: "explorer", fromFrame: 0, mode: "full" },
 };
 
-function _buildStagePatch(
+function _buildStageTextRoles(
   options: Readonly<ThemeSourceOptions>,
 ): VideoThemePatch {
   const family = options.fontId ?? "figtreeStudio";
   const shared = { family };
-  const caption = {
-    family,
-    ...(options.captionSize === undefined ? {} : { size: options.captionSize }),
-    ...(options.letterSpacing === undefined
-      ? {}
-      : { letterSpacing: options.letterSpacing }),
+  return {
+    caption: {
+      family,
+      ...(options.captionSize === undefined
+        ? {}
+        : { size: options.captionSize }),
+      ...(options.letterSpacing === undefined
+        ? {}
+        : { letterSpacing: options.letterSpacing }),
+    },
+    sceneHeading: { family, lineHeight: 1.25 },
+    sceneBody: shared,
+    cardTitle: shared,
+    figure: {
+      family,
+      ...(options.figures === undefined
+        ? {}
+        : { fontVariantNumeric: options.figures }),
+    },
+    heroFigure: { family, lineHeight: options.heroLineHeight ?? 1.25 },
+    windowHeadline: shared,
+    barLabel: shared,
+    wordmark: shared,
   };
-  const figure = {
-    family,
-    ...(options.figures === undefined
-      ? {}
-      : { fontVariantNumeric: options.figures }),
-  };
+}
+
+function _buildStagePatch(
+  options: Readonly<ThemeSourceOptions>,
+): VideoThemePatch {
   const stroke =
     options.strokeScale === undefined
       ? {}
@@ -63,19 +79,7 @@ function _buildStagePatch(
       video: {
         semantic: {
           ...stroke,
-          text: {
-            stage: {
-              caption,
-              sceneHeading: { family, lineHeight: 1.25 },
-              sceneBody: shared,
-              cardTitle: shared,
-              figure,
-              heroFigure: shared,
-              windowHeadline: shared,
-              barLabel: shared,
-              wordmark: shared,
-            },
-          },
+          text: { stage: _buildStageTextRoles(options) },
         },
       },
     },
@@ -180,10 +184,13 @@ export function loadContinuityStoryboardFixture(): {
 }
 
 /** Builds one TiltedWindow pair column fixture for race counter tests. */
-export function makeRaceColumnFixture(
-  label: string,
-  to: number,
-): {
+export function makeRaceColumnFixture({
+  label,
+  to,
+}: Readonly<{
+  label: string;
+  to: number;
+}>): {
   label: string;
   window: { kind: "image"; src: string };
   counter: { from: number; to: number; startFrame: number; endFrame: number };
@@ -209,16 +216,3 @@ export function renderThemedElement({
     createElement(VideoThemeProvider, { source, children }),
   );
 }
-
-/** Shared helpers for themed caption and stage geometry tests. */
-export const ThemedStageTestHelpers = {
-  LONG_CUE,
-  NARROW_FIT_CUE,
-  AVANDAR_SHOT,
-  makeStageThemeSource,
-  makeThemeFromSource,
-  makeStoryboardPlanFixture,
-  loadContinuityStoryboardFixture,
-  makeRaceColumnFixture,
-  renderThemedElement,
-};

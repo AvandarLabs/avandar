@@ -13,6 +13,20 @@ const ITEM_LIST_STYLE: CSSProperties = {
   listStyle: "none",
 };
 
+function _getItemListStyle(role: Props["role"]): CSSProperties {
+  if (!role) {
+    return ITEM_LIST_STYLE;
+  }
+  return {
+    ...ITEM_LIST_STYLE,
+    ...StageTheme.getStageTextStyle({
+      role,
+      fields: [],
+      sizePx: GRAPH_ITEM_FONT_SIZE,
+    }),
+  };
+}
+
 /** A node's list items, cascading in two list staggers apart under its
  *  label. */
 export function GraphNodeItems({
@@ -26,15 +40,8 @@ export function GraphNodeItems({
   if (!node.items?.length) {
     return null;
   }
-  const roleStyle = role
-    ? StageTheme.getStageTextStyle({
-        role,
-        fields: [],
-        sizePx: GRAPH_ITEM_FONT_SIZE,
-      })
-    : {};
   return (
-    <ul style={{ ...ITEM_LIST_STYLE, ...roleStyle }}>
+    <ul style={_getItemListStyle(role)}>
       {node.items.map((item, index) => {
         return (
           // prettier-ignore

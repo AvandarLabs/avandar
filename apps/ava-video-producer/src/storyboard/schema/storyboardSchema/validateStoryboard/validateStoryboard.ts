@@ -20,14 +20,14 @@ type EffectiveShotThemeOptions = {
   plan: Readonly<StoryboardPlan>;
   shot: StoryboardShot;
   planTheme: Readonly<ResolvedVideoTheme> | undefined;
-  options: StoryboardValidationOptions | undefined;
+  options: Readonly<StoryboardValidationOptions> | undefined;
 };
 
 type ValidateAllShotsOptions = {
   plan: Readonly<StoryboardPlan>;
   planTheme: Readonly<ResolvedVideoTheme> | undefined;
   sceneHeight: number | undefined;
-  options: StoryboardValidationOptions | undefined;
+  options: Readonly<StoryboardValidationOptions> | undefined;
   issue: StoryboardIssue;
 };
 
@@ -36,7 +36,7 @@ function _getEffectivePlanTheme({
   options,
 }: Readonly<{
   plan: Readonly<StoryboardPlan>;
-  options: StoryboardValidationOptions | undefined;
+  options: Readonly<StoryboardValidationOptions> | undefined;
 }>): Readonly<ResolvedVideoTheme> | undefined {
   if (options?.theme) {
     return options.theme;
@@ -134,7 +134,7 @@ function _checkUniquePlanIds({
 export function validateStoryboard(
   plan: StoryboardPlan,
   context: z.RefinementCtx,
-  options?: StoryboardValidationOptions,
+  options?: Readonly<StoryboardValidationOptions>,
 ): void {
   const issue = (message: string): void => {
     return context.addIssue({ code: "custom", message });

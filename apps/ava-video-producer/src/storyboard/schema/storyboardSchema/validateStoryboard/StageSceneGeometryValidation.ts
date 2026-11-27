@@ -184,7 +184,7 @@ function _checkBarComparisonGeometry({
       height: bounds.height * 0.3,
       requested: 150,
       minimum: 40,
-      role: { ...theme.semantic.text.stage.heroFigure, lineHeight: undefined },
+      role: theme.semantic.text.stage.heroFigure,
     });
   });
 }

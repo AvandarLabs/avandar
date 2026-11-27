@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   plan: Storyboard;
   frame: number;
-  captionOptions?: StoryFilmCaptionOptions;
+  captionOptions?: Readonly<StoryFilmCaptionOptions>;
 };
 
 /** Shows the active storyboard caption for `FilmFrame` at a film frame. */

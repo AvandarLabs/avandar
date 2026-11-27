@@ -1,6 +1,6 @@
 /**
- * Verifies counter range sizing, mixed-theme envelopes, pill alignment,
- * stage subcomponent CSS presentation, and preflight geometry lockstep.
+ * Verifies counter range sizing, mixed-theme envelopes, baseline alignment,
+ * and Classic parity across stage layout primitives.
  */
 import "../../../../scripts/yaml/registerYaml";
 import "../../../../tests/helpers/registerRemotionTestHooks";
@@ -9,36 +9,27 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const { BarComparisonScene } =
-  await import("../../BarComparisonScene/BarComparisonScene");
 const { GraphEdgeLabel } =
   await import("../../GraphScene/GraphEdgeView/GraphEdgeLabel/GraphEdgeLabel");
-const { GraphScene } = await import("../../GraphScene/GraphScene");
-const { MetricScene } = await import("../../MetricScene/MetricScene");
 const { StageTheme } = await import("../../StageTheme/StageTheme");
-const { TiltedWindowScene } =
-  await import("../../TiltedWindowScene/TiltedWindowScene");
 const { GraphLayout } = await import("../GraphLayout");
 const { TextLayout } = await import("../TextLayout");
-const { parseStoryboard, storyboardSchema } =
-  await import("../../../storyboard/schema/schema");
-const {
-  makeRaceColumnFixture,
-  makeStageThemeSource,
-  makeStoryboardPlanFixture,
-  makeThemeFromSource,
-  renderThemedElement,
-} = await import("./themedStageTestHelpers");
+const { makeStageThemeSource, makeThemeFromSource } =
+  await import("./themedStageTestHelpers");
+
+const INTER_NORMAL_THEME = makeThemeFromSource(
+  makeStageThemeSource({ fontId: "inter", figures: "normal" }),
+);
+const FIGTREE_THEME = makeThemeFromSource(
+  makeStageThemeSource({ fontId: "figtreeStudio" }),
+);
 
 function _identity(value: number): number {
   return value;
 }
 
 test("counter range envelope covers wider proportional intermediate digits", () => {
-  const theme = makeThemeFromSource(
-    makeStageThemeSource({ fontId: "inter", figures: "normal" }),
-  );
-  const role = theme.semantic.text.stage.figure;
+  const role = INTER_NORMAL_THEME.semantic.text.stage.figure;
   const envelope = TextLayout.getCounterRangeEnvelope({
     from: 1111,
     to: 1777,
@@ -71,27 +62,45 @@ test("counter range envelope covers wider proportional intermediate digits", () 
     unit: "ms",
     roles: {
       figure: role,
-      label: theme.semantic.text.stage.caption,
-      unit: theme.semantic.text.stage.sceneBody,
-      detail: theme.semantic.text.stage.sceneBody,
+      label: INTER_NORMAL_THEME.semantic.text.stage.caption,
+      unit: INTER_NORMAL_THEME.semantic.text.stage.sceneBody,
+      detail: INTER_NORMAL_THEME.semantic.text.stage.sceneBody,
     },
   });
   assert.ok(fitted.numberSize < 100);
 });
 
-test("counter range matches formatStageMetric on -8.5 and mixed figure+unit", () => {
-  const curatedTheme = makeThemeFromSource(
-    makeStageThemeSource({ fontId: "inter", figures: "normal" }),
-  );
-  const classicTheme = StageTheme.getClassicStageTheme();
+test("counter range envelope covers signed decimal precision across zero", () => {
+  const role = INTER_NORMAL_THEME.semantic.text.stage.figure;
+  const signed = TextLayout.getCounterRangeEnvelope({
+    from: -11.11,
+    to: 17.77,
+    precision: 2,
+    fontSize: 80,
+    role,
+  });
+  const widestIntermediate = TextLayout.measureTextWidth({
+    text: "-10.44",
+    fontSize: 80,
+    role,
+  });
+  assert.ok(signed.width >= widestIntermediate);
+});
+
+test("counter range matches formatStageMetric rounding on negative half-steps", () => {
   const negativeHalf = TextLayout.getCounterRangeEnvelope({
     from: -8.5,
     to: -8.5,
     precision: 0,
     fontSize: 80,
-    role: curatedTheme.semantic.text.stage.figure,
+    role: INTER_NORMAL_THEME.semantic.text.stage.figure,
   });
   assert.equal(negativeHalf.widestText, "-9");
+});
+
+test("counter range measures curated unitRole when figure role is Classic", () => {
+  const classicTheme = StageTheme.getClassicStageTheme();
+  const unitRole = INTER_NORMAL_THEME.semantic.text.stage.sceneBody;
   const mixed = TextLayout.getCounterRangeEnvelope({
     from: 10,
     to: 99,
@@ -99,33 +108,35 @@ test("counter range matches formatStageMetric on -8.5 and mixed figure+unit", ()
     role: classicTheme.semantic.text.stage.figure,
     unit: "ms",
     unitSize: 40,
-    unitRole: curatedTheme.semantic.text.stage.sceneBody,
+    unitRole,
   });
   const expectedUnitWidth = TextLayout.measureTextWidth({
     text: "ms",
     fontSize: 40,
-    role: curatedTheme.semantic.text.stage.sceneBody,
+    role: unitRole,
     defaultLineHeight: 1.2,
   });
   assert.equal(mixed.unitWidth, expectedUnitWidth);
 });
 
-test("cap-centered pills use capHeight/2 and descenders use ink-centered offset", () => {
-  const theme = makeThemeFromSource(
-    makeStageThemeSource({ fontId: "figtreeStudio" }),
-  );
-  const role = theme.semantic.text.stage.sceneBody;
+test("cap-centered pills use capHeight/2 for baseline offset", () => {
+  const role = FIGTREE_THEME.semantic.text.stage.sceneBody;
   const capRun = TextLayout.measureTextRun({ text: "API", fontSize: 20, role });
+  assert.ok(capRun);
+  assert.equal(
+    TextLayout.getBaselineOffset({ run: capRun, mode: "cap-centered" }),
+    capRun.capHeight / 2,
+  );
+});
+
+test("descender-inclusive text uses ink-centered baseline offset", () => {
+  const role = FIGTREE_THEME.semantic.text.stage.sceneBody;
   const descenderRun = TextLayout.measureTextRun({
     text: "gyp",
     fontSize: 20,
     role,
   });
-  assert.ok(capRun && descenderRun && descenderRun.inkBounds);
-  assert.equal(
-    TextLayout.getBaselineOffset({ run: capRun, mode: "cap-centered" }),
-    capRun.capHeight / 2,
-  );
+  assert.ok(descenderRun && descenderRun.inkBounds);
   const inkOffset = TextLayout.getBaselineOffset({
     run: descenderRun,
     mode: "ink-centered",
@@ -135,16 +146,19 @@ test("cap-centered pills use capHeight/2 and descenders use ink-centered offset"
     -(descenderRun.inkBounds.yMin + descenderRun.inkBounds.yMax) / 2,
   );
   assert.ok(inkOffset < descenderRun.capHeight / 2);
+});
+
+test("GraphEdgeLabel renders curated cap-centered SVG without central baseline", () => {
   const pill = renderToStaticMarkup(
     createElement(
       "svg",
       null,
       createElement(GraphEdgeLabel, {
-        tokens: theme.semantic,
+        tokens: FIGTREE_THEME.semantic,
         scales: { stroke: _identity, corner: _identity, wash: _identity },
-        scene: theme.semantic.color.scene,
+        scene: FIGTREE_THEME.semantic.color.scene,
         edge: { id: "e1", from: "a", to: "b", label: "API" },
-        fontSizes: theme.mantine.fontSizes,
+        fontSizes: FIGTREE_THEME.mantine.fontSizes,
         start: { x: 0, y: 0 },
         end: { x: 200, y: 0 },
         labelWidth: 80,
@@ -155,22 +169,23 @@ test("cap-centered pills use capHeight/2 and descenders use ink-centered offset"
   assert.ok(!pill.includes('dominant-baseline="central"'));
 });
 
-test("classic roles preserve exact classic CSS markup and graph geometry", () => {
+test("StageTheme omits shaping overrides on Classic and emits them on curated roles", () => {
   const classicTheme = StageTheme.getClassicStageTheme();
   const classicCss = StageTheme.getStageTextStyle({
     role: classicTheme.semantic.text.stage.caption,
   });
   assert.equal(classicCss.fontKerning, undefined);
   assert.equal(classicCss.fontFeatureSettings, undefined);
-  const curatedTheme = makeThemeFromSource(
-    makeStageThemeSource({ fontId: "figtreeStudio" }),
-  );
   const curatedCss = StageTheme.getStageTextStyle({
-    role: curatedTheme.semantic.text.stage.caption,
+    role: FIGTREE_THEME.semantic.text.stage.caption,
   });
   assert.equal(curatedCss.fontFamily, "'Avandar Grove'");
   assert.equal(curatedCss.fontKerning, "none");
   assert.equal(curatedCss.fontVariantLigatures, "none");
+});
+
+test("GraphLayout.graphNodeRect matches theme-omitted Classic geometry", () => {
+  const classicTheme = StageTheme.getClassicStageTheme();
   const bounds = { x: 0, y: 0, width: 1200, height: 600 };
   const node = { id: "n", label: "Node", x: 0.5, y: 0.5 };
   assert.deepEqual(
@@ -181,118 +196,4 @@ test("classic roles preserve exact classic CSS markup and graph geometry", () =>
       roles: { label: classicTheme.semantic.text.stage.cardTitle },
     }),
   );
-  assert.equal(
-    storyboardSchema.safeParse(makeStoryboardPlanFixture({ narration: [] }))
-      .success,
-    true,
-  );
-});
-
-test("preflight validates tilted-window headlines at HEADLINE_BOX width", () => {
-  const theme = makeThemeFromSource(makeStageThemeSource({ fontId: "inter" }));
-  const shot = {
-    id: "win-1",
-    scene: "tilted-window",
-    durationInFrames: 90,
-    transitionInFrames: 0,
-    props: {
-      windows: [{ kind: "image", src: "media/example.png" }],
-      headlines: [
-        { atFrame: 0, lines: ["SupercalifragilisticexpialidociousToken"] },
-      ],
-    },
-  };
-  assert.throws(() => {
-    return parseStoryboard({
-      input: makeStoryboardPlanFixture({ shots: [shot], narration: [] }),
-      theme,
-    });
-  }, /win-1:/);
-});
-
-test("preflight validates themed stock shot headings in addition to stock input", () => {
-  const theme = makeThemeFromSource(makeStageThemeSource({ fontId: "inter" }));
-  const base = {
-    id: "stock-1",
-    scene: "stock",
-    durationInFrames: 90,
-    transitionInFrames: 0,
-  };
-  assert.ok(
-    parseStoryboard({
-      input: makeStoryboardPlanFixture({
-        shots: [
-          { ...base, props: { preset: "word-reveal", title: "Overview" } },
-        ],
-        narration: [],
-      }),
-      theme,
-    }),
-  );
-  assert.throws(() => {
-    return parseStoryboard({
-      input: makeStoryboardPlanFixture({
-        shots: [
-          { ...base, props: { preset: "word-reveal", title: "W".repeat(70) } },
-        ],
-        narration: [],
-      }),
-      theme,
-    });
-  }, /stock-1:/);
-});
-
-test("RaceCounter and BarRowValue honor curated normal figures without forced tabular-nums", () => {
-  const source = makeStageThemeSource({ fontId: "inter", figures: "normal" });
-  const barMarkup = renderThemedElement({
-    source,
-    children: createElement(BarComparisonScene, {
-      frame: 30,
-      panels: [{ value: 42, rows: [{ label: "Alpha", value: 42 }] }],
-    }),
-  });
-  assert.ok(barMarkup.includes("font-variant-numeric:normal"));
-  assert.ok(!barMarkup.includes("font-variant-numeric:tabular-nums"));
-  const raceMarkup = renderThemedElement({
-    source,
-    children: createElement(TiltedWindowScene, {
-      frame: 30,
-      layout: "pair",
-      badge: "COMPARE",
-      footnote: "Measured locally",
-      pair: [
-        makeRaceColumnFixture("Left", 10),
-        makeRaceColumnFixture("Right", 20),
-      ],
-    }),
-  });
-  assert.ok(raceMarkup.includes("font-variant-numeric:normal"));
-  assert.ok(!raceMarkup.includes("font-variant-numeric:tabular-nums"));
-});
-
-test("stage subcomponents apply StageTheme presentation on curated themes", () => {
-  const source = makeStageThemeSource({ fontId: "figtreeStudio" });
-  const metricMarkup = renderThemedElement({
-    source,
-    children: createElement(MetricScene, {
-      frame: 30,
-      label: "Throughput",
-      value: 120,
-      unit: "ops/s",
-      detail: "Sustained steady state",
-    }),
-  });
-  assert.ok(metricMarkup.includes("ops/s"));
-  assert.ok(metricMarkup.includes("Sustained steady state"));
-  assert.ok((metricMarkup.match(/font-kerning:none/g) ?? []).length >= 4);
-  const graphMarkup = renderThemedElement({
-    source,
-    children: createElement(GraphScene, {
-      frame: 30,
-      nodes: [{ id: "a", label: "Node A", items: ["Item 1"], x: 0.5, y: 0.5 }],
-      edges: [],
-    }),
-  });
-  assert.ok(graphMarkup.includes("Item 1"));
-  assert.ok((graphMarkup.match(/font-kerning:none/g) ?? []).length >= 3);
 });

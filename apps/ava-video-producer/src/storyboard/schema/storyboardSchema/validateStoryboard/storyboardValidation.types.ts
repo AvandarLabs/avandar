@@ -15,15 +15,15 @@ export type StoryboardShot = StoryboardPlan["shots"][number];
 export type StoryboardIssue = (message: string) => void;
 
 /** Render-time caption overrides shared with StoryFilm and CaptionOverlay. */
-export type StoryboardCaptionOptions = Readonly<{
+export type StoryboardCaptionOptions = {
   fontSize?: number;
   bottom?: number;
   borderWidth?: number;
-}>;
+};
 
 /** Scoped theme and render options threaded into storyboard validators. */
-export type StoryboardValidationOptions = Readonly<{
+export type StoryboardValidationOptions = {
   theme?: Readonly<ResolvedVideoTheme>;
   themeSource?: VideoThemeSource;
-  captionOptions?: StoryboardCaptionOptions;
-}>;
+  captionOptions?: Readonly<StoryboardCaptionOptions>;
+};

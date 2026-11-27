@@ -7,7 +7,6 @@ import "../../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 
 const {
   parseStoryboard,
@@ -21,8 +20,6 @@ const { StoryFilmShared } =
   await import("../../storyboard/StoryFilm/StoryFilmShared/StoryFilmShared");
 const { validateAvandarShot } =
   await import("../../storyboard/schema/storyboardSchema/validateStoryboard/validateAvandarShot");
-const { VideoThemeProvider } =
-  await import("../../videoTheme/VideoThemeProvider/VideoThemeProvider");
 const { CaptionOverlay } = await import("../CaptionOverlay");
 const { CaptionLayout } = await import("./CaptionLayout");
 const {
@@ -33,7 +30,26 @@ const {
   makeStageThemeSource,
   makeStoryboardPlanFixture,
   makeThemeFromSource,
+  renderThemedElement,
 } = await import("./__tests__/themedStageTestHelpers");
+
+const INTER_LOCKSTEP_SOURCE = makeStageThemeSource({
+  fontId: "inter",
+  letterSpacing: 0.06,
+  captionSize: 40,
+  strokeScale: 3,
+});
+const WIDE_INTER_THEME = makeThemeFromSource(
+  makeStageThemeSource({
+    fontId: "inter",
+    letterSpacing: 0.1,
+    captionSize: 44,
+  }),
+);
+const AVANDAR_LONG_CUES = [
+  { id: "c1", shotId: "prod", startFrame: 0, endFrame: 30, text: "Short." },
+  { id: "c2", shotId: "prod", startFrame: 30, endFrame: 90, text: LONG_CUE },
+];
 
 test("captionBand reserves zero for empty cues and 160 for short cues", () => {
   const theme = makeThemeFromSource(makeStageThemeSource());
@@ -90,13 +106,6 @@ test("captionBand equals max(160, tallest cue) across order and theme overrides"
   );
 });
 
-const INTER_LOCKSTEP_SOURCE = makeStageThemeSource({
-  fontId: "inter",
-  letterSpacing: 0.06,
-  captionSize: 40,
-  strokeScale: 3,
-});
-
 test("CaptionOverlay renders exact themed box height, border, and wrapped lines", () => {
   const theme = makeThemeFromSource(INTER_LOCKSTEP_SOURCE);
   const plan = parseStoryboard({
@@ -111,18 +120,16 @@ test("CaptionOverlay renders exact themed box height, border, and wrapped lines"
     theme,
     bottom: 64,
   });
-  const markup = renderToStaticMarkup(
-    createElement(VideoThemeProvider, {
-      source: INTER_LOCKSTEP_SOURCE,
-      children: createElement(CaptionOverlay, {
-        frame: 45,
-        cues: plan.narration,
-        width: plan.width,
-        height: plan.height,
-        bottom: 64,
-      }),
+  const markup = renderThemedElement({
+    source: INTER_LOCKSTEP_SOURCE,
+    children: createElement(CaptionOverlay, {
+      frame: 45,
+      cues: plan.narration,
+      width: plan.width,
+      height: plan.height,
+      bottom: 64,
     }),
-  );
+  });
   assert.ok(markup.includes(`height:${expected.boxHeight}px`));
   assert.ok(markup.includes("bottom:64px"));
   assert.ok(markup.includes(`border:${expected.borderWidth}px solid`));
@@ -132,7 +139,7 @@ test("CaptionOverlay renders exact themed box height, border, and wrapped lines"
   });
 });
 
-test("Node validator, StoryFilmShared, and StoryFilmPicture share safe height", () => {
+test("Node validator, StoryFilmShared, and StoryFilmPicture share safe and box heights", () => {
   const theme = makeThemeFromSource(INTER_LOCKSTEP_SOURCE);
   const captionOptions = { bottom: 64 };
   const plan = parseStoryboard({
@@ -147,57 +154,55 @@ test("Node validator, StoryFilmShared, and StoryFilmPicture share safe height", 
     theme,
     ...captionOptions,
   });
+  const expected = CaptionLayout.captionGeometry({
+    text: LONG_CUE,
+    width: plan.width,
+    height: plan.height,
+    theme,
+    ...captionOptions,
+  });
   const sceneHeight = StoryFilmShared.getSceneHeight(plan, {
     theme,
     ...captionOptions,
   });
   assert.equal(sceneHeight, plan.height - band);
-  const filmMarkup = renderToStaticMarkup(
-    createElement(VideoThemeProvider, {
-      source: INTER_LOCKSTEP_SOURCE,
-      children: createElement(StoryFilmPicture, {
-        plan,
-        frame: 45,
-        captionOptions,
-      }),
+  const filmMarkup = renderThemedElement({
+    source: INTER_LOCKSTEP_SOURCE,
+    children: createElement(StoryFilmPicture, {
+      plan,
+      frame: 45,
+      captionOptions,
     }),
-  );
+  });
   assert.ok(filmMarkup.includes(`height:${sceneHeight}px`));
+  assert.ok(filmMarkup.includes(`height:${expected.boxHeight}px`));
 });
 
-test("avandar shots reject over-tall themed caption bands and honor captions-off", () => {
-  const wideTheme = makeThemeFromSource(
-    makeStageThemeSource({
-      fontId: "inter",
-      letterSpacing: 0.1,
-      captionSize: 44,
-    }),
-  );
-  const cues = [
-    { id: "c1", shotId: "prod", startFrame: 0, endFrame: 30, text: "Short." },
-    { id: "c2", shotId: "prod", startFrame: 30, endFrame: 90, text: LONG_CUE },
-  ];
+test("avandar shots reject over-tall themed caption bands", () => {
   assert.throws(() => {
     return parseStoryboard({
       input: makeStoryboardPlanFixture({
         shots: [AVANDAR_SHOT],
-        narration: cues,
+        narration: AVANDAR_LONG_CUES,
       }),
-      theme: wideTheme,
+      theme: WIDE_INTER_THEME,
     });
   }, /1600 × 840 stage/);
+});
+
+test("captions-off avandar films retain full canvas height", () => {
   const parsedOff = parseStoryboard({
     input: makeStoryboardPlanFixture({
       height: 840,
       delivery: { width: 1600, height: 840 },
       captions: false,
       shots: [AVANDAR_SHOT],
-      narration: cues,
+      narration: AVANDAR_LONG_CUES,
     }),
-    theme: wideTheme,
+    theme: WIDE_INTER_THEME,
   });
   assert.equal(
-    StoryFilmShared.getSceneHeight(parsedOff, { theme: wideTheme }),
+    StoryFilmShared.getSceneHeight(parsedOff, { theme: WIDE_INTER_THEME }),
     840,
   );
 });
@@ -225,13 +230,6 @@ test("structural parsing defers geometry so narrow themed fonts pass", () => {
 });
 
 test("continuity shots validate against plan-scoped themed caption bands", () => {
-  const wideTheme = makeThemeFromSource(
-    makeStageThemeSource({
-      fontId: "inter",
-      letterSpacing: 0.1,
-      captionSize: 44,
-    }),
-  );
   const { rawPlan, cueBase } = loadContinuityStoryboardFixture();
   assert.throws(() => {
     return parseStoryboard({
@@ -240,7 +238,7 @@ test("continuity shots validate against plan-scoped themed caption bands", () =>
         captions: true,
         narration: [{ ...cueBase, text: LONG_CUE }],
       },
-      theme: wideTheme,
+      theme: WIDE_INTER_THEME,
     });
   }, /1600 by 840 stage/);
   const parsedContinuity = parseStoryboard({
@@ -249,23 +247,18 @@ test("continuity shots validate against plan-scoped themed caption bands", () =>
       captions: true,
       narration: [{ ...cueBase, text: "Short." }],
     },
-    theme: wideTheme,
+    theme: WIDE_INTER_THEME,
   });
   assert.equal(
-    StoryFilmShared.getSceneHeight(parsedContinuity, { theme: wideTheme }),
+    StoryFilmShared.getSceneHeight(parsedContinuity, {
+      theme: WIDE_INTER_THEME,
+    }),
     840,
   );
 });
 
 test("validateAvandarShot consumes plan-scoped sceneHeight over shot theme", () => {
   const planTheme = makeThemeFromSource(makeStageThemeSource());
-  const wideShotTheme = makeThemeFromSource(
-    makeStageThemeSource({
-      fontId: "inter",
-      letterSpacing: 0.1,
-      captionSize: 44,
-    }),
-  );
   const plan = parseStoryboard({
     input: makeStoryboardPlanFixture({
       shots: [{ ...AVANDAR_SHOT, theme: { background: "#ffffff" } }],
@@ -291,7 +284,7 @@ test("validateAvandarShot consumes plan-scoped sceneHeight over shot theme", () 
     issue: (message) => {
       issues.push(message);
     },
-    theme: wideShotTheme,
+    theme: WIDE_INTER_THEME,
     sceneHeight: 840,
   });
   assert.deepEqual(issues, []);
