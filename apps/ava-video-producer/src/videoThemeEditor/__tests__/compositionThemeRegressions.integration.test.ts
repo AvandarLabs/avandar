@@ -5,10 +5,8 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  advanceCompositionRequestRevision,
-  buildCompositionThemeState,
-} from "../../continuity/gallery/CompositionViewer/useCompositionTheme/buildCompositionThemeState";
+import { advanceCompositionRequestRevision } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/advanceCompositionRequestRevision";
+import { buildCompositionThemeState } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/buildCompositionThemeState";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import type { ReceivedThemeAcknowledgement } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
@@ -69,7 +67,7 @@ function _makeAcknowledgedReplies(
   };
 }
 
-test("snapshot with expectedTypographySignature resolves and enables export without deadlocking", () => {
+test("snapshot with expectedTypographySignature enables export without deadlocking", () => {
   const baseResolved = VideoThemeSnapshots.toResolvedTheme({
     snapshot: { themeId: "classic", documents: [], patches: [] },
     overrideIds: ["shared-object-handoff"],
@@ -106,16 +104,20 @@ test("snapshot with expectedTypographySignature resolves and enables export with
   );
 });
 
-test("toggling captions advances monotonic request revision and blocks download until acknowledged", () => {
-  const rev1 = advanceCompositionRequestRevision({
+test("advanceCompositionRequestRevision preserves unchanged triggers and increments when captions toggle", () => {
+  const unchanged = advanceCompositionRequestRevision({
     current: { triggerKey: TRIGGER_CAPTIONS_OFF, revision: 1 },
     triggerKey: TRIGGER_CAPTIONS_OFF,
   });
-  const rev2 = advanceCompositionRequestRevision({
-    current: rev1,
+  assert.equal(unchanged.revision, 1);
+  const toggled = advanceCompositionRequestRevision({
+    current: unchanged,
     triggerKey: TRIGGER_CAPTIONS_ON,
   });
-  assert.equal(rev2.revision, 2);
+  assert.equal(toggled.revision, 2);
+});
+
+test("advancing composition revision blocks download and marks preview stale until acknowledged", () => {
   const readyReplies = _makeAcknowledgedReplies({
     id: "shared-object-handoff",
     requestKey: "shared-object-handoff:r1:hashA:0",

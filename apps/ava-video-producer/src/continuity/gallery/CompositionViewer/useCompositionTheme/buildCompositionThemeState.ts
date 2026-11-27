@@ -35,28 +35,6 @@ type BuildCompositionThemeStateOptions = {
   retry: () => void;
 };
 
-type RequestRevisionState = {
-  triggerKey: string;
-  revision: number;
-};
-
-/**
- * Advances a strictly monotonic composition request revision whenever the
- * film id, serialized snapshot, appearance options, or retry attempt changes.
- */
-export function advanceCompositionRequestRevision(
-  options: Readonly<{
-    current: Readonly<RequestRevisionState>;
-    triggerKey: string;
-  }>,
-): RequestRevisionState {
-  const { current, triggerKey } = options;
-  if (current.triggerKey === triggerKey) {
-    return { ...current };
-  }
-  return { triggerKey, revision: current.revision + 1 };
-}
-
 /**
  * Combines `FontFitStatus` and `ThemeExportState` into the viewer's export,
  * diagnostic, and stale-preview state, labeling capability-invalid drafts

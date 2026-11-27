@@ -3,7 +3,7 @@ import css from "./CompositionStage.module.css";
 import type { ContinuityCatalogEntry } from "../../../isSceneEntry";
 import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type Props = {
   selected: ContinuityCatalogEntry;
   player: RefObject<HTMLIFrameElement | null>;
   /**
@@ -13,7 +13,7 @@ type Props = Readonly<{
   isTokenPanel: boolean;
   isDraftStale?: boolean;
   onLoad: () => void;
-}>;
+};
 
 /** The live player, remounted for each composition. */
 export function CompositionStage({
@@ -22,7 +22,7 @@ export function CompositionStage({
   isTokenPanel,
   isDraftStale = false,
   onLoad,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   // Do not add `sandbox` without `allow-same-origin`: `/live.html` is a
   // first-party player that reads `sessionStorage`, loads product stores, and
   // verifies `event.origin === location.origin` on `postMessage`.

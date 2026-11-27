@@ -5,21 +5,30 @@ import {
 } from "../../../../gallery/AtlasLayout/AtlasPanelTabs/AtlasPanelTabs";
 import { useGalleryVideoTheme } from "../../../../gallery/GalleryVideoTheme/useGalleryVideoTheme";
 import { VideoThemePanel } from "../../../../gallery/VideoThemePanel/VideoThemePanel";
-import { ThemeDrafts } from "../../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import {
+  ThemeDrafts,
+  type ExportTheme,
+} from "../../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { isSceneEntry } from "../../../isSceneEntry";
 import { useCompositionTheme } from "../useCompositionTheme/useCompositionTheme";
 import { CompositionSettingsDetails } from "./CompositionSettingsDetails";
 import type { ContinuityCatalogEntry } from "../../../isSceneEntry";
 import type { useCompositionAppearance } from "../useCompositionAppearance/useCompositionAppearance";
 
-type Props = Readonly<{
+type Props = {
   selected: ContinuityCatalogEntry;
   captions: boolean | undefined;
   player: RefObject<HTMLIFrameElement | null>;
   appearance: ReturnType<typeof useCompositionAppearance>;
   tab: AtlasPanelTab;
   onTabChange: (tab: AtlasPanelTab) => void;
-}>;
+};
+
+type CompositionDraftTheme = {
+  isScene: boolean;
+  exportTheme: ExportTheme;
+  theme: ReturnType<typeof useCompositionTheme>;
+};
 
 /**
  * The draft's theme for one composition: what its player shows and what its
@@ -33,7 +42,7 @@ function useCompositionDraftTheme({
   selected: ContinuityCatalogEntry;
   player: RefObject<HTMLIFrameElement | null>;
   appearance: ReturnType<typeof useCompositionAppearance>;
-}>) {
+}>): CompositionDraftTheme {
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
   const isScene = isSceneEntry(selected);
   const snapshot = useMemo(() => {
@@ -82,7 +91,7 @@ function _makeCompositionDataAttributes(
  * The settings column: appearance and downloads, plus the design tokens for the
  * composition.
  */
-export function CompositionSettings(props: Props): ReactNode {
+export function CompositionSettings(props: Readonly<Props>): ReactNode {
   const { selected, captions, player, appearance, tab, onTabChange } = props;
   const { isScene, exportTheme, theme } = useCompositionDraftTheme({
     selected,

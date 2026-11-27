@@ -4,12 +4,13 @@ import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { advanceCompositionRequestRevision } from "./advanceCompositionRequestRevision";
 import {
-  advanceCompositionRequestRevision,
   buildCompositionThemeState,
   type CompositionThemeState,
 } from "./buildCompositionThemeState";
 import { usePlayerReplies } from "./usePlayerReplies";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { DraftRevisionIdentity } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
 import type { Player } from "./useCompositionTheme.types";
 
@@ -42,7 +43,10 @@ const ACKNOWLEDGEMENT_TIMEOUT_MS = 8000;
 function _expectedTheme({
   snapshotKey,
   id,
-}: Readonly<{ snapshotKey: string; id: string }>) {
+}: Readonly<{
+  snapshotKey: string;
+  id: string;
+}>): ResolvedVideoTheme | undefined {
   if (!snapshotKey) {
     return undefined;
   }
