@@ -24,6 +24,21 @@ export type SvgTextStyleLookupOptions = {
   theme?: Readonly<ResolvedVideoTheme>;
 };
 
+type CuratedStyleBuildOptions = {
+  fontId: string;
+  fontWeight: number;
+  fontSize: number;
+  letterSpacing: number;
+  figures: "normal" | "tabular";
+};
+
+const DISABLED_SHAPING_STYLE_KEYS = [
+  "font-kerning",
+  "font-variant-ligatures",
+  "font-synthesis",
+  "font-optical-sizing",
+] as const;
+
 const CURATED_STYLE_KEYS = new Set([
   "font-family",
   "font-size",
@@ -79,6 +94,22 @@ function _findCuratedFontId(fontFamily: string): string | undefined {
   });
 }
 
+function _hasValidCuratedShapingDeclarations(
+  declarations: Readonly<Record<string, string>>,
+): boolean {
+  if (
+    (declarations["font-style"] && declarations["font-style"] !== "normal") ||
+    (declarations["text-transform"] &&
+      declarations["text-transform"] !== "none")
+  ) {
+    return false;
+  }
+  return DISABLED_SHAPING_STYLE_KEYS.every((key) => {
+    const value = declarations[key];
+    return value === undefined || value.trim().toLowerCase() === "none";
+  });
+}
+
 function _getCuratedPresentationStyleFromCss(
   styleValue: string,
 ): Record<string, string> | undefined {
@@ -107,14 +138,7 @@ function _getCuratedPresentationStyleFromCss(
     declarations[key] = value;
     return true;
   });
-  if (!allValid) {
-    return undefined;
-  }
-  if (
-    (declarations["font-style"] && declarations["font-style"] !== "normal") ||
-    (declarations["text-transform"] &&
-      declarations["text-transform"] !== "none")
-  ) {
+  if (!allValid || !_hasValidCuratedShapingDeclarations(declarations)) {
     return undefined;
   }
   const family = declarations["font-family"];
@@ -190,13 +214,7 @@ function _getFiguresFromSvg({
 }
 
 function _buildCuratedStyle(
-  options: Readonly<{
-    fontId: string;
-    fontWeight: number;
-    fontSize: number;
-    letterSpacing: number;
-    figures: "normal" | "tabular";
-  }>,
+  options: Readonly<CuratedStyleBuildOptions>,
 ): TextStyle {
   const instance = CURATED_FONT_INSTANCES.find((candidate) => {
     return (

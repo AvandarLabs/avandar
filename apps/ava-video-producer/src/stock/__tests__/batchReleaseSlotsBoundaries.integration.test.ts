@@ -341,6 +341,29 @@ test("batch release preserves Classic admission with rough geometry and large ed
   });
 });
 
+type EasingIssue = {
+  slotId: string;
+  reason: string;
+  field?: string;
+};
+
+function _assertUnsupportedEasingIssue(
+  issues: ReadonlyArray<Readonly<EasingIssue>>,
+  slotId: string,
+  field: string,
+): void {
+  assert.ok(
+    issues.some((issue) => {
+      return (
+        issue.slotId === slotId &&
+        issue.reason === "unsupported-geometry" &&
+        issue.field === field
+      );
+    }),
+    `${slotId}:${JSON.stringify(issues)}`,
+  );
+}
+
 test("batch release rejects overshooting or undershooting travel easing while Classic stays admitted", () => {
   const input = stockContracts[preset].defaultInput;
   const overshoot = _patchSource({
@@ -353,15 +376,10 @@ test("batch release rejects overshooting or undershooting travel easing while Cl
     "batches.0.releaseLabel",
     "batches.0.items.0.label",
   ].forEach((slotId) => {
-    assert.ok(
-      overshootReport.issues.some((issue) => {
-        return (
-          issue.slotId === slotId &&
-          issue.reason === "unsupported-geometry" &&
-          issue.field === "motion.travel.easing"
-        );
-      }),
-      `${slotId}:${JSON.stringify(overshootReport.issues)}`,
+    _assertUnsupportedEasingIssue(
+      overshootReport.issues,
+      slotId,
+      "motion.travel.easing",
     );
   });
   const profileOvershoot = _patchSource({
@@ -372,15 +390,10 @@ test("batch release rejects overshooting or undershooting travel easing while Cl
   });
   const profileReport = fixtures.report(preset, input, profileOvershoot);
   assert.equal(profileReport.ok, false);
-  assert.ok(
-    profileReport.issues.some((issue) => {
-      return (
-        issue.slotId === "batches.0.label" &&
-        issue.reason === "unsupported-geometry" &&
-        issue.field === "motion.easingProfiles.snappy"
-      );
-    }),
-    JSON.stringify(profileReport.issues),
+  _assertUnsupportedEasingIssue(
+    profileReport.issues,
+    "batches.0.label",
+    "motion.easingProfiles.snappy",
   );
   const classicOvershoot = _patchSource(
     { motion: { travel: { easing: [0.34, 1.56, 0.64, 1] } } },

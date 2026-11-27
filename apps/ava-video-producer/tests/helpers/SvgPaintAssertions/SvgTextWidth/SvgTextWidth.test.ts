@@ -8,11 +8,12 @@ import { makeResolvedVideoThemeFromSource } from "../../../../src/videoTheme/mak
 import { VideoThemeSnapshots } from "../../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { SvgTextWidth } from "./SvgTextWidth";
 import type { TextStyle } from "../../../../src/textMetrics/textMetrics.types";
+import type { ResolvedVideoTheme } from "../../../../src/videoTheme/videoTheme.types";
 
 function _makeCuratedTheme(
   fontId: "figtreeStudio" | "inter" | "jetbrainsMono",
   weight: "400" | "500" | "600" | "700" = "400",
-) {
+): ResolvedVideoTheme {
   return makeResolvedVideoThemeFromSource(
     VideoThemeSnapshots.toSource({
       snapshot: {
@@ -71,22 +72,22 @@ function _makeStyle(
 
 test("measures curated faces and weights 400 vs 700 identically to getTextRunFromText", () => {
   const cases = [
-    ["'Avandar Grove'", "figtreeStudio", 400],
-    ["'Avandar Grove'", "figtreeStudio", 700],
-    ["'Avandar Screen'", "inter", 400],
-    ["'Avandar Screen'", "inter", 700],
-    ["'Avandar Circuit'", "jetbrainsMono", 400],
-    ["'Avandar Circuit'", "jetbrainsMono", 700],
+    ["'Avandar Grove'", "figtreeStudio", "400"],
+    ["'Avandar Grove'", "figtreeStudio", "700"],
+    ["'Avandar Screen'", "inter", "400"],
+    ["'Avandar Screen'", "inter", "700"],
+    ["'Avandar Circuit'", "jetbrainsMono", "400"],
+    ["'Avandar Circuit'", "jetbrainsMono", "700"],
   ] as const;
   cases.forEach(([fontFamily, fontId, weight]) => {
-    const style = _makeStyle(fontId, String(weight) as "400" | "700", 16);
+    const style = _makeStyle(fontId, weight, 16);
     const run = getTextRunFromText({ text: "Sample 0189", style });
     assert.ok(run.ok);
     const width = SvgTextWidth.fromText({
       text: "Sample 0189",
       fontSize: 16,
       fontFamily,
-      fontWeight: weight,
+      fontWeight: Number(weight),
     });
     assert.equal(width, run.value.advance);
   });

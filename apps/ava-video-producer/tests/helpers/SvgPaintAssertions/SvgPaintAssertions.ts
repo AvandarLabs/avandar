@@ -1,25 +1,12 @@
 import assert from "node:assert/strict";
 import { getTextRelevantTokenIndicesFromTokens } from "./getTextRelevantTokenIndicesFromTokens";
-import { type Attributes, type Frame, SvgFrames } from "./SvgFrames";
-import { SvgTextWidth } from "./SvgTextWidth/SvgTextWidth";
+import { type Frame, SvgFrames } from "./SvgFrames";
+import { type SvgPaintEnvelope, SvgPaintGeometry } from "./SvgPaintGeometry";
+import { type SvgTextMetrics, SvgTextWidth } from "./SvgTextWidth/SvgTextWidth";
 import type { TextStyle } from "../../../src/textMetrics/textMetrics.types";
 import type { ResolvedVideoTheme } from "../../../src/videoTheme/videoTheme.types";
 
-/** Conservative painted text/rectangle bounds with explicit SVG paint facts. */
-export type SvgPaintEnvelope = {
-  kind: "text" | "rect";
-  text?: string;
-  ariaLabel?: string;
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  opacity: number;
-  fill: string;
-  fillOpacity: number;
-  paintIndex: number;
-  attributes: Record<string, string>;
-};
+export type { SvgPaintEnvelope };
 
 /** Optional external style or theme fallback when markup omits font-family. */
 export type SvgPaintStyleOptions = {
@@ -37,12 +24,33 @@ type TextPaintInput = SvgPaintStyleOptions & {
 /** Visible text paint geometry, absent for inert or empty text. */
 type TextPaintResult = SvgPaintEnvelope | undefined;
 
+/** Inputs for assertText. */
+type AssertTextOptions = SvgPaintStyleOptions & {
+  frame: Frame;
+  token: string;
+  canvas?: { width: number; height: number };
+  paint?: SvgPaintEnvelope[];
+  paintIndex: number;
+};
+
+/** Inputs for visitToken. */
+type VisitTokenOptions = SvgPaintStyleOptions & {
+  stack: Frame[];
+  token: string;
+  canvas: { width: number; height: number } | undefined;
+  hasRelevantText: boolean;
+  paint?: SvgPaintEnvelope[];
+  paintIndex?: number;
+};
+
 function _measureFrameText({
   frame,
   text,
   style,
   theme,
-}: Readonly<SvgPaintStyleOptions & { frame: Frame; text: string }>) {
+}: Readonly<
+  SvgPaintStyleOptions & { frame: Frame; text: string }
+>): SvgTextMetrics {
   assert.ok(frame.cursor);
   const anchor =
     frame.anchor === "middle" || frame.anchor === "end"
@@ -66,12 +74,8 @@ function _measureFrameText({
 
 function _getTextEnvelope(options: Readonly<TextPaintInput>): TextPaintResult {
   const { frame, token, paintIndex, style, theme } = options;
-  if (
-    frame.isInert ||
-    frame.opacity === 0 ||
-    !frame.cursor ||
-    (frame.tag !== "text" && frame.tag !== "tspan")
-  ) {
+  const isTextTag = frame.tag === "text" || frame.tag === "tspan";
+  if (frame.isInert || frame.opacity === 0 || !frame.cursor || !isTextTag) {
     return undefined;
   }
   const text = SvgFrames.makeDecodedTextFromSvgEntities(token);
@@ -89,12 +93,16 @@ function _getTextEnvelope(options: Readonly<TextPaintInput>): TextPaintResult {
     frame.translateX + frame.scaleX * (frame.cursor.x + metrics.rightOffset);
   const firstY = frame.translateY + frame.scaleY * metrics.top;
   const lastY = frame.translateY + frame.scaleY * metrics.bottom;
+  const baselineY = frame.translateY + frame.scaleY * frame.cursor.y;
   frame.cursor.x += metrics.width;
   frame.cursor.hasText = true;
   return {
     kind: "text",
     text,
     ariaLabel: frame.ariaLabel,
+    textElementId: frame.textElementId,
+    baselineY,
+    fontSize: frame.fontSize,
     left: Math.min(firstX, lastX),
     right: Math.max(firstX, lastX),
     top: Math.min(firstY, lastY),
@@ -103,53 +111,9 @@ function _getTextEnvelope(options: Readonly<TextPaintInput>): TextPaintResult {
     fill: frame.fill,
     fillOpacity: frame.fillOpacity,
     paintIndex,
-    attributes: {},
+    attributes: frame.textAttributes ?? {},
   };
 }
-
-function _getRectangleEnvelope({
-  frame,
-  attributes,
-  paintIndex,
-}: Readonly<{
-  frame: Frame;
-  attributes: Attributes;
-  paintIndex: number;
-}>): SvgPaintEnvelope {
-  const x = SvgFrames.getSvgNumber({ value: attributes.x, fallback: 0 }),
-    y = SvgFrames.getSvgNumber({ value: attributes.y, fallback: 0 }),
-    width = SvgFrames.getSvgNumber({ value: attributes.width, fallback: 0 }),
-    height = SvgFrames.getSvgNumber({ value: attributes.height, fallback: 0 });
-  assert.ok(
-    width >= 0 && height >= 0,
-    "Unsupported negative rectangle extent.",
-  );
-  const firstX = frame.translateX + frame.scaleX * x,
-    lastX = firstX + frame.scaleX * width;
-  const firstY = frame.translateY + frame.scaleY * y,
-    lastY = firstY + frame.scaleY * height;
-  return {
-    kind: "rect",
-    left: Math.min(firstX, lastX),
-    right: Math.max(firstX, lastX),
-    top: Math.min(firstY, lastY),
-    bottom: Math.max(firstY, lastY),
-    opacity: frame.opacity,
-    fill: frame.fill,
-    fillOpacity: frame.fillOpacity,
-    paintIndex,
-    attributes,
-  };
-}
-
-/** Inputs for assertText. */
-type AssertTextOptions = SvgPaintStyleOptions & {
-  frame: Frame;
-  token: string;
-  canvas?: { width: number; height: number };
-  paint?: SvgPaintEnvelope[];
-  paintIndex: number;
-};
 
 function _assertText({
   frame,
@@ -173,20 +137,10 @@ function _assertText({
       `Text outside canvas: ${JSON.stringify(envelope.text)} at [${envelope.left}, ${envelope.top}, ${envelope.right}, ${envelope.bottom}].`,
     );
   }
-  if (envelope.fill !== "none" && envelope.fillOpacity > 0) {
-    paint?.push(envelope);
+  if (paint && envelope.fill !== "none" && envelope.fillOpacity > 0) {
+    SvgPaintGeometry.appendTextEnvelope(paint, envelope);
   }
 }
-
-/** Inputs for visitToken. */
-type VisitTokenOptions = SvgPaintStyleOptions & {
-  stack: Frame[];
-  token: string;
-  canvas: { width: number; height: number } | undefined;
-  hasRelevantText: boolean;
-  paint?: SvgPaintEnvelope[];
-  paintIndex?: number;
-};
 
 function _visitClosingTag(stack: Frame[], tag: string): void {
   const finished = stack.pop();
@@ -210,9 +164,12 @@ function _visitOpeningTag(
     tag: opening[1],
     attributes,
     hasRelevantText,
+    tokenIndex: paintIndex,
   });
   if (frame.tag === "rect" && !frame.isInert && frame.opacity > 0) {
-    paint?.push(_getRectangleEnvelope({ frame, attributes, paintIndex }));
+    paint?.push(
+      SvgPaintGeometry.getRectangleEnvelope({ frame, attributes, paintIndex }),
+    );
   }
   if (!token.endsWith("/>")) {
     stack.push(frame);
@@ -263,11 +220,6 @@ function _createRootFrame(): Frame {
   };
 }
 
-/**
- * Estimate visible SVG text bounds from attributes in a 960 by 600 canvas.
- * Supports inherited translate/scale, opacity, anchors, typography attributes,
- * curated presentation styles, and scalar text/tspan coordinates.
- */
 function _assertSvgTextCanvasBounds({
   markup,
   width = 960,
@@ -294,10 +246,6 @@ function _assertSvgTextCanvasBounds({
   assert.equal(stack.length, 1, "Unbalanced SVG markup.");
 }
 
-/**
- * Extracts conservative actual text lines and rectangle interiors in paint
- * order, resolving curated typography attributes or supplied style fallbacks.
- */
 function _getSvgVisiblePaintEnvelopesFromMarkup(
   markup: string,
   options?: Readonly<SvgPaintStyleOptions>,
@@ -325,25 +273,6 @@ function _getSvgVisiblePaintEnvelopesFromMarkup(
   return paint;
 }
 
-function _paintOverlaps({
-  first,
-  second,
-}: {
-  first: Readonly<SvgPaintEnvelope>;
-  second: Readonly<SvgPaintEnvelope>;
-}): boolean {
-  return (
-    Math.max(first.left, second.left) + 1e-6 <
-      Math.min(first.right, second.right) &&
-    Math.max(first.top, second.top) + 1e-6 <
-      Math.min(first.bottom, second.bottom)
-  );
-}
-
-/**
- * Checks caller-selected text against other text and later rectangle interiors.
- * Conservative envelopes support focused regressions, not general occlusion QA.
- */
 function _assertSvgPaintClearance({
   texts,
   rectangles,
@@ -355,7 +284,7 @@ function _assertSvgPaintClearance({
   texts.forEach((text, index) => {
     texts.slice(index + 1).forEach((other) => {
       return assert.equal(
-        _paintOverlaps({ first: text, second: other }),
+        SvgPaintGeometry.paintOverlaps({ first: text, second: other }),
         false,
         `Text overprint: ${text.text} / ${other.text} at ${JSON.stringify([text, other])}`,
       );
@@ -366,7 +295,7 @@ function _assertSvgPaintClearance({
       })
       .forEach((rectangle) => {
         return assert.equal(
-          _paintOverlaps({ first: text, second: rectangle }),
+          SvgPaintGeometry.paintOverlaps({ first: text, second: rectangle }),
           false,
           `Foreground covers ${text.text}: ${JSON.stringify([text, rectangle])}`,
         );

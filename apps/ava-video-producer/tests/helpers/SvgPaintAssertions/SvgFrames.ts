@@ -1,119 +1,36 @@
 import assert from "node:assert/strict";
-import { SvgTextStyleHelpers } from "./SvgTextWidth/SvgTextStyleHelpers";
+import {
+  type Attributes,
+  SvgFrameAttributes,
+  type TypographyFields,
+} from "./SvgFrameAttributes";
 
-const UNSUPPORTED_TAGS = new Set(["use", "foreignObject", "textPath"]);
-const INERT_TAGS = new Set(["defs", "clipPath", "mask", "symbol"]);
-const SUPPORTED_ANCHORS = new Set(["start", "middle", "end"]);
-const UNSUPPORTED_ATTRIBUTES = [
-  "clip-path",
-  "mask",
-  "filter",
-  "textLength",
-  "lengthAdjust",
-  "rotate",
-  "writing-mode",
-  "word-spacing",
-  "dominant-baseline",
-] as const;
-
-/** Rejects SVG features whose text paint cannot be measured reliably. */
-function _assertSupportedAttributes({
-  tag,
-  attributes,
-}: Readonly<{ tag: string; attributes: Readonly<Attributes> }>):
-  | Record<string, string>
-  | undefined {
-  assert.ok(
-    !UNSUPPORTED_TAGS.has(tag),
-    "Unsupported indirect SVG text layout.",
-  );
-  if (tag === "svg") {
-    ["viewBox", "x", "y", "width", "height"].forEach((key) => {
-      return assert.equal(
-        attributes[key],
-        undefined,
-        `Unsupported SVG viewport ${key}.`,
-      );
-    });
-  }
-  UNSUPPORTED_ATTRIBUTES.forEach((key) => {
-    return assert.equal(
-      attributes[key],
-      undefined,
-      `Unsupported relevant SVG ${key}.`,
-    );
-  });
-  if (attributes.style === undefined) {
-    return undefined;
-  }
-  const curatedStyle =
-    tag === "text" || tag === "tspan"
-      ? SvgTextStyleHelpers.getCuratedPresentationStyleFromCss(attributes.style)
-      : undefined;
-  assert.ok(curatedStyle, "Unsupported relevant SVG style.");
-  return curatedStyle;
-}
-
-/** Gets the inherited text cursor after applying an element's coordinates. */
-function _getCursorFromFrame({
-  tag,
-  attributes,
-  parent,
-  frame,
-}: Readonly<{
-  tag: string;
-  attributes: Readonly<Attributes>;
-  parent: Readonly<Frame>;
-  frame: Readonly<Frame>;
-}>): Frame["cursor"] {
-  if (tag === "text" || tag === "tspan") {
-    const position =
-      tag === "text" ? { x: 0, y: 0, hasText: false } : parent.cursor;
-    assert.ok(position, "A tspan must belong to text.");
-    if (tag === "tspan" && attributes.x === undefined) {
-      assert.ok(
-        frame.anchor === "start" && parent.anchor === "start",
-        "Unsupported anchored continuation without an absolute x reset.",
-      );
-    }
-    return {
-      x:
-        _getSvgNumber({ value: attributes.x, fallback: position.x }) +
-        _getSvgNumber({ value: attributes.dx, fallback: 0 }),
-      y:
-        _getSvgNumber({ value: attributes.y, fallback: position.y }) +
-        _getSvgNumber({ value: attributes.dy, fallback: 0 }),
-      hasText: attributes.x === undefined && position.hasText,
-    };
-  }
-  return frame.cursor;
-}
-
-/** Attribute names and string values parsed from an SVG element. */
-export type Attributes = Record<string, string>;
+export type { Attributes };
 
 /** Accumulated SVG paint, transform, and text state for frame assertions. */
-export type Frame = {
+export type Frame = TypographyFields & {
   tag: string;
   fill: string;
   fillOpacity: number;
   ariaLabel?: string;
+  textElementId?: number;
+  textAttributes?: Attributes;
   scaleX: number;
   scaleY: number;
   translateX: number;
   translateY: number;
   opacity: number;
   isInert: boolean;
-  fontSize: number;
-  fontFamily?: string;
-  fontWeight?: number;
-  letterSpacing: number;
-  hasExplicitLetterSpacing?: boolean;
-  fontVariantNumeric?: string;
-  fontFeatureSettings?: string;
-  textSlot?: string;
   anchor: string;
   cursor?: { x: number; y: number; hasText: boolean };
+};
+
+type CreateFrameOptions = {
+  parent: Frame;
+  tag: string;
+  attributes: Attributes;
+  hasRelevantText: boolean;
+  tokenIndex?: number;
 };
 
 /** Parses a supported finite SVG numeric coordinate. */
@@ -172,6 +89,41 @@ function _getSvgAttributes(token: string): Attributes {
   );
 }
 
+/** Gets the inherited text cursor after applying an element's coordinates. */
+function _getCursorFromFrame({
+  tag,
+  attributes,
+  parent,
+  frame,
+}: Readonly<{
+  tag: string;
+  attributes: Readonly<Attributes>;
+  parent: Readonly<Frame>;
+  frame: Readonly<Frame>;
+}>): Frame["cursor"] {
+  if (tag === "text" || tag === "tspan") {
+    const position =
+      tag === "text" ? { x: 0, y: 0, hasText: false } : parent.cursor;
+    assert.ok(position, "A tspan must belong to text.");
+    if (tag === "tspan" && attributes.x === undefined) {
+      assert.ok(
+        frame.anchor === "start" && parent.anchor === "start",
+        "Unsupported anchored continuation without an absolute x reset.",
+      );
+    }
+    return {
+      x:
+        _getSvgNumber({ value: attributes.x, fallback: position.x }) +
+        _getSvgNumber({ value: attributes.dx, fallback: 0 }),
+      y:
+        _getSvgNumber({ value: attributes.y, fallback: position.y }) +
+        _getSvgNumber({ value: attributes.dy, fallback: 0 }),
+      hasText: attributes.x === undefined && position.hasText,
+    };
+  }
+  return frame.cursor;
+}
+
 function _transform({
   frame,
   value,
@@ -206,92 +158,27 @@ function _transform({
   }, frame);
 }
 
-type TypographyFields = Pick<
-  Frame,
-  | "fontSize"
-  | "fontFamily"
-  | "fontWeight"
-  | "letterSpacing"
-  | "hasExplicitLetterSpacing"
-  | "fontVariantNumeric"
-  | "fontFeatureSettings"
-  | "textSlot"
->;
-
-function _getTypographyFromSvg({
-  parent,
-  attributes,
-  curatedStyle,
-}: Readonly<{
-  parent: Readonly<Frame>;
-  attributes: Readonly<Attributes>;
-  curatedStyle: Readonly<Record<string, string>> | undefined;
-}>): TypographyFields {
-  const read = (key: string) => {
-    return attributes[key] ?? curatedStyle?.[key];
-  };
-  const fontSize = _getSvgNumber({
-    value: read("font-size"),
-    fallback: parent.fontSize,
+function _createVisibleFrame(
+  options: Readonly<CreateFrameOptions>,
+  opacity: number,
+): Frame {
+  const { parent, tag, attributes, tokenIndex } = options;
+  const curatedStyle = SvgFrameAttributes.assertSupportedAttributes({
+    tag,
+    attributes,
   });
-  const rawLetterSpacing = read("letter-spacing");
-  return {
-    fontSize,
-    fontFamily: read("font-family") ?? parent.fontFamily,
-    fontWeight: SvgTextStyleHelpers.getFontWeightFromSvgValue({
-      value: read("font-weight"),
-      fallback: parent.fontWeight,
-    }),
-    letterSpacing: SvgTextStyleHelpers.getLetterSpacingFromSvgValue({
-      value: rawLetterSpacing,
-      fontSize,
-      fallback: parent.letterSpacing,
-    }),
-    hasExplicitLetterSpacing:
-      rawLetterSpacing !== undefined ? true : parent.hasExplicitLetterSpacing,
-    fontVariantNumeric:
-      read("font-variant-numeric") ?? parent.fontVariantNumeric,
-    fontFeatureSettings:
-      read("font-feature-settings") ?? parent.fontFeatureSettings,
-    textSlot: attributes["data-text-slot"] ?? parent.textSlot,
-  };
-}
-
-/** Inputs for createFrame. */
-type CreateFrameOptions = {
-  parent: Frame;
-  tag: string;
-  attributes: Attributes;
-  hasRelevantText: boolean;
-};
-
-/**
- * Creates inherited SVG layout state and validates relevant paint attributes.
- */
-function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
-  const { parent, tag, attributes, hasRelevantText } = options;
-  const isInert = parent.isInert || !hasRelevantText || INERT_TAGS.has(tag);
-  const opacity =
-    parent.opacity *
-    _getSvgNumber({ value: attributes.opacity, fallback: 1 }) *
-    (attributes.display === "none" || attributes.visibility === "hidden"
-      ? 0
-      : 1);
-  if (isInert || opacity === 0) {
-    return { ...parent, tag, isInert, opacity };
-  }
-  const curatedStyle = _assertSupportedAttributes({ tag, attributes });
-  const typography = _getTypographyFromSvg({
+  const typography = SvgFrameAttributes.getTypographyFromSvg({
     parent,
     attributes,
     curatedStyle,
+    getSvgNumber: _getSvgNumber,
   });
-  const frame = _transform({
+  return _transform({
     frame: {
       ...parent,
       ...typography,
       tag,
-      isInert,
+      isInert: false,
       opacity,
       anchor: attributes["text-anchor"] ?? parent.anchor,
       fill: attributes.fill ?? parent.fill,
@@ -300,11 +187,34 @@ function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
         fallback: parent.fillOpacity,
       }),
       ariaLabel: attributes["aria-label"] ?? parent.ariaLabel,
+      textElementId: tag === "text" ? (tokenIndex ?? 0) : parent.textElementId,
+      textAttributes: tag === "text" ? attributes : parent.textAttributes,
     },
     value: attributes.transform ?? "",
   });
+}
+
+/**
+ * Creates inherited SVG layout state and validates relevant paint attributes.
+ */
+function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
+  const { parent, tag, attributes, hasRelevantText } = options;
+  const isInert =
+    parent.isInert ||
+    !hasRelevantText ||
+    SvgFrameAttributes.INERT_TAGS.has(tag);
+  const isHidden =
+    attributes.display === "none" || attributes.visibility === "hidden";
+  const opacity =
+    parent.opacity *
+    _getSvgNumber({ value: attributes.opacity, fallback: 1 }) *
+    (isHidden ? 0 : 1);
+  if (isInert || opacity === 0) {
+    return { ...parent, tag, isInert, opacity };
+  }
+  const frame = _createVisibleFrame(options, opacity);
   assert.ok(
-    SUPPORTED_ANCHORS.has(frame.anchor),
+    SvgFrameAttributes.SUPPORTED_ANCHORS.has(frame.anchor),
     "Unsupported SVG text anchor.",
   );
   const cursor = _getCursorFromFrame({ tag, attributes, parent, frame });

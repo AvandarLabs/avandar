@@ -6,6 +6,7 @@ import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedV
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
+import type { ResolvedVideoTheme } from "../../videoTheme/videoTheme.types";
 
 const GRAPHIC_ROLES = [
   "eyebrow",
@@ -25,7 +26,28 @@ const GRAPHIC_ROLES = [
   "secondary",
 ] as const;
 
-function _makeLargeRoleTheme(fontId?: "figtreeStudio" | "inter") {
+function _createGraphicRoleOverrides(
+  fontId?: "figtreeStudio" | "inter",
+): Record<string, Record<string, unknown>> {
+  return Object.fromEntries(
+    GRAPHIC_ROLES.map((role) => {
+      return [
+        role,
+        {
+          ...(fontId ? { family: "$atomic.fontFamily.face" } : {}),
+          size: 120,
+          weight: "700",
+          letterSpacing: 0.2,
+          lineHeight: 1.5,
+        },
+      ];
+    }),
+  );
+}
+
+function _makeLargeRoleTheme(
+  fontId?: "figtreeStudio" | "inter",
+): ResolvedVideoTheme {
   return makeResolvedVideoThemeFromSource(
     VideoThemeSnapshots.toSource({
       snapshot: {
@@ -41,24 +63,7 @@ function _makeLargeRoleTheme(fontId?: "figtreeStudio" | "inter") {
               video: {
                 ...(fontId ? { atomic: { fontFamily: { face: fontId } } } : {}),
                 semantic: {
-                  text: {
-                    graphic: Object.fromEntries(
-                      GRAPHIC_ROLES.map((role) => {
-                        return [
-                          role,
-                          {
-                            ...(fontId
-                              ? { family: "$atomic.fontFamily.face" }
-                              : {}),
-                            size: 120,
-                            weight: "700",
-                            letterSpacing: 0.2,
-                            lineHeight: 1.5,
-                          },
-                        ];
-                      }),
-                    ),
-                  },
+                  text: { graphic: _createGraphicRoleOverrides(fontId) },
                 },
               },
             },

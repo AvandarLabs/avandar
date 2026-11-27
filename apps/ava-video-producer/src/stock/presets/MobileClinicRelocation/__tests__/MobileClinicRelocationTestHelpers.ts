@@ -3,8 +3,7 @@ import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { MobileClinicRelocation } from ".././MobileClinicRelocation";
 import { mobileClinicRelocationContract } from ".././MobileClinicRelocation.contract";
 import {
@@ -109,51 +108,16 @@ function _getLabelLineBoxes({
   markup,
   label,
 }: Readonly<{ markup: string; label: string }>): ClearanceBox[] {
-  const element = markup
-    .match(/<text\b[^>]*>[\s\S]*?<\/text>/g)
-    ?.find((text) => {
-      return text.includes(`aria-label="${label}"`);
-    });
-  assert.ok(element, "Complete authored label remains present.");
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: element,
-    name: "font-size",
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+    markup,
+  ).find((entry) => {
+    return entry.ariaLabel === label;
   });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: element,
-    name: "y",
+  assert.ok(envelope, "Complete authored label remains present.");
+  assert.equal(envelope.text.replace(/\s/g, ""), label.replace(/\s/g, ""));
+  return envelope.lines.map(({ left, right, top, bottom }) => {
+    return { left, right, top, bottom };
   });
-  const lines = Array.from(element.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g));
-  assert.equal(
-    lines
-      .map(([, , text]) => {
-        return text;
-      })
-      .join("")
-      .replace(/\s/g, ""),
-    label.replace(/\s/g, ""),
-  );
-  const textAttributes = SvgFrames.getSvgAttributes(
-    element.match(/^<text\b[^>]*>/)?.[0] ?? "",
-  );
-  const boxes = lines.map(([, attributes, text]) => {
-    baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
-    const x = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-    const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${attributes}>`);
-    const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
-      text: SvgFrames.makeDecodedTextFromSvgEntities(text),
-      attributes: { ...textAttributes, ...spanAttributes },
-      fallbackFontSize: fontSize,
-      baseline,
-    });
-    return {
-      left: x + metrics.leftOffset,
-      right: x + metrics.rightOffset,
-      top: metrics.top,
-      bottom: metrics.bottom,
-    };
-  });
-  return boxes;
 }
 
 function _getOpenVehicleEnvelope(markup: string): ClearanceBox {

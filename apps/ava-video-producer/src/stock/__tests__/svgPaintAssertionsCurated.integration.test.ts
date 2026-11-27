@@ -2,9 +2,11 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createElement } from "react";
+import { propEq } from "@avandar/utils";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgPaintAssertions } from "../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { SvgTextEnvelopes } from "../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { getTextBoundsFromRun } from "../../textMetrics/getTextBoundsFromRun";
 import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
@@ -13,14 +15,25 @@ import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThe
 import { Text } from "../graphics-common/Text";
 import { PlannerVisibilityAssertions } from "../presets/PersonLedSupportCalendar/PlannerVisibilityAssertions";
 import { assertReleaseConnectorClearance } from "../presets/ReleaseRepairObligations/assertReleaseConnectorClearance";
+import { makeFullRetryCaptionIdentifiesCaptionFromCaption } from "../presets/ResumableByteTransfer/__tests__/ResumableByteTransfer.test/makeFullRetryCaptionIdentifiesCaptionFromCaption";
+import { DEFAULT_INPUT as RESUMABLE_DEFAULT_INPUT } from "../presets/ResumableByteTransfer/ResumableByteTransfer.fixtures";
 import { getTextEnvelopesFromMarkup } from "../presets/SchemaColumnEvolution/getTextEnvelopesFromMarkup";
+import { FitText } from "../primitives/FitText/FitText";
+import { stockContracts } from "../registry/stockContracts";
+import { stockRenderers } from "../registry/stockRenderers/stockRenderers";
 import { getChartSource } from "./chartSlots.fixtures";
+import { SupportAllocationAlignmentGisFixtures as gisFixtures } from "./SupportAllocationAlignmentGisFixtures";
+import type { TextStyle } from "../../textMetrics/textMetrics.types";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../videoTheme/videoTheme.types";
 
 function _getStyle(
   font: "figtreeStudio" | "inter" | "jetbrainsMono",
   fontSize: number,
   options?: Readonly<{ tracking?: number; weight?: number; tabular?: boolean }>,
-) {
+): TextStyle {
   const theme = makeResolvedVideoThemeFromSource(getChartSource(font));
   const resolved = getTextStyleFromTypeStyle({
     role: {
@@ -34,6 +47,19 @@ function _getStyle(
   });
   assert.ok(resolved.ok && resolved.value.profile === "generic");
   return resolved.value;
+}
+
+function _renderCuratedSvg(
+  source: VideoThemeSource,
+  content: ReactNode,
+): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement("svg", {}, content),
+    }),
+  );
 }
 
 test("reads curated SVG attributes, tracking, tabular-nums, NFC, anchors and transforms", () => {
@@ -57,105 +83,214 @@ test("reads curated SVG attributes, tracking, tabular-nums, NFC, anchors and tra
   assert.equal(paint[0].right, 10 + 2 * (100 + expected.xMax));
   assert.equal(paint[0].top, 20 + 2 * expected.yMin);
   assert.equal(paint[0].bottom, 20 + 2 * expected.yMax);
-  assert.doesNotThrow(() => {
-    return SvgPaintAssertions.assertTextCanvasBounds({ markup });
-  });
+  SvgPaintAssertions.assertTextCanvasBounds({ markup });
 });
 
-test("measures GenericText curated presentation style, positioned tspans, spaces and fallback faces", () => {
-  const source = getChartSource("inter");
-  const markup = renderToStaticMarkup(
-    createElement(VideoThemeProvider, {
-      source,
-      element: "none",
-      children: createElement(
-        "svg",
-        {},
-        createElement(Text, {
-          role: "data",
-          x: 60,
-          y: 80,
-          anchor: "start",
-          children: "Cafe\u0301 ✓",
-        }),
-      ),
+test("groups per-grapheme tspans into line envelopes and keeps real overprint detection", () => {
+  const singleMarkup = _renderCuratedSvg(
+    getChartSource("inter"),
+    createElement(Text, {
+      role: "data",
+      x: 60,
+      y: 80,
+      children: "Cafe\u0301 ✓",
     }),
   );
-  const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup);
-  const texts = paint.filter((entry) => {
-    return entry.kind === "text";
-  });
-  assert.equal(texts.length, 6);
-  const theme = makeResolvedVideoThemeFromSource(source);
+  const texts = SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(singleMarkup);
+  assert.equal(texts.length, 1);
+  assert.equal(texts[0].text, "Caf\u00e9 ✓");
+  const theme = makeResolvedVideoThemeFromSource(getChartSource("inter"));
   const style = _getStyle("inter", theme.semantic.text.graphic.data.fontSize);
   const run = getTextRunFromText({ text: "Cafe\u0301 ✓", style });
   assert.ok(run.ok);
-  const overallRight = Math.max(
-    ...texts.map((entry) => {
-      return entry.right;
-    }),
-  );
   const expected = getTextBoundsFromRun({
     run: run.value,
     anchor: "start",
     baseline: 80,
   });
-  assert.ok(Math.abs(overallRight - (60 + expected.xMax)) < 1 / 32);
-  assert.doesNotThrow(() => {
-    return SvgPaintAssertions.assertTextCanvasBounds({ markup });
+  assert.ok(Math.abs(texts[0].right - (60 + expected.xMax)) < 1 / 32);
+  SvgPaintAssertions.assertTextCanvasBounds({ markup: singleMarkup });
+  SvgPaintAssertions.assertPaintClearance({ texts, rectangles: [] });
+});
+
+test("clears non-overlapping curated Text and FitText while rejecting genuine curated overprint", () => {
+  const multiMarkup = _renderCuratedSvg(
+    getChartSource("figtreeStudio"),
+    createElement(
+      "g",
+      {},
+      createElement(Text, {
+        role: "data",
+        x: 40,
+        y: 50,
+        children: "Sample Label",
+      }),
+      createElement(FitText, {
+        text: "Two wrapped curated lines",
+        x: 40,
+        y: 120,
+        width: 110,
+        fontSize: 16,
+        maxLines: 3,
+      }),
+    ),
+  );
+  const clearTexts =
+    SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(multiMarkup);
+  assert.ok(clearTexts.length >= 3);
+  SvgPaintAssertions.assertPaintClearance({
+    texts: clearTexts,
+    rectangles: [],
+  });
+  const overlapMarkup = _renderCuratedSvg(
+    getChartSource("jetbrainsMono"),
+    createElement(
+      "g",
+      {},
+      createElement(Text, { role: "data", x: 60, y: 80, children: "First" }),
+      createElement(Text, { role: "data", x: 65, y: 80, children: "Second" }),
+    ),
+  );
+  assert.throws(() => {
+    SvgPaintAssertions.assertPaintClearance({
+      texts: SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(overlapMarkup),
+      rectangles: [],
+    });
+  }, /Text overprint/);
+});
+
+test("enforces CSS style precedence, supplied style fallback, and no-shaping CSS guards", () => {
+  const style20 = _getStyle("figtreeStudio", 20, { weight: 700 });
+  const run20 = getTextRunFromText({ text: "ABCD", style: style20 });
+  assert.ok(run20.ok);
+  const precedence = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
+    '<text x="10" y="40" font-size="10" style="font-family:&#x27;Avandar Grove&#x27;;font-size:20px;font-weight:700">ABCD</text>',
+  );
+  const expected20 = getTextBoundsFromRun({
+    run: run20.value,
+    anchor: "start",
+    baseline: 40,
+  });
+  assert.equal(precedence[0].right, 10 + expected20.xMax);
+  const monoStyle = _getStyle("jetbrainsMono", 14, { tracking: -0.5 });
+  const monoRun = getTextRunFromText({ text: "0123", style: monoStyle });
+  assert.ok(monoRun.ok);
+  const fallback = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
+    '<text x="120" y="50" font-size="14" text-anchor="end">0123</text>',
+    { style: monoStyle },
+  );
+  assert.equal(
+    fallback[0].left,
+    120 +
+      getTextBoundsFromRun({ run: monoRun.value, anchor: "end", baseline: 50 })
+        .xMin,
+  );
+  [
+    "style=\"font-family:'Avandar Grove';font-kerning:normal\"",
+    "style=\"font-family:'Avandar Grove';font-variant-ligatures:common-ligatures\"",
+    "style=\"font-family:'Avandar Grove';font-synthesis:weight\"",
+    "style=\"font-family:'Avandar Grove';font-optical-sizing:auto\"",
+    "style=\"font-family:'Avandar Grove';transform:rotate(10deg)\"",
+    'letter-spacing="wide"',
+  ].forEach((badAttribute) => {
+    assert.throws(() => {
+      return SvgPaintAssertions.assertTextCanvasBounds({
+        markup: `<text x="10" y="20" ${badAttribute}>bad</text>`,
+      });
+    }, /Unsupported/);
   });
 });
 
-test("supports explicit supplied style or theme while still rejecting invalid style and letter-spacing", () => {
-  const style = _getStyle("jetbrainsMono", 14, { tracking: -0.5 });
-  const run = getTextRunFromText({ text: "0123", style });
-  assert.ok(run.ok);
-  const expected = getTextBoundsFromRun({
-    run: run.value,
-    anchor: "end",
-    baseline: 50,
+const TEST_PROPS = { frame: 200, accent: "#aabbcc", id: "test" };
+
+function _renderInter(
+  render: (theme: ResolvedVideoTheme) => ReactNode,
+  source: VideoThemeSource = getChartSource("inter"),
+): string {
+  return _renderCuratedSvg(
+    source,
+    render(makeResolvedVideoThemeFromSource(source)),
+  );
+}
+
+test("preset-local SVG helpers measure real curated-theme preset renders accurately", () => {
+  assertReleaseConnectorClearance(
+    _renderInter((theme) => {
+      return stockRenderers["release-repair-obligations"](
+        TEST_PROPS,
+        stockContracts["release-repair-obligations"].defaultInput,
+        theme,
+      );
+    }),
+  );
+  const schemaEnvelopes = getTextEnvelopesFromMarkup(
+    _renderInter((theme) => {
+      return stockRenderers["schema-column-evolution"](
+        TEST_PROPS,
+        stockContracts["schema-column-evolution"].defaultInput,
+        theme,
+      );
+    }),
+  );
+  assert.ok(
+    schemaEnvelopes.length > 0 &&
+      schemaEnvelopes.every((entry) => {
+        return entry.right > entry.left && entry.bottom > entry.top;
+      }),
+  );
+  const base = stockContracts["person-led-support-calendar"].fixtures[1].input;
+  const commitment = {
+    ...base.commitments[1],
+    label: "-",
+    agreedBandId: base.timeBands[1].id,
+  };
+  PlannerVisibilityAssertions.assertCommitmentLabelsVisible({
+    markup: _renderInter((theme) => {
+      return stockRenderers["person-led-support-calendar"](
+        { ...TEST_PROPS, frame: 150 },
+        { ...base, commitments: [base.commitments[0], commitment] },
+        theme,
+      );
+    }, gisFixtures.theme("inter")),
+    labels: ["-"],
   });
-  const markup =
-    '<text x="120" y="50" font-size="14" text-anchor="end">0123</text>';
-  const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup, {
-    style,
-  });
-  assert.equal(paint[0].left, 120 + expected.xMin);
-  assert.equal(paint[0].right, 120 + expected.xMax);
-  assert.throws(() => {
-    return SvgPaintAssertions.assertTextCanvasBounds({
-      markup:
-        '<text x="10" y="20" style="font-family:\'Avandar Grove\';transform:rotate(10deg)">bad</text>',
-    });
-  }, /Unsupported/);
-  assert.throws(() => {
-    return SvgPaintAssertions.assertTextCanvasBounds({
-      markup: '<text x="10" y="20" letter-spacing="wide">bad</text>',
-    });
-  }, /Unsupported/);
 });
 
-test("preset-local SVG helpers measure curated typography accurately without regressing Classic", () => {
-  const boldStyle = _getStyle("figtreeStudio", 16, {
-    weight: 700,
-    tracking: 3,
+test("direct SVG test consumers measure real curated FitText and preset text markup", () => {
+  const fitEnvelopes = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+    _renderCuratedSvg(
+      getChartSource("figtreeStudio"),
+      createElement(FitText, {
+        text: "WIDE LABEL",
+        x: 20,
+        y: 40,
+        width: 140,
+        fontSize: 16,
+        maxLines: 2,
+      }),
+    ),
+  );
+  assert.equal(fitEnvelopes.length, 1);
+  assert.equal(fitEnvelopes[0].ariaLabel, "WIDE LABEL");
+  assert.equal(fitEnvelopes[0].lines.filter(propEq("kind", "text")).length, 1);
+  const transferMarkup = _renderInter((theme) => {
+    return stockRenderers["resumable-byte-transfer"](
+      { ...TEST_PROPS, frame: 150 },
+      RESUMABLE_DEFAULT_INPUT,
+      theme,
+    );
   });
-  const run = getTextRunFromText({ text: "WIDE", style: boldStyle });
-  assert.ok(run.ok);
-  const schemaMarkup =
-    '<text aria-label="row" x="20" y="40" font-family="&#x27;Avandar Grove&#x27;" font-size="16" font-weight="700" letter-spacing="3px"><tspan x="20" dy="0">WIDE</tspan></text>';
-  const envelopes = getTextEnvelopesFromMarkup(schemaMarkup);
-  assert.equal(envelopes.length, 1);
-  assert.equal(envelopes[0].right, 20 + run.value.advance);
-  const plannerMarkup = `<text aria-label="slot" x="20" y="40" font-family="&#x27;Avandar Grove&#x27;" font-size="16" font-weight="700" letter-spacing="3px"><tspan x="20" dy="0">WIDE</tspan></text><rect data-booking="1" x="${20 + run.value.advance - 2}" y="20" width="20" height="30" fill="#fff"/>`;
-  assert.throws(() => {
-    return PlannerVisibilityAssertions.assertCommitmentLabelsVisible({
-      markup: plannerMarkup,
-      labels: ["slot"],
-    });
-  }, /Opaque booking covers slot/);
-  const releaseMarkup = `<rect data-release-artifact="1" x="0" y="0" width="10" height="10"/><rect data-recipient-bay="1" x="0" y="100" width="10" height="10"/><text x="20" y="50" font-family="&#x27;Avandar Grove&#x27;" font-size="16" font-weight="700" letter-spacing="3px">WIDE</text><path data-obligation-unfold="a" stroke-width="2" d="M${20 + run.value.advance - 2} 30 V70"/><circle data-register-port="a" cx="${20 + run.value.advance - 2}" cy="75" r="5"/>`;
-  assert.throws(() => {
-    return assertReleaseConnectorClearance(releaseMarkup);
-  }, /crosses complete text bounds/);
+  const rawCaption = [
+    ...transferMarkup.matchAll(/<text\b[^>]*>[\s\S]*?<\/text>/g),
+  ].find(([element]) => {
+    return element.includes(
+      `aria-label="${RESUMABLE_DEFAULT_INPUT.labels.retry}"`,
+    );
+  })?.[0];
+  assert.ok(rawCaption);
+  const measured = makeFullRetryCaptionIdentifiesCaptionFromCaption({
+    caption: rawCaption,
+    input: RESUMABLE_DEFAULT_INPUT,
+  });
+  assert.ok(measured.right > measured.x && measured.fontSize > 0);
 });

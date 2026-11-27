@@ -48,8 +48,7 @@ test("original portfolio identities and marks survive interruption and return", 
 
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
-import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { returningLearnerWorktableContract as contract } from "./ReturningLearnerWorktable.contract";
 import { inputSchema, type Input } from "./ReturningLearnerWorktable.schema";
 
@@ -248,26 +247,13 @@ test("the learner caption stays clear of the numbered original portfolio", () =>
   };
   [24, 48, 64, 81, 150].forEach((frame) => {
     const markup = _render({ frame: frame, input: input });
-    const label = markup.match(
-      /<text[^>]*x="([-.\d]+)"[^>]*y="193"[^>]*>(.*?)<\/text>/,
-    );
+    const label = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+      markup,
+    ).find((entry) => {
+      return entry.ariaLabel === input.people.learner;
+    });
     assert.ok(label);
-    const textAttributes = SvgFrames.getSvgAttributes(
-      label[0].match(/^<text\b[^>]*>/)?.[0] ?? "",
-    );
-    const widths = [...label[2].matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)].map(
-      (line) => {
-        return SvgTextWidth.getMetricsFromSvgAttributes({
-          text: SvgFrames.makeDecodedTextFromSvgEntities(line[2]),
-          attributes: {
-            ...textAttributes,
-            ...SvgFrames.getSvgAttributes(`<tspan${line[1]}>`),
-          },
-          fallbackFontSize: 14,
-        }).width;
-      },
-    );
     const work = _position({ markup, marker: "data-work-id" });
-    assert.ok(Number(label[1]) + Math.max(...widths) / 2 <= work[0] - 25);
+    assert.ok(label.right <= work[0] - 25);
   });
 });

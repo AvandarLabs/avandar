@@ -5,8 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { JournalReceipts } from "./JournalReceipts";
 import { journalReceiptsContract } from "./JournalReceipts.contract";
 import {
@@ -79,33 +78,14 @@ function _assertDenseVerticalReceiptsAndTheirFontSizeX({
   receiptIndex,
   frame,
 }: AssertDenseVerticalReceiptsAndTheirFontSizeXOptions): void {
-  textElements.forEach(([, attributes, content]) => {
-    const fontSize = SvgAttributes.getNumberFromMarkup({
-      attributes,
-      name: "font-size",
+  textElements.forEach(([element]) => {
+    SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(element).forEach((line) => {
+      assert.ok(x + line.left >= 0);
+      assert.ok(
+        x + line.right <= 960,
+        `text clipped for receipt ${receiptIndex} frame ${frame}`,
+      );
     });
-    const localX = SvgAttributes.getNumberFromMarkup({
-      attributes,
-      name: "x",
-    });
-    assert.ok(x + localX >= 0);
-    const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
-    [...content.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)].forEach(
-      ([, spanAttributes, text]) => {
-        const width = SvgTextWidth.getMetricsFromSvgAttributes({
-          text: SvgFrames.makeDecodedTextFromSvgEntities(text),
-          attributes: {
-            ...textAttributes,
-            ...SvgFrames.getSvgAttributes(`<tspan${spanAttributes}>`),
-          },
-          fallbackFontSize: fontSize,
-        }).width;
-        assert.ok(
-          x + localX + width <= 960,
-          `text clipped for receipt ${receiptIndex} frame ${frame}`,
-        );
-      },
-    );
   });
 }
 

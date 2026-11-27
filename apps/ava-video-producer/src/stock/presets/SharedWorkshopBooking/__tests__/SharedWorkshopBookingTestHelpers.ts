@@ -4,8 +4,7 @@ import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SharedWorkshopBooking } from "../SharedWorkshopBooking";
 import { defaultInput } from "../SharedWorkshopBooking.fixtures";
 import { type Input } from "../SharedWorkshopBooking.schema";
@@ -93,34 +92,9 @@ function _assertClear({
 }
 
 function _textBounds(text: string): Bounds[] {
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: text,
-    name: "font-size",
-  });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: text,
-    name: "y",
-  });
-  const textAttributes = SvgFrames.getSvgAttributes(
-    text.match(/^<text\b[^>]*>/)?.[0] ?? "",
-  );
-  return [...text.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)].map(
-    ([, attributes, words]) => {
-      baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
-      const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-      const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${attributes}>`);
-      const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
-        text: SvgFrames.makeDecodedTextFromSvgEntities(words),
-        attributes: { ...textAttributes, ...spanAttributes },
-        fallbackFontSize: fontSize,
-        baseline,
-      });
-      return {
-        left: left + metrics.leftOffset,
-        top: metrics.top,
-        bottom: metrics.bottom,
-        right: left + metrics.rightOffset,
-      };
+  return SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(text).map(
+    ({ left, top, bottom, right }) => {
+      return { left, top, bottom, right };
     },
   );
 }

@@ -7,8 +7,7 @@ import { registerStockDefaultTextAssertions } from "../../../../tests/helpers/re
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { AtomicOutboxCommit } from "./AtomicOutboxCommit";
 import { atomicOutboxCommitContract } from "./AtomicOutboxCommit.contract";
 import {
@@ -54,37 +53,17 @@ function _getRecordCaptionBounds({
   markup: ReturnType<typeof _render>;
   input: Input;
 }>): RecordCaptionBounds {
-  const caption = [...markup.matchAll(/<text[^>]+>/g)]
-    .map(([tag]) => {
-      return tag;
-    })
-    .find((tag) => {
-      return tag.includes(`aria-label="${input.change.recordLabel}"`);
-    });
-  assert.ok(caption);
-  const x = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "x",
-    }),
-    y = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "y",
-    }),
-    fontSize = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "font-size",
-    });
-  const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
-    text: input.change.recordLabel,
-    attributes: SvgFrames.getSvgAttributes(caption),
-    fallbackFontSize: fontSize,
-    baseline: y,
+  const caption = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+    markup,
+  ).find((entry) => {
+    return entry.ariaLabel === input.change.recordLabel;
   });
+  assert.ok(caption);
   return {
-    x: x + metrics.leftOffset,
-    right: x + metrics.rightOffset,
-    top: metrics.top,
-    bottom: metrics.bottom,
+    x: caption.left,
+    right: caption.right,
+    top: caption.top,
+    bottom: caption.bottom,
   };
 }
 

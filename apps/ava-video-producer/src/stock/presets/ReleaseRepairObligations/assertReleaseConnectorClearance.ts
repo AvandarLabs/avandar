@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 
 type Point = { x: number; y: number };
 
@@ -17,44 +16,6 @@ type GetAssertReleaseConnectorClearanceArtifactStateResult = {
   bayBounds: Bounds;
   textBounds: Bounds[];
 };
-
-/** Restores each emitted line position including cumulative tspan offsets. */
-function _getEmittedTextLines({
-  body,
-  attributes,
-  baseline,
-}: Readonly<{ body: string; attributes: string; baseline: number }>): Array<{
-  x: number;
-  y: number;
-  line: string;
-}> {
-  const spans = [...body.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)];
-  const lines = spans.length
-    ? spans.map(([, span, line], index) => {
-        return {
-          x: SvgAttributes.getNumberFromMarkup({
-            attributes: span,
-            name: "x",
-          }),
-          y:
-            baseline +
-            spans.slice(0, index + 1).reduce((offset, [, spanAttributes]) => {
-              return (
-                offset + Number(spanAttributes.match(/ dy="([^"]*)"/)?.[1] ?? 0)
-              );
-            }, 0),
-          line,
-        };
-      })
-    : [
-        {
-          x: SvgAttributes.getNumberFromMarkup({ attributes, name: "x" }),
-          y: baseline,
-          line: body,
-        },
-      ];
-  return lines;
-}
 
 function _getRectangleBounds(attributes: string): Bounds {
   const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
@@ -72,42 +33,10 @@ function _getRectangleBounds(attributes: string): Bounds {
   };
 }
 
-function _decodeText(text: string): string {
-  return text.replace(/&(amp|lt|gt|quot|#x27);/g, (_, entity: string) => {
-    return { amp: "&", lt: "<", gt: ">", quot: '"', "#x27": "'" }[entity]!;
-  });
-}
-
 function _getTextBounds(markup: string): Bounds[] {
-  return [...markup.matchAll(/<text([^>]*)>([\s\S]*?)<\/text>/g)].flatMap(
-    ([, attributes, body]) => {
-      const parsedAttributes = SvgFrames.getSvgAttributes(
-        `<text${attributes}>`,
-      );
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes: attributes,
-        name: "font-size",
-      });
-      const baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      const lines = _getEmittedTextLines({ body, attributes, baseline });
-      return lines.map(({ x, y, line }) => {
-        const text = _decodeText(line);
-        const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
-          text,
-          attributes: parsedAttributes,
-          fallbackFontSize: fontSize,
-          baseline: y,
-        });
-        return {
-          left: x + metrics.leftOffset,
-          right: x + metrics.rightOffset,
-          top: metrics.top,
-          bottom: metrics.bottom,
-        };
-      });
+  return SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(markup).map(
+    ({ left, right, top, bottom }) => {
+      return { left, right, top, bottom };
     },
   );
 }

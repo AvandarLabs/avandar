@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SpecimenAliquotBalance } from "../../SpecimenAliquotBalance";
 import { specimenAliquotBalanceContract } from "../../SpecimenAliquotBalance.contract";
 import {
@@ -20,47 +18,16 @@ function _getTextBoxFromTextMarkup({
   attributes,
   content,
 }: Readonly<{ attributes: string; content: string }>): TextBox {
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes,
-    name: "font-size",
-  });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: attributes,
-    name: "y",
-  });
-  const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
-  const lines = Array.from(
-    content.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g),
-    ([, span, text]) => {
-      baseline += SvgAttributes.getNumberFromMarkup({
-        attributes: span,
-        name: "dy",
-      });
-      const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${span}>`);
-      const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
-        text: SvgFrames.makeDecodedTextFromSvgEntities(text),
-        attributes: { ...textAttributes, ...spanAttributes },
-        fallbackFontSize: fontSize,
-        baseline,
-      });
-      const x = SvgAttributes.getNumberFromMarkup({
-        attributes: span,
-        name: "x",
-      });
-      return {
-        left: x + metrics.leftOffset,
-        right: x + metrics.rightOffset,
-        top: metrics.top,
-        bottom: metrics.bottom,
-      };
-    },
-  );
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+    `<text${attributes}>${content}</text>`,
+  )[0];
+  assert.ok(envelope, "Expected visible SVG text envelope.");
   return {
     content,
-    left: Math.min(...lines.map(prop("left"))),
-    right: Math.max(...lines.map(prop("right"))),
-    top: Math.min(...lines.map(prop("top"))),
-    bottom: Math.max(...lines.map(prop("bottom"))),
+    left: envelope.left,
+    right: envelope.right,
+    top: envelope.top,
+    bottom: envelope.bottom,
   };
 }
 

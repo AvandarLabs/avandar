@@ -24,6 +24,14 @@ export type SvgTextMetrics = {
   bottom: number;
 };
 
+type SvgAttributeMetricsOptions = {
+  text: string;
+  attributes: Readonly<Record<string, string>>;
+  fallbackFontSize?: number;
+  anchor?: "start" | "middle" | "end";
+  baseline?: number;
+};
+
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
 });
@@ -115,14 +123,6 @@ function _getWidthFromText(
   return _getMetricsFromText(options).width;
 }
 
-type SvgAttributeMetricsOptions = {
-  text: string;
-  attributes: Readonly<Record<string, string>>;
-  fallbackFontSize?: number;
-  anchor?: "start" | "middle" | "end";
-  baseline?: number;
-};
-
 function _getPositiveFontSize(
   rawSize: string | undefined,
   fallbackFontSize: number,
@@ -143,8 +143,8 @@ function _getMetricsFromSvgAttributes({
   const curated = attributes.style
     ? SvgTextStyleHelpers.getCuratedPresentationStyleFromCss(attributes.style)
     : undefined;
-  const read = (key: string) => {
-    return attributes[key] ?? curated?.[key];
+  const read = (key: string): string | undefined => {
+    return curated?.[key] ?? attributes[key];
   };
   const fontSize = _getPositiveFontSize(read("font-size"), fallbackFontSize);
   const rawSpacing = read("letter-spacing");

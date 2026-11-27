@@ -216,8 +216,7 @@ test("dimension toggles cover original, inset and footprint rectangles without h
   });
 });
 
-import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 
 type TextBox = {
   text: string;
@@ -227,45 +226,18 @@ type TextBox = {
   bottom: number;
 };
 function _getTextBoxes(markup: string): TextBox[] {
-  return [...markup.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].map(
-    ([, attributes, content]) => {
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "font-size",
-      });
-      const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-      const baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      const spans = [...content.matchAll(/<tspan\b([^>]*)>([^<]*)<\/tspan>/g)];
-      assert.ok(spans.length > 0, "Expected explicit emitted FitText lines");
-      const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
-      const width = Math.max(
-        0,
-        ...spans.map(([, span, text]) => {
-          return SvgTextWidth.getMetricsFromSvgAttributes({
-            text: SvgFrames.makeDecodedTextFromSvgEntities(text),
-            attributes: {
-              ...textAttributes,
-              ...SvgFrames.getSvgAttributes(`<tspan${span}>`),
-            },
-            fallbackFontSize: fontSize,
-          }).width;
-        }),
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).map(
+    (envelope) => {
+      assert.ok(
+        envelope.lines.length > 0,
+        "Expected explicit emitted FitText lines",
       );
-      const lineOffset = spans.reduce((sum, [, span]) => {
-        return (
-          sum +
-          SvgAttributes.getNumberFromMarkup({ attributes: span, name: "dy" })
-        );
-      }, 0);
       return {
-        text: content,
-        left,
-        right: left + width,
-        top: baseline - fontSize,
-        bottom: baseline + lineOffset + fontSize * 0.3,
+        text: envelope.text,
+        left: envelope.left,
+        right: envelope.right,
+        top: envelope.top,
+        bottom: envelope.bottom,
       };
     },
   );

@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SchemaPlanLocalExecution } from "../SchemaPlanLocalExecution";
 import { schemaPlanLocalExecutionContract } from "../SchemaPlanLocalExecution.contract";
 import {
@@ -98,42 +97,16 @@ function _getTextLineBounds({
   x?: number;
   y?: number;
 }): TextBounds[] {
-  return [...markup.matchAll(/<text[^>]*>[\s\S]*?<\/text>/g)].flatMap(
-    ([text]) => {
-      const size = SvgAttributes.getNumberFromMarkup({
-        attributes: text,
-        name: "font-size",
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).flatMap(
+    (envelope) => {
+      return envelope.lines.map(({ left, top, right, bottom }) => {
+        return {
+          left: x + left,
+          top: y + top,
+          right: x + right,
+          bottom: y + bottom,
+        };
       });
-      let baseline =
-        y + SvgAttributes.getNumberFromMarkup({ attributes: text, name: "y" });
-      const textAttributes = SvgFrames.getSvgAttributes(
-        text.match(/^<text\b[^>]*>/)?.[0] ?? "",
-      );
-      return [...text.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)].map(
-        ([, attributes, line]) => {
-          baseline += SvgAttributes.getNumberFromMarkup({
-            attributes,
-            name: "dy",
-          });
-          const left =
-            x + SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-          const spanAttributes = SvgFrames.getSvgAttributes(
-            `<tspan${attributes}>`,
-          );
-          const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
-            text: SvgFrames.makeDecodedTextFromSvgEntities(line),
-            attributes: { ...textAttributes, ...spanAttributes },
-            fallbackFontSize: size,
-            baseline,
-          });
-          return {
-            left: left + metrics.leftOffset,
-            top: metrics.top,
-            right: left + metrics.rightOffset,
-            bottom: metrics.bottom,
-          };
-        },
-      );
     },
   );
 }

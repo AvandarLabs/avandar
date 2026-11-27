@@ -139,8 +139,7 @@ registerStockTextLayoutAssertions({
   getVisibleTexts: _getVisibleTexts,
 });
 
-import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 
 test("every independent context mismatch suppresses numeric and physical discrepancy", () => {
   const cases = [
@@ -222,7 +221,9 @@ test("full literal context values fit inside their actual source windows", () =>
   };
   const markup = _render({ frame: 150, input: input });
   const literalTexts = [
-    ...markup.matchAll(/<text[^>]*data-literal-value="([^"]*)"[^>]*>/g),
+    ...markup.matchAll(
+      /<text[^>]*data-literal-value="([^"]*)"[^>]*>[\s\S]*?<\/text>/g,
+    ),
   ];
   const windows = [
     ...markup.matchAll(/<rect data-(?:invoice|reference)-window[^>]*>/g),
@@ -279,20 +280,13 @@ function _assertLiteralTextFitsWindows({
   windows: readonly RegExpMatchArray[];
 }>): void {
   literalTexts.forEach((text, index) => {
-    const left = SvgAttributes.getNumberFromMarkup({
-      attributes: text[0],
-      name: "x",
-    });
+    const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(
+      text[0],
+    )[0];
+    assert.ok(envelope);
     const rectangle = windows[index][0];
-    const width = SvgTextWidth.getMetricsFromSvgAttributes({
-      text: SvgFrames.makeDecodedTextFromSvgEntities(text[1]),
-      attributes: SvgFrames.getSvgAttributes(
-        text[0].match(/^<text\b[^>]*>/)?.[0] ?? "",
-      ),
-      fallbackFontSize: 12,
-    }).width;
     assert.ok(
-      left + width <=
+      envelope.right <=
         SvgAttributes.getNumberFromMarkup({
           attributes: rectangle,
           name: "x",

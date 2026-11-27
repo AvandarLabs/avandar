@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { AquiferAllocationBalance } from ".././AquiferAllocationBalance";
 import { aquiferAllocationBalanceContract as contract } from ".././AquiferAllocationBalance.contract";
 import {
@@ -126,42 +125,11 @@ function _getCircleBounds(circle: string): Bounds {
 }
 
 function _getTextBounds(markup: string): Bounds[] {
-  return Array.from(markup.matchAll(/<text([^>]*)>(.*?)<\/text>/g)).flatMap(
-    ([, attributes, contents]) => {
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "font-size",
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).flatMap(
+    (envelope) => {
+      return envelope.lines.map(({ left, right, top, bottom }) => {
+        return { left, right, top, bottom };
       });
-      let baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
-      return Array.from(contents.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)).map(
-        ([, span, text]) => {
-          baseline += SvgAttributes.getNumberFromMarkup({
-            attributes: span,
-            name: "dy",
-          });
-          const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${span}>`);
-          const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
-            text: SvgFrames.makeDecodedTextFromSvgEntities(text),
-            attributes: { ...textAttributes, ...spanAttributes },
-            fallbackFontSize: fontSize,
-            baseline,
-          });
-          const x = SvgAttributes.getNumberFromMarkup({
-            attributes: span,
-            name: "x",
-          });
-          return {
-            left: x + metrics.leftOffset,
-            right: x + metrics.rightOffset,
-            top: metrics.top,
-            bottom: metrics.bottom,
-          };
-        },
-      );
     },
   );
 }

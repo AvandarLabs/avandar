@@ -1,6 +1,5 @@
-import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { SvgFrames } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
-import { SvgTextWidth } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
+import assert from "node:assert/strict";
+import { SvgTextEnvelopes } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { type Input } from "../../ResumableByteTransfer.schema";
 
 /**
@@ -9,25 +8,16 @@ import { type Input } from "../../ResumableByteTransfer.schema";
  */
 export function makeFullRetryCaptionIdentifiesCaptionFromCaption({
   caption,
-  input,
 }: Readonly<{
   caption: string;
   input: Readonly<Input>;
 }>): { x: number; fontSize: number; right: number } {
-  const x = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "x",
-    }),
-    fontSize = SvgAttributes.getNumberFromMarkup({
-      attributes: caption,
-      name: "font-size",
-    });
-  const right =
-    x +
-    SvgTextWidth.getMetricsFromSvgAttributes({
-      text: input.labels.retry,
-      attributes: SvgFrames.getSvgAttributes(caption),
-      fallbackFontSize: fontSize,
-    }).width;
-  return { x, fontSize, right };
+  const envelope =
+    SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(caption)[0];
+  assert.ok(envelope, "Expected visible retry caption text envelope.");
+  return {
+    x: envelope.left,
+    fontSize: envelope.fontSize,
+    right: envelope.right,
+  };
 }
