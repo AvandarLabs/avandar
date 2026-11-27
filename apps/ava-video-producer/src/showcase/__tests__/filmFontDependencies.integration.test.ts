@@ -10,6 +10,8 @@ import { collectFontDependenciesFromSlots } from "../fontDependencies/filmFontDe
 import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm";
 import {
   makeContinuityNestedFilm,
+  makeDerivedWeightTheme,
+  makeHelperFilm,
   makeIntegrationSnapshot,
   makeIntegrationStockFilm,
   makeMotionLabFilm,
@@ -150,53 +152,11 @@ test("continuity shots traverse nested stock beats and composite diagram stock o
   );
 });
 
-function _makeMotionLabTheme(
-  semiboldWeight: number,
-): NonNullable<Film["theme"]> {
-  const regular = {
-    family: "$atomic.fontFamily.primary",
-    weight: "$atomic.fontWeight.regular",
-  };
-  const bold = {
-    family: "$atomic.fontFamily.primary",
-    weight: "$atomic.fontWeight.bold",
-  };
-  const appTitle = {
-    family: "$atomic.fontFamily.code",
-    weight: "$atomic.fontWeight.bold",
-  };
-  return makeIntegrationSnapshot({
-    "motion-lab": {
-      other: {
-        video: {
-          atomic: {
-            fontFamily: { primary: "figtreeStudio", code: "inter" },
-            fontWeight: {
-              regular: 400,
-              medium: 500,
-              semibold: semiboldWeight,
-              bold: 700,
-            },
-          },
-          semantic: {
-            text: {
-              stage: {
-                title: bold,
-                kicker: regular,
-                appTitle,
-                appBody: regular,
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-}
-
 test("motion-lab includes CounterCard derived semibold tabular-nums font dependency", () => {
   const deps = getFontDependenciesFromFilm(
-    makeMotionLabFilm(_makeMotionLabTheme(600)),
+    makeMotionLabFilm(
+      makeDerivedWeightTheme({ overrideId: "motion-lab", semiboldWeight: 600 }),
+    ),
   );
   const counterBinding = deps.bindings.find((binding) => {
     return binding.scopePath === "composition:motion-lab:counter";
@@ -224,10 +184,14 @@ test("motion-lab includes CounterCard derived semibold tabular-nums font depende
 
 test("mutating atomic.fontWeight.semibold changes motion-lab filmFontSignature and assets", () => {
   const semibold600 = getFontDependenciesFromFilm(
-    makeMotionLabFilm(_makeMotionLabTheme(600)),
+    makeMotionLabFilm(
+      makeDerivedWeightTheme({ overrideId: "motion-lab", semiboldWeight: 600 }),
+    ),
   );
   const semibold500 = getFontDependenciesFromFilm(
-    makeMotionLabFilm(_makeMotionLabTheme(500)),
+    makeMotionLabFilm(
+      makeDerivedWeightTheme({ overrideId: "motion-lab", semiboldWeight: 500 }),
+    ),
   );
   assert.notEqual(semibold600.filmFontSignature, semibold500.filmFontSignature);
   assert.ok(
@@ -241,4 +205,66 @@ test("mutating atomic.fontWeight.semibold changes motion-lab filmFontSignature a
     }),
     false,
   );
+});
+
+test("helper films include derived appBody semibold and bold font dependencies", () => {
+  const theme = makeDerivedWeightTheme({
+    overrideId: "count-to",
+    semiboldWeight: 600,
+    boldWeight: 700,
+  });
+  const deps = getFontDependenciesFromFilm(
+    makeHelperFilm({ helper: "count-to", theme }),
+  );
+  const semibold = deps.bindings.find((binding) => {
+    return binding.scopePath === "helper:count-to:semibold";
+  });
+  const bold = deps.bindings.find((binding) => {
+    return binding.scopePath === "helper:count-to:bold";
+  });
+  assert.deepEqual(
+    [semibold?.fontId, semibold?.instanceId, semibold?.figures],
+    ["figtreeStudio", "600", "tabular"],
+  );
+  assert.deepEqual([bold?.fontId, bold?.instanceId], ["figtreeStudio", "700"]);
+  const figtreeIds = deps.assets
+    .filter((asset) => {
+      return asset.fontId === "figtreeStudio";
+    })
+    .map((asset) => {
+      return asset.instanceId;
+    });
+  assert.deepEqual(figtreeIds, ["400", "600", "700"]);
+});
+
+test("mutating atomic semibold or bold weights changes helper filmFontSignature", () => {
+  const base = getFontDependenciesFromFilm(
+    makeHelperFilm({
+      theme: makeDerivedWeightTheme({
+        overrideId: "curve-out",
+        semiboldWeight: 600,
+        boldWeight: 700,
+      }),
+    }),
+  );
+  const changedSemibold = getFontDependenciesFromFilm(
+    makeHelperFilm({
+      theme: makeDerivedWeightTheme({
+        overrideId: "curve-out",
+        semiboldWeight: 500,
+        boldWeight: 700,
+      }),
+    }),
+  );
+  const changedBold = getFontDependenciesFromFilm(
+    makeHelperFilm({
+      theme: makeDerivedWeightTheme({
+        overrideId: "curve-out",
+        semiboldWeight: 600,
+        boldWeight: 500,
+      }),
+    }),
+  );
+  assert.notEqual(base.filmFontSignature, changedSemibold.filmFontSignature);
+  assert.notEqual(base.filmFontSignature, changedBold.filmFontSignature);
 });

@@ -114,25 +114,23 @@ function _collectStockRequest(
 ): CollectedFontDependencies {
   const { outerSource, request, scopePath, registry, curatedInstances } =
     options;
+  const stockColors = {
+    accent: request.accent,
+    background: request.background,
+  };
   const patches =
     request.accent || request.background
-      ? [
-          makeThemePatchFromStockColors({
-            accent: request.accent,
-            background: request.background,
-          }),
-        ]
+      ? [makeThemePatchFromStockColors(stockColors)]
       : [];
   const stockSource = getScopedVideoThemeSource({
     outer: outerSource,
     inner: { overrideIds: [request.preset], patches },
   });
-  const stockTheme = makeResolvedVideoThemeFromSource(stockSource);
   const contract = stockContracts[request.preset];
   const slots = contract.textLayout
     ? contract.textLayout.getSlots({
         input: request.input ?? contract.defaultInput,
-        theme: stockTheme,
+        theme: makeResolvedVideoThemeFromSource(stockSource),
         canvas: STOCK_TEXT_CANVAS,
       })
     : [];
@@ -145,26 +143,80 @@ function _collectStockRequest(
   });
 }
 
-function _collectMotionLabCounter(
-  options: Readonly<FontRegistryInputs & { source: VideoThemeSource }>,
+type FixedOrHelperFilm =
+  | { kind: "helper"; helper: string }
+  | { kind: "title-study" | "motion-lab" };
+
+type DerivedAppBodyVariant = {
+  scopePath: string;
+  fontWeight: number;
+  letterSpacing?: number;
+  fontVariantNumeric?: "tabular-nums";
+};
+
+function _getDerivedAppBodyVariants(
+  options: Readonly<{
+    film: Readonly<FixedOrHelperFilm>;
+    theme: ReturnType<typeof makeResolvedVideoThemeFromSource>;
+  }>,
+): DerivedAppBodyVariant[] {
+  const { film, theme } = options;
+  const { fontWeight, letterSpacing } = theme.atomic;
+  if (film.kind === "motion-lab") {
+    return [
+      {
+        scopePath: "composition:motion-lab:counter",
+        fontWeight: fontWeight.semibold,
+        letterSpacing: letterSpacing.largeCounter,
+        fontVariantNumeric: "tabular-nums",
+      },
+    ];
+  }
+  if (film.kind !== "helper") {
+    return [];
+  }
+  const tabular =
+    film.helper === "count-to"
+      ? ({ fontVariantNumeric: "tabular-nums" } as const)
+      : {};
+  return [
+    {
+      scopePath: `helper:${film.helper}:semibold`,
+      fontWeight: fontWeight.semibold,
+      ...tabular,
+    },
+    { scopePath: `helper:${film.helper}:bold`, fontWeight: fontWeight.bold },
+  ];
+}
+
+function _collectDerivedAppBody(
+  options: Readonly<
+    FontRegistryInputs & {
+      source: VideoThemeSource;
+      film: Readonly<FixedOrHelperFilm>;
+    }
+  >,
 ): CollectedFontDependencies {
-  const { source, registry, curatedInstances } = options;
+  const { source, film, registry, curatedInstances } = options;
+  if (film.kind === "title-study") {
+    return EMPTY_COLLECTED;
+  }
   const theme = makeResolvedVideoThemeFromSource(source);
-  const counterRole = {
-    ...theme.semantic.text.stage.appBody,
-    fontWeight: theme.atomic.fontWeight.semibold,
-    letterSpacing: theme.atomic.letterSpacing.largeCounter,
-    fontVariantNumeric: "tabular-nums" as const,
-  };
-  const result = getFontDependenciesFromTypeStyle({
-    role: counterRole,
-    rolePath: "text.stage.appBody",
-    scopePath: "composition:motion-lab:counter",
-    overrideIds: source.scope?.overrideIds ?? [],
-    registry,
-    curatedInstances,
-  });
-  return { bindings: [result.binding], assets: result.assets };
+  const overrideIds = source.scope?.overrideIds ?? [];
+  const variants = _getDerivedAppBodyVariants({ film, theme });
+  return _mergeCollected(
+    variants.map(({ scopePath, ...overrides }) => {
+      const result = getFontDependenciesFromTypeStyle({
+        role: { ...theme.semantic.text.stage.appBody, ...overrides },
+        rolePath: "text.stage.appBody",
+        scopePath,
+        overrideIds,
+        registry,
+        curatedInstances,
+      });
+      return { bindings: [result.binding], assets: result.assets };
+    }),
+  );
 }
 
 const FIXED_ROLES_BY_KIND: Record<
@@ -203,22 +255,22 @@ function _collectByKind(
         })
       : EMPTY_COLLECTED;
   }
-  const scopePath =
+  const target: FixedOrHelperFilm =
     film.kind === "helper"
-      ? `helper:${film.helper}`
-      : `composition:${film.kind}`;
-  const baseRoles = _collectStageRoles({
-    source: filmSource,
-    scopePath,
-    roleNames: FIXED_ROLES_BY_KIND[film.kind],
-    ...shared,
-  });
-  return film.kind === "motion-lab"
-    ? _mergeCollected([
-        baseRoles,
-        _collectMotionLabCounter({ source: filmSource, ...shared }),
-      ])
-    : baseRoles;
+      ? { kind: "helper", helper: film.helper }
+      : { kind: film.kind };
+  return _mergeCollected([
+    _collectStageRoles({
+      source: filmSource,
+      scopePath:
+        film.kind === "helper"
+          ? `helper:${film.helper}`
+          : `composition:${film.kind}`,
+      roleNames: FIXED_ROLES_BY_KIND[film.kind],
+      ...shared,
+    }),
+    _collectDerivedAppBody({ source: filmSource, film: target, ...shared }),
+  ]);
 }
 
 /**

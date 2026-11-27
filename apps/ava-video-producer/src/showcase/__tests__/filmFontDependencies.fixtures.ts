@@ -192,6 +192,68 @@ export function makeMotionLabFilm(theme?: Film["theme"]): Film {
   };
 }
 
+/** Builds a Motion Atlas helper preview film with an optional theme. */
+export function makeHelperFilm(
+  options: Readonly<{ helper?: string; theme?: Film["theme"] }> = {},
+): Film {
+  const helper = options.helper ?? "curve-out";
+  return {
+    id: `helper-${helper}`,
+    kind: "helper",
+    helper,
+    assets: [],
+    source: "apps/ava-video-producer/src/motion.ts",
+    frames: 90,
+    fps: 30,
+    width: 960,
+    height: 600,
+    delivery: { width: 960, height: 600 },
+    loop: true,
+    showCaptions: false,
+    theme: options.theme,
+  };
+}
+
+/** Builds a studio theme override for derived atomic weight tests. */
+export function makeDerivedWeightTheme(
+  options: Readonly<{
+    overrideId: string;
+    semiboldWeight: number;
+    boldWeight?: number;
+  }>,
+): NonNullable<Film["theme"]> {
+  const primary = "$atomic.fontFamily.primary";
+  const code = "$atomic.fontFamily.code";
+  const regular = { family: primary, weight: "$atomic.fontWeight.regular" };
+  return makeIntegrationSnapshot({
+    [options.overrideId]: {
+      other: {
+        video: {
+          atomic: {
+            fontFamily: { primary: "figtreeStudio", code: "inter" },
+            fontWeight: {
+              ...FONT_WEIGHTS,
+              semibold: options.semiboldWeight,
+              bold: options.boldWeight ?? 700,
+            },
+          },
+          semantic: {
+            text: {
+              stage: {
+                title: { family: primary, weight: "$atomic.fontWeight.bold" },
+                kicker: regular,
+                appTitle: { family: code, weight: "$atomic.fontWeight.bold" },
+                appBody: regular,
+                command: { family: code, weight: "$atomic.fontWeight.regular" },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 /** Builds a continuity film containing nested stock and composite beats. */
 export function makeContinuityNestedFilm(theme: Film["theme"]): Film {
   return {

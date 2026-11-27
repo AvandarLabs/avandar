@@ -84,16 +84,28 @@ function _fromLibrary({
   };
 }
 
+type AddPatchesOptions = {
+  snapshot: VideoThemeSnapshot;
+  patches: readonly VideoThemePatch[];
+  expectedTypographySignature?: string;
+};
+
 function _addPatches({
   snapshot,
   patches,
-}: Readonly<{
-  snapshot: VideoThemeSnapshot;
-  patches: readonly VideoThemePatch[];
-}>): VideoThemeSnapshot {
-  return patches.length === 0
-    ? snapshot
-    : { ...snapshot, patches: [...snapshot.patches, ...patches] };
+  expectedTypographySignature,
+}: Readonly<AddPatchesOptions>): VideoThemeSnapshot {
+  if (patches.length === 0 && expectedTypographySignature === undefined) {
+    return snapshot;
+  }
+  return {
+    themeId: snapshot.themeId,
+    documents: snapshot.documents,
+    patches: [...snapshot.patches, ...patches],
+    ...(expectedTypographySignature === undefined
+      ? {}
+      : { expectedTypographySignature }),
+  };
 }
 
 const SOURCES = new WeakMap<
@@ -158,7 +170,10 @@ export const VideoThemeSnapshots = {
    * `themes/` on the showcase server, with optional draft patches.
    */
   fromLibrary: _fromLibrary,
-  /** A snapshot with more draft patches applied after its own. */
+  /**
+   * A snapshot with more draft patches applied after its own. Clears any
+   * inherited `expectedTypographySignature` unless a replacement is supplied.
+   */
   addPatches: _addPatches,
   /**
    * The theme source for one item rendered from a snapshot: the snapshot's

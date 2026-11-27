@@ -131,3 +131,59 @@ test("a stale expected typography signature throws a reload diagnostic", () => {
     },
   );
 });
+
+test("adding a font-changing patch clears an inherited expected typography signature", () => {
+  const baseSignature = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+    overrideIds: [],
+  }).typographySignature;
+  const patched = VideoThemeSnapshots.addPatches({
+    snapshot: {
+      ...CLASSIC_VIDEO_THEME_SNAPSHOT,
+      expectedTypographySignature: baseSignature,
+    },
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              text: {
+                stage: {
+                  heading: { family: "figtreeStudio", weight: 700 },
+                },
+              },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const resolved = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: patched,
+    overrideIds: [],
+  });
+  assert.equal(resolved.semantic.text.stage.heading.fontId, "figtreeStudio");
+  assert.notEqual(resolved.typographySignature, baseSignature);
+});
+
+test("addPatches enforces an explicit replacement expected typography signature", () => {
+  const patched = VideoThemeSnapshots.addPatches({
+    snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+    patches: [RED_GROUND],
+    expectedTypographySignature: "stale-replacement-0000",
+  });
+  assert.throws(
+    () => {
+      return VideoThemeSnapshots.toResolvedTheme({
+        snapshot: patched,
+        overrideIds: [],
+      });
+    },
+    (error: unknown) => {
+      assert.ok(error instanceof VideoThemeError);
+      assert.equal(error.issues[0]?.path, "typographySignature");
+      assert.match(error.issues[0]?.message ?? "", /reload/i);
+      return true;
+    },
+  );
+});
