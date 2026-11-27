@@ -63,18 +63,28 @@ export function BrandLockupScene(props: Props): ReactNode {
     </SceneShell>
   );
 }
+type LockupBox = { x: number; y: number; width: number; height: number };
+
+type LockupGeometry = {
+  mark: LockupBox;
+  wordmarkFontSize: number;
+  wordmark: LockupBox | undefined;
+};
+
+type LockupGeometryOptions = {
+  props: Props;
+  width: number;
+  height: number;
+  wordmarkRole: ReturnType<typeof useVideoTokens>["text"]["stage"]["wordmark"];
+};
+
 /** Pixel boxes of the mark and wordmark, centred together as one lockup. */
 function _getLockupGeometry({
   props: { logo, wordmark, cta },
   width,
   height,
   wordmarkRole,
-}: Readonly<{
-  props: Props;
-  width: number;
-  height: number;
-  wordmarkRole: ReturnType<typeof useVideoTokens>["text"]["stage"]["wordmark"];
-}>) {
+}: Readonly<LockupGeometryOptions>): LockupGeometry {
   const markHeight = logo.height ?? Math.round(height * 0.167);
   const markWidth = markHeight * (logo.aspectRatio ?? 1);
   const wordmarkFontSize = markHeight * 0.72;

@@ -1,0 +1,224 @@
+import fs from "node:fs";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import type {
+  ResolvedVideoTheme,
+  VideoThemePatch,
+  VideoThemeSource,
+} from "../../../videoTheme/videoTheme.types";
+
+/** Overrides for building a curated stage video theme source in tests. */
+export type ThemeSourceOptions = {
+  fontId?: "figtreeStudio" | "inter";
+  letterSpacing?: number;
+  captionSize?: number;
+  strokeScale?: number;
+  figures?: "normal" | "tabular-nums";
+};
+
+/** Long narration sentence that exceeds the minimum 160px caption band. */
+export const LONG_CUE =
+  "A deliberately long narration sentence spanning multiple wrapped lines so tracking, border scaling, and font metrics push the reserved caption band above the minimum floor.";
+
+/** Narration cue that overflows Classic width estimates but fits Figtree. */
+export const NARROW_FIT_CUE =
+  "Filter little items Filter little items Filter little items Filter litt";
+
+/** Canonical 1600x840 Avandar product shot fixture. */
+export const AVANDAR_SHOT = {
+  id: "prod",
+  scene: "avandar",
+  durationInFrames: 90,
+  transitionInFrames: 0,
+  props: { feature: "explorer", fromFrame: 0, mode: "full" },
+};
+
+function _buildStagePatch(
+  options: Readonly<ThemeSourceOptions>,
+): VideoThemePatch {
+  const family = options.fontId ?? "figtreeStudio";
+  const shared = { family };
+  const caption = {
+    family,
+    ...(options.captionSize === undefined ? {} : { size: options.captionSize }),
+    ...(options.letterSpacing === undefined
+      ? {}
+      : { letterSpacing: options.letterSpacing }),
+  };
+  const figure = {
+    family,
+    ...(options.figures === undefined
+      ? {}
+      : { fontVariantNumeric: options.figures }),
+  };
+  const stroke =
+    options.strokeScale === undefined
+      ? {}
+      : { stroke: { scale: options.strokeScale } };
+  return {
+    other: {
+      video: {
+        semantic: {
+          ...stroke,
+          text: {
+            stage: {
+              caption,
+              sceneHeading: { family, lineHeight: 1.25 },
+              sceneBody: shared,
+              cardTitle: shared,
+              figure,
+              heroFigure: shared,
+              windowHeadline: shared,
+              barLabel: shared,
+              wordmark: shared,
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+/** Builds a curated `VideoThemeSource` patched with stage roles. */
+export function makeStageThemeSource(
+  options: Readonly<ThemeSourceOptions> = {},
+): VideoThemeSource {
+  return {
+    ...DEFAULT_VIDEO_THEME_SOURCE,
+    scope: { overrideIds: [], patches: [_buildStagePatch(options)] },
+  };
+}
+
+/** Builds a resolved `ResolvedVideoTheme` from a test theme source. */
+export function makeThemeFromSource(
+  source: VideoThemeSource,
+): ResolvedVideoTheme {
+  return makeResolvedVideoThemeFromSource(source);
+}
+
+/** Builds a minimal valid storyboard plan object for caption and shot tests. */
+export function makeStoryboardPlanFixture(
+  overrides: Readonly<Record<string, unknown>> = {},
+): Record<string, unknown> {
+  return {
+    version: 1,
+    id: "themed-caption-check",
+    title: "Themed caption check",
+    description: "Exercises themed caption band and safe-area lockstep.",
+    sourceNotes: ["Synthetic test fixture"],
+    purpose: "standalone",
+    fps: 30,
+    width: 1600,
+    height: 1000,
+    delivery: { width: 1600, height: 1000 },
+    shots: [
+      {
+        id: "shot-1",
+        scene: "typography",
+        durationInFrames: 90,
+        transitionInFrames: 0,
+        props: { lines: ["Hello world"] },
+      },
+    ],
+    narration: [
+      {
+        id: "c1",
+        shotId: "shot-1",
+        startFrame: 0,
+        endFrame: 30,
+        text: "Short.",
+      },
+      {
+        id: "c2",
+        shotId: "shot-1",
+        startFrame: 30,
+        endFrame: 90,
+        text: LONG_CUE,
+      },
+    ],
+    captions: true,
+    ...overrides,
+  };
+}
+
+/** Loads the continuity explainer storyboard fixture and its first beat cue. */
+export function loadContinuityStoryboardFixture(): {
+  rawPlan: Record<string, unknown>;
+  cueBase: {
+    id: string;
+    shotId: string;
+    beatId: string;
+    startFrame: number;
+    endFrame: number;
+  };
+} {
+  const rawPlan = JSON.parse(
+    fs.readFileSync(
+      new URL(
+        "../../../../storyboards/explainers/study-shared-object-handoff.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as {
+    shots: Array<{ id: string; props: { beats: Array<{ id: string }> } }>;
+  };
+  const shot = rawPlan.shots[0];
+  return {
+    rawPlan,
+    cueBase: {
+      id: "c1",
+      shotId: shot.id,
+      beatId: shot.props.beats[0].id,
+      startFrame: 0,
+      endFrame: 30,
+    },
+  };
+}
+
+/** Builds one TiltedWindow pair column fixture for race counter tests. */
+export function makeRaceColumnFixture(
+  label: string,
+  to: number,
+): {
+  label: string;
+  window: { kind: "image"; src: string };
+  counter: { from: number; to: number; startFrame: number; endFrame: number };
+  stat: string;
+} {
+  return {
+    label,
+    window: { kind: "image", src: "media/a.png" },
+    counter: { from: 0, to, startFrame: 0, endFrame: 30 },
+    stat: `${to}ms`,
+  };
+}
+
+/** Renders a scene element inside a `VideoThemeProvider` to static HTML. */
+export function renderThemedElement({
+  source,
+  children,
+}: Readonly<{
+  source: VideoThemeSource;
+  children: ReactNode;
+}>): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, { source, children }),
+  );
+}
+
+/** Shared helpers for themed caption and stage geometry tests. */
+export const ThemedStageTestHelpers = {
+  LONG_CUE,
+  NARROW_FIT_CUE,
+  AVANDAR_SHOT,
+  makeStageThemeSource,
+  makeThemeFromSource,
+  makeStoryboardPlanFixture,
+  loadContinuityStoryboardFixture,
+  makeRaceColumnFixture,
+  renderThemedElement,
+};

@@ -50,17 +50,19 @@ const DEFAULT_BOTTOM = 48;
 const DEFAULT_BORDER_WIDTH = 1;
 const DEFAULT_LINE_HEIGHT = 1.22;
 
+type CaptionDimensionOptions = {
+  width: number;
+  height: number;
+  bottom: number;
+  borderWidth: number;
+};
+
 function _assertCaptionDimensions({
   width,
   height,
   bottom,
   borderWidth,
-}: Readonly<{
-  width: number;
-  height: number;
-  bottom: number;
-  borderWidth: number;
-}>): void {
+}: Readonly<CaptionDimensionOptions>): void {
   SceneGeometry.assertFinite({ value: width, name: "caption width" });
   SceneGeometry.assertFinite({ value: height, name: "caption height" });
   SceneGeometry.assertFinite({ value: bottom, name: "caption bottom" });

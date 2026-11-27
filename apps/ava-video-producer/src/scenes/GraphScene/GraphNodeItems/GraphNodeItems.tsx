@@ -1,4 +1,5 @@
 import { GRAPH_ITEM_GAP, GRAPH_ITEM_PITCH } from "../../layout/GraphLayout";
+import { StageTheme } from "../../StageTheme/StageTheme";
 import css from "./GraphNodeItems.module.css";
 import type { Props } from "./GraphNodeItems.types";
 import type { CSSProperties, ReactNode } from "react";
@@ -20,12 +21,20 @@ export function GraphNodeItems({
   at,
   motion,
   color,
+  role,
 }: Readonly<Props>): ReactNode {
   if (!node.items?.length) {
     return null;
   }
+  const roleStyle = role
+    ? StageTheme.getStageTextStyle({
+        role,
+        fields: [],
+        sizePx: GRAPH_ITEM_FONT_SIZE,
+      })
+    : {};
   return (
-    <ul style={ITEM_LIST_STYLE}>
+    <ul style={{ ...ITEM_LIST_STYLE, ...roleStyle }}>
       {node.items.map((item, index) => {
         return (
           // prettier-ignore

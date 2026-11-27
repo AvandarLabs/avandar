@@ -22,28 +22,20 @@ type Props = {
   callout: NonNullable<SceneInput["callouts"]>[number];
   captionLineHeight: number;
 };
-/** Renders one media callout. */
-export function MediaCallout({
-  frame,
-  callout,
-  ...context
-}: Readonly<Props>): ReactNode {
-  if (frame < callout.startFrame || frame >= callout.endFrame) return null;
-  const content = _getMediaCalloutLayoutFromCue({ frame, callout, ...context });
-  return <MediaCalloutContent {...content} />;
-}
+
+type CalloutPillOptions = {
+  labelText: string;
+  boundsWidth: number;
+  caption: Props["caption"];
+  captionLineHeight: number;
+};
 
 function _fitCalloutPill({
   labelText,
   boundsWidth,
   caption,
   captionLineHeight,
-}: Readonly<{
-  labelText: string;
-  boundsWidth: number;
-  caption: Props["caption"];
-  captionLineHeight: number;
-}>): {
+}: Readonly<CalloutPillOptions>): {
   labelWidth: number;
   labelHeight: number;
   label: ReturnType<typeof TextLayout.fitTextLines>;
@@ -107,4 +99,15 @@ function _getMediaCalloutLayoutFromCue({
       ? targetY - labelHeight - 8
       : Math.min(bounds.height - labelHeight - 8, targetY + 8);
   return { ...context, callout, opacity, labelWidth, label, labelX, labelY };
+}
+
+/** Renders one media callout. */
+export function MediaCallout({
+  frame,
+  callout,
+  ...context
+}: Readonly<Props>): ReactNode {
+  if (frame < callout.startFrame || frame >= callout.endFrame) return null;
+  const content = _getMediaCalloutLayoutFromCue({ frame, callout, ...context });
+  return <MediaCalloutContent {...content} />;
 }

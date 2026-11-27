@@ -6,17 +6,19 @@ import type {
   StoryboardPlan,
 } from "./storyboardValidation.types";
 
+type StoryboardDimensionsOptions = {
+  plan: Readonly<StoryboardPlan>;
+  issue: StoryboardIssue;
+  theme?: Readonly<ResolvedVideoTheme>;
+  captionOptions?: StoryboardCaptionOptions;
+};
+
 function _checkCaptionBandSpace({
   plan,
   issue,
   theme,
   captionOptions,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  issue: StoryboardIssue;
-  theme?: Readonly<ResolvedVideoTheme>;
-  captionOptions?: StoryboardCaptionOptions;
-}>): void {
+}: Readonly<StoryboardDimensionsOptions>): void {
   try {
     const band = CaptionLayout.captionBand({
       cues: plan.narration,
@@ -45,12 +47,7 @@ export function validateStoryboardDimensions({
   issue,
   theme,
   captionOptions,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  issue: StoryboardIssue;
-  theme?: Readonly<ResolvedVideoTheme>;
-  captionOptions?: StoryboardCaptionOptions;
-}>): void {
+}: Readonly<StoryboardDimensionsOptions>): void {
   const dims = [
     plan.width,
     plan.height,

@@ -1,10 +1,8 @@
 import { ClassicTextMetrics } from "../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
-import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import {
-  formatStageMetric,
-  getCounterRangeCandidates,
-} from "./counterRangeCandidates";
+import { formatStageMetric } from "./formatStageMetric";
+import { getCounterRangeCandidates } from "./getCounterRangeCandidates";
+import { getGenericStageStyleFromRole } from "./getGenericStageStyleFromRole";
 import { SceneGeometry } from "./SceneGeometry";
 import type { TextStyle } from "../../textMetrics/textMetrics.types";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
@@ -32,14 +30,35 @@ export type CounterRangeEnvelope = {
   widestText: string;
 };
 
-/** Inputs for choosing the largest readable font size for a counter range. */
-export type FitCounterRangeOptions = Omit<
-  CounterRangeEnvelopeOptions,
-  "fontSize"
-> & {
-  width: number;
-  maxFontSize: number;
-  minFontSize: number;
+type UnitMeasureOptions = {
+  unit: string | undefined;
+  unitSize: number;
+  unitRole: Readonly<ResolvedTypeStyle> | undefined;
+  fallbackRole: Readonly<ResolvedTypeStyle> | undefined;
+};
+
+type ClassicEnvelopeOptions = {
+  from: number;
+  to: number;
+  precision: number;
+  fontSize: number;
+  unit: string | undefined;
+  unitGap: number;
+  unitSize: number;
+  unitRole: Readonly<ResolvedTypeStyle> | undefined;
+  defaultLineHeight: number;
+};
+
+type GenericEnvelopeOptions = {
+  from: number;
+  to: number;
+  precision: number;
+  style: Readonly<TextStyle>;
+  role: Readonly<ResolvedTypeStyle>;
+  unit: string | undefined;
+  unitGap: number;
+  unitSize: number;
+  unitRole: Readonly<ResolvedTypeStyle> | undefined;
 };
 
 function _measureGenericRun({
@@ -61,111 +80,61 @@ function _measureGenericRun({
   };
 }
 
-function _measureUnit({
-  unit,
-  unitSize,
-  unitRole,
-  fallbackRole,
-}: Readonly<{
-  unit: string | undefined;
-  unitSize: number;
-  unitRole: Readonly<ResolvedTypeStyle> | undefined;
-  fallbackRole: Readonly<ResolvedTypeStyle>;
-}>): { width: number; height: number } {
+function _measureUnit(options: Readonly<UnitMeasureOptions>): {
+  width: number;
+  height: number;
+} {
+  const { unit, unitSize, unitRole, fallbackRole } = options;
   if (!unit) {
     return { width: 0, height: 0 };
   }
-  const resolved = getTextStyleFromTypeStyle({
+  const style = getGenericStageStyleFromRole({
     role: unitRole ?? fallbackRole,
     sizePx: unitSize,
     defaultLineHeight: 1.2,
   });
-  if (!resolved.ok) {
-    throw new Error(
-      `Unsupported counter unit role (${resolved.issues[0]?.reason ?? "invalid-input"})`,
-    );
-  }
-  if (resolved.value.profile === "classic") {
+  if (!style) {
     return {
       width: ClassicTextMetrics.stageTextUnits(unit) * unitSize,
       height: unitSize * 1.2,
     };
   }
-  return _measureGenericRun({ text: unit, style: resolved.value });
+  return _measureGenericRun({ text: unit, style });
 }
 
-function _getClassicEnvelope({
-  from,
-  to,
-  precision,
-  fontSize,
-  unit,
-  unitGap,
-  unitSize,
-  defaultLineHeight,
-}: Readonly<{
-  from: number;
-  to: number;
-  precision: number;
-  fontSize: number;
-  unit: string | undefined;
-  unitGap: number;
-  unitSize: number;
-  defaultLineHeight: number;
-}>): CounterRangeEnvelope {
+function _getClassicEnvelope(
+  options: Readonly<ClassicEnvelopeOptions>,
+): CounterRangeEnvelope {
+  const {
+    from,
+    to,
+    precision,
+    fontSize,
+    unit,
+    unitGap,
+    unitSize,
+    unitRole,
+    defaultLineHeight,
+  } = options;
   const startText = formatStageMetric({ value: from, precision });
   const endText = formatStageMetric({ value: to, precision });
   const startWidth = ClassicTextMetrics.stageTextUnits(startText) * fontSize;
   const endWidth = ClassicTextMetrics.stageTextUnits(endText) * fontSize;
   const figureWidth = Math.max(startWidth, endWidth);
-  const unitWidth = unit
-    ? ClassicTextMetrics.stageTextUnits(unit) * unitSize
-    : 0;
+  const unitMetrics = _measureUnit({
+    unit,
+    unitSize,
+    unitRole,
+    fallbackRole: undefined,
+  });
   return {
-    width: figureWidth + (unit ? unitWidth + unitGap : 0),
-    height: Math.max(fontSize * defaultLineHeight, unit ? unitSize * 1.2 : 0),
+    width: figureWidth + (unit ? unitMetrics.width + unitGap : 0),
+    height: Math.max(fontSize * defaultLineHeight, unitMetrics.height),
     figureWidth,
-    unitWidth,
+    unitWidth: unitMetrics.width,
     widestText: endWidth >= startWidth ? endText : startText,
   };
 }
-
-function _resolveGenericCounterStyle({
-  role,
-  fontSize,
-  defaultLineHeight,
-}: Readonly<{
-  role: Readonly<ResolvedTypeStyle> | undefined;
-  fontSize: number;
-  defaultLineHeight: number;
-}>): TextStyle | undefined {
-  if (!role) {
-    return undefined;
-  }
-  const resolved = getTextStyleFromTypeStyle({
-    role,
-    sizePx: fontSize,
-    defaultLineHeight,
-  });
-  if (!resolved.ok) {
-    throw new Error(
-      `Unsupported counter role (${resolved.issues[0]?.reason ?? "invalid-input"})`,
-    );
-  }
-  return resolved.value.profile === "generic" ? resolved.value : undefined;
-}
-
-type GenericEnvelopeOptions = {
-  from: number;
-  to: number;
-  precision: number;
-  style: Readonly<TextStyle>;
-  role: Readonly<ResolvedTypeStyle>;
-  unit: string | undefined;
-  unitGap: number;
-  unitSize: number;
-  unitRole: Readonly<ResolvedTypeStyle> | undefined;
-};
 
 function _getGenericEnvelope(
   options: Readonly<GenericEnvelopeOptions>,
@@ -224,38 +193,14 @@ export function getCounterRangeEnvelope(
   SceneGeometry.assertFinite({ value: from, name: "counter from" });
   SceneGeometry.assertFinite({ value: to, name: "counter to" });
   SceneGeometry.assertFinite({ value: fontSize, name: "counter fontSize" });
-  const style = _resolveGenericCounterStyle({
+  const style = getGenericStageStyleFromRole({
     role,
-    fontSize,
+    sizePx: fontSize,
     defaultLineHeight,
   });
-  const shared = { from, to, precision, unit, unitGap, unitSize };
+  const shared = { from, to, precision, unit, unitGap, unitSize, unitRole };
   if (!role || !style) {
     return _getClassicEnvelope({ ...shared, fontSize, defaultLineHeight });
   }
-  return _getGenericEnvelope({ ...shared, style, role, unitRole });
-}
-
-/**
- * Selects the largest integer font size in `[minFontSize, maxFontSize]` where
- * the counter's full formatted range fits within `width`, or undefined.
- */
-export function fitCounterRange({
-  width,
-  maxFontSize,
-  minFontSize,
-  ...options
-}: Readonly<FitCounterRangeOptions>):
-  | (CounterRangeEnvelope & { fontSize: number })
-  | undefined {
-  SceneGeometry.assertFinite({ value: width, name: "counter width" });
-  const top = Math.floor(maxFontSize);
-  const bottom = Math.ceil(minFontSize);
-  for (let fontSize = top; fontSize >= bottom; fontSize -= 1) {
-    const envelope = getCounterRangeEnvelope({ ...options, fontSize });
-    if (envelope.width <= width) {
-      return { ...envelope, fontSize };
-    }
-  }
-  return undefined;
+  return _getGenericEnvelope({ ...shared, style, role });
 }

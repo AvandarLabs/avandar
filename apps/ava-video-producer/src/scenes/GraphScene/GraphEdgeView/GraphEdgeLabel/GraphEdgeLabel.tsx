@@ -1,5 +1,5 @@
 import { TextLayout } from "../../../layout/TextLayout";
-import { StageTheme } from "../../../StageTheme/StageTheme";
+import { GraphEdgeText } from "./GraphEdgeText";
 import type { useVideoShapeScales } from "../../../../videoTheme/useVideoShapeScales";
 import type {
   useVideoTheme,
@@ -19,50 +19,6 @@ type Props = {
   end: Point;
   labelWidth: number;
 };
-
-function _renderEdgeText({
-  label,
-  run,
-  role,
-  fontSizePx,
-  fontSizeToken,
-  color,
-}: Readonly<{
-  label: string | undefined;
-  run: ReturnType<typeof TextLayout.measureTextRun>;
-  role: Props["tokens"]["text"]["stage"]["sceneBody"];
-  fontSizePx: number;
-  fontSizeToken: string;
-  color: string;
-}>): ReactNode {
-  if (!run) {
-    return (
-      <text
-        fill={color}
-        fontSize={fontSizeToken}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {label}
-      </text>
-    );
-  }
-  return (
-    <text
-      y={TextLayout.getBaselineOffset({ run, mode: "cap-centered" })}
-      fill={color}
-      fontSize={fontSizePx}
-      textAnchor="middle"
-      style={StageTheme.getStageTextStyle({
-        role,
-        fields: ["fontFamily", "fontWeight"],
-        sizePx: fontSizePx,
-      })}
-    >
-      {label}
-    </text>
-  );
-}
 
 /** Renders a graph edge pill, cap-centered for curated faces. */
 export function GraphEdgeLabel({
@@ -97,14 +53,14 @@ export function GraphEdgeLabel({
         rx={scales.corner(tokens.corner.cell)}
         fill={scene.ground}
       />
-      {_renderEdgeText({
-        label: edge.label,
-        run,
-        role,
-        fontSizePx,
-        fontSizeToken: fontSizes.xl,
-        color: scene.mutedForeground,
-      })}
+      <GraphEdgeText
+        label={edge.label}
+        run={run}
+        role={role}
+        fontSizePx={fontSizePx}
+        fontSizeToken={fontSizes.xl}
+        color={scene.mutedForeground}
+      />
     </g>
   );
 }

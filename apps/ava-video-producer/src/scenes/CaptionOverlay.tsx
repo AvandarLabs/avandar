@@ -1,34 +1,11 @@
 import { useVideoMotion } from "../videoTheme/useVideoMotion";
 import { useVideoShapeScales } from "../videoTheme/useVideoShapeScales";
-import { useVideoTokens } from "../videoTheme/videoThemeHelpers";
+import { useVideoTheme, useVideoTokens } from "../videoTheme/videoThemeHelpers";
 import { CaptionLayout } from "./layout/CaptionLayout";
 import { StageTheme } from "./StageTheme/StageTheme";
 import type { VideoMotion } from "../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { CaptionOverlayProps as Props } from "./scenes.types";
 import type { CSSProperties, ReactNode } from "react";
-
-function _getCaptionGeometry({
-  options,
-  tokens,
-  scales,
-  text,
-}: Readonly<{
-  options: Props;
-  tokens: ReturnType<typeof useVideoTokens>;
-  scales: ReturnType<typeof useVideoShapeScales>;
-  text: string;
-}>): ReturnType<typeof CaptionLayout.captionGeometry> {
-  const caption = tokens.text.stage.caption;
-  return CaptionLayout.captionGeometry({
-    text,
-    width: options.width ?? 1600,
-    height: options.height ?? 1000,
-    role: caption,
-    fontSize: options.fontSize ?? caption.fontSize,
-    bottom: options.bottom ?? 48,
-    borderWidth: options.borderWidth ?? scales.stroke(tokens.stroke.hairline),
-  });
-}
 
 function _buildCaptionBoxStyle({
   geometry,
@@ -90,6 +67,7 @@ function _getCueFadeIn({
  */
 export function CaptionOverlay(options: Props): ReactNode {
   const { frame, cues } = options;
+  const theme = useVideoTheme();
   const tokens = useVideoTokens();
   const motion = useVideoMotion();
   const scales = useVideoShapeScales();
@@ -98,11 +76,14 @@ export function CaptionOverlay(options: Props): ReactNode {
   if (!cue) {
     return null;
   }
-  const geometry = _getCaptionGeometry({
-    options,
-    tokens,
-    scales,
+  const geometry = CaptionLayout.captionGeometry({
     text: cue.text,
+    width: options.width ?? 1600,
+    height: options.height ?? 1000,
+    theme,
+    fontSize: options.fontSize,
+    bottom: options.bottom,
+    borderWidth: options.borderWidth,
   });
   return (
     <div

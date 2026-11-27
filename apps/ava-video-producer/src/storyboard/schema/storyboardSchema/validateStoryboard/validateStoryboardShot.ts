@@ -33,8 +33,9 @@ function _checkScene({
   issue,
   theme,
   captionOptions,
-}: Readonly<Omit<ShotValidationOptions, "sceneHeight">>): void {
-  const shared = { plan, issue, theme, captionOptions };
+  sceneHeight,
+}: Readonly<ShotValidationOptions>): void {
+  const shared = { plan, issue, theme, captionOptions, sceneHeight };
   match(sourceShot)
     .with({ scene: "continuity" }, (shot) => {
       validateContinuityShot({ ...shared, shot });
@@ -95,6 +96,6 @@ export function validateStoryboardShot({
   ) {
     issue(`${shot.id}: the exit must start inside the shot`);
   }
-  _checkScene({ plan, shot, issue, theme, captionOptions });
+  _checkScene({ plan, shot, issue, theme, captionOptions, sceneHeight });
   validateStageShotGeometry({ plan, shot, sceneHeight, theme, issue });
 }

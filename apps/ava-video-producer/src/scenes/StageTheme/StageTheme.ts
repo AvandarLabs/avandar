@@ -44,19 +44,29 @@ function _getClassicStageMotion(): VideoMotion {
   return classicMotion;
 }
 
+type FieldStyleOptions = {
+  role: Readonly<ResolvedTypeStyle>;
+  fields: readonly StageTextField[];
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+};
+
+type CuratedStyleOptions = {
+  role: Readonly<ResolvedTypeStyle>;
+  fields: readonly StageTextField[];
+  style: Readonly<
+    Extract<ReturnType<typeof getTextStyleFromTypeStyle>, { ok: true }>["value"]
+  >;
+};
+
 function _buildFieldStyle({
   role,
   fields,
   fontFamily,
   fontSize,
   fontWeight,
-}: Readonly<{
-  role: Readonly<ResolvedTypeStyle>;
-  fields: readonly StageTextField[];
-  fontFamily: string;
-  fontSize: number;
-  fontWeight: number;
-}>): CSSProperties {
+}: Readonly<FieldStyleOptions>): CSSProperties {
   const style: CSSProperties = {
     fontFamily,
     fontSize,
@@ -80,13 +90,7 @@ function _buildCuratedStyle({
   role,
   fields,
   style,
-}: Readonly<{
-  role: Readonly<ResolvedTypeStyle>;
-  fields: readonly StageTextField[];
-  style: Readonly<
-    Extract<ReturnType<typeof getTextStyleFromTypeStyle>, { ok: true }>["value"]
-  >;
-}>): CSSProperties {
+}: Readonly<CuratedStyleOptions>): CSSProperties {
   const presentation = getTextPresentationFromRun({ style });
   if (presentation.profile !== "generic") {
     return {};

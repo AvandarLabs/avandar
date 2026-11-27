@@ -86,7 +86,7 @@ export function RaceCounter(props: Readonly<Props>): ReactNode {
     ...stageStyle,
     fontSize,
     fontWeight: line.fontWeight,
-    fontVariantNumeric: "tabular-nums",
+    fontVariantNumeric: stageStyle.fontVariantNumeric ?? "tabular-nums",
     color,
     ...line.arrive,
   };

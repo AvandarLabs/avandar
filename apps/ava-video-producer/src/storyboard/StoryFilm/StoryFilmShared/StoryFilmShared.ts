@@ -8,12 +8,12 @@ import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 const OUTGOING_BLUR_ID = "story-film-outgoing-blur";
 
 /** Theme and caption override options for computing the safe scene height. */
-export type SceneHeightOptions = Readonly<{
+export type SceneHeightOptions = {
   theme?: Readonly<ResolvedVideoTheme>;
   fontSize?: number;
   bottom?: number;
   borderWidth?: number;
-}>;
+};
 
 function _findShotsAtFrame({
   plan,
@@ -78,7 +78,7 @@ function _getLoopOutOpacity({
 
 function _getSceneHeight(
   plan: Pick<Storyboard, "captions" | "narration" | "width" | "height">,
-  options?: SceneHeightOptions,
+  options?: Readonly<SceneHeightOptions>,
 ): number {
   return (
     plan.height -

@@ -19,15 +19,18 @@ type BarRowContent = Omit<Options, "erasable"> & {
   grow: number;
 };
 
+type BarColumnMetricsOptions = {
+  rect: Options["rect"];
+  panel: Options["panel"];
+  fontSize: number;
+  barRole: Options["theme"]["semantic"]["text"]["stage"]["barLabel"];
+};
+
 function _measureWidestRowValue({
   panel,
   fontSize,
   barRole,
-}: Readonly<{
-  panel: Options["panel"];
-  fontSize: number;
-  barRole: Options["theme"]["semantic"]["text"]["stage"]["barLabel"];
-}>): number {
+}: Readonly<Omit<BarColumnMetricsOptions, "rect">>): number {
   return Math.max(
     ...panel.rows.map((candidate) => {
       return TextLayout.measureTextWidth({
@@ -48,12 +51,11 @@ function _getBarColumnMetrics({
   panel,
   fontSize,
   barRole,
-}: Readonly<{
-  rect: Options["rect"];
-  panel: Options["panel"];
-  fontSize: number;
-  barRole: Options["theme"]["semantic"]["text"]["stage"]["barLabel"];
-}>): { labelWidth: number; barWidth: number; topOffset: number } {
+}: Readonly<BarColumnMetricsOptions>): {
+  labelWidth: number;
+  barWidth: number;
+  topOffset: number;
+} {
   const sampleRun = TextLayout.measureTextRun({
     text: BarComparisonMotion.rowValueLabel({
       row: panel.rows[0],

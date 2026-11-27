@@ -4,6 +4,7 @@ import {
   stockRequestEnvelopeSchema,
   stockRequestSchema,
   stockRequestStructureSchema,
+  type ResolvedStockRequest,
 } from "../../../stock/contracts/stockRequestSchema/stockRequestSchema";
 import {
   assetPathSchema,
@@ -17,7 +18,9 @@ import {
 } from "../primitives";
 import { shotTransitionSchema } from "../shotTransitionSchema";
 import { shotThemeSchema } from "../themeSchema";
+import { barComparisonSchema } from "./barComparisonSchema";
 import { brandLockupSchema } from "./brandLockupSchema";
+import { tiltedWindowSchema } from "./tiltedWindowSchema";
 
 /** Elements fading out in place one after another before a cut. */
 const stagedExitSchema = z.strictObject({
@@ -151,153 +154,6 @@ const media = z.strictObject({
     .max(8)
     .optional(),
 });
-const barComparison = z.strictObject({
-  ...headingWithReveal,
-  panels: z
-    .array(
-      z.strictObject({
-        value: z.number().finite(),
-        precision: z.number().int().min(0).max(6).optional(),
-        unit: z.string().max(12).optional(),
-        caption: detail.optional(),
-        rows: z
-          .array(
-            z.strictObject({
-              label,
-              value: z.number().finite().nonnegative(),
-              display: z.string().max(24).optional(),
-              highlight: z.boolean().optional(),
-            }),
-          )
-          .min(1)
-          .max(8),
-      }),
-    )
-    .min(1)
-    .max(2),
-  revealAtFrame: frame.optional(),
-  panelStaggerFrames: z.number().int().min(0).max(30).optional(),
-  barEdge: z.enum(["straight", "rough"]).optional(),
-  footnote: detail.optional(),
-  exit: z
-    .strictObject({
-      kind: z.literal("erase"),
-      atFrame: frame,
-      staggerFrames: z.number().min(0).max(4).optional(),
-      durationInFrames: positiveFrames.max(30).optional(),
-    })
-    .optional(),
-});
-const windowSource = {
-  kind: z.enum(["image", "video"]),
-  src: assetPathSchema,
-  trimBefore: frame.optional(),
-  fit: z.enum(["contain", "cover"]).optional(),
-  objectPosition: z.strictObject({ x: unit, y: unit }).optional(),
-  scrollSteps: z
-    .array(z.strictObject({ atFrame: frame, offset: unit }))
-    .max(12)
-    .optional(),
-};
-const raceColumn = z.strictObject({
-  label,
-  window: z.strictObject(windowSource),
-  counter: z.strictObject({
-    from: z.number().finite().optional(),
-    to: z.number().finite(),
-    precision: z.number().int().min(0).max(3).optional(),
-    unit: z.string().max(6).optional(),
-    startFrame: frame,
-    endFrame: positiveFrames,
-  }),
-  stat: label.optional(),
-});
-const tiltedWindow = z.strictObject({
-  headlines: z
-    .array(
-      z.strictObject({
-        atFrame: frame,
-        lines: z.array(text.max(40)).min(1).max(3),
-        subtitle: text.max(60).optional(),
-      }),
-    )
-    .max(6)
-    .optional(),
-  layout: z.enum(["single", "pair"]).optional(),
-  windows: z
-    .array(
-      z.strictObject({
-        ...windowSource,
-        atFrame: frame.optional(),
-        swap: z.enum(["slide", "cut"]).optional(),
-      }),
-    )
-    .min(1)
-    .max(12)
-    .optional(),
-  pair: z.tuple([raceColumn, raceColumn]).optional(),
-  badge: label.optional(),
-  enter: z
-    .discriminatedUnion("kind", [
-      z.strictObject({
-        kind: z.literal("whip"),
-        atFrame: frame.optional(),
-        durationInFrames: positiveFrames.max(60).optional(),
-        reveal: z
-          .strictObject({
-            columns: z.number().int().min(2).max(12).optional(),
-            durationInFrames: positiveFrames.max(30),
-          })
-          .optional(),
-      }),
-      z.strictObject({
-        kind: z.literal("from-sides"),
-        atFrame: frame.optional(),
-        durationInFrames: positiveFrames.max(60).optional(),
-      }),
-      z.strictObject({
-        kind: z.enum(["flip-split", "none"]),
-        atFrame: frame.optional(),
-      }),
-      z.strictObject({
-        kind: z.literal("pull-back"),
-        atFrame: frame,
-        durationInFrames: positiveFrames.max(60).optional(),
-        ease: z.enum(["word", "inOut"]).optional(),
-      }),
-    ])
-    .optional(),
-  windowBox: z.enum(["default", "tall"]).optional(),
-  exit: z
-    .strictObject({
-      kind: z.literal("whip-left"),
-      atFrame: frame,
-      durationInFrames: positiveFrames.max(30).optional(),
-    })
-    .optional(),
-  camera: z
-    .array(
-      z.strictObject({
-        at: frame,
-        x: unit,
-        y: unit,
-        zoom: z.number().min(1).max(3),
-        ease: z.enum(["glide", "push", "whip"]).optional(),
-      }),
-    )
-    .min(2)
-    .max(16)
-    .optional(),
-  secondary: z
-    .strictObject({
-      ...windowSource,
-      box: z.strictObject(region),
-      atFrame: frame,
-    })
-    .optional(),
-  chrome: z.enum(["titlebar", "none"]).optional(),
-  footnote: detail.optional(),
-});
 const shotBase = {
   id,
   durationInFrames: positiveFrames.max(2700),
@@ -356,7 +212,7 @@ const mediaShotSchema = z.strictObject({
 const tiltedWindowShotSchema = z.strictObject({
   ...shotBase,
   scene: z.literal("tilted-window"),
-  props: tiltedWindow,
+  props: tiltedWindowSchema,
 });
 const brandLockupShotSchema = z.strictObject({
   ...shotBase,
@@ -366,18 +222,36 @@ const brandLockupShotSchema = z.strictObject({
 const barComparisonShotSchema = z.strictObject({
   ...shotBase,
   scene: z.literal("bar-comparison"),
-  props: barComparison,
+  props: barComparisonSchema,
 });
+
+type StockEnvelopeWithHeading = ReturnType<
+  typeof stockRequestEnvelopeSchema.extend<typeof heading>
+>;
+type StockShotProps = ResolvedStockRequest & {
+  title?: string;
+  kicker?: string;
+};
+type StockShotSchema = z.ZodObject<
+  typeof shotBase & {
+    scene: z.ZodLiteral<"stock">;
+    props: z.ZodPipe<
+      StockEnvelopeWithHeading,
+      z.ZodTransform<StockShotProps, z.output<StockEnvelopeWithHeading>>
+    >;
+  },
+  z.core.$strict
+>;
 
 function _makeStockShotSchema(
   stockSchema: typeof stockRequestSchema | typeof stockRequestStructureSchema,
-) {
+): StockShotSchema {
   return z.strictObject({
     ...shotBase,
     scene: z.literal("stock"),
     props: stockRequestEnvelopeSchema
       .extend(heading)
-      .transform((props, context) => {
+      .transform((props, context): StockShotProps => {
         const { title, kicker, ...request } = props;
         const result = stockSchema.safeParse(request);
         if (!result.success) {
@@ -395,8 +269,7 @@ function _makeStockShotSchema(
   });
 }
 
-/** Structural shot schema without theme-blind geometric stock fitting. */
-export const shotStructureSchema = z.discriminatedUnion("scene", [
+const sharedShotSchemas = [
   continuityShotSchema,
   avandarShotSchema,
   titleShotSchema,
@@ -408,21 +281,16 @@ export const shotStructureSchema = z.discriminatedUnion("scene", [
   tiltedWindowShotSchema,
   brandLockupShotSchema,
   barComparisonShotSchema,
+] as const;
+
+/** Structural shot schema without theme-blind geometric stock fitting. */
+export const shotStructureSchema = z.discriminatedUnion("scene", [
+  ...sharedShotSchemas,
   _makeStockShotSchema(stockRequestStructureSchema),
 ]);
 
 /** The scene discriminator is also the renderer's exhaustive registry. */
 export const shotSchema = z.discriminatedUnion("scene", [
-  continuityShotSchema,
-  avandarShotSchema,
-  titleShotSchema,
-  graphShotSchema,
-  flowchartShotSchema,
-  metricShotSchema,
-  typographyShotSchema,
-  mediaShotSchema,
-  tiltedWindowShotSchema,
-  brandLockupShotSchema,
-  barComparisonShotSchema,
+  ...sharedShotSchemas,
   _makeStockShotSchema(stockRequestSchema),
 ]);

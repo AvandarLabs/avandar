@@ -1,4 +1,4 @@
-import { CaptionLayout } from "../../../../scenes/layout/CaptionLayout";
+import { getSafeSceneHeight } from "./getSafeSceneHeight";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StoryboardCaptionOptions,
@@ -7,33 +7,14 @@ import type {
   StoryboardShot,
 } from "./storyboardValidation.types";
 
-function _getAvandarStageHeight({
-  plan,
-  theme,
-  captionOptions,
-}: Readonly<{
+type ValidateAvandarShotOptions = {
   plan: Readonly<StoryboardPlan>;
+  shot: Extract<StoryboardShot, { scene: "avandar" }>;
+  issue: StoryboardIssue;
   theme?: Readonly<ResolvedVideoTheme>;
   captionOptions?: StoryboardCaptionOptions;
-}>): number | undefined {
-  if (!plan.captions) {
-    return plan.height;
-  }
-  try {
-    return (
-      plan.height -
-      CaptionLayout.captionBand({
-        cues: plan.narration,
-        width: plan.width,
-        height: plan.height,
-        theme,
-        ...captionOptions,
-      })
-    );
-  } catch {
-    return undefined;
-  }
-}
+  sceneHeight?: number;
+};
 
 /** Checks the authored avandar scene and reports its issues in order. */
 export function validateAvandarShot({
@@ -42,14 +23,10 @@ export function validateAvandarShot({
   issue,
   theme,
   captionOptions,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  shot: Extract<StoryboardShot, { scene: "avandar" }>;
-  issue: StoryboardIssue;
-  theme?: Readonly<ResolvedVideoTheme>;
-  captionOptions?: StoryboardCaptionOptions;
-}>): void {
-  const stageHeight = _getAvandarStageHeight({ plan, theme, captionOptions });
+  sceneHeight,
+}: Readonly<ValidateAvandarShotOptions>): void {
+  const stageHeight =
+    sceneHeight ?? getSafeSceneHeight({ plan, theme, captionOptions });
   if (
     stageHeight !== undefined &&
     (plan.width !== 1600 || stageHeight !== 840)

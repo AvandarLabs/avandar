@@ -1,6 +1,7 @@
 import { useVideoTheme } from "../../videoTheme/videoThemeHelpers";
+import { StageTheme } from "../StageTheme/StageTheme";
 import { useWindowStage } from "./useWindowStage";
-import { HEADLINE_BOX, WINDOW_BOXES } from "./windowTilt";
+import { HEADLINE_BOX } from "./windowTilt";
 import type { TiltedWindowSceneProps } from "../scenes.types";
 import type { ReactNode } from "react";
 
@@ -23,6 +24,7 @@ export function WindowFootnote({
       motion.ramp(frame, exit.atFrame + 1, motion.chip, motion.dissolve.easing)
     : 1;
   const arrive = motion.ramp(frame, 1, motion.panel, motion.entrance.easing);
+  const fontSizePx = Number.parseFloat(theme.mantine.fontSizes.xl);
   return (
     <p
       style={{
@@ -30,6 +32,11 @@ export function WindowFootnote({
         left: `${HEADLINE_BOX.x * 100}%`,
         bottom: 40,
         margin: 0,
+        ...StageTheme.getStageTextStyle({
+          role: theme.semantic.text.stage.sceneBody,
+          fields: [],
+          sizePx: fontSizePx,
+        }),
         fontSize: theme.mantine.fontSizes.xl,
         color: theme.semantic.color.scene.mutedForeground,
         opacity: arrive * fade,

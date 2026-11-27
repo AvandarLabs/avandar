@@ -1,21 +1,37 @@
 import { prop } from "@avandar/utils";
-import { CaptionLayout } from "../../../../scenes/layout/CaptionLayout";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { makeThemePatchesFromTheme } from "../../../StoryFilm/makeThemePatchesFromTheme/makeThemePatchesFromTheme";
 import { checkUniqueStoryboardIds } from "./checkUniqueStoryboardIds";
+import { getSafeSceneHeight } from "./getSafeSceneHeight";
 import { validateStoryboardDimensions } from "./validateStoryboardDimensions";
 import { validateStoryboardNarration } from "./validateStoryboardNarration";
 import { validateStoryboardShot } from "./validateStoryboardShot";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StoryboardIssue,
   StoryboardPlan,
   StoryboardShot,
   StoryboardValidationOptions,
 } from "./storyboardValidation.types";
 import type { z } from "zod";
 
-function _resolveEffectivePlanTheme({
+type EffectiveShotThemeOptions = {
+  plan: Readonly<StoryboardPlan>;
+  shot: StoryboardShot;
+  planTheme: Readonly<ResolvedVideoTheme> | undefined;
+  options: StoryboardValidationOptions | undefined;
+};
+
+type ValidateAllShotsOptions = {
+  plan: Readonly<StoryboardPlan>;
+  planTheme: Readonly<ResolvedVideoTheme> | undefined;
+  sceneHeight: number | undefined;
+  options: StoryboardValidationOptions | undefined;
+  issue: StoryboardIssue;
+};
+
+function _getEffectivePlanTheme({
   plan,
   options,
 }: Readonly<{
@@ -35,17 +51,14 @@ function _resolveEffectivePlanTheme({
   return makeResolvedVideoThemeFromSource(scoped);
 }
 
-function _resolveEffectiveShotTheme({
+function _getEffectiveShotTheme({
   plan,
   shot,
   planTheme,
   options,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  shot: StoryboardShot;
-  planTheme: Readonly<ResolvedVideoTheme> | undefined;
-  options: StoryboardValidationOptions | undefined;
-}>): Readonly<ResolvedVideoTheme> | undefined {
+}: Readonly<EffectiveShotThemeOptions>):
+  | Readonly<ResolvedVideoTheme>
+  | undefined {
   if (!options?.themeSource || !shot.theme) {
     return planTheme;
   }
@@ -60,53 +73,22 @@ function _resolveEffectiveShotTheme({
   return makeResolvedVideoThemeFromSource(shotScoped);
 }
 
-function _getSafeSceneHeight({
-  plan,
-  theme,
-  options,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  theme: Readonly<ResolvedVideoTheme> | undefined;
-  options: StoryboardValidationOptions | undefined;
-}>): number | undefined {
-  if (!plan.captions) {
-    return plan.height;
-  }
-  try {
-    return (
-      plan.height -
-      CaptionLayout.captionBand({
-        cues: plan.narration,
-        width: plan.width,
-        height: plan.height,
-        theme,
-        ...options?.captionOptions,
-      })
-    );
-  } catch {
-    return undefined;
-  }
-}
-
 function _validateAllShots({
   plan,
   planTheme,
   sceneHeight,
   options,
   issue,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  planTheme: Readonly<ResolvedVideoTheme> | undefined;
-  sceneHeight: number | undefined;
-  options: StoryboardValidationOptions | undefined;
-  issue: (message: string) => void;
-}>): { starts: Map<string, number>; totalFrames: number } {
+}: Readonly<ValidateAllShotsOptions>): {
+  starts: Map<string, number>;
+  totalFrames: number;
+} {
   let totalFrames = 0;
   const starts = new Map<string, number>();
   plan.shots.forEach((shot) => {
     starts.set(shot.id, totalFrames);
     totalFrames += shot.durationInFrames;
-    const shotTheme = _resolveEffectiveShotTheme({
+    const shotTheme = _getEffectiveShotTheme({
       plan,
       shot,
       planTheme,
@@ -129,7 +111,7 @@ function _checkUniquePlanIds({
   issue,
 }: Readonly<{
   plan: Readonly<StoryboardPlan>;
-  issue: (message: string) => void;
+  issue: StoryboardIssue;
 }>): void {
   checkUniqueStoryboardIds({
     ids: plan.shots.map(prop("id")),
@@ -157,8 +139,12 @@ export function validateStoryboard(
   const issue = (message: string): void => {
     return context.addIssue({ code: "custom", message });
   };
-  const planTheme = _resolveEffectivePlanTheme({ plan, options });
-  const sceneHeight = _getSafeSceneHeight({ plan, theme: planTheme, options });
+  const planTheme = _getEffectivePlanTheme({ plan, options });
+  const sceneHeight = getSafeSceneHeight({
+    plan,
+    theme: planTheme,
+    captionOptions: options?.captionOptions,
+  });
   _checkUniquePlanIds({ plan, issue });
   validateStoryboardDimensions({
     plan,

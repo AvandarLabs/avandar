@@ -1,19 +1,19 @@
 import { ClassicTextMetrics } from "../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
-import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import { formatStageMetric } from "./counterRangeCandidates";
-import { fitCounterRange } from "./getCounterRangeEnvelope";
+import { fitCounterRange } from "./fitCounterRange";
+import { formatStageMetric } from "./formatStageMetric";
+import { getGenericStageStyleFromRole } from "./getGenericStageStyleFromRole";
 import { SceneGeometry } from "./SceneGeometry";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 import type { MetricSceneProps } from "../scenes.types";
-import type { FittedTextLines } from "./fitStageTextLines";
+import type { FittedTextLines } from "./fitGenericTextLines";
 
 /** Optional stage roles passed into `TextLayout.fitMetricContent`. */
-export type MetricTextRoles = Readonly<{
+export type MetricTextRoles = {
   figure?: Readonly<ResolvedTypeStyle>;
   label?: Readonly<ResolvedTypeStyle>;
   unit?: Readonly<ResolvedTypeStyle>;
   detail?: Readonly<ResolvedTypeStyle>;
-}>;
+};
 
 /** The metric stack's fitted copy, type sizes, spacing and heights. */
 export type MetricContentFit = {
@@ -37,25 +37,24 @@ export type FitMetricContentOptions = Pick<
 > & {
   width: number;
   height: number;
-  roles?: MetricTextRoles;
+  roles?: Readonly<MetricTextRoles>;
 };
 
-type FitLinesCallback = (
-  options: Readonly<{
-    lines: string[];
-    width: number;
-    height: number;
-    requested: number;
-    minimum: number;
-    role?: Readonly<ResolvedTypeStyle>;
-    defaultLineHeight: number;
-  }>,
-) => FittedTextLines;
+type FitLinesOptions = {
+  lines: string[];
+  width: number;
+  height: number;
+  requested: number;
+  minimum: number;
+  role?: Readonly<ResolvedTypeStyle>;
+  defaultLineHeight: number;
+};
+
+type FitLinesCallback = (options: Readonly<FitLinesOptions>) => FittedTextLines;
 
 type MetricStepOptions = {
   step: number;
   contentWidth: number;
-  numberWidth: number;
   paddingX: number;
   height: number;
   from: number;
@@ -64,8 +63,19 @@ type MetricStepOptions = {
   label: string;
   detail?: string;
   unit?: string;
-  roles?: MetricTextRoles;
+  roles?: Readonly<MetricTextRoles>;
   fitLines: FitLinesCallback;
+};
+
+type ClassicMetricSizeOptions = {
+  contentWidth: number;
+  from: number;
+  value: number;
+  precision: number;
+  unit: string | undefined;
+  unitGap: number;
+  unitSize: number;
+  maxNumberSize: number;
 };
 
 type MetricSizes = Pick<
@@ -78,50 +88,48 @@ type MetricSizes = Pick<
   | "numberHeight"
 >;
 
+type StepMetricInputs = Pick<
+  MetricStepOptions,
+  "step" | "contentWidth" | "from" | "value" | "precision" | "unit" | "roles"
+>;
+
+const METRIC_STEPS = Array.from({ length: 25 }, (_, step) => {
+  return step;
+});
+
 function _isCuratedRole(
   role: Readonly<ResolvedTypeStyle> | undefined,
   sizePx: number,
   defaultLineHeight: number,
 ): boolean {
-  if (!role) {
-    return false;
-  }
-  const resolved = getTextStyleFromTypeStyle({
-    role,
-    sizePx,
-    defaultLineHeight,
-  });
-  return resolved.ok && resolved.value.profile === "generic";
+  return Boolean(
+    getGenericStageStyleFromRole({ role, sizePx, defaultLineHeight }),
+  );
 }
 
 function _chooseStep(large: number, small: number, step: number): number {
   return Math.round(large + ((small - large) * step) / 24);
 }
 
-type StepMetricInputs = Pick<
-  MetricStepOptions,
-  | "step"
-  | "contentWidth"
-  | "numberWidth"
-  | "from"
-  | "value"
-  | "precision"
-  | "unit"
-  | "roles"
->;
-
 function _getClassicMetricSizes(
-  options: Readonly<{
-    contentWidth: number;
-    numberWidth: number;
-    unit: string | undefined;
-    unitGap: number;
-    unitSize: number;
-    maxNumberSize: number;
-  }>,
+  options: Readonly<ClassicMetricSizeOptions>,
 ): { numberSize: number; numberHeight: number } | undefined {
-  const { contentWidth, numberWidth, unit, unitGap, unitSize, maxNumberSize } =
-    options;
+  const {
+    contentWidth,
+    from,
+    value,
+    precision,
+    unit,
+    unitGap,
+    unitSize,
+    maxNumberSize,
+  } = options;
+  const numberWidth = Math.max(
+    ClassicTextMetrics.stageTextUnits(
+      formatStageMetric({ value: from, precision }),
+    ),
+    ClassicTextMetrics.stageTextUnits(formatStageMetric({ value, precision })),
+  );
   const unitReserve = unit
     ? ClassicTextMetrics.stageTextUnits(unit) * unitSize + unitGap
     : 0;
@@ -166,7 +174,7 @@ function _getCuratedMetricSizes(
 function _getMetricSizesFromStep(
   options: Readonly<StepMetricInputs>,
 ): MetricSizes | undefined {
-  const { step, contentWidth, numberWidth, unit, roles } = options;
+  const { step, roles } = options;
   const paddingY = _chooseStep(50, 20, step);
   const numberGap = _chooseStep(28, 12, step);
   const unitGap = _chooseStep(28, 14, step);
@@ -175,15 +183,12 @@ function _getMetricSizesFromStep(
   const usesGeneric =
     _isCuratedRole(roles?.figure, maxNumberSize, 1.05) ||
     _isCuratedRole(roles?.unit, unitSize, 1.2);
+  const sizingInput = { ...options, unitGap, unitSize, maxNumberSize };
   const figure = usesGeneric
-    ? _getCuratedMetricSizes({ ...options, unitGap, unitSize, maxNumberSize })
+    ? _getCuratedMetricSizes(sizingInput)
     : _getClassicMetricSizes({
-        contentWidth,
-        numberWidth,
-        unit,
-        unitGap,
-        unitSize,
-        maxNumberSize,
+        ...sizingInput,
+        unit: options.unit,
       });
   return figure
     ? { paddingY, numberGap, unitGap, unitSize, ...figure }
@@ -263,32 +268,27 @@ function _getMetricStackFromStep(
 export function fitMetricStack(
   options: Readonly<FitMetricContentOptions & { fitLines: FitLinesCallback }>,
 ): MetricContentFit {
-  const { width, height, value, from = 0, precision = 0 } = options;
+  const { width, height, from = 0, precision = 0 } = options;
   SceneGeometry.assertFinite({ value: width, name: "metric width" });
   SceneGeometry.assertFinite({ value: height, name: "metric height" });
   const paddingX = 80;
   const contentWidth = width - paddingX * 2 - 2;
-  const numberWidth = Math.max(
-    ClassicTextMetrics.stageTextUnits(
-      formatStageMetric({ value: from, precision }),
-    ),
-    ClassicTextMetrics.stageTextUnits(formatStageMetric({ value, precision })),
-  );
-  for (let step = 0; step <= 24; step += 1) {
-    const fitted = _getMetricStackFromStep({
+  let fitted: MetricContentFit | undefined;
+  METRIC_STEPS.some((step) => {
+    fitted = _getMetricStackFromStep({
       ...options,
       from,
       precision,
       step,
       contentWidth,
-      numberWidth,
       paddingX,
     });
-    if (fitted) {
-      return fitted;
-    }
+    return Boolean(fitted);
+  });
+  if (!fitted) {
+    throw new Error(
+      "Metric cannot fit legibly; shorten the copy, reduce the unit, or increase the scene height",
+    );
   }
-  throw new Error(
-    "Metric cannot fit legibly; shorten the copy, reduce the unit, or increase the scene height",
-  );
+  return fitted;
 }

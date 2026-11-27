@@ -102,6 +102,31 @@ function _shapeVariables({
     "--demo-dash-guide": theme.atomic.dash.spaced.join(" "),
   };
 }
+function _getDemoRoleStyle(theme: ReturnType<typeof useVideoTheme>): {
+  featureStyle: CSSProperties;
+  bodyFont: string;
+  monoFont: string;
+} {
+  const stageBodyStyle = StageTheme.getStageTextStyle({
+    role: theme.semantic.text.stage.appBody,
+    fields: [],
+  });
+  const stageCommandStyle = StageTheme.getStageTextStyle({
+    role: theme.semantic.text.stage.command,
+    fields: [],
+  });
+  const { fontFamily: bodyFamily, ...bodyFeatureStyle } = stageBodyStyle;
+  const { fontFamily: commandFamily, ...commandFeatureStyle } =
+    stageCommandStyle;
+  return {
+    featureStyle: { ...commandFeatureStyle, ...bodyFeatureStyle },
+    bodyFont: bodyFamily ?? theme.semantic.text.stage.appBody.fontFamily,
+    monoFont:
+      commandFamily ??
+      VIDEO_FONT_REGISTRY[theme.atomic.fontFamily.systemMono].stack,
+  };
+}
+
 /**
  * Custom properties for the preview CSS modules, all from the video theme:
  * the preview palette (`--demo-ground`, `--demo-brand`, ...), the stage and
@@ -117,17 +142,9 @@ function useDemoThemeStyle(): CSSProperties {
   const theme = useVideoTheme();
   const scales = useVideoShapeScales();
   const colors = _getDemoColorsFromTheme(theme);
-  const stageBodyStyle = StageTheme.getStageTextStyle({
-    role: theme.semantic.text.stage.appBody,
-    fields: [],
-  });
-  const stageCommandStyle = StageTheme.getStageTextStyle({
-    role: theme.semantic.text.stage.command,
-    fields: [],
-  });
-  const { fontFamily: bodyFamily, ...bodyFeatureStyle } = stageBodyStyle;
+  const { featureStyle, bodyFont, monoFont } = _getDemoRoleStyle(theme);
   return {
-    ...bodyFeatureStyle,
+    ...featureStyle,
     ...Object.fromEntries(
       Object.entries(colors).map(([name, value]) => {
         return [`--demo-${name}`, value];
@@ -137,10 +154,8 @@ function useDemoThemeStyle(): CSSProperties {
       color: colors.brand,
       alpha: scales.wash(ACTIVE_CELL_WASH),
     }),
-    "--demo-font": bodyFamily ?? theme.semantic.text.stage.appBody.fontFamily,
-    "--demo-mono":
-      stageCommandStyle.fontFamily ??
-      VIDEO_FONT_REGISTRY[theme.atomic.fontFamily.systemMono].stack,
+    "--demo-font": bodyFont,
+    "--demo-mono": monoFont,
     ..._scaleVariables({ prefix: "font-size", scale: theme.mantine.fontSizes }),
     ..._scaleVariables({
       prefix: "font-weight",

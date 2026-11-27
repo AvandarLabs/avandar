@@ -1,6 +1,6 @@
 import { getTextLayoutFromText } from "../../textMetrics/getTextLayoutFromText";
 import { TEXT_METRICS_LIMITS } from "../../textMetrics/textMetrics.constants";
-import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
+import { getGenericStageStyleFromRole } from "./getGenericStageStyleFromRole";
 import type {
   TextLayout as MeasuredTextLayout,
   TextStyle,
@@ -15,17 +15,8 @@ export type FittedTextLines = {
   style?: TextStyle;
 };
 
-/** Options for resolving a stage type role into a curated `TextStyle`. */
-export type GenericStageStyleOptions = {
-  role: Readonly<ResolvedTypeStyle> | undefined;
-  sizePx: number;
-  defaultLineHeight: number;
-  fixedTrackingPx?: number;
-};
-
-/** Inputs for fitting stage paragraph lines with a curated role. */
-export type FitGenericTextLinesOptions = {
-  lines: string[];
+type FitGenericTextLinesOptions = {
+  lines: readonly string[];
   width: number;
   height: number;
   requested: number;
@@ -45,35 +36,6 @@ type TryFitOptions = {
   fixedTrackingPx: number | undefined;
 };
 
-/** Resolves a stage role to a curated `TextStyle`, or undefined for Classic. */
-export function resolveGenericStageStyle({
-  role,
-  sizePx,
-  defaultLineHeight,
-  fixedTrackingPx,
-}: Readonly<GenericStageStyleOptions>): TextStyle | undefined {
-  if (!role) {
-    return undefined;
-  }
-  const resolved = getTextStyleFromTypeStyle({
-    role,
-    sizePx,
-    defaultLineHeight,
-  });
-  if (!resolved.ok) {
-    const issue = resolved.issues[0];
-    throw new Error(
-      `Unsupported stage text style (${issue?.reason ?? "invalid-input"}: ${issue?.fontId ?? role.fontId})`,
-    );
-  }
-  if (resolved.value.profile === "classic") {
-    return undefined;
-  }
-  return fixedTrackingPx === undefined
-    ? resolved.value
-    : { ...resolved.value, tracking: fixedTrackingPx };
-}
-
 function _tryFitAtSize(
   options: Readonly<TryFitOptions>,
 ): FittedTextLines | undefined {
@@ -86,7 +48,7 @@ function _tryFitAtSize(
     defaultLineHeight,
     fixedTrackingPx,
   } = options;
-  const style = resolveGenericStageStyle({
+  const style = getGenericStageStyleFromRole({
     role,
     sizePx: size,
     defaultLineHeight,
@@ -130,19 +92,23 @@ export function fitGenericTextLines(
   if (requested < minimum || requested > 160) {
     throw new Error(`fontSize must be from ${minimum} to 160`);
   }
-  const paragraphs = lines
+  const joined = lines
     .map((line) => {
       return line.trim().replace(/\s+/gu, " ");
     })
-    .filter(Boolean);
-  if (!paragraphs.length) {
+    .filter(Boolean)
+    .join("\n");
+  if (!joined) {
     throw new Error(
       "Text cannot fit legibly; shorten the copy or split it across scenes",
     );
   }
-  const joined = paragraphs.join("\n");
-  for (let size = requested; size >= minimum; size -= 1) {
-    const fitted = _tryFitAtSize({
+  const sizes = Array.from({ length: requested - minimum + 1 }, (_, offset) => {
+    return requested - offset;
+  });
+  let fitted: FittedTextLines | undefined;
+  sizes.some((size) => {
+    fitted = _tryFitAtSize({
       joined,
       size,
       width,
@@ -151,11 +117,12 @@ export function fitGenericTextLines(
       defaultLineHeight: options.defaultLineHeight,
       fixedTrackingPx: options.fixedTrackingPx,
     });
-    if (fitted) {
-      return fitted;
-    }
+    return Boolean(fitted);
+  });
+  if (!fitted) {
+    throw new Error(
+      "Text cannot fit legibly; shorten the copy or split it across scenes",
+    );
   }
-  throw new Error(
-    "Text cannot fit legibly; shorten the copy or split it across scenes",
-  );
+  return fitted;
 }

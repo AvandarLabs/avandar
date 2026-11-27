@@ -2,26 +2,33 @@ import { ClassicTextMetrics } from "../../textMetrics/compatibility/ClassicTextM
 import { getTextLayoutFromText } from "../../textMetrics/getTextLayoutFromText";
 import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
 import { TEXT_METRICS_LIMITS } from "../../textMetrics/textMetrics.constants";
-import { formatStageMetric } from "./counterRangeCandidates";
+import { fitCounterRange } from "./fitCounterRange";
+import {
+  fitGenericTextLines,
+  type FittedTextLines,
+} from "./fitGenericTextLines";
 import {
   fitMetricStack,
   type FitMetricContentOptions,
   type MetricContentFit,
 } from "./fitMetricStack";
-import {
-  fitGenericTextLines,
-  resolveGenericStageStyle,
-  type FittedTextLines,
-} from "./fitStageTextLines";
-import {
-  fitCounterRange,
-  getCounterRangeEnvelope,
-} from "./getCounterRangeEnvelope";
+import { formatStageMetric } from "./formatStageMetric";
+import { getCounterRangeEnvelope } from "./getCounterRangeEnvelope";
+import { getGenericStageStyleFromRole } from "./getGenericStageStyleFromRole";
 import type { TextRun } from "../../textMetrics/textMetrics.types";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 
 /** Vertical centering mode for a measured text run inside a box or pill. */
 export type StageBaselineMode = "cap-centered" | "ink-centered" | "line-box";
+
+type WrapTextOptions = {
+  text: string;
+  maxWidth: number;
+  fontSize: number;
+  role?: Readonly<ResolvedTypeStyle>;
+  defaultLineHeight?: number;
+  fixedTrackingPx?: number;
+};
 
 type FitTextLinesParameters = {
   lines: string[];
@@ -47,17 +54,8 @@ function _textUnits(text: string): number {
   return ClassicTextMetrics.stageTextUnits(text);
 }
 
-function _wrapText(
-  options: Readonly<{
-    text: string;
-    maxWidth: number;
-    fontSize: number;
-    role?: Readonly<ResolvedTypeStyle>;
-    defaultLineHeight?: number;
-    fixedTrackingPx?: number;
-  }>,
-): string[] {
-  const style = resolveGenericStageStyle({
+function _wrapText(options: Readonly<WrapTextOptions>): string[] {
+  const style = getGenericStageStyleFromRole({
     role: options.role,
     sizePx: options.fontSize,
     defaultLineHeight: options.defaultLineHeight ?? 1.22,
@@ -98,7 +96,7 @@ function _measureTextRun({
   defaultLineHeight = 1.22,
   fixedTrackingPx,
 }: Readonly<Omit<MeasureTextOptions, "classicScale">>): TextRun | undefined {
-  const style = resolveGenericStageStyle({
+  const style = getGenericStageStyleFromRole({
     role,
     sizePx: fontSize,
     defaultLineHeight,
@@ -159,7 +157,7 @@ function _fitTextLines({
   defaultLineHeight = 1.22,
   fixedTrackingPx,
 }: Readonly<FitTextLinesParameters>): FittedTextLines {
-  const style = resolveGenericStageStyle({
+  const style = getGenericStageStyleFromRole({
     role,
     sizePx: requested,
     defaultLineHeight,
@@ -192,8 +190,9 @@ function _fitMetricContent(
   return fitMetricStack({ ...options, fitLines: _fitTextLines });
 }
 
+export type { FittedTextLines } from "./fitGenericTextLines";
 export type { MetricContentFit, MetricTextRoles } from "./fitMetricStack";
-export type { FittedTextLines } from "./fitStageTextLines";
+export type { CounterRangeEnvelope } from "./getCounterRangeEnvelope";
 
 /** Fits metric, counter, pill, and paragraph text within scene bounds. */
 export const TextLayout = {

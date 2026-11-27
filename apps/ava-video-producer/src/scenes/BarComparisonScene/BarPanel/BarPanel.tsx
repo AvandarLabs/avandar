@@ -78,7 +78,7 @@ function _getPanelLayoutFromPanel(props: Readonly<Props>): PanelLayout {
     height: rect.height * 0.3,
     requested: 150,
     minimum: 40,
-    role: theme.semantic.text.stage.heroFigure,
+    role: { ...theme.semantic.text.stage.heroFigure, lineHeight: undefined },
   });
   const heroHeight = hero.layout
     ? Math.max(hero.fontSize * 1.05, hero.layout.height)

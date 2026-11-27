@@ -19,10 +19,16 @@ export const GRAPH_ITEM_PITCH = 34;
 export const GRAPH_ITEM_GAP = 14;
 
 /** Optional stage roles used to size graph node label and detail text. */
-export type GraphNodeTextRoles = Readonly<{
+export type GraphNodeTextRoles = {
   label?: Readonly<ResolvedTypeStyle>;
   detail?: Readonly<ResolvedTypeStyle>;
-}>;
+};
+
+type NodeTextHeightOptions = {
+  node: GraphNode;
+  width: number;
+  roles?: Readonly<GraphNodeTextRoles>;
+};
 
 /** A dot travelling an edge during its own window of frames. */
 export type GraphPacket = {
@@ -53,11 +59,11 @@ type EdgeHighlightOptions = {
   motion?: VideoMotion;
 };
 
-function _getNodeTextHeight(
-  node: GraphNode,
-  width: number,
-  roles?: GraphNodeTextRoles,
-): number {
+function _getNodeTextHeight({
+  node,
+  width,
+  roles,
+}: Readonly<NodeTextHeightOptions>): number {
   const label = TextLayout.fitTextLines({
     lines: [node.label],
     width: width - 40,
@@ -78,15 +84,15 @@ function _getNodeTextHeight(
         defaultLineHeight: 1.22,
       })
     : undefined;
-  const lh = label.layout
+  const labelHeight = label.layout
     ? label.layout.height
     : label.lines.length * label.fontSize * 1.22;
-  const dh = detail
+  const detailHeight = detail
     ? detail.layout
       ? detail.layout.height
       : detail.lines.length * detail.fontSize * 1.22
     : 0;
-  return lh + (detail ? 10 + dh : 0);
+  return labelHeight + (detail ? 10 + detailHeight : 0);
 }
 
 function _graphNodeRect({
@@ -96,7 +102,7 @@ function _graphNodeRect({
 }: Readonly<{
   node: GraphNode;
   bounds: Rect;
-  roles?: GraphNodeTextRoles;
+  roles?: Readonly<GraphNodeTextRoles>;
 }>): Rect {
   const width = node.width
     ? node.width * bounds.width
@@ -106,7 +112,7 @@ function _graphNodeRect({
     : 0;
   const height = Math.max(
     128,
-    Math.ceil(40 + _getNodeTextHeight(node, width, roles) + itemsHeight),
+    Math.ceil(40 + _getNodeTextHeight({ node, width, roles }) + itemsHeight),
   );
   return {
     x: bounds.x + node.x * (bounds.width - width),

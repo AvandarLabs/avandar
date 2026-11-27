@@ -1,7 +1,7 @@
 import { SceneGeometry } from "./SceneGeometry";
 import type { GraphEdge, GraphNode, TraversalBeat } from "../scenes.types";
 
-function _getValidatedGraphNodeIds(nodes: GraphNode[]): Set<string> {
+function _getValidatedGraphNodeIds(nodes: readonly GraphNode[]): Set<string> {
   if (!nodes.length || nodes.length > 12) {
     throw new Error("GraphScene needs 1 to 12 nodes");
   }
@@ -26,9 +26,9 @@ export function validateGraphScene({
   edges,
   traversal = [],
 }: Readonly<{
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-  traversal?: TraversalBeat[];
+  nodes: readonly GraphNode[];
+  edges: readonly GraphEdge[];
+  traversal?: readonly TraversalBeat[];
 }>): void {
   const ids = _getValidatedGraphNodeIds(nodes);
   const edgeIds = new Set<string>();

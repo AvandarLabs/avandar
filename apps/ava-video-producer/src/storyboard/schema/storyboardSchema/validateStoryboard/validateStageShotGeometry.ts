@@ -2,12 +2,7 @@ import { GraphLayout } from "../../../../scenes/layout/GraphLayout";
 import { SceneGeometry } from "../../../../scenes/layout/SceneGeometry";
 import { TextLayout } from "../../../../scenes/layout/TextLayout";
 import { parseStockInput } from "../../../../stock/contracts/parseStockInput/parseStockInput";
-import {
-  checkThemedBarAndWindowGeometry,
-  checkThemedGraphGeometry,
-  checkThemedHeadingGeometry,
-  checkThemedMediaGeometry,
-} from "./validateStageSceneGeometry";
+import { StageSceneGeometryValidation } from "./StageSceneGeometryValidation";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StoryboardIssue,
@@ -21,6 +16,21 @@ type ShotGeometryOptions = {
   sceneHeight: number | undefined;
   theme: Readonly<ResolvedVideoTheme> | undefined;
   issue: StoryboardIssue;
+};
+
+type ThemedSceneGeometryOptions = {
+  plan: Readonly<StoryboardPlan>;
+  shot: StoryboardShot;
+  sceneHeight: number;
+  theme: Readonly<ResolvedVideoTheme>;
+};
+
+type DispatchOptions = {
+  plan: Readonly<StoryboardPlan>;
+  shot: StoryboardShot;
+  sceneHeight: number;
+  bounds: ReturnType<typeof SceneGeometry.sceneBounds>;
+  theme: Readonly<ResolvedVideoTheme>;
 };
 
 const SCENE_SHELL_SCENES = new Set([
@@ -93,32 +103,20 @@ function _checkMetricAndTitleGeometry({
   });
 }
 
-type DispatchOptions = {
-  plan: Readonly<StoryboardPlan>;
-  shot: StoryboardShot;
-  sceneHeight: number;
-  bounds: ReturnType<typeof SceneGeometry.sceneBounds>;
-  theme: Readonly<ResolvedVideoTheme>;
-};
-
 function _dispatchThemedShot(options: Readonly<DispatchOptions>): void {
   const { plan, shot, sceneHeight, bounds, theme } = options;
   if (shot.scene === "graph") {
-    checkThemedGraphGeometry({ ...shot.props, bounds, theme });
+    StageSceneGeometryValidation.checkGraph({ ...shot.props, bounds, theme });
     return;
   }
   if (shot.scene === "flowchart") {
     const nodes = GraphLayout.flowNodes(shot.props.steps);
-    checkThemedGraphGeometry({
-      nodes,
-      edges: shot.props.connectors,
-      bounds,
-      theme,
-    });
+    const edges = shot.props.connectors;
+    StageSceneGeometryValidation.checkGraph({ nodes, edges, bounds, theme });
     return;
   }
   if (shot.scene === "media") {
-    checkThemedMediaGeometry({ shot, width: plan.width, theme });
+    StageSceneGeometryValidation.checkMedia({ shot, width: plan.width, theme });
     return;
   }
   if (shot.scene === "typography") {
@@ -134,7 +132,7 @@ function _dispatchThemedShot(options: Readonly<DispatchOptions>): void {
     shot.scene === "tilted-window" ||
     shot.scene === "brand-lockup"
   ) {
-    checkThemedBarAndWindowGeometry({
+    StageSceneGeometryValidation.checkBarAndWindow({
       shot,
       width: plan.width,
       height: sceneHeight,
@@ -149,15 +147,10 @@ function _checkThemedSceneGeometry({
   shot,
   sceneHeight,
   theme,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  shot: StoryboardShot;
-  sceneHeight: number;
-  theme: Readonly<ResolvedVideoTheme>;
-}>): void {
+}: Readonly<ThemedSceneGeometryOptions>): void {
   const props = shot.props as { title?: string; kicker?: string };
   if (SCENE_SHELL_SCENES.has(shot.scene)) {
-    checkThemedHeadingGeometry({
+    StageSceneGeometryValidation.checkHeading({
       title: props.title,
       width: plan.width,
       theme,
@@ -193,8 +186,8 @@ export function validateStageShotGeometry({
       issue(
         `${shot.id}: ${error instanceof Error ? error.message : "Invalid stock input"}`,
       );
+      return;
     }
-    return;
   }
   if (
     !theme ||
