@@ -3,7 +3,8 @@ import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { SpecimenAliquotBalance } from "../../SpecimenAliquotBalance";
 import { specimenAliquotBalanceContract } from "../../SpecimenAliquotBalance.contract";
 import {
@@ -27,7 +28,7 @@ function _getTextBoxFromTextMarkup({
     attributes: attributes,
     name: "y",
   });
-  const anchor = attributes.match(/text-anchor="([^"]+)"/)?.[1];
+  const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
   const lines = Array.from(
     content.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g),
     ([, span, text]) => {
@@ -35,18 +36,22 @@ function _getTextBoxFromTextMarkup({
         attributes: span,
         name: "dy",
       });
-      const width = getConservativeWidthFromText({ text, fontSize });
+      const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${span}>`);
+      const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
+        text: SvgFrames.makeDecodedTextFromSvgEntities(text),
+        attributes: { ...textAttributes, ...spanAttributes },
+        fallbackFontSize: fontSize,
+        baseline,
+      });
       const x = SvgAttributes.getNumberFromMarkup({
         attributes: span,
         name: "x",
       });
-      const left =
-        x - (anchor === "end" ? width : anchor === "middle" ? width / 2 : 0);
       return {
-        left,
-        right: left + width,
-        top: baseline - fontSize,
-        bottom: baseline + fontSize * 0.3,
+        left: x + metrics.leftOffset,
+        right: x + metrics.rightOffset,
+        top: metrics.top,
+        bottom: metrics.bottom,
       };
     },
   );

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 
 type Box = { x: number; y: number; width: number; height: number };
 /** Read actual booking rectangle geometry from emitted markup. */
@@ -27,27 +28,33 @@ function _overlaps({ first, second }: { first: Box; second: Box }): boolean {
   );
 }
 function _getTextBox(markup: string): Box {
+  const openingTag = markup.match(/^<text\b[^>]*>/)?.[0] ?? "";
+  const textAttributes = SvgFrames.getSvgAttributes(openingTag);
   const fontSize = SvgAttributes.getNumberFromMarkup({
     attributes: markup,
     name: "font-size",
   });
-  const spans = [
-    ...markup.matchAll(/<tspan[^>]*dy="([^"]*)"[^>]*>([^<]*)<\/tspan>/g),
-  ];
+  const spans = [...markup.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)];
   return {
     x: SvgAttributes.getNumberFromMarkup({ attributes: markup, name: "x" }),
     y:
       SvgAttributes.getNumberFromMarkup({ attributes: markup, name: "y" }) -
       fontSize,
     width: Math.max(
+      0,
       ...spans.map((span) => {
-        return ClassicTextMetrics.width({ text: span[2], fontSize });
+        const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${span[1]}>`);
+        return SvgTextWidth.getMetricsFromSvgAttributes({
+          text: SvgFrames.makeDecodedTextFromSvgEntities(span[2]),
+          attributes: { ...textAttributes, ...spanAttributes },
+          fallbackFontSize: fontSize,
+        }).width;
       }),
     ),
     height:
       fontSize * 1.3 +
       spans.reduce((sum, span) => {
-        return sum + Number(span[1]);
+        return sum + Number(span[1].match(/ dy="([^"]*)"/)?.[1] ?? 0);
       }, 0),
   };
 }

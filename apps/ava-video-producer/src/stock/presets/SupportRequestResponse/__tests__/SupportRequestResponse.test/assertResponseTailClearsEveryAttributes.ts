@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { type AssertResponseTailClearsEveryAttributesOptions } from "./SupportRequestResponseTestState";
 
 /**
@@ -24,7 +25,16 @@ export function assertResponseTailClearsEveryAttributes({
       return offset + Number(spanAttributes.match(/ dy="([^"]*)"/)?.[1] ?? 0);
     }, 0) -
     fontSize;
-  const right = left + getConservativeWidthFromText({ text: line, fontSize });
+  const parsedAttributes = {
+    ...SvgFrames.getSvgAttributes(`<text${text[1]}>`),
+    ...SvgFrames.getSvgAttributes(`<tspan${attributes}>`),
+  };
+  const width = SvgTextWidth.getMetricsFromSvgAttributes({
+    text: SvgFrames.makeDecodedTextFromSvgEntities(line),
+    attributes: parsedAttributes,
+    fallbackFontSize: fontSize,
+  }).width;
+  const right = left + width;
   const bottom = top + fontSize * 1.3;
   assert.ok(
     right < tailBox.left ||

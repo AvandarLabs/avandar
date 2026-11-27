@@ -3,7 +3,8 @@ import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { MobileClinicRelocation } from ".././MobileClinicRelocation";
 import { mobileClinicRelocationContract } from ".././MobileClinicRelocation.contract";
 import {
@@ -132,14 +133,24 @@ function _getLabelLineBoxes({
       .replace(/\s/g, ""),
     label.replace(/\s/g, ""),
   );
+  const textAttributes = SvgFrames.getSvgAttributes(
+    element.match(/^<text\b[^>]*>/)?.[0] ?? "",
+  );
   const boxes = lines.map(([, attributes, text]) => {
     baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
     const x = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
+    const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${attributes}>`);
+    const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
+      text: SvgFrames.makeDecodedTextFromSvgEntities(text),
+      attributes: { ...textAttributes, ...spanAttributes },
+      fallbackFontSize: fontSize,
+      baseline,
+    });
     return {
-      left: x,
-      right: x + getConservativeWidthFromText({ text, fontSize }),
-      top: baseline - fontSize,
-      bottom: baseline + fontSize * 0.3,
+      left: x + metrics.leftOffset,
+      right: x + metrics.rightOffset,
+      top: metrics.top,
+      bottom: metrics.bottom,
     };
   });
   return boxes;

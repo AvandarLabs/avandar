@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { ChartFocusEdit } from "../ChartFocusEdit";
 import { DEFAULT_INPUT } from "../ChartFocusEdit.fixtures";
 import { type Input } from "../ChartFocusEdit.schema";
@@ -53,9 +54,15 @@ function _contextBox(markup: string): TextBox {
     },
     0,
   );
+  const textAttributes = SvgFrames.getSvgAttributes(text);
   const width = Math.max(
+    0,
     ...lines.map((line) => {
-      return getConservativeWidthFromText({ text: line, fontSize });
+      return SvgTextWidth.getMetricsFromSvgAttributes({
+        text: SvgFrames.makeDecodedTextFromSvgEntities(line),
+        attributes: textAttributes,
+        fallbackFontSize: fontSize,
+      }).width;
     }),
   );
   return {

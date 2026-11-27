@@ -48,7 +48,8 @@ test("original portfolio identities and marks survive interruption and return", 
 
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { returningLearnerWorktableContract as contract } from "./ReturningLearnerWorktable.contract";
 import { inputSchema, type Input } from "./ReturningLearnerWorktable.schema";
 
@@ -251,9 +252,19 @@ test("the learner caption stays clear of the numbered original portfolio", () =>
       /<text[^>]*x="([-.\d]+)"[^>]*y="193"[^>]*>(.*?)<\/text>/,
     );
     assert.ok(label);
-    const widths = [...label[2].matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)].map(
+    const textAttributes = SvgFrames.getSvgAttributes(
+      label[0].match(/^<text\b[^>]*>/)?.[0] ?? "",
+    );
+    const widths = [...label[2].matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)].map(
       (line) => {
-        return getConservativeWidthFromText({ text: line[1], fontSize: 14 });
+        return SvgTextWidth.getMetricsFromSvgAttributes({
+          text: SvgFrames.makeDecodedTextFromSvgEntities(line[2]),
+          attributes: {
+            ...textAttributes,
+            ...SvgFrames.getSvgAttributes(`<tspan${line[1]}>`),
+          },
+          fallbackFontSize: 14,
+        }).width;
       },
     );
     const work = _position({ markup, marker: "data-work-id" });

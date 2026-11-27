@@ -54,7 +54,8 @@ test("cost total and share widths use each supplied expense exactly once", () =>
 
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { schoolCostSatchelContract as contract } from "./SchoolCostSatchel.contract";
 import { inputSchema, type Input } from "./SchoolCostSatchel.schema";
 
@@ -213,12 +214,18 @@ test("the complete total label clears the amount-gathering bracket", () => {
   });
   const label = markup.match(/<text[^>]*x="95"[^>]*y="505"[^>]*>(.*?)<\/text>/);
   assert.ok(label);
-  const firstLine = label[1].match(/<tspan[^>]*>(.*?)<\/tspan>/);
+  const firstLine = label[1].match(/<tspan([^>]*)>(.*?)<\/tspan>/);
   assert.ok(firstLine);
-  const width = getConservativeWidthFromText({
-    text: firstLine[1],
-    fontSize: 16,
-  });
+  const width = SvgTextWidth.getMetricsFromSvgAttributes({
+    text: SvgFrames.makeDecodedTextFromSvgEntities(firstLine[2]),
+    attributes: {
+      ...SvgFrames.getSvgAttributes(
+        label[0].match(/^<text\b[^>]*>/)?.[0] ?? "",
+      ),
+      ...SvgFrames.getSvgAttributes(`<tspan${firstLine[1]}>`),
+    },
+    fallbackFontSize: 16,
+  }).width;
   assert.ok(95 + width <= 333 - 6);
 });
 test("every accepted expense collection size drives its actual unfolded objects", () => {

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { AquiferAllocationBalance } from ".././AquiferAllocationBalance";
 import { aquiferAllocationBalanceContract as contract } from ".././AquiferAllocationBalance.contract";
 import {
@@ -135,21 +136,29 @@ function _getTextBounds(markup: string): Bounds[] {
         attributes,
         name: "y",
       });
+      const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
       return Array.from(contents.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)).map(
         ([, span, text]) => {
           baseline += SvgAttributes.getNumberFromMarkup({
             attributes: span,
             name: "dy",
           });
-          const width = getConservativeWidthFromText({ text, fontSize });
-          const left =
-            SvgAttributes.getNumberFromMarkup({ attributes: span, name: "x" }) -
-            (attributes.includes('text-anchor="middle"') ? width / 2 : 0);
+          const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${span}>`);
+          const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
+            text: SvgFrames.makeDecodedTextFromSvgEntities(text),
+            attributes: { ...textAttributes, ...spanAttributes },
+            fallbackFontSize: fontSize,
+            baseline,
+          });
+          const x = SvgAttributes.getNumberFromMarkup({
+            attributes: span,
+            name: "x",
+          });
           return {
-            left,
-            right: left + width,
-            top: baseline - fontSize,
-            bottom: baseline + fontSize * 0.3,
+            left: x + metrics.leftOffset,
+            right: x + metrics.rightOffset,
+            top: metrics.top,
+            bottom: metrics.bottom,
           };
         },
       );

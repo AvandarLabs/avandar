@@ -139,7 +139,8 @@ registerStockTextLayoutAssertions({
   getVisibleTexts: _getVisibleTexts,
 });
 
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 
 test("every independent context mismatch suppresses numeric and physical discrepancy", () => {
   const cases = [
@@ -283,8 +284,15 @@ function _assertLiteralTextFitsWindows({
       name: "x",
     });
     const rectangle = windows[index][0];
+    const width = SvgTextWidth.getMetricsFromSvgAttributes({
+      text: SvgFrames.makeDecodedTextFromSvgEntities(text[1]),
+      attributes: SvgFrames.getSvgAttributes(
+        text[0].match(/^<text\b[^>]*>/)?.[0] ?? "",
+      ),
+      fallbackFontSize: 12,
+    }).width;
     assert.ok(
-      left + getConservativeWidthFromText({ text: text[1], fontSize: 12 }) <=
+      left + width <=
         SvgAttributes.getNumberFromMarkup({
           attributes: rectangle,
           name: "x",

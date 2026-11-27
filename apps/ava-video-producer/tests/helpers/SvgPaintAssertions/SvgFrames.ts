@@ -1,11 +1,30 @@
 import assert from "node:assert/strict";
+import { SvgTextStyleHelpers } from "./SvgTextWidth/SvgTextStyleHelpers";
+
+const UNSUPPORTED_TAGS = new Set(["use", "foreignObject", "textPath"]);
+const INERT_TAGS = new Set(["defs", "clipPath", "mask", "symbol"]);
+const SUPPORTED_ANCHORS = new Set(["start", "middle", "end"]);
+const UNSUPPORTED_ATTRIBUTES = [
+  "clip-path",
+  "mask",
+  "filter",
+  "textLength",
+  "lengthAdjust",
+  "rotate",
+  "writing-mode",
+  "word-spacing",
+  "dominant-baseline",
+] as const;
+
 /** Rejects SVG features whose text paint cannot be measured reliably. */
 function _assertSupportedAttributes({
   tag,
   attributes,
-}: Readonly<{ tag: string; attributes: Readonly<Attributes> }>): void {
+}: Readonly<{ tag: string; attributes: Readonly<Attributes> }>):
+  | Record<string, string>
+  | undefined {
   assert.ok(
-    !["use", "foreignObject", "textPath"].includes(tag),
+    !UNSUPPORTED_TAGS.has(tag),
     "Unsupported indirect SVG text layout.",
   );
   if (tag === "svg") {
@@ -17,26 +36,24 @@ function _assertSupportedAttributes({
       );
     });
   }
-  [
-    "style",
-    "clip-path",
-    "mask",
-    "filter",
-    "textLength",
-    "lengthAdjust",
-    "rotate",
-    "writing-mode",
-    "letter-spacing",
-    "word-spacing",
-    "dominant-baseline",
-  ].forEach((key) => {
+  UNSUPPORTED_ATTRIBUTES.forEach((key) => {
     return assert.equal(
       attributes[key],
       undefined,
       `Unsupported relevant SVG ${key}.`,
     );
   });
+  if (attributes.style === undefined) {
+    return undefined;
+  }
+  const curatedStyle =
+    tag === "text" || tag === "tspan"
+      ? SvgTextStyleHelpers.getCuratedPresentationStyleFromCss(attributes.style)
+      : undefined;
+  assert.ok(curatedStyle, "Unsupported relevant SVG style.");
+  return curatedStyle;
 }
+
 /** Gets the inherited text cursor after applying an element's coordinates. */
 function _getCursorFromFrame({
   tag,
@@ -88,6 +105,13 @@ export type Frame = {
   opacity: number;
   isInert: boolean;
   fontSize: number;
+  fontFamily?: string;
+  fontWeight?: number;
+  letterSpacing: number;
+  hasExplicitLetterSpacing?: boolean;
+  fontVariantNumeric?: string;
+  fontFeatureSettings?: string;
+  textSlot?: string;
   anchor: string;
   cursor?: { x: number; y: number; hasText: boolean };
 };
@@ -108,7 +132,7 @@ function _getSvgNumber({
     /^[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?(?:px)?$/i,
     "Unsupported SVG numeric layout.",
   );
-  const number = Number(value.replace(/px$/, ""));
+  const number = Number(value.replace(/px$/i, ""));
   assert.ok(Number.isFinite(number), "Nonfinite SVG layout.");
   return number;
 }
@@ -182,6 +206,57 @@ function _transform({
   }, frame);
 }
 
+type TypographyFields = Pick<
+  Frame,
+  | "fontSize"
+  | "fontFamily"
+  | "fontWeight"
+  | "letterSpacing"
+  | "hasExplicitLetterSpacing"
+  | "fontVariantNumeric"
+  | "fontFeatureSettings"
+  | "textSlot"
+>;
+
+function _getTypographyFromSvg({
+  parent,
+  attributes,
+  curatedStyle,
+}: Readonly<{
+  parent: Readonly<Frame>;
+  attributes: Readonly<Attributes>;
+  curatedStyle: Readonly<Record<string, string>> | undefined;
+}>): TypographyFields {
+  const read = (key: string) => {
+    return attributes[key] ?? curatedStyle?.[key];
+  };
+  const fontSize = _getSvgNumber({
+    value: read("font-size"),
+    fallback: parent.fontSize,
+  });
+  const rawLetterSpacing = read("letter-spacing");
+  return {
+    fontSize,
+    fontFamily: read("font-family") ?? parent.fontFamily,
+    fontWeight: SvgTextStyleHelpers.getFontWeightFromSvgValue({
+      value: read("font-weight"),
+      fallback: parent.fontWeight,
+    }),
+    letterSpacing: SvgTextStyleHelpers.getLetterSpacingFromSvgValue({
+      value: rawLetterSpacing,
+      fontSize,
+      fallback: parent.letterSpacing,
+    }),
+    hasExplicitLetterSpacing:
+      rawLetterSpacing !== undefined ? true : parent.hasExplicitLetterSpacing,
+    fontVariantNumeric:
+      read("font-variant-numeric") ?? parent.fontVariantNumeric,
+    fontFeatureSettings:
+      read("font-feature-settings") ?? parent.fontFeatureSettings,
+    textSlot: attributes["data-text-slot"] ?? parent.textSlot,
+  };
+}
+
 /** Inputs for createFrame. */
 type CreateFrameOptions = {
   parent: Frame;
@@ -195,10 +270,7 @@ type CreateFrameOptions = {
  */
 function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
   const { parent, tag, attributes, hasRelevantText } = options;
-  const isInert =
-    parent.isInert ||
-    !hasRelevantText ||
-    ["defs", "clipPath", "mask", "symbol"].includes(tag);
+  const isInert = parent.isInert || !hasRelevantText || INERT_TAGS.has(tag);
   const opacity =
     parent.opacity *
     _getSvgNumber({ value: attributes.opacity, fallback: 1 }) *
@@ -208,17 +280,19 @@ function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
   if (isInert || opacity === 0) {
     return { ...parent, tag, isInert, opacity };
   }
-  _assertSupportedAttributes({ tag, attributes });
+  const curatedStyle = _assertSupportedAttributes({ tag, attributes });
+  const typography = _getTypographyFromSvg({
+    parent,
+    attributes,
+    curatedStyle,
+  });
   const frame = _transform({
     frame: {
       ...parent,
+      ...typography,
       tag,
       isInert,
       opacity,
-      fontSize: _getSvgNumber({
-        value: attributes["font-size"],
-        fallback: parent.fontSize,
-      }),
       anchor: attributes["text-anchor"] ?? parent.anchor,
       fill: attributes.fill ?? parent.fill,
       fillOpacity: _getSvgNumber({
@@ -230,7 +304,7 @@ function _makeFrameFromSvg(options: Readonly<CreateFrameOptions>): Frame {
     value: attributes.transform ?? "",
   });
   assert.ok(
-    ["start", "middle", "end"].includes(frame.anchor),
+    SUPPORTED_ANCHORS.has(frame.anchor),
     "Unsupported SVG text anchor.",
   );
   const cursor = _getCursorFromFrame({ tag, attributes, parent, frame });

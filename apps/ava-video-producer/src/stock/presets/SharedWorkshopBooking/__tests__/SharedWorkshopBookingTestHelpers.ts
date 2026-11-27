@@ -4,7 +4,8 @@ import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { SharedWorkshopBooking } from "../SharedWorkshopBooking";
 import { defaultInput } from "../SharedWorkshopBooking.fixtures";
 import { type Input } from "../SharedWorkshopBooking.schema";
@@ -100,15 +101,25 @@ function _textBounds(text: string): Bounds[] {
     attributes: text,
     name: "y",
   });
+  const textAttributes = SvgFrames.getSvgAttributes(
+    text.match(/^<text\b[^>]*>/)?.[0] ?? "",
+  );
   return [...text.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)].map(
     ([, attributes, words]) => {
       baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
       const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
+      const spanAttributes = SvgFrames.getSvgAttributes(`<tspan${attributes}>`);
+      const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
+        text: SvgFrames.makeDecodedTextFromSvgEntities(words),
+        attributes: { ...textAttributes, ...spanAttributes },
+        fallbackFontSize: fontSize,
+        baseline,
+      });
       return {
-        left,
-        top: baseline - fontSize,
-        bottom: baseline + fontSize * 0.3,
-        right: left + getConservativeWidthFromText({ text: words, fontSize }),
+        left: left + metrics.leftOffset,
+        top: metrics.top,
+        bottom: metrics.bottom,
+        right: left + metrics.rightOffset,
       };
     },
   );

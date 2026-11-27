@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { SchemaPlanLocalExecution } from "../SchemaPlanLocalExecution";
 import { schemaPlanLocalExecutionContract } from "../SchemaPlanLocalExecution.contract";
 import {
@@ -105,6 +106,9 @@ function _getTextLineBounds({
       });
       let baseline =
         y + SvgAttributes.getNumberFromMarkup({ attributes: text, name: "y" });
+      const textAttributes = SvgFrames.getSvgAttributes(
+        text.match(/^<text\b[^>]*>/)?.[0] ?? "",
+      );
       return [...text.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)].map(
         ([, attributes, line]) => {
           baseline += SvgAttributes.getNumberFromMarkup({
@@ -113,13 +117,20 @@ function _getTextLineBounds({
           });
           const left =
             x + SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
+          const spanAttributes = SvgFrames.getSvgAttributes(
+            `<tspan${attributes}>`,
+          );
+          const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
+            text: SvgFrames.makeDecodedTextFromSvgEntities(line),
+            attributes: { ...textAttributes, ...spanAttributes },
+            fallbackFontSize: size,
+            baseline,
+          });
           return {
-            left,
-            top: baseline - size,
-            right:
-              left +
-              getConservativeWidthFromText({ text: line, fontSize: size }),
-            bottom: baseline + size * 0.3,
+            left: left + metrics.leftOffset,
+            top: metrics.top,
+            right: left + metrics.rightOffset,
+            bottom: metrics.bottom,
           };
         },
       );

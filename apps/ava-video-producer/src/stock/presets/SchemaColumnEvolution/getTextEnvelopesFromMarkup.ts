@@ -1,5 +1,6 @@
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 
 /** Data for getTextEnvelopesFromMarkup. */
 type GetTextEnvelopesFromMarkupResult = {
@@ -73,10 +74,15 @@ export function getTextEnvelopesFromMarkup(
       body: match[2],
       fontSize,
     });
+    const parsedAttributes = SvgFrames.getSvgAttributes(`<text${match[1]}>`);
     const width = Math.max(
       0,
       ...lines.map((text) => {
-        return getConservativeWidthFromText({ text, fontSize });
+        return SvgTextWidth.getMetricsFromSvgAttributes({
+          text: SvgFrames.makeDecodedTextFromSvgEntities(text),
+          attributes: parsedAttributes,
+          fallbackFontSize: fontSize,
+        }).width;
       }),
     );
     return {

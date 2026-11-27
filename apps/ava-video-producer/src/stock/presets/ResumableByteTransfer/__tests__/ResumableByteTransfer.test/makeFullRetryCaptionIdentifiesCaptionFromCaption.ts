@@ -1,5 +1,6 @@
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { type Input } from "../../ResumableByteTransfer.schema";
 
 /**
@@ -22,6 +23,11 @@ export function makeFullRetryCaptionIdentifiesCaptionFromCaption({
       name: "font-size",
     });
   const right =
-    x + getConservativeWidthFromText({ text: input.labels.retry, fontSize });
+    x +
+    SvgTextWidth.getMetricsFromSvgAttributes({
+      text: input.labels.retry,
+      attributes: SvgFrames.getSvgAttributes(caption),
+      fallbackFontSize: fontSize,
+    }).width;
   return { x, fontSize, right };
 }

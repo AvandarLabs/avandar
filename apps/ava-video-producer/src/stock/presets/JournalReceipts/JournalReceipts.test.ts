@@ -5,7 +5,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { JournalReceipts } from "./JournalReceipts";
 import { journalReceiptsContract } from "./JournalReceipts.contract";
 import {
@@ -88,12 +89,23 @@ function _assertDenseVerticalReceiptsAndTheirFontSizeX({
       name: "x",
     });
     assert.ok(x + localX >= 0);
-    [...content.matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)].forEach(([, text]) => {
-      assert.ok(
-        x + localX + getConservativeWidthFromText({ text, fontSize }) <= 960,
-        `text clipped for receipt ${receiptIndex} frame ${frame}`,
-      );
-    });
+    const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
+    [...content.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)].forEach(
+      ([, spanAttributes, text]) => {
+        const width = SvgTextWidth.getMetricsFromSvgAttributes({
+          text: SvgFrames.makeDecodedTextFromSvgEntities(text),
+          attributes: {
+            ...textAttributes,
+            ...SvgFrames.getSvgAttributes(`<tspan${spanAttributes}>`),
+          },
+          fallbackFontSize: fontSize,
+        }).width;
+        assert.ok(
+          x + localX + width <= 960,
+          `text clipped for receipt ${receiptIndex} frame ${frame}`,
+        );
+      },
+    );
   });
 }
 

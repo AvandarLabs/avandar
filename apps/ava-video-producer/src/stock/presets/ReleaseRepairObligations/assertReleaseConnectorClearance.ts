@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 
 type Point = { x: number; y: number };
 
@@ -80,6 +81,9 @@ function _decodeText(text: string): string {
 function _getTextBounds(markup: string): Bounds[] {
   return [...markup.matchAll(/<text([^>]*)>([\s\S]*?)<\/text>/g)].flatMap(
     ([, attributes, body]) => {
+      const parsedAttributes = SvgFrames.getSvgAttributes(
+        `<text${attributes}>`,
+      );
       const fontSize = SvgAttributes.getNumberFromMarkup({
         attributes: attributes,
         name: "font-size",
@@ -91,15 +95,17 @@ function _getTextBounds(markup: string): Bounds[] {
       const lines = _getEmittedTextLines({ body, attributes, baseline });
       return lines.map(({ x, y, line }) => {
         const text = _decodeText(line);
-        const width = getConservativeWidthFromText({ text, fontSize });
-        const anchor = attributes.match(/ text-anchor="([^"]+)"/)?.[1];
-        const left =
-          x - (anchor === "middle" ? width / 2 : anchor === "end" ? width : 0);
+        const metrics = SvgTextWidth.getMetricsFromSvgAttributes({
+          text,
+          attributes: parsedAttributes,
+          fallbackFontSize: fontSize,
+          baseline: y,
+        });
         return {
-          left,
-          right: left + width,
-          top: y - fontSize,
-          bottom: y + fontSize * 0.3,
+          left: x + metrics.leftOffset,
+          right: x + metrics.rightOffset,
+          top: metrics.top,
+          bottom: metrics.bottom,
         };
       });
     },

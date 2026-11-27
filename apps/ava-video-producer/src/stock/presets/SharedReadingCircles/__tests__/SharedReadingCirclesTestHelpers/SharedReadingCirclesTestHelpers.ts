@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 import { SharedReadingCircles } from "../../SharedReadingCircles";
 import { sharedReadingCirclesContract as contract } from "../../SharedReadingCircles.contract";
 import {
@@ -189,16 +190,21 @@ function _getReaderKeyBounds({
 }): Bounds {
   const keyText = segment.match(
     new RegExp(
-      `<text aria-label="${key}" x="([-.\\d]+)" y="([-.\\d]+)"[^>]*font-size="([-.\\d]+)"`,
+      `<text aria-label="${key}" x="([-.\\d]+)" y="([-.\\d]+)"[^>]*font-size="([-.\\d]+)"[^>]*>`,
     ),
   );
   assert.ok(keyText);
   const x = Number(keyText[1]);
   const y = Number(keyText[2]);
   const fontSize = Number(keyText[3]);
+  const width = SvgTextWidth.getMetricsFromSvgAttributes({
+    text: key,
+    attributes: SvgFrames.getSvgAttributes(keyText[0]),
+    fallbackFontSize: fontSize,
+  }).width;
   return {
     left: x,
-    right: x + getConservativeWidthFromText({ text: key, fontSize }),
+    right: x + width,
     top: y - fontSize,
     bottom: y + fontSize / 4,
   };

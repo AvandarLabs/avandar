@@ -216,7 +216,8 @@ test("dimension toggles cover original, inset and footprint rectangles without h
   });
 });
 
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgFrames } from "../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
+import { SvgTextWidth } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextWidth/SvgTextWidth";
 
 type TextBox = {
   text: string;
@@ -239,9 +240,18 @@ function _getTextBoxes(markup: string): TextBox[] {
       });
       const spans = [...content.matchAll(/<tspan\b([^>]*)>([^<]*)<\/tspan>/g)];
       assert.ok(spans.length > 0, "Expected explicit emitted FitText lines");
+      const textAttributes = SvgFrames.getSvgAttributes(`<text${attributes}>`);
       const width = Math.max(
-        ...spans.map(([, , text]) => {
-          return getConservativeWidthFromText({ text, fontSize });
+        0,
+        ...spans.map(([, span, text]) => {
+          return SvgTextWidth.getMetricsFromSvgAttributes({
+            text: SvgFrames.makeDecodedTextFromSvgEntities(text),
+            attributes: {
+              ...textAttributes,
+              ...SvgFrames.getSvgAttributes(`<tspan${span}>`),
+            },
+            fallbackFontSize: fontSize,
+          }).width;
         }),
       );
       const lineOffset = spans.reduce((sum, [, span]) => {
