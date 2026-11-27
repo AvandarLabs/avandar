@@ -15,13 +15,20 @@ type WorkshopObstacleMeta = Readonly<{
   motions: readonly WorkshopMotionKind[];
 }>;
 
+type WorkshopCircleShape = Readonly<{
+  shape: "circle";
+  centerX: number;
+  centerY: number;
+  radius: number;
+}>;
+
 /** Obstacles with exact geometry, sketch kind, and motion tags. */
 export type WorkshopObstacle = WorkshopObstacleMeta &
-  Readonly<
-    | { shape: "box"; box: StockObstacleBox }
-    | { shape: "polygon"; points: readonly WorkshopPoint[] }
-    | { shape: "circle"; centerX: number; centerY: number; radius: number }
-  >;
+  (
+    | Readonly<{ shape: "box"; box: StockObstacleBox }>
+    | Readonly<{ shape: "polygon"; points: readonly WorkshopPoint[] }>
+    | WorkshopCircleShape
+  );
 
 function _createEdgesFromRect(
   rectangle: Readonly<StockTextRectangle>,
