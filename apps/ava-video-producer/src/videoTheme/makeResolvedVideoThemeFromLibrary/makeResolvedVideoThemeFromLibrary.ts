@@ -4,6 +4,7 @@ import {
   mergeMantineTheme,
   type MantineTheme,
 } from "@mantine/core";
+import { TEXT_METRICS_ALGORITHM_VERSION } from "../../textMetrics/textMetrics.constants";
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getResolvedTokenValue } from "../getResolvedTokenValue";
 import { isCameraSafeEasing } from "../isCameraSafeEasing/isCameraSafeEasing";
@@ -13,6 +14,7 @@ import { VideoCssValues } from "../VideoCssValues/VideoCssValues";
 import { CURATED_FONT_INSTANCES } from "../videoFontRegistry/CuratedFontInstances";
 import { VIDEO_FONT_REGISTRY } from "../videoFontRegistry/VideoFonts";
 import { VideoThemeError } from "../VideoThemeError";
+import { getRoleDependenciesFromResolvedTiers } from "../VideoThemeHashes/typographyDependencyHelpers";
 import { VideoThemeHashes } from "../VideoThemeHashes/VideoThemeHashes";
 import { makeResolvedTokenTiersFromMergedTheme } from "./makeResolvedTokenTiersFromMergedTheme/makeResolvedTokenTiersFromMergedTheme";
 import type {
@@ -234,10 +236,18 @@ export function makeResolvedVideoThemeFromLibrary({
     throw new VideoThemeError(tiers.issues);
   }
   const content = _getResolvedContent(tiers);
+  const typographySignature = VideoThemeHashes.fromTypographyDependencies({
+    algorithmVersion: TEXT_METRICS_ALGORITHM_VERSION,
+    roles: getRoleDependenciesFromResolvedTiers({ tiers: content }),
+  });
   return {
     id: themeId,
     label: document.label,
-    hash: VideoThemeHashes.fromContent(content),
+    hash: VideoThemeHashes.fromContent({
+      ...content,
+      typographySignature,
+    }),
+    typographySignature,
     ...content,
     mantine: _buildMantineFromContent({
       mantine,

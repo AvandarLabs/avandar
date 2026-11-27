@@ -1,0 +1,147 @@
+/**
+ * Integration tests covering hidden `classic-validation` slots, composite raw
+ * stock slot provenance, and nested continuity beat stock/diagram scopes.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { stockContracts } from "../../stock/registry/stockContracts";
+import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { collectFontDependenciesFromSlots } from "../fontDependencies/filmFontDependencyHelpers";
+import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm";
+import {
+  makeContinuityNestedFilm,
+  makeIntegrationSnapshot,
+  makeIntegrationStockFilm,
+  makeThemePatch,
+} from "./filmFontDependencies.fixtures";
+import type { SingleLineTextSlot } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
+
+function _makeClusterTheme(options: Readonly<{ body: string; data: string }>) {
+  return makeIntegrationSnapshot({
+    "map-cluster-unfold": makeThemePatch({
+      fontFamily: { primary: options.body, code: options.data },
+      graphic: {
+        body: {
+          family: "$atomic.fontFamily.primary",
+          weight: "$atomic.fontWeight.regular",
+        },
+        data: {
+          family: "$atomic.fontFamily.code",
+          weight: "$atomic.fontWeight.bold",
+        },
+      },
+    }),
+  });
+}
+
+test("hidden classic-validation legend slots never contribute bindings or assets", () => {
+  const hiddenInput = {
+    ...stockContracts["dot-matrix"].defaultInput,
+    showLegend: false,
+  };
+  const classicDeps = getFontDependenciesFromFilm(
+    makeIntegrationStockFilm({ preset: "dot-matrix", input: hiddenInput }),
+  );
+  const studioTheme = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: makeIntegrationSnapshot(),
+    overrideIds: [],
+  });
+  const syntheticHidden: SingleLineTextSlot = {
+    item: "dot-matrix",
+    slotId: "groups.0.label",
+    fieldPath: ["groups", 0, "label"],
+    tokenPath: "text.graphic.caption",
+    purpose: "classic-validation",
+    policy: "single-line",
+    text: "Hidden",
+    role: studioTheme.semantic.text.graphic.figure,
+    fontSize: 17,
+    x: 0,
+    y: 0,
+    width: 120,
+  };
+  assert.equal(
+    classicDeps.bindings.some((binding) => {
+      return (
+        binding.rolePath === "text.graphic.caption" ||
+        Boolean(binding.slotId?.startsWith("groups."))
+      );
+    }),
+    false,
+  );
+  assert.deepEqual(classicDeps.assets, []);
+  assert.deepEqual(
+    collectFontDependenciesFromSlots({
+      slots: [syntheticHidden],
+      scopePath: "stock:dot-matrix",
+      overrideIds: ["dot-matrix"],
+    }),
+    { bindings: [], assets: [] },
+  );
+});
+
+test("composite raw slots in map-cluster-unfold read actual slot role without overwriting tokenPath", () => {
+  const deps = getFontDependenciesFromFilm(
+    makeIntegrationStockFilm({
+      preset: "map-cluster-unfold",
+      theme: _makeClusterTheme({ body: "figtreeStudio", data: "inter" }),
+    }),
+  );
+  const swapped = getFontDependenciesFromFilm(
+    makeIntegrationStockFilm({
+      preset: "map-cluster-unfold",
+      theme: _makeClusterTheme({ body: "inter", data: "figtreeStudio" }),
+    }),
+  );
+  const idBinding = deps.bindings.find((binding) => {
+    return binding.slotId === "points.0.id";
+  });
+  const badgeBinding = deps.bindings.find((binding) => {
+    return binding.slotId === "locations.source.0";
+  });
+  assert.deepEqual(
+    [idBinding?.rolePath, idBinding?.fontId, idBinding?.instanceId],
+    ["text.graphic.data", "inter", "700"],
+  );
+  assert.deepEqual(
+    [badgeBinding?.rolePath, badgeBinding?.fontId, badgeBinding?.instanceId],
+    ["text.graphic.data", "figtreeStudio", "700"],
+  );
+  assert.deepEqual(deps.assets, swapped.assets);
+  assert.notEqual(deps.filmFontSignature, swapped.filmFontSignature);
+});
+
+test("continuity shots traverse nested stock beats and composite diagram stock overrides", () => {
+  const display = {
+    family: "$atomic.fontFamily.code",
+    weight: "$atomic.fontWeight.semibold",
+  };
+  const title = {
+    family: "$atomic.fontFamily.primary",
+    weight: "$atomic.fontWeight.medium",
+  };
+  const theme = makeIntegrationSnapshot({
+    "data-pipeline": makeThemePatch({ graphic: { display } }),
+    "dot-matrix": makeThemePatch({ graphic: { title } }),
+  });
+  const deps = getFontDependenciesFromFilm(makeContinuityNestedFilm(theme));
+  assert.ok(
+    deps.assets.some((asset) => {
+      return asset.fontId === "inter" && asset.instanceId === "600";
+    }),
+  );
+  assert.ok(
+    deps.assets.some((asset) => {
+      return asset.fontId === "figtreeStudio" && asset.instanceId === "500";
+    }),
+  );
+  assert.ok(
+    deps.bindings.some((binding) => {
+      return (
+        binding.scopePath.includes("diagram:0:stock:dot-matrix") &&
+        binding.overrideIds[0] === "dot-matrix" &&
+        binding.overrideIds[1] === "continuity-nested"
+      );
+    }),
+  );
+});

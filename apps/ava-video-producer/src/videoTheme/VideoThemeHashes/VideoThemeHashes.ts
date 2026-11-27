@@ -34,18 +34,27 @@ function _cyrb53({
   text: string;
   seed: number;
 }>): number {
-  let first = 0xdeadbeef ^ seed;
-  let second = 0x41c6ce57 ^ seed;
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index);
-    first = Math.imul(first ^ code, 2654435761);
-    second = Math.imul(second ^ code, 1597334677);
-  }
-  first = Math.imul(first ^ (first >>> 16), 2246822507);
-  first ^= Math.imul(second ^ (second >>> 13), 3266489909);
-  second = Math.imul(second ^ (second >>> 16), 2246822507);
-  second ^= Math.imul(first ^ (first >>> 13), 3266489909);
-  return 4294967296 * (2097151 & second) + (first >>> 0);
+  const [accumulatedFirst, accumulatedSecond] = Array.from(
+    { length: text.length },
+    (_, index) => {
+      return text.charCodeAt(index);
+    },
+  ).reduce<[number, number]>(
+    ([currentFirst, currentSecond], code) => {
+      return [
+        Math.imul(currentFirst ^ code, 2654435761),
+        Math.imul(currentSecond ^ code, 1597334677),
+      ];
+    },
+    [0xdeadbeef ^ seed, 0x41c6ce57 ^ seed],
+  );
+  const mixedFirst =
+    Math.imul(accumulatedFirst ^ (accumulatedFirst >>> 16), 2246822507) ^
+    Math.imul(accumulatedSecond ^ (accumulatedSecond >>> 13), 3266489909);
+  const mixedSecond =
+    Math.imul(accumulatedSecond ^ (accumulatedSecond >>> 16), 2246822507) ^
+    Math.imul(accumulatedFirst ^ (accumulatedFirst >>> 13), 3266489909);
+  return 4294967296 * (2097151 & mixedSecond) + (mixedFirst >>> 0);
 }
 /**
  * A synchronous content hash of resolved theme content, stable under key
@@ -70,6 +79,13 @@ function _fromContent(content: unknown): string {
     })
     .join("");
 }
+/**
+ * A synchronous signature over canonical typography dependencies, wrapped with
+ * an explicit schema version so format changes invalidate signatures cleanly.
+ */
+function _fromTypographyDependencies(dependencies: unknown): string {
+  return _fromContent({ schemaVersion: 1, typography: dependencies });
+}
 
 /**
  * Hashes canonical theme content for change detection and render provenance.
@@ -85,4 +101,8 @@ export const VideoThemeHashes = {
    * order.
    */
   fromContent: _fromContent,
+  /**
+   * A synchronous signature over canonical typography dependency manifests.
+   */
+  fromTypographyDependencies: _fromTypographyDependencies,
 };

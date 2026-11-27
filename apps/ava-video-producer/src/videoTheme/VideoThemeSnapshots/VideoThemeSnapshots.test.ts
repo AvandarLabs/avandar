@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
 import { makeVideoThemeLibraryFromDocuments } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeError } from "../VideoThemeError";
 import {
   CLASSIC_VIDEO_THEME_SNAPSHOT,
   VideoThemeSnapshots,
@@ -78,5 +79,55 @@ test("adding no patches returns the same snapshot", () => {
       patches: [],
     }),
     CLASSIC_VIDEO_THEME_SNAPSHOT,
+  );
+});
+
+test("older snapshots without an expected typography signature resolve legacy font ids", () => {
+  const legacySnapshot = {
+    themeId: "avandar",
+    documents: [],
+    patches: [],
+  };
+  const resolved = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: legacySnapshot,
+    overrideIds: [],
+  });
+  assert.equal(resolved.semantic.text.stage.heading.fontId, "figtree");
+  assert.equal(resolved.semantic.text.graphic.data.fontId, "arial");
+  assert.ok(resolved.typographySignature.length > 0);
+});
+
+test("matching expected typography signature passes while a stale signature yields a reload diagnostic", () => {
+  const expected = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+    overrideIds: ["occlusion-wipe"],
+  }).typographySignature;
+  const currentSnapshot = {
+    ...CLASSIC_VIDEO_THEME_SNAPSHOT,
+    expectedTypographySignature: expected,
+  };
+  assert.equal(
+    VideoThemeSnapshots.toResolvedTheme({
+      snapshot: currentSnapshot,
+      overrideIds: ["occlusion-wipe"],
+    }).typographySignature,
+    expected,
+  );
+  assert.throws(
+    () => {
+      return VideoThemeSnapshots.toResolvedTheme({
+        snapshot: {
+          ...CLASSIC_VIDEO_THEME_SNAPSHOT,
+          expectedTypographySignature: "stale-signature-0000",
+        },
+        overrideIds: ["occlusion-wipe"],
+      });
+    },
+    (error: unknown) => {
+      assert.ok(error instanceof VideoThemeError);
+      assert.equal(error.issues[0]?.path, "typographySignature");
+      assert.match(error.issues[0]?.message ?? "", /reload/i);
+      return true;
+    },
   );
 });

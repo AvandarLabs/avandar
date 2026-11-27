@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { BUNDLED_FONT_ASSET_SHA256 } from "./typographyDependencyHelpers";
 import { VideoThemeHashes } from "./VideoThemeHashes";
 
 test("canonical JSON sorts object keys at every depth and drops undefined", () => {
@@ -24,4 +28,49 @@ test("the hash changes when a value changes", () => {
     VideoThemeHashes.fromContent({ accent: "#51a7ff" }),
     VideoThemeHashes.fromContent({ accent: "#51a7fe" }),
   );
+});
+
+test("typography signature is key-order stable and changes when digest, feature, or version changes", () => {
+  const base = {
+    algorithmVersion: "text-layout-v1",
+    profile: "generic",
+    assetSha256: "aaa",
+    metricsSha256: "bbb",
+    features: { kerning: false, ligatures: false },
+  };
+  const reordered = {
+    features: { ligatures: false, kerning: false },
+    metricsSha256: "bbb",
+    assetSha256: "aaa",
+    profile: "generic",
+    algorithmVersion: "text-layout-v1",
+  };
+  assert.equal(
+    VideoThemeHashes.fromTypographyDependencies(base),
+    VideoThemeHashes.fromTypographyDependencies(reordered),
+  );
+  assert.notEqual(
+    VideoThemeHashes.fromTypographyDependencies(base),
+    VideoThemeHashes.fromTypographyDependencies({
+      ...base,
+      assetSha256: "ccc",
+    }),
+  );
+  assert.notEqual(
+    VideoThemeHashes.fromTypographyDependencies(base),
+    VideoThemeHashes.fromTypographyDependencies({
+      ...base,
+      algorithmVersion: "text-layout-v2",
+    }),
+  );
+});
+
+test("pinned bundled figtree SHA-256 matches the actual public font bytes", async () => {
+  const fontFile = fileURLToPath(
+    new URL("../../../public/fonts/figtree-latin.woff2", import.meta.url),
+  );
+  const actualSha256 = createHash("sha256")
+    .update(await fs.readFile(fontFile))
+    .digest("hex");
+  assert.equal(BUNDLED_FONT_ASSET_SHA256.figtree, actualSha256);
 });

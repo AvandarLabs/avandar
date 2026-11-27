@@ -265,6 +265,10 @@ export type ResolvedVideoTheme = Readonly<{
   label: string;
   /** Stable under authoring key order; changes when any resolved value does. */
   hash: string;
+  /**
+   * Synchronous signature of scoped role font instances, digests, and features.
+   */
+  typographySignature: string;
   isDarkGround: boolean;
   atomic: ResolvedVideoAtomic;
   semantic: ResolvedVideoSemantic;
