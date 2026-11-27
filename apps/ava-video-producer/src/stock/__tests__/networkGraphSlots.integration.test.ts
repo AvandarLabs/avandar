@@ -249,8 +249,15 @@ test("the themed structural boundary preserves length, single-line, partial and 
   });
 });
 
-test("unmigrated presets keep classic validation and do not claim declared slot coverage", () => {
-  assert.equal(stockContracts["bar-race"].textLayout, undefined);
+test("every registered stock preset declares checked slot coverage including bar-race", () => {
+  const missing = Object.entries(stockContracts)
+    .filter(([, contract]) => {
+      return !contract.textLayout;
+    })
+    .map(([id]) => {
+      return id;
+    });
+  assert.deepEqual(missing, []);
   const rawInput = structuredClone(stockContracts["bar-race"].defaultInput);
   rawInput.bars[0].label = "W".repeat(12);
   assert.throws(() => {

@@ -21,11 +21,15 @@ function _translateRawSlot(
   slot: SingleLineTextSlot,
   offsetX: number,
   offsetY: number,
+  lineIndex: number,
 ): SingleLineTextSlot {
+  const lineStep = lineIndex * CELL_LINE_STEP;
   return {
     ...slot,
     x: slot.x + offsetX,
-    y: slot.y + offsetY,
+    // Match `y + index * CELL_LINE_STEP` addition order so fractional entrance
+    // offsets do not drift by 1 ULP from the translated slot baseline.
+    y: slot.y - lineStep + offsetY + lineStep,
     availableBounds: slot.availableBounds
       ? {
           ...slot.availableBounds,
@@ -63,6 +67,7 @@ export function GridLiteralCell({
                 getStockRawTextSlot(slots, `${slotPrefix}.lines.${index}`),
                 offsetX,
                 offsetY,
+                index,
               )
             : undefined;
         return (

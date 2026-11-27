@@ -71,6 +71,7 @@ export function getEventBusOrdinalSlot({
       size: ENDPOINT_NUMBER_SIZE,
     }),
     policy: "single-line",
+    classicValidation: { policy: "unbounded" },
     x: center,
     y: kind === "producers" ? 101 : 520,
     anchor: "middle",
