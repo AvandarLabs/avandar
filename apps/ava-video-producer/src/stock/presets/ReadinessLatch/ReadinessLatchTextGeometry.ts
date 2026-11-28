@@ -88,7 +88,7 @@ export function getReadinessNativeDataValueRole(
   const dataRole = theme.semantic.text.graphic.data;
   return {
     ...dataRole,
-    fontWeight: 400,
+    fontWeight: theme.atomic.fontWeight.regular,
     fontStyle: undefined,
     letterSpacing: undefined,
     textTransform: undefined,

@@ -46,18 +46,31 @@ const STUDIO_TEST_THEME: VideoThemeDocument = {
 
 const STUDIO_LIBRARY = makeVideoThemeLibraryFromDocuments([STUDIO_TEST_THEME]);
 
-test("font picker keeps unadmitted curated faces out of classic themes by default", () => {
+test("font picker admits curated studio faces by default and filters unadmitted faces when gated", () => {
   const options = getFontPickerOptionsFromRegistry({ kind: "fontFamily" });
   assert.deepEqual(options.map(prop("fontId")), [
     "figtree",
     "arial",
     "courier",
     "systemMono",
+    "figtreeStudio",
+    "inter",
+    "jetbrainsMono",
   ]);
   const figtree = options.find((option) => {
     return option.fontId === "figtree";
   });
   assert.match(figtree?.label ?? "", /Classic.*stage only/i);
+  const classicOnly = getFontPickerOptionsFromRegistry({
+    kind: "fontFamily",
+    admittedFontIds: ["figtree", "arial", "courier", "systemMono"],
+  });
+  assert.deepEqual(classicOnly.map(prop("fontId")), [
+    "figtree",
+    "arial",
+    "courier",
+    "systemMono",
+  ]);
 });
 
 test("font picker labels measured Figtree Studio distinctly with exact weights and tabular support", () => {

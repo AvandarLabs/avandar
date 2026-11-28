@@ -1,8 +1,10 @@
 # Curated font asset maintenance
 
 The primary fonts are offline, normal-style static instances at 400, 500,
-600 and 700. Two separate symbol fallback faces have actual normal weight 400. They are generation inputs for the measured font system, and are
-not enabled by this asset change. The classic Figtree asset is unchanged.
+600 and 700. Two separate symbol fallback faces have actual normal weight 400.
+These assets back the admitted `figtreeStudio`, `inter`, and `jetbrainsMono`
+curated families and the built-in `figtree-studio` and `inter-studio` themes.
+The classic Figtree asset is unchanged.
 
 ## Pinned inputs
 
@@ -127,11 +129,10 @@ It is not part of the excluded UI-only decoration.
 The primary cmap is never expanded by guessing or copying another face's outlines.
 Every missing required primary point has an explicit per-primary-instance binding
 to `symbols/400`, except U+240D, which selects `controlSymbols/400`. These separate
-measured fonts cover all named required painted symbols. The actual fallback
-weight is always 400, even for a primary weight 500/600/700. Downstream renderers
-must use that exact family/weight with synthesis disabled, and downstream layout
-must scale the selected fallback record's own advance, ink and vertical metrics.
-This task emits data and bindings, without enabling or implementing runtime runs.
+measured fonts cover all named required painted symbols. The actual fallback weight is always 400, even for a primary weight
+500/600/700. Renderers use that exact family/weight with synthesis disabled,
+and layout scales the selected fallback record's own advance, ink, underline,
+and vertical metrics.
 
 The separate manifest's `fallbackBindings` rows carry primary font/instance,
 code point, fallback font/instance, actual fallback weight, asset/metric paths and

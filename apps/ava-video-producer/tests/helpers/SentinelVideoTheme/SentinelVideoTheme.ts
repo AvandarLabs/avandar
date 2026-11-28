@@ -275,6 +275,45 @@ function _findClassicValuesAcrossFrames(
     ),
   ];
 }
+/** Classic font family declarations still present in rendered markup. */
+function _findClassicFontFamiliesInMarkup(markup: string): string[] {
+  const markers = SentinelThemeData.CLASSIC_FONT_FAMILY_MARKERS;
+  const familyValues = [
+    ...markup.matchAll(/font-family="([^"]+)"/g),
+    ...markup.matchAll(/font-family:([^;"']+)/g),
+  ].map((match) => {
+    return match[1]!;
+  });
+  return [
+    ...new Set(
+      familyValues.flatMap((value) => {
+        return markers
+          .filter((marker) => {
+            return value.includes(marker);
+          })
+          .map((marker) => {
+            return `font-family ${marker}`;
+          });
+      }),
+    ),
+  ];
+}
+
+/** Positioned `<tspan>` coordinate pairs extracted from rendered SVG markup. */
+function _getSvgTspanPositionsFromMarkup(
+  markup: string,
+): Array<Readonly<{ x: number; y: number }>> {
+  return [...markup.matchAll(/<tspan\b([^>]*)>/g)].flatMap((match) => {
+    const attrs = match[1] ?? "";
+    const xMatch = attrs.match(/\bx="(-?[\d.]+)"/);
+    const yMatch = attrs.match(/\by="(-?[\d.]+)"/);
+    if (!xMatch || !yMatch) {
+      return [];
+    }
+    return [{ x: Number(xMatch[1]), y: Number(yMatch[1]) }];
+  });
+}
+
 /** Finds classic theme values still present in sentinel-rendered samples. */
 export const SentinelVideoTheme = {
   /**
@@ -292,6 +331,12 @@ export const SentinelVideoTheme = {
    * holds, a fade moves on.
    */
   findClassicValuesAcrossFrames: _findClassicValuesAcrossFrames,
+  /** Classic font family markers still present in rendered markup. */
+  findClassicFontFamiliesInMarkup: _findClassicFontFamiliesInMarkup,
+  /** Positioned `<tspan>` `(x, y)` coordinates extracted from SVG markup. */
+  getSvgTspanPositionsFromMarkup: _getSvgTspanPositionsFromMarkup,
+  /** Builds a valid sparse curated-font sentinel patch for per-role checks. */
+  makeCuratedFontSentinelPatch: SentinelThemeData.makeCuratedFontSentinelPatch,
   /** The patch every sentinel test renders under. */
   SENTINEL_THEME: SentinelThemeData.SENTINEL_THEME,
 };

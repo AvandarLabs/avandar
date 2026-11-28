@@ -28,6 +28,7 @@ export type ServiceAccessPoseObstacles = Readonly<{
 }>;
 
 const DEFAULT_STROKE_HALF = 0.5;
+const DEFAULT_STROKE_WIDTH = DEFAULT_STROKE_HALF * 2;
 const WATER_CAP_NORMAL_Y = 20 / Math.hypot(20, 24);
 const WATER_BOTTOM_MITER = Math.hypot(20, 3) / 20;
 
@@ -54,7 +55,7 @@ function _getSymbolObstacles(
         { x, y: 168 },
         { x: x + 18, y: 184 },
       ],
-      strokeWidth: 1,
+      strokeWidth: DEFAULT_STROKE_WIDTH,
     });
   }
   if (symbol === "water") {
@@ -131,7 +132,7 @@ function _getThresholdAndDoorObstacles(
       { x: x + 42 - 68 * (1 - change), y: threshold },
       { x: x + 42, y: threshold },
     ],
-    strokeWidth: 1,
+    strokeWidth: DEFAULT_STROKE_WIDTH,
   });
   return { staticShapes, doorLeaf };
 }

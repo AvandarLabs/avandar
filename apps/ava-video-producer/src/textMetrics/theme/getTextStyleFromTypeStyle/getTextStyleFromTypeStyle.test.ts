@@ -354,19 +354,17 @@ test("a scoped primary atom changes linked roles while explicit code overrides w
   );
 });
 
-test("schemas retain internal choices while the admitted picker remains classic", () => {
+test("schemas and admitted picker include the three curated studio families", () => {
   assert.deepEqual(VIDEO_FONT_IDS, [
     "figtree",
     "arial",
     "courier",
     "systemMono",
-  ]);
-  assert.deepEqual(VIDEO_FONT_SCHEMA_IDS, [
-    ...VIDEO_FONT_IDS,
     "figtreeStudio",
     "inter",
     "jetbrainsMono",
   ]);
+  assert.deepEqual(VIDEO_FONT_SCHEMA_IDS, VIDEO_FONT_IDS);
   const schema = JSON.stringify(VideoThemeSchemas.makeJsonSchema());
   ["figtreeStudio", "inter", "jetbrainsMono"].forEach((fontId) => {
     assert.ok(schema.includes(`"${fontId}"`));

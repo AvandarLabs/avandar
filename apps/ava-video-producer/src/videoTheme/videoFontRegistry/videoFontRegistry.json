@@ -32,7 +32,7 @@
     "face": "Avandar Grove",
     "stack": "'Avandar Grove'",
     "measured": true,
-    "admitted": false
+    "admitted": true
   },
   "inter": {
     "label": "Inter",
@@ -40,7 +40,7 @@
     "face": "Avandar Screen",
     "stack": "'Avandar Screen'",
     "measured": true,
-    "admitted": false
+    "admitted": true
   },
   "jetbrainsMono": {
     "label": "JetBrains Mono",
@@ -48,6 +48,6 @@
     "face": "Avandar Circuit",
     "stack": "'Avandar Circuit'",
     "measured": true,
-    "admitted": false
+    "admitted": true
   }
 }

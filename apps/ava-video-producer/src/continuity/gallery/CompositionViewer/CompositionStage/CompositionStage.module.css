@@ -7,14 +7,15 @@
 }
 
 .compositionStageStaleBanner {
-  background: var(--ava-amber-1, #fef3c7);
-  border-bottom: 1px solid var(--ava-amber-4, #f59e0b);
+  background: var(--ava-amber-1, var(--atlas-color-warning-banner-bg));
+  border-bottom: var(--atlas-border-1) solid
+    var(--ava-amber-4, var(--atlas-color-warning-banner-border));
   border-radius: var(--atlas-radius-6) var(--atlas-radius-6) 0 0;
-  color: var(--ava-amber-9, #78350f);
-  font-size: var(--atlas-font-size-xs, 12px);
-  font-weight: 600;
+  color: var(--ava-amber-9, var(--atlas-color-warning-banner-ink));
+  font-size: var(--atlas-font-size-12);
+  font-weight: var(--atlas-font-weight-600);
   margin: 0;
-  padding: var(--atlas-space-3, 6px) var(--atlas-space-4, 10px);
+  padding: var(--atlas-space-6) var(--atlas-space-10);
 }
 
 .compositionStagePlayer {

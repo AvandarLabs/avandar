@@ -136,6 +136,99 @@ const SENTINEL_THEME: VideoThemePatch = {
     },
   },
 };
+/** Admitted curated font families with distinct advances for font sentinels. */
+export type CuratedSentinelFontId = "figtreeStudio" | "inter" | "jetbrainsMono";
+
+/** Classic legacy font face markers forbidden in curated sentinel output. */
+const CLASSIC_FONT_FAMILY_MARKERS = [
+  "Arial",
+  "Courier New",
+  "Figtree",
+  "ui-monospace",
+  "SFMono-Regular",
+] as const;
+
+type CuratedRolePatchOptions = Readonly<{
+  primary?: CuratedSentinelFontId;
+  code?: CuratedSentinelFontId;
+  weight?: 400 | 500 | 600 | 700;
+  lineHeightKey?: "md" | "lg" | "sm" | "122";
+  numeric?: "normal" | "tabular-nums";
+}>;
+
+function _buildCuratedGraphicRoles({
+  lineHeightRef,
+  numeric,
+}: Readonly<{
+  lineHeightRef: string;
+  numeric: "normal" | "tabular-nums";
+}>) {
+  return {
+    data: {
+      family: "$atomic.fontFamily.primary",
+      size: "$fontSizes.3xs",
+      weight: "$atomic.fontWeight.regular",
+      lineHeight: lineHeightRef,
+      numeric,
+      color: "$color.text",
+    },
+    label: {
+      family: "$atomic.fontFamily.primary",
+      size: "$fontSizes.xl",
+      weight: "$atomic.fontWeight.regular",
+      lineHeight: lineHeightRef,
+      color: "$color.text",
+    },
+    code: {
+      family: "$atomic.fontFamily.code",
+      size: "$fontSizes.3xl",
+      weight: "$atomic.fontWeight.regular",
+      lineHeight: "$lineHeights.lg",
+      color: "$color.text",
+    },
+  };
+}
+
+/**
+ * Builds a valid sparse curated-font sentinel patch that switches primary/code
+ * faces, supported weights, line height, and figure mode independently per test
+ * so no invalid combined sentinel occurs.
+ */
+function _makeCuratedFontSentinelPatch(
+  options: CuratedRolePatchOptions,
+): VideoThemePatch {
+  const {
+    primary = "inter",
+    code = "jetbrainsMono",
+    weight = 500,
+    lineHeightKey = "lg",
+    numeric = "tabular-nums",
+  } = options;
+  return {
+    other: {
+      video: {
+        atomic: {
+          fontFamily: { primary, code },
+          fontWeight: {
+            regular: weight,
+            medium: weight,
+            semibold: weight,
+            bold: weight,
+          },
+        },
+        semantic: {
+          text: {
+            graphic: _buildCuratedGraphicRoles({
+              lineHeightRef: `$lineHeights.${lineHeightKey}`,
+              numeric,
+            }),
+          },
+        },
+      },
+    },
+  };
+}
+
 /**
  * Builds sentinel theme values and exposes classic token records for renderer
  * coverage assertions.
@@ -147,6 +240,10 @@ export const SentinelThemeData = {
   record: _record,
   /** The document path containing classic atomic scales. */
   ATOMIC: ATOMIC,
+  /** Classic font family markers disallowed in curated-font sentinel output. */
+  CLASSIC_FONT_FAMILY_MARKERS,
+  /** Builds a valid sparse curated-font sentinel patch for per-role checks. */
+  makeCuratedFontSentinelPatch: _makeCuratedFontSentinelPatch,
   /**
    * The sentinel theme the "follow a sentinel theme" tests render every Atlas
    * item under. It moves every swatch, palette shade, white, black, radius,

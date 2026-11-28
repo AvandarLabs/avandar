@@ -4,9 +4,23 @@ function _countPropertyLiterals({
   property,
   value,
   isVariable,
-}: Readonly<{ property: string; value: string; isVariable: boolean }>): number {
+  isChromeStylesheet,
+}: Readonly<{
+  property: string;
+  value: string;
+  isVariable: boolean;
+  isChromeStylesheet: boolean;
+}>): number {
+  const isChromeFontSynthesisReset =
+    isChromeStylesheet &&
+    property === "font-synthesis" &&
+    value.trim() === "none";
   return [
-    /^font-(?:size|weight|family)$/.test(property) && !isVariable,
+    /^font-(?:size|weight|family|feature-settings|optical-sizing|synthesis)$/.test(
+      property,
+    ) &&
+      !isVariable &&
+      !isChromeFontSynthesisReset,
     property === "letter-spacing" &&
       !isVariable &&
       !/^(?:0|normal)$/.test(value.trim()),
@@ -49,7 +63,11 @@ function _removeVariableReads(value: string): string {
   return remaining;
 }
 /** Counts theme literals in CSS declarations. */
-export function countCssThemeLiteralsFromSource(source: string): number {
+export function countCssThemeLiteralsFromSource(
+  source: string,
+  options: Readonly<{ isChromeStylesheet?: boolean }> = {},
+): number {
+  const isChromeStylesheet = options.isChromeStylesheet ?? false;
   const declarations = _stripCssComments(source)
     .split(/[;{}]/)
     .map((declaration) => {
@@ -84,6 +102,7 @@ export function countCssThemeLiteralsFromSource(source: string): number {
       property,
       value,
       isVariable,
+      isChromeStylesheet,
     });
     return total + valueCount + propertyCount;
   }, 0);

@@ -40,7 +40,7 @@ body,
 
 .liveFitDiagnostics {
   background: var(--atlas-color-player-control);
-  border-bottom: 1px solid var(--atlas-color-danger, #e53523);
+  border-bottom: var(--atlas-border-1) solid var(--atlas-color-danger-border);
   color: var(--atlas-color-white);
   display: grid;
   font: var(--atlas-font-size-13) var(--atlas-font-family-system);
@@ -50,7 +50,7 @@ body,
 
 .liveStaleBanner {
   background: var(--atlas-color-player-control);
-  border-bottom: 1px solid var(--atlas-color-warning, #f1c617);
+  border-bottom: var(--atlas-border-1) solid var(--atlas-color-warning-strong);
   color: var(--atlas-color-white);
   font: var(--atlas-font-size-12) var(--atlas-font-family-system);
   padding: var(--atlas-space-6) var(--atlas-space-12);

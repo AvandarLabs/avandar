@@ -1,38 +1,40 @@
 .fitReportPanel {
   display: grid;
-  gap: var(--atlas-space-6, 6px);
-  margin-top: var(--atlas-space-8, 8px);
+  gap: var(--atlas-space-6);
+  margin-top: var(--atlas-space-8);
 }
 
 .fitReportAlert {
-  background: var(--mantine-color-red-light, rgba(229, 53, 35, 0.12));
-  border: 1px solid var(--mantine-color-red-outline, #e53523);
-  border-radius: var(--atlas-radius-4, 4px);
+  background: var(--mantine-color-red-light, var(--atlas-color-danger-bg));
+  border: var(--atlas-border-1) solid
+    var(--mantine-color-red-outline, var(--atlas-color-danger-border));
+  border-radius: var(--atlas-radius-4);
   display: grid;
-  font-size: var(--mantine-font-size-xs, 12px);
-  gap: var(--atlas-space-4, 4px);
-  padding: var(--atlas-space-8, 8px);
+  font-size: var(--mantine-font-size-xs, var(--atlas-font-size-12));
+  gap: var(--atlas-space-4);
+  padding: var(--atlas-space-8);
 }
 
 .fitReportList {
   display: grid;
-  gap: var(--atlas-space-4, 4px);
+  gap: var(--atlas-space-4);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .fitReportWarning {
-  background: var(--mantine-color-yellow-light, rgba(241, 198, 23, 0.14));
-  border: 1px solid var(--mantine-color-yellow-outline, #d7ae06);
-  border-radius: var(--atlas-radius-4, 4px);
-  font-size: var(--mantine-font-size-xs, 12px);
+  background: var(--mantine-color-yellow-light, var(--atlas-color-warning-bg));
+  border: var(--atlas-border-1) solid
+    var(--mantine-color-yellow-outline, var(--atlas-color-warning-border));
+  border-radius: var(--atlas-radius-4);
+  font-size: var(--mantine-font-size-xs, var(--atlas-font-size-12));
   margin: 0;
-  padding: var(--atlas-space-6, 6px) var(--atlas-space-8, 8px);
+  padding: var(--atlas-space-6) var(--atlas-space-8);
 }
 
 .fitReportCatalog {
-  color: var(--mantine-color-dimmed, #728794);
-  font-size: var(--mantine-font-size-xs, 12px);
+  color: var(--mantine-color-dimmed, var(--atlas-color-muted));
+  font-size: var(--mantine-font-size-xs, var(--atlas-font-size-12));
   margin: 0;
 }

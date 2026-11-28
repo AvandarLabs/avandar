@@ -38,7 +38,12 @@ function _countThemeLiteralsFromSource({
     return { ...EMPTY_COUNTS };
   }
   if (fileName.endsWith(".css")) {
-    return { ...EMPTY_COUNTS, css: countCssThemeLiteralsFromSource(source) };
+    return {
+      ...EMPTY_COUNTS,
+      css: countCssThemeLiteralsFromSource(source, {
+        isChromeStylesheet: fileName.startsWith("showcase/"),
+      }),
+    };
   }
   const counts: Record<ThemeLiteralArea, number> = { ...EMPTY_COUNTS };
   const sourceFile = ts.createSourceFile(

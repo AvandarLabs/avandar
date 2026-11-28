@@ -94,6 +94,11 @@ export async function verifyLiteralDataText(): Promise<void> {
               1 / 64,
           );
         });
+        assert.equal(
+          observed.widths.length,
+          measured.value.graphemes.length,
+          `${instance.fontId}/${instance.instanceId}/${fontSize}: observed span count mismatch`,
+        );
         observed.widths.forEach((width, index) => {
           assert.ok(
             Math.abs(width - measured.value.graphemes[index].advance) <= 1 / 64,

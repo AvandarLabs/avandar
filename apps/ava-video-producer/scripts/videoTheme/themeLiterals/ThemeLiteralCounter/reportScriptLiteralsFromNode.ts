@@ -1,6 +1,10 @@
 import ts from "typescript";
 import { LiteralPatterns } from "./LiteralPatterns";
 import { LiteralSourceHelpers } from "./LiteralSourceHelpers";
+import {
+  isAuthoredFixedSlotSizeProperty,
+  reportFontGuardLiteralsFromNode,
+} from "./reportFontGuardLiteralsFromNode";
 import { reportMotionLiteralsFromCall } from "./reportMotionLiteralsFromCall/reportMotionLiteralsFromCall";
 import { reportTextLiteralsFromElement } from "./reportTextLiteralsFromElement";
 import {
@@ -176,7 +180,8 @@ function _countPropertyAssignment({
   const key = node.name.getText().replace(/^["']|["']$/g, "");
   if (
     STYLE_NUMBER_KEYS.has(key) &&
-    LiteralSourceHelpers.isNumericLiteral(node.initializer)
+    LiteralSourceHelpers.isNumericLiteral(node.initializer) &&
+    !isAuthoredFixedSlotSizeProperty(node)
   ) {
     onLiteralCount("type");
   }
@@ -261,6 +266,7 @@ export function reportScriptLiteralsFromNode({
   node: ts.Node;
   count: LiteralCountReporter;
 }>): void {
+  reportFontGuardLiteralsFromNode({ node, count: onLiteralCount });
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
     _countJsxElement({ node, count: onLiteralCount });
   } else if (ts.isPropertyAssignment(node)) {
