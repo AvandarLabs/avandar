@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { LunchExperimentClassroomMarketFixtures as fixtures } from "./LunchExperimentClassroomMarketFixtures";
 
@@ -32,9 +33,7 @@ const DEFAULT_SLOT_IDS = [
 ];
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("classroom access declares headings, phase labels, board states, adaptations, roster, and keys", () => {
@@ -73,9 +72,7 @@ test("classroom access classifies shipped fixtures honestly across Classic and c
       if (fixture.id === "dense") {
         assert.equal(report.ok, false);
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
           `${font}:${JSON.stringify(report.issues)}`,
         );
         assert.throws(() => {

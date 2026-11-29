@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { propEq, valNotEq } from "@avandar/utils";
 import { generateFontAssets } from "../../scripts/fonts/generateFontAssets";
 import type {
   FontMetricRecord,
@@ -56,9 +57,7 @@ async function _createFallbackFixture(hasTargetGlyph: boolean) {
     fontId: "fixtureSymbols",
     role: "symbolFallback",
   };
-  primary.codepoints = primary.codepoints.filter((point) => {
-    return point !== 0x2192;
-  });
+  primary.codepoints = primary.codepoints.filter(valNotEq(0x2192));
   if (!hasTargetGlyph) {
     symbolSource.codepoints = primary.codepoints;
   }
@@ -129,9 +128,7 @@ test("missing required right arrow names the asset and code point", async () => 
       await fs.readFile(fixture.sourcesPath, "utf8"),
     );
     source.families[0].codepoints = source.families[0].codepoints.filter(
-      (value: number) => {
-        return value !== 0x2192;
-      },
+      valNotEq(0x2192),
     );
     await fs.writeFile(fixture.sourcesPath, JSON.stringify(source));
     await assert.rejects(
@@ -190,12 +187,10 @@ test("explicit symbol fallback preserves an honest primary cmap and binds exact 
       outputRoot,
       verify: false,
     });
-    const primary = manifest.instances.find((instance) => {
-      return instance.fontId === "fixture";
-    })!;
-    const fallback = manifest.instances.find((instance) => {
-      return instance.fontId === "fixtureSymbols";
-    })!;
+    const primary = manifest.instances.find(propEq("fontId", "fixture"))!;
+    const fallback = manifest.instances.find(
+      propEq("fontId", "fixtureSymbols"),
+    )!;
     const metrics: FontMetricRecord = JSON.parse(
       await fs.readFile(path.join(outputRoot, primary.metricsPath), "utf8"),
     );

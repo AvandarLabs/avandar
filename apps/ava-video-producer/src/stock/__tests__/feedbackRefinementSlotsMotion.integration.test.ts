@@ -1,6 +1,7 @@
-/** Motion easing boundary regressions for Feedback Refinement. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing boundary regressions for Feedback Refinement. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -72,9 +73,9 @@ test("feedback refinement rejects overshooting travel easing for authored and pr
 });
 
 test("feedback refinement rejects undershooting and overshooting entrance easing on feedback notes", () => {
-  const dense = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
+  const dense = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  )!.input;
   [
     [0.3, -1, 0.6, -1],
     [0.3, 2, 0.6, 2],
@@ -91,12 +92,7 @@ test("feedback refinement rejects undershooting and overshooting entrance easing
         `${slotId}:${JSON.stringify(report.issues)}`,
       );
     });
-    assert.equal(
-      report.issues.some((issue) => {
-        return issue.slotId === "rounds.0.draft";
-      }),
-      false,
-    );
+    assert.equal(report.issues.some(propEq("slotId", "rounds.0.draft")), false);
     assert.throws(() => {
       return fixtures.render(preset, dense, source, 94);
     }, /rounds\.0\.feedback/);

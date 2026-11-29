@@ -1,6 +1,7 @@
-/** Ordered Lock Acquisition painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Ordered Lock Acquisition painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -156,9 +157,7 @@ test("ordered lock acquisition retains large valid Classic data role while gener
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "operations.0.requests.0.id";
-    }),
+    genericReport.issues.some(propEq("slotId", "operations.0.requests.0.id")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

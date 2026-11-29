@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { ThemeExportState } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
 import { FilmThemeMessages } from "../../showcase/FilmThemeMessages/FilmThemeMessages";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -57,9 +57,7 @@ test("font picker admits curated studio faces by default", () => {
     "inter",
     "jetbrainsMono",
   ]);
-  const figtree = options.find((option) => {
-    return option.fontId === "figtree";
-  });
+  const figtree = options.find(propEq("fontId", "figtree"));
   assert.match(figtree?.label ?? "", /Classic.*stage only/i);
 });
 
@@ -81,12 +79,8 @@ test("font picker labels measured Figtree Studio distinctly with exact weights a
     kind: "fontFamily",
     themeFontIds: ["figtreeStudio", "inter", "jetbrainsMono"],
   });
-  const classicFigtree = options.find((option) => {
-    return option.fontId === "figtree";
-  });
-  const studioFigtree = options.find((option) => {
-    return option.fontId === "figtreeStudio";
-  });
+  const classicFigtree = options.find(propEq("fontId", "figtree"));
+  const studioFigtree = options.find(propEq("fontId", "figtreeStudio"));
   assert.ok(classicFigtree && studioFigtree);
   assert.notEqual(classicFigtree.label, studioFigtree.label);
   assert.match(studioFigtree.label, /Figtree Studio/);
@@ -151,10 +145,7 @@ test("DraftThemeResolution flags unsupported curated font weight as a role capab
   });
   assert.equal(result.ok, false);
   assert.ok(
-    !result.ok &&
-      result.issues.some((issue) => {
-        return issue.path === "text.graphic.label";
-      }),
+    !result.ok && result.issues.some(propEq("path", "text.graphic.label")),
   );
   assert.equal(
     DraftThemeResolution.isThemeDraftValid({

@@ -1,6 +1,7 @@
-/** Release Repair Obligations painted spans, 12 faces, and legacy roles. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Release Repair Obligations painted spans, 12 faces, and legacy roles. */
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -128,12 +129,8 @@ test("release repair obligations preserves large valid legacy role edits in Clas
   const genericReport = fixtures.report(preset, input, genericLarge);
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "artifact.issues.0.ordinal";
-    }) &&
-      genericReport.issues.some((issue) => {
-        return issue.slotId === "register.1.ordinal";
-      }),
+    genericReport.issues.some(propEq("slotId", "artifact.issues.0.ordinal")) &&
+      genericReport.issues.some(propEq("slotId", "register.1.ordinal")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

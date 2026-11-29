@@ -1,6 +1,7 @@
-/** Schema Plan Local Execution face, corner, route, and mark checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Schema Plan Local Execution face, corner, route, and mark checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -187,15 +188,9 @@ test("schema plan local execution enforces enclosing panel rounded corners on ex
   const cornerReport = fixtures.report(preset, sixRowInput, largePanelCorner);
   assert.equal(cornerReport.ok, false);
   assert.ok(
-    cornerReport.issues.some((issue) => {
-      return issue.slotId === "outbound.question";
-    }) &&
-      cornerReport.issues.some((issue) => {
-        return issue.slotId === "inbound.planLabel";
-      }) &&
-      cornerReport.issues.some((issue) => {
-        return issue.slotId === "localRows.5.category";
-      }),
+    cornerReport.issues.some(propEq("slotId", "outbound.question")) &&
+      cornerReport.issues.some(propEq("slotId", "inbound.planLabel")) &&
+      cornerReport.issues.some(propEq("slotId", "localRows.5.category")),
     JSON.stringify(cornerReport.issues),
   );
 
@@ -228,9 +223,7 @@ test("schema plan local execution enforces enclosing panel rounded corners on ex
   );
   assert.equal(remoteTopReport.ok, false);
   assert.ok(
-    remoteTopReport.issues.some((issue) => {
-      return issue.slotId === "outbound.question";
-    }),
+    remoteTopReport.issues.some(propEq("slotId", "outbound.question")),
     JSON.stringify(remoteTopReport.issues),
   );
 });

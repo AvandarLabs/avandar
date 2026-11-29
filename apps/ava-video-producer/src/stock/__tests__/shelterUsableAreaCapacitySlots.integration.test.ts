@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
@@ -45,9 +46,7 @@ const EXPECTED_DEFAULT_IDS = [
 
 test("shelter-usable-area-capacity declares accounting, legend, measures, summary, and tile slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const defaultIds = fixtures.slots(preset, defaultInput).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = fixtures.slots(preset, defaultInput).map(prop("slotId"));
   assert.deepEqual(defaultIds, EXPECTED_DEFAULT_IDS);
   const allSleepingIds = fixtures
     .slots(preset, {
@@ -56,9 +55,7 @@ test("shelter-usable-area-capacity declares accounting, legend, measures, summar
         return { ...tile, role: "sleeping" as const };
       }),
     })
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.deepEqual(allSleepingIds, EXPECTED_DEFAULT_IDS.slice(0, 28));
 });
 

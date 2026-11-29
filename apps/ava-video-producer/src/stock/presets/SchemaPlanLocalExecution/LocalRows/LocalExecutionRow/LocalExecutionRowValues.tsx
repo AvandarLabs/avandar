@@ -8,21 +8,27 @@ type Props = Pick<
   "input" | "row" | "index" | "tokens" | "scales"
 >;
 /** Render the local execution row values. */
-export function LocalExecutionRowValues(props: Readonly<Props>): ReactNode {
+export function LocalExecutionRowValues({
+  input,
+  row,
+  index,
+  tokens,
+  scales,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      {props.input.showRows ? (
-        <LocalExecutionRowCells row={props.row} index={props.index} />
+      {input.showRows ? (
+        <LocalExecutionRowCells row={row} index={index} />
       ) : (
         <SketchedShape
           shape={{
             kind: "path",
-            d: `M60 ${359 + props.index * 32} h130 M310 ${359 + props.index * 32} h70`,
+            d: `M60 ${359 + index * 32} h130 M310 ${359 + index * 32} h70`,
           }}
-          profile={props.tokens.sketch.shape}
-          data-hidden-cells={props.row.id}
-          stroke={props.tokens.color.inactive}
-          strokeWidth={props.scales.stroke(props.tokens.stroke.heavy)}
+          profile={tokens.sketch.shape}
+          data-hidden-cells={row.id}
+          stroke={tokens.color.inactive}
+          strokeWidth={scales.stroke(tokens.stroke.heavy)}
         />
       )}
     </>

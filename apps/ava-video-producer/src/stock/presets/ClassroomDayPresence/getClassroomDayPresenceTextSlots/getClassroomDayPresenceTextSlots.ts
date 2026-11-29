@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getEffectiveStockTextStyle } from "../../../graphics-common/getEffectiveStockTextStyle";
 import {
   STOCK_TEXT_CANVAS,
@@ -123,9 +124,7 @@ function _createClassroomContext(
           return pose.unknownByLearner[desk.index] > 0;
         });
       })
-      .map((desk) => {
-        return desk.index;
-      }),
+      .map(prop("index")),
   );
   const poseObstacles = timeline.map((pose) => {
     return {

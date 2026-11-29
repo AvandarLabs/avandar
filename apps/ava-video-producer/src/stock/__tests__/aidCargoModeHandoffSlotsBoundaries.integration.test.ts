@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { AidAquiferBatteryBenefitFixtures as fixtures } from "./AidAquiferBatteryBenefitFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -238,9 +239,8 @@ test("aid cargo mode handoff throws directly in CargoParcelLegendOrdinal when on
   const report = fixtures.report(preset, singleParcel, source);
   assert.equal(report.ok, false);
   assert.ok(
-    report.issues.every((issue) => {
-      return issue.slotId === "parcels.0.legendOrdinal";
-    }) && _hasIssue(report, "parcels.0.legendOrdinal", "line-overlap"),
+    report.issues.every(propEq("slotId", "parcels.0.legendOrdinal")) &&
+      _hasIssue(report, "parcels.0.legendOrdinal", "line-overlap"),
     JSON.stringify(report.issues),
   );
   assert.throws(() => {
@@ -264,10 +264,5 @@ test("aid cargo mode handoff clamps extreme post-clearance bounds without emitti
 
   const report = fixtures.report(preset, dense, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

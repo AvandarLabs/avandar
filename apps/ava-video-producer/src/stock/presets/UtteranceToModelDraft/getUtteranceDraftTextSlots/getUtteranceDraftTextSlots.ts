@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   withStockTextClearance,
   type StockTextNeighbors,
@@ -110,11 +111,7 @@ export function getUtteranceDraftTextSlots({
   const slipSlots = getUtteranceSlipSlots({ input, theme, parts });
   const reviewSlots = getUtteranceReviewSlots({ input, theme });
   const backingBottomY =
-    Math.max(
-      ...parts.map((part) => {
-        return part.y;
-      }),
-    ) + SENTENCE_BACKING_PADDING_BOTTOM;
+    Math.max(...parts.map(prop("y"))) + SENTENCE_BACKING_PADDING_BOTTOM;
   const stageSlots = withStockTextClearance(
     [...headings, ...sentenceSlots, ...reviewSlots],
     _buildRelations(parts),

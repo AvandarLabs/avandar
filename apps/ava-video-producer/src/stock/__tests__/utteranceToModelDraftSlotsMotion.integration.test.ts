@@ -1,6 +1,7 @@
-/** Motion easing, tempo, and rough-sketch checks for Utterance Draft. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, and rough-sketch checks for Utterance Draft. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -55,9 +56,7 @@ test("utterance to model draft rejects uncertified reveal easing on authored and
     );
   });
   assert.equal(
-    authoredReport.issues.some((issue) => {
-      return issue.slotId === "copy.source";
-    }),
+    authoredReport.issues.some(propEq("slotId", "copy.source")),
     false,
   );
 
@@ -131,15 +130,11 @@ test("utterance to model draft enforces rough box and conditional rough shape wh
     _hasUnsupportedGeometry(pendingShape, "sentenceParts.0", "sketch.shape"),
   );
   assert.equal(
-    pendingShape.issues.some((issue) => {
-      return issue.slotId === "sentenceParts.3";
-    }),
+    pendingShape.issues.some(propEq("slotId", "sentenceParts.3")),
     false,
   );
   assert.equal(
-    pendingShape.issues.some((issue) => {
-      return issue.slotId === "review.status";
-    }),
+    pendingShape.issues.some(propEq("slotId", "review.status")),
     false,
   );
   const acceptedShape = fixtures.report(

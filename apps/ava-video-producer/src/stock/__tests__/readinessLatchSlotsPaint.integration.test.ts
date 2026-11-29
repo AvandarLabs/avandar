@@ -1,6 +1,7 @@
-/** Readiness Latch painted spans, 12 faces, Classic, and missing glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Readiness Latch painted spans, 12 faces, Classic, and missing glyphs. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -165,9 +166,7 @@ test("readiness latch retains Classic unbounded work-value text while generic re
   const genericReport = fixtures.report(preset, input, hugeData("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "participants.0.workUnits";
-    }),
+    genericReport.issues.some(propEq("slotId", "participants.0.workUnits")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

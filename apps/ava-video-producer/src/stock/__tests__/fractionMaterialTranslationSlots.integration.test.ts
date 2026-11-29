@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SocialSectorLearningFixtures as fixtures } from "./SocialSectorLearningFixtures";
 
@@ -10,9 +11,7 @@ const preset = "fraction-material-translation";
 test("fraction material translation declares lesson, learner, material, caption, and conditional notation slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "lessonLabel",
       "fractionNotation",
@@ -31,9 +30,7 @@ test("fraction material translation declares lesson, learner, material, caption,
 
   const hiddenInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, hiddenInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, hiddenInput, fixtures.theme()).map(prop("slotId")),
     [
       "lessonLabel",
       "representations.0.learnerLabel",
@@ -46,9 +43,9 @@ test("fraction material translation declares lesson, learner, material, caption,
 });
 
 test("fraction material translation admits every shipped Latin fixture across Classic and curated faces", () => {
-  const latinFixtures = stockContracts[preset].fixtures.filter((fixture) => {
-    return fixture.id !== "dense";
-  });
+  const latinFixtures = stockContracts[preset].fixtures.filter(
+    propNotEq("id", "dense"),
+  );
   latinFixtures.forEach((fixture) => {
     (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
       (font) => {
@@ -70,9 +67,9 @@ test("fraction material translation admits every shipped Latin fixture across Cl
 });
 
 test("fraction material translation classifies the legacy-only CJK dense fixture honestly across faces", () => {
-  const denseFixture = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  });
+  const denseFixture = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  );
   assert.ok(denseFixture);
   assert.equal(
     fixtures.report(preset, denseFixture.input, fixtures.theme("arial")).ok,
@@ -86,9 +83,7 @@ test("fraction material translation classifies the legacy-only CJK dense fixture
     );
     assert.equal(report.ok, false);
     assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-sequence";
-      }),
+      report.issues.some(propEq("reason", "unsupported-sequence")),
       `${font}:${JSON.stringify(report.issues)}`,
     );
   });

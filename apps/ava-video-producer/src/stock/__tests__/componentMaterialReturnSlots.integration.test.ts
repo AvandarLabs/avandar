@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   DEFAULT_INPUT,
@@ -12,9 +13,7 @@ import { CommunityMaterialComputeContactFixtures as harness } from "./CommunityM
 const PRESET = "component-material-return";
 
 test("component-material-return declares every decision, caption, legend, part, quantity, and footer slot", () => {
-  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(defaultIds, [
     "decision.actorLabel",
     "decision.actionLabel",
@@ -45,9 +44,7 @@ test("component-material-return declares every decision, caption, legend, part, 
   ]);
   const hiddenEquationIds = harness
     .slots(PRESET, { ...DEFAULT_INPUT, showMassEquation: false })
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.equal(hiddenEquationIds.includes("massEquation"), false);
 });
 

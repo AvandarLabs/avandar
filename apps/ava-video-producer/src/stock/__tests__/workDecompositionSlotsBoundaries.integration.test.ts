@@ -1,6 +1,7 @@
-/** Work Decomposition face, bracket, leader, effort, and stroke bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Work Decomposition face, bracket, leader, effort, and stroke bounds. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -187,10 +188,5 @@ test("work decomposition clamps extreme post-clearance bounds without emitting i
     _hasIssue(report, "workItems.0.label", "height-overflow"),
     JSON.stringify(report.issues),
   );
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

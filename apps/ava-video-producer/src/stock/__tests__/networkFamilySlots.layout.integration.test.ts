@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -52,20 +53,18 @@ test("traversal omits disabled route and absent detail while reserving its unrev
 });
 
 test("every non-orbital generic glyph paints its reported baseline and anchor", () => {
-  for (const preset of PRESETS.filter((id) => {
-    return id !== "orbital-system";
-  })) {
+  PRESETS.filter(valNotEq("orbital-system")).forEach((preset) => {
     const input = stockContracts[preset].defaultInput;
     const report = _report(preset, input);
     _assertReportedPositions(report, _render(preset, input));
-  }
+  });
 });
 function _assertReportedPositions(
   report: ReturnType<typeof _report>,
   markup: string,
   poses: Readonly<Record<string, { x: number; y: number }>> = {},
 ) {
-  for (const [slotId, measured] of Object.entries(report.layouts)) {
+  Object.entries(report.layouts).forEach(([slotId, measured]) => {
     assert.ok(measured.profile === "generic");
     const match = markup.match(
       new RegExp(
@@ -97,13 +96,13 @@ function _assertReportedPositions(
       });
     });
     assert.deepEqual(actual, expected, slotId);
-  }
+  });
 }
 
 test("orbital intrinsic labels translate by frame pose without reflow or stale local bounds", () => {
   const input = stockContracts["orbital-system"].defaultInput;
   const report = _report("orbital-system", input);
-  for (const frame of [0, 45, 120, 179]) {
+  [0, 45, 120, 179].forEach((frame) => {
     const poses = Object.fromEntries(
       input.bodies.map((body, index) => {
         const angle =
@@ -125,13 +124,13 @@ test("orbital intrinsic labels translate by frame pose without reflow or stale l
       _render("orbital-system", input, _source(), frame),
       poses,
     );
-  }
+  });
 });
 
 test("traversal route card wraps complete arrows with actual data face at fixed size", () => {
-  const fixture = stockContracts["node-traversal"].fixtures.find((entry) => {
-    return entry.id === "dense";
-  });
+  const fixture = stockContracts["node-traversal"].fixtures.find(
+    propEq("id", "dense"),
+  );
   assert.ok(fixture);
   const input = {
     ...fixture.input,
@@ -149,15 +148,10 @@ test("traversal route card wraps complete arrows with actual data face at fixed 
   assert.ok(measured.profile === "generic");
   assert.equal(measured.slot.fontSize, 12);
   assert.equal(measured.slot.tokenPath, "text.graphic.data");
-  assert.deepEqual(
-    measured.layout.lines.map((line) => {
-      return line.text;
-    }),
-    [
-      "MMMMMMM0 → MMMMMMM1 → MMMMMMM2 → MMMMMMM3 →",
-      "MMMMMMM4 → MMMMMMM5 → MMMMMMM6",
-    ],
-  );
+  assert.deepEqual(measured.layout.lines.map(prop("text")), [
+    "MMMMMMM0 → MMMMMMM1 → MMMMMMM2 → MMMMMMM3 →",
+    "MMMMMMM4 → MMMMMMM5 → MMMMMMM6",
+  ]);
   _assertReportedPositions(report, _render("node-traversal", input, source));
   const classic = VideoThemeSnapshots.toSource({
     snapshot: undefined,
@@ -201,9 +195,9 @@ test("posed orbital rectangles translate with their intrinsic labels", () => {
 });
 
 test("traversal heading clearance uses its selected Card outline instead of Pill styling", () => {
-  const fixture = stockContracts["node-traversal"].fixtures.find((entry) => {
-    return entry.id === "dense";
-  });
+  const fixture = stockContracts["node-traversal"].fixtures.find(
+    propEq("id", "dense"),
+  );
   assert.ok(fixture);
   const input = {
     ...fixture.input,
@@ -235,9 +229,9 @@ test("traversal heading clearance uses its selected Card outline instead of Pill
 });
 
 test("rough traversal Cards cannot certify neighboring generic heading clearance", () => {
-  const fixture = stockContracts["node-traversal"].fixtures.find((entry) => {
-    return entry.id === "dense";
-  });
+  const fixture = stockContracts["node-traversal"].fixtures.find(
+    propEq("id", "dense"),
+  );
   assert.ok(fixture);
   const input = {
     ...fixture.input,

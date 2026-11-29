@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { LunchExperimentClassroomMarketFixtures as fixtures } from "./LunchExperimentClassroomMarketFixtures";
 
@@ -11,9 +12,7 @@ test("school lunch declares plan, legend, learners, compartments, tally, and cap
   const defaultInput = stockContracts[preset].defaultInput;
   const defaultIds = fixtures
     .slots(preset, defaultInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.deepEqual(defaultIds.slice(0, 11), [
     "labels.plan",
     "plannedComponents.0.index",
@@ -34,9 +33,7 @@ test("school lunch declares plan, legend, learners, compartments, tally, and cap
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.equal(changedIds.length, 27);
   assert.ok(changedIds.includes("trays.0.compartments.0.index"));
   assert.ok(!changedIds.includes("labels.missing"));
@@ -63,9 +60,7 @@ test("school lunch classifies shipped fixtures honestly across Classic and curat
       if (fixture.id === "dense") {
         assert.equal(report.ok, false);
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
           `${font}:${JSON.stringify(report.issues)}`,
         );
         assert.throws(() => {

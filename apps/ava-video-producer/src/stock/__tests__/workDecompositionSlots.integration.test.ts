@@ -1,6 +1,7 @@
-/** Work Decomposition slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Work Decomposition slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 
@@ -9,9 +10,7 @@ const preset = "work-decomposition";
 test("work decomposition declares piece effort and total effort slots only when shown", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "parentLabel",
       "workItems.0.label",
@@ -28,9 +27,7 @@ test("work decomposition declares piece effort and total effort slots only when 
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "parentLabel",
       "workItems.0.label",

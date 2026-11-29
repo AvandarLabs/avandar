@@ -1,6 +1,7 @@
-/** Motion easing and rough-sketch checks for Document Region Drift Check. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing and rough-sketch checks for Document Region Drift Check. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -50,12 +51,7 @@ test("document region drift check rejects travel, reveal, and entrance easing ov
       "motion.travel.easing",
     ),
   );
-  assert.equal(
-    travelReport.issues.some((issue) => {
-      return issue.slotId === "saved.page";
-    }),
-    false,
-  );
+  assert.equal(travelReport.issues.some(propEq("slotId", "saved.page")), false);
 
   const revealProfile = _patchSemantic({
     motion: {
@@ -87,9 +83,7 @@ test("document region drift check rejects travel, reveal, and entrance easing ov
     ),
   );
   assert.equal(
-    entranceReport.issues.some((issue) => {
-      return issue.slotId === "saved.header";
-    }),
+    entranceReport.issues.some(propEq("slotId", "saved.header")),
     false,
   );
 });
@@ -121,9 +115,7 @@ test("document region drift check enforces rough box and rough shape while prese
     _hasUnsupportedGeometry(roughShapeReport, "labels.review", "sketch.shape"),
   );
   assert.equal(
-    roughShapeReport.issues.some((issue) => {
-      return issue.slotId === "copy.context";
-    }),
+    roughShapeReport.issues.some(propEq("slotId", "copy.context")),
     false,
   );
 

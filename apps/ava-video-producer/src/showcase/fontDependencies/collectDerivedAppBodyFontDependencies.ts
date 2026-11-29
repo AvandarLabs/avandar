@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   type FontRegistryInputs,
@@ -95,9 +96,7 @@ export function collectDerivedAppBodyFontDependencies(
     },
   );
   return {
-    bindings: results.map((result) => {
-      return result.binding;
-    }),
+    bindings: results.map(prop("binding")),
     assets: results.flatMap((result) => {
       return result.assets;
     }),

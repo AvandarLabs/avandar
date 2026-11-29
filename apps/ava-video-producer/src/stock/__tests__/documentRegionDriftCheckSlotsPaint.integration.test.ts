@@ -1,6 +1,7 @@
-/** Document Region Drift Check painted spans, 12 faces, legacy, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Document Region Drift Check painted spans, 12 faces, legacy, glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -126,9 +127,7 @@ test("document region drift check retains large valid Classic data role while ge
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "saved.header";
-    }),
+    genericReport.issues.some(propEq("slotId", "saved.header")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

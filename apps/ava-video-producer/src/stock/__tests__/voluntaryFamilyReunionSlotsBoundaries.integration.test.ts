@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getReunionClearanceRelations } from "../presets/VoluntaryFamilyReunion/getVoluntaryFamilyReunionTextSlots/getReunionClearanceRelations";
 import {
@@ -224,9 +225,7 @@ test("voluntary reunion clamps extreme post-clearance bounds without emitting in
     const report = fixtures.report(preset, input, extremeSource);
     assert.equal(report.ok, false);
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });
@@ -255,11 +254,7 @@ test("voluntary reunion rejects invitation heading collisions with checkmark whe
   const report = fixtures.report(preset, collidingInput, style);
   assert.equal(report.ok, false);
   assert.ok(
-    report.issues.some((issue) => {
-      return issue.slotId === "invitations.0.heading";
-    }) &&
-      report.issues.some((issue) => {
-        return issue.slotId === "invitations.1.heading";
-      }),
+    report.issues.some(propEq("slotId", "invitations.0.heading")) &&
+      report.issues.some(propEq("slotId", "invitations.1.heading")),
   );
 });

@@ -1,6 +1,7 @@
-/** Equal Count Unequal Volume checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Equal Count Unequal Volume checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PermissionVolumeExpertiseRecognitionFixtures as fixtures } from "./PermissionVolumeExpertiseRecognitionFixtures";
 
@@ -10,9 +11,7 @@ test("equal count unequal volume declares header, group, scale, conditional item
   const defaultInput = stockContracts[preset].defaultInput;
   const defaultIds = fixtures
     .slots(preset, defaultInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.deepEqual(defaultIds, [
     "copy.count",
     "copy.size",
@@ -49,9 +48,7 @@ test("equal count unequal volume declares header, group, scale, conditional item
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !changedIds.some((id) => {
       return id.includes(".items.") && id.endsWith(".size");

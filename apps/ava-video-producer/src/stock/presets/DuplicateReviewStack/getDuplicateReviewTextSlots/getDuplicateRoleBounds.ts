@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import {
@@ -71,11 +72,7 @@ function _getSameGroupNeighborRight(
   }
   const roleTopY =
     lines.length > 0
-      ? Math.min(
-          ...lines.map((line) => {
-            return line.yMin;
-          }),
-        )
+      ? Math.min(...lines.map(prop("yMin")))
       : pose.y + pose.height + ROLE_TICK_HEIGHT;
   const neighborBottomY =
     pose.y + 124 * (1 - foldAtReveal) + DUPLICATE_CARD_HEIGHT + BOX_HALF_STROKE;

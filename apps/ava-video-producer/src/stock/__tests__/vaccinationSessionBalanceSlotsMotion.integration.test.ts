@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -156,9 +157,7 @@ function _patchCombinedRoughAndOvershoot(): VideoThemeSource {
 test("vaccination session evaluates tempos accurately and spares blank slots under rough sketch and overshoot", () => {
   const base = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.report(preset, base, _patchTempo(0.8)).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, base, _patchTempo(0.8)).issues.map(prop("slotId")),
     ["recipients.1.label"],
   );
   [1.2, 1.5].forEach((tempo) => {

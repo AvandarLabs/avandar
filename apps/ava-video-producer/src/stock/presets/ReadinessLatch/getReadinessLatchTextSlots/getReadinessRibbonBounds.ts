@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import {
   createReadinessBounds,
@@ -58,12 +59,8 @@ function _getResultObstacle(
   if (visiblePoses.length === 0) {
     return [];
   }
-  const centersX = visiblePoses.map((pose) => {
-    return pose.centerX;
-  });
-  const centersY = visiblePoses.map((pose) => {
-    return pose.centerY;
-  });
+  const centersX = visiblePoses.map(prop("centerX"));
+  const centersY = visiblePoses.map(prop("centerY"));
   return [
     {
       left: Math.min(...centersX) - 124 - defaultHalf,

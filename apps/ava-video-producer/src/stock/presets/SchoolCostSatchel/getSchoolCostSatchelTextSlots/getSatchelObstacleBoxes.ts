@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getStrokeMiterJoinPolygon,
   type StrokePoint,
@@ -21,12 +22,8 @@ function _getBoxFromPoints(
   points: readonly StrokePoint[],
   padding: number,
 ): StockObstacleBox {
-  const xCoordinates = points.map((point) => {
-    return point.x;
-  });
-  const yCoordinates = points.map((point) => {
-    return point.y;
-  });
+  const xCoordinates = points.map(prop("x"));
+  const yCoordinates = points.map(prop("y"));
   return {
     xMin: Math.min(...xCoordinates) - padding,
     xMax: Math.max(...xCoordinates) + padding,

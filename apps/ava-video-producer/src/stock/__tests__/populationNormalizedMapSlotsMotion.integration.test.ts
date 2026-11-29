@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -163,12 +164,7 @@ test("population normalized map admits valid tempo and skips diagnostics on blan
     blankInput,
     _patchRoughSketch("shape"),
   );
-  assert.equal(
-    roughShape.issues.some((issue) => {
-      return issue.slotId === "copy.records";
-    }),
-    false,
-  );
+  assert.equal(roughShape.issues.some(propEq("slotId", "copy.records")), false);
 });
 
 test("population normalized map attributes rough shape differentially without false rough-box rejections", () => {

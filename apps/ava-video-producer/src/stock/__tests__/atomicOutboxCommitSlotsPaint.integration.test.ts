@@ -1,6 +1,7 @@
-/** Atomic Outbox Commit painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Atomic Outbox Commit painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -134,9 +135,7 @@ test("atomic outbox commit retains large valid Classic data role while generic r
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "change.after.ticket";
-    }),
+    genericReport.issues.some(propEq("slotId", "change.after.ticket")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 
@@ -55,9 +56,7 @@ function _selectPeerIds(
     .filter((other) => {
       return other.slotId !== entry.slotId && predicate(other);
     })
-    .map((other) => {
-      return other.slotId;
-    });
+    .map(prop("slotId"));
 }
 
 function _createRelationForSlot(

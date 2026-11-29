@@ -12,7 +12,7 @@ test("attribution heading ink clears the actor circle's native half-pixel outlin
     ...original,
     copy: { ...original.copy, individual: "W".repeat(48) },
   };
-  for (const font of ["arial", "figtreeStudio"]) {
+  ["arial", "figtreeStudio"].forEach((font) => {
     const source = getScopedVideoThemeSource({
       outer: getChartSource(font),
       inner: {
@@ -62,7 +62,7 @@ test("attribution heading ink clears the actor circle's native half-pixel outlin
         );
       }, /copy.individual/);
     }
-  }
+  });
 });
 test("elliptical premise corners reject a low second line outside the actual rounded box", () => {
   const original = stockContracts["argument-bridge"].defaultInput;
@@ -72,7 +72,7 @@ test("elliptical premise corners reject a low second line outside the actual rou
       return { ...premise, text: `${"W".repeat(20)} ${"W".repeat(20)}` };
     }),
   };
-  for (const font of ["arial", "figtreeStudio"]) {
+  ["arial", "figtreeStudio"].forEach((font) => {
     const source = getScopedVideoThemeSource({
       outer: getChartSource(font),
       inner: {
@@ -110,5 +110,5 @@ test("elliptical premise corners reject a low second line outside the actual rou
         }),
       );
     }
-  }
+  });
 });

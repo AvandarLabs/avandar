@@ -1,6 +1,7 @@
-/** Geometry, face-boundary, and clearance tests for PDF Grid Reconstruction. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Geometry, face-boundary, and clearance tests for PDF Grid Reconstruction. */
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -261,9 +262,9 @@ test("pdf grid reconstruction attributes rough boxes, ruling lines, and optional
     ),
   );
   assert.equal(
-    roughShapeRuled.issues.some((issue) => {
-      return issue.slotId === "grid.result.rows.0.cells.1.lines.0";
-    }),
+    roughShapeRuled.issues.some(
+      propEq("slotId", "grid.result.rows.0.cells.1.lines.0"),
+    ),
     false,
   );
 

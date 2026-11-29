@@ -2,15 +2,14 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 
 const preset = "parcel-setback-inset";
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("parcel setback inset declares copy, structure, and conditional parcel ledger slots", () => {

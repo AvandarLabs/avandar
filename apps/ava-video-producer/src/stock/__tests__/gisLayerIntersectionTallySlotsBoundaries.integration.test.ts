@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   denseInput,
   minimumInput,
@@ -145,9 +146,7 @@ test("gis-layer-intersection-tally rejects a sharp polygon miter peak overlappin
   const report = fixtures.report(PRESET, peakInput, theme);
   assert.equal(report.ok, false);
   assert.ok(
-    report.issues.some((issue) => {
-      return issue.slotId === "layers.1.label";
-    }),
+    report.issues.some(propEq("slotId", "layers.1.label")),
     JSON.stringify(report.issues),
   );
 });
@@ -227,9 +226,7 @@ test("gis-layer-intersection-tally clamps collapsed post-clearance bounds withou
   const report = fixtures.report(PRESET, denseInput, fixtures.extremeTheme());
   assert.equal(report.ok, false);
   assert.equal(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }).length,
+    report.issues.filter(propEq("reason", "invalid-input")).length,
     0,
     JSON.stringify(report.issues),
   );

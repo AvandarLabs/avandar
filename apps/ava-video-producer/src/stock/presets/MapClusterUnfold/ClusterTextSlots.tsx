@@ -3,11 +3,14 @@ import { ClusterTextSlotsContext } from "./ClusterTextSlotsContext";
 import { getMapClusterUnfoldTextSlots } from "./getMapClusterUnfoldTextSlots";
 import type { Input } from "./MapClusterUnfold.schema";
 import type { ReactNode } from "react";
+
+type Props = { input: Input; children: ReactNode };
+
 /** Supplies intrinsic text slots to the cluster drawing children. */
 export function ClusterTextSlots({
   input,
   children,
-}: Readonly<{ input: Input; children: ReactNode }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const slots = getMapClusterUnfoldTextSlots({
     input,

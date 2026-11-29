@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../UncertaintyUnfold.schema";
@@ -71,9 +72,7 @@ function _getSegmentObstacle(
   if (corners.length === 0) {
     return [];
   }
-  const ys = corners.map((corner) => {
-    return corner.y;
-  });
+  const ys = corners.map(prop("y"));
   const segYMin = Math.min(...ys);
   const segYMax = Math.max(...ys);
   const overlapsY =
@@ -90,9 +89,7 @@ function _getSegmentObstacle(
   if (activeVertices.length === 0) {
     return [];
   }
-  const xs = activeVertices.map((vertex) => {
-    return vertex.x;
-  });
+  const xs = activeVertices.map(prop("x"));
   return [
     {
       xMin: Math.min(...xs),
@@ -110,16 +107,8 @@ function _getBandRange(
     return undefined;
   }
   return {
-    yMin: Math.min(
-      ...bands.map((band) => {
-        return band.yMin;
-      }),
-    ),
-    yMax: Math.max(
-      ...bands.map((band) => {
-        return band.yMax;
-      }),
-    ),
+    yMin: Math.min(...bands.map(prop("yMin"))),
+    yMax: Math.max(...bands.map(prop("yMax"))),
   };
 }
 

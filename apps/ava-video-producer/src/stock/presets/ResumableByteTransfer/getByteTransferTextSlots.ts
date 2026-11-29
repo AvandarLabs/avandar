@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import {
   getStockLabelSlot,
@@ -17,36 +18,6 @@ import type {
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { Input } from "./ResumableByteTransfer.schema";
 
-/** Complete intrinsic byte-transfer text shared by its contract and drawing. */
-export function getByteTransferTextSlots(
-  context: StockTextSlotContext<Input>,
-): readonly TextSlot[] {
-  const { input } = context;
-  const offsets = input.showOffsets ? getByteOffsetTextSlots(context) : [];
-  const slots = [
-    ..._getHeadingSlots(context),
-    ..._getCounterSlots(context),
-    ...offsets,
-  ];
-  return withStockTextClearance(slots, [
-    { slotId: "file.label", below: ["labels.retry"] },
-    {
-      slotId: "labels.retry",
-      above: ["file.label"],
-      below: offsets.map((slot) => {
-        return slot.slotId;
-      }),
-    },
-    ..._getCounterRelations(),
-    ...offsets.map((slot, index) => {
-      return {
-        slotId: slot.slotId,
-        left: index ? [offsets[index - 1].slotId] : [],
-        right: offsets[index + 1] ? [offsets[index + 1].slotId] : [],
-      };
-    }),
-  ]);
-}
 function _getHeadingSlots({
   input,
   theme,
@@ -228,4 +199,33 @@ function _getUnitSlot(
     ),
     slotId: `labels.unit.${index === 0 ? "confirmed" : "remaining"}`,
   };
+}
+
+/** Complete intrinsic byte-transfer text shared by its contract and drawing. */
+export function getByteTransferTextSlots(
+  context: StockTextSlotContext<Input>,
+): readonly TextSlot[] {
+  const { input } = context;
+  const offsets = input.showOffsets ? getByteOffsetTextSlots(context) : [];
+  const slots = [
+    ..._getHeadingSlots(context),
+    ..._getCounterSlots(context),
+    ...offsets,
+  ];
+  return withStockTextClearance(slots, [
+    { slotId: "file.label", below: ["labels.retry"] },
+    {
+      slotId: "labels.retry",
+      above: ["file.label"],
+      below: offsets.map(prop("slotId")),
+    },
+    ..._getCounterRelations(),
+    ...offsets.map((slot, index) => {
+      return {
+        slotId: slot.slotId,
+        left: index ? [offsets[index - 1].slotId] : [],
+        right: offsets[index + 1] ? [offsets[index + 1].slotId] : [],
+      };
+    }),
+  ]);
 }

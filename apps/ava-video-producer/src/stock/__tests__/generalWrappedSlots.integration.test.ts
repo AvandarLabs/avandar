@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
@@ -16,9 +17,7 @@ test("general inventories retain every repeated source and opacity-hidden string
     _slots(
       "actor-attribution-split",
       stockContracts["actor-attribution-split"].defaultInput,
-    ).map((slot) => {
-      return slot.slotId;
-    }),
+    ).map(prop("slotId")),
     [
       "copy.ledger",
       "copy.shared",
@@ -45,9 +44,7 @@ test("general inventories retain every repeated source and opacity-hidden string
     _slots(
       "argument-bridge",
       stockContracts["argument-bridge"].defaultInput,
-    ).map((slot) => {
-      return slot.slotId;
-    }),
+    ).map(prop("slotId")),
     [
       "premiseHeading",
       "premises.0.text",
@@ -94,9 +91,9 @@ test("general defaults either match every generic line or reject the coexisting 
 });
 
 test("all shipped fixtures declare explicit Classic and curated outcomes", () => {
-  for (const preset of PRESETS) {
-    for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-      for (const fixture of stockContracts[preset].fixtures) {
+  PRESETS.forEach((preset) => {
+    ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+      stockContracts[preset].fixtures.forEach((fixture) => {
         const slots = _slots(preset, fixture.input, font);
         const report = getTextFitReportFromContent({
           item: preset,
@@ -125,9 +122,7 @@ test("all shipped fixtures declare explicit Classic and curated outcomes", () =>
           }, new RegExp(preset));
           if (preset === "argument-bridge" && fixture.id === "dense") {
             assert.ok(
-              report.issues.some((issue) => {
-                return issue.reason === "unsupported-sequence";
-              }),
+              report.issues.some(propEq("reason", "unsupported-sequence")),
             );
           } else {
             assert.ok(
@@ -142,9 +137,9 @@ test("all shipped fixtures declare explicit Classic and curated outcomes", () =>
             );
           }
         }
-      }
-    }
-  }
+      });
+    });
+  });
 });
 
 test("the real font boundary rejects wide Grove choice ink but admits Circuit at identical geometry", () => {
@@ -155,7 +150,7 @@ test("the real font boundary rejects wide Grove choice ink but admits Circuit at
       choice: "W".repeat(30),
     },
   };
-  for (const font of ["figtreeStudio", "jetbrainsMono"]) {
+  ["figtreeStudio", "jetbrainsMono"].forEach((font) => {
     const report = getTextFitReportFromContent({
       item: "actor-attribution-split",
       revision: 0,
@@ -177,7 +172,7 @@ test("the real font boundary rejects wide Grove choice ink but admits Circuit at
         return _render("actor-attribution-split", font, 150, input);
       }, /copy.choice/);
     }
-  }
+  });
 });
 test("attribution source labels retain normalization and scoped data typography independently of body", () => {
   const source = getScopedVideoThemeSource({
@@ -236,9 +231,9 @@ test("attribution source labels retain normalization and scoped data typography 
   assert.equal(layout.style.font.fontId, "inter");
   assert.equal(layout.style.font.weight, 700);
   assert.equal(layout.style.figures, "tabular");
-  const fallback = layout.layout.lines[0].run.graphemes.find((glyph) => {
-    return glyph.text === "␍";
-  })!;
+  const fallback = layout.layout.lines[0].run.graphemes.find(
+    propEq("text", "␍"),
+  )!;
   assert.equal(fallback.source.fontId, "controlSymbols");
   assert.equal(fallback.source.weight, 400);
   Object.values(report.layouts).forEach((value) => {
@@ -259,7 +254,7 @@ test("attribution conditional guides never add text and moving groups keep the s
     slots: _slots("actor-attribution-split", input),
   });
   assert.equal(report.ok, true);
-  for (const frame of [0, 13, 38, 62, 85, 97, 119, 150]) {
+  [0, 13, 38, 62, 85, 97, 119, 150].forEach((frame) => {
     const markup = _render(
       "actor-attribution-split",
       "figtreeStudio",
@@ -267,14 +262,14 @@ test("attribution conditional guides never add text and moving groups keep the s
       input,
     );
     assert.doesNotMatch(markup, /data-action-guide=/);
-    for (const layout of Object.values(report.layouts)) {
+    Object.values(report.layouts).forEach((layout) => {
       assertGeospatialSlotPaint(layout, markup);
-    }
+    });
     assert.match(
       markup,
       /data-stamp-event="event-1" transform="translate\([^)]+\)"/,
     );
-  }
+  });
   assert.match(
     _render("actor-attribution-split", "figtreeStudio", 150),
     /data-shared-stamp="true" transform="translate\(300 490\)"/,
@@ -292,7 +287,7 @@ test("missing generic glyphs produce contextual issues while Classic keeps autho
       return index ? event : { ...event, label: "界" };
     }),
   };
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const report = getTextFitReportFromContent({
       item: "actor-attribution-split",
       revision: 0,
@@ -307,7 +302,7 @@ test("missing generic glyphs produce contextual issues while Classic keeps autho
         return _render("actor-attribution-split", font, 150, input);
       }, /events.0.label/);
     }
-  }
+  });
 });
 
 test("checked general schemas preserve every original invalid fixture and omitted Classic defaults", async () => {
@@ -317,15 +312,16 @@ test("checked general schemas preserve every original invalid fixture and omitte
     await import("../presets/ArgumentBridge/ArgumentBridge.fixtures");
   const { parseStockInput } =
     await import("../contracts/parseStockInput/parseStockInput");
-  for (const preset of PRESETS) {
+  PRESETS.forEach((preset) => {
     const contract = stockContracts[preset];
     assert.deepEqual(
       parseStockInput({ preset, rawInput: undefined }),
       contract.defaultInput,
     );
-    for (const input of preset === "actor-attribution-split"
+    (preset === "actor-attribution-split"
       ? actorInvalid
-      : argumentInvalid) {
+      : argumentInvalid
+    ).forEach((input) => {
       const original = contract.inputSchema.safeParse(input),
         structural = contract.textLayout.structuralSchema.safeParse(input);
       assert.ok(!original.success && !structural.success);
@@ -333,13 +329,13 @@ test("checked general schemas preserve every original invalid fixture and omitte
       assert.throws(() => {
         return _slots(preset, input);
       });
-    }
-  }
+    });
+  });
 });
 test("large legacy tracking edits retain Classic admission and fixed authored sizes", async () => {
   const { getGeospatialHugeSource } = await import("./geospatialSlotFixtures");
-  for (const preset of PRESETS) {
-    for (const font of ["arial", "figtreeStudio"]) {
+  PRESETS.forEach((preset) => {
+    ["arial", "figtreeStudio"].forEach((font) => {
       const source = getGeospatialHugeSource(font);
       const slots = _slots(
         preset,
@@ -379,6 +375,6 @@ test("large legacy tracking edits retain Classic admission and fixed authored si
           );
         }, new RegExp(preset));
       }
-    }
-  }
+    });
+  });
 });

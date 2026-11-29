@@ -1,6 +1,7 @@
-/** Priority Insertion slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Priority Insertion slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PriorityRejectRevisionScheduleFixtures as fixtures } from "./PriorityRejectRevisionScheduleFixtures";
 
@@ -9,9 +10,7 @@ const preset = "priority-insertion";
 test("priority insertion declares headings, position indices, queue labels, and incoming item", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "serviceLabel",
       "priorityLabel",
@@ -30,9 +29,7 @@ test("priority insertion declares headings, position indices, queue labels, and 
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "serviceLabel",
       "priorityLabel",

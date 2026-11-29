@@ -11,10 +11,10 @@ import {
   renderNetworkFamily as _render,
 } from "./networkFamilySlots.fixtures";
 
-for (const preset of PRESETS) {
+PRESETS.forEach((preset) => {
   test(`${preset} declares every fixture string with stable report and SVG identities`, () => {
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-      for (const fixture of stockContracts[preset].fixtures) {
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+      stockContracts[preset].fixtures.forEach((fixture) => {
         const source = _source(font);
         const report = _report(preset, fixture.input, source);
         assert.equal(
@@ -41,23 +41,23 @@ for (const preset of PRESETS) {
           }),
           fixture.input,
         );
-      }
-    }
+      });
+    });
   });
   test(`${preset} checked capability rejects partial input before layout`, () => {
     assert.throws(() => {
       return _report(preset, {});
     });
   });
-}
+});
 
 test("classic explicit themes retain every shipped fixture and its historical measurement references", () => {
   const source = VideoThemeSnapshots.toSource({
     snapshot: undefined,
     overrideIds: [],
   });
-  for (const preset of PRESETS) {
-    for (const fixture of stockContracts[preset].fixtures) {
+  PRESETS.forEach((preset) => {
+    stockContracts[preset].fixtures.forEach((fixture) => {
       assert.equal(
         _report(preset, fixture.input, source).ok,
         true,
@@ -66,6 +66,6 @@ test("classic explicit themes retain every shipped fixture and its historical me
       assert.doesNotThrow(() => {
         return _render(preset, fixture.input, source);
       });
-    }
-  }
+    });
+  });
 });

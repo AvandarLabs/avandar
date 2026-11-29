@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextRunFromText } from "../../../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -32,9 +33,7 @@ function _radius(easing?: EasingValue) {
     input: DEFAULT_INPUT,
     theme: effective,
     canvas: { width: 960, height: 600 },
-  }).find((slot) => {
-    return slot.slotId === "radii";
-  })!;
+  }).find(propEq("slotId", "radii"))!;
 }
 
 test("precision-three domain contains every exhaustive bounded reference output and decimal carry", () => {

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -96,9 +97,9 @@ test("retail-shelf-replenishment matches live motion poses and dynamic quantity 
       assert.equal(unit.owner, pose.units[unitIndex].owner);
     });
     const markup = render(PRESET, DEFAULT_INPUT, source, frame);
-    const quantitySlot = slots(PRESET, DEFAULT_INPUT, source).find((slot) => {
-      return slot.slotId === "goods.0.quantity";
-    });
+    const quantitySlot = slots(PRESET, DEFAULT_INPUT, source).find(
+      propEq("slotId", "goods.0.quantity"),
+    );
     assert.ok(quantitySlot);
     const measured = getStockTextLayoutFromSlot({
       ...quantitySlot,
@@ -144,9 +145,7 @@ test("retail-shelf-replenishment admits Classic, hides disabled toggles, and thr
 test("retail-shelf-replenishment rejects live text drift on ShelfCheckedLabel and GoodQuantityText", () => {
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const declared = slots(PRESET, DEFAULT_INPUT, source);
-  const quantitySlot = declared.find((slot) => {
-    return slot.slotId === "goods.0.quantity";
-  });
+  const quantitySlot = declared.find(propEq("slotId", "goods.0.quantity"));
   if (!quantitySlot || quantitySlot.policy !== "single-line") {
     throw new Error("Expected single-line quantity slot");
   }

@@ -1,6 +1,7 @@
-/** Source Refresh face, divider, corner, slide, and write-count checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Source Refresh face, divider, corner, slide, and write-count checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -255,9 +256,7 @@ test("state preserving source refresh enforces source-slide coexistence and tran
     slideStroke,
   );
   assert.equal(
-    controlReport.issues.some((issue) => {
-      return issue.slotId === "records.0.label";
-    }),
+    controlReport.issues.some(propEq("slotId", "records.0.label")),
     false,
     JSON.stringify(controlReport.issues),
   );

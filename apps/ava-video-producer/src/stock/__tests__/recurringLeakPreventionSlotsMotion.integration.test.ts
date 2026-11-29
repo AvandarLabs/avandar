@@ -1,6 +1,7 @@
-/** Recurring Leak Prevention motion easing, tempo, and rough-profile tests. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Recurring Leak Prevention motion easing, tempo, and rough-profile tests. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getRecurringLeakPreventionTextSlots } from "../presets/RecurringLeakPrevention/getRecurringLeakPreventionTextSlots/getRecurringLeakPreventionTextSlots";
 import { stockContracts } from "../registry/stockContracts";
@@ -211,14 +212,10 @@ test("recurring leak prevention enforces zero-duration whip, hero, and reveal ed
   });
   const normalSlot = fixtures
     .slots(preset, input, fixtures.theme("figtreeStudio"))
-    .find((slot) => {
-      return slot.slotId === "labels.containment";
-    });
+    .find(propEq("slotId", "labels.containment"));
   const zeroSlot = fixtures
     .slots(preset, input, zeroDurationTheme)
-    .find((slot) => {
-      return slot.slotId === "labels.containment";
-    });
+    .find(propEq("slotId", "labels.containment"));
   assert.ok(normalSlot?.availableBounds && zeroSlot?.availableBounds);
   const normalRight =
     normalSlot.availableBounds.x + normalSlot.availableBounds.width;
@@ -273,12 +270,8 @@ test("recurring leak prevention falls back omitted reveal.duration to motion.pan
       },
     },
   });
-  const containment = slots.find((slot) => {
-    return slot.slotId === "labels.containment";
-  });
-  const untested = slots.find((slot) => {
-    return slot.slotId === "labels.untested";
-  });
+  const containment = slots.find(propEq("slotId", "labels.containment"));
+  const untested = slots.find(propEq("slotId", "labels.untested"));
   assert.ok(containment?.availableBounds && untested?.availableBounds);
   assert.equal(
     containment.availableBounds.x + containment.availableBounds.width,

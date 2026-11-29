@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { contactWindowOverlapContract } from "../presets/ContactWindowOverlap/ContactWindowOverlap.contract";
 import {
@@ -39,13 +40,11 @@ test("contact-window-overlap binds structuralSchema and declares all active slot
     contactWindowOverlapContract.textLayout.structuralSchema,
     inputSchema,
   );
-  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(defaultIds, EXPECTED_DEFAULT_SLOTS);
-  const toggleIds = harness.slots(PRESET, fixtures[4].input).map((slot) => {
-    return slot.slotId;
-  });
+  const toggleIds = harness
+    .slots(PRESET, fixtures[4].input)
+    .map(prop("slotId"));
   assert.deepEqual(
     toggleIds,
     EXPECTED_DEFAULT_SLOTS.filter((slotId) => {
@@ -75,9 +74,7 @@ test("contact-window-overlap classifies curated-face fixtures honestly", () => {
       } else if (fixture.id === "dense") {
         assert.equal(report.ok, false, `${font}/${fixture.id}`);
         assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.some(propEq("reason", "unsupported-sequence")),
           `${font}/${fixture.id}`,
         );
       } else {

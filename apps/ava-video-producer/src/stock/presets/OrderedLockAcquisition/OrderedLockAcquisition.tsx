@@ -16,47 +16,6 @@ import type { Input } from "./OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 /** Frame-driven authored study props. */
 export type Props = GraphicProps & { input: Input };
-/** Opposite request strips become a single exclusive acquisition sequence. */
-export function OrderedLockAcquisition({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const { atomic } = theme;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const slots = getOrderedLockTextSlots({
-    input,
-    theme,
-    canvas: { width: 960, height: 600 },
-  });
-  return (
-    <StockTextSlotsContext.Provider value={slots}>
-      <g data-canonical-order={input.resources.map(prop("id")).join(",")}>
-        <CheckedLabels
-          slots={slots}
-          ids={[frame >= 140 ? "copy.after" : "copy.before", "copy.context"]}
-        />
-        {_getResourceLayerFromInputAndTheme({ input, tokens, scales, slots })}
-        {frame < 53
-          ? _getReachesFromInputAndTheme({ input, tokens, atomic })
-          : null}
-        {_getOperationsFromInputAndFrame({ input, frame, accent })}
-        {_getKeysFromInputAndFrame({
-          input,
-          frame,
-          accent,
-          tokens,
-          scales,
-          motion,
-        })}
-      </g>
-    </StockTextSlotsContext.Provider>
-  );
-}
-
 /**
  * Authored resources retain their exact labels, identity, and tray geometry.
  */
@@ -182,4 +141,45 @@ function _getKeysFromInputAndFrame({
       </g>
     );
   });
+}
+
+/** Opposite request strips become a single exclusive acquisition sequence. */
+export function OrderedLockAcquisition({
+  frame,
+  input,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const { atomic } = theme;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getOrderedLockTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
+  return (
+    <StockTextSlotsContext.Provider value={slots}>
+      <g data-canonical-order={input.resources.map(prop("id")).join(",")}>
+        <CheckedLabels
+          slots={slots}
+          ids={[frame >= 140 ? "copy.after" : "copy.before", "copy.context"]}
+        />
+        {_getResourceLayerFromInputAndTheme({ input, tokens, scales, slots })}
+        {frame < 53
+          ? _getReachesFromInputAndTheme({ input, tokens, atomic })
+          : null}
+        {_getOperationsFromInputAndFrame({ input, frame, accent })}
+        {_getKeysFromInputAndFrame({
+          input,
+          frame,
+          accent,
+          tokens,
+          scales,
+          motion,
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
+  );
 }

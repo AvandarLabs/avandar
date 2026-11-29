@@ -9,23 +9,30 @@ type Props = Pick<
   "motion" | "frame" | "scales" | "tokens" | "atomic" | "input"
 >;
 /** Render the release recipient bay. */
-export function ReleaseRecipientBay(props: Readonly<Props>): ReactNode {
+export function ReleaseRecipientBay({
+  motion,
+  frame,
+  scales,
+  tokens,
+  atomic,
+  input,
+}: Readonly<Props>): ReactNode {
   const recipientSlot = useStockWrappedTextSlot("recipientLabel");
   return (
-    <g opacity={props.motion.reveal(props.frame, 12)}>
+    <g opacity={motion.reveal(frame, 12)}>
       <StockRect
         data-recipient-bay="true"
         x={550}
         y={88}
         width={350}
         height={322}
-        rx={props.scales.corner(props.tokens.corner.card)}
+        rx={scales.corner(tokens.corner.card)}
         fill="none"
-        stroke={props.tokens.color.line}
-        strokeDasharray={props.atomic.dash.long.join(" ")}
+        stroke={tokens.color.line}
+        strokeDasharray={atomic.dash.long.join(" ")}
       />
       <LabelSlots
-        labels={[[props.input.recipientLabel, 550, 35, 350, 16, 3]]}
+        labels={[[input.recipientLabel, 550, 35, 350, 16, 3]]}
         slotContexts={[recipientSlot]}
       />
     </g>

@@ -2,15 +2,14 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { JournalParameterOfflinePocketFixtures as fixtures } from "./JournalParameterOfflinePocketFixtures";
 
 const preset = "linked-parameter-rehearsal";
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("linked parameter rehearsal declares headers, source ruler, output rulers, and optional rule slots", () => {
@@ -54,9 +53,7 @@ test("linked parameter rehearsal declares headers, source ruler, output rulers, 
 test("linked parameter rehearsal certifies bounded dominating witnesses for animated numeric values", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const slots = fixtures.slots(preset, defaultInput, fixtures.theme());
-  const sourceValue = slots.find((slot) => {
-    return slot.slotId === "source.value";
-  });
+  const sourceValue = slots.find(propEq("slotId", "source.value"));
   assert.ok(sourceValue?.envelopeTexts);
   assert.ok(
     sourceValue.envelopeTexts.length >= 2 &&
@@ -81,9 +78,7 @@ test("linked parameter rehearsal classifies shipped fixtures honestly across Cla
       const report = fixtures.report(preset, fixture.input, source);
       assert.equal(report.ok, false, `${fixture.id}/${font} must reject`);
       assert.ok(
-        report.issues.some((issue) => {
-          return issue.slotId === "source.min";
-        }),
+        report.issues.some(propEq("slotId", "source.min")),
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
       assert.throws(() => {

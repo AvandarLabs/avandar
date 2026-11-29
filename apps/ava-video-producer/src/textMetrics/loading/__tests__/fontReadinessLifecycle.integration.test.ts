@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import test from "node:test";
 /**
  * Integration tests for `useDocumentFontReadiness`, `FontReadinessGate`,
  * Remotion `delayRender` handle lifecycle, cold-load play attachment, `Demo`
  * derived `appBody` weights, and separate product font readiness.
  */
-import assert from "node:assert/strict";
-import test from "node:test";
+import { prop } from "@avandar/utils";
 import { act, createElement, createRef, useImperativeHandle } from "react";
 import { getFontDependenciesFromFixedComposition } from "../../../showcase/fontDependencies/hostFontDependencyHelpers";
 import { postToParentGallery } from "../../../showcase/postToParentGallery";
@@ -215,9 +216,7 @@ test("Demo fixed composition collects derived appBody semibold and bold weights"
     kind: "demo",
     source,
   });
-  const scopes = dependencies.bindings.map((binding) => {
-    return binding.scopePath;
-  });
+  const scopes = dependencies.bindings.map(prop("scopePath"));
   const instances = dependencies.assets.map((asset) => {
     return `${asset.fontId}/${asset.instanceId}`;
   });

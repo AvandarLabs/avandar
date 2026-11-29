@@ -1,6 +1,7 @@
-/** Field Conflict Choice checked text slot inventory and fixture checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Field Conflict Choice checked text slot inventory and fixture checks. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { LockRefreshConflictFixtures as fixtures } from "./LockRefreshConflictFixtures";
@@ -9,53 +10,43 @@ const preset = "field-conflict-choice";
 
 test("field conflict choice declares title, field labels, status captions, and candidate slots across resolved and unresolved branches", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "recordTitle",
-      "fields.0.label",
-      "fields.0.status",
-      "fields.0.candidates.0.heading",
-      "fields.0.candidates.0.sourceLabel",
-      "fields.0.candidates.0.value",
-      "fields.0.candidates.1.heading",
-      "fields.0.candidates.1.sourceLabel",
-      "fields.0.candidates.1.value",
-      "fields.1.label",
-      "fields.1.status",
-      "fields.1.candidates.0.sourceLabel",
-      "fields.1.candidates.0.value",
-      "fields.1.candidates.1.sourceLabel",
-      "fields.1.candidates.1.value",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "recordTitle",
+    "fields.0.label",
+    "fields.0.status",
+    "fields.0.candidates.0.heading",
+    "fields.0.candidates.0.sourceLabel",
+    "fields.0.candidates.0.value",
+    "fields.0.candidates.1.heading",
+    "fields.0.candidates.1.sourceLabel",
+    "fields.0.candidates.1.value",
+    "fields.1.label",
+    "fields.1.status",
+    "fields.1.candidates.0.sourceLabel",
+    "fields.1.candidates.0.value",
+    "fields.1.candidates.1.sourceLabel",
+    "fields.1.candidates.1.value",
+  ]);
   const allResolved = stockContracts[preset].fixtures[3].input;
-  assert.deepEqual(
-    fixtures.slots(preset, allResolved).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "recordTitle",
-      "fields.0.label",
-      "fields.0.status",
-      "fields.0.candidates.0.heading",
-      "fields.0.candidates.0.sourceLabel",
-      "fields.0.candidates.0.value",
-      "fields.0.candidates.1.heading",
-      "fields.0.candidates.1.sourceLabel",
-      "fields.0.candidates.1.value",
-      "fields.1.label",
-      "fields.1.status",
-      "fields.1.candidates.0.heading",
-      "fields.1.candidates.0.sourceLabel",
-      "fields.1.candidates.0.value",
-      "fields.1.candidates.1.heading",
-      "fields.1.candidates.1.sourceLabel",
-      "fields.1.candidates.1.value",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, allResolved).map(prop("slotId")), [
+    "recordTitle",
+    "fields.0.label",
+    "fields.0.status",
+    "fields.0.candidates.0.heading",
+    "fields.0.candidates.0.sourceLabel",
+    "fields.0.candidates.0.value",
+    "fields.0.candidates.1.heading",
+    "fields.0.candidates.1.sourceLabel",
+    "fields.0.candidates.1.value",
+    "fields.1.label",
+    "fields.1.status",
+    "fields.1.candidates.0.heading",
+    "fields.1.candidates.0.sourceLabel",
+    "fields.1.candidates.0.value",
+    "fields.1.candidates.1.heading",
+    "fields.1.candidates.1.sourceLabel",
+    "fields.1.candidates.1.value",
+  ]);
 });
 
 test("field conflict choice classifies all shipped fixtures honestly across Classic and curated faces", () => {

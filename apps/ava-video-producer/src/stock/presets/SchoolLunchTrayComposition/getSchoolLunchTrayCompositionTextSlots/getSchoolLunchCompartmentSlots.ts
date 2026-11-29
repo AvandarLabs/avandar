@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getBoundsClearedOfObstacles,
   type StockObstacleBox,
@@ -65,9 +66,7 @@ function _getMaxHalfStroke(
   }
   return Math.max(
     context.metrics.hairlineHalfStroke,
-    ...context.timeline.map((pose) => {
-      return pose.emphasisHalfStroke;
-    }),
+    ...context.timeline.map(prop("emphasisHalfStroke")),
   );
 }
 

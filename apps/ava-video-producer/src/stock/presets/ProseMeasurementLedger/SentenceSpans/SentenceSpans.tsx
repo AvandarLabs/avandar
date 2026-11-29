@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useContext } from "react";
 import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
@@ -37,9 +38,7 @@ export function SentenceSpans({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const slots = useContext(StockTextSlotsContext);
-  const declaredSlot = slots?.find((candidate) => {
-    return candidate.slotId === "sentence";
-  });
+  const declaredSlot = slots?.find(propEq("slotId", "sentence"));
   const measured = _getCheckedSentenceLayout(
     declaredSlot ?? getProseSentenceSlot({ input, theme }),
   );

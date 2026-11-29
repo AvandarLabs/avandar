@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import {
@@ -33,9 +34,7 @@ function _getBoardInnerRect(
   const { timeline, metrics } = context;
   const maxHalfStroke = Math.max(
     metrics.hairlineHalfStroke,
-    ...timeline.filter(isVisible).map((pose) => {
-      return pose.boardHalfStroke;
-    }),
+    ...timeline.filter(isVisible).map(prop("boardHalfStroke")),
   );
   const inset = getRoundedRectInsetFromTextSlot({
     slot: baseSlot,

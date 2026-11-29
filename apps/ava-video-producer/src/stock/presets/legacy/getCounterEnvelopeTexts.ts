@@ -1,3 +1,4 @@
+import { isDefined, prop } from "@avandar/utils";
 import { getCachedTextCalculation } from "../../../textMetrics/getCachedTextCalculation";
 import { getTextRunFromText } from "../../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
@@ -93,9 +94,7 @@ function _getCachedWitnesses(
       fontSize: slot.fontSize,
       source: style.font.assetSha256,
       metrics: style.metricsSha256,
-      fallbacks: style.fallbacks?.map((fallback) => {
-        return fallback.binding;
-      }),
+      fallbacks: style.fallbacks?.map(prop("binding")),
     },
     calculate: () => {
       return { ok: true, value: _getWitnesses({ ...range, style }) };
@@ -230,17 +229,13 @@ function _retainExtrema(
     .filter((entry) => {
       return !entry.run.ok;
     })
-    .map((entry) => {
-      return entry.candidate;
-    });
+    .map(prop("candidate"));
   if (failures.length) {
     return failures.slice(0, 1);
   }
   const winners = Array.from({ length: 6 }, (_, objective) => {
     return _pickObjectiveWinner(measured, objective);
-  }).filter((candidate): candidate is Candidate => {
-    return candidate !== undefined;
-  });
+  }).filter(isDefined);
   return [
     ...new Map(
       winners.map((candidate) => {
@@ -270,9 +265,7 @@ function _getFormattedWitnesses(
           };
         }),
         style,
-      ).map((candidate) => {
-        return candidate.text;
-      }),
+      ).map(prop("text")),
     ),
   ];
 }

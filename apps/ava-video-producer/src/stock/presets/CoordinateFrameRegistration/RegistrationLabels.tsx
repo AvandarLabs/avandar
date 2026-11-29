@@ -3,10 +3,10 @@ import { getRegistrationLabelTuples } from "./getCoordinateFrameRegistrationText
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
+type Props = { slots: readonly TextSlot[] };
+
 /** Preserves LabelSlots markup while drawing the pure checked geometry. */
-export function RegistrationLabels({
-  slots,
-}: Readonly<{ slots: readonly TextSlot[] }>): ReactNode {
+export function RegistrationLabels({ slots }: Readonly<Props>): ReactNode {
   return (
     <LabelSlots
       labels={getRegistrationLabelTuples(slots)}

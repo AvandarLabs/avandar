@@ -11,24 +11,32 @@ type Props = Pick<
   "frame" | "accent" | "sketch" | "motion" | "hairline" | "reference" | "radius"
 >;
 /** Render the area reference comparison. */
-export function AreaReferenceComparison(props: Readonly<Props>): ReactNode {
+export function AreaReferenceComparison({
+  motion,
+  frame,
+  reference,
+  radius,
+  sketch,
+  accent,
+  hairline,
+}: Readonly<Props>): ReactNode {
   return (
     <g
-      opacity={props.motion.ramp(
-        props.frame,
+      opacity={motion.ramp(
+        frame,
         COMPARISON_AT,
-        props.motion.scale(COMPARISON_FRAMES),
+        motion.scale(COMPARISON_FRAMES),
       )}
     >
       <SketchedShape
         data-reference-radius="true"
         shape={{
           kind: "path",
-          d: `M${props.reference.x} ${props.reference.y} h${props.radius}`,
+          d: `M${reference.x} ${reference.y} h${radius}`,
         }}
-        profile={props.sketch.shape}
-        stroke={props.accent}
-        strokeWidth={props.hairline}
+        profile={sketch.shape}
+        stroke={accent}
+        strokeWidth={hairline}
       />
       <GeospatialLabels slots={useAreaTextSlots()} ids={["legend.ratio"]} />
     </g>

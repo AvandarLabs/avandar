@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   withStockTextClearance,
   type StockTextNeighbors,
@@ -111,9 +112,7 @@ export function getWorkspaceCapacityHeadingSlots(
     height: geometry.tray.topY - geometry.halfStroke,
   };
   const allowances = _getAllowanceSlots(context, availableBounds);
-  const allowanceIds = allowances.map((slot) => {
-    return slot.slotId;
-  });
+  const allowanceIds = allowances.map(prop("slotId"));
   const makeTop = (
     path: ReadonlyArray<string | number>,
     text: string,

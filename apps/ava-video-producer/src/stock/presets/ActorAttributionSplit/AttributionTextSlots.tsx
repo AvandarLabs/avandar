@@ -3,13 +3,16 @@ import { AttributionTextSlotsContext } from "./AttributionTextSlotsContext";
 import { getAttributionTextSlots } from "./getAttributionTextSlots";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
+
+type Props = { input: Input; children: ReactNode };
+
 /**
  * Supplies shared fixed text geometry without introducing a painted wrapper.
  */
 export function AttributionTextSlots({
   input,
   children,
-}: Readonly<{ input: Input; children: ReactNode }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const slots = getAttributionTextSlots({
     input,

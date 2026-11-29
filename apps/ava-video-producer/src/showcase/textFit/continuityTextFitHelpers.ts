@@ -2,6 +2,7 @@
  * Pure continuity-shot text-fit helpers checking stage dimensions and nested
  * stock/composite beat scopes in drawing order.
  */
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   evaluateStockRequestTextFit,
@@ -48,12 +49,7 @@ export function mergeStockFitEvaluations(
   parts: readonly StockFitEvaluation[],
 ): StockFitEvaluation {
   return {
-    layouts: Object.assign(
-      {},
-      ...parts.map((part) => {
-        return part.layouts;
-      }),
-    ),
+    layouts: Object.assign({}, ...parts.map(prop("layouts"))),
     issues: parts.flatMap((part) => {
       return part.issues;
     }),

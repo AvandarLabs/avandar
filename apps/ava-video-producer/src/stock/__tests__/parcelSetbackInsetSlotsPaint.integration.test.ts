@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -122,12 +123,7 @@ test("ParcelCheckedLabel throws in isolation via renderDirect and rejects mismat
     copy: { ...base.copy, unit: "Units 界" },
   };
   const report = fixtures.report(preset, failingLast, source);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["copy.unit"],
-  );
+  assert.deepEqual(report.issues.map(prop("slotId")), ["copy.unit"]);
   assert.throws(() => {
     return fixtures.renderDirect(preset, failingLast, source, 150);
   }, /copy\.unit/);

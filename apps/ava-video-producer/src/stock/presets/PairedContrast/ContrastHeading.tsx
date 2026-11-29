@@ -10,40 +10,6 @@ type Props = {
   frame: number;
   input: Input;
 };
-/** The same question and caption frame both alternatives. */
-export function ContrastHeading({ frame, input }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const question = useStockWrappedTextSlot("question");
-  const comparison = useStockWrappedTextSlot("comparisonLabel");
-  const headings = _getHeadings({
-    input,
-    frame,
-    tokens,
-    motion,
-    question,
-    comparison,
-  });
-  return (
-    <g>
-      {headings.map(({ opacity, ...label }, index) => {
-        return (
-          <g key={index} opacity={opacity} aria-label={label.text}>
-            <FitText
-              {...label}
-              x={480}
-              width={840}
-              breakLongWords
-              normalizeWhitespace
-              anchor="middle"
-            />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
 function _getHeadings({
   input,
   frame,
@@ -84,4 +50,38 @@ function _getHeadings({
       opacity: motion.reveal(frame, ContrastGeometry.captionAt),
     },
   ];
+}
+
+/** The same question and caption frame both alternatives. */
+export function ContrastHeading({ frame, input }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const question = useStockWrappedTextSlot("question");
+  const comparison = useStockWrappedTextSlot("comparisonLabel");
+  const headings = _getHeadings({
+    input,
+    frame,
+    tokens,
+    motion,
+    question,
+    comparison,
+  });
+  return (
+    <g>
+      {headings.map(({ opacity, ...label }, index) => {
+        return (
+          <g key={index} opacity={opacity} aria-label={label.text}>
+            <FitText
+              {...label}
+              x={480}
+              width={840}
+              breakLongWords
+              normalizeWhitespace
+              anchor="middle"
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
 }

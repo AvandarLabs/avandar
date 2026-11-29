@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -96,9 +97,7 @@ test("expectation literal sheet bounds preserve actual data role sizes and missi
     }),
   );
   assert.equal(
-    fixtures.slots(preset, input).some((slot) => {
-      return slot.slotId === "tests.0.observed";
-    }),
+    fixtures.slots(preset, input).some(propEq("slotId", "tests.0.observed")),
     false,
   );
 });
@@ -124,16 +123,16 @@ test("expectation disabled inputs and unused verdict copy stay absent while erro
       );
     }),
   );
-  for (const invalid of [
+  [
     {},
     { ...base, tests: [] },
     { ...base, tests: [{ ...base.tests[0], expected: "W".repeat(21) }] },
     { ...base, tests: [base.tests[0], base.tests[0]] },
-  ]) {
+  ].forEach((invalid) => {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
-  }
+  });
 });
 
 test("expectation Classic literal admission and conditional glyph neighbors remain explicit", () => {
@@ -188,7 +187,7 @@ test("expectation rounded-sheet clearance includes the actual whitespace underli
       tests: [{ ...base.tests[0], expected, observed: null }],
     };
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getScopedVideoThemeSource({
       outer: getChartSource(font),
       inner: {
@@ -204,7 +203,7 @@ test("expectation rounded-sheet clearance includes the actual whitespace underli
       }),
       [["tests.0.expected", "word-overflow"]],
     );
-  }
+  });
 });
 
 test("expectation state glyph reservation is omitted exactly when the glyph is disabled", () => {
@@ -247,9 +246,7 @@ test("expectation state glyph reservation is omitted exactly when the glyph is d
   );
   assert.ok(withoutGlyph.layouts["tests.0.observed"]);
   assert.equal(
-    withoutGlyph.issues.some((issue) => {
-      return issue.slotId === "tests.0.observed";
-    }),
+    withoutGlyph.issues.some(propEq("slotId", "tests.0.observed")),
     false,
   );
 });
@@ -283,9 +280,7 @@ test("expectation rounded-sheet inset stays clamped to radiusY when vertical ink
     .filter((issue) => {
       return issue.slotId === "tests.0.expected";
     })
-    .map((issue) => {
-      return issue.reason;
-    });
+    .map(prop("reason"));
   assert.ok(reasons.includes("height-overflow"), JSON.stringify(reasons));
   assert.ok(reasons.includes("word-overflow"), JSON.stringify(reasons));
 });

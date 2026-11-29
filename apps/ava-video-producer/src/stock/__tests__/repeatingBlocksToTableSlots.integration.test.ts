@@ -1,6 +1,7 @@
-/** Repeating Blocks To Table checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Repeating Blocks To Table checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
 
@@ -9,9 +10,7 @@ const preset = "repeating-blocks-to-table";
 test("repeating blocks to table declares copy, heading, block identity, and cell strip slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.context",
       "copy.source",
@@ -40,9 +39,7 @@ test("repeating blocks to table declares copy, heading, block identity, and cell
   const minimumInput = stockContracts[preset].fixtures[1].input;
   const minimumIds = fixtures
     .slots(preset, minimumInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !minimumIds.some((slotId) => {
       return slotId.endsWith("Number");

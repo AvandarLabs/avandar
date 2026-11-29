@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import {
   createPocketNeighbor,
@@ -84,9 +85,7 @@ export function getPocketInputSlots(
     .filter((pose) => {
       return pose.inputVisible;
     })
-    .map((pose) => {
-      return pose.inputY;
-    });
+    .map(prop("inputY"));
   const sampledYs = visibleYs.length > 0 ? visibleYs : [228];
   const diagnostic = getPocketSlotDiagnostic({
     theme,

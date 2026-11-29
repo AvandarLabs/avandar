@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getCatchmentPolygonStrokeBoxes } from "../presets/CatchmentUnionGaps/getCatchmentUnionTextSlots/getCatchmentPolygonStrokeBoxes";
 import { stockContracts } from "../registry/stockContracts";
 import { BoundaryBoundedCarbonCatchmentFixtures as fixtures } from "./BoundaryBoundedCarbonCatchmentFixtures";
@@ -41,11 +42,7 @@ test("catchment union rejects two-digit house indices in isolation when earlier 
   const figtree = fixtures.theme("figtreeStudio");
   const report = fixtures.report(preset, denseInput, figtree);
   assert.equal(report.ok, false);
-  const failedIds = new Set(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-  );
+  const failedIds = new Set(report.issues.map(prop("slotId")));
   assert.deepEqual(
     [...failedIds].sort(),
     ["households.11.index", "households.9.index"],
@@ -96,11 +93,7 @@ test("catchment union enforces obstacle-free vertical clearance between covered 
 });
 
 function _minY(boxes: ReadonlyArray<{ yMin: number }>): number {
-  return Math.min(
-    ...boxes.map((box) => {
-      return box.yMin;
-    }),
-  );
+  return Math.min(...boxes.map(prop("yMin")));
 }
 
 function _withCatchmentLabels(input: Input, label3?: string): Input {

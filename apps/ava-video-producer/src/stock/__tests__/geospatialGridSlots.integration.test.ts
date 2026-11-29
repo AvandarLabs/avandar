@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -66,14 +67,12 @@ function _ids(input: Input) {
   ];
 }
 test("grid inventories include all cells, raw values, moving tokens and source identities", () => {
-  for (const fixture of contract.fixtures) {
+  contract.fixtures.forEach((fixture) => {
     assert.deepEqual(
-      _slots(fixture.input).map((slot) => {
-        return slot.slotId;
-      }),
+      _slots(fixture.input).map(prop("slotId")),
       _ids(fixture.input),
     );
-  }
+  });
 });
 test("grid fixed paint agrees with pure layouts and preserves local token frames", () => {
   for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
@@ -137,13 +136,13 @@ test("grid fixed paint agrees with pure layouts and preserves local token frames
 test("grid checked structural capability retains original semantic details", () => {
   const capability = stockContracts["spatial-grid-binning"].textLayout;
   assert.ok(capability);
-  for (const input of [
+  [
     ...INVALID_INPUTS,
     {
       ...DEFAULT_INPUT,
       points: [{ ...DEFAULT_INPUT.points[0], id: "x".repeat(13) }],
     },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -151,7 +150,7 @@ test("grid checked structural capability retains original semantic details", () 
       structural = capability.structuralSchema.safeParse(input);
     assert.ok(!classic.success && !structural.success);
     assert.deepEqual(classic.error.issues, structural.error.issues);
-  }
+  });
 });
 
 test("grid co-moving token ink and circle bounds receive the identical current pose", () => {
@@ -162,35 +161,37 @@ test("grid co-moving token ink and circle bounds receive the identical current p
     slots: _slots(DEFAULT_INPUT, source),
   });
   assert.equal(report.ok, true);
-  for (const [frame, poses] of [
+  (
     [
-      0,
       [
-        [114, 234],
-        [163.5, 250.5],
-        [295.5, 250.5],
-        [312, 432],
+        0,
+        [
+          [114, 234],
+          [163.5, 250.5],
+          [295.5, 250.5],
+          [312, 432],
+        ],
       ],
-    ],
-    [
-      150,
       [
-        [470, 220],
-        [496, 220],
-        [680, 220],
-        [680, 370],
+        150,
+        [
+          [470, 220],
+          [496, 220],
+          [680, 220],
+          [680, 370],
+        ],
       ],
-    ],
-  ] as const) {
+    ] as const
+  ).forEach(([frame, poses]) => {
     const markup = _render(DEFAULT_INPUT, source, frame);
-    for (const [index, [x, y]] of poses.entries()) {
+    poses.forEach(([x, y], index) => {
       assertGeospatialSlotPaint(
         report.layouts[`points.${index}.token`],
         markup,
         { x, y },
       );
-    }
-  }
+    });
+  });
   const slot = report.layouts["points.0.token"].slot;
   assert.equal(slot.x, 0);
   assert.equal(slot.y, 4);
@@ -262,7 +263,7 @@ test("grid IDs retain normalized source identity through scoped case changes", (
 });
 test("grid classic raw role edits stay unbounded while generic circle ink rejects them", async () => {
   const { getGeospatialHugeSource } = await import("./geospatialSlotFixtures");
-  for (const font of ["arial", "figtreeStudio"]) {
+  ["arial", "figtreeStudio"].forEach((font) => {
     const source = getGeospatialHugeSource(font);
     const report = getTextFitReportFromContent({
       item: contract.id,
@@ -271,11 +272,7 @@ test("grid classic raw role edits stay unbounded while generic circle ink reject
     });
     assert.equal(report.ok, font === "arial");
     if (font !== "arial") {
-      assert.ok(
-        report.issues.some((issue) => {
-          return issue.slotId === "points.0.token";
-        }),
-      );
+      assert.ok(report.issues.some(propEq("slotId", "points.0.token")));
     }
     if (font === "arial") {
       assert.doesNotThrow(() => {
@@ -286,21 +283,17 @@ test("grid classic raw role edits stay unbounded while generic circle ink reject
         return _render(DEFAULT_INPUT, source);
       }, /spatial-grid-binning\//);
     }
-  }
+  });
 });
 
 test("grid cell count envelopes enumerate every possible arrival count without frame sampling", () => {
   const slots = _slots();
   assert.deepEqual(
-    slots.find((slot) => {
-      return slot.slotId === "cells.0.count";
-    })?.envelopeTexts,
+    slots.find(propEq("slotId", "cells.0.count"))?.envelopeTexts,
     ["0", "1", "2"],
   );
   assert.deepEqual(
-    slots.find((slot) => {
-      return slot.slotId === "cells.2.count";
-    })?.envelopeTexts,
+    slots.find(propEq("slotId", "cells.2.count"))?.envelopeTexts,
     ["0"],
   );
   const report = getTextFitReportFromContent({

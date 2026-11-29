@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
@@ -25,12 +26,8 @@ function _getSeamTopBoxes(
   seamHalf: number,
 ): StockObstacleBox[] {
   return zones.map((zone) => {
-    const columns = zone.cells.map((cell) => {
-      return cell.column;
-    });
-    const rows = zone.cells.map((cell) => {
-      return cell.row;
-    });
+    const columns = zone.cells.map(prop("column"));
+    const rows = zone.cells.map(prop("row"));
     const topY = 150 + Math.min(...rows) * 110 + offsetY;
     return {
       xMin: 60 + Math.min(...columns) * 120 - seamHalf,

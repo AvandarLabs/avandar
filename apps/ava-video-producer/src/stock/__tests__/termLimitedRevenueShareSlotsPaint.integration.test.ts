@@ -1,6 +1,7 @@
-/** Term Limited Revenue Share checked paint, face matrix, and legacy guards. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Term Limited Revenue Share checked paint, face matrix, and legacy guards. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { stockContracts } from "../registry/stockContracts";
@@ -147,12 +148,8 @@ test("term limited revenue share retains Classic unbounded raw text while reject
   const genericReport = fixtures.report(preset, stackedInput, oversizedGeneric);
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "periods.0.amounts.0";
-    }) &&
-      genericReport.issues.some((issue) => {
-        return issue.slotId === "ruler.start";
-      }),
+    genericReport.issues.some(propEq("slotId", "periods.0.amounts.0")) &&
+      genericReport.issues.some(propEq("slotId", "ruler.start")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
@@ -218,9 +219,7 @@ export function getStratifiedSpatialSampleTextSlots({
     ),
   };
   return withStockTextClearance(
-    entries.map((entry) => {
-      return entry.slot;
-    }),
+    entries.map(prop("slot")),
     getStratifiedClearanceRelations(input),
   ).map((slot) => {
     return _clearStratifiedSlot(slot, context);

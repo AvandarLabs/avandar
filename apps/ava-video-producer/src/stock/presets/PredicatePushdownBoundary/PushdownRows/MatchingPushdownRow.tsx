@@ -13,25 +13,30 @@ type Props = Pick<
   index: number;
 };
 /** Render one matching pushdown row. */
-export function MatchingPushdownRow(props: Readonly<Props>): ReactNode {
+export function MatchingPushdownRow({
+  row,
+  index,
+  travel,
+  settle,
+  input,
+  motion,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
   return (
     <PushdownRow
-      key={props.row.id}
-      slotPrefix={`transferRows.${props.index}`}
-      row={props.row}
-      x={Motion.mix({ t: props.travel, from: 64, to: 580 })}
+      key={row.id}
+      slotPrefix={`transferRows.${index}`}
+      row={row}
+      x={Motion.mix({ t: travel, from: 64, to: 580 })}
       y={Motion.mix({
-        t: props.settle,
-        from: 246 + props.input.rows.indexOf(props.row) * 32,
-        to: 246 + props.index * 32,
+        t: settle,
+        from: 246 + input.rows.indexOf(row) * 32,
+        to: 246 + index * 32,
       })}
       source={false}
-      opacity={props.motion.ramp(
-        props.frame,
-        TRAVEL_CUE,
-        props.motion.scale(COPY_FADE_FRAMES),
-      )}
-      accent={props.accent}
+      opacity={motion.ramp(frame, TRAVEL_CUE, motion.scale(COPY_FADE_FRAMES))}
+      accent={accent}
     />
   );
 }

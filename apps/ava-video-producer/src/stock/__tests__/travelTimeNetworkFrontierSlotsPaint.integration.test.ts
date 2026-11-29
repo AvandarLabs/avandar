@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -64,9 +65,7 @@ function _assertDirectSlotFailure(
   earlierPassingSlotIds: readonly string[],
 ): void {
   const issueIds = new Set(
-    fixtures.report(preset, input, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, input, source).issues.map(prop("slotId")),
   );
   earlierPassingSlotIds.forEach((slotId) => {
     assert.equal(issueIds.has(slotId), false, slotId);

@@ -60,9 +60,9 @@ test("detail sharp trace clearance encloses the actual default miter joins", () 
       ],
     },
   });
-  const original = _slots(input, source).find((slot) => {
-    return slot.slotId === "labels.original";
-  })!;
+  const original = _slots(input, source).find(
+    propEq("slotId", "labels.original"),
+  )!;
   assert.ok(original.availableBounds);
   assert.ok(
     original.availableBounds.y + original.availableBounds.height <=
@@ -102,9 +102,9 @@ test("detail split clearance includes literal width two and the resolved Edge ca
       ],
     },
   });
-  const original = _slots(input, source).find((slot) => {
-    return slot.slotId === "labels.original";
-  })!;
+  const original = _slots(input, source).find(
+    propEq("slotId", "labels.original"),
+  )!;
   assert.ok(original.availableBounds);
   const bottom = original.availableBounds.y + original.availableBounds.height;
   assert.ok(bottom <= 178 - 4 * Math.sqrt(5));

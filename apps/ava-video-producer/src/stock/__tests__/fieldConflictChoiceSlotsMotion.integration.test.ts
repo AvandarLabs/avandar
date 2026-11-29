@@ -1,6 +1,7 @@
-/** Motion easing, tempo, and rough-sketch checks for Field Conflict Choice. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, and rough-sketch checks for Field Conflict Choice. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -134,9 +135,9 @@ test("field conflict choice attributes rough box and rough shape accurately whil
     JSON.stringify(roughShapeReport.issues),
   );
   assert.equal(
-    roughShapeReport.issues.some((issue) => {
-      return issue.slotId === "fields.0.candidates.1.value";
-    }),
+    roughShapeReport.issues.some(
+      propEq("slotId", "fields.0.candidates.1.value"),
+    ),
     false,
   );
 

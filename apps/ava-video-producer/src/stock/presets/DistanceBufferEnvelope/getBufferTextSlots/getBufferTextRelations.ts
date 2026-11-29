@@ -3,20 +3,6 @@ import { getBufferSourceFieldIds } from "./getBufferSourceFieldIds";
 import type { GeospatialTextNeighbors } from "../../geospatial/geospatialTextSlots";
 import type { Input } from "../DistanceBufferEnvelope.schema";
 
-/** Declares directional neighbors for all source and result slots. */
-export function getBufferTextRelations(
-  input: Input,
-): GeospatialTextNeighbors[] {
-  return [
-    ..._headingRelations(),
-    ..._railRelations(input),
-    ..._resultRelations(input),
-    ...input.locations.flatMap((_, index) => {
-      return _sourceRelations(input, index);
-    }),
-  ];
-}
-
 function _headingRelations(): GeospatialTextNeighbors[] {
   return [
     { slotId: "copy.context", below: ["labels.qualifier"] },
@@ -132,4 +118,18 @@ function _resultRelations(input: Input): GeospatialTextNeighbors[] {
           : ["labels.outside"],
     };
   });
+}
+
+/** Declares directional neighbors for all source and result slots. */
+export function getBufferTextRelations(
+  input: Input,
+): GeospatialTextNeighbors[] {
+  return [
+    ..._headingRelations(),
+    ..._railRelations(input),
+    ..._resultRelations(input),
+    ...input.locations.flatMap((_, index) => {
+      return _sourceRelations(input, index);
+    }),
+  ];
 }

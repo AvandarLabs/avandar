@@ -2,15 +2,14 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { GrievanceHabitatDialogueLocationFixtures as fixtures } from "./GrievanceHabitatDialogueLocationFixtures";
 
 const preset = "grievance-remedy-retest";
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("grievance remedy retest declares only slots mounted on at least one loop frame", () => {

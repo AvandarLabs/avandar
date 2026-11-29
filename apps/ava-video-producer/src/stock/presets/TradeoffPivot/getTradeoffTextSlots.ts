@@ -11,44 +11,7 @@ import type {
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { Input } from "./TradeoffPivot.schema";
-/**
- * Shares intrinsic fixed-size labels between tradeoffPivotContract and
- * TradeoffPivot, before their co-moving leaf transforms.
- */
-export function getTradeoffTextSlots(
-  context: StockTextSlotContext<Input>,
-): readonly TextSlot[] {
-  const slots = [
-    ..._getCopySlots(context),
-    ..._getLeafSlots(context, "gain"),
-    ..._getLeafSlots(context, "concession"),
-  ];
-  const travel = getChartMotionProgressBounds(context.theme, "travel");
-  const cleared = withStockTextClearance(
-    slots,
-    (["gain", "concession"] as const).flatMap((side) => {
-      const field = side === "gain" ? "gains" : "concessions";
-      const ids = [
-        `sideLabels.${side}`,
-        ...context.input[field].map((_, index) => {
-          return `${field}.${index}.label`;
-        }),
-      ];
-      return ids.map((slotId, index) => {
-        return {
-          slotId,
-          above: ids.slice(0, index),
-          below: ids.slice(index + 1),
-        };
-      });
-    }),
-  );
-  return travel.minimum < 0 || travel.maximum > 1
-    ? cleared.map((slot) => {
-        return _withUncertifiedTravel(slot, context);
-      })
-    : cleared;
-}
+
 function _withUncertifiedTravel(
   slot: TextSlot,
   context: StockTextSlotContext<Input>,
@@ -192,4 +155,43 @@ function _getPointSlot(
     geometry.fontSize,
     geometry.maxLines,
   );
+}
+
+/**
+ * Shares intrinsic fixed-size labels between tradeoffPivotContract and
+ * TradeoffPivot, before their co-moving leaf transforms.
+ */
+export function getTradeoffTextSlots(
+  context: StockTextSlotContext<Input>,
+): readonly TextSlot[] {
+  const slots = [
+    ..._getCopySlots(context),
+    ..._getLeafSlots(context, "gain"),
+    ..._getLeafSlots(context, "concession"),
+  ];
+  const travel = getChartMotionProgressBounds(context.theme, "travel");
+  const cleared = withStockTextClearance(
+    slots,
+    (["gain", "concession"] as const).flatMap((side) => {
+      const field = side === "gain" ? "gains" : "concessions";
+      const ids = [
+        `sideLabels.${side}`,
+        ...context.input[field].map((_, index) => {
+          return `${field}.${index}.label`;
+        }),
+      ];
+      return ids.map((slotId, index) => {
+        return {
+          slotId,
+          above: ids.slice(0, index),
+          below: ids.slice(index + 1),
+        };
+      });
+    }),
+  );
+  return travel.minimum < 0 || travel.maximum > 1
+    ? cleared.map((slot) => {
+        return _withUncertifiedTravel(slot, context);
+      })
+    : cleared;
 }

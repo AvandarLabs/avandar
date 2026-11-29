@@ -1,6 +1,7 @@
-/** Transformed display geometry retains authored grapheme boundaries. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Transformed display geometry retains authored grapheme boundaries. */
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { getTextLayoutFromText } from "../getTextLayoutFromText";
@@ -52,14 +53,7 @@ TRANSFORM_DISPLAY_CASES.forEach(([transform, original, display]) => {
       run: result.value,
     });
     assert.ok(presentation.profile === "generic");
-    assert.equal(
-      presentation.spans
-        .map((span) => {
-          return span.text;
-        })
-        .join(""),
-      display,
-    );
+    assert.equal(presentation.spans.map(prop("text")).join(""), display);
   });
 });
 

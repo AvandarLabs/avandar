@@ -7,11 +7,11 @@ type Props = Pick<
   "input"
 >;
 /** Render the outreach scene heading. */
-export function OutreachSceneHeading(props: Readonly<Props>): ReactNode {
+export function OutreachSceneHeading({ input }: Readonly<Props>): ReactNode {
   return (
     <OutreachCheckedLabel
       slotId="sceneLabel"
-      text={props.input.sceneLabel}
+      text={input.sceneLabel}
       x={50}
       y={38}
       width={850}

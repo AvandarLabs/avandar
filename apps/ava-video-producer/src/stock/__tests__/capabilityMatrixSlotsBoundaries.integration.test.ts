@@ -1,6 +1,7 @@
-/** Geometry, focus, corner, and face regressions for Capability Matrix. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Geometry, focus, corner, and face regressions for Capability Matrix. */
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -75,9 +76,9 @@ test("capability matrix rejects missing glyphs in preflight and drawing while ig
 });
 
 test("capability matrix same-input face boundary passes Figtree while rejecting Inter and Mono on focused column", () => {
-  const changed = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "changed";
-  })!.input;
+  const changed = stockContracts[preset].fixtures.find(
+    propEq("id", "changed"),
+  )!.input;
   assert.equal(
     fixtures.report(preset, changed, getChartSource("figtreeStudio")).ok,
     true,
@@ -296,9 +297,7 @@ test("capability matrix legend and cell right limits clear adjacent glyph stroke
       { ...base, focus: { kind: "none" as const, id: "" } },
       maxStroke,
     )
-    .find((slot) => {
-      return slot.slotId === "capabilities.refill.label";
-    });
+    .find(propEq("slotId", "capabilities.refill.label"));
   assert.ok(refillLabel?.availableBounds);
   assert.equal(
     refillLabel.availableBounds.x + refillLabel.availableBounds.width,

@@ -1,6 +1,7 @@
-/** Utterance To Model Draft face, legacy-role, underline, and socket checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Utterance To Model Draft face, legacy-role, underline, and socket checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -154,12 +155,10 @@ test("utterance to model draft enforces rounded socket corner insets and conditi
     base,
     _patchSemantic({ corner: { cell: 0, scale: 1 } }, "figtreeStudio", 1.5),
   );
-  const roundedRole = roundedSlots.find((slot) => {
-    return slot.slotId === "draft.entities.0.role";
-  });
-  const flatRole = flatSlots.find((slot) => {
-    return slot.slotId === "draft.entities.0.role";
-  });
+  const roundedRole = roundedSlots.find(
+    propEq("slotId", "draft.entities.0.role"),
+  );
+  const flatRole = flatSlots.find(propEq("slotId", "draft.entities.0.role"));
   assert.ok(roundedRole?.availableBounds && flatRole?.availableBounds);
   assert.ok(roundedRole.availableBounds.x > flatRole.availableBounds.x);
   assert.ok(roundedRole.availableBounds.width < flatRole.availableBounds.width);
@@ -175,12 +174,8 @@ test("utterance to model draft enforces rounded socket corner insets and conditi
     thickCheckSource,
   );
   const pendingSlots = fixtures.slots(preset, base, thickCheckSource);
-  const acceptedStatus = acceptedSlots.find((slot) => {
-    return slot.slotId === "review.status";
-  });
-  const pendingStatus = pendingSlots.find((slot) => {
-    return slot.slotId === "review.status";
-  });
+  const acceptedStatus = acceptedSlots.find(propEq("slotId", "review.status"));
+  const pendingStatus = pendingSlots.find(propEq("slotId", "review.status"));
   assert.equal(acceptedStatus?.availableBounds?.width, 857);
   assert.equal(pendingStatus?.availableBounds?.width, 960);
 });

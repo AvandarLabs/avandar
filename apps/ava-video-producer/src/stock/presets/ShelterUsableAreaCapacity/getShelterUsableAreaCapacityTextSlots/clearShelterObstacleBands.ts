@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getBoundsClearedOfObstacles,
   type StockBoundsEdges,
@@ -92,9 +93,7 @@ export function clearShelterObstacleBands(
   return getBoundsClearedOfObstacles({
     bands,
     initial: _createEdgesFromRect(baseRect),
-    obstacles: obstacles.map((obstacle) => {
-      return obstacle.box;
-    }),
+    obstacles: obstacles.map(prop("box")),
   });
 }
 

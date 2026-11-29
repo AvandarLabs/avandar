@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockTextPaint,
@@ -53,9 +54,7 @@ function _applyOrdinalStatusClearance(
   slots: readonly TextSlot[],
   statusId: "labels.matched" | "labels.review",
 ): TextSlot[] {
-  const ordinalSlot = slots.find((slot) => {
-    return slot.slotId === "current.detectorOrdinal";
-  });
+  const ordinalSlot = slots.find(propEq("slotId", "current.detectorOrdinal"));
   const statusSlot = slots.find((slot) => {
     return slot.slotId === statusId;
   });

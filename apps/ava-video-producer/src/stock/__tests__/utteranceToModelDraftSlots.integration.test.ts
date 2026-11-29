@@ -1,6 +1,7 @@
-/** Utterance To Model Draft checked slot inventory and fixture checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Utterance To Model Draft checked slot inventory and fixture checks. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { MeasuredSentenceFixtures as fixtures } from "./MeasuredSentenceFixtures";
@@ -9,36 +10,29 @@ const preset = "utterance-to-model-draft";
 
 test("utterance to model draft declares headings, sentence parts, draft slips, optional attributes, and review captions", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.source",
-      "copy.example",
-      "copy.draft",
-      "sentenceParts.0",
-      "sentenceParts.1",
-      "sentenceParts.2",
-      "sentenceParts.3",
-      "draft.entities.0.copy",
-      "draft.entities.0.role",
-      "draft.entities.0.label",
-      "draft.entities.1.copy",
-      "draft.entities.1.role",
-      "draft.entities.1.label",
-      "draft.relationships.0.copy",
-      "draft.relationships.0.role",
-      "draft.relationships.0.label",
-      "review.reviewerLabel",
-      "review.note",
-      "review.status",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "copy.source",
+    "copy.example",
+    "copy.draft",
+    "sentenceParts.0",
+    "sentenceParts.1",
+    "sentenceParts.2",
+    "sentenceParts.3",
+    "draft.entities.0.copy",
+    "draft.entities.0.role",
+    "draft.entities.0.label",
+    "draft.entities.1.copy",
+    "draft.entities.1.role",
+    "draft.entities.1.label",
+    "draft.relationships.0.copy",
+    "draft.relationships.0.role",
+    "draft.relationships.0.label",
+    "review.reviewerLabel",
+    "review.note",
+    "review.status",
+  ]);
   const changedInput = stockContracts[preset].fixtures[3].input;
-  const changedIds = fixtures.slots(preset, changedInput).map((slot) => {
-    return slot.slotId;
-  });
+  const changedIds = fixtures.slots(preset, changedInput).map(prop("slotId"));
   assert.ok(changedIds.includes("sentenceParts.4"));
   assert.ok(changedIds.includes("draft.attributes.0.copy"));
   assert.ok(changedIds.includes("draft.attributes.0.role"));

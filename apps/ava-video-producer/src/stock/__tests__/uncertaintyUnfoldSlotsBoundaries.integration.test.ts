@@ -1,6 +1,7 @@
-/** Uncertainty Unfold face, clearance, blade collision, and stroke bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Uncertainty Unfold face, clearance, blade collision, and stroke bounds. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -198,9 +199,7 @@ test("uncertainty unfold clamps extreme post-clearance bounds without emitting i
       JSON.stringify(report.issues),
     );
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });

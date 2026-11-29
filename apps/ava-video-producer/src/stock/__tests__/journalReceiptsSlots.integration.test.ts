@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { JournalParameterOfflinePocketFixtures as fixtures } from "./JournalParameterOfflinePocketFixtures";
 
@@ -18,9 +19,7 @@ const COPY_IDS = [
 ];
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("journal receipts declares copy, entry, and mounted receipt slots only when labels are shown", () => {
@@ -71,9 +70,7 @@ test("journal receipts omits receipt slots whose launch cue exceeds frame 179", 
   });
   const slotIds = fixtures
     .slots(preset, denseInput, slowStaggerSource)
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(slotIds.includes("receipts.2.label"));
   assert.ok(!slotIds.includes("receipts.3.label"));
   assert.ok(!slotIds.includes("receipts.4.label"));

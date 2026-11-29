@@ -1,6 +1,7 @@
-/** Release Repair Obligations checked text slot inventory and fixtures. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Release Repair Obligations checked text slot inventory and fixtures. */
+import { prop } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -12,9 +13,7 @@ test("release repair obligations declares captions, artifact rows, raw ordinals,
   const [defaultFixture, minimumFixture, denseFixture, changedFixture] =
     stockContracts[preset].fixtures;
   assert.deepEqual(
-    fixtures.slots(preset, defaultFixture.input).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultFixture.input).map(prop("slotId")),
     [
       "recipientLabel",
       "labels.resolved",
@@ -35,9 +34,7 @@ test("release repair obligations declares captions, artifact rows, raw ordinals,
     ],
   );
   assert.deepEqual(
-    fixtures.slots(preset, minimumFixture.input).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumFixture.input).map(prop("slotId")),
     [
       "recipientLabel",
       "labels.resolved",
@@ -50,9 +47,7 @@ test("release repair obligations declares captions, artifact rows, raw ordinals,
     ],
   );
   assert.deepEqual(
-    fixtures.slots(preset, changedFixture.input).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, changedFixture.input).map(prop("slotId")),
     [
       "recipientLabel",
       "labels.resolved",

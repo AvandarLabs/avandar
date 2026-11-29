@@ -10,11 +10,18 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the status dial layer for StatusCycle. */
-export function StatusDial(props: Readonly<Props>): ReactNode {
+export function StatusDial({
+  textSlots,
+  sketch,
+  accent,
+  shapes,
+  color,
+  stroke,
+}: Readonly<Props>): ReactNode {
   return (
     <>
       <ChartText
-        slot={getChartSlot(props.textSlots, "displayCopy.runStatus")}
+        slot={getChartSlot(textSlots, "displayCopy.runStatus")}
         role="footnote"
       >
         {getStockDisplayCopyFromDescriptor({
@@ -23,11 +30,11 @@ export function StatusDial(props: Readonly<Props>): ReactNode {
       </ChartText>
       <SketchedShape
         shape={{ kind: "circle", cx: 267, cy: 281, r: 42 }}
-        profile={props.sketch.shape}
-        fill={props.accent}
-        fillOpacity={props.shapes.wash(DIAL_FILL_ALPHA)}
-        stroke={props.color.line}
-        strokeWidth={props.shapes.stroke(props.stroke.outline)}
+        profile={sketch.shape}
+        fill={accent}
+        fillOpacity={shapes.wash(DIAL_FILL_ALPHA)}
+        stroke={color.line}
+        strokeWidth={shapes.stroke(stroke.outline)}
       />
     </>
   );

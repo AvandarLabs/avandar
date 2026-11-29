@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { propEq } from "@avandar/utils";
 import { expect } from "@playwright/test";
 import type { VideoThemeDocument } from "../../../src/videoTheme/videoTheme.types";
 
@@ -157,9 +158,7 @@ async function _assertDeliveryMatchesAcknowledgedDraft(
   expect(delivery.themeHash).toBe(options.acknowledgedHash);
   expect(delivery.filmFontSignature).toBe(options.acknowledgedFontSignature);
   expect(
-    delivery.fontInstanceDigests.some((entry) => {
-      return entry.fontId === "figtreeStudio";
-    }),
+    delivery.fontInstanceDigests.some(propEq("fontId", "figtreeStudio")),
   ).toBe(true);
 }
 

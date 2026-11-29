@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop } from "@avandar/utils";
 import { getSha256FromFile } from "./getSha256FromFile";
 import { getPublicAssetPathFromAsset } from "./planHelpers/planHelpers";
 import type { FontAssetDependency } from "../../src/videoTheme/typographyDependencies.types";
@@ -108,11 +108,7 @@ export async function stageSelectedPublicAssets(
 ): Promise<void> {
   const uniqueFonts = _deduplicateFontAssets(options.fontAssets);
   const uniqueMedia = [...new Set(options.mediaAssets)].sort();
-  const reservedFontPaths = new Set(
-    uniqueFonts.map((asset) => {
-      return asset.publicPath;
-    }),
-  );
+  const reservedFontPaths = new Set(uniqueFonts.map(prop("publicPath")));
   _assertNoMediaCollisions({
     mediaAssets: uniqueMedia,
     reservedFontPaths,

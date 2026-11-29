@@ -6,26 +6,30 @@ import type { ReactNode } from "react";
 type Props = CardCompletionData;
 
 /** Renders the card content layer for StaggerCards. */
-export function CardContent(props: Readonly<Props>): ReactNode {
+export function CardContent({
+  textSlots,
+  cardIndex,
+  card,
+}: Readonly<Props>): ReactNode {
   return (
     <>
       <ChartText
-        slot={getChartSlot(props.textSlots, `cards.${props.cardIndex}.number`)}
+        slot={getChartSlot(textSlots, `cards.${cardIndex}.number`)}
         role="pill"
       >
-        0{props.cardIndex + 1}
+        0{cardIndex + 1}
       </ChartText>
       <ChartText
-        slot={getChartSlot(props.textSlots, `cards.${props.cardIndex}.label`)}
+        slot={getChartSlot(textSlots, `cards.${cardIndex}.label`)}
         role="title"
       >
-        {props.card.label}
+        {card.label}
       </ChartText>
       <ChartText
-        slot={getChartSlot(props.textSlots, `cards.${props.cardIndex}.detail`)}
+        slot={getChartSlot(textSlots, `cards.${cardIndex}.detail`)}
         role="secondary"
       >
-        {props.card.detail}
+        {card.detail}
       </ChartText>
     </>
   );

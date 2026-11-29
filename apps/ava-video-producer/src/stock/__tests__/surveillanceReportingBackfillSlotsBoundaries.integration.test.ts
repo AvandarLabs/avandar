@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getBackfillClearanceRelations } from "../presets/SurveillanceReportingBackfill/getSurveillanceReportingBackfillTextSlots/getBackfillClearanceRelations";
 import {
@@ -213,9 +214,7 @@ test("surveillance backfill clamps extreme post-clearance bounds without emittin
     const report = fixtures.report(preset, input, extremeSource);
     assert.equal(report.ok, false);
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });

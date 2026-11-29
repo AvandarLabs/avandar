@@ -1,6 +1,7 @@
-/** Expertise Role Exchange motion easing, tempo, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Expertise Role Exchange motion easing, tempo, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getExpertiseRoleExchangeTimelineFromTheme } from "../presets/ExpertiseRoleExchange/getExpertiseRoleExchangeTextSlots/getExpertiseRoleExchangeTimelineFromTheme";
 import { stockContracts } from "../registry/stockContracts";
@@ -215,9 +216,7 @@ test("expertise role exchange matches Motion.ramp for zero-duration panel and re
   const frame0 = getExpertiseRoleExchangeTimelineFromTheme(
     input,
     makeResolvedVideoThemeFromSource(zeroSource),
-  ).find((pose) => {
-    return pose.frame === 0;
-  });
+  ).find(propEq("frame", 0));
   assert.ok(frame0?.worktableVisible && frame0.toolVisible);
   assert.ok(frame0.peopleVisible[0] && frame0.peopleVisible[1]);
   assert.equal(fixtures.report(preset, input, zeroSource).ok, true);

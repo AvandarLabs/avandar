@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -187,9 +188,7 @@ test("minimum count map suppression guards threshold body textShadow and glow in
   const defaultInput = stockContracts[preset].defaultInput;
   const slot = fixtures
     .slots(preset, defaultInput, fixtures.theme())
-    .find((candidate) => {
-      return candidate.slotId === "minimum";
-    });
+    .find(propEq("slotId", "minimum"));
   assert.ok(slot?.availableBounds);
   assert.equal(slot.availableBounds.x, 434.5);
   assert.equal(slot.availableBounds.width, 115);
@@ -228,10 +227,5 @@ test("minimum count map suppression clamps extreme post-clearance bounds without
   );
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

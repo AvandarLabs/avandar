@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type {
   CatalogFitFixture,
   CatalogFitRunner,
@@ -62,9 +63,7 @@ function _evaluateChunk(
     .filter((fixture) => {
       return !fixture.check();
     })
-    .map((fixture) => {
-      return fixture.id;
-    });
+    .map(prop("id"));
   const checked = options.snapshot.checked + options.batch.length;
   const failedIds = [...options.snapshot.failedIds, ...newFailedIds];
   return {

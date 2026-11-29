@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { Input } from "../presets/OutreachHouseholdRevisits/OutreachHouseholdRevisits.schema";
@@ -9,28 +10,20 @@ import type { Input } from "../presets/OutreachHouseholdRevisits/OutreachHouseho
 const preset = "outreach-household-revisits";
 
 function _getSlotIds(input: Readonly<Input>): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("outreach household revisits declares map, household, and conditional ledger slots with envelopes", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   const defaultSlots = fixtures.slots(preset, defaultInput, fixtures.theme());
-  const defaultIds = new Set(
-    defaultSlots.map((slot) => {
-      return slot.slotId;
-    }),
-  );
+  const defaultIds = new Set(defaultSlots.map(prop("slotId")));
   assert.equal(defaultIds.has("sceneLabel"), true);
   assert.equal(defaultIds.has("copy.map"), true);
   assert.equal(defaultIds.has("households.0.mapIndex"), true);
   assert.equal(defaultIds.has("households.5.label"), true);
   assert.equal(defaultIds.has("ledger.visits.value"), true);
   assert.deepEqual(
-    defaultSlots.find((slot) => {
-      return slot.slotId === "ledger.visits.value";
-    })?.envelopeTexts,
+    defaultSlots.find(propEq("slotId", "ledger.visits.value"))?.envelopeTexts,
     ["0", "1", "2", "3", "4", "5"],
   );
   const toggledIds = new Set(

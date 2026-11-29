@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getBoundsClearedOfObstacles,
   type StockBoundsEdges,
@@ -274,16 +275,7 @@ export function getRecurringLeakPreventionTextSlots(
     entries,
     timeline,
     observationSlotId: observationDescriptor.slotId,
-    phaseSlotIds: phaseDescriptors.map((descriptor) => {
-      return descriptor.slotId;
-    }),
+    phaseSlotIds: phaseDescriptors.map(prop("slotId")),
   });
-  return [
-    ...withStockTextClearance(
-      entries.map((entry) => {
-        return entry.slot;
-      }),
-      relations,
-    ),
-  ];
+  return [...withStockTextClearance(entries.map(prop("slot")), relations)];
 }

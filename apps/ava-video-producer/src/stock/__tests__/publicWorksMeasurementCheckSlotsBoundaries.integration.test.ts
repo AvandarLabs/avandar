@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -242,9 +243,7 @@ test("public works measurement check clamps extreme post-clearance bounds withou
       assert.equal(report.ok, false);
     }
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });

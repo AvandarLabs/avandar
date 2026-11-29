@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -42,38 +43,31 @@ function _render(input: Input, source = getChartSource(), frame = 150) {
 }
 test("detail pure inventory retains event rows and complete animated count envelopes", () => {
   const slots = _slots();
+  assert.deepEqual(slots.map(prop("slotId")), [
+    "copy.context",
+    "copy.before",
+    "copy.after",
+    "labels.original",
+    "labels.simplified",
+    "labels.kept",
+    "labels.removed",
+    "labels.unit",
+    "vertices.kept",
+    "vertices.removed",
+    "tolerance",
+    "events.0",
+    "events.1",
+    "events.2",
+    "events.3",
+  ]);
   assert.deepEqual(
-    slots.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.context",
-      "copy.before",
-      "copy.after",
-      "labels.original",
-      "labels.simplified",
-      "labels.kept",
-      "labels.removed",
-      "labels.unit",
-      "vertices.kept",
-      "vertices.removed",
-      "tolerance",
-      "events.0",
-      "events.1",
-      "events.2",
-      "events.3",
-    ],
-  );
-  assert.deepEqual(
-    slots.find((slot) => {
-      return slot.slotId === "vertices.kept";
-    })?.envelopeTexts,
+    slots.find(propEq("slotId", "vertices.kept"))?.envelopeTexts,
     ["0", "1", "2", "3", "4", "5"],
   );
 });
 test("detail fixed-size fixture paint agrees with pure reports", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
       const source = getScopedVideoThemeSource({
           outer: getChartSource(font),
           inner: {
@@ -97,27 +91,22 @@ test("detail fixed-size fixture paint agrees with pure reports", () => {
         dense: 6,
         changed: 1,
       };
-      assert.deepEqual(
-        slots.map((slot) => {
-          return slot.slotId;
+      assert.deepEqual(slots.map(prop("slotId")), [
+        "copy.context",
+        "copy.before",
+        "copy.after",
+        "labels.original",
+        "labels.simplified",
+        "labels.kept",
+        "labels.removed",
+        "labels.unit",
+        "vertices.kept",
+        "vertices.removed",
+        "tolerance",
+        ...Array.from({ length: eventCounts[fixture.id] }, (_, index) => {
+          return `events.${index}`;
         }),
-        [
-          "copy.context",
-          "copy.before",
-          "copy.after",
-          "labels.original",
-          "labels.simplified",
-          "labels.kept",
-          "labels.removed",
-          "labels.unit",
-          "vertices.kept",
-          "vertices.removed",
-          "tolerance",
-          ...Array.from({ length: eventCounts[fixture.id] }, (_, index) => {
-            return `events.${index}`;
-          }),
-        ],
-      );
+      ]);
       const report = getTextFitReportFromContent({
         item: contract.id,
         revision: 0,
@@ -135,19 +124,19 @@ test("detail fixed-size fixture paint agrees with pure reports", () => {
           return assertGeospatialSlotPaint(layout, markup);
         });
       }
-    }
-  }
+    });
+  });
 });
 test("detail structural capability retains original invalid boundaries", () => {
   const capability = stockContracts["geometry-detail-budget"].textLayout;
   assert.ok(capability);
-  for (const input of [
+  [
     ...INVALID_INPUTS,
     {
       ...DEFAULT_INPUT,
       copy: { ...DEFAULT_INPUT.copy, context: "x".repeat(41) },
     },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -155,7 +144,7 @@ test("detail structural capability retains original invalid boundaries", () => {
       structural = capability.structuralSchema.safeParse(input);
     assert.ok(!classic.success && !structural.success);
     assert.deepEqual(classic.error.issues, structural.error.issues);
-  }
+  });
 });
 
 test("detail unmodified JetBrains question metadata stays a classified unsupported style", () => {
@@ -202,9 +191,7 @@ test("detail full integer hull includes themed negative and overshooting reveal 
   });
   const slots = _slots(DEFAULT_INPUT, source);
   assert.deepEqual(
-    slots.find((slot) => {
-      return slot.slotId === "vertices.kept";
-    })?.envelopeTexts,
+    slots.find(propEq("slotId", "vertices.kept"))?.envelopeTexts,
     [
       "-5",
       "-4",
@@ -290,9 +277,9 @@ test("detail native counts retain body family and question size while classic st
       ],
     },
   });
-  const count = _slots(DEFAULT_INPUT, generic).find((slot) => {
-    return slot.slotId === "vertices.kept";
-  })!;
+  const count = _slots(DEFAULT_INPUT, generic).find(
+    propEq("slotId", "vertices.kept"),
+  )!;
   assert.equal(count.role.fontId, "inter");
   assert.equal(count.role.fontWeight, 700);
   assert.equal(count.tokenPath, "text.graphic.question");
@@ -364,9 +351,7 @@ test("detail mixed native legacy neighbors return structured related-slot failur
       return (
         issue.slotId === "labels.kept" &&
         issue.reason === "unsupported-geometry" &&
-        issue.relatedSlots?.some((slot) => {
-          return slot.slotId === "vertices.kept";
-        })
+        issue.relatedSlots?.some(propEq("slotId", "vertices.kept"))
       );
     }),
   );

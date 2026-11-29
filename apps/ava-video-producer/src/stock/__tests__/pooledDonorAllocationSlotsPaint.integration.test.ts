@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -72,9 +73,7 @@ function _getLiveSlotText(
     );
   });
   if (slot.slotId === "pool.remaining") {
-    const liveRemaining = liveTokens.filter((token) => {
-      return token.owner === "pool";
-    }).length;
+    const liveRemaining = liveTokens.filter(propEq("owner", "pool")).length;
     assert.equal(liveRemaining, purePose.poolRemaining);
     return String(liveRemaining);
   }

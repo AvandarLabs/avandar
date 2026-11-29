@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SupportAllocationAlignmentGisFixtures as fixtures } from "./SupportAllocationAlignmentGisFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -11,9 +12,7 @@ const preset = "pooled-donor-allocation";
 function _getSlotIds(input: unknown, source?: VideoThemeSource): string[] {
   return fixtures
     .slots(preset, input, source ?? fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
 }
 
 function _patchZeroStagger(font = "figtreeStudio"): VideoThemeSource {

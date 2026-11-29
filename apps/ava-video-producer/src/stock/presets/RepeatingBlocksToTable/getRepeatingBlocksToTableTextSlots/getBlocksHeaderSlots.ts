@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getStockLabelSlot,
   STOCK_TEXT_CANVAS,
@@ -106,9 +107,7 @@ export function getBlocksHeaderSlots(
   const fieldSlots = input.fields.map((field, index) => {
     return _createFieldHeadingSlot(field, index, theme);
   });
-  const fieldIds = fieldSlots.map((slot) => {
-    return slot.slotId;
-  });
+  const fieldIds = fieldSlots.map(prop("slotId"));
   const fieldRelations: StockTextNeighbors[] = fieldSlots.map((slot, index) => {
     return {
       slotId: slot.slotId,

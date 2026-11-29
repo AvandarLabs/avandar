@@ -2,12 +2,11 @@ import { GeospatialLabels } from "../../geospatial/GeospatialLabels";
 import { useClassTextSlots } from "../ClassTextSlotsContext";
 import { getClassZonePositionFromIndex } from "../getClassGeometry";
 import type { ReactNode } from "react";
+
+type Props = { index: number; x: number; y: number };
+
 /** Applies the tile pose after its intrinsic label layout is fixed. */
-export function ZoneLabels({
-  index,
-  x,
-  y,
-}: Readonly<{ index: number; x: number; y: number }>): ReactNode {
+export function ZoneLabels({ index, x, y }: Readonly<Props>): ReactNode {
   const origin = getClassZonePositionFromIndex(index);
   const dx = x - origin.x,
     dy = y - origin.y;

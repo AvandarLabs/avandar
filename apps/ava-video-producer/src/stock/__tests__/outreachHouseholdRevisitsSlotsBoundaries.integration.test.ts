@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -135,28 +136,24 @@ function _patchEmphasisStroke(width: number): VideoThemeSource {
 test("outreach household revisits tightens mapIndex bottom for visit stamps, heavy walls, and roof strokes", () => {
   const base = stockContracts[preset].fixtures[3].input;
   const source = fixtures.theme("figtreeStudio");
-  const stampedSlot = fixtures.slots(preset, base, source).find((slot) => {
-    return slot.slotId === "households.0.mapIndex";
-  });
+  const stampedSlot = fixtures
+    .slots(preset, base, source)
+    .find(propEq("slotId", "households.0.mapIndex"));
   const unstampedSlot = fixtures
     .slots(preset, { ...base, showVisitStamps: false }, source)
-    .find((slot) => {
-      return slot.slotId === "households.0.mapIndex";
-    });
+    .find(propEq("slotId", "households.0.mapIndex"));
   assert.ok(stampedSlot?.availableBounds && unstampedSlot?.availableBounds);
   assert.ok(
     stampedSlot.availableBounds.y + stampedSlot.availableBounds.height <
       unstampedSlot.availableBounds.y + unstampedSlot.availableBounds.height,
   );
   const heavyWall = _patchEmphasisStroke(10);
-  const heavyStamped = fixtures.slots(preset, base, heavyWall).find((slot) => {
-    return slot.slotId === "households.0.mapIndex";
-  });
+  const heavyStamped = fixtures
+    .slots(preset, base, heavyWall)
+    .find(propEq("slotId", "households.0.mapIndex"));
   const heavyUnstamped = fixtures
     .slots(preset, { ...base, showVisitStamps: false }, heavyWall)
-    .find((slot) => {
-      return slot.slotId === "households.0.mapIndex";
-    });
+    .find(propEq("slotId", "households.0.mapIndex"));
   assert.ok(heavyStamped?.availableBounds && heavyUnstamped?.availableBounds);
   assert.ok(
     heavyStamped.availableBounds.y + heavyStamped.availableBounds.height <=
@@ -195,9 +192,7 @@ test("outreach household revisits rejects collinear worker collisions across map
   );
   assert.equal(workerReport.ok, false);
   assert.ok(
-    workerReport.issues.some((issue) => {
-      return issue.slotId === "households.1.mapIndex";
-    }),
+    workerReport.issues.some(propEq("slotId", "households.1.mapIndex")),
     JSON.stringify(workerReport.issues),
   );
 });
@@ -221,9 +216,7 @@ test("outreach household revisits rejects later household leader collisions acro
   );
   assert.equal(leaderReport.ok, false);
   assert.ok(
-    leaderReport.issues.some((issue) => {
-      return issue.slotId === "households.0.mapIndex";
-    }),
+    leaderReport.issues.some(propEq("slotId", "households.0.mapIndex")),
     JSON.stringify(leaderReport.issues),
   );
 });
@@ -243,10 +236,5 @@ test("outreach household revisits clamps extreme post-clearance bounds without e
   );
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

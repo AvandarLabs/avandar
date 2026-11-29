@@ -1,6 +1,7 @@
-/** Entity Spine Assembly painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Entity Spine Assembly painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -195,9 +196,7 @@ test("entity spine assembly retains large valid Classic data role while generic 
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "observations.0.id";
-    }),
+    genericReport.issues.some(propEq("slotId", "observations.0.id")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

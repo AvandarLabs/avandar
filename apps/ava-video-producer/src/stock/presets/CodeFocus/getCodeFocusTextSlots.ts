@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import {
   FIRST_LINE_Y,
@@ -108,13 +109,7 @@ function _getLineSlot(
     slotId: `lines.${index}${isGutter ? ".gutter" : ""}`,
     fieldPath: ["lines", index],
     roleName: isGutter ? "lineNumber" : "code",
-    text: isGutter
-      ? String(index + 1)
-      : codeTokens
-          .map((token) => {
-            return token.text;
-          })
-          .join(""),
+    text: isGutter ? String(index + 1) : codeTokens.map(prop("text")).join(""),
     x: isGutter ? 111 : 144,
     y: FIRST_LINE_Y + index * LINE_STEP,
     anchor: isGutter ? "end" : "start",

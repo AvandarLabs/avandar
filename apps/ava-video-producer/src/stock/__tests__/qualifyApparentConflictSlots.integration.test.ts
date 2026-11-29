@@ -1,6 +1,7 @@
-/** Qualify Apparent Conflict checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Qualify Apparent Conflict checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
@@ -20,9 +21,7 @@ function _zeroDividerTheme(font: string): VideoThemeSource {
 test("qualify apparent conflict declares opening, mark, statement, connector, and qualifier slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "openingLabel",
       "mark",

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { withStockTextClearance } from "../../../primitives/stockTextSlots";
 import {
@@ -56,11 +57,7 @@ export function getSchoolCostSatchelTextSlots({
     ...getSatchelExpenseSlots(context),
     ...lowerSlots,
   ];
-  const mountedIds = new Set(
-    rawSlots.map((slot) => {
-      return slot.slotId;
-    }),
-  );
+  const mountedIds = new Set(rawSlots.map(prop("slotId")));
   const cleared = withStockTextClearance(
     rawSlots,
     getSatchelClearanceRelations(ordered, mountedIds),

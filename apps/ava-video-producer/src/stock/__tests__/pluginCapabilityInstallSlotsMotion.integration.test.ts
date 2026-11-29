@@ -1,6 +1,7 @@
-/** Plugin Capability Install motion easing, tempo, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Plugin Capability Install motion easing, tempo, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getPluginInstallTimelineFromTheme } from "../presets/PluginCapabilityInstall/PluginCapabilityInstallTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
@@ -234,14 +235,10 @@ test("plugin capability install matches Motion.ramp for zero-duration reveal ram
   });
   const resolved = makeResolvedVideoThemeFromSource(zeroDurationSource);
   const timeline = getPluginInstallTimelineFromTheme(input, resolved);
-  const frame91 = timeline.find((pose) => {
-    return pose.frame === 91;
-  });
+  const frame91 = timeline.find(propEq("frame", 91));
   assert.ok(frame91, "timeline includes frame 91");
   assert.equal(frame91.talliesVisible, true);
-  const frame0 = timeline.find((pose) => {
-    return pose.frame === 0;
-  });
+  const frame0 = timeline.find(propEq("frame", 0));
   assert.ok(frame0, "timeline includes frame 0");
   assert.equal(frame0.talliesVisible, false);
 

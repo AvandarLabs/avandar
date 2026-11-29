@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -41,9 +42,7 @@ function _getExposedMaterialDiagnostic(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): FractionSlotDiagnostic | undefined {
-  const hasBox = input.representations.some((representation) => {
-    return representation.material !== "counters";
-  });
+  const hasBox = input.representations.some(propNotEq("material", "counters"));
   return getFractionSlotDiagnostic({
     theme,
     ...(hasBox

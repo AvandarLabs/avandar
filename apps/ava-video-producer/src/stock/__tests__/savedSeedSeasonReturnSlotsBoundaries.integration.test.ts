@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getSeedClearanceRelations } from "../presets/SavedSeedSeasonReturn/getSavedSeedSeasonReturnTextSlots/getSeedClearanceRelations";
 import {
@@ -263,9 +264,7 @@ test("saved-seed-season-return clamps extreme post-clearance bounds without emit
     const report = fixtures.report(preset, input, extremeSource);
     assert.equal(report.ok, false);
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });

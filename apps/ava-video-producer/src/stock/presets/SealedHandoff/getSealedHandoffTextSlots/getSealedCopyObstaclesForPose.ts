@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { SealedFramePose } from "../SealedHandoffTextGeometry";
@@ -107,16 +108,8 @@ function _getBandVerticalExtent(
     return { topY: 0, bottomY: 0 };
   }
   return {
-    topY: Math.min(
-      ...bands.map((band) => {
-        return band.yMin;
-      }),
-    ),
-    bottomY: Math.max(
-      ...bands.map((band) => {
-        return band.yMax;
-      }),
-    ),
+    topY: Math.min(...bands.map(prop("yMin"))),
+    bottomY: Math.max(...bands.map(prop("yMax"))),
   };
 }
 

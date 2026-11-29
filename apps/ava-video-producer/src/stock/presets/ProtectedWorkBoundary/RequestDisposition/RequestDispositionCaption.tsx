@@ -7,13 +7,15 @@ type Props = Pick<
   "input"
 >;
 /** Render the request disposition caption. */
-export function RequestDispositionCaption(props: Readonly<Props>): ReactNode {
+export function RequestDispositionCaption({
+  input,
+}: Readonly<Props>): ReactNode {
   const slotId =
-    props.input.request.placement === "defer"
+    input.request.placement === "defer"
       ? "labels.deferred"
       : "labels.rescheduled";
   return (
-    <g data-disposition-caption={props.input.request.placement}>
+    <g data-disposition-caption={input.request.placement}>
       <BoundaryCheckedSlot slotId={slotId} />
     </g>
   );

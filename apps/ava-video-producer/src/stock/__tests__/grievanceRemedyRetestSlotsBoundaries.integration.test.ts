@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { GrievanceHabitatDialogueLocationFixtures as fixtures } from "./GrievanceHabitatDialogueLocationFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -235,9 +236,7 @@ test("grievance remedy retest clamps extreme post-clearance bounds without emitt
     const report = fixtures.report(preset, input, extremeSource);
     assert.equal(report.ok, false);
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });

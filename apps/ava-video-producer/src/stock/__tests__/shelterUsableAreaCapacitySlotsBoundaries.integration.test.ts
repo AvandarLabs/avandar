@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getShelterClearanceRelations } from "../presets/ShelterUsableAreaCapacity/getShelterUsableAreaCapacityTextSlots/getShelterClearanceRelations";
 import {
@@ -221,9 +222,7 @@ test("shelter-usable-area-capacity clamps extreme post-clearance bounds without 
     const report = fixtures.report(preset, input, extremeSource);
     assert.equal(report.ok, false);
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });

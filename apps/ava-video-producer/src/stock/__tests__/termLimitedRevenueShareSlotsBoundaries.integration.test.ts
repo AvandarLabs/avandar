@@ -1,6 +1,7 @@
-/** Term Limited Revenue Share face, stroke, dot, and transitive bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Term Limited Revenue Share face, stroke, dot, and transitive bounds. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { RevenueBoundaryApertureSupportFixtures as fixtures } from "./RevenueBoundaryApertureSupportFixtures";
@@ -140,12 +141,12 @@ test("term limited revenue share catches TermTurn heavy-stroke growth and amount
     stackedNearTurn,
     heavyTurnSource,
   );
-  const defaultTermSlot = termSlotsDefault.find((slot) => {
-    return slot.slotId === "arrangement.termBoundaryLabel";
-  });
-  const heavyTermSlot = termSlotsHeavy.find((slot) => {
-    return slot.slotId === "arrangement.termBoundaryLabel";
-  });
+  const defaultTermSlot = termSlotsDefault.find(
+    propEq("slotId", "arrangement.termBoundaryLabel"),
+  );
+  const heavyTermSlot = termSlotsHeavy.find(
+    propEq("slotId", "arrangement.termBoundaryLabel"),
+  );
   assert.ok(defaultTermSlot?.availableBounds && heavyTermSlot?.availableBounds);
   assert.ok(
     heavyTermSlot.availableBounds.x > defaultTermSlot.availableBounds.x,
@@ -216,12 +217,10 @@ test("term limited revenue share enforces transitive legend-to-example and perio
     emptyMiddleLegend,
     tallSource,
   );
-  const operatingSlot = emptyMiddleSlots.find((slot) => {
-    return slot.slotId === "copy.operating";
-  });
-  const retainedSlot = emptyMiddleSlots.find((slot) => {
-    return slot.slotId === "copy.retained";
-  });
+  const operatingSlot = emptyMiddleSlots.find(
+    propEq("slotId", "copy.operating"),
+  );
+  const retainedSlot = emptyMiddleSlots.find(propEq("slotId", "copy.retained"));
   assert.ok(operatingSlot?.availableBounds && retainedSlot?.availableBounds);
   assert.ok(
     operatingSlot.availableBounds.x + operatingSlot.availableBounds.width <=

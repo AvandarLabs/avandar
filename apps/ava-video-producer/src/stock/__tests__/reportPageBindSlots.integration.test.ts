@@ -1,6 +1,7 @@
-/** Report Page Bind checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Report Page Bind checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
 
@@ -9,9 +10,7 @@ const preset = "report-page-bind";
 test("report page bind declares header, section copy, conditional page numbers, and tray slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "reportTitle",
       "byline",
@@ -29,9 +28,7 @@ test("report page bind declares header, section copy, conditional page numbers, 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   const minimumIds = fixtures
     .slots(preset, minimumInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !minimumIds.some((slotId) => {
       return slotId.endsWith(".pageNumber");
@@ -43,9 +40,7 @@ test("report page bind declares header, section copy, conditional page numbers, 
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.equal(changedIds.length, 13);
   assert.ok(changedIds.includes("sections.2.pageNumber"));
 });

@@ -1,6 +1,7 @@
-/** Underline stroke and empty-locator clearance tests for Provenance. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Underline stroke and empty-locator clearance tests for Provenance. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -69,9 +70,9 @@ test("provenance peelback enforces underline stroke collision against selected e
     base,
     _patchSource({ stroke: { hairline: 12, scale: 3 } }, "figtreeStudio", 1.5),
   );
-  const selectedTitleBounds = thickFocalLinkSlots.find((candidate) => {
-    return candidate.slotId === "sources.0.title";
-  })!.availableBounds!;
+  const selectedTitleBounds = thickFocalLinkSlots.find(
+    propEq("slotId", "sources.0.title"),
+  )!.availableBounds!;
   assert.equal(selectedTitleBounds.x, 2);
   const thickFocalLink = fixtures.report(
     preset,

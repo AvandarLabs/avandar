@@ -1,6 +1,7 @@
-/** Keyed Row Zipper checked text slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Keyed Row Zipper checked text slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { PickerZipperDrilldownFixtures as fixtures } from "./PickerZipperDrilldownFixtures";
@@ -9,50 +10,40 @@ const preset = "keyed-row-zipper";
 
 test("keyed row zipper declares headings, facing keys, literal row values, and left-join missing partners", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, defaultInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "labels.title",
-      "labels.left",
-      "labels.right",
-      "labels.key",
-      "labels.result",
-      "labels.unmatched",
-      "leftRows.0.key",
-      "leftRows.0.value",
-      "leftRows.1.key",
-      "leftRows.1.value",
-      "leftRows.1.missingPartner",
-      "leftRows.2.key",
-      "leftRows.2.value",
-      "rightRows.0.key",
-      "rightRows.0.value",
-      "rightRows.1.key",
-      "rightRows.1.value",
-      "rightRows.2.key",
-      "rightRows.2.value",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, defaultInput).map(prop("slotId")), [
+    "labels.title",
+    "labels.left",
+    "labels.right",
+    "labels.key",
+    "labels.result",
+    "labels.unmatched",
+    "leftRows.0.key",
+    "leftRows.0.value",
+    "leftRows.1.key",
+    "leftRows.1.value",
+    "leftRows.1.missingPartner",
+    "leftRows.2.key",
+    "leftRows.2.value",
+    "rightRows.0.key",
+    "rightRows.0.value",
+    "rightRows.1.key",
+    "rightRows.1.value",
+    "rightRows.2.key",
+    "rightRows.2.value",
+  ]);
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
-  assert.deepEqual(
-    fixtures.slots(preset, minimumInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "labels.title",
-      "labels.left",
-      "labels.right",
-      "labels.key",
-      "labels.result",
-      "leftRows.0.key",
-      "leftRows.0.value",
-      "rightRows.0.key",
-      "rightRows.0.value",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, minimumInput).map(prop("slotId")), [
+    "labels.title",
+    "labels.left",
+    "labels.right",
+    "labels.key",
+    "labels.result",
+    "leftRows.0.key",
+    "leftRows.0.value",
+    "rightRows.0.key",
+    "rightRows.0.value",
+  ]);
 });
 
 test("keyed row zipper classifies all shipped fixtures honestly across Classic and curated faces", () => {

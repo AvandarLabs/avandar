@@ -11,12 +11,13 @@ type Props = Pick<
 >;
 
 /** Render the drill context heading. */
-export function DrillContextHeading(props: Readonly<Props>): ReactNode {
+export function DrillContextHeading({
+  frame,
+  input,
+}: Readonly<Props>): ReactNode {
   const slot = useStockWrappedTextSlot("contextHeading");
   const text =
-    props.frame < DrillTiming.CHILD_CUE
-      ? props.input.dimensions[0]
-      : props.input.labels.context;
+    frame < DrillTiming.CHILD_CUE ? input.dimensions[0] : input.labels.context;
   return (
     <FitText
       slotContext={withDrillHeadingText(slot, text)}

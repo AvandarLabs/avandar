@@ -1,6 +1,7 @@
-/** Motion easing, tempo, and rough-sketch checks for Ordered Lock. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, and rough-sketch checks for Ordered Lock. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -130,9 +131,7 @@ test("ordered lock acquisition attributes rough box and rough shape accurately w
     JSON.stringify(roughBoxReport.issues),
   );
   assert.equal(
-    roughBoxReport.issues.some((issue) => {
-      return issue.slotId === "operations.0.label";
-    }),
+    roughBoxReport.issues.some(propEq("slotId", "operations.0.label")),
     false,
   );
 

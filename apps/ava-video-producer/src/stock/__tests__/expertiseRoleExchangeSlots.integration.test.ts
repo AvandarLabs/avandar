@@ -1,6 +1,7 @@
-/** Expertise Role Exchange checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Expertise Role Exchange checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PermissionVolumeExpertiseRecognitionFixtures as fixtures } from "./PermissionVolumeExpertiseRecognitionFixtures";
 
@@ -9,9 +10,7 @@ const preset = "expertise-role-exchange";
 test("expertise role exchange declares example, participant, phase, attribution, and closing slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.example",
       "people.0.label",
@@ -37,9 +36,7 @@ test("expertise role exchange declares example, participant, phase, attribution,
   const minimumInput = stockContracts[preset].fixtures[1].input;
   const minimumIds = fixtures
     .slots(preset, minimumInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !minimumIds.includes("people.0.roleLabel") &&
       !minimumIds.includes("people.1.roleLabel"),

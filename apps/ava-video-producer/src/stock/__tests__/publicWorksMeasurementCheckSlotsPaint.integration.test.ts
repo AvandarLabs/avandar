@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -124,12 +125,7 @@ test("MeasurementCheckedLabel throws in isolation via renderDirect and rejects m
     labels: { ...base.labels, difference: "Difference 界" },
   };
   const report = fixtures.report(preset, failingDiff, source);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["labels.difference"],
-  );
+  assert.deepEqual(report.issues.map(prop("slotId")), ["labels.difference"]);
   assert.throws(() => {
     return fixtures.renderDirect(preset, failingDiff, source, 150);
   }, /labels\.difference/);

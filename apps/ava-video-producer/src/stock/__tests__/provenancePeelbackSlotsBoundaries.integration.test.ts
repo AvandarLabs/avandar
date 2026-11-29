@@ -1,6 +1,7 @@
-/** Geometry, face-boundary, and underline tests for Provenance Peelback. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Geometry, face-boundary, and underline tests for Provenance Peelback. */
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -136,18 +137,14 @@ test("provenance peelback enforces fan rotation interior, summary tab separation
   );
   const fanSlot = fixtures
     .slots(preset, tallUnselected, fanSource)
-    .find((candidate) => {
-      return candidate.slotId === "sources.1.excerpt";
-    })!;
+    .find(propEq("slotId", "sources.1.excerpt"))!;
   const parallelSlot = fixtures
     .slots(
       preset,
       { ...tallUnselected, sourceArrangement: "parallel-sheets" as const },
       fanSource,
     )
-    .find((candidate) => {
-      return candidate.slotId === "sources.1.excerpt";
-    })!;
+    .find(propEq("slotId", "sources.1.excerpt"))!;
   assert.ok(
     fanSlot.availableBounds!.height < parallelSlot.availableBounds!.height,
   );
@@ -166,9 +163,7 @@ test("provenance peelback enforces fan rotation interior, summary tab separation
   );
   const summaryTextBounds = fixtures
     .slots(preset, tabBoundaryInput, tabBoundarySource)
-    .find((candidate) => {
-      return candidate.slotId === "summary.text";
-    })!.availableBounds!;
+    .find(propEq("slotId", "summary.text"))!.availableBounds!;
   assert.equal(summaryTextBounds.y + summaryTextBounds.height, 219.5);
   const summaryOverflow = fixtures.report(
     preset,
@@ -185,9 +180,7 @@ test("provenance peelback enforces fan rotation interior, summary tab separation
   const getTabWidth = (scale: number) => {
     return fixtures
       .slots(preset, base, _patchSource({ corner: { scale } }))
-      .find((candidate) => {
-        return candidate.slotId === "citationLabel";
-      })!.availableBounds!.width;
+      .find(propEq("slotId", "citationLabel"))!.availableBounds!.width;
   };
   assert.ok(getTabWidth(3) < getTabWidth(0));
 });
@@ -234,9 +227,7 @@ test("provenance peelback attributes rough box and rough shape geometry to exact
     ),
   );
   assert.equal(
-    roughShape.issues.some((issue) => {
-      return issue.slotId === "sources.1.excerpt";
-    }),
+    roughShape.issues.some(propEq("slotId", "sources.1.excerpt")),
     false,
   );
 });

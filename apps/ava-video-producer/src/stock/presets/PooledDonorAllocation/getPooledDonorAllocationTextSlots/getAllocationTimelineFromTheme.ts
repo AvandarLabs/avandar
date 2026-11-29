@@ -269,9 +269,7 @@ export function getAllocationTimelineFromTheme(
       tokens,
       scoop: _getScoopPose(input, theme, tokens, settledTokens, frame),
       envelopeClose: getAllocationProgress(theme, "exit", frame, 118, 14),
-      poolRemaining: tokens.filter((token) => {
-        return token.owner === "pool";
-      }).length,
+      poolRemaining: tokens.filter(propEq("owner", "pool")).length,
       arrivedCounts: input.requests.map((request) => {
         return tokens.filter((token) => {
           return token.arrived && token.requestId === request.id;

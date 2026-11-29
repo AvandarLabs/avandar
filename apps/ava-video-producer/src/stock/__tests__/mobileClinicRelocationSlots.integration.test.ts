@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { Input } from "../presets/MobileClinicRelocation/MobileClinicRelocation.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/MobileClinicRelocation/MobileClinicReloca
 const preset = "mobile-clinic-relocation";
 
 function _getSlotIds(input: Readonly<Input>): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("mobile clinic relocation declares map, site, slot, people, and conditional ledger slots", () => {
@@ -81,9 +80,7 @@ test("mobile clinic relocation classifies shipped fixtures across Classic and cu
         });
       } else {
         assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.some(propEq("reason", "unsupported-sequence")),
           `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
         );
       }

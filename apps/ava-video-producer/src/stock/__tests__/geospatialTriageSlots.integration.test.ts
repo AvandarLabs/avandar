@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -89,11 +90,9 @@ function _expected(input: Input): string[] {
 }
 
 test("triage checked producer inventories every fixture and classic retains all source text", () => {
-  for (const fixture of contract.fixtures) {
+  contract.fixtures.forEach((fixture) => {
     assert.deepEqual(
-      _slots(fixture.input).map((slot) => {
-        return slot.slotId;
-      }),
+      _slots(fixture.input).map(prop("slotId")),
       _expected(fixture.input),
     );
     assert.equal(
@@ -104,15 +103,15 @@ test("triage checked producer inventories every fixture and classic retains all 
     assert.doesNotThrow(() => {
       return _render(fixture.input, getChartSource("arial"));
     });
-  }
+  });
 });
 test("triage default curated preflight and drawing share every mounted slot", () => {
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
     const report = _report(DEFAULT_INPUT, source);
     assert.equal(report.ok, true, JSON.stringify(report.issues));
     const markup = _render(DEFAULT_INPUT, source);
-    for (const measured of Object.values(report.layouts)) {
+    Object.values(report.layouts).forEach((measured) => {
       const index = Number(measured.slot.fieldPath[1]);
       const positions = [
         [257.7777777777778, 261.6666666666667],
@@ -124,7 +123,7 @@ test("triage default curated preflight and drawing share every mounted slot", ()
         ? { x: positions[index][0], y: positions[index][1] + 4 }
         : undefined;
       assertGeospatialSlotPaint(measured, markup, pose);
-    }
+    });
 
     assert.deepEqual(
       [...markup.matchAll(/data-text-slot="([^"]+)"/g)]
@@ -134,15 +133,15 @@ test("triage default curated preflight and drawing share every mounted slot", ()
         .sort(),
       _expected(DEFAULT_INPUT).sort(),
     );
-  }
+  });
 });
 test("triage standalone and structural validation preserve semantic and malformed rejection", () => {
   const capability = stockContracts["coordinate-quality-triage"].textLayout;
   assert.ok(capability);
-  for (const input of [
+  [
     ...INVALID_INPUTS,
     { ...DEFAULT_INPUT, rows: [DEFAULT_INPUT.rows[0], DEFAULT_INPUT.rows[0]] },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -150,7 +149,7 @@ test("triage standalone and structural validation preserve semantic and malforme
     const structural = capability.structuralSchema.safeParse(input);
     assert.ok(!classic.success && !structural.success);
     assert.deepEqual(structural.error.issues, classic.error.issues);
-  }
+  });
   assert.deepEqual(
     parseStockInput({ preset: "coordinate-quality-triage" }),
     DEFAULT_INPUT,
@@ -158,8 +157,8 @@ test("triage standalone and structural validation preserve semantic and malforme
 });
 
 test("triage curated fixture admissions classify unsupported changed source honestly", () => {
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
       const source = getChartSource(font);
       const report = _report(fixture.input, source);
       if (fixture.id === "changed") {
@@ -179,7 +178,7 @@ test("triage curated fixture admissions classify unsupported changed source hone
           true,
           `${font}/${fixture.id}: ${JSON.stringify(report.issues)}`,
         );
-        for (const frame of [0, 65, 150]) {
+        [0, 65, 150].forEach((frame) => {
           const markup = _render(fixture.input, source, frame);
           assert.deepEqual(
             [...markup.matchAll(/data-text-slot="([^"]+)"/g)]
@@ -189,10 +188,10 @@ test("triage curated fixture admissions classify unsupported changed source hone
               .sort(),
             _expected(fixture.input).sort(),
           );
-        }
+        });
       }
-    }
-  }
+    });
+  });
 });
 
 test("geospatial neighboring text reserves every anchored finite count state", async () => {
@@ -255,7 +254,7 @@ test("triage real font boundary shares canonical key diagnostics with direct dra
   assert.doesNotThrow(() => {
     return _render(DEFAULT_INPUT, source("figtreeStudio"));
   });
-  for (const font of ["inter", "jetbrainsMono"]) {
+  ["inter", "jetbrainsMono"].forEach((font) => {
     const report = _report(DEFAULT_INPUT, source(font));
     assert.equal(report.ok, false);
     assert.ok(
@@ -270,7 +269,7 @@ test("triage real font boundary shares canonical key diagnostics with direct dra
     assert.throws(() => {
       return _render(DEFAULT_INPUT, source(font));
     }, /rows\.0\.key/);
-  }
+  });
 });
 test("triage raw classic role edits remain unbounded and generic enforces actual full travel", () => {
   const huge = getGeospatialHugeSource;
@@ -370,9 +369,7 @@ test("triage rough and mixed inherited neighbors fail with contextual source ide
       return (
         issue.slotId === "labels.plotted" &&
         issue.reason === "unsupported-geometry" &&
-        issue.relatedSlots?.some((slot) => {
-          return slot.slotId === "outcomes.plotted.count";
-        })
+        issue.relatedSlots?.some(propEq("slotId", "outcomes.plotted.count"))
       );
     }),
   );

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, valNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
@@ -60,20 +61,14 @@ test("generic data flow text rejects unverified rough box geometry", () => {
       ],
     },
   });
-  for (const preset of PRESETS.filter((candidate) => {
-    return candidate !== "packet-stream";
-  })) {
+  PRESETS.filter(valNotEq("packet-stream")).forEach((preset) => {
     const report = _report(preset, stockContracts[preset].defaultInput, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-geometry";
-      }),
-    );
+    assert.ok(report.issues.some(propEq("reason", "unsupported-geometry")));
     assert.throws(() => {
       return _render(preset, stockContracts[preset].defaultInput, source);
     }, /unsupported-geometry/);
-  }
+  });
 });
 
 test("every generic raw text glyph uses its reported source and anchored baseline", () => {
@@ -216,12 +211,7 @@ test("source name rejects the neighboring chip's visible outline in preflight", 
   const { input, source } = _getSourceNameNeighborFixture(34, 1);
   const report = _report("source-merge", input, source);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["sources.0.name"],
-  );
+  assert.deepEqual(report.issues.map(prop("slotId")), ["sources.0.name"]);
   assert.equal(report.issues[0].reason, "word-overflow");
   assert.deepEqual(report.issues[0].fieldPath, ["sources", 0, "name"]);
 });
@@ -233,11 +223,13 @@ test("source name drawing rejects the neighboring chip outline without parser me
   }, /source-merge\/sources\.0\.name: word-overflow/);
 });
 
-for (const [description, width, alpha, scale] of [
-  ["normal", 1, 1, 1],
-  ["hidden thick", 34, 0, 1],
-  ["scaled thin", 34, 1, 0.5],
-] as const) {
+(
+  [
+    ["normal", 1, 1, 1],
+    ["hidden thick", 34, 0, 1],
+    ["scaled thin", 34, 1, 0.5],
+  ] as const
+).forEach(([description, width, alpha, scale]) => {
   test(`source name retains its authored baseline with a ${description} chip outline`, () => {
     const fixture = _getSourceNameNeighborFixture(width, alpha, scale);
     const report = _report("source-merge", fixture.input, fixture.source);
@@ -250,7 +242,7 @@ for (const [description, width, alpha, scale] of [
       /data-text-slot="sources\.0\.name"/,
     );
   });
-}
+});
 
 test("source name clearance uses the effective scaled chip stroke", () => {
   const fixture = _getSourceNameNeighborFixture(17, 1, 2);

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { HandoverConvoyPracticeSatchelFixtures as fixtures } from "./HandoverConvoyPracticeSatchelFixtures";
 
@@ -10,9 +11,7 @@ const preset = "practice-to-work-sample";
 test("practice to work sample declares header, settings, workpieces, caption, learner, and measurement slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "task.instruction",
       "settingLabels.practice",
@@ -37,9 +36,7 @@ function _assertCuratedFixture(
   if (fixtureId === "dense") {
     assert.equal(report.ok, false, `dense/${font} must reject CJK`);
     assert.ok(
-      report.issues.every((issue) => {
-        return issue.reason === "unsupported-sequence";
-      }),
+      report.issues.every(propEq("reason", "unsupported-sequence")),
       JSON.stringify(report.issues),
     );
     return;

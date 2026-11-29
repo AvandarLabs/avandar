@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getBoundsClearedOfObstacles,
   type StockBoundsEdges,
@@ -131,11 +132,7 @@ function _getPoolRemainingSlot(
   if (!input.showAllocationTotals) {
     return [];
   }
-  const witnesses = _getDistinctWitnesses(
-    timeline.map((pose) => {
-      return pose.poolRemaining;
-    }),
-  );
+  const witnesses = _getDistinctWitnesses(timeline.map(prop("poolRemaining")));
   const settled = timeline[150]?.poolRemaining ?? 0;
   const baseSlot = createAllocationRawSlot({
     theme,

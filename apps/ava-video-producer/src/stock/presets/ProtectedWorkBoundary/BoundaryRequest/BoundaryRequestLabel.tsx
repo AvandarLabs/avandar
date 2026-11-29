@@ -7,12 +7,12 @@ type Props = Pick<
   "position"
 >;
 /** Render the boundary request label. */
-export function BoundaryRequestLabel(props: Readonly<Props>): ReactNode {
+export function BoundaryRequestLabel({ position }: Readonly<Props>): ReactNode {
   return (
     <BoundaryCheckedSlot
       slotId="request.label"
-      x={props.position.x + 7}
-      y={props.position.y + 20}
+      x={position.x + 7}
+      y={position.y + 20}
     />
   );
 }

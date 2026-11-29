@@ -1,6 +1,7 @@
-/** Recurring Leak Prevention slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Recurring Leak Prevention slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PluginTransferSnapshotLeakFixtures as fixtures } from "./PluginTransferSnapshotLeakFixtures";
 
@@ -9,9 +10,7 @@ const preset = "recurring-leak-prevention";
 test("recurring leak prevention declares example, fixture, worker, phase, repair, and observation slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.example",
       "fixtureLabel",
@@ -26,9 +25,7 @@ test("recurring leak prevention declares example, fixture, worker, phase, repair
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.example",
       "fixtureLabel",
@@ -46,9 +43,7 @@ test("recurring leak prevention declares example, fixture, worker, phase, repair
   assert.deepEqual(
     fixtures
       .slots(preset, untestedWithCaptions, fixtures.theme())
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
     [
       "labels.example",
       "fixtureLabel",

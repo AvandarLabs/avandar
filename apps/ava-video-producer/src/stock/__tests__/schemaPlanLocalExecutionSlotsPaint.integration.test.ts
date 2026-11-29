@@ -1,6 +1,7 @@
-/** Schema Plan Local Execution painted spans, 12 faces, Classic, and glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Schema Plan Local Execution painted spans, 12 faces, Classic, and glyphs. */
+import { propEq, valNotEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -43,9 +44,7 @@ test("schema plan local execution checked paint matches Node preflight across ou
 
     const settledMarkup = fixtures.render(preset, input, source, 150);
     Object.keys(report.layouts)
-      .filter((slotId) => {
-        return slotId !== "copy.before";
-      })
+      .filter(valNotEq("copy.before"))
       .forEach((slotId) => {
         assertGeospatialSlotPaint(report.layouts[slotId], settledMarkup);
       });
@@ -157,9 +156,7 @@ test("schema plan local execution retains large valid Classic data role while ge
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "localRows.0.category";
-    }),
+    genericReport.issues.some(propEq("slotId", "localRows.0.category")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

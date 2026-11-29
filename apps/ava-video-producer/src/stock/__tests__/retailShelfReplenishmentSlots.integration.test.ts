@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -13,9 +14,7 @@ const { classic, render, report, slots, theme } =
 const PRESET = "retail-shelf-replenishment";
 
 test("retail-shelf-replenishment declares order, good, quantity, rail, and caption slots conditionally", () => {
-  const defaultIds = slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(defaultIds, [
     "labels.order",
     "goods.0.label",
@@ -33,9 +32,7 @@ test("retail-shelf-replenishment declares order, good, quantity, rail, and capti
       ...DEFAULT_INPUT,
       showOrderSlip: false,
       showQuantityLabels: false,
-    }).map((slot) => {
-      return slot.slotId;
-    }),
+    }).map(prop("slotId")),
   );
   assert.equal(toggledIds.has("labels.order"), false);
   assert.equal(toggledIds.has("goods.0.quantity"), false);

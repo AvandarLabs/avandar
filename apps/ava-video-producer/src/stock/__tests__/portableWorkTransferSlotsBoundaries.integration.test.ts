@@ -1,6 +1,7 @@
-/** Portable Work Transfer face, corner, bench, hand, and clearance bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Portable Work Transfer face, corner, bench, hand, and clearance bounds. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getVisibleTransferCopyPoses } from "../presets/PortableWorkTransfer/getPortableWorkTransferTextSlots/getTransferCoverSlots";
 import { getTransferTimelineFromTheme } from "../presets/PortableWorkTransfer/PortableWorkTransferTextGeometry";
@@ -252,9 +253,7 @@ test("portable work transfer rejects partially occluded copy labels under a clos
   );
   assert.equal(partialFail.ok, false);
   assert.ok(
-    partialFail.issues.some((issue) => {
-      return issue.slotId === "artifacts.1.copy.label";
-    }),
+    partialFail.issues.some(propEq("slotId", "artifacts.1.copy.label")),
     JSON.stringify(partialFail.issues),
   );
   assert.throws(() => {
@@ -281,9 +280,7 @@ test("portable work transfer rejects partially occluded copy labels under a clos
   const denseFail = fixtures.report(preset, awaitingDense, slowStaggerSource);
   assert.equal(denseFail.ok, false);
   assert.ok(
-    denseFail.issues.some((issue) => {
-      return issue.slotId === "artifacts.3.copy.label";
-    }),
+    denseFail.issues.some(propEq("slotId", "artifacts.3.copy.label")),
     JSON.stringify(denseFail.issues),
   );
   assert.throws(() => {

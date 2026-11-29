@@ -1,6 +1,7 @@
-/** Query Column Cache Growth painted spans, 12 faces, Classic, and glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Query Column Cache Growth painted spans, 12 faces, Classic, and glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -149,9 +150,7 @@ test("query column cache growth retains large valid Classic data role while gene
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "columns.0.cells.0.0";
-    }),
+    genericReport.issues.some(propEq("slotId", "columns.0.cells.0.0")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

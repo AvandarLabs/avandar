@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -100,9 +101,7 @@ export function getRegistrationExpectedIds(input: Input): string[] {
 export function createRegistrationWrappedSlot(): WrappedTextSlot & {
   fontSize: 16;
 } {
-  const base = getRegistrationSlots().find((entry) => {
-    return entry.slotId === "copy.context";
-  })!;
+  const base = getRegistrationSlots().find(propEq("slotId", "copy.context"))!;
   return {
     ...base,
     policy: "wrap",
@@ -189,7 +188,7 @@ export function assertRegistrationPositions(
   report: TextFitReport,
   markup: string,
 ): void {
-  for (const [id, measured] of Object.entries(report.layouts)) {
+  Object.entries(report.layouts).forEach(([id, measured]) => {
     assert.ok(measured.profile === "generic");
     const text = markup.match(
       new RegExp(
@@ -223,5 +222,5 @@ export function assertRegistrationPositions(
     });
     assert.deepEqual(spans, expected, id);
     _assertSources(text[1], measured);
-  }
+  });
 }

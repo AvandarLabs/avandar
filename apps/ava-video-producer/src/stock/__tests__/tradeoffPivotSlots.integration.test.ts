@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralFitTextFixtures as fixtures } from "./GeneralFitTextFixtures";
@@ -8,20 +9,15 @@ import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 const preset = "tradeoff-pivot";
 test("tradeoff inventory includes priority, both leaves and every point before reveal", () => {
   const slots = fixtures.slots(preset, stockContracts[preset].defaultInput);
-  assert.deepEqual(
-    slots.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "approach",
-      "priorityStatement",
-      "sideLabels.gain",
-      "gains.0.label",
-      "gains.1.label",
-      "sideLabels.concession",
-      "concessions.0.label",
-    ],
-  );
+  assert.deepEqual(slots.map(prop("slotId")), [
+    "approach",
+    "priorityStatement",
+    "sideLabels.gain",
+    "gains.0.label",
+    "gains.1.label",
+    "sideLabels.concession",
+    "concessions.0.label",
+  ]);
   assert.deepEqual(
     slots.map((slot) => {
       return [slot.x, slot.y, slot.fontSize];
@@ -50,16 +46,14 @@ test("every tradeoff fixture preserves Classic admission and explicit curated co
       assert.equal(report.ok, fixture.id !== "dense", `${fixture.id}/${font}`);
       if (!report.ok) {
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
         );
         assert.throws(() => {
           return fixtures.render(preset, fixture.input, source);
         }, /tradeoff-pivot.*approach/);
         continue;
       }
-      for (const frame of [0, 50, 85, 150]) {
+      [0, 50, 85, 150].forEach((frame) => {
         const markup = fixtures.render(preset, fixture.input, source, frame);
         assert.equal(
           (markup.match(/<text\b/g) ?? []).length,
@@ -68,7 +62,7 @@ test("every tradeoff fixture preserves Classic admission and explicit curated co
         Object.values(report.layouts).forEach((layout) => {
           return assertGeospatialSlotPaint(layout, markup);
         });
-      }
+      });
     }
   }
 });
@@ -101,16 +95,16 @@ test("tradeoff priority has a real-font height boundary at its authored baseline
 });
 test("tradeoff rejects malformed source before slot lookup", () => {
   const input = stockContracts[preset].defaultInput;
-  for (const invalid of [
+  [
     null,
     {},
     { ...input, approach: "A".repeat(41) },
     { ...input, gains: [] },
-  ]) {
+  ].forEach((invalid) => {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
-  }
+  });
 });
 
 test("tradeoff-pivot checked paint selects all twelve real instances through its data role", () => {
@@ -118,8 +112,8 @@ test("tradeoff-pivot checked paint selects all twelve real instances through its
     ...stockContracts[preset].defaultInput,
     approach: "a\tCafe\u0301 01 ␍",
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const weight of ["400", "500", "600", "700"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    ["400", "500", "600", "700"].forEach((weight) => {
       const source = fixtures.source(font, weight);
       const report = fixtures.report(preset, input, source);
       assert.equal(report.ok, true, JSON.stringify(report.issues));
@@ -135,18 +129,14 @@ test("tradeoff-pivot checked paint selects all twelve real instances through its
       const glyphs = heading.layout.lines.flatMap((line) => {
         return line.run.graphemes;
       });
-      const accent = glyphs.find((glyph) => {
-        return glyph.text === "É";
-      });
-      const control = glyphs.find((glyph) => {
-        return glyph.text === "␍";
-      });
+      const accent = glyphs.find(propEq("text", "É"));
+      const control = glyphs.find(propEq("text", "␍"));
       assert.deepEqual([accent?.start, accent?.end], [5, 7]);
       assert.equal(control?.source.fontId, "controlSymbols");
       assert.equal(control?.source.weight, 400);
       assert.equal(heading.style.figures, "tabular");
-    }
-  }
+    });
+  });
 });
 test("tradeoff-pivot retains large Classic tracking edits while generic reports actual geometry", () => {
   const input = stockContracts[preset].defaultInput;

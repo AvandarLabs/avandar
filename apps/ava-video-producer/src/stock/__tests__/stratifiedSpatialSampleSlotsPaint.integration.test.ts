@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -140,9 +141,7 @@ function _getIssueSlotIds(
   input: Readonly<Input>,
   source: VideoThemeSource,
 ): string[] {
-  return fixtures.report(preset, input, source).issues.map((issue) => {
-    return issue.slotId;
-  });
+  return fixtures.report(preset, input, source).issues.map(prop("slotId"));
 }
 
 test("stratified spatial sample painted SVG spans match preflight across raw keys, wrapped labels, and animated counts", () => {

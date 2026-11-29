@@ -1,6 +1,7 @@
-/** Shared Foundation slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Shared Foundation slot inventory and shipped fixture outcomes. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 
@@ -9,9 +10,9 @@ const preset = "shared-foundation";
 test("shared foundation declares connector, both approach cards, and foundation copy slots", () => {
   stockContracts[preset].fixtures.forEach((fixture) => {
     assert.deepEqual(
-      fixtures.slots(preset, fixture.input, fixtures.theme()).map((slot) => {
-        return slot.slotId;
-      }),
+      fixtures
+        .slots(preset, fixture.input, fixtures.theme())
+        .map(prop("slotId")),
       [
         "openingConnector",
         "approaches.0.label",
@@ -46,9 +47,7 @@ test("shared foundation classifies shipped fixtures honestly across Classic and 
           });
         } else {
           assert.ok(
-            report.issues.some((issue) => {
-              return issue.reason === "unsupported-sequence";
-            }),
+            report.issues.some(propEq("reason", "unsupported-sequence")),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
           );
         }

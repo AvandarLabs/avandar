@@ -12,19 +12,6 @@ import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTe
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { LineTraceInput } from "./LineTrace.schema";
 
-/** Complete chart labels, independent of the trace reveal. */
-export function getLineTraceTextSlots({
-  input,
-  theme,
-}: StockTextSlotContext<LineTraceInput>): readonly SingleLineTextSlot[] {
-  return [
-    ..._getHeadingAndGridSlots({ input, theme }),
-    ..._getPeriodsSlots({ input, theme }),
-    ..._getLegendSlots({ input, theme }),
-    ..._getSampleNoteSlots({ input, theme }),
-  ];
-}
-
 function _getHeadingAndGridSlots({
   input,
   theme,
@@ -203,5 +190,18 @@ function _getGridSlots({
         classicValidation: { policy: "unbounded" },
       });
     }),
+  ];
+}
+
+/** Complete chart labels, independent of the trace reveal. */
+export function getLineTraceTextSlots({
+  input,
+  theme,
+}: StockTextSlotContext<LineTraceInput>): readonly SingleLineTextSlot[] {
+  return [
+    ..._getHeadingAndGridSlots({ input, theme }),
+    ..._getPeriodsSlots({ input, theme }),
+    ..._getLegendSlots({ input, theme }),
+    ..._getSampleNoteSlots({ input, theme }),
   ];
 }

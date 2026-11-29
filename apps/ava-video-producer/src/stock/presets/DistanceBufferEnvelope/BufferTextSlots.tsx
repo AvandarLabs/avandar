@@ -5,11 +5,13 @@ import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.t
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
+type Props = { input: Input; children: ReactNode };
+
 /** Supplies intrinsic checked geometry without changing classic SVG nesting. */
 export function BufferTextSlots({
   input,
   children,
-}: Readonly<{ input: Input; children: ReactNode }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   return (
     <BufferTextSlotsContext.Provider

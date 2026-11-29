@@ -1,6 +1,7 @@
-/** Geometry, face-boundary, and clearance tests for Workspace Capacity. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Geometry, face-boundary, and clearance tests for Workspace Capacity. */
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -156,9 +157,9 @@ test("workspace capacity extension top headings clear each other, tray top, and 
       );
     },
   );
-  const retainedBounds = fixtures.slots(preset, base).find((candidate) => {
-    return candidate.slotId === "copy.retained";
-  })!.availableBounds!;
+  const retainedBounds = fixtures
+    .slots(preset, base)
+    .find(propEq("slotId", "copy.retained"))!.availableBounds!;
   assert.ok(retainedBounds.y > 158);
   assert.equal(retainedBounds.y + retainedBounds.height, 219.5);
   const roughReport = fixtures.report(
@@ -177,16 +178,15 @@ test("workspace capacity extension top headings clear each other, tray top, and 
 });
 
 test("workspace capacity extension pending caption clears connector edge, example footer, and rough link", () => {
-  const minimum = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "minimum";
-  })!.input;
-  const dense = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
+  const minimum = stockContracts[preset].fixtures.find(
+    propEq("id", "minimum"),
+  )!.input;
+  const dense = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  )!.input;
   const getPendingBounds = (input: typeof minimum) => {
-    return fixtures.slots(preset, input).find((candidate) => {
-      return candidate.slotId === "copy.pending";
-    })!.availableBounds!;
+    return fixtures.slots(preset, input).find(propEq("slotId", "copy.pending"))!
+      .availableBounds!;
   };
   assert.equal(getPendingBounds(minimum).width, 160);
   assert.equal(getPendingBounds(dense).width, 590);
@@ -220,13 +220,12 @@ test("workspace capacity extension pending caption clears connector edge, exampl
 });
 
 test("workspace capacity extension example footer reserves pending tab bottom only when overlapping", () => {
-  const minimum = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "minimum";
-  })!.input;
+  const minimum = stockContracts[preset].fixtures.find(
+    propEq("id", "minimum"),
+  )!.input;
   const getExampleBounds = (input: typeof minimum) => {
-    return fixtures.slots(preset, input).find((candidate) => {
-      return candidate.slotId === "copy.example";
-    })!.availableBounds!;
+    return fixtures.slots(preset, input).find(propEq("slotId", "copy.example"))!
+      .availableBounds!;
   };
   assert.equal(getExampleBounds(minimum).y, 565.5);
   const shortExample = {
@@ -244,9 +243,9 @@ test("workspace capacity extension example footer reserves pending tab bottom on
     ),
   );
   assert.equal(
-    fixtures.report(preset, shortExample, roughBox).issues.some((issue) => {
-      return issue.slotId === "copy.example";
-    }),
+    fixtures
+      .report(preset, shortExample, roughBox)
+      .issues.some(propEq("slotId", "copy.example")),
     false,
   );
 });

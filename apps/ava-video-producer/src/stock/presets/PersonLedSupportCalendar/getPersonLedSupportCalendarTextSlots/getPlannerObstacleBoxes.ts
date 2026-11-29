@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   PLANNER_UNIT_HALF_STROKE,
   getPlannerCellBox,
@@ -198,9 +199,7 @@ function _getSupportAndGhostObstacles(
   metrics: Readonly<PlannerThemeMetrics>,
   includeSupportCard: boolean,
 ): PlannerPoseObstacles {
-  const support = input.commitments.find((item) => {
-    return item.kind === "support";
-  });
+  const support = input.commitments.find(propEq("kind", "support"));
   const ghostBoxes =
     pose.ghostVisible && support
       ? getPlannerRectBorderBoxes(

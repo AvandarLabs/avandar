@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -158,9 +159,7 @@ test("resident-budget-ballots admits Classic, hides disabled totals, and throws 
 test("resident-budget-ballots rejects live text drift on BallotCheckedLabel and TallyTotal", () => {
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const declared = slots(PRESET, CLEAN_TOTALS_INPUT, source);
-  const totalSlot = declared.find((slot) => {
-    return slot.slotId === "projects.0.total";
-  });
+  const totalSlot = declared.find(propEq("slotId", "projects.0.total"));
   if (!totalSlot || totalSlot.policy !== "single-line") {
     throw new Error("Expected single-line tally total slot");
   }

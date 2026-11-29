@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Motion } from "../../motion";
@@ -81,9 +82,7 @@ function _getIssueSlotIds(
   input: Readonly<Input>,
   source: VideoThemeSource,
 ): string[] {
-  return fixtures.report(preset, input, source).issues.map((issue) => {
-    return issue.slotId;
-  });
+  return fixtures.report(preset, input, source).issues.map(prop("slotId"));
 }
 
 test("voluntary reunion painted SVG spans match preflight across acceptance and travel frames", () => {

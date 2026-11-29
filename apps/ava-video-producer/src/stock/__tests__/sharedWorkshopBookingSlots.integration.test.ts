@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
@@ -11,9 +12,7 @@ const CURATED_FACES = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 
 test("shared-workshop-booking declares captions, ruler, machine, and per-request slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const resolvedIds = fixtures.slots(preset, defaultInput).map((slot) => {
-    return slot.slotId;
-  });
+  const resolvedIds = fixtures.slots(preset, defaultInput).map(prop("slotId"));
   assert.deepEqual(resolvedIds, [
     "labels.example",
     "labels.requested",
@@ -34,9 +33,7 @@ test("shared-workshop-booking declares captions, ruler, machine, and per-request
   const unresolvedIds = new Set(
     fixtures
       .slots(preset, stockContracts[preset].fixtures[4].input)
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
   );
   assert.ok(unresolvedIds.has("labels.unresolved"));
 });
@@ -62,11 +59,7 @@ test("shared-workshop-booking classifies shipped fixtures honestly across Classi
         );
       } else if (fixture.id === "dense") {
         assert.equal(report.ok, false);
-        assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
-        );
+        assert.ok(report.issues.some(propEq("reason", "unsupported-sequence")));
       } else {
         assert.equal(
           report.ok,

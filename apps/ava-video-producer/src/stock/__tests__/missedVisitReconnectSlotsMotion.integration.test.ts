@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -218,9 +219,7 @@ test("missed visit reconnect attributes doorstep rough shape on sceneLabel when 
   };
   const sceneSlot = fixtures
     .slots(preset, oneDoorstep, fixtures.theme())
-    .find((slot) => {
-      return slot.slotId === "sceneLabel";
-    });
+    .find(propEq("slotId", "sceneLabel"));
   assert.ok(sceneSlot?.availableBounds);
   assert.ok(sceneSlot.availableBounds.height <= 146.5 + 1e-6);
   const shapeReport = fixtures.report(

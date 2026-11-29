@@ -3,11 +3,14 @@ import { getCoordinateQualityTriageTextSlots } from "./getCoordinateQualityTriag
 import { TriageTextSlotsContext } from "./TriageTextSlotsContext";
 import type { Input } from "./CoordinateQualityTriage.schema";
 import type { ReactNode } from "react";
+
+type Props = { input: Input; children: ReactNode };
+
 /** Supplies intrinsic text slots to the triage drawing children. */
 export function TriageTextSlots({
   input,
   children,
-}: Readonly<{ input: Input; children: ReactNode }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const slots = getCoordinateQualityTriageTextSlots({
     input,

@@ -9,10 +9,18 @@ import type { ReactNode } from "react";
 type Props = LaneTrackData & { laneIndex: number };
 
 /** Renders the lane track layer for PacketStream. */
-export function LaneTrack(props: Readonly<Props>): ReactNode {
+export function LaneTrack({
+  lane,
+  laneIndex,
+  laneColor,
+  sketch,
+  color,
+  shapes,
+  stroke,
+}: Readonly<Props>): ReactNode {
   const { label } = getPacketStreamLaneLayout({
-    label: props.lane.label,
-    index: props.laneIndex,
+    label: lane.label,
+    index: laneIndex,
     theme: GraphicThemeHooks.useGraphicTheme(),
   });
   return (
@@ -23,15 +31,15 @@ export function LaneTrack(props: Readonly<Props>): ReactNode {
         y={label.y}
         slotContext={label}
         size={LANE_LABEL_SIZE}
-        fill={props.laneColor}
+        fill={laneColor}
       >
-        {props.lane.label}
+        {lane.label}
       </Text>
       <SketchedShape
-        shape={{ kind: "path", d: `M230 ${props.lane.y} H805` }}
-        profile={props.sketch.shape}
-        stroke={props.color.line}
-        strokeWidth={props.shapes.stroke(props.stroke.outline)}
+        shape={{ kind: "path", d: `M230 ${lane.y} H805` }}
+        profile={sketch.shape}
+        stroke={color.line}
+        strokeWidth={shapes.stroke(stroke.outline)}
       />
     </>
   );

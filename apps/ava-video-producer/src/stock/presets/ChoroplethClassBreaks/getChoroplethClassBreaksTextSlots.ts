@@ -14,39 +14,6 @@ import type { GeospatialTextNeighbors } from "../geospatial/geospatialTextSlots"
 import type { Input } from "./ChoroplethClassBreaks.schema";
 
 const ITEM = "choropleth-class-breaks";
-/** Declares every choropleth label at full reveal for preflight and drawing. */
-export function getChoroplethClassBreaksTextSlots({
-  input,
-  theme,
-}: StockTextSlotContext<Input>): readonly TextSlot[] {
-  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
-  const stroke = _stroke(theme);
-  const slots = [
-    label(["copy", "context"], input.copy.context, 48, 28, 864, 14, 1),
-    {
-      ...label(["copy", "before"], input.copy.before, 48, 72, 440, 14, 3),
-      availableBounds: {
-        x: 0,
-        y: 0,
-        width: 542 - stroke,
-        height: 154 - stroke,
-      },
-      unsupportedGeometry: _rough(theme),
-    },
-    {
-      ...label(["copy", "after"], input.copy.after, 542, 72, 370, 14, 3),
-      availableBounds: { x: 542, y: 0, width: 418, height: 130 - stroke },
-      unsupportedGeometry: _rough(theme),
-    },
-    ...input.zones.flatMap((_, index) => {
-      return _zoneSlots(input, theme, index);
-    }),
-    ...input.schemes.flatMap((_, index) => {
-      return _legendSlots(input, theme, index);
-    }),
-  ];
-  return withGeospatialTextClearance(slots, _relations(input));
-}
 function _stroke(theme: ResolvedVideoTheme): number {
   return (theme.semantic.stroke.hairline * theme.semantic.stroke.scale) / 2;
 }
@@ -222,4 +189,38 @@ function _relations(input: Input): GeospatialTextNeighbors[] {
       });
     }),
   ];
+}
+
+/** Declares every choropleth label at full reveal for preflight and drawing. */
+export function getChoroplethClassBreaksTextSlots({
+  input,
+  theme,
+}: StockTextSlotContext<Input>): readonly TextSlot[] {
+  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
+  const stroke = _stroke(theme);
+  const slots = [
+    label(["copy", "context"], input.copy.context, 48, 28, 864, 14, 1),
+    {
+      ...label(["copy", "before"], input.copy.before, 48, 72, 440, 14, 3),
+      availableBounds: {
+        x: 0,
+        y: 0,
+        width: 542 - stroke,
+        height: 154 - stroke,
+      },
+      unsupportedGeometry: _rough(theme),
+    },
+    {
+      ...label(["copy", "after"], input.copy.after, 542, 72, 370, 14, 3),
+      availableBounds: { x: 542, y: 0, width: 418, height: 130 - stroke },
+      unsupportedGeometry: _rough(theme),
+    },
+    ...input.zones.flatMap((_, index) => {
+      return _zoneSlots(input, theme, index);
+    }),
+    ...input.schemes.flatMap((_, index) => {
+      return _legendSlots(input, theme, index);
+    }),
+  ];
+  return withGeospatialTextClearance(slots, _relations(input));
 }

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenClassroomClusterColdChainFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -214,10 +215,5 @@ test("chosen service access clamps extreme post-clearance bounds without emittin
 
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

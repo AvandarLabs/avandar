@@ -1,6 +1,7 @@
-/** Contribution Weave slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Contribution Weave slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PanelJigTableWeaveFixtures as fixtures } from "./PanelJigTableWeaveFixtures";
 
@@ -9,9 +10,7 @@ const preset = "contribution-weave";
 test("contribution weave declares warp, weft, and caption slots only when labels are shown", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "warp.0.label",
       "warp.1.label",
@@ -27,9 +26,7 @@ test("contribution weave declares warp, weft, and caption slots only when labels
 
   const denseInput = stockContracts[preset].fixtures[2].input;
   assert.deepEqual(
-    fixtures.slots(preset, denseInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, denseInput, fixtures.theme()).map(prop("slotId")),
     [
       "warp.0.label",
       "warp.1.label",

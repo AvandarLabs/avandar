@@ -44,7 +44,7 @@ test("generic ignores frozen classic width and target text", () => {
   );
 });
 
-for (const width of [0, -1, NaN, Infinity]) {
+[0, -1, NaN, Infinity].forEach((width) => {
   test(`invalid frozen reference width ${width} is explicit`, () => {
     const slot = _getSlot();
     const result = getStockTextLayoutFromSlot({
@@ -57,4 +57,4 @@ for (const width of [0, -1, NaN, Infinity]) {
       assert.equal(result.issues[0].field, "classicReference");
     }
   });
-}
+});

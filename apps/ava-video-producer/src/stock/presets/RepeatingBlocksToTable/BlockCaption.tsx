@@ -34,32 +34,42 @@ function _shiftHeadingSlot(
 }
 
 /** A readable block heading and optional ordinal stay keyed by their color. */
-export function BlockCaption(props: Readonly<Props>): ReactNode {
+export function BlockCaption({
+  index,
+  poseKind,
+  x,
+  y,
+  opacity,
+  width,
+  accent,
+  heading,
+  showBlockNumbers,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const baseSlot = useStockWrappedTextSlot(
-    `blocks.${props.index}.${props.poseKind}Heading`,
+    `blocks.${index}.${poseKind}Heading`,
   );
-  const headingSlot = _shiftHeadingSlot(baseSlot, props.x, props.y);
+  const headingSlot = _shiftHeadingSlot(baseSlot, x, y);
   return (
-    <g opacity={props.opacity}>
+    <g opacity={opacity}>
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M${props.x} ${props.y + 37} h${props.width}`,
+          d: `M${x} ${y + 37} h${width}`,
         }}
         profile={tokens.sketch.shape}
-        stroke={props.accent}
+        stroke={accent}
       />
       <LabelSlots
-        labels={[[props.heading, props.x + 30, props.y, 190, 12, 3]]}
+        labels={[[heading, x + 30, y, 190, 12, 3]]}
         slotContexts={[headingSlot]}
       />
-      {props.showBlockNumbers ? (
+      {showBlockNumbers ? (
         <BlockNumberText
-          slotId={`blocks.${props.index}.${props.poseKind}Number`}
-          index={props.index}
-          x={props.x + 4}
-          y={props.y}
+          slotId={`blocks.${index}.${poseKind}Number`}
+          index={index}
+          x={x + 4}
+          y={y}
         />
       ) : undefined}
     </g>

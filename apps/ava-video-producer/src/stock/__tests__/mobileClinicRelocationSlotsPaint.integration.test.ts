@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -131,9 +132,7 @@ test("mobile clinic relocation checked paint components throw individually in di
     }),
   };
   assert.deepEqual(
-    fixtures.report(preset, badPerson, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, badPerson, source).issues.map(prop("slotId")),
     ["people.0.label"],
   );
   assert.throws(() => {

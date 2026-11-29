@@ -20,7 +20,7 @@ const common = {
 };
 
 test("single-line and wrapped unsupported geometry forward the actual producer source", () => {
-  for (const policy of ["single-line", "wrap"] as const) {
+  (["single-line", "wrap"] as const).forEach((policy) => {
     const geometry = {
       ...common,
       unsupportedGeometry: "scale-arrive" as const,
@@ -38,20 +38,22 @@ test("single-line and wrapped unsupported geometry forward the actual producer s
       }),
       [["values.0", "unsupported-geometry", "motion.tempo"]],
     );
-  }
+  });
 });
 
 test("unset single-line and wrapped geometry sources retain all existing default mappings", () => {
-  for (const [unsupportedGeometry, expected] of [
-    ["rough-pill", "sketch.box"],
-    ["rough-shape", "sketch.shape"],
-    ["rough-box", "sketch.box"],
-    ["rough-edge", "components.Edge.sketch"],
-    ["legacy-neighbor", "legacy-neighbor"],
-    ["scale-arrive", "motion.entranceStyle"],
-    ["text-effect", "text-effect"],
-  ] as const) {
-    for (const policy of ["single-line", "wrap"] as const) {
+  (
+    [
+      ["rough-pill", "sketch.box"],
+      ["rough-shape", "sketch.shape"],
+      ["rough-box", "sketch.box"],
+      ["rough-edge", "components.Edge.sketch"],
+      ["legacy-neighbor", "legacy-neighbor"],
+      ["scale-arrive", "motion.entranceStyle"],
+      ["text-effect", "text-effect"],
+    ] as const
+  ).forEach(([unsupportedGeometry, expected]) => {
+    (["single-line", "wrap"] as const).forEach((policy) => {
       const geometry = { ...common, unsupportedGeometry };
       const slot =
         policy === "single-line"
@@ -61,6 +63,6 @@ test("unset single-line and wrapped geometry sources retain all existing default
       assert.ok(!result.ok);
       assert.equal(result.issues[0].field, expected);
       assert.equal(result.issues[0].reason, "unsupported-geometry");
-    }
-  }
+    });
+  });
 });

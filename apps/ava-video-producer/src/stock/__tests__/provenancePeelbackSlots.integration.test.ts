@@ -1,6 +1,7 @@
-/** Provenance Peelback checked slot inventory and fixture checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Provenance Peelback checked slot inventory and fixture checks. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralPdfProvenanceFixtures as fixtures } from "./GeneralPdfProvenanceFixtures";
@@ -9,46 +10,36 @@ const preset = "provenance-peelback";
 
 test("provenance peelback declares summary, citation tab, and selection-aware source slots", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "summary.label",
-      "summary.text",
-      "citationLabel",
-      "sources.0.title",
-      "sources.0.locator",
-      "sources.0.excerpt",
-      "sources.1.title",
-      "sources.1.locator",
-      "sources.1.excerpt",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "summary.label",
+    "summary.text",
+    "citationLabel",
+    "sources.0.title",
+    "sources.0.locator",
+    "sources.0.excerpt",
+    "sources.1.title",
+    "sources.1.locator",
+    "sources.1.excerpt",
+  ]);
   const withoutLocators = fixtures.slots(preset, {
     ...input,
     showLocators: false,
   });
-  assert.deepEqual(
-    withoutLocators.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "summary.label",
-      "summary.text",
-      "citationLabel",
-      "sources.0.title",
-      "sources.0.excerpt",
-      "sources.1.title",
-      "sources.1.excerpt",
-    ],
-  );
-  const selectedExcerpt = fixtures.slots(preset, input).find((slot) => {
-    return slot.slotId === "sources.0.excerpt";
-  });
-  const unselectedExcerpt = fixtures.slots(preset, input).find((slot) => {
-    return slot.slotId === "sources.1.excerpt";
-  });
+  assert.deepEqual(withoutLocators.map(prop("slotId")), [
+    "summary.label",
+    "summary.text",
+    "citationLabel",
+    "sources.0.title",
+    "sources.0.excerpt",
+    "sources.1.title",
+    "sources.1.excerpt",
+  ]);
+  const selectedExcerpt = fixtures
+    .slots(preset, input)
+    .find(propEq("slotId", "sources.0.excerpt"));
+  const unselectedExcerpt = fixtures
+    .slots(preset, input)
+    .find(propEq("slotId", "sources.1.excerpt"));
   assert.equal(selectedExcerpt?.y, 92);
   assert.equal(unselectedExcerpt?.y, 82);
 });

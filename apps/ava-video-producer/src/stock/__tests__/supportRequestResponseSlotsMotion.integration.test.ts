@@ -1,6 +1,7 @@
-/** Support Request Response travel/reveal easing, tempo, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Support Request Response travel/reveal easing, tempo, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getSupportTimelineFromTheme } from "../presets/SupportRequestResponse/SupportRequestTextGeometry";
@@ -184,12 +185,8 @@ test("support request response matches Motion.ramp for zero-duration reveal, whi
   );
   const resolved = makeResolvedVideoThemeFromSource(zeroDurationSource);
   const timeline = getSupportTimelineFromTheme(input, resolved);
-  const frame0 = timeline.find((pose) => {
-    return pose.frame === 0;
-  });
-  const frame90 = timeline.find((pose) => {
-    return pose.frame === 90;
-  });
+  const frame0 = timeline.find(propEq("frame", 0));
+  const frame90 = timeline.find(propEq("frame", 90));
   assert.ok(frame0, "timeline includes frame 0");
   assert.equal(frame0.requestVisible, true);
   assert.equal(frame0.worktableVisible, true);

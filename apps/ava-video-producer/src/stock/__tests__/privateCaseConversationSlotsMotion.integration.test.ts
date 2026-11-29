@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -178,12 +179,7 @@ test("private case conversation admits valid tempo, skips blank supporter diagno
     clearVisible,
     _patchRoughSketch("box"),
   );
-  assert.equal(
-    roughBox.issues.some((issue) => {
-      return issue.slotId === "people.2.label";
-    }),
-    false,
-  );
+  assert.equal(roughBox.issues.some(propEq("slotId", "people.2.label")), false);
 });
 
 test("private case conversation attributes rough box and rough shape differentially", () => {

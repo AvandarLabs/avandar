@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
@@ -11,9 +12,9 @@ const CURATED_FACES = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 
 test("saved-seed-season-return declares header, season, balance, and optional quantity slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const withQuantities = fixtures.slots(preset, defaultInput).map((slot) => {
-    return slot.slotId;
-  });
+  const withQuantities = fixtures
+    .slots(preset, defaultInput)
+    .map(prop("slotId"));
   assert.deepEqual(withQuantities, [
     "evidenceLabel",
     "crop.label",
@@ -32,9 +33,7 @@ test("saved-seed-season-return declares header, season, balance, and optional qu
   ]);
   const withoutQuantities = fixtures
     .slots(preset, { ...defaultInput, showQuantities: false })
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.deepEqual(withoutQuantities, withQuantities.slice(0, 10));
 });
 
@@ -53,11 +52,7 @@ test("saved-seed-season-return certifies every shipped fixture across Classic an
       );
       if (fixture.id === "dense") {
         assert.equal(report.ok, false, `${font}/dense must reject CJK glyphs`);
-        assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
-        );
+        assert.ok(report.issues.some(propEq("reason", "unsupported-sequence")));
       } else {
         assert.equal(
           report.ok,

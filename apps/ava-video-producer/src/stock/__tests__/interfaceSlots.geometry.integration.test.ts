@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import {
@@ -71,7 +72,7 @@ test("short authored words pass every curated style without fitting or repositio
     ],
     showArrow: false,
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getInterfaceSource(font);
     const report = getInterfaceReport("word-reveal", input, source);
     assert.equal(report.ok, true, JSON.stringify(report.issues));
@@ -90,10 +91,10 @@ test("short authored words pass every curated style without fitting or repositio
       renderInterface("word-reveal", input, source),
       /data-text-slot="words.2.word"/,
     );
-  }
+  });
 });
 
-for (const preset of ["dot-matrix", "stagger-cards", "status-cycle"] as const) {
+(["dot-matrix", "stagger-cards", "status-cycle"] as const).forEach((preset) => {
   test(`${preset} generic rough-box clearance stays explicitly unsupported`, () => {
     const report = getInterfaceReport(
       preset,
@@ -101,13 +102,9 @@ for (const preset of ["dot-matrix", "stagger-cards", "status-cycle"] as const) {
       _createRoughBoxSource(),
     );
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-geometry";
-      }),
-    );
+    assert.ok(report.issues.some(propEq("reason", "unsupported-geometry")));
   });
-}
+});
 
 test("repeated identical cards keep distinct stable field identities", () => {
   const card = stockContracts["stagger-cards"].defaultInput.cards[0];

@@ -1,6 +1,7 @@
-/** Qualify Apparent Conflict painted spans, 12 faces, Classic, and glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Qualify Apparent Conflict painted spans, 12 faces, Classic, and glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
@@ -100,9 +101,7 @@ test("qualify apparent conflict retains Classic unbounded mark while generic rej
   const genericReport = fixtures.report(preset, input, oversizedMark("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "mark";
-    }),
+    genericReport.issues.some(propEq("slotId", "mark")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

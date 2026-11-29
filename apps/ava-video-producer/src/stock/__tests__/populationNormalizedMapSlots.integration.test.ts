@@ -2,15 +2,14 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 
 const preset = "population-normalized-map";
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("population normalized map declares legend, envelope, and per-zone fraction slots", () => {
@@ -35,12 +34,8 @@ test("population normalized map declares legend, envelope, and per-zone fraction
     "zones.1.value",
   ]);
   const slots = fixtures.slots(preset, defaultInput, fixtures.theme());
-  const legendSlot = slots.find((slot) => {
-    return slot.slotId === "copy.legend";
-  });
-  const valueSlot = slots.find((slot) => {
-    return slot.slotId === "zones.0.value";
-  });
+  const legendSlot = slots.find(propEq("slotId", "copy.legend"));
+  const valueSlot = slots.find(propEq("slotId", "zones.0.value"));
   assert.deepEqual(legendSlot?.envelopeTexts, [
     defaultInput.copy.normalizedLegend,
   ]);

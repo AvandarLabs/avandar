@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getChartMotionProgressBounds } from "../legacy/getChartCounterRange";
 import { hasVisibleInterfaceColor } from "../legacy/hasVisibleInterfaceColor";
 import { getRegistrationReferenceGeometry } from "./getRegistrationReferenceGeometry";
@@ -70,9 +71,7 @@ export function getRegistrationReferenceBottom(
       .filter((envelope) => {
         return ink.xMin <= envelope.xMax && ink.xMax >= envelope.xMin;
       })
-      .map((envelope) => {
-        return envelope.yMax;
-      }),
+      .map(prop("yMax")),
   );
 }
 
@@ -89,23 +88,8 @@ function _movingEnvelope(
   });
   const radius = geometry.source.radius + stroke;
   return {
-    xMin:
-      Math.min(
-        ...positions.map((point) => {
-          return point.x;
-        }),
-      ) - radius,
-    xMax:
-      Math.max(
-        ...positions.map((point) => {
-          return point.x;
-        }),
-      ) + radius,
-    yMax:
-      Math.max(
-        ...positions.map((point) => {
-          return point.y;
-        }),
-      ) + radius,
+    xMin: Math.min(...positions.map(prop("x"))) - radius,
+    xMax: Math.max(...positions.map(prop("x"))) + radius,
+    yMax: Math.max(...positions.map(prop("y"))) + radius,
   };
 }

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { BoundaryBoundedCarbonCatchmentFixtures as fixtures } from "./BoundaryBoundedCarbonCatchmentFixtures";
 import type { Input } from "../presets/BoundedLocationDisplacement/BoundedLocationDisplacement.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/BoundedLocationDisplacement/BoundedLocati
 const preset = "bounded-location-displacement";
 
 function _getSlotIds(input: Input): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("bounded location declares headings, bound rows, approximate rows, and map marker indices", () => {

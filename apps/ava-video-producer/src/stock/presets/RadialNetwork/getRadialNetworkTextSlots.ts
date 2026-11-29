@@ -13,47 +13,6 @@ import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTe
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { RadialNetworkInput } from "./RadialNetwork.schema";
 
-/** Every radial header, endpoint, hub and caption in SVG paint order. */
-export function getRadialNetworkTextSlots({
-  input,
-  theme,
-}: StockTextSlotContext<RadialNetworkInput>): readonly SingleLineTextSlot[] {
-  const copy = LEGACY_DISPLAY_COPY["radial-network"];
-  return [
-    getEyebrowTextSlot({
-      theme,
-      text: getStockDisplayCopyFromDescriptor({ descriptor: copy.hubSpoke }),
-      identity: _getIdentity(
-        "header.hubSpoke",
-        ["displayCopy", "hubSpoke"],
-        "eyebrow",
-      ),
-    }),
-    ...getRadialNodes(input.spokes).map((node, index) => {
-      return _getSpokeSlot({ node, index, theme });
-    }),
-    ...(["label", "detail"] as const).map((field) => {
-      return _getHubSlot({
-        input,
-        theme,
-        field,
-        canvas: { width: 960, height: 600 },
-      });
-    }),
-    getCaptionTextSlot({
-      theme,
-      text: getStockDisplayCopyFromDescriptor({
-        descriptor: copy.manyEndpointsOneSharedCenter,
-      }),
-      identity: _getIdentity(
-        "caption.manyEndpointsOneSharedCenter",
-        ["displayCopy", "manyEndpointsOneSharedCenter"],
-        "caption",
-      ),
-    }),
-  ];
-}
-
 function _getIdentity(
   slotId: string,
   fieldPath: ReadonlyArray<string | number>,
@@ -127,4 +86,45 @@ function _getHubSlot({
       fontSize: field === "label" ? 25 : 12,
     },
   };
+}
+
+/** Every radial header, endpoint, hub and caption in SVG paint order. */
+export function getRadialNetworkTextSlots({
+  input,
+  theme,
+}: StockTextSlotContext<RadialNetworkInput>): readonly SingleLineTextSlot[] {
+  const copy = LEGACY_DISPLAY_COPY["radial-network"];
+  return [
+    getEyebrowTextSlot({
+      theme,
+      text: getStockDisplayCopyFromDescriptor({ descriptor: copy.hubSpoke }),
+      identity: _getIdentity(
+        "header.hubSpoke",
+        ["displayCopy", "hubSpoke"],
+        "eyebrow",
+      ),
+    }),
+    ...getRadialNodes(input.spokes).map((node, index) => {
+      return _getSpokeSlot({ node, index, theme });
+    }),
+    ...(["label", "detail"] as const).map((field) => {
+      return _getHubSlot({
+        input,
+        theme,
+        field,
+        canvas: { width: 960, height: 600 },
+      });
+    }),
+    getCaptionTextSlot({
+      theme,
+      text: getStockDisplayCopyFromDescriptor({
+        descriptor: copy.manyEndpointsOneSharedCenter,
+      }),
+      identity: _getIdentity(
+        "caption.manyEndpointsOneSharedCenter",
+        ["displayCopy", "manyEndpointsOneSharedCenter"],
+        "caption",
+      ),
+    }),
+  ];
 }

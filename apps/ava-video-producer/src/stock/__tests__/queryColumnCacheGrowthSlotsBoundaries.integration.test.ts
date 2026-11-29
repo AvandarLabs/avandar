@@ -1,6 +1,7 @@
-/** Query Column Cache Growth face, corner, plus-mark, and port checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Query Column Cache Growth face, corner, plus-mark, and port checks. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
@@ -127,9 +128,9 @@ test("query column cache growth applies outer rounded corners to first, pre-grow
     );
   });
 
-  const minInput = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "minimum";
-  })?.input;
+  const minInput = stockContracts[preset].fixtures.find(
+    propEq("id", "minimum"),
+  )?.input;
   assert.ok(minInput);
   _assertControlAndRejection(
     {

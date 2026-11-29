@@ -1,6 +1,7 @@
-/** Plugin Capability Install slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Plugin Capability Install slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PluginTransferSnapshotLeakFixtures as fixtures } from "./PluginTransferSnapshotLeakFixtures";
 
@@ -9,9 +10,7 @@ const preset = "plugin-capability-install";
 test("plugin capability install declares static, record, utility, socket status, and conditional tally slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.workspace",
       "copy.records",
@@ -40,9 +39,7 @@ test("plugin capability install declares static, record, utility, socket status,
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.workspace",
       "copy.records",

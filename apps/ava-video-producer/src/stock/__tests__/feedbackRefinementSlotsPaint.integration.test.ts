@@ -1,6 +1,7 @@
-/** Feedback Refinement painted SVG spans and twelve-instance coverage. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Feedback Refinement painted SVG spans and twelve-instance coverage. */
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -48,9 +49,9 @@ function _getNotePose(
 }
 
 test("feedback refinement checked paint matches Node preflight for fixed and travelling slots", () => {
-  const input = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
+  const input = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  )!.input;
   ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
     const theme = makeResolvedVideoThemeFromSource(source);

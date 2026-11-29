@@ -1,6 +1,7 @@
-/** Source Refresh painted spans, 12 faces, legacy role, and glyph checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Source Refresh painted spans, 12 faces, legacy role, and glyph checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -131,9 +132,7 @@ test("state preserving source refresh retains large valid Classic data role whil
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "records.0.id";
-    }),
+    genericReport.issues.some(propEq("slotId", "records.0.id")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

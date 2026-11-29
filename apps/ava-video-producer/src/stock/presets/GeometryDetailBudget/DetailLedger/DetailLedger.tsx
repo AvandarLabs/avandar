@@ -17,6 +17,25 @@ type Props = {
 const COUNT_AT = 111;
 const COUNT_FRAMES = 28;
 const TOLERANCE_SIZE = "md";
+function _getCounts(input: Input, counted: number) {
+  const { keptIndices, removed } = makeDetailSimplificationFromInput(input);
+  const keptCount = Math.round(
+    Motion.mix({
+      t: counted,
+      from: 0,
+      to: keptIndices.length,
+    }),
+  );
+  const removedCount = Math.round(
+    Motion.mix({
+      t: counted,
+      from: 0,
+      to: removed.length,
+    }),
+  );
+  return { keptCount, removedCount };
+}
+
 /** Retained and removed counts accompany their actual algorithm outputs. */
 export function DetailLedger({ input, frame }: Readonly<Props>): ReactNode {
   const slots = useDetailTextSlots();
@@ -53,23 +72,4 @@ export function DetailLedger({ input, frame }: Readonly<Props>): ReactNode {
       <DetailEventLedger input={input} />
     </g>
   );
-}
-
-function _getCounts(input: Input, counted: number) {
-  const { keptIndices, removed } = makeDetailSimplificationFromInput(input);
-  const keptCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: keptIndices.length,
-    }),
-  );
-  const removedCount = Math.round(
-    Motion.mix({
-      t: counted,
-      from: 0,
-      to: removed.length,
-    }),
-  );
-  return { keptCount, removedCount };
 }

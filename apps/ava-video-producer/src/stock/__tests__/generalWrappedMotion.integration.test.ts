@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
@@ -127,8 +128,8 @@ test("all twelve admitted primary instances paint attribution labels at checked 
     ...original,
     copy: { ...original.copy, choice: "Choose accounts" },
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const weight of ["400", "500", "600", "700"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    ["400", "500", "600", "700"].forEach((weight) => {
       const source = getScopedVideoThemeSource({
         outer: getChartSource(font),
         inner: {
@@ -172,8 +173,8 @@ test("all twelve admitted primary instances paint attribution labels at checked 
       );
       assert.match(markup, new RegExp(`font-weight="${weight}"`));
       assert.equal((markup.match(/data-text-slot=/g) ?? []).length, 19);
-    }
-  }
+    });
+  });
 });
 
 test("repeated attribution paint points to actual source accounts after source reordering", () => {
@@ -188,21 +189,23 @@ test("repeated attribution paint points to actual source accounts after source r
     collaborators: [original.collaborators[1], original.collaborators[0]],
   };
   const slots = _slots("actor-attribution-split", input);
-  for (const [id, index] of [
-    ["collaborators.0.account", 0],
-    ["collaborators.1.account", 2],
-    ["accounts.shared.label", 1],
-    ["events.0.account", 1],
-    ["events.1.account", 1],
-    ["events.2.account", 2],
-    ["events.3.account", 0],
-  ] as const) {
+  (
+    [
+      ["collaborators.0.account", 0],
+      ["collaborators.1.account", 2],
+      ["accounts.shared.label", 1],
+      ["events.0.account", 1],
+      ["events.1.account", 1],
+      ["events.2.account", 2],
+      ["events.3.account", 0],
+    ] as const
+  ).forEach(([id, index]) => {
     const slot = slots.find((value) => {
       return value.slotId === id;
     })!;
     assert.deepEqual(slot.fieldPath, ["accounts", index, "label"]);
     assert.equal(slot.text, input.accounts[index].label);
-  }
+  });
   const markup = _render(
     "actor-attribution-split",
     "figtreeStudio",
@@ -238,7 +241,7 @@ test("certified argument labels paint their generic runs while the connector rel
   const { ArgumentConclusion } =
     await import("../presets/ArgumentBridge/ArgumentConclusion");
   const input = stockContracts["argument-bridge"].defaultInput;
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
     const theme = makeResolvedVideoThemeFromSource(source);
     const report = getTextFitReportFromContent({
@@ -246,13 +249,8 @@ test("certified argument labels paint their generic runs while the connector rel
       revision: 0,
       slots: _slots("argument-bridge", input, font, source),
     });
-    assert.deepEqual(
-      report.issues.map((issue) => {
-        return issue.slotId;
-      }),
-      ["connectorText"],
-    );
-    for (const frame of [13, 85, 150]) {
+    assert.deepEqual(report.issues.map(prop("slotId")), ["connectorText"]);
+    [13, 85, 150].forEach((frame) => {
       const children = [
         createElement(PremiseHeading, {
           key: "heading",
@@ -291,13 +289,13 @@ test("certified argument labels paint their generic runs while the connector rel
       Object.values(report.layouts).forEach((layout) => {
         return assertGeospatialSlotPaint(layout, markup);
       });
-    }
-  }
+    });
+  });
 });
 
 test("a scoped Classic data override admits Argument within a curated parent theme", () => {
   const input = stockContracts["argument-bridge"].defaultInput;
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getScopedVideoThemeSource({
       outer: getChartSource(font),
       inner: {
@@ -319,12 +317,10 @@ test("a scoped Classic data override admits Argument within a curated parent the
     });
     assert.equal(report.ok, true);
     assert.ok(
-      Object.values(report.layouts).every((layout) => {
-        return layout.profile === "classic";
-      }),
+      Object.values(report.layouts).every(propEq("profile", "classic")),
     );
     const markup = _render("argument-bridge", font, 85, input, source);
     assert.match(markup, /font-family="Arial, sans-serif"/);
     assert.doesNotMatch(markup, /data-text-slot=/);
-  }
+  });
 });

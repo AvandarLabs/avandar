@@ -9,10 +9,10 @@ import {
   renderCode,
 } from "./codeSlots.fixtures";
 
-for (const preset of CODE_PRESETS) {
+CODE_PRESETS.forEach((preset) => {
   test(`${preset} declares every painted fixture string with matching report and SVG identities`, () => {
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-      for (const fixture of stockContracts[preset].fixtures) {
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+      stockContracts[preset].fixtures.forEach((fixture) => {
         const source = getCodeSource(font);
         const report = getCodeReport(preset, fixture.input, source);
         assert.equal(
@@ -32,7 +32,7 @@ for (const preset of CODE_PRESETS) {
         );
         assert.deepEqual(ids, Object.keys(report.layouts));
         assert.equal([...markup.matchAll(/<text\b/g)].length, ids.length);
-      }
-    }
+      });
+    });
   });
-}
+});

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { Input } from "../presets/MissedVisitReconnect/MissedVisitReconnect.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/MissedVisitReconnect/MissedVisitReconnect
 const preset = "missed-visit-reconnect";
 
 function _getSlotIds(input: Readonly<Input>): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("missed visit reconnect declares setting, case, and conditional ledger slots only when mounted", () => {
@@ -77,9 +76,7 @@ test("missed visit reconnect classifies shipped fixtures honestly across Classic
         });
       } else {
         assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.some(propEq("reason", "unsupported-sequence")),
           `${fixture.id}/${label}:${JSON.stringify(report.issues)}`,
         );
       }

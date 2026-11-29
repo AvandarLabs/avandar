@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
@@ -169,9 +170,7 @@ function _getHeldContactOrders(input: Readonly<Input>): number[] {
       .filter((permission) => {
         return permission.withdrawn;
       })
-      .map((permission) => {
-        return permission.id;
-      }),
+      .map(prop("id")),
   );
   const flags = input.plannedContacts.map((contact) => {
     return withdrawnSet.has(contact.permissionId);

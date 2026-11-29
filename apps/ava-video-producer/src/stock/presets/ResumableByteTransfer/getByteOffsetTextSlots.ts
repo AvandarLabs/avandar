@@ -9,18 +9,6 @@ import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTe
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { Input } from "./ResumableByteTransfer.schema";
 
-/** Exact byte offsets shared by ByteChunk and the transfer preflight. */
-export function getByteOffsetTextSlots(
-  context: StockTextSlotContext<Input>,
-): readonly SingleLineTextSlot[] {
-  const { input } = context;
-  return Array.from(
-    { length: Math.ceil(input.file.sizeBytes / input.file.chunkBytes) },
-    (_, index) => {
-      return _getOffset(context, index);
-    },
-  );
-}
 function _getOffset(
   context: StockTextSlotContext<Input>,
   index: number,
@@ -94,4 +82,17 @@ function _getRegion(
     width: (before ? retry.checkpoint - 0.5 : 960) - x,
     height: bottom - top,
   };
+}
+
+/** Exact byte offsets shared by ByteChunk and the transfer preflight. */
+export function getByteOffsetTextSlots(
+  context: StockTextSlotContext<Input>,
+): readonly SingleLineTextSlot[] {
+  const { input } = context;
+  return Array.from(
+    { length: Math.ceil(input.file.sizeBytes / input.file.chunkBytes) },
+    (_, index) => {
+      return _getOffset(context, index);
+    },
+  );
 }

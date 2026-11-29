@@ -17,31 +17,6 @@ import type { Input } from "./InvalidTableQuarantine.schema";
 
 type Context = StockTextSlotContext<Input>;
 type LabelName = keyof Input["labels"];
-/** All mutually exclusive quarantine headings and optional reload copy. */
-export function getQuarantineLabelSlots(context: Context): readonly TextSlot[] {
-  const slots = [
-    _getLabel(context, "readable", "side", "labels.readable.side"),
-    _getLabel(context, "blocked", "side"),
-    _getLabel(context, "readable", "heading", "labels.readable.heading"),
-    _getLabel(context, "invalid", "heading"),
-    ...(context.input.reload.performed
-      ? [_getLabel(context, "reload", "reload")]
-      : []),
-  ];
-  return withStockTextClearance(
-    slots,
-    context.input.reload.performed
-      ? [
-          { slotId: "labels.readable.side", below: ["labels.reload"] },
-          { slotId: "labels.blocked", below: ["labels.reload"] },
-          {
-            slotId: "labels.reload",
-            above: ["labels.readable.side", "labels.blocked"],
-          },
-        ]
-      : [],
-  );
-}
 function _getLabel(
   context: Context,
   name: LabelName,
@@ -108,4 +83,30 @@ function _getBounds(
     width: geometry.route.right - halfRoute - x,
     height: bottom - y,
   };
+}
+
+/** All mutually exclusive quarantine headings and optional reload copy. */
+export function getQuarantineLabelSlots(context: Context): readonly TextSlot[] {
+  const slots = [
+    _getLabel(context, "readable", "side", "labels.readable.side"),
+    _getLabel(context, "blocked", "side"),
+    _getLabel(context, "readable", "heading", "labels.readable.heading"),
+    _getLabel(context, "invalid", "heading"),
+    ...(context.input.reload.performed
+      ? [_getLabel(context, "reload", "reload")]
+      : []),
+  ];
+  return withStockTextClearance(
+    slots,
+    context.input.reload.performed
+      ? [
+          { slotId: "labels.readable.side", below: ["labels.reload"] },
+          { slotId: "labels.blocked", below: ["labels.reload"] },
+          {
+            slotId: "labels.reload",
+            above: ["labels.readable.side", "labels.blocked"],
+          },
+        ]
+      : [],
+  );
 }

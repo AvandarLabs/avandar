@@ -6,12 +6,14 @@ import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.t
 import type { Input } from "./SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
+type Props = { input: Input; frame: number; children: ReactNode };
+
 /** Retains full-state geometry while selecting current cell counts. */
 export function GridTextSlots({
   input,
   frame,
   children,
-}: Readonly<{ input: Input; frame: number; children: ReactNode }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme(),
     motion = GraphicThemeHooks.useGraphicMotion();
   const { cells } = makeGridSceneFromInputAndFrame({ input, frame, motion });

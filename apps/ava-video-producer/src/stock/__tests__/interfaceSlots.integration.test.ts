@@ -1,17 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 
-for (const preset of [
-  "dot-matrix",
-  "stagger-cards",
-  "word-reveal",
-  "status-cycle",
-] as const) {
+(
+  ["dot-matrix", "stagger-cards", "word-reveal", "status-cycle"] as const
+).forEach((preset) => {
   test(`${preset} registers complete checked typography`, () => {
     assert.ok(stockContracts[preset].textLayout);
   });
-}
+});
 
 import {
   INTERFACE_PRESETS,
@@ -33,11 +31,7 @@ for (const preset of INTERFACE_PRESETS) {
           font !== "figtreeStudio"
         ) {
           assert.equal(report.ok, false);
-          assert.ok(
-            report.issues.some((issue) => {
-              return issue.slotId === "words.1.word";
-            }),
-          );
+          assert.ok(report.issues.some(propEq("slotId", "words.1.word")));
           continue;
         }
         if (
@@ -46,11 +40,7 @@ for (const preset of INTERFACE_PRESETS) {
           fixture.id !== "changed"
         ) {
           assert.equal(report.ok, false);
-          assert.ok(
-            report.issues.some((issue) => {
-              return issue.slotId === "states.1.timeline";
-            }),
-          );
+          assert.ok(report.issues.some(propEq("slotId", "states.1.timeline")));
           continue;
         }
         assert.equal(

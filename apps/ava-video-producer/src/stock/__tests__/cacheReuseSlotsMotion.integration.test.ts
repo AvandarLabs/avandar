@@ -1,6 +1,7 @@
-/** Motion easing and rough-sketch checks for Cache Reuse. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing and rough-sketch checks for Cache Reuse. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -120,9 +121,7 @@ test("cache reuse enforces rough box and rough shape attribution while preservin
     ),
   );
   assert.equal(
-    roughBoxReport.issues.some((issue) => {
-      return issue.slotId === "result.value.response";
-    }),
+    roughBoxReport.issues.some(propEq("slotId", "result.value.response")),
     false,
   );
 
@@ -146,9 +145,7 @@ test("cache reuse enforces rough box and rough shape attribution while preservin
     ),
   );
   assert.equal(
-    roughShapeReport.issues.some((issue) => {
-      return issue.slotId === "systemLabels.requester";
-    }),
+    roughShapeReport.issues.some(propEq("slotId", "systemLabels.requester")),
     false,
   );
 

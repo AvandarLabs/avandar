@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -117,9 +118,7 @@ test("missed visit reconnect bounds case labels before home building glyphs and 
   );
   const clinicSlot = fixtures
     .slots(preset, base, fixtures.theme())
-    .find((candidate) => {
-      return candidate.slotId === "places.clinicLabel";
-    });
+    .find(propEq("slotId", "places.clinicLabel"));
   assert.ok(clinicSlot?.availableBounds);
   const clinicBottom =
     clinicSlot.availableBounds.y + clinicSlot.availableBounds.height;
@@ -155,12 +154,7 @@ test("missed visit reconnect clamps extreme post-clearance bounds without emitti
   );
   const report = fixtures.report(preset, wrappedInput, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });
 
 test("missed visit reconnect bounds contacted ledger count below six doorstep contact attempts", () => {
@@ -176,9 +170,7 @@ test("missed visit reconnect bounds contacted ledger count below six doorstep co
   };
   const contactedSlot = fixtures
     .slots(preset, sixDoorstep, fixtures.theme())
-    .find((slot) => {
-      return slot.slotId === "outcomes.contacted.count";
-    });
+    .find(propEq("slotId", "outcomes.contacted.count"));
   assert.ok(contactedSlot?.availableBounds);
   assert.ok(
     contactedSlot.availableBounds.y >= 412.5,

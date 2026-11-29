@@ -1,6 +1,7 @@
-/** Query Column Cache Growth checked text slot inventory and fixtures. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Query Column Cache Growth checked text slot inventory and fixtures. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ReviewPushdownCachePlanFixtures as fixtures } from "./ReviewPushdownCachePlanFixtures";
 
@@ -9,9 +10,7 @@ const preset = "query-column-cache-growth";
 test("query column cache growth declares copy, notation, requests, missing cards, and union column cells", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.context",
       "copy.before",
@@ -37,9 +36,7 @@ test("query column cache growth declares copy, notation, requests, missing cards
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.context",
       "copy.before",

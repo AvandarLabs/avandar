@@ -1,6 +1,7 @@
-/** Geometry, face-boundary, and clearance tests for Feedback Refinement. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Geometry, face-boundary, and clearance tests for Feedback Refinement. */
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -149,9 +150,9 @@ test("feedback refinement round label reserves bracket legs, draft box top, and 
     ...stockContracts[preset].defaultInput,
     showRoundLabels: true,
   };
-  const slot = fixtures.slots(preset, input).find((candidate) => {
-    return candidate.slotId === "rounds.0.label";
-  });
+  const slot = fixtures
+    .slots(preset, input)
+    .find(propEq("slotId", "rounds.0.label"));
   assert.deepEqual(slot?.availableBounds, {
     x: -100,
     y: 188,
@@ -255,9 +256,7 @@ test("feedback refinement note box enforces 78px height, rounded corners, and ro
   const getNoteBounds = (scale: number) => {
     return fixtures
       .slots(preset, base, _patchSource({ corner: { scale } }))
-      .find((candidate) => {
-        return candidate.slotId === "rounds.0.feedback";
-      })!.availableBounds!;
+      .find(propEq("slotId", "rounds.0.feedback"))!.availableBounds!;
   };
   const sharpNote = getNoteBounds(0);
   const roundedNote = getNoteBounds(3);
@@ -282,17 +281,16 @@ test("feedback refinement note box enforces 78px height, rounded corners, and ro
 test("feedback refinement final caption reserves settled trail bounds and rough guide attribution", () => {
   const base = stockContracts[preset].defaultInput;
   const getFinalBounds = (input: typeof base) => {
-    return fixtures.slots(preset, input).find((candidate) => {
-      return candidate.slotId === "finalLabel";
-    })!.availableBounds;
+    return fixtures.slots(preset, input).find(propEq("slotId", "finalLabel"))!
+      .availableBounds;
   };
   const hasFinalIssue = (
     input: typeof base,
     source: ReturnType<typeof _patchSource>,
   ) => {
-    return fixtures.report(preset, input, source).issues.some((issue) => {
-      return issue.slotId === "finalLabel";
-    });
+    return fixtures
+      .report(preset, input, source)
+      .issues.some(propEq("slotId", "finalLabel"));
   };
   assert.deepEqual(getFinalBounds({ ...base, showReviewTrail: true }), {
     x: 0,

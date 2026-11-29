@@ -3,7 +3,7 @@
  * used across the `tests/font-oracle/*.integration.test.ts` suites.
  */
 import assert from "node:assert/strict";
-import { promiseMapSequential, propEq } from "@avandar/utils";
+import { promiseMapSequential, prop, propEq } from "@avandar/utils";
 import {
   FontOracle,
   type NativeMeasurement,
@@ -96,9 +96,7 @@ export function makeOracleSampleFromRun({
   const families = [
     ...new Set([
       presentation.attributes.fontFamily,
-      ...presentation.spans.map((span) => {
-        return span.fontFamily;
-      }),
+      ...presentation.spans.map(prop("fontFamily")),
     ]),
   ];
   return {

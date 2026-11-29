@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getBoundsClearedOfObstacles,
   type StockBoundsEdges,
@@ -100,9 +101,7 @@ function _getPolygonStripBox(
     return [];
   }
   if (axis === "vertical") {
-    const yCoordinates = strip.map((point) => {
-      return point.y;
-    });
+    const yCoordinates = strip.map(prop("y"));
     return [
       {
         xMin: band.xMin,
@@ -112,9 +111,7 @@ function _getPolygonStripBox(
       },
     ];
   }
-  const xCoordinates = strip.map((point) => {
-    return point.x;
-  });
+  const xCoordinates = strip.map(prop("x"));
   return [
     {
       xMin: Math.min(...xCoordinates),
@@ -129,12 +126,8 @@ function _slicePolygonForBand(
   points: readonly DualAxisPoint[],
   band: Readonly<StockSlotLineBox>,
 ): StockObstacleBox[] {
-  const xCoordinates = points.map((point) => {
-    return point.x;
-  });
-  const yCoordinates = points.map((point) => {
-    return point.y;
-  });
+  const xCoordinates = points.map(prop("x"));
+  const yCoordinates = points.map(prop("y"));
   const overlapsX =
     Math.max(...xCoordinates) > band.xMin &&
     Math.min(...xCoordinates) < band.xMax;

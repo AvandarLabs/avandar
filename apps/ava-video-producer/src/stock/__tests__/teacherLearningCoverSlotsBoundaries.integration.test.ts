@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SocialSectorLearningFixtures as fixtures } from "./SocialSectorLearningFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -172,9 +173,7 @@ test("teacher learning cover clamps extreme-theme post-clearance bounds without 
   );
   const report = fixtures.report(preset, input, extremeSource);
   assert.equal(
-    report.issues.some((issue) => {
-      return issue.reason === "invalid-input";
-    }),
+    report.issues.some(propEq("reason", "invalid-input")),
     false,
     JSON.stringify(report.issues),
   );
@@ -184,9 +183,7 @@ test("teacher learning cover declares all three phase heading states in envelope
   const input = stockContracts[preset].defaultInput;
   const phaseSlot = fixtures
     .slots(preset, input, fixtures.theme())
-    .find((candidate) => {
-      return candidate.slotId === "phaseLabels";
-    });
+    .find(propEq("slotId", "phaseLabels"));
   assert.deepEqual(phaseSlot?.envelopeTexts, [
     input.phaseLabels.cover,
     input.phaseLabels.support,

@@ -1,6 +1,7 @@
-/** Document Region Drift Check face, region-stroke, ordinal, clearance. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Document Region Drift Check face, region-stroke, ordinal, clearance. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -132,14 +133,10 @@ test("document region drift check applies 2D overlap clearance between current.d
 
   const wideOrdinal = fixtures
     .slots(preset, wideReview, _patchSemantic({}, "inter"))
-    .find((slot) => {
-      return slot.slotId === "current.detectorOrdinal";
-    });
+    .find(propEq("slotId", "current.detectorOrdinal"));
   const shortOrdinal = fixtures
     .slots(preset, shortReview, _patchSemantic({}, "inter"))
-    .find((slot) => {
-      return slot.slotId === "current.detectorOrdinal";
-    });
+    .find(propEq("slotId", "current.detectorOrdinal"));
   assert.ok(wideOrdinal?.availableBounds && shortOrdinal?.availableBounds);
   assert.ok(
     wideOrdinal.availableBounds.y + wideOrdinal.availableBounds.height <
@@ -192,9 +189,7 @@ test("document region drift check keeps transitive vertical clearance across emp
   );
   const savedPage = fixtures
     .slots(preset, emptyHeaderInput, tallFingerprint)
-    .find((slot) => {
-      return slot.slotId === "saved.page";
-    });
+    .find(propEq("slotId", "saved.page"));
   assert.ok(savedPage?.availableBounds);
   assert.ok(
     savedPage.availableBounds.y + savedPage.availableBounds.height < 360,

@@ -9,25 +9,26 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the status heading layer for StatusCycle. */
-export function StatusHeading(props: Readonly<Props>): ReactNode {
+export function StatusHeading({
+  textSlots,
+  accent,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      <Eyebrow
-        slotContext={getChartSlot(props.textSlots, "displayCopy.statusCycle")}
-      >
+      <Eyebrow slotContext={getChartSlot(textSlots, "displayCopy.statusCycle")}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["status-cycle"].statusCycle,
         })}
       </Eyebrow>
       <Pill
-        slotContext={getChartSlot(props.textSlots, "displayCopy.exampleState")}
+        slotContext={getChartSlot(textSlots, "displayCopy.exampleState")}
         x={748}
         y={44}
         width={148}
         text={getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["status-cycle"].exampleState,
         })}
-        color={props.accent}
+        color={accent}
       />
     </>
   );

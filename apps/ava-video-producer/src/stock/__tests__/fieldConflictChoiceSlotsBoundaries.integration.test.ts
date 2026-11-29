@@ -1,6 +1,7 @@
-/** Field Conflict Choice face, rail, bracket, corner, and clearance checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Field Conflict Choice face, rail, bracket, corner, and clearance checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -190,9 +191,7 @@ test("field conflict choice keeps transitive candidate vertical clearance across
     thickStatusTheme,
   );
   assert.equal(
-    controlReport.issues.some((issue) => {
-      return issue.slotId === "fields.0.status";
-    }),
+    controlReport.issues.some(propEq("slotId", "fields.0.status")),
     false,
     JSON.stringify(controlReport.issues),
   );

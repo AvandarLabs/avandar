@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
@@ -61,9 +62,7 @@ function _getSlotDiagnostic(
     clearOutreachObstacleBands(
       bands,
       baseRect,
-      obstacles.filter((item) => {
-        return item.motion === "travel";
-      }),
+      obstacles.filter(propEq("motion", "travel")),
     ),
   );
   return getOutreachSlotDiagnostic({

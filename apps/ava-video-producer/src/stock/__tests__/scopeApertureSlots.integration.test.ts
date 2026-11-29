@@ -1,6 +1,7 @@
-/** Scope Aperture checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Scope Aperture checked slot inventory and fixture outcomes. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { RevenueBoundaryApertureSupportFixtures as fixtures } from "./RevenueBoundaryApertureSupportFixtures";
 
@@ -9,9 +10,7 @@ const preset = "scope-aperture";
 test("scope aperture declares heading, question, inside, outside, and every topic slot", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "broadTopic",
       "focusedQuestion",
@@ -52,9 +51,7 @@ test("scope aperture classifies all shipped fixtures honestly across Classic and
       if (fixture.id === "dense") {
         assert.equal(report.ok, false);
         assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.some(propEq("reason", "unsupported-sequence")),
           `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
         );
         assert.throws(() => {

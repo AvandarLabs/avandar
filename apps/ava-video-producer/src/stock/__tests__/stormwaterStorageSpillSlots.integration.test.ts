@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 
@@ -10,9 +11,7 @@ const preset = "stormwater-storage-spill";
 test("stormwater storage spill declares header, capacity, key, destination, conditional balance, and disclaimer slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "boundary.locationLabel",
       "boundary.periodLabel",
@@ -43,9 +42,7 @@ test("stormwater storage spill declares header, capacity, key, destination, cond
   );
   const minimumIds = fixtures
     .slots(preset, stockContracts[preset].fixtures[1].input, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.equal(new Set(minimumIds).has("balance"), false);
   assert.equal(minimumIds[11], "keys.caption.overflow");
 });

@@ -21,11 +21,13 @@ import {
 } from "./sharedHeaderText.fixtures";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 
-for (const [fontId, baseline, advance, inkBaseline] of [
-  ["figtreeStudio", 64.55, 16.432, 61.95],
-  ["inter", 64.72900390625, 16.94189453125, 62.18994140625],
-  ["jetbrainsMono", 64.745, 15.6, 62.47],
-] as const) {
+(
+  [
+    ["figtreeStudio", 64.55, 16.432, 61.95],
+    ["inter", 64.72900390625, 16.94189453125, 62.18994140625],
+    ["jetbrainsMono", 64.745, 15.6, 62.47],
+  ] as const
+).forEach(([fontId, baseline, advance, inkBaseline]) => {
   test(`${fontId} Pill centers measured capitals instead of using the classic offset`, () => {
     const markup = renderToStaticMarkup(
       createElement(VideoThemeProvider, {
@@ -54,7 +56,7 @@ for (const [fontId, baseline, advance, inkBaseline] of [
       inkBaseline,
     );
   });
-}
+});
 
 test("ink centering uses transformed NFC glyphs and the actual fallback400 symbol bounds", () => {
   const theme = createSharedHeaderTheme();
@@ -88,14 +90,14 @@ test("ink centering uses transformed NFC glyphs and the actual fallback400 symbo
 });
 
 test("empty and space-only pills retain valid cap-centered geometry without ink", () => {
-  for (const text of ["", "   "]) {
+  ["", "   "].forEach((text) => {
     const slot = createSharedPillSlot(createSharedHeaderTheme(), text, "ink");
     const result = getStockTextLayoutFromSlot(slot);
     assert.equal(slot.y, 64.55);
     assert.ok(result.ok && result.value.profile === "generic");
     assert.equal(result.value.layout.inkBounds, undefined);
     assert.equal(result.value.layout.lines.length, text ? 1 : 0);
-  }
+  });
 });
 
 test("pill overflow retains the caller identity, actual rectangle and authored size", () => {
@@ -129,7 +131,7 @@ test("pill overflow retains the caller identity, actual rectangle and authored s
 });
 
 test("malformed pill dimensions and available rectangles fail with structured input issues", () => {
-  for (const value of [0, -1, NaN, Infinity]) {
+  [0, -1, NaN, Infinity].forEach((value) => {
     const widthSlot = getPillTextSlot({
       theme: createSharedHeaderTheme(),
       x: 100,
@@ -139,19 +141,19 @@ test("malformed pill dimensions and available rectangles fail with structured in
     });
     const theme = createSharedHeaderTheme();
     theme.components.Pill.height = value;
-    for (const slot of [widthSlot, createSharedPillSlot(theme, "Ag")]) {
+    [widthSlot, createSharedPillSlot(theme, "Ag")].forEach((slot) => {
       const result = getStockTextLayoutFromSlot(slot);
       assert.ok(!result.ok);
       assert.equal(result.issues[0].reason, "invalid-input");
       assert.equal(result.issues[0].slotId, "pill");
-    }
-  }
-  for (const availableBounds of [
+    });
+  });
+  [
     null,
     {},
     { x: NaN, y: 0, width: 1, height: 1 },
     { x: 0, y: 0, width: 0, height: 1 },
-  ]) {
+  ].forEach((availableBounds) => {
     // Deliberately passes malformed availableBounds payloads to runtime guard.
     const malformedSlot = {
       ...createSharedPillSlot(createSharedHeaderTheme(), "Ag"),
@@ -160,7 +162,7 @@ test("malformed pill dimensions and available rectangles fail with structured in
     const result = getStockTextLayoutFromSlot(malformedSlot);
     assert.ok(!result.ok);
     assert.equal(result.issues[0].field, "availableBounds");
-  }
+  });
 });
 
 test("eyebrow and caption reports use the same authored positions as their generic SVG spans", () => {
@@ -172,10 +174,12 @@ test("eyebrow and caption reports use the same authored positions as their gener
     x: 400,
     anchor: "end",
   });
-  for (const [Component, slot, props] of [
-    [Eyebrow, eyebrow, { x: 70, y: 90 }],
-    [Caption, caption, { x: 400, anchor: "end" as const }],
-  ] as const) {
+  (
+    [
+      [Eyebrow, eyebrow, { x: 70, y: 90 }],
+      [Caption, caption, { x: 400, anchor: "end" as const }],
+    ] as const
+  ).forEach(([Component, slot, props]) => {
     const result = getStockTextLayoutFromSlot(slot);
     assert.ok(result.ok && result.value.profile === "generic");
     const run = result.value.layout.lines[0].run;
@@ -196,7 +200,7 @@ test("eyebrow and caption reports use the same authored positions as their gener
         `x="${slot.x - (slot.anchor === "end" ? run.advance : 0)}" y="${slot.y}"`,
       ),
     );
-  }
+  });
 });
 
 test("anchored caption and eyebrow ink cannot escape their caller's canvas bounds", () => {
@@ -217,7 +221,7 @@ test("anchored caption and eyebrow ink cannot escape their caller's canvas bound
 
 test("classic pills retain textBaseline for both alignments and ignore new anchored bounds", () => {
   const theme = makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE);
-  for (const alignment of ["cap", "ink"] as const) {
+  (["cap", "ink"] as const).forEach((alignment) => {
     const slot = createSharedPillSlot(theme, "g", alignment);
     assert.equal(slot.y, 65);
     const result = getStockTextLayoutFromSlot({
@@ -225,5 +229,5 @@ test("classic pills retain textBaseline for both alignments and ignore new ancho
       availableBounds: { x: 999, y: 999, width: 1, height: 1 },
     });
     assert.equal(result.ok, true);
-  }
+  });
 });

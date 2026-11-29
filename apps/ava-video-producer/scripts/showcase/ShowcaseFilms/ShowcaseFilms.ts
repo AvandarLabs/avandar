@@ -2,7 +2,12 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { excludeUndefinedShallow, omit, propEq } from "@avandar/utils";
+import {
+  excludeUndefinedShallow,
+  omit,
+  propEq,
+  valNotEq,
+} from "@avandar/utils";
 import { z } from "zod";
 import { STARTER_VIDEO_THEME_ID } from "../../../src/compositions/StarterVideoTheme/makeStarterVideoThemeSourceFromItemId/makeStarterVideoThemeSourceFromItemId";
 import { createContinuityPlanFromOptions } from "../../../src/continuity/continuityAppearance/continuityAppearance";
@@ -132,11 +137,7 @@ async function _loadHelperFilm({
   if (!helper) {
     return undefined;
   }
-  if (
-    Object.keys(options).some((key) => {
-      return key !== "theme";
-    })
-  ) {
+  if (Object.keys(options).some(valNotEq("theme"))) {
     throw new Error("Helper previews accept only a theme");
   }
   return {

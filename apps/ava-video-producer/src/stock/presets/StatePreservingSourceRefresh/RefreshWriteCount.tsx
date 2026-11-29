@@ -9,17 +9,22 @@ type Props = Pick<
   "frame" | "writes" | "tokens" | "scales"
 >;
 /** Render the refresh write count. */
-export function RefreshWriteCount(props: Readonly<Props>): ReactNode {
+export function RefreshWriteCount({
+  frame,
+  writes,
+  tokens,
+  scales,
+}: Readonly<Props>): ReactNode {
   const writeSlot = useStockWrappedTextSlot("writeCount");
-  const countText = String(props.frame >= 139 ? props.writes : 0);
+  const countText = String(frame >= 139 ? writes : 0);
   return (
-    <g data-write-count={props.frame >= 139 ? props.writes : 0}>
+    <g data-write-count={frame >= 139 ? writes : 0}>
       <SketchedShape
         shape={{ kind: "path", d: "M720 559 l12 -12 l5 5 l-12 12 l-7 2 Z" }}
-        profile={props.tokens.sketch.shape}
+        profile={tokens.sketch.shape}
         fill="none"
-        stroke={props.tokens.color.accentAlt}
-        strokeWidth={props.scales.stroke(props.tokens.stroke.default)}
+        stroke={tokens.color.accentAlt}
+        strokeWidth={scales.stroke(tokens.stroke.default)}
       />
       <LabelSlots
         labels={[[countText, 755, 566, 145, 16, 1]]}
@@ -27,8 +32,7 @@ export function RefreshWriteCount(props: Readonly<Props>): ReactNode {
           {
             ...writeSlot,
             text: countText,
-            envelopeTexts:
-              props.writes === 0 ? undefined : [String(props.writes), "0"],
+            envelopeTexts: writes === 0 ? undefined : [String(writes), "0"],
           },
         ]}
       />

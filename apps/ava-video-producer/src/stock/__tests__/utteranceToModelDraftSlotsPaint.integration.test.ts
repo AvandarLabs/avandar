@@ -1,6 +1,7 @@
-/** Utterance To Model Draft painted spans, measured runs, and 12 faces. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Utterance To Model Draft painted spans, measured runs, and 12 faces. */
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getPhrasePositionsFromSentenceParts } from "../presets/UtteranceToModelDraft/getPhrasePositionsFromSentenceParts";
@@ -130,12 +131,7 @@ test("utterance to model draft measures complete runs across spaces, NFC, and up
   const expanded = part0Layout.layout.lines[0].run.graphemes.filter((glyph) => {
     return glyph.start === 10 && glyph.end === 11;
   });
-  assert.deepEqual(
-    expanded.map((glyph) => {
-      return glyph.text;
-    }),
-    ["S", "S"],
-  );
+  assert.deepEqual(expanded.map(prop("text")), ["S", "S"]);
   const markup = fixtures.render(preset, input, uppercaseSource, 150);
   assertGeospatialSlotPaint(part0Layout, markup);
   assertGeospatialSlotPaint(report.layouts["sentenceParts.1"], markup);

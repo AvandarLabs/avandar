@@ -7,11 +7,11 @@ type Props = Pick<
   "input"
 >;
 /** Render the outreach map caption. */
-export function OutreachMapCaption(props: Readonly<Props>): ReactNode {
+export function OutreachMapCaption({ input }: Readonly<Props>): ReactNode {
   return (
     <OutreachCheckedLabel
       slotId="copy.map"
-      text={props.input.copy.map}
+      text={input.copy.map}
       x={50}
       y={78}
       width={540}

@@ -1,6 +1,7 @@
-/** Motion easing and rough-sketch checks for Atomic Outbox Commit. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing and rough-sketch checks for Atomic Outbox Commit. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -177,9 +178,7 @@ test("atomic outbox commit enforces rough box and rough shape while preserving C
     ),
   );
   assert.equal(
-    roughShapeReport.issues.some((issue) => {
-      return issue.slotId === "change.after.ticket";
-    }),
+    roughShapeReport.issues.some(propEq("slotId", "change.after.ticket")),
     false,
   );
 

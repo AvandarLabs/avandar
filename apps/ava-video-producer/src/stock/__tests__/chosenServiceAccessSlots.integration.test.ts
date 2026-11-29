@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenClassroomClusterColdChainFixtures";
 import type { Input } from "../presets/ChosenServiceAccess/ChosenServiceAccess.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/ChosenServiceAccess/ChosenServiceAccess.s
 const preset = "chosen-service-access";
 
 function _getSlotIds(input: Input): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("chosen service access declares service, choice, actor, and caption slots only when mounted", () => {

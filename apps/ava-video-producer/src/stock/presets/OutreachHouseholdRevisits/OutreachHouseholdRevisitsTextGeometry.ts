@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -90,19 +91,13 @@ function _getLedgerStateAtVisitCount(
   count: number,
 ): Record<OutreachLedgerKey, string> {
   const completed = input.visits.slice(0, count);
-  const visited = new Set(
-    completed.map((visit) => {
-      return visit.householdId;
-    }),
-  );
+  const visited = new Set(completed.map(prop("householdId")));
   const contacted = new Set(
     completed
       .filter((visit) => {
         return visit.contacted;
       })
-      .map((visit) => {
-        return visit.householdId;
-      }),
+      .map(prop("householdId")),
   );
   return {
     visits: String(completed.length),

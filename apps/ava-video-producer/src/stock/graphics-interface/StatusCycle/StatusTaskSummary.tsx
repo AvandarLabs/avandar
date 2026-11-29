@@ -8,11 +8,15 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the status task summary layer for StatusCycle. */
-export function StatusTaskSummary(props: Readonly<Props>): ReactNode {
+export function StatusTaskSummary({
+  textSlots,
+  progress,
+  accent,
+}: Readonly<Props>): ReactNode {
   return (
     <>
       <ChartText
-        slot={getChartSlot(props.textSlots, "displayCopy.sampleTask")}
+        slot={getChartSlot(textSlots, "displayCopy.sampleTask")}
         role="footnote"
       >
         {getStockDisplayCopyFromDescriptor({
@@ -21,13 +25,13 @@ export function StatusTaskSummary(props: Readonly<Props>): ReactNode {
       </ChartText>
       <ChartText
         slot={{
-          ...getChartSlot(props.textSlots, "progress"),
-          text: `${Math.round(props.progress * 100)}%`,
+          ...getChartSlot(textSlots, "progress"),
+          text: `${Math.round(progress * 100)}%`,
         }}
         role="footnote"
-        fill={props.accent}
+        fill={accent}
       >
-        {Math.round(props.progress * 100)}%
+        {Math.round(progress * 100)}%
       </ChartText>
     </>
   );

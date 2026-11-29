@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -52,9 +53,7 @@ test("referral-return-acknowledgement guards positive and negative overshoot rev
     );
     assert.equal(revealReport.ok, false);
     assert.ok(
-      revealReport.issues.every((issue) => {
-        return issue.reason === "unsupported-geometry";
-      }),
+      revealReport.issues.every(propEq("reason", "unsupported-geometry")),
     );
   });
 });
@@ -209,9 +208,7 @@ test("referral-return-acknowledgement attributes rough shape differentially", ()
     }),
   );
   assert.equal(
-    roughShape.issues.some((issue) => {
-      return issue.slotId === "ledger.waiting.label";
-    }),
+    roughShape.issues.some(propEq("slotId", "ledger.waiting.label")),
     false,
   );
 });

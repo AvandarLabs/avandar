@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Motion } from "../../motion";
@@ -140,12 +141,7 @@ test("PrivateCaseCheckedLabel throws in isolation via renderDirect and rejects m
     copy: { ...base.copy, acknowledgement: "Waits 界" },
   };
   const report = fixtures.report(preset, failingWaiting, source);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["copy.acknowledgement"],
-  );
+  assert.deepEqual(report.issues.map(prop("slotId")), ["copy.acknowledgement"]);
   assert.throws(() => {
     return fixtures.renderDirect(preset, failingWaiting, source, 150);
   }, /copy\.acknowledgement/);

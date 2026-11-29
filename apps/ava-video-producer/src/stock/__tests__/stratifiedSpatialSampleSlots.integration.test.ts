@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 
@@ -10,9 +11,7 @@ const preset = "stratified-spatial-sample";
 test("stratified spatial sample declares stratum, site key, conditional site label, copy, and count slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "strata.0.key",
       "strata.0.label",
@@ -42,9 +41,7 @@ test("stratified spatial sample declares stratum, site key, conditional site lab
   const changedIds = new Set(
     fixtures
       .slots(preset, stockContracts[preset].fixtures[3].input, fixtures.theme())
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
   );
   assert.equal(changedIds.has("sites.1.label"), true);
   assert.equal(changedIds.has("sites.4.label"), true);

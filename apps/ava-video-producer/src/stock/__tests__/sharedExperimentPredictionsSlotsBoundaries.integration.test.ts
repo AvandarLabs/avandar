@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { LunchExperimentClassroomMarketFixtures as fixtures } from "./LunchExperimentClassroomMarketFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -147,9 +148,7 @@ test("shared experiment clamps collapsed post-clearance bounds without invalid-i
   const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());
   assert.equal(report.ok, false);
   assert.equal(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }).length,
+    report.issues.filter(propEq("reason", "invalid-input")).length,
     0,
     JSON.stringify(report.issues),
   );

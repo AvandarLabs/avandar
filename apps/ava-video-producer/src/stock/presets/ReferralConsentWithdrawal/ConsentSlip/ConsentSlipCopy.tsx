@@ -7,28 +7,31 @@ type Props = Pick<
   "turn" | "index" | "input" | "permission"
 >;
 /** Render the consent slip copy. */
-export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
+export function ConsentSlipCopy({
+  turn,
+  input,
+  index,
+  permission,
+}: Readonly<Props>): ReactNode {
   const statusText =
-    props.turn > 0.5
-      ? props.input.labels.withdrawn
-      : props.input.labels.permitted;
+    turn > 0.5 ? input.labels.withdrawn : input.labels.permitted;
   return (
-    <g opacity={Math.abs(2 * props.turn - 1)}>
+    <g opacity={Math.abs(2 * turn - 1)}>
       <g>
         <ConsentCheckedLabel
-          slotId={`permissions.${props.index}.recipient`}
-          text={props.permission.recipient}
+          slotId={`permissions.${index}.recipient`}
+          text={permission.recipient}
         />
         <ConsentCheckedLabel
-          slotId={`permissions.${props.index}.status`}
+          slotId={`permissions.${index}.status`}
           text={statusText}
         />
       </g>
-      {props.input.showPurpose ? (
+      {input.showPurpose ? (
         <g>
           <ConsentCheckedLabel
-            slotId={`permissions.${props.index}.purpose`}
-            text={props.permission.purpose}
+            slotId={`permissions.${index}.purpose`}
+            text={permission.purpose}
           />
         </g>
       ) : undefined}

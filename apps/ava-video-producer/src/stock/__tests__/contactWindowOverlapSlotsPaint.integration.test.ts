@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -126,9 +127,7 @@ test("OverlapCheckedRawText and SceneLabel throw directly when isolated", () => 
     copy: { ...CHANGED_INPUT.copy, qualifier: "Qualifier 界" },
   };
   assert.deepEqual(
-    harness.report(PRESET, qualifierFail, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    harness.report(PRESET, qualifierFail, source).issues.map(prop("slotId")),
     ["copy.qualifier"],
   );
   assert.throws(() => {
@@ -137,9 +136,9 @@ test("OverlapCheckedRawText and SceneLabel throw directly when isolated", () => 
 
   const rawFailSource = _patchOversizedLedgerBody();
   assert.deepEqual(
-    harness.report(PRESET, CHANGED_INPUT, rawFailSource).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    harness
+      .report(PRESET, CHANGED_INPUT, rawFailSource)
+      .issues.map(prop("slotId")),
     ["ledger.2.count"],
   );
   assert.throws(() => {

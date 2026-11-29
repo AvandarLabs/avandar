@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -66,19 +67,17 @@ function _ids(input: Input) {
   ];
 }
 test("buffer pure inventories include fixed, optional and landed text", () => {
-  for (const fixture of contract.fixtures) {
+  contract.fixtures.forEach((fixture) => {
     assert.deepEqual(
-      _slots(fixture.input).map((slot) => {
-        return slot.slotId;
-      }),
+      _slots(fixture.input).map(prop("slotId")),
       _ids(fixture.input),
     );
-  }
+  });
 });
 test("buffer actual paint agrees with pure generic layouts and classic counts", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
-    for (const fixture of contract.fixtures) {
+    contract.fixtures.forEach((fixture) => {
       const slots = _slots(fixture.input, source);
       const report = getTextFitReportFromContent({
         item: contract.id,
@@ -93,19 +92,19 @@ test("buffer actual paint agrees with pure generic layouts and classic counts", 
           return assertGeospatialSlotPaint(layout, markup);
         });
       }
-    }
-  }
+    });
+  });
 });
 test("buffer checked structural input retains original rejection details", () => {
   const capability = stockContracts["distance-buffer-envelope"].textLayout;
   assert.ok(capability);
-  for (const input of [
+  [
     ...invalidInputs,
     {
       ...DEFAULT_INPUT,
       copy: { ...DEFAULT_INPUT.copy, context: "x".repeat(37) },
     },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -113,12 +112,12 @@ test("buffer checked structural input retains original rejection details", () =>
     const structural = capability.structuralSchema.safeParse(input);
     assert.ok(!classic.success && !structural.success);
     assert.deepEqual(classic.error.issues, structural.error.issues);
-  }
+  });
 });
 
 test("buffer unbudgeted classic raw roles stay admitted while generic enforces actual circle ink", async () => {
   const { getGeospatialHugeSource } = await import("./geospatialSlotFixtures");
-  for (const font of ["arial", "figtreeStudio"]) {
+  ["arial", "figtreeStudio"].forEach((font) => {
     const source = getGeospatialHugeSource(font);
     const report = getTextFitReportFromContent({
       item: contract.id,
@@ -135,7 +134,7 @@ test("buffer unbudgeted classic raw roles stay admitted while generic enforces a
         return _render(DEFAULT_INPUT, source);
       }, /locations\.(ratio|0\.number)/);
     }
-  }
+  });
 });
 test("buffer hidden result inventory preserves actual early paint conditions", () => {
   const source = getChartSource("figtreeStudio");
@@ -286,18 +285,20 @@ test("buffer raw values use actual empty-neighbor clearance rather than nominal 
 test("geospatial omitted input expands independently through combined classic validation", async () => {
   const { parseStockInput } =
     await import("../contracts/parseStockInput/parseStockInput");
-  for (const preset of [
-    "distance-buffer-envelope",
-    "geometry-detail-budget",
-    "spatial-grid-binning",
-  ] as const) {
+  (
+    [
+      "distance-buffer-envelope",
+      "geometry-detail-budget",
+      "spatial-grid-binning",
+    ] as const
+  ).forEach((preset) => {
     const first = parseStockInput({ preset });
     first.copy.context = "Changed";
     assert.deepEqual(
       parseStockInput({ preset }),
       stockContracts[preset].defaultInput,
     );
-  }
+  });
 });
 
 test("geospatial public classic parsers retain historically unbudgeted raw role edits", async () => {
@@ -307,11 +308,13 @@ test("geospatial public classic parsers retain historically unbudgeted raw role 
   const theme = makeResolvedVideoThemeFromSource(
     getGeospatialHugeSource("arial"),
   );
-  for (const preset of [
-    "distance-buffer-envelope",
-    "geometry-detail-budget",
-    "spatial-grid-binning",
-  ] as const) {
+  (
+    [
+      "distance-buffer-envelope",
+      "geometry-detail-budget",
+      "spatial-grid-binning",
+    ] as const
+  ).forEach((preset) => {
     assert.deepEqual(
       parseStockInput({
         preset,
@@ -320,7 +323,7 @@ test("geospatial public classic parsers retain historically unbudgeted raw role 
       }),
       stockContracts[preset].defaultInput,
     );
-  }
+  });
 });
 
 test("buffer local map clearance includes the actual scaled compass outline", async () => {

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -152,9 +153,7 @@ test("dose cohort return paths isolates DoseRawText throws for BaselineCount and
   assert.deepEqual(
     fixtures
       .report(preset, whitespaceTop, labelFailSource)
-      .issues.map((issue) => {
-        return issue.slotId;
-      }),
+      .issues.map(prop("slotId")),
     ["baselineCount"],
   );
   assert.throws(() => {

@@ -1,6 +1,7 @@
-/** Uncertainty Unfold slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Uncertainty Unfold slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 
@@ -9,9 +10,7 @@ const preset = "uncertainty-unfold";
 test("uncertainty unfold declares optional reference and value slots only when enabled", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "contextLabel",
       "estimate.label",
@@ -29,9 +28,7 @@ test("uncertainty unfold declares optional reference and value slots only when e
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "contextLabel",
       "estimate.label",

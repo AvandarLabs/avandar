@@ -1,6 +1,7 @@
-/** Serviceable Panel Swap slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Serviceable Panel Swap slot inventory and shipped fixture outcomes. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PanelJigTableWeaveFixtures as fixtures } from "./PanelJigTableWeaveFixtures";
 
@@ -9,9 +10,7 @@ const preset = "serviceable-panel-swap";
 test("serviceable panel swap declares captions, worker, module, and replacement slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.whole",
       "labels.retained",
@@ -28,9 +27,7 @@ test("serviceable panel swap declares captions, worker, module, and replacement 
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.whole",
       "labels.retained",
@@ -54,12 +51,8 @@ test("serviceable panel swap classifies shipped fixtures honestly across Classic
         if (fixture.id === "dense" && font !== "arial") {
           assert.equal(report.ok, false);
           assert.ok(
-            report.issues.some((issue) => {
-              return issue.slotId === "modules.3.label";
-            }) &&
-              report.issues.some((issue) => {
-                return issue.slotId === "replacement.label";
-              }),
+            report.issues.some(propEq("slotId", "modules.3.label")) &&
+              report.issues.some(propEq("slotId", "replacement.label")),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
           );
           assert.throws(() => {

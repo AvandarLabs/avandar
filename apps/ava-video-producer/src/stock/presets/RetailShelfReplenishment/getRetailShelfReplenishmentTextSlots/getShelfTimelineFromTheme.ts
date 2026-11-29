@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionEasingProgressFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -177,12 +178,8 @@ function _getActorsAtFrame(
   units: readonly ShelfUnitPose[],
   theme: ResolvedVideoTheme,
 ): ActorPair {
-  const loading = units.find((unit) => {
-    return unit.owner === "retailer-hand";
-  });
-  const selecting = units.find((unit) => {
-    return unit.owner === "shopper-hand";
-  });
+  const loading = units.find(propEq("owner", "retailer-hand"));
+  const selecting = units.find(propEq("owner", "shopper-hand"));
   const orderHand = _getOrderHandPosition(input, frame, slip, theme);
   return {
     retailer: {

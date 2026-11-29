@@ -1,6 +1,7 @@
-/** Grouped Value Picker painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Grouped Value Picker painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -169,9 +170,7 @@ test("grouped value picker retains large valid Classic data role while generic r
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "observations.0.id.0";
-    }),
+    genericReport.issues.some(propEq("slotId", "observations.0.id.0")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

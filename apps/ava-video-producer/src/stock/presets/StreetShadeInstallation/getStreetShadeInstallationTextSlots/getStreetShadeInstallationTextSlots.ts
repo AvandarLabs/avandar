@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockSlotLineBounds,
@@ -177,9 +178,7 @@ export function getStreetShadeInstallationTextSlots({
   );
   const context = _createShadeClearContext(input, theme, balanceSlotIds);
   return withStockTextClearance(
-    entries.map((entry) => {
-      return entry.slot;
-    }),
+    entries.map(prop("slot")),
     getShadeClearanceRelations(input),
   ).map((slot) => {
     return _clearShadeSlot(slot, context);

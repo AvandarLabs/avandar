@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   STOCK_TEXT_CANVAS,
@@ -28,9 +28,7 @@ type TileSlotsOptions = {
 function _getTileCanvasBounds(
   poses: readonly ObservationFramePose[],
 ): StockTextRectangle {
-  const deltaYs = poses.map((pose) => {
-    return pose.deltaY;
-  });
+  const deltaYs = poses.map(prop("deltaY"));
   const minDeltaY = deltaYs.length > 0 ? Math.min(...deltaYs) : 0;
   const maxDeltaY = deltaYs.length > 0 ? Math.max(...deltaYs) : 0;
   return {

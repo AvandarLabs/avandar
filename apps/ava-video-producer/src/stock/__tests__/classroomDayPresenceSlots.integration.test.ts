@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenClassroomClusterColdChainFixtures";
 
@@ -9,9 +10,7 @@ const preset = "classroom-day-presence";
 
 function _getSlotIdSet(input: unknown): ReadonlySet<string> {
   return new Set(
-    fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId")),
   );
 }
 
@@ -19,18 +18,14 @@ test("classroom day presence declares unknown and impression slots only when mou
   const defaultInput = stockContracts[preset].defaultInput;
   const defaultSlots = fixtures.slots(preset, defaultInput, fixtures.theme());
   const defaultIds: ReadonlySet<string> = new Set(
-    defaultSlots.map((slot) => {
-      return slot.slotId;
-    }),
+    defaultSlots.map(prop("slotId")),
   );
   assert.ok(defaultIds.has("learners.3.unknown"));
   assert.equal(defaultIds.has("learners.0.unknown"), false);
   assert.ok(defaultIds.has("learners.0.impressions.0"));
   assert.ok(defaultIds.has("days.0.number"));
   assert.deepEqual(
-    defaultSlots.find((slot) => {
-      return slot.slotId === "totals.present";
-    })?.envelopeTexts,
+    defaultSlots.find(propEq("slotId", "totals.present"))?.envelopeTexts,
     ["4 / 6", "5 / 6"],
   );
 
@@ -74,9 +69,7 @@ test("classroom day presence classifies shipped fixtures honestly across Classic
           });
         } else {
           assert.ok(
-            report.issues.some((issue) => {
-              return issue.reason === "unsupported-sequence";
-            }),
+            report.issues.some(propEq("reason", "unsupported-sequence")),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
           );
         }

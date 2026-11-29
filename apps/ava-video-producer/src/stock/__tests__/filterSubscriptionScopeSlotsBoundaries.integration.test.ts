@@ -1,6 +1,7 @@
-/** Filter Subscription Scope face, corner, cross, mask, envelope checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Filter Subscription Scope face, corner, cross, mask, envelope checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -148,18 +149,14 @@ test("filter subscription scope enforces frame-invariant pre-exclusion total env
   );
   const subscribedSlot = fixtures
     .slots(preset, envelopeInput, tightTheme)
-    .find((slot) => {
-      return slot.slotId === "views.0.totalValue";
-    });
+    .find(propEq("slotId", "views.0.totalValue"));
   assert.deepEqual(subscribedSlot?.envelopeTexts, [
     `201 ${valueUnit}`,
     `1 ${valueUnit}`,
   ]);
   const unsubscribedSlot = fixtures
     .slots(preset, envelopeInput, tightTheme)
-    .find((slot) => {
-      return slot.slotId === "views.2.totalValue";
-    });
+    .find(propEq("slotId", "views.2.totalValue"));
   assert.equal(unsubscribedSlot?.envelopeTexts, undefined);
 
   const report = fixtures.report(preset, envelopeInput, tightTheme);

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import {
@@ -201,12 +202,7 @@ function _getGateClearedSlot(
     return slot;
   }
   if (slot.fieldPath[2] === "outcome") {
-    const y = Math.max(
-      region.y,
-      ...neighbors.map((gate) => {
-        return gate.yMax;
-      }),
-    );
+    const y = Math.max(region.y, ...neighbors.map(prop("yMax")));
     return {
       ...slot,
       availableBounds: { ...region, y, height: region.y + region.height - y },

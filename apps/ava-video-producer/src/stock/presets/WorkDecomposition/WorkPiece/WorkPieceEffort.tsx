@@ -7,13 +7,17 @@ type Props = Pick<
   "index" | "showEffortValues" | "color"
 >;
 /** Render the work piece effort. */
-export function WorkPieceEffort(props: Readonly<Props>): ReactNode {
+export function WorkPieceEffort({
+  showEffortValues,
+  index,
+  color,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      {props.showEffortValues ? (
+      {showEffortValues ? (
         <WorkDecompositionCheckedLabel
-          slotId={`workItems.${props.index}.effort`}
-          color={props.color}
+          slotId={`workItems.${index}.effort`}
+          color={color}
         />
       ) : undefined}
     </>

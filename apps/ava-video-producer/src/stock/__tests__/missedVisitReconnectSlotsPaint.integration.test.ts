@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Motion } from "../../motion";
@@ -173,9 +174,7 @@ test("missed visit reconnect checked paint components throw individually in dire
   const labelReport = fixtures.report(preset, base, tightLabel);
   assert.equal(labelReport.ok, false);
   assert.ok(
-    labelReport.issues.every((issue) => {
-      return issue.tokenPath === "text.graphic.label";
-    }),
+    labelReport.issues.every(propEq("tokenPath", "text.graphic.label")),
     JSON.stringify(labelReport.issues),
   );
   assert.throws(() => {

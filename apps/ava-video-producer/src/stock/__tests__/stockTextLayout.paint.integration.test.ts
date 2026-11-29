@@ -1,6 +1,7 @@
-/** Shared stock preflight and SVG drawing use the same measured labels. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Shared stock preflight and SVG drawing use the same measured labels. */
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
@@ -74,9 +75,7 @@ test("the same slot passes Figtree and reports JetBrains word width with its ide
   assert.equal(narrow.ok, true);
   assert.equal(narrow.revision, "edit-7");
   assert.equal(wide.ok, false);
-  const issue = wide.issues.find((entry) => {
-    return entry.reason === "word-overflow";
-  });
+  const issue = wide.issues.find(propEq("reason", "word-overflow"));
   assert.ok(issue);
   assert.equal(issue.slotId, slot.slotId);
   assert.deepEqual(issue.fieldPath, ["rows", 0, "label"]);
@@ -125,9 +124,7 @@ test("report and fitted adapter retain identical wrapped lines and original NFC 
   assert.equal(fitted.layout.originalText, slot.text);
   assert.deepEqual(
     wrapTextToLines({ ...slot, fontSize: 14 }),
-    fitted.layout.lines.map((line) => {
-      return line.text;
-    }),
+    fitted.layout.lines.map(prop("text")),
   );
 });
 
@@ -224,9 +221,7 @@ test("generic coverage issues preserve authored codepoint and source ranges", ()
     slots: [slot],
   });
   assert.equal(report.ok, false);
-  const issue = report.issues.find((entry) => {
-    return entry.reason === "unsupported-sequence";
-  });
+  const issue = report.issues.find(propEq("reason", "unsupported-sequence"));
   assert.ok(issue);
   assert.equal(issue.codepoint, "界".codePointAt(0));
   assert.equal(issue.start, 1);

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenClassroomClusterColdChainFixtures";
 
@@ -9,9 +10,7 @@ const preset = "cold-chain-custody";
 
 function _getSlotIdSet(input: unknown): ReadonlySet<string> {
   return new Set(
-    fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId")),
   );
 }
 
@@ -64,9 +63,7 @@ test("cold chain custody classifies shipped fixtures honestly across Classic and
           });
         } else {
           assert.ok(
-            report.issues.some((issue) => {
-              return issue.reason === "unsupported-sequence";
-            }),
+            report.issues.some(propEq("reason", "unsupported-sequence")),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
           );
         }

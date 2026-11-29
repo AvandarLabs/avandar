@@ -1,6 +1,7 @@
-/** Motion easing, tempo, and rough-sketch checks for Duplicate Review Stack. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, and rough-sketch checks for Duplicate Review Stack. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -187,9 +188,9 @@ test("duplicate review stack attributes rough box and rough shape accurately whi
     "groups.0.records.0.role",
   ]);
   assert.equal(
-    roughShape.issues.some((issue) => {
-      return issue.slotId === "groups.0.records.0.comparisonValue";
-    }),
+    roughShape.issues.some(
+      propEq("slotId", "groups.0.records.0.comparisonValue"),
+    ),
     false,
   );
   const classicExtreme = _patch(

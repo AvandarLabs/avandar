@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -161,12 +162,7 @@ test("PopulationCheckedLabel throws in isolation via renderDirect and rejects mi
     periodLabel: "Period 界",
   };
   const report = fixtures.report(preset, failingLast, source);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["periodLabel"],
-  );
+  assert.deepEqual(report.issues.map(prop("slotId")), ["periodLabel"]);
   assert.throws(() => {
     return fixtures.renderDirect(preset, failingLast, source, 150);
   }, /periodLabel/);

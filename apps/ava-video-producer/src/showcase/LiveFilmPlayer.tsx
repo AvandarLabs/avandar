@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { type PlayerRef } from "@remotion/player";
 import {
   useEffect,
@@ -85,9 +86,7 @@ function useFilmPlayerControls({
   });
 }
 function _findContinuityShot(film: Film): ContinuityShot | undefined {
-  const shot = film.plan?.shots.find((candidate) => {
-    return candidate.scene === "continuity";
-  });
+  const shot = film.plan?.shots.find(propEq("scene", "continuity"));
   return shot?.scene === "continuity" ? shot : undefined;
 }
 function _getInitialAppearance(

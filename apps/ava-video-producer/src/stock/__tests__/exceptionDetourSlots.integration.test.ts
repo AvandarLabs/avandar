@@ -1,6 +1,7 @@
-/** Exception Detour slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Exception Detour slot inventory and shipped fixture outcomes. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { CustodyDashboardApertureDetourFixtures as fixtures } from "./CustodyDashboardApertureDetourFixtures";
 
@@ -9,9 +10,7 @@ const preset = "exception-detour";
 test("exception detour declares all seven rule, path, exception, and case text slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "rule.label",
       "rule.outcome",
@@ -51,9 +50,7 @@ test("exception detour classifies shipped fixtures honestly across Classic and c
       if (fixture.id === "dense") {
         assert.equal(report.ok, false);
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
           `${font}:${JSON.stringify(report.issues)}`,
         );
         assert.throws(() => {

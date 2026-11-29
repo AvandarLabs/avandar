@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getHabitatSlotSpecs,
   type HabitatSlotSpec,
@@ -66,9 +67,7 @@ function _selectPeerIds(
     .filter((other) => {
       return other.slotId !== entry.slotId && predicate(other);
     })
-    .map((other) => {
-      return other.slotId;
-    });
+    .map(prop("slotId"));
 }
 
 function _createRelationForSlot(

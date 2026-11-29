@@ -1,6 +1,7 @@
-/** Custody Transfer slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Custody Transfer slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { CustodyDashboardApertureDetourFixtures as fixtures } from "./CustodyDashboardApertureDetourFixtures";
 
@@ -9,9 +10,7 @@ const preset = "custody-transfer";
 test("custody transfer declares holder, object, detail, and phase-active status slots only when labels are shown", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "object.label",
       "object.details.0",
@@ -30,9 +29,7 @@ test("custody transfer declares holder, object, detail, and phase-active status 
 
   const changedInput = stockContracts[preset].fixtures[3].input;
   assert.deepEqual(
-    fixtures.slots(preset, changedInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, changedInput, fixtures.theme()).map(prop("slotId")),
     [
       "object.label",
       "object.details.0",

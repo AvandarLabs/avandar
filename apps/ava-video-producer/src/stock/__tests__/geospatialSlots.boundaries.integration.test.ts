@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
@@ -193,11 +194,7 @@ test("unsupported authored source and unsupported curated line height fail at pr
     getChartSource("jetbrainsMono", 1.3),
   );
   assert.equal(style.ok, false);
-  assert.ok(
-    style.issues.some((issue) => {
-      return issue.slotId === "copy.context";
-    }),
-  );
+  assert.ok(style.issues.some(propEq("slotId", "copy.context")));
 });
 
 test("the full themed travel envelope rejects ledger regions crossed by conservative swept bounds", () => {

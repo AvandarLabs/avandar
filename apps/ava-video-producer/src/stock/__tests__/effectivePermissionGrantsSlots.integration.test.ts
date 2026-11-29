@@ -1,6 +1,7 @@
-/** Effective Permission Grants checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Effective Permission Grants checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PermissionVolumeExpertiseRecognitionFixtures as fixtures } from "./PermissionVolumeExpertiseRecognitionFixtures";
 
@@ -9,9 +10,7 @@ const preset = "effective-permission-grants";
 test("effective permission grants declares headings, ranks, grants, result, and conditional verdict slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.resource",
       "requiredRole.label",
@@ -31,9 +30,7 @@ test("effective permission grants declares headings, ranks, grants, result, and 
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !changedIds.includes("restricted.notice"),
     "unrestricted input omits restricted.notice",

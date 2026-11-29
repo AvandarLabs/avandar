@@ -22,38 +22,6 @@ type Source = Readonly<{
   fieldPath: ReadonlyArray<string | number>;
   incoming?: boolean;
 }>;
-/** Literal rows include original, attempted, incoming and committed sources. */
-export function getQuarantineRowSlots(
-  context: Context,
-  labels: readonly TextSlot[],
-): readonly SingleLineTextSlot[] {
-  const { input } = context;
-  const sources: Source[] = [
-    ...input.originalRows.map((text, index) => {
-      return {
-        text,
-        index,
-        slotId: `originalRows.${index}`,
-        fieldPath: ["originalRows", index],
-      };
-    }),
-    ...(input.showAttempt
-      ? [
-          {
-            text: input.attempt.replacement,
-            index: input.attempt.rowIndex,
-            slotId: "attempt.replacement",
-            fieldPath: ["attempt", "replacement"],
-          },
-        ]
-      : []),
-    ..._getReloadSources(input, false),
-    ..._getReloadSources(input, true),
-  ];
-  return sources.map((source) => {
-    return _getRow(context, source, labels);
-  });
-}
 function _getRow(
   context: Context,
   source: Source,
@@ -174,4 +142,37 @@ function _getReloadSources(input: Input, incoming: boolean): Source[] {
         };
       })
     : [];
+}
+
+/** Literal rows include original, attempted, incoming and committed sources. */
+export function getQuarantineRowSlots(
+  context: Context,
+  labels: readonly TextSlot[],
+): readonly SingleLineTextSlot[] {
+  const { input } = context;
+  const sources: Source[] = [
+    ...input.originalRows.map((text, index) => {
+      return {
+        text,
+        index,
+        slotId: `originalRows.${index}`,
+        fieldPath: ["originalRows", index],
+      };
+    }),
+    ...(input.showAttempt
+      ? [
+          {
+            text: input.attempt.replacement,
+            index: input.attempt.rowIndex,
+            slotId: "attempt.replacement",
+            fieldPath: ["attempt", "replacement"],
+          },
+        ]
+      : []),
+    ..._getReloadSources(input, false),
+    ..._getReloadSources(input, true),
+  ];
+  return sources.map((source) => {
+    return _getRow(context, source, labels);
+  });
 }

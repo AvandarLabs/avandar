@@ -1,6 +1,7 @@
-/** Expiring Lease painted spans, 12 faces, Classic, and missing glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Expiring Lease painted spans, 12 faces, Classic, and missing glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -126,9 +127,7 @@ test("expiring lease retains Classic unbounded value role while generic rejects 
   const genericReport = fixtures.report(preset, input, largeValue("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "lifetime.value";
-    }),
+    genericReport.issues.some(propEq("slotId", "lifetime.value")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

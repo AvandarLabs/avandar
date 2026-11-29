@@ -1,6 +1,7 @@
-/** Motion easing, tempo, and rough-sketch checks for Schema Evolution. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, and rough-sketch checks for Schema Evolution. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -58,9 +59,7 @@ test("schema column evolution rejects travel overshoot and undershoot on authore
     ),
   );
   assert.equal(
-    overshootReport.issues.some((issue) => {
-      return issue.slotId === "phaseLabels.before";
-    }),
+    overshootReport.issues.some(propEq("slotId", "phaseLabels.before")),
     false,
   );
 
@@ -177,9 +176,7 @@ test("schema column evolution enforces rough box and later-notch rough shape whi
     _hasUnsupportedGeometry(roughShapeReport, "laterRecord.id", "sketch.shape"),
   );
   assert.equal(
-    roughShapeReport.issues.some((issue) => {
-      return issue.slotId === "earlierRecords.0.label";
-    }),
+    roughShapeReport.issues.some(propEq("slotId", "earlierRecords.0.label")),
     false,
   );
 

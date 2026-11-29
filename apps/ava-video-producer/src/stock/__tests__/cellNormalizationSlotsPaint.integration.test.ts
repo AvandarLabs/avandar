@@ -1,6 +1,7 @@
-/** Cell Normalization painted spans, 12 faces, Classic, and missing glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Cell Normalization painted spans, 12 faces, Classic, and missing glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -144,9 +145,7 @@ test("cell normalization retains Classic unbounded value role while generic reje
   const genericReport = fixtures.report(preset, input, largeValue("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "rows.0.before";
-    }),
+    genericReport.issues.some(propEq("slotId", "rows.0.before")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

@@ -1,6 +1,7 @@
-/** Cache Reuse face, corner, rule-stroke, origin-stroke, and clearance. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Cache Reuse face, corner, rule-stroke, origin-stroke, and clearance. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -72,18 +73,14 @@ test("cache reuse enforces additive rounded-corner insets and origin default-str
       cornerInput,
       _patchSemantic({ corner: { scale: 3 }, stroke: { default: 8 } }, "inter"),
     )
-    .find((slot) => {
-      return slot.slotId === "result.value.origin";
-    });
+    .find(propEq("slotId", "result.value.origin"));
   const squareOrigin = fixtures
     .slots(
       preset,
       cornerInput,
       _patchSemantic({ corner: { scale: 0 }, stroke: { default: 8 } }, "inter"),
     )
-    .find((slot) => {
-      return slot.slotId === "result.value.origin";
-    });
+    .find(propEq("slotId", "result.value.origin"));
   assert.ok(roundedOrigin?.availableBounds && squareOrigin?.availableBounds);
   assert.ok(roundedOrigin.availableBounds.x > squareOrigin.availableBounds.x);
 
@@ -108,9 +105,7 @@ test("cache reuse enforces additive rounded-corner insets and origin default-str
   );
   const pathMiss = fixtures
     .slots(preset, thickOriginInput, thickOrigin)
-    .find((slot) => {
-      return slot.slotId === "pathLabels.miss";
-    });
+    .find(propEq("slotId", "pathLabels.miss"));
   assert.ok(pathMiss?.availableBounds);
   assert.equal(pathMiss.availableBounds.width, 410 - 18);
 });

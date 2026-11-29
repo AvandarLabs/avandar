@@ -1,6 +1,7 @@
-/** Schedule Buffer face, showValues, stroke, and reserve envelope bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Schedule Buffer face, showValues, stroke, and reserve envelope bounds. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PriorityRejectRevisionScheduleFixtures as fixtures } from "./PriorityRejectRevisionScheduleFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -136,9 +137,7 @@ test("schedule buffer tightens deadline caption bottom under scaled deadline pin
 test("schedule buffer declares exact tenth-step reserve readout witnesses covering full exhaustion", () => {
   const defaultSlot = fixtures
     .slots(preset, stockContracts[preset].defaultInput, fixtures.theme())
-    .find((candidate) => {
-      return candidate.slotId === "reserve.remaining";
-    });
+    .find(propEq("slotId", "reserve.remaining"));
   assert.deepEqual(defaultSlot?.envelopeTexts, [
     "1",
     "1.1",
@@ -162,9 +161,7 @@ test("schedule buffer declares exact tenth-step reserve readout witnesses coveri
   };
   const exhaustSlot = fixtures
     .slots(preset, fullExhaustInput, fixtures.theme())
-    .find((candidate) => {
-      return candidate.slotId === "reserve.remaining";
-    });
+    .find(propEq("slotId", "reserve.remaining"));
   assert.equal(exhaustSlot?.envelopeTexts?.length, 41);
   assert.equal(exhaustSlot?.envelopeTexts?.[0], "0");
   assert.equal(exhaustSlot?.envelopeTexts?.[40], "4");

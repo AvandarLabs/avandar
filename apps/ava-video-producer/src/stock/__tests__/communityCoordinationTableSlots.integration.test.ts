@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   CHANGED_INPUT,
@@ -13,9 +14,7 @@ import { CommunityMaterialComputeContactFixtures as harness } from "./CommunityM
 const PRESET = "community-coordination-table";
 
 test("community-coordination-table declares every plan, open-request, place, team, and context slot", () => {
-  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(defaultIds, [
     "planLabels.initial",
     "planLabels.agreed",
@@ -44,9 +43,9 @@ test("community-coordination-table declares every plan, open-request, place, tea
     "teams.1.serviceLabel",
     "teams.1.ordinal",
   ]);
-  const hiddenOpenIds = harness.slots(PRESET, CHANGED_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const hiddenOpenIds = harness
+    .slots(PRESET, CHANGED_INPUT)
+    .map(prop("slotId"));
   assert.equal(
     hiddenOpenIds.some((slotId) => {
       return slotId.startsWith("openRequests.");

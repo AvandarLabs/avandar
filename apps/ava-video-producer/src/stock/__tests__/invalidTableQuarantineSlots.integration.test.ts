@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -17,41 +18,36 @@ import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 const preset = "invalid-table-quarantine";
 test("quarantine declares conditional row sources and both readable placements before reveal", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "labels.readable.side",
-      "labels.blocked",
-      "labels.readable.heading",
-      "labels.invalid",
-      "labels.reload",
-      "originalRows.0",
-      "originalRows.1",
-      "originalRows.2",
-      "attempt.replacement",
-      "reload.rows.0.committed",
-      "reload.rows.1.committed",
-      "reload.rows.2.committed",
-      "reload.rows.0.incoming",
-      "reload.rows.1.incoming",
-      "reload.rows.2.incoming",
-    ],
-  );
-  const minimum = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "minimum";
-  })!.input;
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "labels.readable.side",
+    "labels.blocked",
+    "labels.readable.heading",
+    "labels.invalid",
+    "labels.reload",
+    "originalRows.0",
+    "originalRows.1",
+    "originalRows.2",
+    "attempt.replacement",
+    "reload.rows.0.committed",
+    "reload.rows.1.committed",
+    "reload.rows.2.committed",
+    "reload.rows.0.incoming",
+    "reload.rows.1.incoming",
+    "reload.rows.2.incoming",
+  ]);
+  const minimum = stockContracts[preset].fixtures.find(
+    propEq("id", "minimum"),
+  )!.input;
   assert.equal(fixtures.slots(preset, minimum).length, 6);
 });
 test("quarantine shipped Classic inputs and explicit unsupported CJK outcomes retain their source identities", () => {
-  for (const fixture of stockContracts[preset].fixtures) {
+  stockContracts[preset].fixtures.forEach((fixture) => {
     assert.equal(
       fixtures.report(preset, fixture.input, getChartSource("arial")).ok,
       true,
       fixture.id,
     );
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
       const report = fixtures.report(
         preset,
         fixture.input,
@@ -64,24 +60,22 @@ test("quarantine shipped Classic inputs and explicit unsupported CJK outcomes re
       );
       if (fixture.id === "dense") {
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
         );
       }
-    }
-  }
+    });
+  });
 });
 
 test("quarantine checked paint follows original, attempted, incoming and committed source identities", () => {
   const input = stockContracts[preset].defaultInput;
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
     const theme = makeResolvedVideoThemeFromSource(source);
     const motion = makeVideoMotionFromTokens(theme.semantic.motion);
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, true);
-    for (const frame of [0, 20, 62, 96, 100, 111, 112, 125, 150]) {
+    [0, 20, 62, 96, 100, 111, 112, 125, 150].forEach((frame) => {
       const state = getQuarantineStateFromFrame({ input, frame, motion });
       const ids = [
         state.readable ? "labels.readable.side" : "labels.blocked",
@@ -102,7 +96,7 @@ test("quarantine checked paint follows original, attempted, incoming and committ
       ];
       const markup = fixtures.render(preset, input, source, frame);
       assert.equal((markup.match(/<text\b/g) ?? []).length, ids.length);
-      for (const id of ids) {
+      ids.forEach((id) => {
         const layout = report.layouts[id];
         assert.ok(layout, id);
         assertGeospatialSlotPaint(
@@ -112,9 +106,9 @@ test("quarantine checked paint follows original, attempted, incoming and committ
             ? { x: layout.slot.x + 60 * (1 - state.arrival), y: layout.slot.y }
             : undefined,
         );
-      }
-    }
-  }
+      });
+    });
+  });
 });
 test("quarantine literal markers retain source ranges, casing and actual font weights", () => {
   const base = stockContracts[preset].defaultInput;
@@ -124,8 +118,8 @@ test("quarantine literal markers retain source ranges, casing and actual font we
     attempt: { ...base.attempt, replacement: "" },
     reload: { performed: true, rows: ["\r\n", " \t", "aCafe\u0301"] },
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const weight of ["400", "500", "600", "700"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    ["400", "500", "600", "700"].forEach((weight) => {
       const source = GeneralFitTextFixtures.source(font, weight, 0.05);
       const report = fixtures.report(preset, input, source);
       assert.equal(report.ok, true, JSON.stringify(report.issues));
@@ -137,15 +131,9 @@ test("quarantine literal markers retain source ranges, casing and actual font we
       assert.equal(run.originalText, input.originalRows[0]);
       assert.equal(original.layout.lines[0].text, "a⇥Café␍↵");
       assert.deepEqual(
-        run.graphemes.find((glyph) => {
-          return glyph.text === "é";
-        }) && [
-          run.graphemes.find((glyph) => {
-            return glyph.text === "é";
-          })!.start,
-          run.graphemes.find((glyph) => {
-            return glyph.text === "é";
-          })!.end,
+        run.graphemes.find(propEq("text", "é")) && [
+          run.graphemes.find(propEq("text", "é"))!.start,
+          run.graphemes.find(propEq("text", "é"))!.end,
         ],
         [5, 7],
       );
@@ -165,21 +153,21 @@ test("quarantine literal markers retain source ranges, casing and actual font we
       const markup = fixtures.render(preset, input, source, 0);
       assertGeospatialSlotPaint(original, markup);
       assert.ok(markup.includes("data-literal-underline"));
-    }
-  }
+    });
+  });
 });
 test("quarantine strict structures, missing glyphs and disabled sources remain explicit", () => {
   const input = stockContracts[preset].defaultInput;
-  for (const invalid of [
+  [
     {},
     { ...input, attempt: { ...input.attempt, rowIndex: 3 } },
     { ...input, reload: { performed: false, rows: ["A", "B"] } },
     { ...input, originalRows: ["W".repeat(19), "A"] },
-  ]) {
+  ].forEach((invalid) => {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
-  }
+  });
   const changed = {
     ...input,
     showAttempt: false,

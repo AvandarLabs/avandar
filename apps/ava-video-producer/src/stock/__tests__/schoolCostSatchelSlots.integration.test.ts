@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { schoolCostSatchelContract } from "../presets/SchoolCostSatchel/SchoolCostSatchel.contract";
 import {
   DEFAULT_INPUT,
@@ -46,9 +47,7 @@ test("school-cost-satchel declares exact slot inventory for shares and order", (
   const withShares = Helpers.slots("school-cost-satchel", {
     ...DEFAULT_INPUT,
     unpackOrder: "largest-first",
-  }).map((slot) => {
-    return slot.slotId;
-  });
+  }).map(prop("slotId"));
   assert.deepEqual(withShares, [
     "periodLabel",
     "unitLabel",
@@ -68,9 +67,7 @@ test("school-cost-satchel declares exact slot inventory for shares and order", (
     "caption",
   ]);
   const withoutShares = Helpers.slots("school-cost-satchel", minimumInput).map(
-    (slot) => {
-      return slot.slotId;
-    },
+    prop("slotId"),
   );
   assert.equal(withoutShares.length, 11);
   assert.equal(
@@ -112,9 +109,7 @@ test("school-cost-satchel omits expense slots never mounted within 0..179", () =
   };
   const slotIds = new Set(
     Helpers.slots("school-cost-satchel", fiveExpenseInput, wideStagger).map(
-      (slot) => {
-        return slot.slotId;
-      },
+      prop("slotId"),
     ),
   );
   assert.ok(slotIds.has("expenses.3.label"));
@@ -136,11 +131,7 @@ test("school-cost-satchel classifies shipped fixtures honestly", () => {
   });
   const dense = Helpers.report("school-cost-satchel", denseInput);
   assert.equal(dense.ok, false);
-  assert.ok(
-    dense.issues.some((issue) => {
-      return issue.reason === "unsupported-sequence";
-    }),
-  );
+  assert.ok(dense.issues.some(propEq("reason", "unsupported-sequence")));
   [DEFAULT_INPUT, minimumInput, changedInput, equalTupleInput].forEach(
     (fixtureInput) => {
       const report = Helpers.report("school-cost-satchel", fixtureInput);

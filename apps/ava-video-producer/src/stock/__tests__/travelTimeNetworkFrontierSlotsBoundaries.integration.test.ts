@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getTravelFrontierClearanceRelations } from "../presets/TravelTimeNetworkFrontier/getTravelTimeNetworkFrontierTextSlots/getTravelFrontierClearanceRelations";
 import {
@@ -217,9 +218,7 @@ test("travel frontier clamps extreme post-clearance bounds without emitting inva
     const report = fixtures.report(preset, input, extremeSource);
     assert.equal(report.ok, false);
     assert.deepEqual(
-      report.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      report.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });
@@ -278,9 +277,7 @@ test("travel frontier scopes road cost vertical clearance per column without bla
     }),
   };
   const column0IssueSlotIds = new Set(
-    fixtures.report(preset, column0Input, railStyle).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, column0Input, railStyle).issues.map(prop("slotId")),
   );
   assert.equal(column0IssueSlotIds.has("roads.0.id"), true);
   assert.equal(column0IssueSlotIds.has("roads.4.minutes"), true);

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLayoutFromText } from "../../textMetrics/getTextLayoutFromText";
 import { TEXT_METRICS_LIMITS } from "../../textMetrics/textMetrics.constants";
 import { getGenericStageStyleFromRole } from "./getGenericStageStyleFromRole";
@@ -73,9 +74,7 @@ function _tryFitAtSize(
   }
   return {
     fontSize: size,
-    lines: measured.value.lines.map((line) => {
-      return line.text;
-    }),
+    lines: measured.value.lines.map(prop("text")),
     layout: measured.value,
     style,
   };

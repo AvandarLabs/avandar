@@ -1,6 +1,7 @@
-/** Motion easing, tempo, mid-motion occlusion, and rough checks for Picker. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, mid-motion occlusion, and rough checks for Picker. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -253,9 +254,7 @@ test("grouped value picker attributes rough box and rough shape accurately while
     JSON.stringify(roughShapeReport.issues),
   );
   assert.equal(
-    roughShapeReport.issues.some((issue) => {
-      return issue.slotId === "derivedResult.label";
-    }),
+    roughShapeReport.issues.some(propEq("slotId", "derivedResult.label")),
     false,
   );
 

@@ -7,13 +7,18 @@ type Props = Pick<
   "index" | "accent" | "allocatedCredits" | "request"
 >;
 /** Render the checked allocation credit total. */
-export function AllocationCreditTotal(props: Readonly<Props>): ReactNode {
+export function AllocationCreditTotal({
+  index,
+  allocatedCredits,
+  accent,
+  request,
+}: Readonly<Props>): ReactNode {
   return (
     <AllocationCheckedRawText
-      slotId={`requests.${props.index}.allocatedCredits`}
-      text={String(props.allocatedCredits)}
-      fill={props.accent}
-      allocationTotalId={props.request.id}
+      slotId={`requests.${index}.allocatedCredits`}
+      text={String(allocatedCredits)}
+      fill={accent}
+      allocationTotalId={request.id}
     />
   );
 }

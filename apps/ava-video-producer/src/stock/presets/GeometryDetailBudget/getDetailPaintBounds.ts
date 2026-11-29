@@ -14,6 +14,14 @@ type Bounds = {
   isOriginalUnsupported: boolean;
   isSimplifiedUnsupported: boolean;
 };
+/** Bounds unset SVG miter joins by4r for the fixed limit4. */
+function _getPathOutset(width: number, cap: string): number {
+  const radius = width / 2;
+  const miter = radius * 4;
+  const capOutset = cap === "square" ? radius * Math.SQRT2 : radius;
+  return Math.max(miter, capOutset);
+}
+
 /** Encloses smooth paths, source vertices and direct legend samples. */
 export function getDetailPaintBounds({
   input,
@@ -59,11 +67,4 @@ export function getDetailPaintBounds({
     isSimplifiedUnsupported:
       sketch.shape.roughness > 0 && simplifiedSampleOutset > 0,
   };
-}
-/** Bounds unset SVG miter joins by4r for the fixed limit4. */
-function _getPathOutset(width: number, cap: string): number {
-  const radius = width / 2;
-  const miter = radius * 4;
-  const capOutset = cap === "square" ? radius * Math.SQRT2 : radius;
-  return Math.max(miter, capOutset);
 }

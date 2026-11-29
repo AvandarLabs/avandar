@@ -1,6 +1,7 @@
-/** Keyed Row Zipper painted spans, 12 faces, legacy role, and glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Keyed Row Zipper painted spans, 12 faces, legacy role, and glyphs. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -173,9 +174,7 @@ test("keyed row zipper retains large valid Classic data role while generic rejec
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "leftRows.0.key";
-    }),
+    genericReport.issues.some(propEq("slotId", "leftRows.0.key")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

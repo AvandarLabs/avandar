@@ -1,6 +1,7 @@
-/** Ordered Lock face, key-stroke, corner, lift, and clearance checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Ordered Lock face, key-stroke, corner, lift, and clearance checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -193,9 +194,7 @@ test("ordered lock acquisition enforces 2D lifted-tile clearance on copy.context
     roughBoxTheme,
   );
   assert.equal(
-    shortRoughReport.issues.some((issue) => {
-      return issue.slotId === "copy.context";
-    }),
+    shortRoughReport.issues.some(propEq("slotId", "copy.context")),
     false,
     JSON.stringify(shortRoughReport.issues),
   );

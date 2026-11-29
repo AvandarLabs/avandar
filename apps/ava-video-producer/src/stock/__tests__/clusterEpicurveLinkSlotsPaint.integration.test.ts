@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -147,9 +148,7 @@ test("ClusterCheckedFitLabel and ClusterCheckedRawText throw directly when isola
   };
   const figtree = fixtures.theme("figtreeStudio");
   assert.deepEqual(
-    fixtures.report(preset, fitFailInput, figtree).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, fitFailInput, figtree).issues.map(prop("slotId")),
     ["copy.unit"],
   );
   assert.throws(() => {
@@ -164,9 +163,7 @@ test("ClusterCheckedFitLabel and ClusterCheckedRawText throw directly when isola
   assert.deepEqual(
     [
       ...new Set(
-        fixtures.report(preset, rawFailInput, mono).issues.map((issue) => {
-          return issue.slotId;
-        }),
+        fixtures.report(preset, rawFailInput, mono).issues.map(prop("slotId")),
       ),
     ],
     ["cases.11.lifted"],

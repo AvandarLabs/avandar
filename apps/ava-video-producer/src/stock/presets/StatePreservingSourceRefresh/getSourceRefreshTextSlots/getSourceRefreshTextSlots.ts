@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockTextPaint,
@@ -89,12 +90,8 @@ function _applySourceSlideClearance(
 function _applyWriteCountContextClearance(
   slots: readonly TextSlot[],
 ): TextSlot[] {
-  const contextSlot = slots.find((slot) => {
-    return slot.slotId === "copy.context";
-  });
-  const countSlot = slots.find((slot) => {
-    return slot.slotId === "writeCount";
-  });
+  const contextSlot = slots.find(propEq("slotId", "copy.context"));
+  const countSlot = slots.find(propEq("slotId", "writeCount"));
   if (!contextSlot || !countSlot || contextSlot.policy === "single-line") {
     return [...slots];
   }

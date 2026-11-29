@@ -19,16 +19,6 @@ import type { StockTextSlotContext } from "../../contracts/stockTextLayout/Stock
 import type { InterfaceTextClearance } from "../legacy/getInterfaceTextSlotsWithClearance";
 import type { StaggerCardsInput } from "./StaggerCards.schema";
 
-/** Complete fixed card and repeated card-copy inventory before arrival. */
-export function getStaggerCardsTextSlots(
-  context: StockTextSlotContext<StaggerCardsInput>,
-): readonly SingleLineTextSlot[] {
-  return getInterfaceTextSlotsWithClearance(
-    _getAuthoredSlots(context),
-    _getClearances(context.input),
-  );
-}
-
 function _getAuthoredSlots({
   input,
   theme,
@@ -270,4 +260,14 @@ function _hasVisibleRoughCompletion(
   const hasCheck =
     input.showChecks && theme.components.Check.strokeWidth * stroke.scale > 0;
   return hasVisibleInterfaceColor(color) && (hasFill || hasOutline || hasCheck);
+}
+
+/** Complete fixed card and repeated card-copy inventory before arrival. */
+export function getStaggerCardsTextSlots(
+  context: StockTextSlotContext<StaggerCardsInput>,
+): readonly SingleLineTextSlot[] {
+  return getInterfaceTextSlotsWithClearance(
+    _getAuthoredSlots(context),
+    _getClearances(context.input),
+  );
 }

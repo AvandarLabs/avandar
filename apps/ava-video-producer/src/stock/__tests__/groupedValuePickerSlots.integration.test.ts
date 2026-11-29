@@ -1,6 +1,7 @@
-/** Grouped Value Picker checked text slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Grouped Value Picker checked text slot inventory and fixture outcomes. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { PickerZipperDrilldownFixtures as fixtures } from "./PickerZipperDrilldownFixtures";
@@ -9,34 +10,29 @@ const preset = "grouped-value-picker";
 
 test("grouped value picker declares headers, observation slots, derived result, and rule-specific calculation slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, defaultInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "labels.entity",
-      "labels.field",
-      "rule",
-      "nullPolicy",
-      "observations.0.id.0",
-      "observations.0.value",
-      "observations.1.id.0",
-      "observations.1.value",
-      "observations.2.id.0",
-      "observations.2.value",
-      "observations.3.id.0",
-      "observations.3.missingMark",
-      "observations.3.value",
-      "derivedResult.label",
-      "derivedResult.value",
-      "derivedResult.unit",
-      "calculation.modeGroups.0.label",
-      "calculation.modeGroups.1.label",
-      "calculation.copies.0",
-      "calculation.copies.1",
-      "calculation.copies.2",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, defaultInput).map(prop("slotId")), [
+    "labels.entity",
+    "labels.field",
+    "rule",
+    "nullPolicy",
+    "observations.0.id.0",
+    "observations.0.value",
+    "observations.1.id.0",
+    "observations.1.value",
+    "observations.2.id.0",
+    "observations.2.value",
+    "observations.3.id.0",
+    "observations.3.missingMark",
+    "observations.3.value",
+    "derivedResult.label",
+    "derivedResult.value",
+    "derivedResult.unit",
+    "calculation.modeGroups.0.label",
+    "calculation.modeGroups.1.label",
+    "calculation.copies.0",
+    "calculation.copies.1",
+    "calculation.copies.2",
+  ]);
 
   const countInput = {
     ...defaultInput,
@@ -46,30 +42,25 @@ test("grouped value picker declares headers, observation slots, derived result, 
       { id: "b", value: 4 },
     ],
   };
-  assert.deepEqual(
-    fixtures.slots(preset, countInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "labels.entity",
-      "labels.field",
-      "rule",
-      "nullPolicy",
-      "observations.0.id.0",
-      "observations.0.id.1",
-      "observations.0.value",
-      "observations.1.id.0",
-      "observations.1.value",
-      "derivedResult.label",
-      "derivedResult.value",
-      "derivedResult.unit",
-      "calculation.formula",
-      "calculation.copies.0",
-      "calculation.copies.1",
-      "calculation.countSteps.0",
-      "calculation.countSteps.1",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, countInput).map(prop("slotId")), [
+    "labels.entity",
+    "labels.field",
+    "rule",
+    "nullPolicy",
+    "observations.0.id.0",
+    "observations.0.id.1",
+    "observations.0.value",
+    "observations.1.id.0",
+    "observations.1.value",
+    "derivedResult.label",
+    "derivedResult.value",
+    "derivedResult.unit",
+    "calculation.formula",
+    "calculation.copies.0",
+    "calculation.copies.1",
+    "calculation.countSteps.0",
+    "calculation.countSteps.1",
+  ]);
 
   const hiddenFirstNullInput = {
     ...defaultInput,
@@ -81,9 +72,7 @@ test("grouped value picker declares headers, observation slots, derived result, 
     ],
   };
   assert.deepEqual(
-    fixtures.slots(preset, hiddenFirstNullInput).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, hiddenFirstNullInput).map(prop("slotId")),
     [
       "labels.entity",
       "labels.field",
@@ -134,9 +123,7 @@ test("grouped value picker classifies all shipped fixtures honestly across Class
           `${fixture.id}/${font} should reject CJK`,
         );
         assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.some(propEq("reason", "unsupported-sequence")),
           `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
         );
       }

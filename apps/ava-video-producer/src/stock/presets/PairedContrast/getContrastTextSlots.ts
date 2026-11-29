@@ -21,51 +21,6 @@ type FocusClearanceContext = StockTextSlotContext<Input> &
     line: ReturnType<typeof ContrastGeometry.underline>;
     captionRise: number;
   }>;
-/**
- * Shares measured comparison regions between pairedContrastContract and
- * PairedContrast, including sibling ink and panel clearance.
- */
-export function getContrastTextSlots(
-  context: StockTextSlotContext<Input>,
-): readonly TextSlot[] {
-  const { input, theme } = context;
-  const label = getStockLabelSlot.bind(null, theme, "paired-contrast");
-  const slots: TextSlot[] = [
-    {
-      ...label(["question"], input.question, 480, 56, 840, 24, 3),
-      anchor: "middle",
-      availableBounds: { x: 0, y: 0, width: 960, height: 145.5 },
-    },
-    {
-      ...label(
-        ["comparisonLabel"],
-        input.comparisonLabel,
-        480,
-        572,
-        840,
-        16,
-        2,
-      ),
-      anchor: "middle",
-      availableBounds: { x: 0, y: 554.5, width: 960, height: 45.5 },
-    },
-    ..._getAlternativeSlots(context),
-    ...input.criteria.flatMap((row, index) => {
-      return _getRowSlots(context, row, index);
-    }),
-  ];
-  const cleared = withStockTextClearance(slots, [
-    ..._getRowNeighbors(input),
-    ...input.alternatives.map((_, index) => {
-      return {
-        slotId: `alternatives.${index}.label`,
-        below: [`criteria.0.${index === 0 ? "leftText" : "rightText"}`],
-      };
-    }),
-  ]);
-  return _withFocusClearance(cleared, context);
-}
-
 function _getAlternativeSlots({
   input,
   theme,
@@ -361,4 +316,49 @@ function _withFocusClearance(
   return slots.map((slot) => {
     return _withFocusedSlotClearance({ slot, context: focus });
   });
+}
+
+/**
+ * Shares measured comparison regions between pairedContrastContract and
+ * PairedContrast, including sibling ink and panel clearance.
+ */
+export function getContrastTextSlots(
+  context: StockTextSlotContext<Input>,
+): readonly TextSlot[] {
+  const { input, theme } = context;
+  const label = getStockLabelSlot.bind(null, theme, "paired-contrast");
+  const slots: TextSlot[] = [
+    {
+      ...label(["question"], input.question, 480, 56, 840, 24, 3),
+      anchor: "middle",
+      availableBounds: { x: 0, y: 0, width: 960, height: 145.5 },
+    },
+    {
+      ...label(
+        ["comparisonLabel"],
+        input.comparisonLabel,
+        480,
+        572,
+        840,
+        16,
+        2,
+      ),
+      anchor: "middle",
+      availableBounds: { x: 0, y: 554.5, width: 960, height: 45.5 },
+    },
+    ..._getAlternativeSlots(context),
+    ...input.criteria.flatMap((row, index) => {
+      return _getRowSlots(context, row, index);
+    }),
+  ];
+  const cleared = withStockTextClearance(slots, [
+    ..._getRowNeighbors(input),
+    ...input.alternatives.map((_, index) => {
+      return {
+        slotId: `alternatives.${index}.label`,
+        below: [`criteria.0.${index === 0 ? "leftText" : "rightText"}`],
+      };
+    }),
+  ]);
+  return _withFocusClearance(cleared, context);
 }

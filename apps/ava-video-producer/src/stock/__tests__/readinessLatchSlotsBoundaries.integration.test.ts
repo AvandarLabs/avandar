@@ -1,6 +1,7 @@
-/** Readiness Latch face, corner, pin-cap, stroke, and transitive bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Readiness Latch face, corner, pin-cap, stroke, and transitive bounds. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
@@ -125,9 +126,7 @@ test("readiness latch enforces transitive vertical clearance when participant st
   );
   const unitSlot = fixtures
     .slots(preset, verticalNoStates, source)
-    .find((candidate) => {
-      return candidate.slotId === "participants.0.unitLabel";
-    });
+    .find(propEq("slotId", "participants.0.unitLabel"));
   assert.ok(unitSlot);
   assert.ok(
     labelBounds.y + labelBounds.height <= unitSlot.y,
@@ -152,9 +151,7 @@ test("readiness latch enforces transitive vertical clearance when participant st
   );
   const thirdLabel = fixtures
     .slots(preset, whitespaceMiddle, source)
-    .find((candidate) => {
-      return candidate.slotId === "participants.2.label";
-    });
+    .find(propEq("slotId", "participants.2.label"));
   assert.ok(thirdLabel);
   assert.ok(
     firstLabelBounds.y + firstLabelBounds.height <= thirdLabel.y,

@@ -1,6 +1,7 @@
-/** Motion easing and stagger regressions for PDF Grid Reconstruction. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing and stagger regressions for PDF Grid Reconstruction. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -49,9 +50,7 @@ test("pdf grid reconstruction rejects uncertified travel easing on result column
     },
   );
   assert.equal(
-    authoredReport.issues.some((issue) => {
-      return issue.slotId === "grid.source.columnLabels.0";
-    }),
+    authoredReport.issues.some(propEq("slotId", "grid.source.columnLabels.0")),
     false,
   );
   assert.throws(() => {
@@ -87,9 +86,9 @@ test("pdf grid reconstruction rejects uncertified entrance easing on source cell
     ),
   );
   assert.equal(
-    entranceReport.issues.some((issue) => {
-      return issue.slotId === "grid.result.rows.0.cells.0.lines.0";
-    }),
+    entranceReport.issues.some(
+      propEq("slotId", "grid.result.rows.0.cells.0.lines.0"),
+    ),
     false,
   );
 

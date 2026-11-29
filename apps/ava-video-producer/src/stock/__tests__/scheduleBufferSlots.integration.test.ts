@@ -1,6 +1,7 @@
-/** Schedule Buffer slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Schedule Buffer slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PriorityRejectRevisionScheduleFixtures as fixtures } from "./PriorityRejectRevisionScheduleFixtures";
 
@@ -9,9 +10,7 @@ const preset = "schedule-buffer";
 test("schedule buffer declares backdrop and external card slots with conditional duration and unit labels", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "resultLabel",
       "scheduleLabels.deadline",
@@ -35,9 +34,9 @@ test("schedule buffer declares backdrop and external card slots with conditional
 
   const hiddenValuesInput = stockContracts[preset].fixtures[3].input;
   assert.deepEqual(
-    fixtures.slots(preset, hiddenValuesInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures
+      .slots(preset, hiddenValuesInput, fixtures.theme())
+      .map(prop("slotId")),
     [
       "resultLabel",
       "scheduleLabels.deadline",

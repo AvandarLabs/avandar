@@ -9,14 +9,22 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the pipeline endpoints layer for DataPipeline. */
-export function PipelineEndpoints(props: Readonly<Props>): ReactNode {
-  const { input, output } = getDataPipelineHeaderLayout({
-    heading: props.input.heading,
+export function PipelineEndpoints({
+  input,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { input: inputHeader, output } = getDataPipelineHeaderLayout({
+    heading: input.heading,
     theme: GraphicThemeHooks.useGraphicTheme(),
   });
   return (
     <>
-      <Text role="meta" x={input.x} y={input.y} slotContext={input}>
+      <Text
+        role="meta"
+        x={inputHeader.x}
+        y={inputHeader.y}
+        slotContext={inputHeader}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["data-pipeline"].input,
         })}
@@ -26,7 +34,7 @@ export function PipelineEndpoints(props: Readonly<Props>): ReactNode {
         x={output.x}
         y={output.y}
         slotContext={output}
-        fill={props.accent}
+        fill={accent}
         anchor="end"
       >
         {getStockDisplayCopyFromDescriptor({

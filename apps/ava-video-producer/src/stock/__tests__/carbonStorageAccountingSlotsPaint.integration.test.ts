@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -164,11 +165,7 @@ test("carbon storage throws from CarbonCheckedOperatorMark in isolation when ear
   const tightSecondary = _patchTightSecondaryTheme();
   const report = fixtures.report(preset, input, tightSecondary);
   assert.equal(report.ok, false);
-  const failedIds = new Set(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-  );
+  const failedIds = new Set(report.issues.map(prop("slotId")));
   assert.deepEqual(
     [...failedIds].sort(),
     ["net.equalsMark", "net.subtractionMark"],

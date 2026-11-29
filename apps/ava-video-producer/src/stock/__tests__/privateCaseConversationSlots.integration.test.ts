@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 import type { Input } from "../presets/PrivateCaseConversation/PrivateCaseConversation.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/PrivateCaseConversation/PrivateCaseConver
 const preset = "private-case-conversation";
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 function _createClearSupporterInput(base: Readonly<Input>): Input {

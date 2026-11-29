@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
@@ -11,9 +12,7 @@ const CURATED_FACES = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 
 test("school-transition-rehearsal declares header, stop, people, and optional strip slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  const withStrip = fixtures.slots(preset, defaultInput).map((slot) => {
-    return slot.slotId;
-  });
+  const withStrip = fixtures.slots(preset, defaultInput).map(prop("slotId"));
   assert.deepEqual(withStrip, [
     "labels.example",
     "labels.setting",
@@ -28,9 +27,7 @@ test("school-transition-rehearsal declares header, stop, people, and optional st
   ]);
   const withoutStrip = fixtures
     .slots(preset, { ...defaultInput, showPracticeStrip: false })
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.deepEqual(withoutStrip, withStrip.slice(0, 8));
 });
 
@@ -55,11 +52,7 @@ test("school-transition-rehearsal classifies shipped fixtures honestly across Cl
         );
       } else if (fixture.id === "dense") {
         assert.equal(report.ok, false);
-        assert.ok(
-          report.issues.some((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
-        );
+        assert.ok(report.issues.some(propEq("reason", "unsupported-sequence")));
       } else {
         assert.equal(
           report.ok,

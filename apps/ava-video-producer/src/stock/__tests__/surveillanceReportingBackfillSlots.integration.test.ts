@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 
@@ -9,9 +10,7 @@ const preset = "surveillance-reporting-backfill";
 const CURATED_FACES = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("surveillance reporting backfill declares headers, legend rows, bins, and token keys", () => {
@@ -64,9 +63,7 @@ function _assertCuratedFixtureOutcome(
   if (expectsDenseTokenReject) {
     assert.equal(report.ok, false);
     assert.ok(
-      report.issues.some((issue) => {
-        return issue.slotId === "tokens.11.key";
-      }),
+      report.issues.some(propEq("slotId", "tokens.11.key")),
       `${fixtureId}/${font}:${JSON.stringify(report.issues)}`,
     );
     assert.throws(() => {

@@ -19,16 +19,6 @@ import type { StockTextSlotContext } from "../../contracts/stockTextLayout/Stock
 import type { InterfaceTextClearance } from "../legacy/getInterfaceTextSlotsWithClearance";
 import type { StatusCycleInput } from "./StatusCycle.schema";
 
-/** Reserves every active and timeline state, fixed copy and progress value. */
-export function getStatusCycleTextSlots(
-  context: StockTextSlotContext<StatusCycleInput>,
-): readonly SingleLineTextSlot[] {
-  return getInterfaceTextSlotsWithClearance(
-    _getAuthoredSlots(context),
-    _getClearances(context.input),
-  );
-}
-
 function _getAuthoredSlots({
   input,
   theme,
@@ -330,4 +320,14 @@ function _hasVisibleRoughDial(theme: ResolvedVideoTheme): boolean {
   // Both two- and three-state crossfades can paint the spinner.
   const hasSpinner = hasAccent && SPINNER_STROKE * stroke.scale > 0;
   return hasOutline || hasFill || hasCheck || hasSpinner;
+}
+
+/** Reserves every active and timeline state, fixed copy and progress value. */
+export function getStatusCycleTextSlots(
+  context: StockTextSlotContext<StatusCycleInput>,
+): readonly SingleLineTextSlot[] {
+  return getInterfaceTextSlotsWithClearance(
+    _getAuthoredSlots(context),
+    _getClearances(context.input),
+  );
 }

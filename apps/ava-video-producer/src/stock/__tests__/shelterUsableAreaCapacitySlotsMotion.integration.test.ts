@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SeedSchoolWorkshopShelterFixtures as fixtures } from "./SeedSchoolWorkshopShelterFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -147,12 +148,12 @@ test("shelter-usable-area-capacity gates revealed text on reveal > 0 and tags sh
     _createExcludedFootprintInput(" "),
     source,
   );
-  const nonBlankTile = nonBlankSlots.find((slot) => {
-    return slot.slotId === "floorTiles.2.roleNumber";
-  });
-  const blankTile = blankSlots.find((slot) => {
-    return slot.slotId === "floorTiles.2.roleNumber";
-  });
+  const nonBlankTile = nonBlankSlots.find(
+    propEq("slotId", "floorTiles.2.roleNumber"),
+  );
+  const blankTile = blankSlots.find(
+    propEq("slotId", "floorTiles.2.roleNumber"),
+  );
   assert.ok(nonBlankTile?.availableBounds && blankTile?.availableBounds);
   assert.equal(
     nonBlankTile.availableBounds.height,

@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import "../../tests/helpers/registerRemotionTestHooks";
+import test from "node:test";
 /** @jsxRuntime automatic */
 /*
  * Curated font sentinel tests: render raw text, measured sentence positions,
@@ -8,9 +11,7 @@
  * invalid, proving no classic font stack leaks and that face, weight, and
  * line-height changes reach actual positioned SVG and stage geometry.
  */
-import "../../tests/helpers/registerRemotionTestHooks";
-import assert from "node:assert/strict";
-import test from "node:test";
+import { prop } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SentinelVideoTheme } from "../../tests/helpers/SentinelVideoTheme/SentinelVideoTheme";
 import { FitText } from "../stock/primitives/FitText/FitText";
@@ -191,14 +192,10 @@ function _renderFitLineHeight(lineHeightKey: "122" | "lg"): string {
 test("vertical geometry updates when studio line height changes on multi-line fitted text", () => {
   const tightYs = SentinelVideoTheme.getSvgTspanPositionsFromMarkup(
     _renderFitLineHeight("122"),
-  ).map((position) => {
-    return position.y;
-  });
+  ).map(prop("y"));
   const tallYs = SentinelVideoTheme.getSvgTspanPositionsFromMarkup(
     _renderFitLineHeight("lg"),
-  ).map((position) => {
-    return position.y;
-  });
+  ).map(prop("y"));
   assert.ok(tightYs.length >= 2);
   assert.notDeepEqual(tightYs, tallYs);
 });

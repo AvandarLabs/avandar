@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getPopulationPolylinePolygons } from "./getPopulationPolylinePolygons";
 import type { Input } from "../PopulationNormalizedMap.schema";
 import type {
@@ -119,9 +120,7 @@ function _getLiftEnvelopeObstacles(
   poses: readonly PopulationFramePose[],
   metrics: Readonly<PopulationThemeMetrics>,
 ): PopulationObstacle[] {
-  const lifts = poses.map((pose) => {
-    return pose.lift;
-  });
+  const lifts = poses.map(prop("lift"));
   const minLift = Math.min(...lifts);
   const maxLift = Math.max(...lifts);
   const extrema = minLift === maxLift ? [maxLift] : [minLift, maxLift];

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -43,20 +44,10 @@ test("late evidence real-font literal boundary preserves complete source values"
   const report = fixtures.report(preset, input, source("figtreeStudio"));
   assert.equal(report.ok, false);
   assert.deepEqual(
-    [
-      ...new Set(
-        report.issues.map((issue) => {
-          return issue.slotId;
-        }),
-      ),
-    ],
+    [...new Set(report.issues.map(prop("slotId")))],
     ["values.3.source", "values.3.output"],
   );
-  assert.ok(
-    report.issues.every((issue) => {
-      return issue.reason === "word-overflow";
-    }),
-  );
+  assert.ok(report.issues.every(propEq("reason", "word-overflow")));
   assert.throws(() => {
     return renderToStaticMarkup(
       createElement(VideoThemeProvider, {
@@ -113,11 +104,7 @@ test("late evidence reports uncertified bracket coexistence and the full late ar
       },
     }),
   );
-  assert.ok(
-    overshoot.issues.some((issue) => {
-      return issue.slotId === "values.3.source";
-    }),
-  );
+  assert.ok(overshoot.issues.some(propEq("slotId", "values.3.source")));
   assert.equal(
     fixtures.report(
       preset,
@@ -239,14 +226,6 @@ test("late evidence retains large Classic raw body and data roles while generic 
     return fixtures.render(preset, input, source("arial"));
   });
   const generic = fixtures.report(preset, input, source("inter"));
-  assert.ok(
-    generic.issues.some((issue) => {
-      return issue.slotId === "values.count";
-    }),
-  );
-  assert.ok(
-    generic.issues.some((issue) => {
-      return issue.slotId === "values.0.source";
-    }),
-  );
+  assert.ok(generic.issues.some(propEq("slotId", "values.count")));
+  assert.ok(generic.issues.some(propEq("slotId", "values.0.source")));
 });

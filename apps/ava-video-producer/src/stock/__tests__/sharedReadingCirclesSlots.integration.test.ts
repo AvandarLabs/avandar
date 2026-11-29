@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SocialSectorLearningFixtures as fixtures } from "./SocialSectorLearningFixtures";
 
@@ -10,9 +11,9 @@ const preset = "shared-reading-circles";
 test("shared reading circles declares heading, count, book, reader, roster, and caption slots", () => {
   const hiddenCountsInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, hiddenCountsInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures
+      .slots(preset, hiddenCountsInput, fixtures.theme())
+      .map(prop("slotId")),
     [
       "labels.books",
       "labels.class",
@@ -34,9 +35,7 @@ test("shared reading circles declares heading, count, book, reader, roster, and 
   const defaultSlotIds = new Set(
     fixtures
       .slots(preset, stockContracts[preset].defaultInput, fixtures.theme())
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
   );
   assert.equal(defaultSlotIds.has("counts.books"), true);
   assert.equal(defaultSlotIds.has("counts.learners"), true);
@@ -45,9 +44,9 @@ test("shared reading circles declares heading, count, book, reader, roster, and 
 });
 
 test("shared reading circles admits every shipped Latin fixture across Classic and curated faces", () => {
-  const latinFixtures = stockContracts[preset].fixtures.filter((fixture) => {
-    return fixture.id !== "dense";
-  });
+  const latinFixtures = stockContracts[preset].fixtures.filter(
+    propNotEq("id", "dense"),
+  );
   latinFixtures.forEach((fixture) => {
     (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
       (font) => {
@@ -69,9 +68,9 @@ test("shared reading circles admits every shipped Latin fixture across Classic a
 });
 
 test("shared reading circles classifies the legacy-only CJK dense fixture honestly across faces", () => {
-  const denseFixture = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  });
+  const denseFixture = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  );
   assert.ok(denseFixture);
   assert.equal(
     fixtures.report(preset, denseFixture.input, fixtures.theme("arial")).ok,
@@ -85,9 +84,7 @@ test("shared reading circles classifies the legacy-only CJK dense fixture honest
     );
     assert.equal(report.ok, false);
     assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-sequence";
-      }),
+      report.issues.some(propEq("reason", "unsupported-sequence")),
       `${font}:${JSON.stringify(report.issues)}`,
     );
   });

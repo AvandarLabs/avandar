@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { LunchExperimentClassroomMarketFixtures as fixtures } from "./LunchExperimentClassroomMarketFixtures";
 
@@ -10,9 +11,7 @@ const preset = "shared-experiment-predictions";
 test("shared experiment declares headings, track, lanes, flags, and conditional readouts", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.experiment",
       "labels.prediction",
@@ -39,9 +38,7 @@ test("shared experiment declares headings, track, lanes, flags, and conditional 
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(!changedIds.includes("learners.0.value"));
   assert.ok(changedIds.includes("learners.0.difference"));
   assert.equal(changedIds.length, 19);
@@ -68,9 +65,7 @@ test("shared experiment classifies shipped fixtures honestly across Classic and 
       if (fixture.id === "dense") {
         assert.equal(report.ok, false);
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
           `${font}:${JSON.stringify(report.issues)}`,
         );
         assert.throws(() => {

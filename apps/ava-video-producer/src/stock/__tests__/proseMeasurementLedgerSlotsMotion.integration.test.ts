@@ -1,6 +1,7 @@
-/** Motion easing, tempo, and rough-sketch checks for Prose Ledger. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, and rough-sketch checks for Prose Ledger. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -51,9 +52,7 @@ test("prose measurement ledger rejects travel overshoot and undershoot on author
     ),
   );
   assert.equal(
-    overshootReport.issues.some((issue) => {
-      return issue.slotId === "copy.context";
-    }),
+    overshootReport.issues.some(propEq("slotId", "copy.context")),
     false,
   );
 

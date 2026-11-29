@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createPublicWorksSegmentQuad } from "./clearPublicWorksObstacleBands";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../PublicWorksMeasurementCheck.schema";
@@ -181,9 +182,7 @@ function _getTapeAndObserverObstacles(
   poses: readonly PublicWorksFramePose[],
   metrics: Readonly<PublicWorksThemeMetrics>,
 ): PublicWorksObstacle[] {
-  const endXs = poses.map((pose) => {
-    return pose.endX;
-  });
+  const endXs = poses.map(prop("endX"));
   const minEndX = Math.min(...endXs);
   const maxEndX = Math.max(...endXs);
   const sampleEndXs = minEndX === maxEndX ? [maxEndX] : [minEndX, maxEndX];

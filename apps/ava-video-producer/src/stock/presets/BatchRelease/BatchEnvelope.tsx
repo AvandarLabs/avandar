@@ -20,6 +20,36 @@ const FIRST_DISPATCH_FRAMES = 30;
 const LATER_DISPATCH_FRAMES = 18;
 /** How far before its first member a batch starts to fade in. */
 const LEAD_IN_FRAMES = 6;
+/** A batch's cues and its position as it crosses the dispatch boundary. */
+function _getBatchLayout({
+  frame,
+  index,
+  motion,
+}: Readonly<{
+  frame: number;
+  index: number;
+  motion: VideoMotion;
+}>) {
+  const dispatchAt = index ? 128 : 82;
+  const dispatchDuration = motion.scale(
+    index ? LATER_DISPATCH_FRAMES : FIRST_DISPATCH_FRAMES,
+  );
+  return {
+    start: index ? 94 : 18,
+    completeAt: index ? 124 : 68,
+    x: Motion.mix({
+      t: Motion.ramp({
+        frame,
+        at: dispatchAt,
+        dur: dispatchDuration,
+        easing: motion.travel.easing,
+      }),
+      from: 70,
+      to: 560,
+    }),
+  };
+}
+
 /**
  * The open cradle closes only when all its members have reached their slots.
  */
@@ -63,33 +93,4 @@ export function BatchEnvelope({
       />
     </g>
   );
-}
-/** A batch's cues and its position as it crosses the dispatch boundary. */
-function _getBatchLayout({
-  frame,
-  index,
-  motion,
-}: Readonly<{
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-}>) {
-  const dispatchAt = index ? 128 : 82;
-  const dispatchDuration = motion.scale(
-    index ? LATER_DISPATCH_FRAMES : FIRST_DISPATCH_FRAMES,
-  );
-  return {
-    start: index ? 94 : 18,
-    completeAt: index ? 124 : 68,
-    x: Motion.mix({
-      t: Motion.ramp({
-        frame,
-        at: dispatchAt,
-        dur: dispatchDuration,
-        easing: motion.travel.easing,
-      }),
-      from: 70,
-      to: 560,
-    }),
-  };
 }

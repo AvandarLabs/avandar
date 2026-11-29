@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -86,9 +87,7 @@ test("animated reference literal slots match makeVideoMotionFromTokens and agree
     PRESET,
     DEFAULT_INPUT,
     source,
-  ).find((slot) => {
-    return slot.slotId === "reference.procedureCode";
-  });
+  ).find(propEq("slotId", "reference.procedureCode"));
   assert.ok(referenceSlot);
   const measured = getStockTextLayoutFromSlot(referenceSlot);
   assert.equal(measured.ok, true);

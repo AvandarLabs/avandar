@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getCachedTextCalculation } from "../../../../textMetrics/getCachedTextCalculation";
 import { getTextRunFromText } from "../../../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
@@ -105,9 +106,7 @@ function _witnessTexts(
   }, initialWitnesses);
   return [
     ...new Set([
-      ...witnesses.extrema.map((entry) => {
-        return entry.text;
-      }),
+      ...witnesses.extrema.map(prop("text")),
       ...(witnesses.failure ? [witnesses.failure] : []),
     ]),
   ];
@@ -128,9 +127,7 @@ function _cachedWitnesses(
       source: style.font.assetSha256,
       metrics: style.metricsSha256,
       features: style.features,
-      fallbacks: style.fallbacks?.map((fallback) => {
-        return fallback.binding;
-      }),
+      fallbacks: style.fallbacks?.map(prop("binding")),
     },
     calculate: () => {
       return { ok: true, value: _witnessTexts(texts, style) };

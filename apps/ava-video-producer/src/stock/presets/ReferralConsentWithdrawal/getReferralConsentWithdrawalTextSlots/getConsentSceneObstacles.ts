@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   CONSENT_UNIT_HALF_STROKE,
   type ConsentFramePose,
@@ -63,9 +64,7 @@ function _getWithdrawnIdSet(input: Readonly<Input>): ReadonlySet<string> {
       .filter((permission) => {
         return permission.withdrawn;
       })
-      .map((permission) => {
-        return permission.id;
-      }),
+      .map(prop("id")),
   );
 }
 

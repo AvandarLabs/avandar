@@ -1,6 +1,7 @@
-/** Predicate Pushdown Boundary painted spans, 12 faces, Classic, and glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Predicate Pushdown Boundary painted spans, 12 faces, Classic, and glyphs. */
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -178,9 +179,7 @@ test("predicate pushdown boundary retains large valid Classic data role while ge
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "sourceRows.0.id";
-    }),
+    genericReport.issues.some(propEq("slotId", "sourceRows.0.id")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

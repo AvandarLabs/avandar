@@ -1,6 +1,7 @@
-/** Readiness Latch checked text slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Readiness Latch checked text slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ConflictLatchBlocksReportFixtures as fixtures } from "./ConflictLatchBlocksReportFixtures";
 
@@ -9,9 +10,7 @@ const preset = "readiness-latch";
 test("readiness latch declares conditional ribbon, result, and caption slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "participants.0.label",
       "participants.0.waiting",
@@ -34,9 +33,7 @@ test("readiness latch declares conditional ribbon, result, and caption slots", (
 
   const changedInput = stockContracts[preset].fixtures[3].input;
   assert.deepEqual(
-    fixtures.slots(preset, changedInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, changedInput, fixtures.theme()).map(prop("slotId")),
     [
       "participants.0.label",
       "participants.0.waiting",

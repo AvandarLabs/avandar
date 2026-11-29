@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -120,17 +121,13 @@ test("mobile clinic relocation bounds site label below globe context and clinic 
   const source = fixtures.theme("figtreeStudio");
   const globeSite = fixtures
     .slots(preset, { ...base, view: "globe-to-local" }, source)
-    .find((slot) => {
-      return slot.slotId === "sites.0.label";
-    });
+    .find(propEq("slotId", "sites.0.label"));
   assert.ok(globeSite?.availableBounds);
   assert.equal(globeSite.availableBounds.y, 171.5);
 
   const denseClinic = fixtures
     .slots(preset, stockContracts[preset].fixtures[2].input, source)
-    .find((slot) => {
-      return slot.slotId === "copy.clinic";
-    });
+    .find(propEq("slotId", "copy.clinic"));
   assert.ok(denseClinic?.availableBounds);
   assert.equal(denseClinic.availableBounds.y, 322.5);
 });
@@ -150,10 +147,5 @@ test("mobile clinic relocation clamps extreme post-clearance bounds without emit
   );
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

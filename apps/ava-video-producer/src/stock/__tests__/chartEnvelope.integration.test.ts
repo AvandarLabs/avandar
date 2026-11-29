@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
@@ -25,11 +26,7 @@ test("counter witnesses fail under the canonical slot while primary text fits", 
   });
   assert.equal(result.ok, false);
   if (!result.ok) {
-    assert.ok(
-      result.issues.every((issue) => {
-        return issue.slotId === "value";
-      }),
-    );
+    assert.ok(result.issues.every(propEq("slotId", "value")));
   }
 });
 
@@ -83,14 +80,14 @@ import {
 import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCounterTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 
-for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
   test(`${font} bounded witnesses equal exhaustive legal run envelopes with signed tracking and units`, () => {
     const theme = makeResolvedVideoThemeFromSource(getChartSource(font));
     const original = getMetricCounterValueSlot({
       input: stockContracts["metric-counter"].defaultInput,
       theme,
     });
-    for (const tracking of [0.03, -0.8]) {
+    [0.03, -0.8].forEach((tracking) => {
       const slot = {
         ...original,
         role: {
@@ -107,8 +104,8 @@ for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
       });
       assert.ok(resolved.ok && resolved.value.profile === "generic");
       const style = resolved.value;
-      for (const maximum of [0, 9, 11, 111, 999, 1001]) {
-        for (const unit of ["", "-ß↦."]) {
+      [0, 9, 11, 111, 999, 1001].forEach((maximum) => {
+        ["", "-ß↦."].forEach((unit) => {
           const witnesses = getCounterEnvelopeTexts({
             maximum,
             unit,
@@ -138,11 +135,11 @@ for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
             bounds(legal),
             `${tracking}/${maximum}/${unit}`,
           );
-        }
-      }
-    }
+        });
+      });
+    });
   });
-}
+});
 
 test("proportional intermediate integers overflow when both endpoint strings fit", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
@@ -193,11 +190,7 @@ test("proportional intermediate integers overflow when both endpoint strings fit
   });
   assert.equal(failed.ok, false);
   if (!failed.ok) {
-    assert.ok(
-      failed.issues.every((issue) => {
-        return issue.slotId === "value";
-      }),
-    );
+    assert.ok(failed.issues.every(propEq("slotId", "value")));
   }
 });
 
@@ -213,12 +206,12 @@ test("canonical layouts keep primary run while reporting a bounded union and rej
   assert.equal(result.value.layout.originalText, "0");
   assert.ok(result.value.envelope);
   assert.ok(result.value.envelope.width >= result.value.width);
-  for (const texts of [
+  [
     Array.from({ length: 65 }, () => {
       return "1";
     }),
     ["1\n2"],
-  ]) {
+  ].forEach((texts) => {
     const failed = getStockTextLayoutFromSlot({
       ...slot,
       envelopeTexts: texts,
@@ -227,7 +220,7 @@ test("canonical layouts keep primary run while reporting a bounded union and rej
     if (!failed.ok) {
       assert.equal(failed.issues[0].field, "envelopeTexts");
     }
-  }
+  });
   assert.throws(() => {
     return getCounterEnvelopeTexts({
       maximum: 1,

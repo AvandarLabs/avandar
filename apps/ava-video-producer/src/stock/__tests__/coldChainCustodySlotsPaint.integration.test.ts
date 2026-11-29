@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -161,9 +162,7 @@ test("ColdChainCheckedRawText and SceneLabel throw directly when isolated", () =
     copy: { ...base.copy, arrival: "Arrival 界" },
   };
   assert.deepEqual(
-    fixtures.report(preset, labelFailInput, figtree).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, labelFailInput, figtree).issues.map(prop("slotId")),
     ["copy.arrival"],
   );
   assert.throws(() => {
@@ -172,9 +171,7 @@ test("ColdChainCheckedRawText and SceneLabel throw directly when isolated", () =
 
   const rawFailSource = _patchOversizedTotalValue();
   const rawFailIds: ReadonlySet<string> = new Set(
-    fixtures.report(preset, base, rawFailSource).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, base, rawFailSource).issues.map(prop("slotId")),
   );
   assert.ok(rawFailIds.has("totals.total"), JSON.stringify([...rawFailIds]));
   assert.throws(() => {

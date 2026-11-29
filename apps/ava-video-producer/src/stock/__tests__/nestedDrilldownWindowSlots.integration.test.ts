@@ -1,6 +1,7 @@
-/** Nested Drilldown Window checked text slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Nested Drilldown Window checked text slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { PickerZipperDrilldownFixtures as fixtures } from "./PickerZipperDrilldownFixtures";
@@ -9,34 +10,27 @@ const preset = "nested-drilldown-window";
 
 test("nested drilldown window declares title, breadcrumbs, headings, compartments, and records", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, defaultInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "labels.title",
-      "labels.root",
-      "selectionPath.0",
-      "selectionPath.1",
-      "contextHeading",
-      "parentGroups.0.label",
-      "parentGroups.1.label",
-      "labels.detail",
-      "dimensions.1",
-      "subgroups.0.label",
-      "subgroups.1.label",
-      "records.0.label",
-      "records.1.label",
-      "records.2.label",
-      "records.3.label",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, defaultInput).map(prop("slotId")), [
+    "labels.title",
+    "labels.root",
+    "selectionPath.0",
+    "selectionPath.1",
+    "contextHeading",
+    "parentGroups.0.label",
+    "parentGroups.1.label",
+    "labels.detail",
+    "dimensions.1",
+    "subgroups.0.label",
+    "subgroups.1.label",
+    "records.0.label",
+    "records.1.label",
+    "records.2.label",
+    "records.3.label",
+  ]);
 
   const singleLevelInput = stockContracts[preset].fixtures[3].input;
   assert.deepEqual(
-    fixtures.slots(preset, singleLevelInput).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, singleLevelInput).map(prop("slotId")),
     [
       "labels.title",
       "labels.root",

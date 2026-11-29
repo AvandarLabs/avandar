@@ -1,6 +1,7 @@
-/** Sealed Handoff slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Sealed Handoff slot inventory and shipped fixture outcomes. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 import type { Input } from "../presets/SealedHandoff/SealedHandoff.schema";
@@ -8,9 +9,7 @@ import type { Input } from "../presets/SealedHandoff/SealedHandoff.schema";
 const preset = "sealed-handoff";
 
 function _getSlotIds(input: Input): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("sealed handoff declares brief, address, and copy slots only when mounted", () => {
@@ -26,9 +25,7 @@ test("sealed handoff declares brief, address, and copy slots only when mounted",
     "copy.example",
   ]);
   assert.equal(
-    defaultSlots.find((slot) => {
-      return slot.slotId === "copy.contents";
-    })?.envelopeTexts?.length,
+    defaultSlots.find(propEq("slotId", "copy.contents"))?.envelopeTexts?.length,
     4,
   );
 
@@ -40,9 +37,7 @@ test("sealed handoff declares brief, address, and copy slots only when mounted",
   const noRefSlots = fixtures.slots(preset, noRefInput, fixtures.theme());
   assert.equal(_getSlotIds(noRefInput).includes("address.reference"), false);
   assert.equal(
-    noRefSlots.find((slot) => {
-      return slot.slotId === "copy.contents";
-    })?.envelopeTexts?.length,
+    noRefSlots.find(propEq("slotId", "copy.contents"))?.envelopeTexts?.length,
     3,
   );
   assert.deepEqual(_getSlotIds({ ...defaultInput, showLabels: false }), []);

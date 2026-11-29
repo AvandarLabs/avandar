@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -192,13 +193,9 @@ export function getShelterTimelineFromTheme(
   const revealDuration =
     theme.semantic.motion.reveal.duration ?? theme.semantic.motion.panel;
   const sleepingRanks = new Map(
-    input.floorTiles
-      .filter((tile) => {
-        return tile.role === "sleeping";
-      })
-      .map((tile, rank) => {
-        return [tile.id, rank];
-      }),
+    input.floorTiles.filter(propEq("role", "sleeping")).map((tile, rank) => {
+      return [tile.id, rank];
+    }),
   );
   return LOOP_FRAMES.map((frame) => {
     return _sampleFramePose(frame, input, theme, sleepingRanks, revealDuration);

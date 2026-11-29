@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 
@@ -10,9 +11,7 @@ const preset = "street-shade-installation";
 test("street shade installation declares header, active stage, zone, legend, conditional balance, and disclaimer slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.map",
       "referenceCondition",
@@ -34,9 +33,7 @@ test("street shade installation declares header, active stage, zone, legend, con
   const changedIds = new Set(
     fixtures
       .slots(preset, stockContracts[preset].fixtures[3].input, fixtures.theme())
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
   );
   assert.equal(changedIds.has("copy.installed"), true);
   assert.equal(changedIds.has("copy.proposal"), false);
@@ -44,9 +41,7 @@ test("street shade installation declares header, active stage, zone, legend, con
   const zeroAddedIds = new Set(
     fixtures
       .slots(preset, stockContracts[preset].fixtures[5].input, fixtures.theme())
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
   );
   assert.equal(zeroAddedIds.has("areaBalance"), false);
 });

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { Input } from "./InvalidTableQuarantine.schema";
 /** Authored local geometry shared by quarantine rows, labels and preflight. */
 export const QuarantineGeometry = {
@@ -94,21 +95,9 @@ export function getQuarantineVerdictBounds(
   });
   return states.length
     ? {
-        top: Math.min(
-          ...states.map((state) => {
-            return state.top;
-          }),
-        ),
-        bottom: Math.max(
-          ...states.map((state) => {
-            return state.bottom;
-          }),
-        ),
-        left: Math.min(
-          ...states.map((state) => {
-            return state.left;
-          }),
-        ),
+        top: Math.min(...states.map(prop("top"))),
+        bottom: Math.max(...states.map(prop("bottom"))),
+        left: Math.min(...states.map(prop("left"))),
       }
     : undefined;
 }

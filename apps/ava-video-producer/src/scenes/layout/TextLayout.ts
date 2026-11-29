@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ClassicTextMetrics } from "../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { getTextLayoutFromText } from "../../textMetrics/getTextLayoutFromText";
 import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
@@ -84,9 +85,7 @@ function _wrapText(options: Readonly<WrapTextOptions>): string[] {
       `Stage text cannot wrap (${issue?.reason ?? "word-overflow"}: ${issue?.word ?? options.text})`,
     );
   }
-  return measured.value.lines.map((line) => {
-    return line.text;
-  });
+  return measured.value.lines.map(prop("text"));
 }
 
 function _measureTextRun({

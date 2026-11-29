@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
@@ -64,7 +65,7 @@ test("both BarRace schemas accept complete two-bar rank permutations", () => {
   assert.deepEqual(barRaceStructuralInputSchema.parse(input), input);
 });
 
-for (const preset of CHART_PRESETS) {
+CHART_PRESETS.forEach((preset) => {
   test(`${preset} preserves defaults and rejects partial malformed and unsupported copy`, () => {
     const source = getChartSource();
     const theme = makeResolvedVideoThemeFromSource(source);
@@ -87,11 +88,11 @@ for (const preset of CHART_PRESETS) {
         : { ...stockContracts[preset].defaultInput, heading: "x".repeat(53) };
     assert.equal(capability.structuralSchema.safeParse(tooLong).success, false);
 
-    for (const rawInput of [null, {}, { ...first, extra: true }]) {
+    [null, {}, { ...first, extra: true }].forEach((rawInput) => {
       assert.throws(() => {
         return parseStockInput({ preset, theme, rawInput });
       });
-    }
+    });
     const rawInput =
       preset === "metric-counter"
         ? { ...stockContracts[preset].defaultInput, label: "مرحبا" }
@@ -103,11 +104,7 @@ for (const preset of CHART_PRESETS) {
     );
     const report = getChartReport(preset, rawInput, source);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-sequence";
-      }),
-    );
+    assert.ok(report.issues.some(propEq("reason", "unsupported-sequence")));
     assert.throws(() => {
       return renderChart(preset, rawInput, source);
     }, /unsupported-sequence/);
@@ -137,11 +134,7 @@ for (const preset of CHART_PRESETS) {
       rough,
     );
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-geometry";
-      }),
-    );
+    assert.ok(report.issues.some(propEq("reason", "unsupported-geometry")));
     assert.equal(
       getChartReport(
         preset,
@@ -151,8 +144,8 @@ for (const preset of CHART_PRESETS) {
       false,
     );
   });
-}
-for (const preset of ["bar-race", "line-trace"] as const) {
+});
+(["bar-race", "line-trace"] as const).forEach((preset) => {
   test(`${preset} generic parser enters structural shape before actual font width`, () => {
     const input = {
       ...stockContracts[preset].defaultInput,
@@ -172,11 +165,7 @@ for (const preset of ["bar-race", "line-trace"] as const) {
     assert.equal(getChartReport(preset, input, narrow).ok, true);
     const failed = getChartReport(preset, input, wide);
     assert.equal(failed.ok, false);
-    assert.ok(
-      failed.issues.some((issue) => {
-        return issue.slotId === "heading";
-      }),
-    );
+    assert.ok(failed.issues.some(propEq("slotId", "heading")));
     assert.doesNotThrow(() => {
       return renderChart(preset, input, narrow);
     });
@@ -184,7 +173,7 @@ for (const preset of ["bar-race", "line-trace"] as const) {
       return renderChart(preset, input, wide);
     }, /heading/);
   });
-}
+});
 test("structural chart schemas retain numeric range rank and reference semantics", () => {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
   const bar = stockContracts["bar-race"].defaultInput;
@@ -208,7 +197,7 @@ test("structural chart schemas retain numeric range rank and reference semantics
       rawInput: { ...line, reference: [0, 1] },
     });
   }, /sample periods/);
-  for (const value of [-1, 0.1, 1000000]) {
+  [-1, 0.1, 1000000].forEach((value) => {
     assert.throws(() => {
       return parseStockInput({
         preset: "metric-counter",
@@ -216,7 +205,7 @@ test("structural chart schemas retain numeric range rank and reference semantics
         rawInput: { ...stockContracts["metric-counter"].defaultInput, value },
       });
     });
-  }
+  });
   assert.doesNotThrow(() => {
     return parseStockInput({
       preset: "metric-counter",

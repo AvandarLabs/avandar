@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -188,12 +189,9 @@ test("minimum count map suppression checked paint components throw individually 
   }, /cells\.0\.local\.label/);
   const boldInterValue = _patchBoldInterValue();
   const valueReport = fixtures.report(preset, base, boldInterValue);
-  assert.deepEqual(
-    valueReport.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["cells.2.public.count"],
-  );
+  assert.deepEqual(valueReport.issues.map(prop("slotId")), [
+    "cells.2.public.count",
+  ]);
   assert.throws(() => {
     return fixtures.renderDirect(preset, base, boldInterValue, 150);
   }, /cells\.2\.public\.count/);

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   OUTREACH_STROKE_HALF,
   getOutreachHouseholdMaxStrokeHalf,
@@ -97,9 +98,7 @@ function _createLeaderObstacles(input: Readonly<Input>): {
     diagonalLeaders: perHousehold.flatMap((entry) => {
       return entry.diagonal;
     }),
-    leaderTicks: perHousehold.map((entry) => {
-      return entry.tick;
-    }),
+    leaderTicks: perHousehold.map(prop("tick")),
     leadersByHousehold: perHousehold.map((entry) => {
       return [...entry.diagonal, entry.tick];
     }),

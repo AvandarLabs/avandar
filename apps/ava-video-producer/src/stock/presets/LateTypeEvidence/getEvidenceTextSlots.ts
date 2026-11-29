@@ -26,17 +26,6 @@ type Definition = readonly [
   FitTextSize,
   number,
 ];
-/** Complete evidence strings, including delayed policy copy and body count. */
-export function getEvidenceTextSlots(context: Context): readonly TextSlot[] {
-  return withStockTextClearance(
-    [
-      ..._getLabels(context),
-      _getCountSlot(context),
-      ...getEvidenceCellSlots(context),
-    ],
-    _getRelations(context.input),
-  );
-}
 function _getCountSlot(context: Context): SingleLineTextSlot {
   const { input, theme } = context;
   const paint = getEvidencePaintRange(context);
@@ -138,4 +127,16 @@ function _getLabels(context: Context): WrappedTextSlot[] {
           : undefined,
     };
   });
+}
+
+/** Complete evidence strings, including delayed policy copy and body count. */
+export function getEvidenceTextSlots(context: Context): readonly TextSlot[] {
+  return withStockTextClearance(
+    [
+      ..._getLabels(context),
+      _getCountSlot(context),
+      ...getEvidenceCellSlots(context),
+    ],
+    _getRelations(context.input),
+  );
 }

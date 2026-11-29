@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../ClassroomAccessRearrangement.schema";
@@ -102,9 +103,7 @@ function _clipTableVertical(
   if (clipped.length === 0) {
     return [];
   }
-  const ys = clipped.map((point) => {
-    return point.y;
-  });
+  const ys = clipped.map(prop("y"));
   return [
     {
       xMin: band.xMin,
@@ -139,9 +138,7 @@ function _clipTableHorizontal(
   if (clipped.length === 0) {
     return [];
   }
-  const xs = clipped.map((point) => {
-    return point.x;
-  });
+  const xs = clipped.map(prop("x"));
   return [
     {
       xMin: Math.min(...xs),

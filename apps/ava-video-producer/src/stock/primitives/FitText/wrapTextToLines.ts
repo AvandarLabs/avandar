@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
@@ -38,9 +39,7 @@ export function wrapTextToLines(options: Readonly<TextBounds>): string[] {
   const fitted = getFittedStockTextLayout({ ...options, role: options.role });
   return fitted.profile === "classic"
     ? [...fitted.lines]
-    : fitted.layout.lines.map((line) => {
-        return line.text;
-      });
+    : fitted.layout.lines.map(prop("text"));
 }
 
 type FittedOptions = Readonly<

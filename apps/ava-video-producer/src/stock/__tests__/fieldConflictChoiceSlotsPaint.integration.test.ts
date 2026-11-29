@@ -1,6 +1,7 @@
-/** Field Conflict Choice painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Field Conflict Choice painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -174,9 +175,7 @@ test("field conflict choice retains large valid Classic data role while generic 
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "fields.0.candidates.0.value";
-    }),
+    genericReport.issues.some(propEq("slotId", "fields.0.candidates.0.value")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -12,9 +13,9 @@ import {
   renderInterface,
 } from "./interfaceSlots.fixtures";
 
-for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
   test(`${font} numeric witnesses cover exhaustive signed states and anchored ink`, () => {
-    for (const tracking of [-0.2, 0, 0.1]) {
+    [-0.2, 0, 0.1].forEach((tracking) => {
       const source = getScopedVideoThemeSource({
         outer: getInterfaceSource(font),
         inner: {
@@ -47,7 +48,7 @@ for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
         },
       });
       const theme = makeResolvedVideoThemeFromSource(source);
-      for (const preset of ["dot-matrix", "status-cycle"] as const) {
+      (["dot-matrix", "status-cycle"] as const).forEach((preset) => {
         const slotId = preset === "dot-matrix" ? "selectedCount" : "progress";
         const registered = stockContracts[preset].textLayout!.getSlots({
           input: stockContracts[preset].defaultInput,
@@ -58,7 +59,7 @@ for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
           return slot.slotId === slotId;
         });
         assert.ok(original && original.policy === "single-line");
-        for (const anchor of ["start", "middle", "end"] as const) {
+        (["start", "middle", "end"] as const).forEach((anchor) => {
           const slot = {
             ...original,
             anchor,
@@ -112,11 +113,11 @@ for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
               }),
             ) ?? undefined,
           );
-        }
-      }
-    }
+        });
+      });
+    });
   });
-}
+});
 
 test("status travel overshoot remains painted while its full envelope is reserved", () => {
   const source = getScopedVideoThemeSource({
@@ -148,9 +149,7 @@ test("bounded counter witness cache isolates callers and invalidates actual metr
     theme,
     canvas: { width: 960, height: 600 },
   });
-  const slot = slots.find((candidate) => {
-    return candidate.slotId === "selectedCount";
-  });
+  const slot = slots.find(propEq("slotId", "selectedCount"));
   assert.ok(slot && slot.policy === "single-line");
   const options = { slot, theme, maximum: 64, kind: "reveal" as const };
   const first = getInterfaceCounterEnvelope(options);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -62,12 +63,7 @@ test("area complete fixture inventories agree with preflight and checked SVG", (
     for (const fixture of contract.fixtures) {
       const source = getChartSource(font);
       const slots = _slots(fixture.input, source);
-      assert.deepEqual(
-        slots.map((slot) => {
-          return slot.slotId;
-        }),
-        _ids(fixture.input),
-      );
+      assert.deepEqual(slots.map(prop("slotId")), _ids(fixture.input));
       const report = getTextFitReportFromContent({
         item: contract.id,
         revision: 0,
@@ -109,13 +105,13 @@ test("area complete fixture inventories agree with preflight and checked SVG", (
 test("area checked structural capability preserves exact semantic failures", () => {
   const capability = stockContracts["proportional-symbol-area"].textLayout;
   assert.ok(capability);
-  for (const input of [
+  [
     ...invalidInputs,
     {
       ...DEFAULT_INPUT,
       copy: { ...DEFAULT_INPUT.copy, context: "x".repeat(41) },
     },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -123,7 +119,7 @@ test("area checked structural capability preserves exact semantic failures", () 
     const structural = capability.structuralSchema.safeParse(input);
     assert.ok(!classic.success && !structural.success);
     assert.deepEqual(classic.error.issues, structural.error.issues);
-  }
+  });
 });
 
 function _patch(font: string, graphic: object, extras: object = {}) {
@@ -217,9 +213,7 @@ test("area native numbers retain body family with data size and weight and unbou
     data: { family: "jetbrainsMono", weight: 700 },
   });
   const slots = _slots(DEFAULT_INPUT, source);
-  const number = slots.find((slot) => {
-    return slot.slotId === "sites.0.number";
-  })!;
+  const number = slots.find(propEq("slotId", "sites.0.number"))!;
   assert.equal(number.role.fontId, "inter");
   assert.equal(number.role.fontWeight, 700);
   assert.equal(

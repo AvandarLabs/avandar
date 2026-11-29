@@ -14,23 +14,6 @@ import type {
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { Input } from "./ArgumentBridge.schema";
 
-/** Intrinsic fixed-size rhetorical labels for preflight and ArgumentBridge. */
-export function getArgumentTextSlots(
-  context: StockTextSlotContext<Input>,
-): readonly TextSlot[] {
-  const { input, theme } = context;
-  const label = getStockLabelSlot.bind(null, theme, "argument-bridge");
-  const slots: TextSlot[] = [
-    {
-      ...label(["premiseHeading"], input.premiseHeading, 480, 54, 840, 18, 3),
-      anchor: "middle",
-    },
-    ..._getPremiseSlots(context),
-    _getConnectorSlot(context),
-    _getConclusionSlot(context),
-  ];
-  return _withHeadingClearance(slots, context);
-}
 function _getPremiseSlots({
   input,
   theme,
@@ -147,4 +130,22 @@ function _withHeadingClearance(
         }
       : slot;
   });
+}
+
+/** Intrinsic fixed-size rhetorical labels for preflight and ArgumentBridge. */
+export function getArgumentTextSlots(
+  context: StockTextSlotContext<Input>,
+): readonly TextSlot[] {
+  const { input, theme } = context;
+  const label = getStockLabelSlot.bind(null, theme, "argument-bridge");
+  const slots: TextSlot[] = [
+    {
+      ...label(["premiseHeading"], input.premiseHeading, 480, 54, 840, 18, 3),
+      anchor: "middle",
+    },
+    ..._getPremiseSlots(context),
+    _getConnectorSlot(context),
+    _getConclusionSlot(context),
+  ];
+  return _withHeadingClearance(slots, context);
 }

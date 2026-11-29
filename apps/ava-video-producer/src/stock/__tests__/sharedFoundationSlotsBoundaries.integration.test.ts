@@ -1,6 +1,7 @@
-/** Shared Foundation face, card-row clearance, and scaled-stroke bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Shared Foundation face, card-row clearance, and scaled-stroke bounds. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -245,10 +246,5 @@ test("shared foundation clamps extreme post-clearance bounds without emitting in
       _hasIssue(report, "approaches.1.label", "height-overflow"),
     JSON.stringify(report.issues),
   );
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

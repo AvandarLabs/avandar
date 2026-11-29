@@ -15,6 +15,24 @@ type Props = {
   alignment?: "cap" | "ink";
   slotContext?: SingleLineTextSlot;
 };
+function _getCheckedPillSlot(
+  slot: SingleLineTextSlot,
+  context?: SingleLineTextSlot,
+): SingleLineTextSlot | undefined {
+  if (context) {
+    return {
+      ...context,
+      width: slot.width,
+      height: slot.height,
+      availableBounds: slot.availableBounds,
+      unsupportedGeometry: slot.unsupportedGeometry,
+    };
+  }
+  return VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated"
+    ? slot
+    : undefined;
+}
+
 /** A themed pill-shaped tag in the caller's colour and width. */
 export function Pill({
   x,
@@ -58,22 +76,4 @@ export function Pill({
       </Text>
     </g>
   );
-}
-
-function _getCheckedPillSlot(
-  slot: SingleLineTextSlot,
-  context?: SingleLineTextSlot,
-): SingleLineTextSlot | undefined {
-  if (context) {
-    return {
-      ...context,
-      width: slot.width,
-      height: slot.height,
-      availableBounds: slot.availableBounds,
-      unsupportedGeometry: slot.unsupportedGeometry,
-    };
-  }
-  return VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated"
-    ? slot
-    : undefined;
 }

@@ -12,15 +12,15 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the stream heading layer for PacketStream. */
-export function StreamHeading(props: Readonly<Props>): ReactNode {
+export function StreamHeading({ input, id }: Readonly<Props>): ReactNode {
   const { eyebrow, heading } = getPacketStreamHeaderLayout({
-    heading: props.input.heading,
+    heading: input.heading,
     theme: GraphicThemeHooks.useGraphicTheme(),
   });
   return (
     <>
       <defs>
-        <clipPath id={`${props.id}-stream`}>
+        <clipPath id={`${id}-stream`}>
           <StockRect x={230} y={155} width={554} height={305} />
         </clipPath>
       </defs>
@@ -36,7 +36,7 @@ export function StreamHeading(props: Readonly<Props>): ReactNode {
         size={HEADING_SIZE}
         slotContext={heading}
       >
-        {props.input.heading}
+        {input.heading}
       </Text>
     </>
   );

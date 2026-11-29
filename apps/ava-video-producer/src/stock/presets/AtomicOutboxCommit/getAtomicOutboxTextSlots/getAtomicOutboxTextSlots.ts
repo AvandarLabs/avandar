@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockTextPaint,
@@ -60,9 +61,7 @@ function _applyWithdrawalClearance(
   slots: readonly TextSlot[],
   outcomeId: "labels.committed" | "labels.aborted",
 ): TextSlot[] {
-  const journalIdSlot = slots.find((slot) => {
-    return slot.slotId === "proposal.journal.id";
-  });
+  const journalIdSlot = slots.find(propEq("slotId", "proposal.journal.id"));
   const outcomeSlot = slots.find((slot) => {
     return slot.slotId === outcomeId;
   });

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
@@ -285,9 +286,7 @@ export function getVaccinationSessionBalanceTextSlots({
   ];
   const context = _createClearContext(input, theme, entries);
   return withStockTextClearance(
-    entries.map((entry) => {
-      return entry.slot;
-    }),
+    entries.map(prop("slot")),
     getSessionClearanceRelations(input),
   ).map((slot) => {
     return _clearSessionSlot(slot, context);

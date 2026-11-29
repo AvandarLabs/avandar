@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -9,23 +10,18 @@ import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 const preset = "paired-contrast";
 test("paired contrast declares every criterion and both alternative labels", () => {
   const slots = fixtures.slots(preset, stockContracts[preset].defaultInput);
-  assert.deepEqual(
-    slots.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "question",
-      "comparisonLabel",
-      "alternatives.0.label",
-      "alternatives.1.label",
-      "criteria.0.label",
-      "criteria.0.leftText",
-      "criteria.0.rightText",
-      "criteria.1.label",
-      "criteria.1.leftText",
-      "criteria.1.rightText",
-    ],
-  );
+  assert.deepEqual(slots.map(prop("slotId")), [
+    "question",
+    "comparisonLabel",
+    "alternatives.0.label",
+    "alternatives.1.label",
+    "criteria.0.label",
+    "criteria.0.leftText",
+    "criteria.0.rightText",
+    "criteria.1.label",
+    "criteria.1.leftText",
+    "criteria.1.rightText",
+  ]);
 });
 test("paired focus expansion remains behind checked row copy at its mid-expansion pose", () => {
   const input = stockContracts[preset].defaultInput;
@@ -57,16 +53,14 @@ test("paired fixtures preserve Classic and classify curated CJK coverage", () =>
       );
       if (!report.ok) {
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
         );
         assert.throws(() => {
           return fixtures.render(preset, fixture.input, source);
         }, /paired-contrast.*question/);
         continue;
       }
-      for (const frame of [0, 25, 50, 108, 150]) {
+      [0, 25, 50, 108, 150].forEach((frame) => {
         const markup = fixtures.render(preset, fixture.input, source, frame);
         assert.equal(
           (markup.match(/<text\b/g) ?? []).length,
@@ -75,7 +69,7 @@ test("paired fixtures preserve Classic and classify curated CJK coverage", () =>
         Object.values(report.layouts).forEach((layout) => {
           return assertGeospatialSlotPaint(layout, markup);
         });
-      }
+      });
     }
   }
 });
@@ -113,15 +107,15 @@ test("paired alternative labels respect a real-font neighbor boundary", () => {
   }, /paired-contrast.*alternatives\.0\.label/);
 });
 test("paired schemas reject partial and semantically invalid references", () => {
-  for (const input of [
+  [
     {},
     { ...stockContracts[preset].defaultInput, focusCriterionId: "missing" },
     { ...stockContracts[preset].defaultInput, question: "Q".repeat(61) },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return fixtures.slots(preset, input);
     });
-  }
+  });
 });
 
 test("paired-contrast checked paint selects all twelve real instances through its data role", () => {
@@ -129,8 +123,8 @@ test("paired-contrast checked paint selects all twelve real instances through it
     ...stockContracts[preset].defaultInput,
     question: "a\tCafe\u0301 01 ␍",
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const weight of ["400", "500", "600", "700"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    ["400", "500", "600", "700"].forEach((weight) => {
       const source = fixtures.source(font, weight);
       const report = fixtures.report(preset, input, source);
       assert.equal(report.ok, true, JSON.stringify(report.issues));
@@ -146,18 +140,14 @@ test("paired-contrast checked paint selects all twelve real instances through it
       const glyphs = heading.layout.lines.flatMap((line) => {
         return line.run.graphemes;
       });
-      const accent = glyphs.find((glyph) => {
-        return glyph.text === "É";
-      });
-      const control = glyphs.find((glyph) => {
-        return glyph.text === "␍";
-      });
+      const accent = glyphs.find(propEq("text", "É"));
+      const control = glyphs.find(propEq("text", "␍"));
       assert.deepEqual([accent?.start, accent?.end], [5, 7]);
       assert.equal(control?.source.fontId, "controlSymbols");
       assert.equal(control?.source.weight, 400);
       assert.equal(heading.style.figures, "tabular");
-    }
-  }
+    });
+  });
 });
 test("paired-contrast retains large Classic tracking edits while generic reports actual geometry", () => {
   const input = stockContracts[preset].defaultInput;
@@ -219,9 +209,9 @@ test("paired unfinished alternative arrival rejects rows at the tempo source tok
 });
 
 test("a valid thick focus underline rejects the three following-row regions", () => {
-  const input = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "changed";
-  })!.input;
+  const input = stockContracts[preset].fixtures.find(
+    propEq("id", "changed"),
+  )!.input;
   const source = getScopedVideoThemeSource({
     outer: getChartSource(),
     inner: {
@@ -249,9 +239,9 @@ test("a valid thick focus underline rejects the three following-row regions", ()
 });
 
 test("underline checks retain nonoverlapping and zero-width counterparts", () => {
-  const changed = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "changed";
-  })!.input;
+  const changed = stockContracts[preset].fixtures.find(
+    propEq("id", "changed"),
+  )!.input;
   [
     { stroke: 12, scale: 1, focus: "reader" },
     { stroke: 12, scale: 3, focus: "handoff" },
@@ -278,9 +268,9 @@ test("underline checks retain nonoverlapping and zero-width counterparts", () =>
   });
 });
 test("a rough underline identifies the following-row source relation", () => {
-  const input = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "changed";
-  })!.input;
+  const input = stockContracts[preset].fixtures.find(
+    propEq("id", "changed"),
+  )!.input;
   const source = getScopedVideoThemeSource({
     outer: getChartSource(),
     inner: {

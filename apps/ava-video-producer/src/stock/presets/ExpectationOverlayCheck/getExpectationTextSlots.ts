@@ -18,27 +18,6 @@ import type { StockTextSlotContext } from "../../contracts/stockTextLayout/Stock
 import type { Input } from "./ExpectationOverlayCheck.schema";
 
 type Context = StockTextSlotContext<Input>;
-/**
- * Complete copy for expectationOverlayCheckContract and
- * ExpectationOverlayCheck, including delayed verdicts and local sheet values.
- */
-export function getExpectationTextSlots(context: Context): readonly TextSlot[] {
-  const slots = [
-    _getHeading(context),
-    ...context.input.tests.flatMap((_, index) => {
-      return _getStation(context, index);
-    }),
-  ];
-  return withStockTextClearance(slots, [
-    {
-      slotId: "exampleLabel",
-      below: ["tests.0.label", "tests.0.labels.expected"],
-    },
-    ...context.input.tests.flatMap((_, index) => {
-      return _getRelations(context.input, index);
-    }),
-  ]);
-}
 function _getHeading(context: Context): WrappedTextSlot {
   const { input, theme } = context;
   const slot = getStockLabelSlot(
@@ -238,4 +217,26 @@ function _getRelations(input: Input, index: number) {
       above: [`${prefix}.labels.expected`],
     },
   ];
+}
+
+/**
+ * Complete copy for expectationOverlayCheckContract and
+ * ExpectationOverlayCheck, including delayed verdicts and local sheet values.
+ */
+export function getExpectationTextSlots(context: Context): readonly TextSlot[] {
+  const slots = [
+    _getHeading(context),
+    ...context.input.tests.flatMap((_, index) => {
+      return _getStation(context, index);
+    }),
+  ];
+  return withStockTextClearance(slots, [
+    {
+      slotId: "exampleLabel",
+      below: ["tests.0.label", "tests.0.labels.expected"],
+    },
+    ...context.input.tests.flatMap((_, index) => {
+      return _getRelations(context.input, index);
+    }),
+  ]);
 }

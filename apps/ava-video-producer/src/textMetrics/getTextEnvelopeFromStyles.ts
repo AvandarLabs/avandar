@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getBoundsFromEdges } from "./getBoundsFromEdges";
 import { getTextLayoutFromText } from "./getTextLayoutFromText";
 import { getUnionFromBounds } from "./getUnionFromBounds";
@@ -44,22 +45,12 @@ function _getAggregateIssue(
     requiredWidth: _getMaximum(
       issues,
       "requiredWidth",
-      Math.max(
-        0,
-        ...finite.map((bound) => {
-          return bound.width;
-        }),
-      ),
+      Math.max(0, ...finite.map(prop("width"))),
     ),
     requiredHeight: _getMaximum(
       issues,
       "requiredHeight",
-      Math.max(
-        0,
-        ...finite.map((bound) => {
-          return bound.height;
-        }),
-      ),
+      Math.max(0, ...finite.map(prop("height"))),
     ),
     requiredLines: _getMaximum(issues, "requiredLines", lineCount),
   };

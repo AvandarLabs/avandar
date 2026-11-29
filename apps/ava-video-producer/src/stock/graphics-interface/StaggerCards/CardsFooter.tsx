@@ -5,14 +5,14 @@ import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
+type Props = { textSlots: readonly SingleLineTextSlot[] };
+
 /** Renders the cards footer layer for StaggerCards. */
-export function CardsFooter(
-  props: Readonly<{ textSlots: readonly SingleLineTextSlot[] }>,
-): ReactNode {
+export function CardsFooter({ textSlots }: Readonly<Props>): ReactNode {
   return (
     <>
       <ChartText
-        slot={getChartSlot(props.textSlots, "displayCopy.conceptualCards")}
+        slot={getChartSlot(textSlots, "displayCopy.conceptualCards")}
         role="pill"
       >
         {getStockDisplayCopyFromDescriptor({
@@ -20,10 +20,7 @@ export function CardsFooter(
         })}
       </ChartText>
       <ChartText
-        slot={getChartSlot(
-          props.textSlots,
-          "displayCopy.siblingsArriveInSequence",
-        )}
+        slot={getChartSlot(textSlots, "displayCopy.siblingsArriveInSequence")}
         role="pill"
       >
         {getStockDisplayCopyFromDescriptor({

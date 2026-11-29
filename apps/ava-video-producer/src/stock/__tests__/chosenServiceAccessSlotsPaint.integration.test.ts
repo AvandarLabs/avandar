@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -138,12 +138,7 @@ test("ChosenServiceAccessCheckedLabel throws directly when its own slot fails", 
   };
   const source = fixtures.theme("figtreeStudio");
   const report = fixtures.report(preset, failingCaptionInput, source);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["scenarioCaption"],
-  );
+  assert.deepEqual(report.issues.map(prop("slotId")), ["scenarioCaption"]);
   assert.throws(() => {
     return fixtures.renderDirect(preset, failingCaptionInput, source, 150);
   }, /scenarioCaption/);

@@ -1,6 +1,7 @@
-/** Peer Contribution Recognition motion easing, tempo, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Peer Contribution Recognition motion easing, tempo, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getPeerRecognitionTimelineFromTheme } from "../presets/PeerContributionRecognition/PeerContributionRecognitionTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
@@ -242,9 +243,7 @@ test("peer contribution recognition matches Motion.ramp for zero-duration reveal
   });
   const resolved = makeResolvedVideoThemeFromSource(zeroDurationSource);
   const timeline = getPeerRecognitionTimelineFromTheme(input, resolved);
-  const frame0 = timeline.find((pose) => {
-    return pose.frame === 0;
-  });
+  const frame0 = timeline.find(propEq("frame", 0));
   assert.ok(frame0, "timeline includes frame 0");
   assert.equal(frame0.peopleGlyphsVisible, true);
   assert.equal(frame0.objectsVisible[0], true);

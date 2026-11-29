@@ -12,6 +12,34 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../DistanceBufferEnvelope.schema";
 
+function _mapHeader(
+  slot: TextSlot,
+  input: Input,
+  theme: ResolvedVideoTheme,
+): TextSlot {
+  return { ...slot, ...BufferMapClearanceHelpers.getClearance(input, theme) };
+}
+
+function _ratioSlot(
+  input: Input,
+  theme: ResolvedVideoTheme,
+): SingleLineTextSlot {
+  const clearance = BufferMapClearanceHelpers.getClearance(input, theme);
+  return getGeospatialRawSlot(theme, {
+    item: ITEM,
+    slotId: "locations.ratio",
+    fieldPath: ["locations"],
+    text: `${getBufferIncludedLocations(input).length}/${input.locations.length}`,
+    x: 400,
+    y: 170,
+    width: 376,
+    anchor: "end",
+    inheritedFamily: true,
+    ...clearance,
+    availableBounds: clearance.availableBounds,
+  });
+}
+
 /** Declares the fixed buffer headings and native inclusion ratio. */
 export function getBufferHeadingSlots(
   input: Input,
@@ -49,32 +77,4 @@ export function getBufferHeadingSlots(
     },
     _ratioSlot(input, theme),
   ];
-}
-
-function _mapHeader(
-  slot: TextSlot,
-  input: Input,
-  theme: ResolvedVideoTheme,
-): TextSlot {
-  return { ...slot, ...BufferMapClearanceHelpers.getClearance(input, theme) };
-}
-
-function _ratioSlot(
-  input: Input,
-  theme: ResolvedVideoTheme,
-): SingleLineTextSlot {
-  const clearance = BufferMapClearanceHelpers.getClearance(input, theme);
-  return getGeospatialRawSlot(theme, {
-    item: ITEM,
-    slotId: "locations.ratio",
-    fieldPath: ["locations"],
-    text: `${getBufferIncludedLocations(input).length}/${input.locations.length}`,
-    x: 400,
-    y: 170,
-    width: 376,
-    anchor: "end",
-    inheritedFamily: true,
-    ...clearance,
-    availableBounds: clearance.availableBounds,
-  });
 }

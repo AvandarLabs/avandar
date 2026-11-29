@@ -8,30 +8,36 @@ import type { ReactNode } from "react";
 type Props = Drawing & { word: PositionedWord; wordIndex: number };
 
 /** Renders the revealing word layer for WordReveal. */
-export function RevealingWord(props: Readonly<Props>): ReactNode {
+export function RevealingWord({
+  word,
+  id,
+  wordIndex,
+  motion,
+  frame,
+  textSlots,
+  accent,
+  color,
+}: Readonly<Props>): ReactNode {
   return (
-    <g
-      key={props.word.word}
-      clipPath={`url(#${props.id}-word-${props.wordIndex})`}
-    >
+    <g key={word.word} clipPath={`url(#${id}-word-${wordIndex})`}>
       <g
         transform={`translate(0 ${Motion.mix({
-          t: props.motion.ramp(
-            props.frame,
-            props.word.at,
-            props.motion.rise.duration,
-            props.motion.rise.easing,
+          t: motion.ramp(
+            frame,
+            word.at,
+            motion.rise.duration,
+            motion.rise.easing,
           ),
-          from: props.word.size * WORD_DROP,
+          from: word.size * WORD_DROP,
           to: 0,
         })})`}
       >
         <ChartText
-          slot={getChartSlot(props.textSlots, `words.${props.wordIndex}.word`)}
+          slot={getChartSlot(textSlots, `words.${wordIndex}.word`)}
           role="title"
-          fill={props.word.accented ? props.accent : props.color.text}
+          fill={word.accented ? accent : color.text}
         >
-          {props.word.word}
+          {word.word}
         </ChartText>
       </g>
     </g>

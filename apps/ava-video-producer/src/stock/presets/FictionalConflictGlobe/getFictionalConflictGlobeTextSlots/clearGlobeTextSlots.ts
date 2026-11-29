@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import {
   getBoundsClearedOfObstacles,
   type StockBoundsEdges,
@@ -82,9 +83,7 @@ function _getPolygonStripBox(
     return [];
   }
   if (axis === "vertical") {
-    const ys = strip.map((point) => {
-      return point.y;
-    });
+    const ys = strip.map(prop("y"));
     return [
       {
         xMin: band.xMin,
@@ -94,9 +93,7 @@ function _getPolygonStripBox(
       },
     ];
   }
-  const xs = strip.map((point) => {
-    return point.x;
-  });
+  const xs = strip.map(prop("x"));
   return [
     {
       xMin: Math.min(...xs),
@@ -205,9 +202,7 @@ function _getDifferentialDiagnostic(
     baseRect,
     staticObstacles,
   );
-  const travelObstacles = obstacles.filter((obstacle) => {
-    return obstacle.motion === "travel";
-  });
+  const travelObstacles = obstacles.filter(propEq("motion", "travel"));
   const hasShape = !_boundsMatch(
     baseRect,
     _clearBandsAgainstObstacles(bands, baseRect, obstacles),

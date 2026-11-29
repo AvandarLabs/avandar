@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextBoundsFromRun } from "../../../../textMetrics/getTextBoundsFromRun";
 import { getTextRunFromText } from "../../../../textMetrics/getTextRunFromText";
 import { getTextStyleFromTypeStyle } from "../../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
@@ -76,9 +77,7 @@ function _selectWitnesses(
   );
   return [
     ...new Set([
-      ...collected.extrema.map((entry) => {
-        return entry.text;
-      }),
+      ...collected.extrema.map(prop("text")),
       ...(collected.failure ? [collected.failure] : []),
     ]),
   ];

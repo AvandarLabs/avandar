@@ -1,6 +1,7 @@
-/** Custody Transfer face, obstacle, stroke, and clearance bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Custody Transfer face, obstacle, stroke, and clearance bounds. */
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { fixtures as custodyFixtures } from "../presets/CustodyTransfer/CustodyTransfer.fixtures";
 import {
@@ -219,13 +220,7 @@ function _getSealMaxY(
       return box.xMin >= 870 && box.yMin < 260;
     },
   );
-  return sealBoxes.length > 0
-    ? Math.max(
-        ...sealBoxes.map((box) => {
-          return box.yMax;
-        }),
-      )
-    : -1;
+  return sealBoxes.length > 0 ? Math.max(...sealBoxes.map(prop("yMax"))) : -1;
 }
 
 test("custody transfer rejects detail overflow into scaled support bar while admitting a shorter control", () => {
@@ -248,9 +243,7 @@ test("custody transfer rejects detail overflow into scaled support bar while adm
 });
 
 test("custody transfer clamps overlapping cleared bounds and reports height-overflow on dense input", () => {
-  const denseFixture = custodyFixtures.find((item) => {
-    return item.id === "dense";
-  });
+  const denseFixture = custodyFixtures.find(propEq("id", "dense"));
   assert.ok(denseFixture);
   const extremeSource = fixtures.patchDataText({
     font: "inter",
@@ -266,9 +259,7 @@ test("custody transfer clamps overlapping cleared bounds and reports height-over
     JSON.stringify(report.issues),
   );
   assert.equal(
-    report.issues.every((issue) => {
-      return issue.reason !== "invalid-input";
-    }),
+    report.issues.every(propNotEq("reason", "invalid-input")),
     true,
     JSON.stringify(report.issues),
   );

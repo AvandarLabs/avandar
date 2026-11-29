@@ -1,6 +1,7 @@
-/** Release Repair Obligations face, corner, notch, bracket, and clearance. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Release Repair Obligations face, corner, notch, bracket, and clearance. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -76,12 +77,8 @@ test("release repair obligations enforces guide vs prototype rounded corners and
     base,
     _patchSemantic({ corner: { scale: 3 } }),
   );
-  const protoLabel = roundedPrototype.find((slot) => {
-    return slot.slotId === "artifact.label";
-  });
-  const guideLabel = roundedGuide.find((slot) => {
-    return slot.slotId === "artifact.label";
-  });
+  const protoLabel = roundedPrototype.find(propEq("slotId", "artifact.label"));
+  const guideLabel = roundedGuide.find(propEq("slotId", "artifact.label"));
   assert.ok(protoLabel?.availableBounds && guideLabel?.availableBounds);
   assert.ok(protoLabel.availableBounds.x > guideLabel.availableBounds.x);
 
@@ -92,18 +89,14 @@ test("release repair obligations enforces guide vs prototype rounded corners and
       base,
       _patchSemantic({ ...tallOrdinal, corner: { scale: 3 } }),
     )
-    .find((slot) => {
-      return slot.slotId === "artifact.issues.0.ordinal";
-    });
+    .find(propEq("slotId", "artifact.issues.0.ordinal"));
   const squareTab = fixtures
     .slots(
       preset,
       base,
       _patchSemantic({ ...tallOrdinal, corner: { scale: 0 } }),
     )
-    .find((slot) => {
-      return slot.slotId === "artifact.issues.0.ordinal";
-    });
+    .find(propEq("slotId", "artifact.issues.0.ordinal"));
   assert.ok(roundedTab?.availableBounds && squareTab?.availableBounds);
   assert.ok(roundedTab.availableBounds.x > squareTab.availableBounds.x);
 });
@@ -330,9 +323,7 @@ test("release repair obligations rejects artifact labels overlapping row tabs, w
     miterTheme,
   );
   assert.equal(
-    openControlReport.issues.some((issue) => {
-      return issue.slotId === "artifact.issues.0.label";
-    }),
+    openControlReport.issues.some(propEq("slotId", "artifact.issues.0.label")),
     false,
     JSON.stringify(openControlReport.issues),
   );

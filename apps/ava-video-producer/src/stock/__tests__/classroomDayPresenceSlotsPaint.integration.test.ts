@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -189,9 +190,7 @@ test("ClassroomDayPresenceCheckedLabel and ClassroomDayPresenceCheckedText throw
   };
   const source = fixtures.theme("figtreeStudio");
   assert.deepEqual(
-    fixtures.report(preset, labelFailInput, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, labelFailInput, source).issues.map(prop("slotId")),
     ["labels.roster"],
   );
   assert.throws(() => {
@@ -200,9 +199,7 @@ test("ClassroomDayPresenceCheckedLabel and ClassroomDayPresenceCheckedText throw
 
   const bodyGlow = _patchBodyGlow();
   assert.deepEqual(
-    fixtures.report(preset, base, bodyGlow).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, base, bodyGlow).issues.map(prop("slotId")),
     ["learners.3.unknown"],
   );
   assert.throws(() => {

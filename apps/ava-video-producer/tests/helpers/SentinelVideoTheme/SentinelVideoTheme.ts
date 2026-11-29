@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { getValueAtPath } from "../../../src/videoTheme/getValueAtPath";
 import { SentinelFontMarkup } from "./SentinelFontMarkup";
 import { SentinelThemeData } from "./SentinelThemeData";
@@ -62,9 +63,7 @@ const CLASSIC_OPACITIES: ReadonlySet<string> = new Set(
   Object.values(
     SentinelThemeData.record([...SentinelThemeData.ATOMIC, "opacity"]),
   )
-    .filter((value) => {
-      return value !== 1;
-    })
+    .filter(valNotEq(1))
     .map(String),
 );
 /** Type scale steps in pixels. */

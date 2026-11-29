@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockSlotLineBounds,
@@ -245,9 +246,7 @@ export function getVoluntaryFamilyReunionTextSlots({
   ];
   const context = _createClearContext(input, theme, timeline, entries);
   return withStockTextClearance(
-    entries.map((entry) => {
-      return entry.slot;
-    }),
+    entries.map(prop("slot")),
     getReunionClearanceRelations(input),
   ).map((slot) => {
     const meta = context.metaById.get(slot.slotId);

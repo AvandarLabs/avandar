@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
@@ -221,7 +222,5 @@ export function getBackfillTokenSlots(
     .sort((first, second) => {
       return first.recordIndex - second.recordIndex;
     })
-    .map((entry) => {
-      return entry.slot;
-    });
+    .map(prop("slot"));
 }

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { AidAquiferBatteryBenefitFixtures as fixtures } from "./AidAquiferBatteryBenefitFixtures";
 import type { Input } from "../presets/AquiferAllocationBalance/AquiferAllocationBalance.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/AquiferAllocationBalance/AquiferAllocatio
 const preset = "aquifer-allocation-balance";
 
 function _getSlotIds(input: Input): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("aquifer allocation balance declares unallocated flow key and budget slots only when shown", () => {
@@ -56,9 +55,7 @@ test("aquifer allocation balance classifies shipped fixtures honestly across Cla
           });
         } else {
           assert.ok(
-            report.issues.some((issue) => {
-              return issue.reason === "unsupported-sequence";
-            }),
+            report.issues.some(propEq("reason", "unsupported-sequence")),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
           );
         }

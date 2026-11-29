@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   DEFAULT_INPUT,
@@ -12,9 +13,9 @@ import { JournalParameterOfflinePocketFixtures } from "./JournalParameterOffline
 const { render, report, slots, theme } = JournalParameterOfflinePocketFixtures;
 
 test("pocket-inference declares every copy, cartridge, input, and response slot", () => {
-  const defaultIds = slots("pocket-inference", DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = slots("pocket-inference", DEFAULT_INPUT).map(
+    prop("slotId"),
+  );
   assert.deepEqual(defaultIds, [
     "copy.device",
     "copy.boundary",
@@ -26,9 +27,9 @@ test("pocket-inference declares every copy, cartridge, input, and response slot"
     "response.label",
     "response.lines.0",
   ]);
-  const denseIds = slots("pocket-inference", fixtures[2].input).map((slot) => {
-    return slot.slotId;
-  });
+  const denseIds = slots("pocket-inference", fixtures[2].input).map(
+    prop("slotId"),
+  );
   assert.ok(denseIds.includes("response.lines.2"));
   assert.deepEqual(
     slots("pocket-inference", { ...DEFAULT_INPUT, showLabels: false }),

@@ -1,6 +1,7 @@
-/** Effective Permission Grants motion easing, tempo, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Effective Permission Grants motion easing, tempo, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getEffectivePermissionGrantsTimelineFromTheme } from "../presets/EffectivePermissionGrants/EffectivePermissionGrantsTextGeometry";
 import { stockContracts } from "../registry/stockContracts";
@@ -235,9 +236,7 @@ test("effective permission grants matches Motion.ramp for zero-duration whip gat
     input,
     resolved,
   );
-  const frame0 = timeline.find((pose) => {
-    return pose.frame === 0;
-  });
+  const frame0 = timeline.find(propEq("frame", 0));
   assert.ok(frame0, "timeline includes frame 0");
   assert.equal(
     frame0.gateVisible,

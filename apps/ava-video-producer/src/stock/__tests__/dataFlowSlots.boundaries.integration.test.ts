@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import {
@@ -10,13 +11,15 @@ import {
   getDataFlowBoundaryInput as _input,
 } from "./dataFlowSlots.fixtures";
 
-for (const [preset, character, count, slotId] of [
-  ["source-merge", "W", 7, "sources.0.name"],
-  ["data-pipeline", "W", 8, "stages.0.label"],
-  ["schema-mapping", "W", 12, "sourceLabel"],
-  ["packet-stream", "Ŵ", 10, "lanes.0.label"],
-  ["event-bus", "W", 6, "producers.0"],
-] as const) {
+(
+  [
+    ["source-merge", "W", 7, "sources.0.name"],
+    ["data-pipeline", "W", 8, "stages.0.label"],
+    ["schema-mapping", "W", 12, "sourceLabel"],
+    ["packet-stream", "Ŵ", 10, "lanes.0.label"],
+    ["event-bus", "W", 6, "producers.0"],
+  ] as const
+).forEach(([preset, character, count, slotId]) => {
   test(`${preset} accepts narrower real ink beyond classic limits and rejects a wider face`, () => {
     const input = _input(preset, character.repeat(count));
     assert.equal(
@@ -46,14 +49,16 @@ for (const [preset, character, count, slotId] of [
     assert.equal(report.issues[0].slotId, slotId);
     assert.match(report.issues[0].reason, /unsupported/);
   });
-}
-for (const [preset, role, slotId] of [
-  ["source-merge", "itemLabel", "sources.0.name"],
-  ["data-pipeline", "cardTitle", "stages.0.label"],
-  ["schema-mapping", "panelTitle", "sourceLabel"],
-  ["packet-stream", "field", "lanes.0.label"],
-  ["event-bus", "itemLabel", "producers.0"],
-] as const) {
+});
+(
+  [
+    ["source-merge", "itemLabel", "sources.0.name"],
+    ["data-pipeline", "cardTitle", "stages.0.label"],
+    ["schema-mapping", "panelTitle", "sourceLabel"],
+    ["packet-stream", "field", "lanes.0.label"],
+    ["event-bus", "itemLabel", "producers.0"],
+  ] as const
+).forEach(([preset, role, slotId]) => {
   test(`${preset} scoped role changes fail with the same preflight and drawing identity`, () => {
     const source = getScopedVideoThemeSource({
       outer: _source(),
@@ -88,8 +93,8 @@ for (const [preset, role, slotId] of [
       new RegExp(slotId.replaceAll(".", "\\.")),
     );
   });
-}
-for (const preset of PRESETS) {
+});
+PRESETS.forEach((preset) => {
   test(`${preset} honestly rejects JetBrains at the unchanged classic 1.3 line height`, () => {
     const report = _report(
       preset,
@@ -100,12 +105,12 @@ for (const preset of PRESETS) {
     assert.equal(report.issues[0].reason, "line-overlap");
   });
   test(`${preset} retains painted labels when its shape-only switches are disabled`, () => {
-    const fixture = stockContracts[preset].fixtures.find((candidate) => {
-      return candidate.id === "changed";
-    });
+    const fixture = stockContracts[preset].fixtures.find(
+      propEq("id", "changed"),
+    );
     assert.ok(fixture);
     const report = _report(preset, fixture.input);
-    for (const frame of [0, 60, 179]) {
+    [0, 60, 179].forEach((frame) => {
       const markup = _render(preset, fixture.input, _source(), frame);
       assert.deepEqual(
         [...markup.matchAll(/data-text-slot="([^"]+)"/g)].map((match) => {
@@ -113,9 +118,9 @@ for (const preset of PRESETS) {
         }),
         Object.keys(report.layouts),
       );
-    }
+    });
   });
-}
+});
 
 test("destination detail retains transformed source groups, tracking, figures and fallback weight", () => {
   const base = stockContracts["source-merge"].defaultInput;

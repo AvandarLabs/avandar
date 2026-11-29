@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -77,9 +78,9 @@ test("referral-return-acknowledgement matches live moving lane coordinates and t
     assert.ok(Math.abs(live.receiptX - pose.receiptX) < 1e-4);
     assert.equal(live.state, pose.state);
     const markup = render(PRESET, movingInput, source, frame);
-    const personSlot = slots(PRESET, movingInput, source).find((slot) => {
-      return slot.slotId === "referrals.0.personLabel";
-    });
+    const personSlot = slots(PRESET, movingInput, source).find(
+      propEq("slotId", "referrals.0.personLabel"),
+    );
     assert.ok(personSlot);
     const measured = getStockTextLayoutFromSlot(personSlot);
     assert.equal(measured.ok, true);

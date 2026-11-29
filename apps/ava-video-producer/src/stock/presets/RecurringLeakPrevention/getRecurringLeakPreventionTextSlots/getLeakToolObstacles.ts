@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getStrokeObstaclePolygons,
   getStrokeSegmentBox,
@@ -29,12 +30,8 @@ function _rotateAroundJoint(
 function _getPointsBoundingBox(
   points: readonly StrokePoint[],
 ): StockObstacleBox {
-  const xCoordinates = points.map((point) => {
-    return point.x;
-  });
-  const yCoordinates = points.map((point) => {
-    return point.y;
-  });
+  const xCoordinates = points.map(prop("x"));
+  const yCoordinates = points.map(prop("y"));
   return {
     xMin: Math.min(...xCoordinates),
     xMax: Math.max(...xCoordinates),

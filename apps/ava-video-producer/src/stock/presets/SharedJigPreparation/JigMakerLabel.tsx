@@ -7,12 +7,12 @@ type Props = Pick<
   "scene" | "tokens"
 >;
 /** Render the jig maker label. */
-export function JigMakerLabel(props: Readonly<Props>): ReactNode {
+export function JigMakerLabel({ scene, tokens }: Readonly<Props>): ReactNode {
   return (
     <JigMovingCheckedLabel
       slotId="makerLabel"
-      x={Math.min(610, props.scene.guideX - 40)}
-      color={props.tokens.color.highlight}
+      x={Math.min(610, scene.guideX - 40)}
+      color={tokens.color.highlight}
     />
   );
 }

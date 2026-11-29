@@ -1,6 +1,7 @@
-/** Motion easing, tempo, stagger, and rough-sketch checks for Subscription. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, stagger, and rough-sketch checks for Subscription. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -78,9 +79,7 @@ test("filter subscription scope rejects travel and reveal easing outside unit in
     JSON.stringify(revealReport.issues),
   );
   assert.equal(
-    revealReport.issues.some((issue) => {
-      return issue.slotId === "views.2.label";
-    }),
+    revealReport.issues.some(propEq("slotId", "views.2.label")),
     false,
   );
 

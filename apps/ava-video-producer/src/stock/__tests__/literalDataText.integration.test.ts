@@ -173,18 +173,18 @@ test("marker underline ink participates in exact anchored bounds", () => {
 test("literal checked context rejects different raw source, geometry, policy, and role", () => {
   const value = "a b",
     slot = _slot(value);
-  for (const changed of [
+  [
     { ...slot, text: "a·b" },
     { ...slot, x: 21 },
     { ...slot, displayPolicy: undefined },
     { ...slot, role: { ...slot.role, fontWeight: 400 } },
     { ...slot, role: { ...slot.role, textTransform: "none" as const } },
     { ...slot, fontSize: 14 },
-  ]) {
+  ].forEach((changed) => {
     assert.throws(() => {
       return _render(value, changed);
     }, /literal-test\/value: invalid-input slotContext/);
-  }
+  });
 });
 test("classic literal preflight keeps historically unbudgeted raw data without a new fit gate", () => {
   const slot = _slot(" \r\n\t".repeat(40), DEFAULT_VIDEO_THEME_SOURCE);

@@ -1,6 +1,7 @@
-/** Workspace Capacity Extension slot inventory and fixture characterization. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Workspace Capacity Extension slot inventory and fixture characterization. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralCaptionFixtures as fixtures } from "./GeneralCaptionFixtures";
@@ -9,58 +10,48 @@ const preset = "workspace-capacity-extension";
 
 test("workspace capacity extension declares fixed, choice-conditional, and resource tab slots", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.workspace",
-      "copy.capacity",
-      "allowances.currentAllowance",
-      "allowances.expandedAllowance",
-      "choice.label",
-      "copy.retained",
-      "copy.example",
-      "copy.pending",
-      "existingResources.0.badge",
-      "existingResources.0.label",
-      "existingResources.1.badge",
-      "existingResources.1.label",
-      "existingResources.2.badge",
-      "existingResources.2.label",
-      "requestedResources.0.badge",
-      "requestedResources.0.label",
-      "requestedResources.1.badge",
-      "requestedResources.1.label",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "copy.workspace",
+    "copy.capacity",
+    "allowances.currentAllowance",
+    "allowances.expandedAllowance",
+    "choice.label",
+    "copy.retained",
+    "copy.example",
+    "copy.pending",
+    "existingResources.0.badge",
+    "existingResources.0.label",
+    "existingResources.1.badge",
+    "existingResources.1.label",
+    "existingResources.2.badge",
+    "existingResources.2.label",
+    "requestedResources.0.badge",
+    "requestedResources.0.label",
+    "requestedResources.1.badge",
+    "requestedResources.1.label",
+  ]);
   const keptHidden = fixtures.slots(preset, {
     ...input,
     choice: { ...input.choice, decision: "keep" as const },
     showResourceLabels: false,
   });
-  assert.deepEqual(
-    keptHidden.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.workspace",
-      "copy.capacity",
-      "allowances.currentAllowance",
-      "choice.label",
-      "copy.retained",
-      "copy.example",
-      "copy.pending",
-      "existingResources.0.badge",
-      "existingResources.1.badge",
-      "existingResources.2.badge",
-      "requestedResources.0.badge",
-      "requestedResources.1.badge",
-    ],
-  );
-  const dense = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
+  assert.deepEqual(keptHidden.map(prop("slotId")), [
+    "copy.workspace",
+    "copy.capacity",
+    "allowances.currentAllowance",
+    "choice.label",
+    "copy.retained",
+    "copy.example",
+    "copy.pending",
+    "existingResources.0.badge",
+    "existingResources.1.badge",
+    "existingResources.2.badge",
+    "requestedResources.0.badge",
+    "requestedResources.1.badge",
+  ]);
+  const dense = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  )!.input;
   assert.equal(fixtures.slots(preset, dense).length, 26);
 });
 

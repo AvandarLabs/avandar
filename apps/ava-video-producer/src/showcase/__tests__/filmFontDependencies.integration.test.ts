@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import test from "node:test";
 /**
  * Integration tests covering hidden `classic-validation` slots, composite raw
  * stock slot provenance, and nested continuity beat stock/diagram scopes.
  */
-import assert from "node:assert/strict";
-import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { collectFontDependenciesFromSlots } from "../fontDependencies/filmFontDependencyHelpers";
@@ -99,12 +100,10 @@ test("composite raw slots in map-cluster-unfold read actual slot role without ov
       theme: _makeClusterTheme({ body: "inter", data: "figtreeStudio" }),
     }),
   );
-  const idBinding = deps.bindings.find((binding) => {
-    return binding.slotId === "points.0.id";
-  });
-  const badgeBinding = deps.bindings.find((binding) => {
-    return binding.slotId === "locations.source.0";
-  });
+  const idBinding = deps.bindings.find(propEq("slotId", "points.0.id"));
+  const badgeBinding = deps.bindings.find(
+    propEq("slotId", "locations.source.0"),
+  );
   assert.deepEqual(
     [idBinding?.rolePath, idBinding?.fontId, idBinding?.instanceId],
     ["text.graphic.data", "inter", "700"],
@@ -158,9 +157,9 @@ test("motion-lab includes CounterCard derived semibold tabular-nums font depende
       makeDerivedWeightTheme({ overrideId: "motion-lab", semiboldWeight: 600 }),
     ),
   );
-  const counterBinding = deps.bindings.find((binding) => {
-    return binding.scopePath === "composition:motion-lab:counter";
-  });
+  const counterBinding = deps.bindings.find(
+    propEq("scopePath", "composition:motion-lab:counter"),
+  );
   assert.deepEqual(
     [
       counterBinding?.rolePath,
@@ -216,12 +215,10 @@ test("helper films include derived appBody semibold and bold font dependencies",
   const deps = getFontDependenciesFromFilm(
     makeHelperFilm({ helper: "count-to", theme }),
   );
-  const semibold = deps.bindings.find((binding) => {
-    return binding.scopePath === "helper:count-to:semibold";
-  });
-  const bold = deps.bindings.find((binding) => {
-    return binding.scopePath === "helper:count-to:bold";
-  });
+  const semibold = deps.bindings.find(
+    propEq("scopePath", "helper:count-to:semibold"),
+  );
+  const bold = deps.bindings.find(propEq("scopePath", "helper:count-to:bold"));
   assert.deepEqual(
     [semibold?.fontId, semibold?.instanceId, semibold?.figures],
     ["figtreeStudio", "600", "tabular"],
@@ -231,9 +228,7 @@ test("helper films include derived appBody semibold and bold font dependencies",
     .filter((asset) => {
       return asset.fontId === "figtreeStudio";
     })
-    .map((asset) => {
-      return asset.instanceId;
-    });
+    .map(prop("instanceId"));
   assert.deepEqual(figtreeIds, ["400", "600", "700"]);
 });
 

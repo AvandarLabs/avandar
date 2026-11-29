@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockTextPaint,
@@ -231,9 +232,7 @@ function _applyLabelWorldClearance(
     return slot ? _getWorldLabelPaint(slot, index, movesDirect) : undefined;
   });
   const headingBottom = _getHeadingBottom(slots);
-  const unitSlot = slots.find((candidate) => {
-    return candidate.slotId === "unitLabel";
-  });
+  const unitSlot = slots.find(propEq("slotId", "unitLabel"));
   const unitPaint = unitSlot ? getStockTextPaint(unitSlot) : undefined;
   return slots.map((slot) => {
     if (

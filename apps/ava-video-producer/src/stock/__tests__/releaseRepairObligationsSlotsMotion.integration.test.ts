@@ -1,6 +1,7 @@
-/** Motion easing, tempo, and rough-sketch checks for Release Repair. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Motion easing, tempo, and rough-sketch checks for Release Repair. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -65,9 +66,7 @@ test("release repair obligations rejects travel overshoot and undershoot only wh
     ),
   );
   assert.equal(
-    readyReport.issues.some((issue) => {
-      return issue.slotId === "labels.example";
-    }),
+    readyReport.issues.some(propEq("slotId", "labels.example")),
     false,
   );
   const heldReport = fixtures.report(preset, heldInput, overshoot);

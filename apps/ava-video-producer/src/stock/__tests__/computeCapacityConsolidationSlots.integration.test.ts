@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   DEFAULT_INPUT,
@@ -12,9 +13,7 @@ import { CommunityMaterialComputeContactFixtures as harness } from "./CommunityM
 const PRESET = "compute-capacity-consolidation";
 
 test("compute-capacity-consolidation declares every header, legend, summary, and host slot", () => {
-  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = harness.slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(defaultIds, [
     "windowLabel",
     "copy.before",
@@ -35,9 +34,7 @@ test("compute-capacity-consolidation declares every header, legend, summary, and
     "hosts.2.capacity",
     "hosts.2.emptyState",
   ]);
-  const swapIds = harness.slots(PRESET, fixtures[4].input).map((slot) => {
-    return slot.slotId;
-  });
+  const swapIds = harness.slots(PRESET, fixtures[4].input).map(prop("slotId"));
   assert.equal(
     swapIds.some((slotId) => {
       return slotId.endsWith(".emptyState");

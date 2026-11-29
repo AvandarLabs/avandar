@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import {
@@ -83,11 +84,7 @@ function _assertDisabledLegendLabel(label: string): void {
     getInterfaceSource("arial"),
   );
   assert.equal(classic.ok, false);
-  assert.ok(
-    classic.issues.some((issue) => {
-      return issue.slotId === "groups.0.label";
-    }),
-  );
+  assert.ok(classic.issues.some(propEq("slotId", "groups.0.label")));
   const generic = getInterfaceReport("dot-matrix", input);
   assert.equal(generic.ok, true, JSON.stringify(generic.issues));
   assert.ok(
@@ -160,9 +157,9 @@ function _assertCohortLegendForLength(length: number): void {
 }
 
 test("disabled legends preserve classic admission and omit unused generic copy", () => {
-  for (const label of ["WWWWWWWW", "漢漢漢漢漢漢漢漢"]) {
+  ["WWWWWWWW", "漢漢漢漢漢漢漢漢"].forEach((label) => {
     _assertDisabledLegendLabel(label);
-  }
+  });
   const valid = {
     ...stockContracts["dot-matrix"].defaultInput,
     showLegend: false,
@@ -184,9 +181,9 @@ test("disabled legends preserve classic admission and omit unused generic copy",
 });
 
 test("joined cohort legend measures actual font while preserving label-only classic boundaries", () => {
-  for (const length of [7, 8]) {
+  [7, 8].forEach((length) => {
     _assertCohortLegendForLength(length);
-  }
+  });
 });
 
 test("repeated cohort legends stop before the next painted circle", () => {
@@ -217,12 +214,8 @@ test("repeated cohort legends stop before the next painted circle", () => {
     theme: makeResolvedVideoThemeFromSource(source),
     canvas: { width: 960, height: 600 },
   });
-  const first = slots.find((slot) => {
-    return slot.slotId === "groups.0.legend";
-  });
-  const last = slots.find((slot) => {
-    return slot.slotId === "groups.1.legend";
-  });
+  const first = slots.find(propEq("slotId", "groups.0.legend"));
+  const last = slots.find(propEq("slotId", "groups.1.legend"));
   assert.ok(first?.policy === "single-line" && last?.policy === "single-line");
   assert.deepEqual(
     [
@@ -236,7 +229,7 @@ test("repeated cohort legends stop before the next painted circle", () => {
 });
 
 test("cohort count clearance begins beyond the actual divider outline", () => {
-  for (const scale of [1, 2]) {
+  [1, 2].forEach((scale) => {
     const source = getScopedVideoThemeSource({
       outer: getInterfaceSource(),
       inner: {
@@ -254,20 +247,18 @@ test("cohort count clearance begins beyond the actual divider outline", () => {
       theme: makeResolvedVideoThemeFromSource(source),
       canvas: { width: 960, height: 600 },
     });
-    const slot = slots.find((candidate) => {
-      return candidate.slotId === "selectedCount";
-    });
+    const slot = slots.find(propEq("slotId", "selectedCount"));
     assert.ok(slot?.policy === "single-line");
     assert.equal(slot.availableBounds!.x, 705 + strokeWidth / 2);
-  }
+  });
 });
 
-for (const { font, color, fits } of [
+[
   { font: "figtreeStudio", color: "#000000ff", fits: false },
   { font: "figtreeStudio", color: "#00000001", fits: false },
   { font: "figtreeStudio", color: "#00000000", fits: true },
   { font: "arial", color: "#000000ff", fits: true },
-]) {
+].forEach(({ font, color, fits }) => {
   test(`divider roughness and visible alpha preserve ${font}/${color} policy`, () => {
     const source = _createDividerSketchSource(font, color);
     const input = stockContracts["dot-matrix"].defaultInput;
@@ -289,12 +280,10 @@ for (const { font, color, fits } of [
       theme: makeResolvedVideoThemeFromSource(source),
       canvas: { width: 960, height: 600 },
     });
-    const slot = slots.find((candidate) => {
-      return candidate.slotId === "selectedCount";
-    });
+    const slot = slots.find(propEq("slotId", "selectedCount"));
     assert.ok(slot?.policy === "single-line");
     if (color === "#00000000") {
       assert.equal(slot.availableBounds!.x, 705);
     }
   });
-}
+});

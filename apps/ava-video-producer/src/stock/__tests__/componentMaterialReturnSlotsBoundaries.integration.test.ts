@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -218,9 +219,7 @@ test("component-material-return clamps extreme post-clearance bounds without emi
   const checked = harness.report(PRESET, denseInput, extremeSource);
   assert.equal(checked.ok, false);
   assert.deepEqual(
-    checked.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
+    checked.issues.filter(propEq("reason", "invalid-input")),
     [],
   );
 });

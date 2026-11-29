@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   getBoundsClearedOfObstacles,
   type StockObstacleBox,
@@ -283,9 +284,9 @@ function _getSupportAgreedSlot(
 export function getPlannerCommitmentSlots(
   context: Readonly<PlannerBuildContext>,
 ): WrappedTextSlot[] {
-  const supportIndex = context.input.commitments.findIndex((item) => {
-    return item.kind === "support";
-  });
+  const supportIndex = context.input.commitments.findIndex(
+    propEq("kind", "support"),
+  );
   return [
     ..._getExistingCommitmentSlots(context),
     ...(supportIndex >= 0

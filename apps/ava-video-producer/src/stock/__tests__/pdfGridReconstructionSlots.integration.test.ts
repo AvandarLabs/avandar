@@ -1,6 +1,7 @@
-/** PDF Grid Reconstruction checked slot inventory and fixture checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** PDF Grid Reconstruction checked slot inventory and fixture checks. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralPdfProvenanceFixtures as fixtures } from "./GeneralPdfProvenanceFixtures";
@@ -9,29 +10,24 @@ const preset = "pdf-grid-reconstruction";
 
 test("pdf grid reconstruction declares headings, conditional whitespace qualifier, column headers, and literal cell lines", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.context",
-      "evidenceLabel",
-      "copy.source",
-      "copy.result",
-      "grid.source.columnLabels.0",
-      "grid.source.columnLabels.1",
-      "grid.source.rows.0.cells.0.lines.0",
-      "grid.source.rows.0.cells.1.lines.0",
-      "grid.source.rows.1.cells.0.lines.0",
-      "grid.source.rows.1.cells.1.lines.0",
-      "grid.result.columnLabels.0",
-      "grid.result.columnLabels.1",
-      "grid.result.rows.0.cells.0.lines.0",
-      "grid.result.rows.0.cells.1.lines.0",
-      "grid.result.rows.1.cells.0.lines.0",
-      "grid.result.rows.1.cells.1.lines.0",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "copy.context",
+    "evidenceLabel",
+    "copy.source",
+    "copy.result",
+    "grid.source.columnLabels.0",
+    "grid.source.columnLabels.1",
+    "grid.source.rows.0.cells.0.lines.0",
+    "grid.source.rows.0.cells.1.lines.0",
+    "grid.source.rows.1.cells.0.lines.0",
+    "grid.source.rows.1.cells.1.lines.0",
+    "grid.result.columnLabels.0",
+    "grid.result.columnLabels.1",
+    "grid.result.rows.0.cells.0.lines.0",
+    "grid.result.rows.0.cells.1.lines.0",
+    "grid.result.rows.1.cells.0.lines.0",
+    "grid.result.rows.1.cells.1.lines.0",
+  ]);
   const whitespaceSlots = fixtures.slots(preset, {
     ...input,
     signal: "whitespace",

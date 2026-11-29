@@ -1,6 +1,7 @@
-/** Term Limited Revenue Share checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Term Limited Revenue Share checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { RevenueBoundaryApertureSupportFixtures as fixtures } from "./RevenueBoundaryApertureSupportFixtures";
 
@@ -9,9 +10,7 @@ const preset = "term-limited-revenue-share";
 test("term limited revenue share declares header, period, optional amount, term, ruler, and legend slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "arrangement.label",
       "money.unitLabel",
@@ -37,9 +36,7 @@ test("term limited revenue share declares header, period, optional amount, term,
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !changedIds.some((slotId) => {
       return slotId.includes(".amounts.");

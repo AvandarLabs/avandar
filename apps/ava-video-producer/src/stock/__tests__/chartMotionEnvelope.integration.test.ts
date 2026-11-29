@@ -102,8 +102,8 @@ test("signed bounded DP matches exhaustive formatted intervals including locale 
     unit: " ß↦",
   };
   const original = getMetricCounterValueSlot({ input, theme });
-  for (const grouped of [false, true]) {
-    for (const tracking of [0.03, -0.8]) {
+  [false, true].forEach((grouped) => {
+    [0.03, -0.8].forEach((tracking) => {
       const slot = {
         ...original,
         role: {
@@ -129,8 +129,8 @@ test("signed bounded DP matches exhaustive formatted intervals including locale 
         buildChartCounterText(-0, input.unit, grouped),
       ];
       assert.deepEqual(_bounds(witnesses, slot), _bounds(expected, slot));
-    }
-  }
+    });
+  });
   const slot = { ...original, text: "0", width: 624 };
   assert.deepEqual(
     [
@@ -166,8 +166,8 @@ test("valid schema extremes stay within the derived seven-digit range guard", ()
   assert.doesNotThrow(() => {
     return getMetricCounterValueSlot({ input, theme });
   });
-  for (const start of [0, 100]) {
-    for (const end of [0, 100]) {
+  [0, 100].forEach((start) => {
+    [0, 100].forEach((end) => {
       const bar = {
         ...stockContracts["bar-race"].defaultInput.bars[0],
         start,
@@ -183,8 +183,8 @@ test("valid schema extremes stay within the derived seven-digit range guard", ()
       assert.doesNotThrow(() => {
         return getBarRaceRowSlots({ bar, index: 0, theme });
       });
-    }
-  }
+    });
+  });
 });
 
 test("counter bounds select the effective easing profile instead of dormant authored curves", () => {

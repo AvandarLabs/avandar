@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop, propEq } from "@avandar/utils";
 import { FontOracle } from "../../scripts/fonts/fixtures/FontOracle";
 import { stockContracts } from "../../src/stock/registry/stockContracts";
 import { getTextLayoutFromText } from "../../src/textMetrics/getTextLayoutFromText";
@@ -323,11 +323,7 @@ test("unsupported scripts, unresolved marks, emoji, bidi and shaping fail before
         !result.ok,
         `${instance.fontId}/${instance.instanceId} ${JSON.stringify(text)}`,
       );
-      assert.ok(
-        result.issues.some((issue) => {
-          return issue.reason === "unsupported-sequence";
-        }),
-      );
+      assert.ok(result.issues.some(propEq("reason", "unsupported-sequence")));
     });
     [
       "kerning",
@@ -341,11 +337,7 @@ test("unsupported scripts, unresolved marks, emoji, bidi and shaping fail before
         style: { ...style, features: { [feature]: true } },
       });
       assert.ok(!result.ok);
-      assert.ok(
-        result.issues.some((issue) => {
-          return issue.reason === "unsupported-feature";
-        }),
-      );
+      assert.ok(result.issues.some(propEq("reason", "unsupported-feature")));
     });
   });
 });

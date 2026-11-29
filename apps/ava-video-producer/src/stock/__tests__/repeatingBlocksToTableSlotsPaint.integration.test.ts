@@ -1,6 +1,7 @@
-/** Repeating Blocks To Table painted spans, 12 faces, Classic, and glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Repeating Blocks To Table painted spans, 12 faces, Classic, and glyphs. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -31,9 +32,7 @@ test("repeating blocks to table checked paint matches Node preflight across sour
     });
     const sourceFieldSlot = fixtures
       .slots(preset, input, source)
-      .find((candidate) => {
-        return candidate.slotId === "cells.0.0.fieldLabel";
-      });
+      .find(propEq("slotId", "cells.0.0.fieldLabel"));
     assert.ok(sourceFieldSlot && sourceFieldSlot.policy !== "single-line");
     const sourceFieldLayout = getStockTextLayoutFromSlot({
       ...sourceFieldSlot,
@@ -172,9 +171,7 @@ test("repeating blocks to table retains Classic unbounded ordinal while generic 
   );
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "blocks.0.sourceNumber";
-    }),
+    genericReport.issues.some(propEq("slotId", "blocks.0.sourceNumber")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

@@ -5,11 +5,13 @@ import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.t
 import type { Input } from "./GeometryDetailBudget.schema";
 import type { ReactNode } from "react";
 
+type Props = { input: Input; children: ReactNode };
+
 /** Supplies intrinsic checked geometry without changing classic SVG nesting. */
 export function DetailTextSlots({
   input,
   children,
-}: Readonly<{ input: Input; children: ReactNode }>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   return (
     <DetailTextSlotsContext.Provider

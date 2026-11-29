@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { LunchExperimentClassroomMarketFixtures as fixtures } from "./LunchExperimentClassroomMarketFixtures";
 
@@ -10,9 +11,7 @@ const preset = "household-market-choice";
 test("household market declares wrapped labels and raw numeric price, balance, total, and tender slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "scenarioCaption",
       "labels.shopper",
@@ -36,9 +35,7 @@ test("household market declares wrapped labels and raw numeric price, balance, t
   const minimumInput = stockContracts[preset].fixtures[1].input;
   const minimumIds = fixtures
     .slots(preset, minimumInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(!minimumIds.includes("labels.remaining"));
   assert.ok(!minimumIds.includes("balance.value"));
   assert.equal(minimumIds.length, 12);

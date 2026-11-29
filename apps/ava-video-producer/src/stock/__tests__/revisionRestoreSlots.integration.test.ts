@@ -1,6 +1,7 @@
-/** Revision Restore slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Revision Restore slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PriorityRejectRevisionScheduleFixtures as fixtures } from "./PriorityRejectRevisionScheduleFixtures";
 
@@ -9,9 +10,7 @@ const preset = "revision-restore";
 test("revision restore declares headings, working lines, and conditional version labels", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "artifactLabel",
       "statusLabels.current",
@@ -32,9 +31,9 @@ test("revision restore declares headings, working lines, and conditional version
 
   const hiddenLabelsInput = stockContracts[preset].fixtures[3].input;
   assert.deepEqual(
-    fixtures.slots(preset, hiddenLabelsInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures
+      .slots(preset, hiddenLabelsInput, fixtures.theme())
+      .map(prop("slotId")),
     [
       "artifactLabel",
       "statusLabels.current",

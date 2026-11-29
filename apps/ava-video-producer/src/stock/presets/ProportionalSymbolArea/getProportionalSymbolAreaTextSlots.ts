@@ -15,27 +15,6 @@ import type { GeospatialTextNeighbors } from "../geospatial/geospatialTextSlots"
 import type { Input } from "./ProportionalSymbolArea.schema";
 
 const ITEM = "proportional-symbol-area";
-/** Declares all area-symbol text, including initially hidden ratio labels. */
-export function getProportionalSymbolAreaTextSlots({
-  input,
-  theme,
-}: StockTextSlotContext<Input>): readonly TextSlot[] {
-  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
-  const slots: TextSlot[] = [
-    label(["copy", "context"], input.copy.context, 48, 28, 864, 14, 1),
-    {
-      ...label(["copy", "before"], input.copy.before, 48, 76, 400, 14, 3),
-      availableBounds: { x: 0, y: 0, width: 516, height: 148 - _stroke(theme) },
-      unsupportedGeometry: _rough(theme),
-    },
-    label(["copy", "after"], input.copy.after, 516, 76, 396, 14, 3),
-    ...input.sites.flatMap((_, index) => {
-      return _siteSlots(input, theme, index);
-    }),
-    ..._legendSlots(input, theme),
-  ];
-  return withGeospatialTextClearance(slots, _relations(input));
-}
 function _stroke(theme: ResolvedVideoTheme): number {
   return (theme.semantic.stroke.hairline * theme.semantic.stroke.scale) / 2;
 }
@@ -214,4 +193,26 @@ function _relations(input: Input): GeospatialTextNeighbors[] {
       ? [{ slotId: "legend.ratio", above: ["legend.unit"] }]
       : []),
   ];
+}
+
+/** Declares all area-symbol text, including initially hidden ratio labels. */
+export function getProportionalSymbolAreaTextSlots({
+  input,
+  theme,
+}: StockTextSlotContext<Input>): readonly TextSlot[] {
+  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
+  const slots: TextSlot[] = [
+    label(["copy", "context"], input.copy.context, 48, 28, 864, 14, 1),
+    {
+      ...label(["copy", "before"], input.copy.before, 48, 76, 400, 14, 3),
+      availableBounds: { x: 0, y: 0, width: 516, height: 148 - _stroke(theme) },
+      unsupportedGeometry: _rough(theme),
+    },
+    label(["copy", "after"], input.copy.after, 516, 76, 396, 14, 3),
+    ...input.sites.flatMap((_, index) => {
+      return _siteSlots(input, theme, index);
+    }),
+    ..._legendSlots(input, theme),
+  ];
+  return withGeospatialTextClearance(slots, _relations(input));
 }

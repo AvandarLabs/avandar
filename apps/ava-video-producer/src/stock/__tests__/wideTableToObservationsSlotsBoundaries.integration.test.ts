@@ -1,6 +1,7 @@
-/** Wide Table To Observations face, strip card, and clearance boundaries. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Wide Table To Observations face, strip card, and clearance boundaries. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PanelJigTableWeaveFixtures as fixtures } from "./PanelJigTableWeaveFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -193,12 +194,8 @@ test("wide table to observations detects source-guide overlap on shipped default
   );
   assert.equal(defaultReport.ok, false);
   assert.ok(
-    defaultReport.issues.some((issue) => {
-      return issue.slotId === "strips.0.1.guide";
-    }) &&
-      defaultReport.issues.some((issue) => {
-        return issue.slotId === "source.measures.0.unit";
-      }),
+    defaultReport.issues.some(propEq("slotId", "strips.0.1.guide")) &&
+      defaultReport.issues.some(propEq("slotId", "source.measures.0.unit")),
     JSON.stringify(defaultReport.issues),
   );
   assert.throws(() => {
@@ -217,9 +214,7 @@ test("wide table to observations detects source-guide overlap on shipped default
   );
   assert.equal(minimumReport.ok, false);
   assert.ok(
-    minimumReport.issues.some((issue) => {
-      return issue.slotId === "strips.0.0.subject";
-    }),
+    minimumReport.issues.some(propEq("slotId", "strips.0.0.subject")),
     JSON.stringify(minimumReport.issues),
   );
 });
@@ -237,12 +232,8 @@ test("wide table to observations enforces 2D clearance between moving strip guid
   const failReport = fixtures.report(preset, collidingInput, source);
   assert.equal(failReport.ok, false);
   assert.ok(
-    failReport.issues.some((issue) => {
-      return issue.slotId === "source.subjects.1.label";
-    }) &&
-      failReport.issues.some((issue) => {
-        return issue.slotId === "strips.1.0.guide";
-      }),
+    failReport.issues.some(propEq("slotId", "source.subjects.1.label")) &&
+      failReport.issues.some(propEq("slotId", "strips.1.0.guide")),
     JSON.stringify(failReport.issues),
   );
   assert.throws(() => {

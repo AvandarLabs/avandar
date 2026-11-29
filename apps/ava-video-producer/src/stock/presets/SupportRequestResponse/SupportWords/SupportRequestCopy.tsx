@@ -9,15 +9,21 @@ type Props = Pick<
   "motion" | "frame" | "input" | "scales" | "tokens"
 >;
 /** Render the support request copy. */
-export function SupportRequestCopy(props: Readonly<Props>): ReactNode {
+export function SupportRequestCopy({
+  motion,
+  frame,
+  input,
+  scales,
+  tokens,
+}: Readonly<Props>): ReactNode {
   return (
     <g
       data-request-copy="true"
       opacity={
-        props.motion.reveal(props.frame, 12) *
-        (props.input.showRequestAtHold
+        motion.reveal(frame, 12) *
+        (input.showRequestAtHold
           ? 1
-          : 1 - props.motion.ramp(props.frame, 130, props.motion.scale(1)))
+          : 1 - motion.ramp(frame, 130, motion.scale(1)))
       }
     >
       <StockRect
@@ -25,15 +31,15 @@ export function SupportRequestCopy(props: Readonly<Props>): ReactNode {
         y={55}
         width={390}
         height={126}
-        rx={props.scales.corner(props.tokens.corner.panel)}
-        fill={props.tokens.color.surface}
-        stroke={props.tokens.color.line}
+        rx={scales.corner(tokens.corner.panel)}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
       />
       <SketchedShape
         shape={{ kind: "path", d: "M225 181 l15 18 l15 -18" }}
-        profile={props.tokens.sketch.shape}
-        fill={props.tokens.color.surface}
-        stroke={props.tokens.color.line}
+        profile={tokens.sketch.shape}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
       />
       <SupportCheckedSlot slotId="requestText" />
     </g>

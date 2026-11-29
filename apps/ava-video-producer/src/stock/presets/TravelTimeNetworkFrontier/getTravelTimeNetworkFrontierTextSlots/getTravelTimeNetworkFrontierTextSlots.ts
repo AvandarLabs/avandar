@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
@@ -272,9 +273,7 @@ export function getTravelTimeNetworkFrontierTextSlots({
   const entries = getTravelFrontierLedgerAndRoadSlots(input, theme);
   const context = _createClearContext(input, theme, entries);
   return withStockTextClearance(
-    entries.map((entry) => {
-      return entry.slot;
-    }),
+    entries.map(prop("slot")),
     getTravelFrontierClearanceRelations(input),
   ).map((slot) => {
     return _clearFrontierSlot(slot, context);

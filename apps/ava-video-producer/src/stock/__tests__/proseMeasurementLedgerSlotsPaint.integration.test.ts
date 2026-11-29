@@ -1,6 +1,7 @@
-/** Prose Measurement Ledger painted spans, measured runs, and 12 faces. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Prose Measurement Ledger painted spans, measured runs, and 12 faces. */
+import { prop, propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -157,9 +158,7 @@ test("prose measurement ledger measures complete runs across spaces, NFC, and up
   const tracking = sentenceLayout.style.tracking;
   assert.ok(tracking > 0);
   const glyphs = getSentenceGlyphsFromInput(input, theme);
-  const accented = glyphs.find((glyph) => {
-    return glyph.text === "É";
-  });
+  const accented = glyphs.find(propEq("text", "É"));
   assert.ok(accented);
   assert.equal(accented.start, 3);
   assert.equal(accented.end, 5);
@@ -167,21 +166,14 @@ test("prose measurement ledger measures complete runs across spaces, NFC, and up
     return glyph.start === 10 && glyph.end === 11;
   });
   assert.equal(expanded.length, 2);
-  assert.deepEqual(
-    expanded.map((glyph) => {
-      return glyph.text;
-    }),
-    ["S", "S"],
-  );
+  assert.deepEqual(expanded.map(prop("text")), ["S", "S"]);
   assert.equal(expanded[1].x, expanded[0].x + expanded[0].width + tracking);
   const spaceAfter = glyphs.find((glyph) => {
     return glyph.start === 12 && glyph.end === 13;
   });
   assert.ok(spaceAfter);
   assert.equal(spaceAfter.text, " ");
-  const nextFragmentFirst = glyphs.find((glyph) => {
-    return glyph.start === 13;
-  });
+  const nextFragmentFirst = glyphs.find(propEq("start", 13));
   assert.ok(nextFragmentFirst);
   assert.equal(nextFragmentFirst.x, spaceAfter.x + spaceAfter.width + tracking);
   const qualifierMoving = report.layouts["observations.qualifier.movingLabel"];

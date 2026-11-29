@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
@@ -72,8 +73,8 @@ function _createUppercaseDataSource() {
 }
 
 test("registration report and SVG retain every fixture string with stable field identities", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
       const source = getChartSource(font);
       const report = getRegistrationReport(fixture.input, source);
       assert.equal(
@@ -105,16 +106,16 @@ test("registration report and SVG retain every fixture string with stable field 
         [...markup.matchAll(/<text\b/g)].length,
         getRegistrationExpectedIds(fixture.input).length,
       );
-    }
-  }
+    });
+  });
 });
 
 test("registration raw numbers preserve classic unbudgeted role edits while generic enforces actual clearances", () => {
   const source = getChartSource("arial");
   const theme = makeResolvedVideoThemeFromSource(source);
-  const slot = getRegistrationSlots(DEFAULT_INPUT, source).find((entry) => {
-    return entry.slotId === "axes.source.minimum";
-  })!;
+  const slot = getRegistrationSlots(DEFAULT_INPUT, source).find(
+    propEq("slotId", "axes.source.minimum"),
+  )!;
   assert.equal(
     getStockTextLayoutFromSlot({
       ...slot,
@@ -128,9 +129,9 @@ test("registration raw numbers preserve classic unbudgeted role edits while gene
     }).ok,
     true,
   );
-  const generic = getRegistrationSlots().find((entry) => {
-    return entry.slotId === "axes.source.minimum";
-  })!;
+  const generic = getRegistrationSlots().find(
+    propEq("slotId", "axes.source.minimum"),
+  )!;
   assert.equal(
     getStockTextLayoutFromSlot({
       ...generic,
@@ -142,11 +143,11 @@ test("registration raw numbers preserve classic unbudgeted role edits while gene
 });
 
 test("registration structural capability rejects malformed complete input and keeps omitted defaults independent", () => {
-  for (const input of INVALID_INPUTS) {
+  INVALID_INPUTS.forEach((input) => {
     assert.throws(() => {
       return getRegistrationSlots(input);
     });
-  }
+  });
   const first = parseStockInput({ preset: GEOSPATIAL_REGISTRATION_PRESET });
   first.landmarks[0].label = "Changed";
   assert.equal(
@@ -168,11 +169,7 @@ test("registration scoped casing and whitespace preserve original source and mea
   assert.ok(measured.profile === "generic");
   assert.equal(measured.slot.text, input.copy.context);
   assert.equal(
-    measured.layout.lines
-      .map((line) => {
-        return line.text;
-      })
-      .join(" "),
+    measured.layout.lines.map(prop("text")).join(" "),
     "ÉSS MIXED CASE",
   );
   const markup = renderRegistration(input, source, 40);
@@ -190,7 +187,7 @@ test("registration scoped casing and whitespace preserve original source and mea
 
 test("registration standalone and structural schemas preserve exact semantic rejection paths", () => {
   const capability = stockContracts[GEOSPATIAL_REGISTRATION_PRESET].textLayout!;
-  for (const input of [
+  [
     {
       ...DEFAULT_INPUT,
       landmarks: [DEFAULT_INPUT.landmarks[0], DEFAULT_INPUT.landmarks[0]],
@@ -203,12 +200,12 @@ test("registration standalone and structural schemas preserve exact semantic rej
       ...DEFAULT_INPUT,
       transform: { ...DEFAULT_INPUT.transform, scaleY: 1, offsetY: 50 },
     },
-  ]) {
+  ].forEach((input) => {
     const standalone = contract.inputSchema.safeParse(input);
     const structural = capability.structuralSchema.safeParse(input);
     assert.ok(!standalone.success && !structural.success);
     assert.deepEqual(structural.error.issues, standalone.error.issues);
-  }
+  });
 });
 
 test("full classic preflight retains historically valid very large raw-role edits", () => {

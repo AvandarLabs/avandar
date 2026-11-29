@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -64,16 +65,11 @@ function _render(input: Input, source = getChartSource(), frame = 150) {
   );
 }
 test("choropleth complete fixture inventories agree with preflight and checked SVG", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
       const source = getChartSource(font);
       const slots = _slots(fixture.input, source);
-      assert.deepEqual(
-        slots.map((slot) => {
-          return slot.slotId;
-        }),
-        _ids(fixture.input),
-      );
+      assert.deepEqual(slots.map(prop("slotId")), _ids(fixture.input));
       const report = getTextFitReportFromContent({
         item: contract.id,
         revision: 0,
@@ -93,19 +89,19 @@ test("choropleth complete fixture inventories agree with preflight and checked S
           assertGeospatialSlotPaint(layout, markup);
         });
       }
-    }
-  }
+    });
+  });
 });
 test("choropleth checked structural capability preserves exact semantic failures", () => {
   const capability = stockContracts["choropleth-class-breaks"].textLayout;
   assert.ok(capability);
-  for (const input of [
+  [
     ...invalidInputs,
     {
       ...DEFAULT_INPUT,
       copy: { ...DEFAULT_INPUT.copy, context: "x".repeat(41) },
     },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -113,7 +109,7 @@ test("choropleth checked structural capability preserves exact semantic failures
     const structural = capability.structuralSchema.safeParse(input);
     assert.ok(!classic.success && !structural.success);
     assert.deepEqual(classic.error.issues, structural.error.issues);
-  }
+  });
 });
 
 function _patch(font: string, graphic: object, extras: object = {}) {
@@ -257,7 +253,7 @@ test("choropleth intro poses translate the intrinsic bounds and glyph layout tog
     slots,
   });
   assert.equal(report.ok, true);
-  for (const frame of [10, 30]) {
+  [10, 30].forEach((frame) => {
     const markup = _render(DEFAULT_INPUT, source, frame);
     slots.forEach((slot) => {
       const index = /^zones\.(\d+)\./u.exec(slot.slotId)?.[1];
@@ -276,7 +272,7 @@ test("choropleth intro poses translate the intrinsic bounds and glyph layout tog
         y: slot.y + offset,
       });
     });
-  }
+  });
 });
 
 test("choropleth legend text clears the actual rounded panel outline", () => {

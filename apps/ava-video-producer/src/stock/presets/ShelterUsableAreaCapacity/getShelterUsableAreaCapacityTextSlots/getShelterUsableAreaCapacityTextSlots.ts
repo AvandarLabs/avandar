@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import {
   getStockSlotLineBounds,
@@ -144,9 +145,7 @@ function _getAlwaysVisibleTextBands(
   headerSlots: readonly WrappedTextSlot[],
 ): StockSlotLineBox[] {
   return headerSlots
-    .filter((slot) => {
-      return slot.slotId !== "copy.context";
-    })
+    .filter(propNotEq("slotId", "copy.context"))
     .flatMap(getStockSlotLineBounds);
 }
 

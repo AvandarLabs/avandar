@@ -1,6 +1,7 @@
-/** Provenance Peelback painted spans, underlines, and 12-instance checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Provenance Peelback painted spans, underlines, and 12-instance checks. */
+import { propEq } from "@avandar/utils";
 import { SvgAttributes } from "../../../tests/helpers/SvgAttributes";
 import { getCitationUnderlineGeometry } from "../presets/ProvenancePeelback/getCitationUnderlineGeometry";
 import { stockContracts } from "../registry/stockContracts";
@@ -23,9 +24,9 @@ function _requireWrappedSlot(slot: TextSlot): WrappedTextSlot {
 }
 
 test("provenance peelback checked paint and citation underline match Node preflight across frames", () => {
-  const input = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "changed";
-  })!.input;
+  const input = stockContracts[preset].fixtures.find(
+    propEq("id", "changed"),
+  )!.input;
   ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
     const report = fixtures.report(preset, input, source);
@@ -98,9 +99,9 @@ test("provenance peelback underline tracks actual measured first-line width acro
   assert.equal(monoUnderline.y, 96);
   assert.ok(monoUnderline.x2 > figtreeUnderline.x2);
 
-  const minimum = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "minimum";
-  })!.input;
+  const minimum = stockContracts[preset].fixtures.find(
+    propEq("id", "minimum"),
+  )!.input;
   const emptyReport = fixtures.report(
     preset,
     minimum,

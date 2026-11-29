@@ -1,6 +1,7 @@
-/** Sealed Handoff face, flap-slice, corner-inset, and brief-row bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Sealed Handoff face, flap-slice, corner-inset, and brief-row bounds. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SealedFoundationUncertaintyWorkFixtures as fixtures } from "./SealedFoundationUncertaintyWorkFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -246,10 +247,5 @@ test("sealed handoff clamps extreme post-clearance bounds without emitting inval
       _hasIssue(report, "address.recipient", "height-overflow"),
     JSON.stringify(report.issues),
   );
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

@@ -14,6 +14,39 @@ import type {
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../DistanceBufferEnvelope.schema";
 
+function _keySlot(
+  theme: ResolvedVideoTheme,
+  index: number,
+  ledgerIndex: number,
+): SingleLineTextSlot {
+  const { x, y: centerY } = getBufferResultPoint(ledgerIndex);
+  const slot = getGeospatialRawSlot(theme, {
+    item: ITEM,
+    slotId: `locations.${index}.key`,
+    fieldPath: ["locations", index],
+    text: String(index + 1),
+    x,
+    y: centerY + 4,
+    width: 16,
+    anchor: "middle",
+    inheritedFamily: true,
+  });
+  const paint = getGeospatialTextPaint(slot);
+  const extent = paint
+    ? Math.max(Math.abs(paint.xMin - x), Math.abs(paint.xMax - x))
+    : 8;
+  const vertical = Math.sqrt(Math.max(0, 64 - extent * extent));
+  return {
+    ...slot,
+    availableBounds: {
+      x: x - 8,
+      y: centerY - vertical,
+      width: 16,
+      height: vertical * 2,
+    },
+  };
+}
+
 /** Declares a qualifying result label and its landed source key. */
 export function getBufferResultSlots(
   input: Input,
@@ -49,37 +82,4 @@ export function getBufferResultSlots(
     },
     _keySlot(theme, index, ledgerIndex),
   ];
-}
-
-function _keySlot(
-  theme: ResolvedVideoTheme,
-  index: number,
-  ledgerIndex: number,
-): SingleLineTextSlot {
-  const { x, y: centerY } = getBufferResultPoint(ledgerIndex);
-  const slot = getGeospatialRawSlot(theme, {
-    item: ITEM,
-    slotId: `locations.${index}.key`,
-    fieldPath: ["locations", index],
-    text: String(index + 1),
-    x,
-    y: centerY + 4,
-    width: 16,
-    anchor: "middle",
-    inheritedFamily: true,
-  });
-  const paint = getGeospatialTextPaint(slot);
-  const extent = paint
-    ? Math.max(Math.abs(paint.xMin - x), Math.abs(paint.xMax - x))
-    : 8;
-  const vertical = Math.sqrt(Math.max(0, 64 - extent * extent));
-  return {
-    ...slot,
-    availableBounds: {
-      x: x - 8,
-      y: centerY - vertical,
-      width: 16,
-      height: vertical * 2,
-    },
-  };
 }

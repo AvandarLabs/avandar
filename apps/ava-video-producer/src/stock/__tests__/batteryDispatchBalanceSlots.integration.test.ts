@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { AidAquiferBatteryBenefitFixtures as fixtures } from "./AidAquiferBatteryBenefitFixtures";
 import type { Input } from "../presets/BatteryDispatchBalance/BatteryDispatchBalance.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/BatteryDispatchBalance/BatteryDispatchBal
 const preset = "battery-dispatch-balance";
 
 function _getSlotIds(input: Input): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("battery dispatch balance declares window, decision, equation, and operator slots in both orientations", () => {
@@ -28,16 +27,10 @@ test("battery dispatch balance declares window, decision, equation, and operator
   );
   assert.equal(horizontalSlots.length, 28);
   assert.deepEqual(_getSlotIds(defaultInput), [
-    ...verticalSlots.map((slot) => {
-      return slot.slotId;
-    }),
+    ...verticalSlots.map(prop("slotId")),
   ]);
-  const horizontalCap = horizontalSlots.find((slot) => {
-    return slot.slotId === "copy.capacity";
-  });
-  const verticalCap = verticalSlots.find((slot) => {
-    return slot.slotId === "copy.capacity";
-  });
+  const horizontalCap = horizontalSlots.find(propEq("slotId", "copy.capacity"));
+  const verticalCap = verticalSlots.find(propEq("slotId", "copy.capacity"));
   assert.equal(horizontalCap?.x, 310);
   assert.equal(verticalCap?.x, 500);
 });
@@ -64,9 +57,7 @@ test("battery dispatch balance classifies shipped fixtures honestly across Class
           });
         } else {
           assert.ok(
-            report.issues.some((issue) => {
-              return issue.reason === "unsupported-sequence";
-            }),
+            report.issues.some(propEq("reason", "unsupported-sequence")),
             `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
           );
         }

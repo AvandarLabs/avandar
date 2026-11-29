@@ -1,6 +1,7 @@
-/** Dashboard Slot Assembly slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Dashboard Slot Assembly slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { CustodyDashboardApertureDetourFixtures as fixtures } from "./CustodyDashboardApertureDetourFixtures";
 
@@ -9,9 +10,7 @@ const preset = "dashboard-slot-assembly";
 test("dashboard slot assembly declares board title, optional scope label, and every widget title and line", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "boardTitle",
       "scopeLabel",
@@ -28,9 +27,7 @@ test("dashboard slot assembly declares board title, optional scope label, and ev
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "boardTitle",
       "widgets.0.title",

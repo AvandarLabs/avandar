@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -13,9 +14,7 @@ const { classic, render, report, slots, theme } =
 const PRESET = "referral-return-acknowledgement";
 
 test("referral-return-acknowledgement switches between ledger and lane state caption slots", () => {
-  const ledgerIds = slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const ledgerIds = slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(ledgerIds, [
     "sceneLabel",
     "services.referring",
@@ -40,9 +39,7 @@ test("referral-return-acknowledgement switches between ledger and lane state cap
     slots(PRESET, {
       ...DEFAULT_INPUT,
       showLedger: false,
-    }).map((slot) => {
-      return slot.slotId;
-    }),
+    }).map(prop("slotId")),
   );
   assert.equal(captionIds.has("referrals.0.stateCaption"), true);
   assert.equal(captionIds.has("ledger.waiting.value"), false);

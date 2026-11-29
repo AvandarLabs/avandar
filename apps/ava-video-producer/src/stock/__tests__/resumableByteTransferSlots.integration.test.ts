@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -19,28 +20,21 @@ const preset = "resumable-byte-transfer";
 test("byte transfer declares full counters, repeated units and enabled literal offsets", () => {
   const input = stockContracts[preset].defaultInput;
   const slots = fixtures.slots(preset, input);
+  assert.deepEqual(slots.map(prop("slotId")), [
+    "file.label",
+    "labels.retry",
+    "labels.confirmed",
+    "labels.remaining",
+    "counters.confirmed",
+    "counters.remaining",
+    "labels.unit.confirmed",
+    "labels.unit.remaining",
+    "chunks.0.offset",
+    "chunks.1.offset",
+    "chunks.2.offset",
+  ]);
   assert.deepEqual(
-    slots.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "file.label",
-      "labels.retry",
-      "labels.confirmed",
-      "labels.remaining",
-      "counters.confirmed",
-      "counters.remaining",
-      "labels.unit.confirmed",
-      "labels.unit.remaining",
-      "chunks.0.offset",
-      "chunks.1.offset",
-      "chunks.2.offset",
-    ],
-  );
-  assert.deepEqual(
-    slots.find((slot) => {
-      return slot.slotId === "counters.confirmed";
-    })?.envelopeTexts,
+    slots.find(propEq("slotId", "counters.confirmed"))?.envelopeTexts,
     ["0 / 1200", "400 / 1200", "800 / 1200", "1200 / 1200"],
   );
   assert.equal(
@@ -50,13 +44,13 @@ test("byte transfer declares full counters, repeated units and enabled literal o
 });
 
 test("byte transfer shipped fixtures retain Classic and report explicit curated outcomes", () => {
-  for (const fixture of stockContracts[preset].fixtures) {
+  stockContracts[preset].fixtures.forEach((fixture) => {
     assert.equal(
       fixtures.report(preset, fixture.input, getChartSource("arial")).ok,
       true,
       fixture.id,
     );
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
       const report = fixtures.report(
         preset,
         fixture.input,
@@ -67,21 +61,21 @@ test("byte transfer shipped fixtures retain Classic and report explicit curated 
         true,
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
-    }
-  }
+    });
+  });
 });
 test("byte transfer checked drawing uses exact intrinsic runs at setup, interruption and completion", () => {
   const input = stockContracts[preset].defaultInput;
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
     const theme = makeResolvedVideoThemeFromSource(source);
     const motion = makeVideoMotionFromTokens(theme.semantic.motion);
     const slots = fixtures.slots(preset, input, source);
-    for (const frame of [0, 35, 62, 85, 114, 150, 179]) {
+    [0, 35, 62, 85, 114, 150, 179].forEach((frame) => {
       const transfer = getByteTransferFromFrame({ input, motion, frame });
       const markup = fixtures.render(preset, input, source, frame);
       assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
-      for (const slot of slots) {
+      slots.forEach((slot) => {
         const text =
           slot.slotId === "counters.confirmed"
             ? `${transfer.confirmed} / ${input.file.sizeBytes}`
@@ -91,9 +85,9 @@ test("byte transfer checked drawing uses exact intrinsic runs at setup, interrup
         const measured = getStockTextLayoutFromSlot({ ...slot, text });
         assert.ok(measured.ok, JSON.stringify(measured));
         assertGeospatialSlotPaint(measured.value, markup);
-      }
-    }
-  }
+      });
+    });
+  });
 });
 test("byte transfer preserves all reachable pending states and conditionally omits offsets", () => {
   const input = {
@@ -104,15 +98,11 @@ test("byte transfer preserves all reachable pending states and conditionally omi
   };
   const slots = fixtures.slots(preset, input);
   assert.deepEqual(
-    slots.find((slot) => {
-      return slot.slotId === "counters.confirmed";
-    })?.envelopeTexts,
+    slots.find(propEq("slotId", "counters.confirmed"))?.envelopeTexts,
     ["0 / 1200", "400 / 1200"],
   );
   assert.deepEqual(
-    slots.find((slot) => {
-      return slot.slotId === "counters.remaining";
-    })?.envelopeTexts,
+    slots.find(propEq("slotId", "counters.remaining"))?.envelopeTexts,
     ["1200", "800"],
   );
   assert.equal(
@@ -128,8 +118,8 @@ test("byte transfer actual role instances preserve normalized sources and Classi
       label: "a\tCafe\u0301 01 ␍",
     },
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const weight of ["400", "500", "600", "700"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    ["400", "500", "600", "700"].forEach((weight) => {
       const source = GeneralFitTextFixtures.source(font, weight, 0.05);
       const report = fixtures.report(preset, input, source);
       assert.equal(report.ok, true, JSON.stringify(report.issues));
@@ -139,20 +129,17 @@ test("byte transfer actual role instances preserve normalized sources and Classi
       assert.equal(layout.style.font.weight, Number(weight));
       assert.equal(layout.layout.lines[0].text, "A CAFÉ 01 ␍");
       assert.deepEqual(
-        layout.layout.lines[0].run.graphemes.find((glyph) => {
-          return glyph.text === "É";
-        })?.end,
+        layout.layout.lines[0].run.graphemes.find(propEq("text", "É"))?.end,
         7,
       );
       assert.equal(
-        layout.layout.lines[0].run.graphemes.find((glyph) => {
-          return glyph.text === "␍";
-        })?.source.fontId,
+        layout.layout.lines[0].run.graphemes.find(propEq("text", "␍"))?.source
+          .fontId,
         "controlSymbols",
       );
       assertGeospatialSlotPaint(layout, fixtures.render(preset, input, source));
-    }
-  }
+    });
+  });
   assert.equal(
     fixtures.report(
       preset,
@@ -172,15 +159,15 @@ test("byte transfer actual role instances preserve normalized sources and Classi
 });
 test("byte transfer structural failures and missing glyphs retain source identities", () => {
   const input = stockContracts[preset].defaultInput;
-  for (const invalid of [
+  [
     {},
     { ...input, acknowledgedBytes: 1 },
     { ...input, file: { ...input.file, label: "W".repeat(29) } },
-  ]) {
+  ].forEach((invalid) => {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
-  }
+  });
   const report = fixtures.report(preset, {
     ...input,
     labels: { ...input.labels, retry: "界" },
@@ -259,9 +246,7 @@ test("byte transfer rejects a chunk crossing headings even with offset labels di
   });
   const report = fixtures.report(preset, input, source);
   assert.ok(
-    report.issues.some((issue) => {
-      return issue.slotId === "labels.confirmed";
-    }),
+    report.issues.some(propEq("slotId", "labels.confirmed")),
     JSON.stringify(report.issues),
   );
 });

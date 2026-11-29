@@ -15,20 +15,6 @@ import type { StockTextSlotContext } from "../../contracts/stockTextLayout/Stock
 import type { Input } from "./ExpectationOverlayCheck.schema";
 
 type Context = StockTextSlotContext<Input>;
-/**
- * Exact strings for getExpectationTextSlots and the checked LiteralDataText
- * consumers in ExpectedSheet and StationSheets. Sheet bounds stay intrinsic.
- */
-export function getExpectationLiteralSlots(
-  context: Context,
-  index: number,
-): readonly SingleLineTextSlot[] {
-  const item = context.input.tests[index];
-  return [
-    _getLiteral(context, index, false),
-    ...(item.observed !== null ? [_getLiteral(context, index, true)] : []),
-  ];
-}
 function _getLiteral(
   { input, theme }: Context,
   index: number,
@@ -142,4 +128,19 @@ function _getRoughRelation(
         ]
       : undefined,
   };
+}
+
+/**
+ * Exact strings for getExpectationTextSlots and the checked LiteralDataText
+ * consumers in ExpectedSheet and StationSheets. Sheet bounds stay intrinsic.
+ */
+export function getExpectationLiteralSlots(
+  context: Context,
+  index: number,
+): readonly SingleLineTextSlot[] {
+  const item = context.input.tests[index];
+  return [
+    _getLiteral(context, index, false),
+    ...(item.observed !== null ? [_getLiteral(context, index, true)] : []),
+  ];
 }

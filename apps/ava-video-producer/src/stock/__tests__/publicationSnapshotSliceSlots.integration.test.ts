@@ -1,6 +1,7 @@
-/** Publication Snapshot Slice slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Publication Snapshot Slice slot inventory and fixture outcomes. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PluginTransferSnapshotLeakFixtures as fixtures } from "./PluginTransferSnapshotLeakFixtures";
 
@@ -9,9 +10,7 @@ const preset = "publication-snapshot-slice";
 test("publication snapshot slice declares headings, publication metadata, live cells, edit, and snapshot cells", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.context",
       "copy.source",
@@ -40,9 +39,7 @@ test("publication snapshot slice declares headings, publication metadata, live c
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "copy.context",
       "copy.source",
@@ -103,9 +100,7 @@ test("publication snapshot slice shifts heading obstacles into pose-local space 
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   const headingSlot = fixtures
     .slots(preset, denseInput, source)
-    .find((slot) => {
-      return slot.slotId === "snapshot.columns.0.label";
-    });
+    .find(propEq("slotId", "snapshot.columns.0.label"));
   assert.ok(headingSlot?.availableBounds);
   const headingBottom =
     headingSlot.availableBounds.y + headingSlot.availableBounds.height;

@@ -1,6 +1,7 @@
-/** Chart Focus Edit painted spans, 12 faces, Classic, and missing glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Chart Focus Edit painted spans, 12 faces, Classic, and missing glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -111,9 +112,7 @@ test("chart focus edit retains Classic unbounded value role while generic reject
   const genericReport = fixtures.report(preset, input, largeValue("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "categories.0.value";
-    }),
+    genericReport.issues.some(propEq("slotId", "categories.0.value")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

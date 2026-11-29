@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import {
@@ -87,9 +88,7 @@ function _getMotionKindsForSlot(
     _hasMotionKind(input.ownMotions, "travel") ||
     doesReturnMotionStrictlyTighten(withoutTravel, input.allRect);
   return [
-    ...input.ownMotions.filter((kind) => {
-      return kind !== "travel";
-    }),
+    ...input.ownMotions.filter(valNotEq("travel")),
     ...(hasTravel ? (["travel"] as const) : []),
   ];
 }

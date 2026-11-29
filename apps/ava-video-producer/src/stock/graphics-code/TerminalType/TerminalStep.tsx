@@ -15,18 +15,23 @@ type Props = {
 };
 
 /** Renders the terminal step layer for TerminalType. */
-export function TerminalStep(props: Readonly<Props>): ReactNode {
+export function TerminalStep({
+  step,
+  stepIndex,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
   const slots = getTerminalStepSlots({
-    step: props.step,
-    index: props.stepIndex,
+    step: step,
+    index: stepIndex,
     theme: GraphicThemeHooks.useGraphicTheme(),
   });
   return (
-    <Arrive frame={props.frame} at={props.step.at} key={props.step.at}>
+    <Arrive frame={frame} at={step.at} key={step.at}>
       <Check
         x={slots.check.x}
         y={slots.check.y}
-        color={props.accent}
+        color={accent}
         size={slots.check.size}
       />
       <Text
@@ -35,7 +40,7 @@ export function TerminalStep(props: Readonly<Props>): ReactNode {
         x={slots.text.x}
         y={slots.text.y}
       >
-        {props.step.text}
+        {step.text}
       </Text>
       <Text
         slotContext={slots.detail}
@@ -45,7 +50,7 @@ export function TerminalStep(props: Readonly<Props>): ReactNode {
         size={STEP_DETAIL_SIZE}
         anchor="end"
       >
-        {props.step.detail}
+        {step.detail}
       </Text>
     </Arrive>
   );

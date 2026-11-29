@@ -11,44 +11,6 @@ import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTe
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { PlexusFieldInput } from "./PlexusField.schema";
 
-/** Every fixed and authored PlexusField string, in its SVG paint order. */
-export function getPlexusFieldTextSlots({
-  input,
-  theme,
-}: StockTextSlotContext<PlexusFieldInput>): readonly SingleLineTextSlot[] {
-  const copy = LEGACY_DISPLAY_COPY["plexus-field"];
-  const margin = theme.semantic.layout.graphic.margin;
-  return [
-    getEyebrowTextSlot({
-      theme,
-      text: getStockDisplayCopyFromDescriptor({
-        descriptor: copy.ambientConnections,
-      }),
-      identity: {
-        item: "plexus-field",
-        slotId: "header.ambientConnections",
-        fieldPath: ["displayCopy", "ambientConnections"],
-        tokenPath: "text.graphic.eyebrow",
-      },
-    }),
-    {
-      ..._getRawSlot(
-        theme,
-        "heading",
-        ["heading"],
-        "heading",
-        input.heading,
-        margin,
-        HEADING_Y,
-        "start",
-        832,
-      ),
-      classicReference: { fontId: "arial", fontSize: 22 },
-    },
-    ..._getFooterSlots(input, theme),
-  ];
-}
-
 function _getRawSlot(
   theme: ResolvedVideoTheme,
   slotId: string,
@@ -119,5 +81,43 @@ function _getFooterSlots(
       ),
       classicValidation: { policy: "unbounded" },
     },
+  ];
+}
+
+/** Every fixed and authored PlexusField string, in its SVG paint order. */
+export function getPlexusFieldTextSlots({
+  input,
+  theme,
+}: StockTextSlotContext<PlexusFieldInput>): readonly SingleLineTextSlot[] {
+  const copy = LEGACY_DISPLAY_COPY["plexus-field"];
+  const margin = theme.semantic.layout.graphic.margin;
+  return [
+    getEyebrowTextSlot({
+      theme,
+      text: getStockDisplayCopyFromDescriptor({
+        descriptor: copy.ambientConnections,
+      }),
+      identity: {
+        item: "plexus-field",
+        slotId: "header.ambientConnections",
+        fieldPath: ["displayCopy", "ambientConnections"],
+        tokenPath: "text.graphic.eyebrow",
+      },
+    }),
+    {
+      ..._getRawSlot(
+        theme,
+        "heading",
+        ["heading"],
+        "heading",
+        input.heading,
+        margin,
+        HEADING_Y,
+        "start",
+        832,
+      ),
+      classicReference: { fontId: "arial", fontSize: 22 },
+    },
+    ..._getFooterSlots(input, theme),
   ];
 }

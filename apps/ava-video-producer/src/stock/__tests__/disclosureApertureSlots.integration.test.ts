@@ -1,6 +1,7 @@
-/** Disclosure Aperture slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Disclosure Aperture slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { CustodyDashboardApertureDetourFixtures as fixtures } from "./CustodyDashboardApertureDetourFixtures";
 
@@ -16,9 +17,7 @@ const LEGEND_SLOT_IDS = [
 ];
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("disclosure aperture declares captions, originals, and mounted outbound copies only when labels are shown", () => {
@@ -66,9 +65,7 @@ test("disclosure aperture omits outbound copy slots whose crossing start exceeds
   });
   const slotIds = fixtures
     .slots(preset, denseInput, slowStaggerSource)
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(slotIds.includes("copies.3.label"));
   assert.ok(!slotIds.includes("copies.4.label"));
   assert.ok(!slotIds.includes("copies.4.value"));

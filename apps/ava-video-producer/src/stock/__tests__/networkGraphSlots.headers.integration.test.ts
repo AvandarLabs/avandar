@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getSketchPathsFromShape } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -134,7 +135,7 @@ test("NetworkGraph header clearance ends at the pill's painted outline, not its 
   assert.equal(layout.layout.lines[0].run.figures, "tabular");
 });
 
-for (const role of ["eyebrow", "pill"] as const) {
+(["eyebrow", "pill"] as const).forEach((role) => {
   test(`NetworkGraph ${role} overflow fails preflight and SVG with its own header identity`, () => {
     const source = _createOversizedHeaderSource(role);
     const report = getNetworkGraphReport(NETWORK_GRAPH_INPUT, source);
@@ -160,11 +161,11 @@ for (const role of ["eyebrow", "pill"] as const) {
       return renderNetworkGraph(NETWORK_GRAPH_INPUT, source);
     }, pattern);
   });
-}
+});
 
 test("all shipped NetworkGraph fixtures report every painted header/node string and share SVG positions", () => {
   const source = createNetworkGraphHeaderSource();
-  for (const fixture of stockContracts["network-graph"].fixtures) {
+  stockContracts["network-graph"].fixtures.forEach((fixture) => {
     const report = getNetworkGraphReport(fixture.input, source);
     assert.equal(report.ok, true, fixture.id);
     const markup = renderNetworkGraph(fixture.input, source);
@@ -172,7 +173,7 @@ test("all shipped NetworkGraph fixtures report every painted header/node string 
       Object.keys(report.layouts).length,
       [...markup.matchAll(/<text\b/g)].length,
     );
-    for (const [slotId, measured] of Object.entries(report.layouts)) {
+    Object.entries(report.layouts).forEach(([slotId, measured]) => {
       assert.ok(measured.profile === "generic");
       const textMatch = markup.match(
         new RegExp(
@@ -199,8 +200,8 @@ test("all shipped NetworkGraph fixtures report every painted header/node string 
           ];
         }),
       );
-    }
-  }
+    });
+  });
 });
 
 test("rough count-box paint near the heading boundary fails with both stable header identities", () => {
@@ -301,10 +302,7 @@ test("rough NetworkGraph rejects only generic header roles and retains classic s
     },
   });
   const report = getNetworkGraphReport(NETWORK_GRAPH_INPUT, mixed);
-  assert.deepEqual(
-    report.issues.map((issue) => {
-      return issue.slotId;
-    }),
-    ["header.relationshipNetwork"],
-  );
+  assert.deepEqual(report.issues.map(prop("slotId")), [
+    "header.relationshipNetwork",
+  ]);
 });

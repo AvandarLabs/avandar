@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -13,9 +14,7 @@ const { classic, patchTheme, render, report, slots, theme } =
 const PRESET = "resident-budget-ballots";
 
 test("resident-budget-ballots declares static, unfolded paper, tally, and optional total slots", () => {
-  const defaultIds = slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(defaultIds, [
     "labels.example",
     "labels.choices",
@@ -38,9 +37,7 @@ test("resident-budget-ballots declares static, unfolded paper, tally, and option
     slots(PRESET, {
       ...DEFAULT_INPUT,
       showTotals: false,
-    }).map((slot) => {
-      return slot.slotId;
-    }),
+    }).map(prop("slotId")),
   );
   assert.equal(hiddenTotals.has("projects.0.total"), false);
   assert.equal(hiddenTotals.has("abstained.total"), false);
@@ -58,9 +55,7 @@ test("resident-budget-ballots omits unfolded paper slots that never finish unfol
     },
   });
   const denseIds = new Set(
-    slots(PRESET, fixtures[2].input, slowStagger).map((slot) => {
-      return slot.slotId;
-    }),
+    slots(PRESET, fixtures[2].input, slowStagger).map(prop("slotId")),
   );
   assert.equal(denseIds.has("ballots.5.id"), true);
   assert.equal(denseIds.has("ballots.6.id"), false);

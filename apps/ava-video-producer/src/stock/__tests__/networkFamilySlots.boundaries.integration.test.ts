@@ -38,12 +38,14 @@ function _boundaryInput(preset: (typeof PRESETS)[number], label: string) {
     }),
   };
 }
-for (const [preset, count, slotId] of [
-  ["node-traversal", 9, "nodes.0.label"],
-  ["radial-network", 6, "hub.label"],
-  ["plexus-field", 52, "heading"],
-  ["orbital-system", 10, "bodies.0.label"],
-] as const) {
+(
+  [
+    ["node-traversal", 9, "nodes.0.label"],
+    ["radial-network", 6, "hub.label"],
+    ["plexus-field", 52, "heading"],
+    ["orbital-system", 10, "bodies.0.label"],
+  ] as const
+).forEach(([preset, count, slotId]) => {
   test(`${preset} accepts a narrower actual face past classic limits and rejects wider ink`, () => {
     const input = _boundaryInput(preset, "W".repeat(count));
     assert.equal(
@@ -73,9 +75,9 @@ for (const [preset, count, slotId] of [
     assert.equal(report.issues[0].slotId, slotId);
     assert.match(report.issues[0].reason, /unsupported/);
   });
-}
+});
 
-for (const preset of PRESETS) {
+PRESETS.forEach((preset) => {
   test(`${preset} scoped role size fails before rendering with its original field identity`, () => {
     const role =
       preset === "node-traversal"
@@ -118,13 +120,15 @@ for (const preset of PRESETS) {
       return _render(preset, stockContracts[preset].defaultInput, source);
     }, /word-overflow/);
   });
-}
+});
 
-for (const [preset, field, count, slotId] of [
-  ["node-traversal", "detail", 20, "nodes.0.detail"],
-  ["radial-network", "detail", 15, "hub.detail"],
-  ["radial-network", "spoke", 9, "spokes.0"],
-] as const) {
+(
+  [
+    ["node-traversal", "detail", 20, "nodes.0.detail"],
+    ["radial-network", "detail", 15, "hub.detail"],
+    ["radial-network", "spoke", 9, "spokes.0"],
+  ] as const
+).forEach(([preset, field, count, slotId]) => {
   test(`${slotId} uses its effective face beyond its old Arial budget`, () => {
     const text = "W".repeat(count);
     const input =
@@ -156,27 +160,25 @@ for (const [preset, field, count, slotId] of [
       }),
     );
   });
-}
+});
 
-for (const preset of PRESETS) {
+PRESETS.forEach((preset) => {
   test(`${preset} structural schema retains exact character and collection semantics`, () => {
-    for (const label of ["", "bad\nlabel", "bad\tlabel", "W".repeat(53)]) {
+    ["", "bad\nlabel", "bad\tlabel", "W".repeat(53)].forEach((label) => {
       assert.throws(() => {
         return _report(preset, _boundaryInput(preset, label));
       });
-    }
+    });
     const input = stockContracts[preset].defaultInput;
-    for (const rawInput of [
-      { ...input, extra: true },
-      {},
-      ..._getInvalidCollections(preset),
-    ]) {
-      assert.throws(() => {
-        return _report(preset, rawInput);
-      });
-    }
+    [{ ...input, extra: true }, {}, ..._getInvalidCollections(preset)].forEach(
+      (rawInput) => {
+        assert.throws(() => {
+          return _report(preset, rawInput);
+        });
+      },
+    );
   });
-}
+});
 
 test("traversal classic details retain their Arial reference while generic measures the painted face", () => {
   const base = stockContracts["node-traversal"].defaultInput;

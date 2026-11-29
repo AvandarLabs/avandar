@@ -1,6 +1,7 @@
-/** Nested Drilldown Window painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Nested Drilldown Window painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -187,9 +188,7 @@ test("nested drilldown window retains large valid Classic data role while generi
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "selectionPath.0";
-    }),
+    genericReport.issues.some(propEq("slotId", "selectionPath.0")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

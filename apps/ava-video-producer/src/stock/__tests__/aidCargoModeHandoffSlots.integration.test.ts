@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { AidAquiferBatteryBenefitFixtures as fixtures } from "./AidAquiferBatteryBenefitFixtures";
 import type { Input } from "../presets/AidCargoModeHandoff/AidCargoModeHandoff.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/AidCargoModeHandoff/AidCargoModeHandoff.s
 const preset = "aid-cargo-mode-handoff";
 
 function _getSlotIds(input: Input): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("aid cargo mode handoff declares parcel legend slots only when parcel labels are enabled", () => {

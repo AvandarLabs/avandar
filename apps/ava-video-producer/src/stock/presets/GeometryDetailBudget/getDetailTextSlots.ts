@@ -18,42 +18,6 @@ import type { GeospatialTextNeighbors } from "../geospatial/geospatialTextSlots"
 import type { Input } from "./GeometryDetailBudget.schema";
 
 const ITEM = "geometry-detail-budget";
-/** Complete recursive-detail inventory at its authored fixed sizes. */
-export function getDetailTextSlots({
-  input,
-  theme,
-}: StockTextSlotContext<Input>): readonly TextSlot[] {
-  const result = makeDetailSimplificationFromInput(input);
-  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
-  const slots: TextSlot[] = [
-    label(["copy", "context"], input.copy.context, 40, 34, 880, 16, 2),
-    label(["copy", "before"], input.copy.before, 40, 78, 400, 14, 3),
-    label(["copy", "after"], input.copy.after, 480, 78, 440, 14, 3),
-    ..._legends(input, theme, result.events.some(prop("split"))),
-    {
-      ...label(["labels", "kept"], input.labels.kept, 480, 206, 340, 16, 3),
-      availableBounds: { x: 480, y: 0, width: 440, height: 600 },
-    },
-    {
-      ...label(
-        ["labels", "removed"],
-        input.labels.removed,
-        480,
-        270,
-        340,
-        16,
-        3,
-      ),
-      availableBounds: { x: 480, y: 0, width: 440, height: 600 },
-    },
-    label(["labels", "unit"], input.labels.unit, 480, 334, 420, 14, 2),
-    _countSlot(theme, "kept", result.keptIndices.length, 210),
-    _countSlot(theme, "removed", result.removed.length, 274),
-    _toleranceSlot(input, theme),
-    ..._eventSlots(input, theme, result.events),
-  ];
-  return withGeospatialTextClearance(slots, _relations(result.events.length));
-}
 function _legends(
   input: Input,
   theme: ResolvedVideoTheme,
@@ -260,4 +224,41 @@ function _eventSlots(
       },
     };
   });
+}
+
+/** Complete recursive-detail inventory at its authored fixed sizes. */
+export function getDetailTextSlots({
+  input,
+  theme,
+}: StockTextSlotContext<Input>): readonly TextSlot[] {
+  const result = makeDetailSimplificationFromInput(input);
+  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
+  const slots: TextSlot[] = [
+    label(["copy", "context"], input.copy.context, 40, 34, 880, 16, 2),
+    label(["copy", "before"], input.copy.before, 40, 78, 400, 14, 3),
+    label(["copy", "after"], input.copy.after, 480, 78, 440, 14, 3),
+    ..._legends(input, theme, result.events.some(prop("split"))),
+    {
+      ...label(["labels", "kept"], input.labels.kept, 480, 206, 340, 16, 3),
+      availableBounds: { x: 480, y: 0, width: 440, height: 600 },
+    },
+    {
+      ...label(
+        ["labels", "removed"],
+        input.labels.removed,
+        480,
+        270,
+        340,
+        16,
+        3,
+      ),
+      availableBounds: { x: 480, y: 0, width: 440, height: 600 },
+    },
+    label(["labels", "unit"], input.labels.unit, 480, 334, 420, 14, 2),
+    _countSlot(theme, "kept", result.keptIndices.length, 210),
+    _countSlot(theme, "removed", result.removed.length, 274),
+    _toleranceSlot(input, theme),
+    ..._eventSlots(input, theme, result.events),
+  ];
+  return withGeospatialTextClearance(slots, _relations(result.events.length));
 }

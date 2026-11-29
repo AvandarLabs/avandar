@@ -87,8 +87,8 @@ function _run(
   return run.value;
 }
 
-for (const fontSize of [22, 26, 33]) {
-  for (const anchor of ["start", "middle", "end"] as const) {
+[22, 26, 33].forEach((fontSize) => {
+  (["start", "middle", "end"] as const).forEach((anchor) => {
     test(`raw ${fontSize}px ${anchor} paints measured source spans at the authored baseline`, () => {
       const run = _run("Ag↦", fontSize);
       const shift =
@@ -111,8 +111,8 @@ for (const fontSize of [22, 26, 33]) {
         /font-family="&#x27;Avandar Symbols&#x27;" font-weight="400" letter-spacing="0">↦/,
       );
     });
-  }
-}
+  });
+});
 test("mono uses the code family with the actual body weight", () => {
   const markup = _render("Ag12", { mono: true, fittedSize: 26 });
   assert.match(

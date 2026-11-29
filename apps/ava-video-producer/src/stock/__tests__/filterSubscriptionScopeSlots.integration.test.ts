@@ -1,6 +1,7 @@
-/** Filter Subscription Scope checked text slot inventory and fixtures. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Filter Subscription Scope checked text slot inventory and fixtures. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { ReviewSpineSubscriptionFixtures as fixtures } from "./ReviewSpineSubscriptionFixtures";
@@ -9,54 +10,49 @@ const preset = "filter-subscription-scope";
 
 test("filter subscription scope declares copy, metric, socket category, and per-view labels, rows, and totals", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, defaultInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.context",
-      "copy.source",
-      "copy.result",
-      "metric.valueLabel",
-      "selectedCategory",
-      "views.0.label",
-      "views.0.records.0.index",
-      "views.0.records.0.category",
-      "views.0.records.0.value",
-      "views.0.records.1.index",
-      "views.0.records.1.category",
-      "views.0.records.1.value",
-      "views.0.records.2.index",
-      "views.0.records.2.category",
-      "views.0.records.2.value",
-      "views.0.totalValue",
-      "views.0.totalCount",
-      "views.1.label",
-      "views.1.records.0.index",
-      "views.1.records.0.category",
-      "views.1.records.0.value",
-      "views.1.records.1.index",
-      "views.1.records.1.category",
-      "views.1.records.1.value",
-      "views.1.records.2.index",
-      "views.1.records.2.category",
-      "views.1.records.2.value",
-      "views.1.totalValue",
-      "views.1.totalCount",
-      "views.2.label",
-      "views.2.records.0.index",
-      "views.2.records.0.category",
-      "views.2.records.0.value",
-      "views.2.records.1.index",
-      "views.2.records.1.category",
-      "views.2.records.1.value",
-      "views.2.records.2.index",
-      "views.2.records.2.category",
-      "views.2.records.2.value",
-      "views.2.totalValue",
-      "views.2.totalCount",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, defaultInput).map(prop("slotId")), [
+    "copy.context",
+    "copy.source",
+    "copy.result",
+    "metric.valueLabel",
+    "selectedCategory",
+    "views.0.label",
+    "views.0.records.0.index",
+    "views.0.records.0.category",
+    "views.0.records.0.value",
+    "views.0.records.1.index",
+    "views.0.records.1.category",
+    "views.0.records.1.value",
+    "views.0.records.2.index",
+    "views.0.records.2.category",
+    "views.0.records.2.value",
+    "views.0.totalValue",
+    "views.0.totalCount",
+    "views.1.label",
+    "views.1.records.0.index",
+    "views.1.records.0.category",
+    "views.1.records.0.value",
+    "views.1.records.1.index",
+    "views.1.records.1.category",
+    "views.1.records.1.value",
+    "views.1.records.2.index",
+    "views.1.records.2.category",
+    "views.1.records.2.value",
+    "views.1.totalValue",
+    "views.1.totalCount",
+    "views.2.label",
+    "views.2.records.0.index",
+    "views.2.records.0.category",
+    "views.2.records.0.value",
+    "views.2.records.1.index",
+    "views.2.records.1.category",
+    "views.2.records.1.value",
+    "views.2.records.2.index",
+    "views.2.records.2.category",
+    "views.2.records.2.value",
+    "views.2.totalValue",
+    "views.2.totalCount",
+  ]);
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.equal(
     fixtures.slots(preset, minimumInput).length,

@@ -12,21 +12,28 @@ type Props = Pick<
   index: number;
 };
 /** Render one shared jig station. */
-export function SharedJigStation(props: Readonly<Props>): ReactNode {
+export function SharedJigStation({
+  collaborator,
+  index,
+  slots,
+  scene,
+  input,
+  accent,
+}: Readonly<Props>): ReactNode {
   return (
     <JigStation
-      key={props.collaborator.id}
-      collaborator={props.collaborator}
-      index={props.index}
-      slots={props.slots}
-      x={props.scene.centers[props.index]}
-      hasApplication={props.scene.applications[props.index]}
+      key={collaborator.id}
+      collaborator={collaborator}
+      index={index}
+      slots={slots}
+      x={scene.centers[index]}
+      hasApplication={scene.applications[index]}
       isAligned={
-        props.scene.activeIndex === props.index &&
-        props.scene.guideX === props.scene.centers[props.index] - 50
+        scene.activeIndex === index &&
+        scene.guideX === scene.centers[index] - 50
       }
-      input={props.input}
-      accent={props.accent}
+      input={input}
+      accent={accent}
     />
   );
 }

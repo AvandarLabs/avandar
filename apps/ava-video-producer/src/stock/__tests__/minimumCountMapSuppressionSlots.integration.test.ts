@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SuppressionReconnectClinicRevisitsFixtures as fixtures } from "./SuppressionReconnectClinicRevisitsFixtures";
 import type { Input } from "../presets/MinimumCountMapSuppression/MinimumCountMapSuppression.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/MinimumCountMapSuppression/MinimumCountMa
 const preset = "minimum-count-map-suppression";
 
 function _getSlotIds(input: Readonly<Input>): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("minimum count map suppression declares banner, threshold, cell, and mounted count slots", () => {

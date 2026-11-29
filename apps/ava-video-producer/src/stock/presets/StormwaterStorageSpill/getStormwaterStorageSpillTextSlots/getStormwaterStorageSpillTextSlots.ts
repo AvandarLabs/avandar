@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIntersectedStockBounds } from "../../../primitives/getIntersectedStockBounds";
 import { getRoundedRectInsetFromTextSlot } from "../../../primitives/getRoundedRectInsetFromTextSlot";
 import {
@@ -213,9 +214,7 @@ export function getStormwaterStorageSpillTextSlots({
     ),
   };
   return withStockTextClearance(
-    entries.map((entry) => {
-      return entry.slot;
-    }),
+    entries.map(prop("slot")),
     getStormwaterClearanceRelations(input),
   ).map((slot) => {
     return _clearStormwaterSlot(slot, context);

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CONVOY_UNIT_HALF_STROKE } from "../ConvoyRouteDetourTextGeometry";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { getConvoyVehicleBoxes } from "./getConvoyVehicleBoxes";
@@ -107,9 +108,7 @@ function _getRouteSegmentsAndJoins(
 ): { segments: ThickSegment[]; joins: StockObstacleBox[] } {
   const maxDetourHalf = Math.max(
     metrics.emphasisHalf,
-    ...timeline.map((pose) => {
-      return pose.detourHalf;
-    }),
+    ...timeline.map(prop("detourHalf")),
   );
   const segments: ThickSegment[] = [];
   const joins: StockObstacleBox[] = [];

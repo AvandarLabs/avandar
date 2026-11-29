@@ -64,11 +64,7 @@ function _getRun(
   });
   return {
     originalText: text,
-    text: graphemes
-      .map((grapheme) => {
-        return grapheme.text;
-      })
-      .join(""),
+    text: graphemes.map(prop("text")).join(""),
     graphemes,
     fontSize: style.fontSize,
     lineHeight: style.lineHeight,

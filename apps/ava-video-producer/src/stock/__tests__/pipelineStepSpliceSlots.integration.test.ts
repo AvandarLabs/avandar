@@ -1,6 +1,7 @@
-/** Pipeline Step Splice checked text slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Pipeline Step Splice checked text slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { NormalizationFocusLeaseSpliceFixtures as fixtures } from "./NormalizationFocusLeaseSpliceFixtures";
 
@@ -9,9 +10,7 @@ const preset = "pipeline-step-splice";
 test("pipeline step splice declares title, edit label, step labels, and conditional preview slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "title",
       "editLabel",
@@ -27,9 +26,7 @@ test("pipeline step splice declares title, edit label, step labels, and conditio
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     ["title", "editLabel", "steps.0.label", "steps.1.label", "steps.2.label"],
   );
 });

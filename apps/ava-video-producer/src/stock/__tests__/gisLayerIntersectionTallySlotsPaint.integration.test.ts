@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -109,9 +110,7 @@ test("animated household badge transform matches makeVideoMotionFromTokens and p
     PRESET,
     minimumInput,
     source,
-  ).find((slot) => {
-    return slot.slotId === "households.1.badge";
-  });
+  ).find(propEq("slotId", "households.1.badge"));
   assert.ok(badgeSlot);
   const measured = getStockTextLayoutFromSlot(badgeSlot);
   assert.equal(measured.ok, true);

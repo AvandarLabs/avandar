@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import {
   getStockTextPaint,
   withStockTextClearance,
@@ -24,9 +25,7 @@ function _applyCoexistingSourceResultClearance(
   sourceIdentityIds: readonly string[],
 ): TextSlot[] {
   const sourceIdSet = new Set(sourceIdentityIds);
-  const resultSlot = slots.find((slot) => {
-    return slot.slotId === "copy.result";
-  });
+  const resultSlot = slots.find(propEq("slotId", "copy.result"));
   const resultBands = resultSlot ? getBlocksVerticalBands(resultSlot) : [];
   const sourceBands = slots
     .filter((slot) => {
@@ -169,9 +168,7 @@ export function getRepeatingBlocksToTableTextSlots(
         slot.slotId.endsWith(".sourceNumber")
       );
     })
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   const relations: StockTextNeighbors[] = [
     { slotId: "copy.source", below: sourceIdentityIds },
   ];

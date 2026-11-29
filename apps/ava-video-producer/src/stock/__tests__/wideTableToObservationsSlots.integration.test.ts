@@ -1,6 +1,7 @@
-/** Wide Table To Observations slot inventory and shipped fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Wide Table To Observations slot inventory and shipped fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PanelJigTableWeaveFixtures as fixtures } from "./PanelJigTableWeaveFixtures";
 
@@ -46,9 +47,7 @@ const EXPECTED_DEFAULT_SLOT_IDS = [
 test("wide table to observations declares captions, headings, source guides, and strip slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     EXPECTED_DEFAULT_SLOT_IDS,
   );
 

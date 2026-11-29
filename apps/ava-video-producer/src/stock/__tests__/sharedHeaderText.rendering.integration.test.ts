@@ -59,14 +59,14 @@ function _createRoughBoxSource(outer = createSharedHeaderSource()) {
 test("raw text refuses stale single-line context instead of painting a different measured run", () => {
   const source = createSharedHeaderSource();
   const slot = createSharedPillSlot(createSharedHeaderTheme(), "Ag");
-  for (const change of [
+  [
     { children: "Stale" },
     { x: slot.x + 1 },
     { y: slot.y + 1 },
     { fittedSize: 14 },
     { anchor: "start" as const },
     { role: "eyebrow" as const },
-  ]) {
+  ].forEach((change) => {
     assert.throws(() => {
       return renderToStaticMarkup(
         createElement(VideoThemeProvider, {
@@ -84,7 +84,7 @@ test("raw text refuses stale single-line context instead of painting a different
         }),
       );
     }, /graphic\/pill.*slotContext/);
-  }
+  });
 });
 
 test("Pill rechecks same-center narrower rectangles with the supplied stable identity", () => {

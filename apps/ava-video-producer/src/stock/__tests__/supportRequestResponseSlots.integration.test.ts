@@ -1,6 +1,7 @@
-/** Support Request Response checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Support Request Response checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { RevenueBoundaryApertureSupportFixtures as fixtures } from "./RevenueBoundaryApertureSupportFixtures";
 
@@ -9,9 +10,7 @@ const preset = "support-request-response";
 test("support request response declares bubbles, task, participants, conditional shared, and footer slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "requestText",
       "response.text",
@@ -28,9 +27,7 @@ test("support request response declares bubbles, task, participants, conditional
   const declinedInput = stockContracts[preset].fixtures[1].input;
   const declinedIds = fixtures
     .slots(preset, declinedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !declinedIds.includes("labels.shared"),
     "declines omits labels.shared",

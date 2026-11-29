@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CaptionLayout } from "../../scenes/layout/CaptionLayout";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type { StoryboardCaptionOptions } from "../../storyboard/schema/storyboardSchema/storyboardSchema";
@@ -145,12 +146,7 @@ function _getReservedCaptionBand(fittedCues: readonly CaptionCueFit[]): number {
   if (fittedCues.length === 0) {
     return 0;
   }
-  return Math.max(
-    160,
-    ...fittedCues.map((cue) => {
-      return cue.requiredBand;
-    }),
-  );
+  return Math.max(160, ...fittedCues.map(prop("requiredBand")));
 }
 
 function _evaluateAllCues(options: Readonly<EvaluateAllCuesOptions>): {

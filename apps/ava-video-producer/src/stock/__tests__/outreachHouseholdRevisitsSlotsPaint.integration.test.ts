@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -30,19 +31,13 @@ function _getLiveLedgerText(
     Math.max(0, Math.floor(((frame - 36) / 72) * input.visits.length)),
   );
   const completed = input.visits.slice(0, numCompleted);
-  const visited = new Set(
-    completed.map((visit) => {
-      return visit.householdId;
-    }),
-  );
+  const visited = new Set(completed.map(prop("householdId")));
   const contacted = new Set(
     completed
       .filter((visit) => {
         return visit.contacted;
       })
-      .map((visit) => {
-        return visit.householdId;
-      }),
+      .map(prop("householdId")),
   );
   const map: Record<string, string> = {
     "ledger.visits.value": String(completed.length),
@@ -195,9 +190,7 @@ test("outreach household revisits checked paint components throw individually in
     }),
   };
   assert.deepEqual(
-    fixtures.report(preset, badHousehold, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, badHousehold, source).issues.map(prop("slotId")),
     ["households.0.label"],
   );
   assert.throws(() => {
@@ -208,9 +201,7 @@ test("outreach household revisits checked paint components throw individually in
     copy: { ...base.copy, denominator: "Homes 界" },
   };
   assert.deepEqual(
-    fixtures.report(preset, badLedger, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    fixtures.report(preset, badLedger, source).issues.map(prop("slotId")),
     ["copy.denominator"],
   );
   assert.throws(() => {

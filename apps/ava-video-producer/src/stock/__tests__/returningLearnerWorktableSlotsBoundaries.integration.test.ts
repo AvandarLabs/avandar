@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SocialSectorLearningFixtures as fixtures } from "./SocialSectorLearningFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -202,9 +203,7 @@ test("returning learner worktable clamps extreme-theme post-clearance bounds wit
   );
   const report = fixtures.report(preset, input, extremeSource);
   assert.equal(
-    report.issues.some((issue) => {
-      return issue.reason === "invalid-input";
-    }),
+    report.issues.some(propEq("reason", "invalid-input")),
     false,
     JSON.stringify(report.issues),
   );
@@ -214,9 +213,7 @@ test("returning learner worktable declares all three period heading states in en
   const input = stockContracts[preset].defaultInput;
   const periodSlot = fixtures
     .slots(preset, input, fixtures.theme())
-    .find((candidate) => {
-      return candidate.slotId === "periodLabels";
-    });
+    .find(propEq("slotId", "periodLabels"));
   assert.deepEqual(periodSlot?.envelopeTexts, [
     input.periodLabels.before,
     input.periodLabels.interruption,

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { AidAquiferBatteryBenefitFixtures as fixtures } from "./AidAquiferBatteryBenefitFixtures";
 import type { Input } from "../presets/BenefitShortfallCorrection/BenefitShortfallCorrection.schema";
@@ -9,9 +10,7 @@ import type { Input } from "../presets/BenefitShortfallCorrection/BenefitShortfa
 const preset = "benefit-shortfall-correction";
 
 function _getSlotIds(input: Input): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("benefit shortfall correction declares totals slots only when showTotals is enabled", () => {

@@ -3,6 +3,13 @@ import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextL
 import type { GraphicTextRole } from "../graphics-common/graphicCommon.types";
 import type { ReactNode } from "react";
 
+type Props = {
+  slot: SingleLineTextSlot;
+  role?: GraphicTextRole;
+  fill?: string;
+  children?: ReactNode;
+};
+
 /**
  * Paints the same actual role and local geometry declared by chart
  * producers.
@@ -12,12 +19,7 @@ export function ChartText({
   role = "body",
   fill,
   children,
-}: Readonly<{
-  slot: SingleLineTextSlot;
-  role?: GraphicTextRole;
-  fill?: string;
-  children?: ReactNode;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   return (
     <Text
       x={slot.x}

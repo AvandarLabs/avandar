@@ -1,6 +1,7 @@
-/** Geometry, face-boundary, and clearance regressions for Batch Release. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Geometry, face-boundary, and clearance regressions for Batch Release. */
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
@@ -150,9 +151,9 @@ test("batch release envelope label reserves member outline stroke and rough-box 
 });
 
 test("batch release caption clears second envelope top stroke and rough-shape borders", () => {
-  const dense = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
+  const dense = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  )!.input;
   const twoBatchInput = {
     ...dense,
     intakeLabel: "Intake",
@@ -197,9 +198,7 @@ test("batch release caption clears second envelope top stroke and rough-shape bo
     thickDefault,
   );
   assert.equal(
-    singleBatchReport.issues.some((issue) => {
-      return issue.slotId === "batches.0.releaseLabel";
-    }),
+    singleBatchReport.issues.some(propEq("slotId", "batches.0.releaseLabel")),
     false,
     JSON.stringify(singleBatchReport.issues),
   );

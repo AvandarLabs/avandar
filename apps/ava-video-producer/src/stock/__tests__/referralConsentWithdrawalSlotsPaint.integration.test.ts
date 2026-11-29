@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Motion } from "../../motion";
@@ -52,12 +53,12 @@ function _assertContactSlotPaintAt(
 ): void {
   const markup = render(PRESET, DEFAULT_INPUT, source, frame);
   const declared = slots(PRESET, DEFAULT_INPUT, source);
-  const contactLabel = declared.find((slot) => {
-    return slot.slotId === "plannedContacts.0.label";
-  });
-  const contactStatus = declared.find((slot) => {
-    return slot.slotId === "plannedContacts.0.status";
-  });
+  const contactLabel = declared.find(
+    propEq("slotId", "plannedContacts.0.label"),
+  );
+  const contactStatus = declared.find(
+    propEq("slotId", "plannedContacts.0.status"),
+  );
   assert.ok(contactLabel && contactStatus);
   const measuredLabel = getStockTextLayoutFromSlot(contactLabel);
   const measuredStatus = getStockTextLayoutFromSlot({

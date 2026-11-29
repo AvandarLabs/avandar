@@ -22,6 +22,32 @@ const ARRIVAL_STAGGER_FRAMES = 6;
 const JOIN_STAGGER_FRAMES = 4;
 /** Frames a premise's arms take to reach the deck. */
 const JOIN_FRAMES = 28;
+/** A premise's arrival and its arms joining the deck, both 0 to 1. */
+function _getPremiseProgress({
+  frame,
+  index,
+  motion,
+}: Readonly<{
+  frame: number;
+  index: number;
+  motion: VideoMotion;
+}>) {
+  return {
+    arrival: Motion.ramp({
+      frame,
+      at: 12 + index * motion.scaleStagger(ARRIVAL_STAGGER_FRAMES),
+      dur: motion.hero,
+      easing: motion.entrance.easing,
+    }),
+    joining: Motion.ramp({
+      frame,
+      at: 48 + index * motion.scaleStagger(JOIN_STAGGER_FRAMES),
+      dur: motion.scale(JOIN_FRAMES),
+      easing: motion.travel.easing,
+    }),
+  };
+}
+
 /** Each reason remains readable below its own joining section of the deck. */
 export function ArgumentPremise({
   frame,
@@ -60,29 +86,4 @@ export function ArgumentPremise({
       />
     </g>
   );
-}
-/** A premise's arrival and its arms joining the deck, both 0 to 1. */
-function _getPremiseProgress({
-  frame,
-  index,
-  motion,
-}: Readonly<{
-  frame: number;
-  index: number;
-  motion: VideoMotion;
-}>) {
-  return {
-    arrival: Motion.ramp({
-      frame,
-      at: 12 + index * motion.scaleStagger(ARRIVAL_STAGGER_FRAMES),
-      dur: motion.hero,
-      easing: motion.entrance.easing,
-    }),
-    joining: Motion.ramp({
-      frame,
-      at: 48 + index * motion.scaleStagger(JOIN_STAGGER_FRAMES),
-      dur: motion.scale(JOIN_FRAMES),
-      easing: motion.travel.easing,
-    }),
-  };
 }

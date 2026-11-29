@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SpecimenStormwaterStratifiedShadeFixtures as fixtures } from "./SpecimenStormwaterStratifiedShadeFixtures";
 
@@ -15,9 +16,7 @@ const CJK_ID_FIXTURES = new Map<string, string>([
 test("specimen aliquot balance declares caption, tube, ledger, and conditional lineage and equation slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "sceneLabel",
       "unitLabel",
@@ -46,9 +45,7 @@ test("specimen aliquot balance declares caption, tube, ledger, and conditional l
   const toggledIds = new Set(
     fixtures
       .slots(preset, stockContracts[preset].fixtures[4].input, fixtures.theme())
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
   );
   assert.equal(toggledIds.has("parent.id"), false);
   assert.equal(toggledIds.has("aliquots.0.id"), false);

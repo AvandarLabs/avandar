@@ -1,6 +1,7 @@
-/** Wide Table To Observations easing, tempo coexistence, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Wide Table To Observations easing, tempo coexistence, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PanelJigTableWeaveFixtures as fixtures } from "./PanelJigTableWeaveFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -162,15 +163,9 @@ test("wide table to observations detects slow-tempo overlap across source measur
   const slowReport = fixtures.report(preset, wideMeasureInput, slowSource);
   assert.equal(slowReport.ok, false);
   assert.ok(
-    slowReport.issues.some((issue) => {
-      return issue.slotId === "source.measures.0.label";
-    }) &&
-      slowReport.issues.some((issue) => {
-        return issue.slotId === "headings.value";
-      }) &&
-      slowReport.issues.some((issue) => {
-        return issue.slotId === "ledger.omitted";
-      }),
+    slowReport.issues.some(propEq("slotId", "source.measures.0.label")) &&
+      slowReport.issues.some(propEq("slotId", "headings.value")) &&
+      slowReport.issues.some(propEq("slotId", "ledger.omitted")),
     JSON.stringify(slowReport.issues),
   );
   assert.throws(() => {

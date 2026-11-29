@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -41,11 +42,7 @@ test("pocket-inference guards overshooting reveal easing even without cutaway", 
   );
   assert.equal(checked.ok, false);
   assert.ok(checked.issues.length > 0);
-  assert.ok(
-    checked.issues.every((issue) => {
-      return issue.reason === "unsupported-geometry";
-    }),
-  );
+  assert.ok(checked.issues.every(propEq("reason", "unsupported-geometry")));
   assert.throws(() => {
     return render(
       "pocket-inference",
@@ -93,12 +90,7 @@ test("pocket-inference attributes rough box only to box-bounded slots", () => {
       );
     }),
   );
-  assert.equal(
-    roughBox.issues.some((issue) => {
-      return issue.slotId === "copy.example";
-    }),
-    false,
-  );
+  assert.equal(roughBox.issues.some(propEq("slotId", "copy.example")), false);
 });
 
 test("pocket-inference attributes rough shape to notch and laptop-base neighbors", () => {

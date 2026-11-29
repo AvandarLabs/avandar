@@ -1,6 +1,7 @@
-/** Duplicate Review Stack painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Duplicate Review Stack painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -172,9 +173,9 @@ test("duplicate review stack retains large valid Classic data role while generic
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "groups.0.records.0.comparisonValue";
-    }),
+    genericReport.issues.some(
+      propEq("slotId", "groups.0.records.0.comparisonValue"),
+    ),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

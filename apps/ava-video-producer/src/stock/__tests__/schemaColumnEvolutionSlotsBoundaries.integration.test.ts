@@ -1,6 +1,7 @@
-/** Schema Column Evolution face, rounded-box, notch, and clearance checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Schema Column Evolution face, rounded-box, notch, and clearance checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -81,12 +82,12 @@ test("schema column evolution enforces rounded header and row corner insets from
     base,
     _patchSemantic({ corner: { scale: 0 } }),
   );
-  const roundedRowLabel = roundedSlots.find((slot) => {
-    return slot.slotId === "earlierRecords.0.label";
-  });
-  const squareRowLabel = squareSlots.find((slot) => {
-    return slot.slotId === "earlierRecords.0.label";
-  });
+  const roundedRowLabel = roundedSlots.find(
+    propEq("slotId", "earlierRecords.0.label"),
+  );
+  const squareRowLabel = squareSlots.find(
+    propEq("slotId", "earlierRecords.0.label"),
+  );
   assert.ok(
     roundedRowLabel?.availableBounds && squareRowLabel?.availableBounds,
   );
@@ -97,12 +98,12 @@ test("schema column evolution enforces rounded header and row corner insets from
     roundedRowLabel.availableBounds.width <
       squareRowLabel.availableBounds.width,
   );
-  const roundedHeader = roundedSlots.find((slot) => {
-    return slot.slotId === "fields.existingLabel";
-  });
-  const squareHeader = squareSlots.find((slot) => {
-    return slot.slotId === "fields.existingLabel";
-  });
+  const roundedHeader = roundedSlots.find(
+    propEq("slotId", "fields.existingLabel"),
+  );
+  const squareHeader = squareSlots.find(
+    propEq("slotId", "fields.existingLabel"),
+  );
   assert.ok(roundedHeader?.availableBounds && squareHeader?.availableBounds);
   assert.ok(roundedHeader.availableBounds.x > squareHeader.availableBounds.x);
 });
@@ -165,22 +166,14 @@ test("schema column evolution keeps header ceiling, entering-row clearance, and 
     whitespaceMiddle,
     getChartSource("figtreeStudio"),
   );
-  const evidence = slots.find((slot) => {
-    return slot.slotId === "evidenceLabel";
-  });
+  const evidence = slots.find(propEq("slotId", "evidenceLabel"));
   assert.ok(evidence?.availableBounds);
   assert.equal(evidence.availableBounds.y, 448.5);
-  const row0Label = slots.find((slot) => {
-    return slot.slotId === "earlierRecords.0.label";
-  });
-  const row0Added = slots.find((slot) => {
-    return slot.slotId === "earlierRecords.0.addedValue";
-  });
+  const row0Label = slots.find(propEq("slotId", "earlierRecords.0.label"));
+  const row0Added = slots.find(propEq("slotId", "earlierRecords.0.addedValue"));
   const baselineAdded = fixtures
     .slots(preset, base, getChartSource("figtreeStudio"))
-    .find((slot) => {
-      return slot.slotId === "earlierRecords.0.addedValue";
-    });
+    .find(propEq("slotId", "earlierRecords.0.addedValue"));
   assert.ok(
     row0Label && row0Added?.availableBounds && baselineAdded?.availableBounds,
   );
@@ -208,9 +201,7 @@ test("schema column evolution enforces opening-frame right canvas clearance on f
     1.5,
   );
   const slots = fixtures.slots(preset, fullWidthAdded, strokedWide);
-  const addedSlot = slots.find((slot) => {
-    return slot.slotId === "fields.addedLabel";
-  });
+  const addedSlot = slots.find(propEq("slotId", "fields.addedLabel"));
   assert.ok(addedSlot?.availableBounds);
   assert.equal(
     addedSlot.availableBounds.x + addedSlot.availableBounds.width,

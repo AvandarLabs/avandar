@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import test from "node:test";
 /**
  * Behavioral tests for deterministic scoped font dependency extraction across
  * nested preset overrides, registry order, role swaps, captions, and helpers.
  */
-import assert from "node:assert/strict";
-import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { CuratedFontInstances } from "../../../videoTheme/videoFontRegistry/CuratedFontInstances";
@@ -244,9 +245,7 @@ test("toggling showCaptions adds or removes the caption font binding", () => {
     _makeStoryboardWithStock({ theme, showCaptions: false }),
   );
   const hasCaptions = (deps: typeof withCaptions) => {
-    return deps.bindings.some((binding) => {
-      return binding.scopePath === "captions";
-    });
+    return deps.bindings.some(propEq("scopePath", "captions"));
   };
   assert.deepEqual(
     [hasCaptions(withCaptions), hasCaptions(withoutCaptions)],
@@ -278,12 +277,8 @@ test("helper films resolve overrides under film.helper for command and appBody r
     showCaptions: false,
     theme,
   });
-  const command = deps.bindings.find((binding) => {
-    return binding.rolePath === "text.stage.command";
-  });
-  const appBody = deps.bindings.find((binding) => {
-    return binding.rolePath === "text.stage.appBody";
-  });
+  const command = deps.bindings.find(propEq("rolePath", "text.stage.command"));
+  const appBody = deps.bindings.find(propEq("rolePath", "text.stage.appBody"));
   assert.deepEqual(
     [command?.overrideIds, command?.fontId, command?.instanceId],
     [["curve-out"], "jetbrainsMono", "700"],

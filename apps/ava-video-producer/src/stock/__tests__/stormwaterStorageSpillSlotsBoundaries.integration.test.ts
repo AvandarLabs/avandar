@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getStormwaterClearanceRelations } from "../presets/StormwaterStorageSpill/getStormwaterStorageSpillTextSlots/getStormwaterClearanceRelations";
 import {
@@ -283,12 +284,7 @@ test("stormwater storage spill clamps extreme post-clearance bounds without emit
   );
   const report = fixtures.report(preset, dense, extremeSource);
   assert.equal(report.ok, false);
-  assert.equal(
-    report.issues.some((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    false,
-  );
+  assert.equal(report.issues.some(propEq("reason", "invalid-input")), false);
   assert.throws(() => {
     return fixtures.render(preset, dense, extremeSource, 150);
   });

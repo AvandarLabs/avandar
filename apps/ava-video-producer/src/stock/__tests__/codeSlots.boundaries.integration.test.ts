@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -31,11 +32,13 @@ function _input(preset: (typeof CODE_PRESETS)[number], text: string) {
     })
     .exhaustive();
 }
-for (const [preset, count, slotId, role] of [
-  ["code-focus", 54, "lines.0", "code"],
-  ["terminal-type", 54, "command", "field"],
-  ["scan-lines", 20, "fields.0", "field"],
-] as const) {
+(
+  [
+    ["code-focus", 54, "lines.0", "code"],
+    ["terminal-type", 54, "command", "field"],
+    ["scan-lines", 20, "fields.0", "field"],
+  ] as const
+).forEach(([preset, count, slotId, role]) => {
   test(`${preset} uses a real scoped face boundary without a hidden classic gate`, () => {
     const input = _input(preset, "Ŵ".repeat(count));
     const capability = stockContracts[preset].textLayout;
@@ -63,14 +66,14 @@ for (const [preset, count, slotId, role] of [
   test(`${preset} rejects partial, malformed, overlength and unsupported script with source identity`, () => {
     const capability = stockContracts[preset].textLayout;
     assert.ok(capability);
-    for (const invalid of [
+    [
       {},
       null,
       { ...stockContracts[preset].defaultInput, extra: true },
       _input(preset, "X".repeat(count + 1)),
       _input(preset, "bad\nline"),
       _input(preset, "bad\tline"),
-    ]) {
+    ].forEach((invalid) => {
       assert.equal(
         capability.structuralSchema.safeParse(invalid).success,
         false,
@@ -78,7 +81,7 @@ for (const [preset, count, slotId, role] of [
       assert.throws(() => {
         return getCodeReport(preset, invalid);
       });
-    }
+    });
     const report = getCodeReport(preset, _input(preset, "אב"));
     assert.equal(report.ok, false);
     assert.equal(report.issues[0].slotId, slotId);
@@ -142,11 +145,11 @@ for (const [preset, count, slotId, role] of [
     assert.equal(report.issues[0].reason, "line-overlap");
   });
   test(`${preset} declares every fully painted label when its shape switch is disabled`, () => {
-    const fixture = stockContracts[preset].fixtures.find((entry) => {
-      return entry.id === "changed";
-    });
+    const fixture = stockContracts[preset].fixtures.find(
+      propEq("id", "changed"),
+    );
     assert.ok(fixture);
-    for (const frame of [0, 60, 179]) {
+    [0, 60, 179].forEach((frame) => {
       const report = getCodeReport(preset, fixture.input);
       assert.deepEqual(
         [
@@ -158,9 +161,9 @@ for (const [preset, count, slotId, role] of [
         }),
         Object.keys(report.layouts),
       );
-    }
+    });
   });
-}
+});
 test("all nine frozen code-family width policies remain exact in classic", () => {
   const rows: Array<{
     preset: string;
@@ -183,12 +186,12 @@ test("all nine frozen code-family width policies remain exact in classic", () =>
   });
   let checked = 0;
   for (const preset of CODE_PRESETS) {
-    for (const fixture of stockContracts[preset].fixtures) {
+    stockContracts[preset].fixtures.forEach((fixture) => {
       assert.equal(getCodeReport(preset, fixture.input, source).ok, true);
       assert.doesNotThrow(() => {
         return renderCode(preset, fixture.input, source);
       });
-    }
+    });
     const report = getCodeReport(
       preset,
       stockContracts[preset].defaultInput,

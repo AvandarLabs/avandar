@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { makeObservationLayoutFromInput } from "../makeObservationLayoutFromInput";
@@ -147,30 +148,22 @@ function _createOuterNeighborsForSlot(
     .filter((other) => {
       return other.y < slot.y && _doHorizontalSpansOverlap(slot, other);
     })
-    .map((other) => {
-      return other.slotId;
-    });
+    .map(prop("slotId"));
   const below = allSlots
     .filter((other) => {
       return other.y > slot.y && _doHorizontalSpansOverlap(slot, other);
     })
-    .map((other) => {
-      return other.slotId;
-    });
+    .map(prop("slotId"));
   const left = allSlots
     .filter((other) => {
       return other.rowBand === slot.rowBand && other.xMax <= slot.xMin;
     })
-    .map((other) => {
-      return other.slotId;
-    });
+    .map(prop("slotId"));
   const right = allSlots
     .filter((other) => {
       return other.rowBand === slot.rowBand && other.xMin >= slot.xMax;
     })
-    .map((other) => {
-      return other.slotId;
-    });
+    .map(prop("slotId"));
   return {
     slotId: slot.slotId,
     ...(above.length > 0 ? { above } : {}),

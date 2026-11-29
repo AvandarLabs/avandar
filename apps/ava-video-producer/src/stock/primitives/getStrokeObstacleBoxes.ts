@@ -1,3 +1,4 @@
+import { isDefined, prop } from "@avandar/utils";
 import type { StockObstacleBox } from "./getBoundsClearedOfObstacles";
 
 /** A 2D coordinate point in authored stock viewBox space. */
@@ -79,12 +80,8 @@ function _getOuterCorner(
 function _createBoxFromPoints(
   points: readonly StrokePoint[],
 ): StockObstacleBox {
-  const xCoordinates = points.map((point) => {
-    return point.x;
-  });
-  const yCoordinates = points.map((point) => {
-    return point.y;
-  });
+  const xCoordinates = points.map(prop("x"));
+  const yCoordinates = points.map(prop("y"));
   return {
     xMin: Math.min(...xCoordinates),
     xMax: Math.max(...xCoordinates),
@@ -335,9 +332,7 @@ export function getStrokeObstaclePolygons(
       halfStroke,
       minimumLength: tolerances.minimumLength,
     });
-  }).filter((quad): quad is readonly StrokePoint[] => {
-    return quad !== undefined;
-  });
+  }).filter(isDefined);
   const joinPolygons = _getJoinIndices(points.length, closed).flatMap(
     (index) => {
       const polygon = getStrokeMiterJoinPolygon({

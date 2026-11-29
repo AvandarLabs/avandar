@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { promiseMapSequential } from "@avandar/utils";
+import { promiseMapSequential, prop } from "@avandar/utils";
 import {
   FontOracle,
   type NativeMeasurement,
@@ -71,9 +71,7 @@ function _getNativeVerticalFromRun({
   observations: ReadonlyMap<string, NativeVertical>;
 }>): NativeVertical {
   const sources = run.graphemes.length
-    ? run.graphemes.map((grapheme) => {
-        return grapheme.source;
-      })
+    ? run.graphemes.map(prop("source"))
     : [run.source];
   const metrics = sources.map((source) => {
     const measured = observations.get(`${source.fontId}/${source.instanceId}`);
@@ -84,18 +82,8 @@ function _getNativeVerticalFromRun({
     return measured;
   });
   return {
-    ascent:
-      Math.max(
-        ...metrics.map((metric) => {
-          return metric.ascent;
-        }),
-      ) * run.fontSize,
-    descent:
-      Math.max(
-        ...metrics.map((metric) => {
-          return metric.descent;
-        }),
-      ) * run.fontSize,
+    ascent: Math.max(...metrics.map(prop("ascent"))) * run.fontSize,
+    descent: Math.max(...metrics.map(prop("descent"))) * run.fontSize,
   };
 }
 

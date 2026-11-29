@@ -12,49 +12,6 @@ import type { GeospatialTextNeighbors } from "../geospatial/geospatialTextSlots"
 import type { Input } from "./MapClusterUnfold.schema";
 
 const ITEM = "map-cluster-unfold";
-/** Declares every map cluster string without selecting an animation frame. */
-export function getMapClusterUnfoldTextSlots({
-  input,
-  theme,
-}: StockTextSlotContext<Input>): readonly TextSlot[] {
-  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
-  const slots: TextSlot[] = [
-    label(["copy", "context"], input.copy.context, 48, 28, 864, 14, 1),
-    label(["copy", "before"], input.copy.before, 48, 58, 440, 14, 3),
-    label(["copy", "after"], input.copy.after, 600, 58, 312, 14, 3),
-    ...(["points", "clusters"] as const).map((field) => {
-      return {
-        ...label(["labels", field], input.labels[field], 48, 116, 480, 14, 2),
-        availableBounds: {
-          x: 0,
-          y: 0,
-          width: 528,
-          height: 140 - _stroke(theme),
-        },
-        unsupportedGeometry: theme.semantic.sketch.box.roughness
-          ? ("rough-shape" as const)
-          : undefined,
-      };
-    }),
-    ...input.points.flatMap((point, index) => {
-      return _pointSlots(input, theme, point, index);
-    }),
-    ...input.clusters.flatMap((cluster, index) => {
-      return _clusterSlots(input, theme, cluster, index);
-    }),
-    label(
-      ["labels", "total"],
-      `${input.labels.total}: ${input.points.length}`,
-      600,
-      536,
-      312,
-      14,
-      3,
-    ),
-    ...getMapClusterLocationSlots(input, theme),
-  ];
-  return withGeospatialTextClearance(slots, _relations(input));
-}
 function _stroke(theme: ResolvedVideoTheme): number {
   return (theme.semantic.stroke.hairline * theme.semantic.stroke.scale) / 2;
 }
@@ -224,4 +181,48 @@ function _pointRelations(
       ? [{ slotId: `${prefix}.id`, above: [`${prefix}.label`], below }]
       : []),
   ];
+}
+
+/** Declares every map cluster string without selecting an animation frame. */
+export function getMapClusterUnfoldTextSlots({
+  input,
+  theme,
+}: StockTextSlotContext<Input>): readonly TextSlot[] {
+  const label = getGeospatialLabelSlot.bind(null, theme, ITEM);
+  const slots: TextSlot[] = [
+    label(["copy", "context"], input.copy.context, 48, 28, 864, 14, 1),
+    label(["copy", "before"], input.copy.before, 48, 58, 440, 14, 3),
+    label(["copy", "after"], input.copy.after, 600, 58, 312, 14, 3),
+    ...(["points", "clusters"] as const).map((field) => {
+      return {
+        ...label(["labels", field], input.labels[field], 48, 116, 480, 14, 2),
+        availableBounds: {
+          x: 0,
+          y: 0,
+          width: 528,
+          height: 140 - _stroke(theme),
+        },
+        unsupportedGeometry: theme.semantic.sketch.box.roughness
+          ? ("rough-shape" as const)
+          : undefined,
+      };
+    }),
+    ...input.points.flatMap((point, index) => {
+      return _pointSlots(input, theme, point, index);
+    }),
+    ...input.clusters.flatMap((cluster, index) => {
+      return _clusterSlots(input, theme, cluster, index);
+    }),
+    label(
+      ["labels", "total"],
+      `${input.labels.total}: ${input.points.length}`,
+      600,
+      536,
+      312,
+      14,
+      3,
+    ),
+    ...getMapClusterLocationSlots(input, theme),
+  ];
+  return withGeospatialTextClearance(slots, _relations(input));
 }

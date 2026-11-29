@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { HandoverConvoyPracticeSatchelFixtures as Helpers } from "./HandoverConvoyPracticeSatchelFixtures";
 import type { Input } from "../presets/SchoolCostSatchel/SchoolCostSatchel.schema";
 
@@ -133,9 +134,7 @@ test("school-cost-satchel guards worksurface stroke bottom and total bracket", (
     }),
   );
   const totalLabel = Helpers.slots("school-cost-satchel", BASE_INPUT).find(
-    (slot) => {
-      return slot.slotId === "sceneLabels.total";
-    },
+    propEq("slotId", "sceneLabels.total"),
   );
   assert.ok(totalLabel?.availableBounds);
   assert.ok(

@@ -22,6 +22,20 @@ type Props = Readonly<{
   frame: number;
   accent: string;
 }>;
+function _getActive(
+  frame: number,
+  index: number,
+  style: ResolvedVideoComponents["RadialNetwork"],
+): number {
+  return (
+    Motion.wave({
+      frame,
+      period: style.spokePulsePeriod,
+      offset: index * NODE_PHASE_STEP,
+    }) * style.spokePulseSwing
+  );
+}
+
 /** One spoke: its edge, the packet travelling it, and the node at its end. */
 export function RadialSpoke({
   node,
@@ -63,19 +77,5 @@ export function RadialSpoke({
         active={_getActive(frame, index, style)}
       />
     </g>
-  );
-}
-
-function _getActive(
-  frame: number,
-  index: number,
-  style: ResolvedVideoComponents["RadialNetwork"],
-): number {
-  return (
-    Motion.wave({
-      frame,
-      period: style.spokePulsePeriod,
-      offset: index * NODE_PHASE_STEP,
-    }) * style.spokePulseSwing
   );
 }

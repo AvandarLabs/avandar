@@ -10,50 +10,7 @@ import type {
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { Input } from "./QueueRelief.schema";
-/**
- * Shares all enabled queue copy between queueReliefContract and QueueRelief,
- * including closed bay captions and intrinsic token labels.
- */
-export function getQueueTextSlots(
-  context: StockTextSlotContext<Input>,
-): readonly TextSlot[] {
-  const { input, theme } = context;
-  const label = getStockLabelSlot.bind(null, theme, "queue-relief");
-  const slots: TextSlot[] = [
-    label(
-      ["capacityChangeLabel"],
-      input.capacityChangeLabel,
-      44,
-      50,
-      872,
-      24,
-      2,
-    ),
-    {
-      ...label(["queueLabel"], input.queueLabel, 44, 105, 276, 14, 3),
-      availableBounds: { x: 0, y: 0, width: 960, height: 153.5 },
-    },
-    {
-      ...label(
-        ["completionLabel"],
-        input.completionLabel,
-        648,
-        105,
-        276,
-        14,
-        3,
-      ),
-      availableBounds: { x: 0, y: 0, width: 960, height: 153.5 },
-    },
-    ..._getBaySlots(context),
-    ...(input.showItemLabels ? _getItemSlots(context) : []),
-  ];
-  return withStockTextClearance(slots, [
-    { slotId: "capacityChangeLabel", below: ["queueLabel", "completionLabel"] },
-    { slotId: "queueLabel", above: ["capacityChangeLabel"] },
-    { slotId: "completionLabel", above: ["capacityChangeLabel"] },
-  ]);
-}
+
 function _getBaySlots({
   input,
   theme,
@@ -124,4 +81,49 @@ function _getItemSlots({
         : undefined,
     };
   });
+}
+
+/**
+ * Shares all enabled queue copy between queueReliefContract and QueueRelief,
+ * including closed bay captions and intrinsic token labels.
+ */
+export function getQueueTextSlots(
+  context: StockTextSlotContext<Input>,
+): readonly TextSlot[] {
+  const { input, theme } = context;
+  const label = getStockLabelSlot.bind(null, theme, "queue-relief");
+  const slots: TextSlot[] = [
+    label(
+      ["capacityChangeLabel"],
+      input.capacityChangeLabel,
+      44,
+      50,
+      872,
+      24,
+      2,
+    ),
+    {
+      ...label(["queueLabel"], input.queueLabel, 44, 105, 276, 14, 3),
+      availableBounds: { x: 0, y: 0, width: 960, height: 153.5 },
+    },
+    {
+      ...label(
+        ["completionLabel"],
+        input.completionLabel,
+        648,
+        105,
+        276,
+        14,
+        3,
+      ),
+      availableBounds: { x: 0, y: 0, width: 960, height: 153.5 },
+    },
+    ..._getBaySlots(context),
+    ...(input.showItemLabels ? _getItemSlots(context) : []),
+  ];
+  return withStockTextClearance(slots, [
+    { slotId: "capacityChangeLabel", below: ["queueLabel", "completionLabel"] },
+    { slotId: "queueLabel", above: ["capacityChangeLabel"] },
+    { slotId: "completionLabel", above: ["capacityChangeLabel"] },
+  ]);
 }

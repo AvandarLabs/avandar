@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -134,9 +135,7 @@ test("community-coordination-table rejects unsupported glyphs on curated faces w
 test("CoordinationCheckedKey and CoordinationCheckedLabel throw directly when isolated", () => {
   const source = harness.theme("figtreeStudio");
   assert.deepEqual(
-    harness.report(PRESET, CHANGED_INPUT, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    harness.report(PRESET, CHANGED_INPUT, source).issues.map(prop("slotId")),
     ["teams.0.ordinal"],
   );
   assert.throws(() => {
@@ -148,9 +147,7 @@ test("CoordinationCheckedKey and CoordinationCheckedLabel throw directly when is
     communityLabel: "Community 界",
   };
   assert.deepEqual(
-    harness.report(PRESET, labelFail, source).issues.map((issue) => {
-      return issue.slotId;
-    }),
+    harness.report(PRESET, labelFail, source).issues.map(prop("slotId")),
     ["communityLabel"],
   );
   assert.throws(() => {

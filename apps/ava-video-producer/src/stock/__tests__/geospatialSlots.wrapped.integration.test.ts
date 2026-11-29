@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getTextBoundsFromRun } from "../../textMetrics/getTextBoundsFromRun";
@@ -49,9 +50,7 @@ function _buildStrokedExpectedBounds(
 }
 
 test("wrapped slot actual bounds include later line ink and checked drawing uses the same rectangle", () => {
-  const slot = getRegistrationSlots().find((entry) => {
-    return entry.slotId === "copy.context";
-  })!;
+  const slot = getRegistrationSlots().find(propEq("slotId", "copy.context"))!;
   assert.ok(slot.policy !== "single-line");
   const invalid = {
     ...slot,
@@ -77,7 +76,7 @@ test("wrapped slot actual bounds include later line ink and checked drawing uses
 test("full wrapped contexts reject stale source geometry and role while identity-only contexts retain compatibility", () => {
   const slot = createRegistrationWrappedSlot();
   const options = createRegistrationFitOptions(slot);
-  for (const stale of [
+  [
     { text: "Changed" },
     { x: 401 },
     { y: 201 },
@@ -90,11 +89,11 @@ test("full wrapped contexts reject stale source geometry and role while identity
     { role: { ...slot.role, letterSpacing: 0.03 } },
     { role: { ...slot.role, textTransform: "uppercase" as const } },
     { role: { ...slot.role, fontVariantNumeric: "tabular-nums" as const } },
-  ]) {
+  ].forEach((stale) => {
     assert.throws(() => {
       return getFittedStockTextLayout({ ...options, ...stale });
     }, /copy.context: invalid-input slotContext/);
-  }
+  });
   assert.doesNotThrow(() => {
     // Object.fromEntries widens keys. Cast preserves role type for key order.
     const reversedRole = Object.fromEntries(

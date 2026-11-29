@@ -1,6 +1,7 @@
-/** Serviceable Panel Swap easing, tempo, whip travel, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Serviceable Panel Swap easing, tempo, whip travel, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PanelJigTableWeaveFixtures as fixtures } from "./PanelJigTableWeaveFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -144,9 +145,7 @@ test("serviceable panel swap rejects slow whip travel that overlaps removed capt
   const slowReport = fixtures.report(preset, input, slowWhipSource);
   assert.equal(slowReport.ok, false);
   assert.ok(
-    slowReport.issues.some((issue) => {
-      return issue.slotId === "labels.removed";
-    }),
+    slowReport.issues.some(propEq("slotId", "labels.removed")),
     JSON.stringify(slowReport.issues),
   );
   assert.throws(() => {

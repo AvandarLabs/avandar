@@ -1,6 +1,7 @@
-/** Nested Drilldown Window face, corner, miter, stroke, envelope checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Nested Drilldown Window face, corner, miter, stroke, envelope checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -146,9 +147,7 @@ test("nested drilldown window enforces frame-invariant contextHeading envelopes 
   );
   const wideSlot = fixtures
     .slots(preset, wideDim0, wideTrackingInter)
-    .find((slot) => {
-      return slot.slotId === "contextHeading";
-    });
+    .find(propEq("slotId", "contextHeading"));
   assert.deepEqual(wideSlot?.envelopeTexts, ["W".repeat(22), "Parent"]);
   assert.equal(wideSlot?.availableBounds?.y, 118 + 0.5 / Math.SQRT2);
   const shortHeadingBounds = _getBounds(

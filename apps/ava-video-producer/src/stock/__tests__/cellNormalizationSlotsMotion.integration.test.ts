@@ -1,6 +1,7 @@
-/** Cell Normalization travel easing, cross-fade tracking, and rough checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Cell Normalization travel easing, cross-fade tracking, and rough checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { NormalizationFocusLeaseSpliceFixtures as fixtures } from "./NormalizationFocusLeaseSpliceFixtures";
@@ -57,9 +58,7 @@ test("cell normalization rejects uncertified travel easing on changed cells whil
     JSON.stringify(travelReport.issues),
   );
   assert.equal(
-    travelReport.issues.some((issue) => {
-      return issue.slotId === "rows.2.before";
-    }),
+    travelReport.issues.some(propEq("slotId", "rows.2.before")),
     false,
     "unchanged row has static tracking and no travel easing dependency",
   );

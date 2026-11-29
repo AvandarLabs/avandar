@@ -1,6 +1,7 @@
-/** Protected Work Boundary checked slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Protected Work Boundary checked slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { RevenueBoundaryApertureSupportFixtures as fixtures } from "./RevenueBoundaryApertureSupportFixtures";
 
@@ -9,9 +10,7 @@ const preset = "protected-work-boundary";
 test("protected work boundary declares footer, protected, worker, conditional slot, request, and disposition slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "labels.unit",
       "labels.example",
@@ -35,9 +34,7 @@ test("protected work boundary declares footer, protected, worker, conditional sl
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !changedIds.some((slotId) => {
       return slotId.endsWith(".label") && slotId.startsWith("slots.");

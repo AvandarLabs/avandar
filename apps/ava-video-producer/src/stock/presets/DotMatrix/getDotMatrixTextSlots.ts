@@ -20,16 +20,6 @@ import type { StockTextSlotContext } from "../../contracts/stockTextLayout/Stock
 import type { InterfaceTextClearance } from "../legacy/getInterfaceTextSlotsWithClearance";
 import type { DotMatrixInput } from "./DotMatrix.schema";
 
-/** Declares every cohort string, including the complete count envelope. */
-export function getDotMatrixTextSlots(
-  context: StockTextSlotContext<DotMatrixInput>,
-): readonly SingleLineTextSlot[] {
-  return getInterfaceTextSlotsWithClearance(
-    _getAuthoredSlots(context),
-    _getClearances(context.input),
-  );
-}
-
 function _getAuthoredSlots({
   input,
   theme,
@@ -285,4 +275,14 @@ function _getDividerClearance(theme: ResolvedVideoTheme): Readonly<{
         ? "rough-shape"
         : undefined,
   };
+}
+
+/** Declares every cohort string, including the complete count envelope. */
+export function getDotMatrixTextSlots(
+  context: StockTextSlotContext<DotMatrixInput>,
+): readonly SingleLineTextSlot[] {
+  return getInterfaceTextSlotsWithClearance(
+    _getAuthoredSlots(context),
+    _getClearances(context.input),
+  );
 }

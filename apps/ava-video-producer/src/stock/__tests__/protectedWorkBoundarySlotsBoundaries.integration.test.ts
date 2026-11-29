@@ -1,6 +1,7 @@
-/** Protected Work Boundary face, corner, arm, and transitive bounds. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Protected Work Boundary face, corner, arm, and transitive bounds. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getBoundaryObstacleClearedBounds } from "../presets/ProtectedWorkBoundary/getProtectedWorkBoundaryTextSlots/getBoundaryObstacleBounds";
 import { stockContracts } from "../registry/stockContracts";
@@ -167,9 +168,7 @@ test("protected work boundary includes the analytical quadratic Bezier extremum 
   const source = _patchSemantic({}, "inter", 1.5);
   const protectedSlot = fixtures
     .slots(preset, input, source)
-    .find((candidate) => {
-      return candidate.slotId === "labels.protected";
-    });
+    .find(propEq("slotId", "labels.protected"));
   assert.ok(protectedSlot && protectedSlot.policy !== "single-line");
   const probeSlot = {
     ...protectedSlot,

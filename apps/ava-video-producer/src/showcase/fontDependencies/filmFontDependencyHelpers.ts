@@ -2,6 +2,7 @@
  * Core helpers that collect font dependencies from stock slots, stage roles,
  * fixed compositions, helpers, and storyboards using drawing scope order.
  */
+import { propNotEq } from "@avandar/utils";
 import { makeStockDataFromContract } from "../../stock/contracts/makeStockDataFromContract/makeStockDataFromContract";
 import { STOCK_TEXT_CANVAS } from "../../stock/primitives/stockTextSlots";
 import { stockContracts } from "../../stock/registry/stockContracts";
@@ -105,22 +106,18 @@ export function collectFontDependenciesFromSlots(
   const { slots, scopePath, overrideIds } = options;
   const shared = _pickRegistry(options);
   return _mergeCollected(
-    slots
-      .filter((slot) => {
-        return slot.purpose !== "classic-validation";
-      })
-      .map((slot) => {
-        return _toCollected(
-          getFontDependenciesFromTypeStyle({
-            role: slot.role,
-            rolePath: slot.tokenPath,
-            scopePath,
-            overrideIds,
-            slotId: slot.slotId,
-            ...shared,
-          }),
-        );
-      }),
+    slots.filter(propNotEq("purpose", "classic-validation")).map((slot) => {
+      return _toCollected(
+        getFontDependenciesFromTypeStyle({
+          role: slot.role,
+          rolePath: slot.tokenPath,
+          scopePath,
+          overrideIds,
+          slotId: slot.slotId,
+          ...shared,
+        }),
+      );
+    }),
   );
 }
 

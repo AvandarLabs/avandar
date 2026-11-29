@@ -1,6 +1,7 @@
-/** Peer Contribution Recognition slot inventory and fixture outcomes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Peer Contribution Recognition slot inventory and fixture outcomes. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PermissionVolumeExpertiseRecognitionFixtures as fixtures } from "./PermissionVolumeExpertiseRecognitionFixtures";
 
@@ -9,9 +10,7 @@ const preset = "peer-contribution-recognition";
 test("peer contribution recognition declares footer, people, acknowledgment, contribution, and conditional author slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "exampleLabel",
       "people.contributor",
@@ -25,9 +24,7 @@ test("peer contribution recognition declares footer, people, acknowledgment, con
   const changedInput = stockContracts[preset].fixtures[3].input;
   const changedIds = fixtures
     .slots(preset, changedInput, fixtures.theme())
-    .map((slot) => {
-      return slot.slotId;
-    });
+    .map(prop("slotId"));
   assert.ok(
     !changedIds.includes("contributions.0.author") &&
       changedIds.includes("contributions.1.author"),

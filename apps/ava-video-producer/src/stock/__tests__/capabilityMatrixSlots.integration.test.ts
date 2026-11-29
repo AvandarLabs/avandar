@@ -1,6 +1,7 @@
-/** Checked Capability Matrix inventory and shipped fixture characterization. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Checked Capability Matrix inventory and shipped fixture characterization. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralCaptionFixtures as fixtures } from "./GeneralCaptionFixtures";
@@ -10,29 +11,24 @@ const preset = "capability-matrix";
 test("capability matrix declares caption, columns, rows, conditional notes, and legend slots", () => {
   const input = stockContracts[preset].defaultInput;
   const slots = fixtures.slots(preset, input);
-  assert.deepEqual(
-    slots.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "caption",
-      "options.pocket.label",
-      "options.desk.label",
-      "capabilities.pencil.label",
-      "cells.pencil.pocket",
-      "cells.pencil.desk",
-      "capabilities.ruler.label",
-      "cells.ruler.pocket",
-      "cells.ruler.desk",
-      "capabilities.refill.label",
-      "cells.refill.pocket",
-      "cells.refill.desk",
-      "stateLabels.included",
-      "stateLabels.absent",
-      "stateLabels.conditional",
-      "stateLabels.unknown",
-    ],
-  );
+  assert.deepEqual(slots.map(prop("slotId")), [
+    "caption",
+    "options.pocket.label",
+    "options.desk.label",
+    "capabilities.pencil.label",
+    "cells.pencil.pocket",
+    "cells.pencil.desk",
+    "capabilities.ruler.label",
+    "cells.ruler.pocket",
+    "cells.ruler.desk",
+    "capabilities.refill.label",
+    "cells.refill.pocket",
+    "cells.refill.desk",
+    "stateLabels.included",
+    "stateLabels.absent",
+    "stateLabels.conditional",
+    "stateLabels.unknown",
+  ]);
   const hidden = fixtures.slots(preset, { ...input, showNotes: false });
   assert.equal(hidden.length, 10);
   assert.equal(
@@ -69,17 +65,11 @@ test("capability matrix shipped fixtures characterize Classic, CJK dense, and In
       if (fixture.id === "dense") {
         assert.equal(report.ok, false, `dense/${font} must reject CJK`);
         assert.ok(
-          report.issues.every((issue) => {
-            return issue.reason === "unsupported-sequence";
-          }),
+          report.issues.every(propEq("reason", "unsupported-sequence")),
           JSON.stringify(report.issues),
         );
         assert.equal(
-          new Set(
-            report.issues.map((issue) => {
-              return issue.slotId;
-            }),
-          ).size,
+          new Set(report.issues.map(prop("slotId"))).size,
           expectedCounts.dense,
         );
       } else if (

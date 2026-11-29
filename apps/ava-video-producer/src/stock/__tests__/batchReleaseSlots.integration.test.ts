@@ -1,6 +1,7 @@
-/** Checked Batch Release inventory and shipped fixture characterization. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Checked Batch Release inventory and shipped fixture characterization. */
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralCaptionFixtures as fixtures } from "./GeneralCaptionFixtures";
@@ -9,37 +10,27 @@ const preset = "batch-release";
 
 test("batch release declares fixed, moving, conditional, and repeated caption slots", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "intakeLabel",
-      "destinationLabel",
-      "boundaryLabel",
-      "batches.0.label",
-      "batches.0.releaseLabel",
-      "batches.0.items.0.label",
-      "batches.0.items.1.label",
-      "batches.0.items.2.label",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "intakeLabel",
+    "destinationLabel",
+    "boundaryLabel",
+    "batches.0.label",
+    "batches.0.releaseLabel",
+    "batches.0.items.0.label",
+    "batches.0.items.1.label",
+    "batches.0.items.2.label",
+  ]);
   const hidden = fixtures.slots(preset, { ...input, showItemLabels: false });
-  assert.deepEqual(
-    hidden.map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "intakeLabel",
-      "destinationLabel",
-      "boundaryLabel",
-      "batches.0.label",
-      "batches.0.releaseLabel",
-    ],
-  );
-  const dense = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
+  assert.deepEqual(hidden.map(prop("slotId")), [
+    "intakeLabel",
+    "destinationLabel",
+    "boundaryLabel",
+    "batches.0.label",
+    "batches.0.releaseLabel",
+  ]);
+  const dense = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  )!.input;
   assert.equal(fixtures.slots(preset, dense).length, 13);
 });
 

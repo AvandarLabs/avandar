@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getStrokeMiterJoinBox,
   getStrokeSegmentQuad,
@@ -95,12 +96,8 @@ function _getBoxFromPolygon(
   if (polygon.length === 0) {
     return undefined;
   }
-  const xCoordinates = polygon.map((point) => {
-    return point.x;
-  });
-  const yCoordinates = polygon.map((point) => {
-    return point.y;
-  });
+  const xCoordinates = polygon.map(prop("x"));
+  const yCoordinates = polygon.map(prop("y"));
   return {
     xMin: Math.min(...xCoordinates),
     xMax: Math.max(...xCoordinates),

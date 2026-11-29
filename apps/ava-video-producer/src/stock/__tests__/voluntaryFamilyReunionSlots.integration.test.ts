@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 
@@ -9,9 +10,7 @@ const preset = "voluntary-family-reunion";
 const CURATED_FACES = ["figtreeStudio", "inter", "jetbrainsMono"] as const;
 
 function _getSlotIds(input: unknown): string[] {
-  return fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-    return slot.slotId;
-  });
+  return fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId"));
 }
 
 test("voluntary family reunion declares meeting, group, invitation, scenario, and optional member slots", () => {
@@ -53,9 +52,7 @@ function _assertCuratedFixtureOutcome(
   if (fixtureId === "dense") {
     assert.equal(report.ok, false);
     assert.ok(
-      report.issues.some((issue) => {
-        return issue.slotId === "invitations.0.acceptance";
-      }),
+      report.issues.some(propEq("slotId", "invitations.0.acceptance")),
       `${fixtureId}/${font}:${JSON.stringify(report.issues)}`,
     );
     assert.throws(() => {

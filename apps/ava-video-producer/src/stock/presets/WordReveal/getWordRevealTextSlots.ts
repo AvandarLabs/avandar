@@ -13,16 +13,6 @@ import type { StockTextSlotContext } from "../../contracts/stockTextLayout/Stock
 import type { InterfaceTextClearance } from "../legacy/getInterfaceTextSlotsWithClearance";
 import type { WordRevealInput } from "./WordReveal.schema";
 
-/** Measures actual type inside fixed masks without moving or fitting words. */
-export function getWordRevealTextSlots(
-  context: StockTextSlotContext<WordRevealInput>,
-): readonly SingleLineTextSlot[] {
-  return getInterfaceTextSlotsWithClearance(
-    _getAuthoredSlots(context),
-    _getClearances(),
-  );
-}
-
 function _getAuthoredSlots({
   input,
   theme,
@@ -124,4 +114,14 @@ function _getClearances(): readonly InterfaceTextClearance[] {
       above: ["displayCopy.kineticTypographyOneWordAtATime"],
     },
   ];
+}
+
+/** Measures actual type inside fixed masks without moving or fitting words. */
+export function getWordRevealTextSlots(
+  context: StockTextSlotContext<WordRevealInput>,
+): readonly SingleLineTextSlot[] {
+  return getInterfaceTextSlotsWithClearance(
+    _getAuthoredSlots(context),
+    _getClearances(),
+  );
 }

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ChosenClassroomClusterColdChainFixtures as fixtures } from "./ChosenClassroomClusterColdChainFixtures";
 
@@ -9,9 +10,7 @@ const preset = "cluster-epicurve-link";
 
 function _getSlotIdSet(input: unknown): ReadonlySet<string> {
   return new Set(
-    fixtures.slots(preset, input, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, input, fixtures.theme()).map(prop("slotId")),
   );
 }
 

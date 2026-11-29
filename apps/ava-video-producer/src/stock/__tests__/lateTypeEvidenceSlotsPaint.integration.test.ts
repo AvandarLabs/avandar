@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -13,13 +14,13 @@ const preset = "late-type-evidence";
 
 test("late evidence checked paint keeps local intrinsic runs during late arrival and transfer", () => {
   const input = stockContracts[preset].defaultInput;
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);
     const theme = makeResolvedVideoThemeFromSource(source);
     const motion = makeVideoMotionFromTokens(theme.semantic.motion);
     const report = fixtures.report(preset, input, source);
     assert.equal(report.ok, true);
-    for (const frame of [13, 56, 75, 100, 101, 120, 139, 150]) {
+    [13, 56, 75, 100, 101, 120, 139, 150].forEach((frame) => {
       const markup = fixtures.render(preset, input, source, frame);
       const ids = [
         ...markup.matchAll(/<text[^>]*data-text-slot="([^"]+)"/g),
@@ -49,7 +50,7 @@ test("late evidence checked paint keeps local intrinsic runs during late arrival
           : []),
       ];
       assert.deepEqual([...ids].sort(), expected.sort());
-      for (const id of ids) {
+      ids.forEach((id) => {
         const layout = report.layouts[id];
         assert.ok(layout, id);
         const index = layout.slot.fieldPath[1];
@@ -72,7 +73,7 @@ test("late evidence checked paint keeps local intrinsic runs during late arrival
           pose = { x: 88 + 476 * progress, y: layout.slot.y };
         }
         assertGeospatialSlotPaint(layout, markup, pose);
-      }
+      });
       assert.equal(ids.includes("labels.text"), frame >= 101);
       assert.equal(
         ids.filter((id) => {
@@ -80,8 +81,8 @@ test("late evidence checked paint keeps local intrinsic runs during late arrival
         }).length,
         frame >= 101 ? 4 : 0,
       );
-    }
-  }
+    });
+  });
 });
 
 test("late evidence raw data preserves source casing, markers and all twelve font instances", () => {
@@ -89,8 +90,8 @@ test("late evidence raw data preserves source casing, markers and all twelve fon
     ...stockContracts[preset].defaultInput,
     values: ["12", "8", "4", "a\tCafe\u0301\r\n"],
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const weight of ["400", "500", "600", "700"]) {
+  ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    ["400", "500", "600", "700"].forEach((weight) => {
       const source = getScopedVideoThemeSource({
         outer: GeneralFitTextFixtures.source(font, weight, 0.05),
         inner: {
@@ -126,14 +127,14 @@ test("late evidence raw data preserves source casing, markers and all twelve fon
         count,
         fixtures.render(preset, input, source, 150),
       );
-    }
-  }
+    });
+  });
 });
 
 test("late evidence omits post-transfer originals while retaining exact lexical outputs", () => {
-  const input = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "changed";
-  })!.input;
+  const input = stockContracts[preset].fixtures.find(
+    propEq("id", "changed"),
+  )!.input;
   const markup = fixtures.render(preset, input);
   assert.equal(
     (markup.match(/data-text-slot="values.[0-9]+.source"/g) ?? []).length,

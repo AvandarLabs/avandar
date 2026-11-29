@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { HandoverConvoyPracticeSatchelFixtures as Helpers } from "./HandoverConvoyPracticeSatchelFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { Input } from "../presets/SchoolCostSatchel/SchoolCostSatchel.schema";
@@ -115,11 +116,7 @@ test("school-cost-satchel guards entrance, travel, and reveal overshoot", () => 
       _patchOvershoot(kind),
     );
     assert.equal(report.ok, false, `${kind} overshoot must fail`);
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-geometry";
-      }),
-    );
+    assert.ok(report.issues.some(propEq("reason", "unsupported-geometry")));
   });
 });
 
@@ -146,9 +143,7 @@ test("school-cost-satchel localizes rough sketch.box and guards sketch.shape", (
     _patchRoughSketch("box"),
   );
   assert.equal(boxReport.ok, false);
-  const boxFailedIds = boxReport.issues.map((issue) => {
-    return issue.slotId;
-  });
+  const boxFailedIds = boxReport.issues.map(prop("slotId"));
   assert.deepEqual(boxFailedIds, ["periodLabel", "sceneLabels.learner"]);
   const shapeReport = Helpers.report(
     "school-cost-satchel",
@@ -197,9 +192,7 @@ test("school-cost-satchel admits Classic extremes and clamps extreme curated bou
     Helpers.extremeTheme(),
   );
   assert.ok(
-    extreme.issues.every((issue) => {
-      return issue.reason !== "invalid-input";
-    }),
+    extreme.issues.every(propNotEq("reason", "invalid-input")),
     JSON.stringify(extreme.issues),
   );
 });

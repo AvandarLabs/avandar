@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { BoundaryBoundedCarbonCatchmentFixtures as fixtures } from "./BoundaryBoundedCarbonCatchmentFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -210,15 +211,8 @@ test("boundary regrouping clamps extreme post-clearance bounds without emitting 
   const report = fixtures.report(preset, denseInput, extremeSource);
   assert.equal(report.ok, false);
   assert.ok(
-    report.issues.some((issue) => {
-      return issue.reason === "height-overflow";
-    }),
+    report.issues.some(propEq("reason", "height-overflow")),
     JSON.stringify(report.issues),
   );
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
 });

@@ -8,6 +8,20 @@ import type {
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TerminalTypeInput } from "./TerminalType.schema";
 
+function _getCheckedLayout(slot: SingleLineTextSlot): StockTextLayout {
+  const measured = getStockTextLayoutFromSlot(slot);
+  if (!measured.ok) {
+    throw new Error(
+      measured.issues
+        .map((issue) => {
+          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
+        })
+        .join("\n"),
+    );
+  }
+  return measured.value;
+}
+
 /** Atomic original-source reveal and measured caret for TerminalPrompt. */
 export function getTerminalPromptLayout({
   input,
@@ -46,18 +60,4 @@ export function getTerminalPromptLayout({
     command: { ...slots.command, text },
     caret: { x: slots.command.x + advance + 4, y: 192, width: 10, height: 23 },
   };
-}
-
-function _getCheckedLayout(slot: SingleLineTextSlot): StockTextLayout {
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(
-      measured.issues
-        .map((issue) => {
-          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-        })
-        .join("\n"),
-    );
-  }
-  return measured.value;
 }

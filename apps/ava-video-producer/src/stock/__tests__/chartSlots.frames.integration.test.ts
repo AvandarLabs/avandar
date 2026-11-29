@@ -121,7 +121,7 @@ test("metric frames share complete formatter units source glyphs and fixed envel
     unit: " kg",
   };
   const full = getMetricCounterValueSlot({ input, theme });
-  for (const frame of [0, 22, 40, 55, 80, 88, 150]) {
+  [0, 22, 40, 55, 80, 88, 150].forEach((frame) => {
     const { value } = getMetricCountFromFrame({ input, frame, motion });
     const slot = getMetricCounterValueSlot({ input, theme, value });
     assert.deepEqual(slot.envelopeTexts, full.envelopeTexts);
@@ -135,7 +135,7 @@ test("metric frames share complete formatter units source glyphs and fixed envel
     assert.ok(markup.includes(`aria-label="${slot.text}"`));
     assert.ok(markup.includes(`y="${slot.y}"`));
     assert.equal(measured.value.layout.lines[0].run.text, slot.text);
-  }
+  });
 });
 test("bar frames pose the same intrinsic label and value slots after layout", () => {
   const source = getChartSource();
@@ -143,7 +143,7 @@ test("bar frames pose the same intrinsic label and value slots after layout", ()
   const motion = makeVideoMotionFromTokens(theme.semantic.motion);
   const input = stockContracts["bar-race"].fixtures[2].input;
   const shapes = makeVideoShapeScalesFromSemanticTokens(theme.semantic);
-  for (const frame of [0, 12, 40, 52, 85, 116, 150]) {
+  [0, 12, 40, 52, 85, 116, 150].forEach((frame) => {
     const state = getRaceProgressFromFrame({
       input,
       frame,
@@ -163,7 +163,7 @@ test("bar frames pose the same intrinsic label and value slots after layout", ()
     assert.ok(
       _textMarkup(markup, "bars.0.value").includes(`x="${220 + value * 6}"`),
     );
-  }
+  });
 });
 
 import { getPillTextSlot } from "../graphics-common/getSharedGraphicTextSlots";

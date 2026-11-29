@@ -1,6 +1,7 @@
-/** Pipeline Step Splice painted spans, 12 faces, Classic, and glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Pipeline Step Splice painted spans, 12 faces, Classic, and glyphs. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
@@ -117,9 +118,7 @@ test("pipeline step splice retains Classic unbounded value role while generic re
   const genericReport = fixtures.report(preset, input, largeValue("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "preview.inputValue";
-    }),
+    genericReport.issues.some(propEq("slotId", "preview.inputValue")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

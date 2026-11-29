@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SurveillanceTravelVaccinationReunionFixtures as fixtures } from "./SurveillanceTravelVaccinationReunionFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -232,9 +233,7 @@ test("travel frontier attributes data and value text-effects, admits tempos, and
   assert.deepEqual(
     fixtures
       .report(preset, blankInput, _patchRoughShape())
-      .issues.filter((issue) => {
-        return issue.slotId === "nodes.0.label";
-      }),
+      .issues.filter(propEq("slotId", "nodes.0.label")),
     [],
   );
 });

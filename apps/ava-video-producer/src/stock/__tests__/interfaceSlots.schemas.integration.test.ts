@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
@@ -51,7 +52,7 @@ function _createTextMutatedInput(
   return input;
 }
 
-for (const preset of INTERFACE_PRESETS) {
+INTERFACE_PRESETS.forEach((preset) => {
   test(`${preset} preserves independent defaults and strict supplied structure`, () => {
     const theme = makeResolvedVideoThemeFromSource(getInterfaceSource());
     const capability = stockContracts[preset].textLayout!;
@@ -63,22 +64,20 @@ for (const preset of INTERFACE_PRESETS) {
       parseStockInput({ preset, theme }),
       parseStockInput({ preset, theme }),
     );
-    for (const input of [
-      null,
-      {},
-      { ...stockContracts[preset].defaultInput, extra: true },
-    ]) {
-      assert.throws(() => {
-        return parseStockInput({ preset, rawInput: input, theme });
-      });
-      assert.throws(() => {
-        return capability.getSlots({
-          input,
-          theme,
-          canvas: { width: 960, height: 600 },
+    [null, {}, { ...stockContracts[preset].defaultInput, extra: true }].forEach(
+      (input) => {
+        assert.throws(() => {
+          return parseStockInput({ preset, rawInput: input, theme });
         });
-      });
-    }
+        assert.throws(() => {
+          return capability.getSlots({
+            input,
+            theme,
+            canvas: { width: 960, height: 600 },
+          });
+        });
+      },
+    );
   });
 
   test(`${preset} generic unsupported script and narrow lineheight fail honestly`, () => {
@@ -90,11 +89,7 @@ for (const preset of INTERFACE_PRESETS) {
     );
     const report = getInterfaceReport(preset, input);
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-sequence";
-      }),
-    );
+    assert.ok(report.issues.some(propEq("reason", "unsupported-sequence")));
     assert.throws(() => {
       return renderInterface(preset, input, getInterfaceSource(), 0);
     }, /unsupported-sequence/);
@@ -137,9 +132,9 @@ for (const preset of INTERFACE_PRESETS) {
       return parseStockInput({ preset, rawInput: input, theme });
     }, /missing-glyph/);
   });
-}
+});
 
-for (const total of [0, 101]) {
+[0, 101].forEach((total) => {
   test(`paired DotMatrix schemas retain cohort sum boundary ${total}`, () => {
     const input = {
       ...stockContracts["dot-matrix"].defaultInput,
@@ -148,10 +143,7 @@ for (const total of [0, 101]) {
         { label: "b", value: total ? 1 : 0, selected: false },
       ],
     };
-    for (const schema of [
-      dotMatrixInputSchema,
-      dotMatrixStructuralInputSchema,
-    ]) {
+    [dotMatrixInputSchema, dotMatrixStructuralInputSchema].forEach((schema) => {
       const result = schema.safeParse(input);
       assert.equal(result.success, false);
       if (!result.success) {
@@ -163,12 +155,12 @@ for (const total of [0, 101]) {
           },
         ]);
       }
-    }
+    });
   });
-}
+});
 
 test("paired StatusCycle schemas retain exact minimum state spacing", () => {
-  for (const spacing of [11, 12]) {
+  [11, 12].forEach((spacing) => {
     const input = {
       ...stockContracts["status-cycle"].defaultInput,
       states: [
@@ -176,28 +168,27 @@ test("paired StatusCycle schemas retain exact minimum state spacing", () => {
         { label: "b", detail: "b", at: 12 + spacing },
       ],
     };
-    for (const schema of [
-      statusCycleInputSchema,
-      statusCycleStructuralInputSchema,
-    ]) {
-      const result = schema.safeParse(input);
-      assert.equal(result.success, spacing === 12);
-      if (!result.success) {
-        assert.deepEqual(result.error.issues, [
-          {
-            code: "custom",
-            path: ["states"],
-            message:
-              "States must arrive in authored order at least twelve frames apart.",
-          },
-        ]);
-      }
-    }
-  }
+    [statusCycleInputSchema, statusCycleStructuralInputSchema].forEach(
+      (schema) => {
+        const result = schema.safeParse(input);
+        assert.equal(result.success, spacing === 12);
+        if (!result.success) {
+          assert.deepEqual(result.error.issues, [
+            {
+              code: "custom",
+              path: ["states"],
+              message:
+                "States must arrive in authored order at least twelve frames apart.",
+            },
+          ]);
+        }
+      },
+    );
+  });
 });
 
 test("unbudgeted legacy raw roles remain valid at large sizes while generic rejects geometry", () => {
-  for (const font of ["arial", "figtreeStudio"]) {
+  ["arial", "figtreeStudio"].forEach((font) => {
     const source = _createOversizedFootnoteSource(font);
     const report = getInterfaceReport(
       "status-cycle",
@@ -215,13 +206,9 @@ test("unbudgeted legacy raw roles remain valid at large sizes while generic reje
         /font-size="200"/,
       );
     } else {
-      assert.ok(
-        report.issues.some((issue) => {
-          return issue.slotId === "displayCopy.runStatus";
-        }),
-      );
+      assert.ok(report.issues.some(propEq("slotId", "displayCopy.runStatus")));
     }
-  }
+  });
 });
 
 test("structural interfaces retain authored character limits", () => {
@@ -254,11 +241,11 @@ test("structural interfaces retain authored character limits", () => {
       },
     ],
   ] as const;
-  for (const [preset, input] of cases) {
+  cases.forEach(([preset, input]) => {
     assert.equal(
       stockContracts[preset].textLayout!.structuralSchema.safeParse(input)
         .success,
       false,
     );
-  }
+  });
 });

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   CHANGED_INPUT,
   DEFAULT_INPUT,
@@ -200,17 +201,13 @@ test("community-coordination-table detects foreground token occlusion during mar
   const denseReport = harness.report(PRESET, DENSE_INPUT, source);
   assert.equal(denseReport.ok, false);
   assert.ok(
-    denseReport.issues.some((issue) => {
-      return issue.slotId === "teams.1.ordinal";
-    }),
+    denseReport.issues.some(propEq("slotId", "teams.1.ordinal")),
     JSON.stringify(denseReport.issues),
   );
   const changedReport = harness.report(PRESET, CHANGED_INPUT, source);
   assert.equal(changedReport.ok, false);
   assert.ok(
-    changedReport.issues.some((issue) => {
-      return issue.slotId === "teams.0.ordinal";
-    }),
+    changedReport.issues.some(propEq("slotId", "teams.0.ordinal")),
     JSON.stringify(changedReport.issues),
   );
 });
@@ -230,9 +227,7 @@ test("community-coordination-table clamps extreme post-clearance bounds without 
   const checked = harness.report(PRESET, DENSE_INPUT, extremeSource);
   assert.equal(checked.ok, false);
   assert.deepEqual(
-    checked.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
+    checked.issues.filter(propEq("reason", "invalid-input")),
     [],
   );
 });

@@ -14,10 +14,10 @@ import {
   getDataFlowBoundaryInput as _input,
 } from "./dataFlowSlots.fixtures";
 
-for (const preset of PRESETS) {
+PRESETS.forEach((preset) => {
   test(`${preset} declares every painted fixture string with matching report and SVG identities`, () => {
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-      for (const fixture of stockContracts[preset].fixtures) {
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+      stockContracts[preset].fixtures.forEach((fixture) => {
         const source = _source(font);
         const report = _report(preset, fixture.input, source);
         assert.equal(
@@ -35,40 +35,40 @@ for (const preset of PRESETS) {
           ids,
         );
         assert.equal([...markup.matchAll(/<text\b/g)].length, ids.length);
-      }
-    }
+      });
+    });
   });
   test(`${preset} rejects partial, extra and overlength content before slot production`, () => {
     const capability = stockContracts[preset].textLayout;
     assert.ok(capability);
-    for (const input of [
+    [
       ...["", "bad\nlabel", "bad\tlabel", "W".repeat(53)].map((label) => {
         return _input(preset, label);
       }),
       {},
       { ...stockContracts[preset].defaultInput, extra: true },
       null,
-    ]) {
+    ].forEach((input) => {
       assert.equal(capability.structuralSchema.safeParse(input).success, false);
       assert.throws(() => {
         return _report(preset, input);
       });
-    }
+    });
     const theme = makeResolvedVideoThemeFromSource(_source());
     assert.deepEqual(
       parseStockInput({ preset, theme }),
       stockContracts[preset].defaultInput,
     );
   });
-}
+});
 
 test("every explicit classic fixture preserves its complete inventory and independent omitted input", () => {
   const source = VideoThemeSnapshots.toSource({
     snapshot: undefined,
     overrideIds: [],
   });
-  for (const preset of PRESETS) {
-    for (const fixture of stockContracts[preset].fixtures) {
+  PRESETS.forEach((preset) => {
+    stockContracts[preset].fixtures.forEach((fixture) => {
       const report = _report(preset, fixture.input, source);
       assert.equal(
         report.ok,
@@ -82,9 +82,9 @@ test("every explicit classic fixture preserves its complete inventory and indepe
       assert.doesNotThrow(() => {
         return _render(preset, fixture.input, source);
       });
-    }
+    });
     assert.notEqual(parseStockInput({ preset }), parseStockInput({ preset }));
-  }
+  });
 });
 
 test("all seventeen migrated classic budgets retain exact frozen fonts, sizes and widths", () => {

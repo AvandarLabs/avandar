@@ -1,6 +1,7 @@
-/** Filter Subscription Scope painted spans, 12 faces, legacy role, glyphs. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Filter Subscription Scope painted spans, 12 faces, legacy role, glyphs. */
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -179,9 +180,7 @@ test("filter subscription scope retains large valid Classic data role while gene
   const genericReport = fixtures.report(preset, input, largeRole("inter"));
   assert.equal(genericReport.ok, false);
   assert.ok(
-    genericReport.issues.some((issue) => {
-      return issue.slotId === "selectedCategory";
-    }),
+    genericReport.issues.some(propEq("slotId", "selectedCategory")),
     JSON.stringify(genericReport.issues),
   );
   assert.throws(() => {

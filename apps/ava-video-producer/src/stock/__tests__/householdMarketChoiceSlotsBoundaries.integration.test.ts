@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { LunchExperimentClassroomMarketFixtures as fixtures } from "./LunchExperimentClassroomMarketFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -133,17 +134,13 @@ test("household market retains Classic unbounded tender value while generic reje
 test("household market declares pre-payment and retained balance witnesses", () => {
   const defaultBalance = fixtures
     .slots(preset, stockContracts[preset].defaultInput, fixtures.theme())
-    .find((slot) => {
-      return slot.slotId === "balance.value";
-    });
+    .find(propEq("slotId", "balance.value"));
   assert.deepEqual(defaultBalance?.envelopeTexts, ["8", "3"]);
 
   const exactSpendInput = stockContracts[preset].fixtures[5].input;
   const exactBalance = fixtures
     .slots(preset, exactSpendInput, fixtures.theme())
-    .find((slot) => {
-      return slot.slotId === "balance.value";
-    });
+    .find(propEq("slotId", "balance.value"));
   assert.deepEqual(exactBalance?.envelopeTexts, ["27", "0"]);
 });
 
@@ -227,9 +224,7 @@ test("household market clamps collapsed post-clearance bounds without invalid-in
   const report = fixtures.report(preset, denseInput, fixtures.extremeTheme());
   assert.equal(report.ok, false);
   assert.equal(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }).length,
+    report.issues.filter(propEq("reason", "invalid-input")).length,
     0,
     JSON.stringify(report.issues),
   );

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { valNotEq } from "@avandar/utils";
 import { build } from "esbuild";
 import { ensureDirectory } from "../../lib/planHelpers/planHelpers";
 import { yamlPlugin } from "../../yaml/yamlPlugin";
@@ -168,9 +169,7 @@ async function _dependencyHash(
   const { root, files, contents } = options;
   const hash = createHash("sha256");
   await files
-    .filter((file) => {
-      return file !== "stock-contract-generation.ts";
-    })
+    .filter(valNotEq("stock-contract-generation.ts"))
     .sort()
     .reduce(async (previous, file) => {
       // Each callback waits for the prior update of this shared,

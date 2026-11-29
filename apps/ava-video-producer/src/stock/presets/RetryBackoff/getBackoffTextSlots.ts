@@ -11,38 +11,7 @@ import type {
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { Input } from "./RetryBackoff.schema";
-/**
- * Shares fixed source-aware labels between retryBackoffContract and
- * RetryBackoff, retaining repeated occurrence identities.
- */
-export function getBackoffTextSlots(
-  context: StockTextSlotContext<Input>,
-): readonly TextSlot[] {
-  const { input, theme } = context;
-  const geometry = BackoffGeometry.operation;
-  const slots: TextSlot[] = [
-    getStockLabelSlot(
-      theme,
-      "retry-backoff",
-      ["operationLabel"],
-      input.operationLabel,
-      geometry.x,
-      geometry.y,
-      geometry.width,
-      geometry.fontSize,
-      geometry.maxLines,
-    ),
-    ...input.attempts.flatMap((attempt, index) => {
-      return [
-        ...(index < input.attempts.length - 1
-          ? _getWaitSlots(context, index)
-          : []),
-        ..._getAttemptSlots(context, attempt, index),
-      ];
-    }),
-  ];
-  return withStockTextClearance(slots, _getNeighbors(input));
-}
+
 function _getNeighbors(input: Input) {
   return [
     {
@@ -255,4 +224,37 @@ function _getDelaySlots(
       slotId: `attempts.${index}.delayUnit`,
     },
   ];
+}
+
+/**
+ * Shares fixed source-aware labels between retryBackoffContract and
+ * RetryBackoff, retaining repeated occurrence identities.
+ */
+export function getBackoffTextSlots(
+  context: StockTextSlotContext<Input>,
+): readonly TextSlot[] {
+  const { input, theme } = context;
+  const geometry = BackoffGeometry.operation;
+  const slots: TextSlot[] = [
+    getStockLabelSlot(
+      theme,
+      "retry-backoff",
+      ["operationLabel"],
+      input.operationLabel,
+      geometry.x,
+      geometry.y,
+      geometry.width,
+      geometry.fontSize,
+      geometry.maxLines,
+    ),
+    ...input.attempts.flatMap((attempt, index) => {
+      return [
+        ...(index < input.attempts.length - 1
+          ? _getWaitSlots(context, index)
+          : []),
+        ..._getAttemptSlots(context, attempt, index),
+      ];
+    }),
+  ];
+  return withStockTextClearance(slots, _getNeighbors(input));
 }

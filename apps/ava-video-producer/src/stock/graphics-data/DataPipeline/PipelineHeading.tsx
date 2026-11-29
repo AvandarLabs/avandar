@@ -10,9 +10,9 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the pipeline heading layer for DataPipeline. */
-export function PipelineHeading(props: Readonly<Props>): ReactNode {
+export function PipelineHeading({ input }: Readonly<Props>): ReactNode {
   const { eyebrow, heading } = getDataPipelineHeaderLayout({
-    heading: props.input.heading,
+    heading: input.heading,
     theme: GraphicThemeHooks.useGraphicTheme(),
   });
   return (
@@ -23,7 +23,7 @@ export function PipelineHeading(props: Readonly<Props>): ReactNode {
         })}
       </Eyebrow>
       <Text role="display" x={heading.x} y={heading.y} slotContext={heading}>
-        {props.input.heading}
+        {input.heading}
       </Text>
     </>
   );

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -62,9 +63,7 @@ function _getRoughIds(
           issue.field === "sketch.shape"
         );
       })
-      .map((issue) => {
-        return issue.slotId;
-      })
+      .map(prop("slotId"))
       .sort(),
   };
 }
@@ -212,7 +211,7 @@ test("a fully transparent resolved card color disables every rough completion pa
   assert.deepEqual(ids, []);
 });
 
-for (const preset of ["status-cycle", "stagger-cards"] as const) {
+(["status-cycle", "stagger-cards"] as const).forEach((preset) => {
   test(`${preset} classic admission and direct SSR still allow visible rough neighbors`, () => {
     const input = stockContracts[preset].defaultInput;
     const source = _getSource({ font: "arial" });
@@ -222,7 +221,7 @@ for (const preset of ["status-cycle", "stagger-cards"] as const) {
       /data-rough-shape="2"/,
     );
   });
-}
+});
 
 test("zero-width status outlines and connectors do not invent visible rough paint", () => {
   const source = _getSource({ accent: "#12345600", outline: 0, hairline: 0 });

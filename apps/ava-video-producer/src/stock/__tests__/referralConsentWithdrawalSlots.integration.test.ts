@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -13,9 +14,7 @@ const { classic, render, report, slots, theme } =
 const PRESET = "referral-consent-withdrawal";
 
 test("referral-consent-withdrawal declares header, slip, contact, and history slots conditionally", () => {
-  const defaultIds = slots(PRESET, DEFAULT_INPUT).map((slot) => {
-    return slot.slotId;
-  });
+  const defaultIds = slots(PRESET, DEFAULT_INPUT).map(prop("slotId"));
   assert.deepEqual(defaultIds, [
     "labels.example",
     "people.participant",
@@ -40,9 +39,7 @@ test("referral-consent-withdrawal declares header, slip, contact, and history sl
       ...DEFAULT_INPUT,
       showPurpose: false,
       priorRecords: [],
-    }).map((slot) => {
-      return slot.slotId;
-    }),
+    }).map(prop("slotId")),
   );
   assert.equal(hiddenIds.has("permissions.0.purpose"), false);
   assert.equal(hiddenIds.has("labels.history"), false);
@@ -64,9 +61,7 @@ test("referral-consent-withdrawal classifies shipped fixtures honestly across Cl
       if (shouldReject) {
         assert.equal(checked.ok, false, `${fixture.id}/${font} must reject`);
         assert.ok(
-          checked.issues.some((issue) => {
-            return issue.slotId === "plannedContacts.0.label";
-          }),
+          checked.issues.some(propEq("slotId", "plannedContacts.0.label")),
         );
         assert.throws(() => {
           return render(PRESET, fixture.input, source, 150);

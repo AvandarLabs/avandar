@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../ComputeCapacityConsolidation.schema";
 
@@ -168,13 +169,7 @@ function _getHorizontalRowEdges(
 }
 
 function _collectBySlot(edges: readonly RelationEdge[]): StockTextNeighbors[] {
-  const slotIds = [
-    ...new Set(
-      edges.map((edge) => {
-        return edge.from;
-      }),
-    ),
-  ];
+  const slotIds = [...new Set(edges.map(prop("from")))];
   return slotIds.map((slotId) => {
     const matching = edges.filter((edge) => {
       return edge.from === slotId;
@@ -186,9 +181,7 @@ function _collectBySlot(edges: readonly RelationEdge[]): StockTextNeighbors[] {
             .filter((edge) => {
               return edge.direction === direction;
             })
-            .map((edge) => {
-              return edge.to;
-            }),
+            .map(prop("to")),
         ),
       ];
       return targets.length > 0 ? targets : undefined;

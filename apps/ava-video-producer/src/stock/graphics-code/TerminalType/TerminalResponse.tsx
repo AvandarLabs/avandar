@@ -19,20 +19,26 @@ type Props = {
 };
 
 /** Renders the terminal response layer for TerminalType. */
-export function TerminalResponse(props: Readonly<Props>): ReactNode {
+export function TerminalResponse({
+  input,
+  motion,
+  frame,
+  shapes,
+  corner,
+  accent,
+  atomic,
+}: Readonly<Props>): ReactNode {
   const slot = getTerminalResponseSlot({
-    text: props.input.response,
+    text: input.response,
     theme: GraphicThemeHooks.useGraphicTheme(),
   });
   return (
-    <g
-      opacity={props.motion.ramp(props.frame, RESPONSE_AT, props.motion.sheet)}
-    >
+    <g opacity={motion.ramp(frame, RESPONSE_AT, motion.sheet)}>
       <rect
         {...getTerminalResponseRectangle()}
-        rx={props.shapes.corner(props.corner.cell)}
-        fill={props.accent}
-        fillOpacity={props.shapes.wash(props.atomic.opacity["6"])}
+        rx={shapes.corner(corner.cell)}
+        fill={accent}
+        fillOpacity={shapes.wash(atomic.opacity["6"])}
       />
       <Text
         slotContext={slot}
@@ -40,9 +46,9 @@ export function TerminalResponse(props: Readonly<Props>): ReactNode {
         x={slot.x}
         y={slot.y}
         size={RESPONSE_SIZE}
-        fill={props.accent}
+        fill={accent}
       >
-        {props.input.response}
+        {input.response}
       </Text>
     </g>
   );

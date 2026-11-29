@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -153,9 +154,7 @@ test("bounded location throws from DisclosedMarker and LocalOffsetMarker when is
   const publicReport = fixtures.report(preset, singleLocation, tallDataFace);
   assert.equal(publicReport.ok, false);
   assert.ok(
-    publicReport.issues.every((issue) => {
-      return issue.slotId === "locations.0.publicIndex";
-    }),
+    publicReport.issues.every(propEq("slotId", "locations.0.publicIndex")),
     JSON.stringify(publicReport.issues),
   );
   assert.doesNotThrow(() => {

@@ -1,6 +1,7 @@
-/** Reject and Replace slot inventory and shipped fixture classification. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Reject and Replace slot inventory and shipped fixture classification. */
+import { prop, propNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { PriorityRejectRevisionScheduleFixtures as fixtures } from "./PriorityRejectRevisionScheduleFixtures";
 
@@ -9,9 +10,7 @@ const preset = "reject-and-replace";
 test("reject and replace declares all seven criterion, decision, option, and rationale slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "criterion",
       "decisionLabels.rejected",
@@ -25,9 +24,9 @@ test("reject and replace declares all seven criterion, decision, option, and rat
 });
 
 test("reject and replace admits Latin fixtures across all faces and classifies CJK dense fixture as Classic-only", () => {
-  const latinFixtures = stockContracts[preset].fixtures.filter((fixture) => {
-    return fixture.id !== "dense";
-  });
+  const latinFixtures = stockContracts[preset].fixtures.filter(
+    propNotEq("id", "dense"),
+  );
   latinFixtures.forEach((fixture) => {
     (["arial", "figtreeStudio", "inter", "jetbrainsMono"] as const).forEach(
       (font) => {

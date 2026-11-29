@@ -1,6 +1,7 @@
-/** Workspace Capacity Extension painted SVG spans and 12-instance checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Workspace Capacity Extension painted SVG spans and 12-instance checks. */
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../motion";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -36,9 +37,9 @@ function _getRequestY(
 }
 
 test("workspace capacity extension checked paint matches Node preflight across pending and seated frames", () => {
-  const input = stockContracts[preset].fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
+  const input = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  )!.input;
   const requestX = 90 + input.existingResources.length * 86;
   ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
     const source = getChartSource(font);

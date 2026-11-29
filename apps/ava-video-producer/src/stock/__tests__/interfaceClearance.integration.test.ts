@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getInterfaceTextSlot } from "../presets/legacy/getInterfaceTextSlot";
@@ -33,11 +34,7 @@ test("neighbor clearance uses actual glyph ascenders rather than only baselines"
   const result = getStockTextLayoutFromSlot(checked);
   assert.equal(result.ok, false);
   if (!result.ok) {
-    assert.ok(
-      result.issues.some((issue) => {
-        return issue.reason === "height-overflow";
-      }),
-    );
+    assert.ok(result.issues.some(propEq("reason", "height-overflow")));
   }
 });
 
@@ -66,7 +63,7 @@ test("generic targets explicitly reject uncertified legacy neighbor ink", () => 
 });
 
 test("classic targets preserve their policy with generic or classic neighbors", () => {
-  for (const font of ["arial", "inter"]) {
+  ["arial", "inter"].forEach((font) => {
     const target = _getSlot("target", "arial", 100);
     const [checked] = getInterfaceTextSlotsWithClearance(
       [target, _getSlot("neighbor", font, 110)],
@@ -74,5 +71,5 @@ test("classic targets preserve their policy with generic or classic neighbors", 
     );
     assert.deepEqual(checked, target);
     assert.equal(getStockTextLayoutFromSlot(checked).ok, true);
-  }
+  });
 });

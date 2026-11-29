@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { HandoverConvoyPracticeSatchelFixtures as fixtures } from "./HandoverConvoyPracticeSatchelFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -196,9 +197,7 @@ test("recipient confirmed handover clamps extreme curated bounds without invalid
     fixtures.extremeTheme(),
   );
   assert.ok(
-    extreme.issues.every((issue) => {
-      return issue.reason !== "invalid-input";
-    }),
+    extreme.issues.every(propNotEq("reason", "invalid-input")),
     JSON.stringify(extreme.issues),
   );
 });

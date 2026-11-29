@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getStockTextPaint } from "../../../primitives/stockTextSlots";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -102,16 +103,10 @@ export function getRehearsalValueEnvelopeTexts(
   const measured = uniqueTexts.map((text) => {
     return _measureCandidate(baseSlot, text);
   });
-  if (
-    measured.some((item) => {
-      return item.kind === "classic";
-    })
-  ) {
+  if (measured.some(propEq("kind", "classic"))) {
     return undefined;
   }
-  const firstFailure = measured.find((item) => {
-    return item.kind === "fail";
-  });
+  const firstFailure = measured.find(propEq("kind", "fail"));
   const passing = measured.flatMap((item) => {
     return item.kind === "pass" ? [item.metrics] : [];
   });

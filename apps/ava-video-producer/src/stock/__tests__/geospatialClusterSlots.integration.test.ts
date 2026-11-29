@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -56,9 +57,7 @@ function _render(
   );
 }
 test("cluster pure producer retains constant, conditional, repeated and literal slots", () => {
-  const ids = _slots().map((slot) => {
-    return slot.slotId;
-  });
+  const ids = _slots().map(prop("slotId"));
   assert.deepEqual(ids, [
     "copy.context",
     "copy.before",
@@ -84,8 +83,8 @@ test("cluster pure producer retains constant, conditional, repeated and literal 
   assert.equal(report.ok, true, JSON.stringify(report.issues));
 });
 test("cluster every fixture retains classic behavior and curated exact declared drawing", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
       const source = getChartSource(font);
       const report = _report(fixture.input, source);
       assert.equal(
@@ -93,7 +92,7 @@ test("cluster every fixture retains classic behavior and curated exact declared 
         true,
         `${font}/${fixture.id}:${JSON.stringify(report.issues)}`,
       );
-      for (const frame of [0, 80, 150]) {
+      [0, 80, 150].forEach((frame) => {
         const markup = _render(fixture.input, source, frame);
         if (font === "arial") {
           assert.doesNotMatch(markup, /data-text-slot=/);
@@ -104,20 +103,20 @@ test("cluster every fixture retains classic behavior and curated exact declared 
             },
           );
           assert.equal(new Set(painted).size, painted.length);
-          for (const id of painted) {
+          painted.forEach((id) => {
             assert.ok(report.layouts[id], id);
             assertGeospatialSlotPaint(report.layouts[id], markup);
-          }
+          });
           assert.equal(painted.length, (markup.match(/<text\b/g) ?? []).length);
         }
-      }
-    }
-  }
+      });
+    });
+  });
 });
 test("cluster structural and classic semantics reject the same malformed membership", () => {
   const capability = stockContracts["map-cluster-unfold"].textLayout;
   assert.ok(capability);
-  for (const input of invalidInputs) {
+  invalidInputs.forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -125,7 +124,7 @@ test("cluster structural and classic semantics reject the same malformed members
     const structural = capability.structuralSchema.safeParse(input);
     assert.ok(!standalone.success && !structural.success);
     assert.deepEqual(standalone.error.issues, structural.error.issues);
-  }
+  });
 });
 
 test("cluster potential stationary badges omit provably unreachable singleton anchors", () => {
@@ -171,9 +170,7 @@ test("cluster stationary certificates retain duplicates, genuine crossings and c
   };
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
   const slots = getMapClusterLocationSlots(input, theme);
-  const conditional = slots.find((slot) => {
-    return slot.slotId === "locations.stationary.0";
-  });
+  const conditional = slots.find(propEq("slotId", "locations.stationary.0"));
   assert.ok(conditional && conditional.policy === "single-line");
   assert.deepEqual(conditional.envelopeTexts, ["2"]);
   assert.deepEqual(conditional.fieldPath, ["points", 0]);
@@ -203,16 +200,14 @@ test("cluster stationary certificates retain duplicates, genuine crossings and c
     }),
   };
   assert.ok(
-    getMapClusterLocationSlots(skew, theme).some((slot) => {
-      return slot.slotId === "locations.stationary.0";
-    }),
+    getMapClusterLocationSlots(skew, theme).some(
+      propEq("slotId", "locations.stationary.0"),
+    ),
   );
-  const dense = contract.fixtures.find((fixture) => {
-    return fixture.id === "dense";
-  })!.input;
-  const duplicate = getMapClusterLocationSlots(dense, theme).find((slot) => {
-    return slot.slotId === "locations.stationary.0";
-  });
+  const dense = contract.fixtures.find(propEq("id", "dense"))!.input;
+  const duplicate = getMapClusterLocationSlots(dense, theme).find(
+    propEq("slotId", "locations.stationary.0"),
+  );
   assert.ok(duplicate && duplicate.policy === "single-line");
   assert.deepEqual(duplicate.envelopeTexts, ["8"]);
 });
@@ -264,16 +259,12 @@ test("cluster literal IDs retain raw markers and casing while hidden unsupported
       return index === 0 ? { ...point, id: "界" } : point;
     }),
   };
-  assert.ok(
-    _report(unsupported).issues.some((issue) => {
-      return issue.slotId === "points.0.id";
-    }),
-  );
+  assert.ok(_report(unsupported).issues.some(propEq("slotId", "points.0.id")));
   assert.equal(_report({ ...unsupported, showMemberIds: false }).ok, true);
   assert.ok(
-    !_slots({ ...unsupported, showMemberIds: false }).some((slot) => {
-      return slot.slotId === "points.0.id";
-    }),
+    !_slots({ ...unsupported, showMemberIds: false }).some(
+      propEq("slotId", "points.0.id"),
+    ),
   );
 });
 test("cluster unbudgeted classic IDs and badges retain large role edits while generic enforces actual bounds", () => {
@@ -284,11 +275,7 @@ test("cluster unbudgeted classic IDs and badges retain large role edits while ge
   });
   const report = _report(DEFAULT_INPUT, source("figtreeStudio"));
   assert.equal(report.ok, false);
-  assert.ok(
-    report.issues.some((issue) => {
-      return issue.slotId === "locations.source.0";
-    }),
-  );
+  assert.ok(report.issues.some(propEq("slotId", "locations.source.0")));
 });
 
 test("cluster badge family inheritance and literal data role retain distinct scoped provenance", () => {
@@ -317,12 +304,8 @@ test("cluster badge family inheritance and literal data role retain distinct sco
     },
   });
   const slots = _slots(DEFAULT_INPUT, source);
-  const badge = slots.find((slot) => {
-    return slot.slotId === "locations.source.0";
-  })!;
-  const id = slots.find((slot) => {
-    return slot.slotId === "points.0.id";
-  })!;
+  const badge = slots.find(propEq("slotId", "locations.source.0"))!;
+  const id = slots.find(propEq("slotId", "points.0.id"))!;
   assert.equal(badge.role.fontId, "figtreeStudio");
   assert.equal(id.role.fontId, "inter");
   assert.equal(badge.role.fontWeight, 700);

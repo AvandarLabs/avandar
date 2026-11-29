@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SocialSectorLearningFixtures as fixtures } from "./SocialSectorLearningFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -126,9 +127,7 @@ test("returning learner worktable guards travel easing and omits unmounted activ
   const slotIds = new Set(
     fixtures
       .slots(preset, threeActivityInput, largeStaggerSource)
-      .map((slot) => {
-        return slot.slotId;
-      }),
+      .map(prop("slotId")),
   );
   assert.equal(slotIds.has("returnActivities.0.label"), true);
   assert.equal(slotIds.has("returnActivities.2.label"), false);
@@ -147,9 +146,7 @@ test("returning learner worktable detects foreground card occlusion at zero stag
   );
   assert.equal(multiReport.ok, false);
   assert.ok(
-    multiReport.issues.some((issue) => {
-      return issue.slotId === "returnActivities.0.paperNumber";
-    }),
+    multiReport.issues.some(propEq("slotId", "returnActivities.0.paperNumber")),
     JSON.stringify(multiReport.issues),
   );
   const singleInput = stockContracts[preset].fixtures[1].input;

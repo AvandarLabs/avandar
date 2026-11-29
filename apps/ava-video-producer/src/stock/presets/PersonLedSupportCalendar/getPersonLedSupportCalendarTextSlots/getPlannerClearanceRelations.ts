@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../PersonLedSupportCalendar.schema";
 
@@ -109,9 +110,7 @@ export function getPlannerClearanceRelations(
   const bandIds = input.timeBands.map((_band, index) => {
     return `timeBands.${index}.label`;
   });
-  const supportIndex = input.commitments.findIndex((item) => {
-    return item.kind === "support";
-  });
+  const supportIndex = input.commitments.findIndex(propEq("kind", "support"));
   const proposalId =
     supportIndex >= 0 ? `commitments.${supportIndex}.proposalLabel` : undefined;
   const proposal = proposalId ? [proposalId] : [];

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ParcelPopulationConversationWorksFixtures as fixtures } from "./ParcelPopulationConversationWorksFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -172,18 +173,8 @@ test("parcel setback inset admits valid tempo scaling and skips diagnostics on b
     blankParcel,
     _patchOvershoot("travel", [0.3, 2, 0.6, 2]),
   );
-  assert.equal(
-    roughBox.issues.some((issue) => {
-      return issue.slotId === "copy.parcel";
-    }),
-    false,
-  );
-  assert.equal(
-    overshoot.issues.some((issue) => {
-      return issue.slotId === "copy.parcel";
-    }),
-    false,
-  );
+  assert.equal(roughBox.issues.some(propEq("slotId", "copy.parcel")), false);
+  assert.equal(overshoot.issues.some(propEq("slotId", "copy.parcel")), false);
 });
 
 function _createShieldedZeroSetbackInput(): Input {

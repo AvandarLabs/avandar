@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -170,18 +171,10 @@ function _getSelectedRowStates(
     };
   });
   return {
-    selectedRowVisible: rows.map((row) => {
-      return row.visible;
-    }),
-    selectedRowY: rows.map((row) => {
-      return row.cellY;
-    }),
-    selectedRowGuideVisible: rows.map((row) => {
-      return row.guideVisible;
-    }),
-    selectedRowGuideY: rows.map((row) => {
-      return row.guideY;
-    }),
+    selectedRowVisible: rows.map(prop("visible")),
+    selectedRowY: rows.map(prop("cellY")),
+    selectedRowGuideVisible: rows.map(prop("guideVisible")),
+    selectedRowGuideY: rows.map(prop("guideY")),
   };
 }
 

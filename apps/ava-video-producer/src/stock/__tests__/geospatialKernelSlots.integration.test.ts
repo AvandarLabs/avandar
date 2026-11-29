@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -59,16 +60,11 @@ function _render(input: Input, source = getChartSource(), frame = 150) {
   );
 }
 test("kernel complete fixture inventories agree with preflight and checked SVG", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
-    for (const fixture of contract.fixtures) {
+  ["arial", "figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+    contract.fixtures.forEach((fixture) => {
       const source = getChartSource(font);
       const slots = _slots(fixture.input, source);
-      assert.deepEqual(
-        slots.map((slot) => {
-          return slot.slotId;
-        }),
-        _ids(fixture.input),
-      );
+      assert.deepEqual(slots.map(prop("slotId")), _ids(fixture.input));
       const report = getTextFitReportFromContent({
         item: contract.id,
         revision: 0,
@@ -88,19 +84,19 @@ test("kernel complete fixture inventories agree with preflight and checked SVG",
           assertGeospatialSlotPaint(layout, markup);
         });
       }
-    }
-  }
+    });
+  });
 });
 test("kernel checked structural capability preserves exact semantic failures", () => {
   const capability = stockContracts["kernel-density-spread"].textLayout;
   assert.ok(capability);
-  for (const input of [
+  [
     ...invalidInputs,
     {
       ...DEFAULT_INPUT,
       labels: { ...DEFAULT_INPUT.labels, radius: "x".repeat(29) },
     },
-  ]) {
+  ].forEach((input) => {
     assert.throws(() => {
       return _slots(input);
     });
@@ -108,7 +104,7 @@ test("kernel checked structural capability preserves exact semantic failures", (
     const structural = capability.structuralSchema.safeParse(input);
     assert.ok(!classic.success && !structural.success);
     assert.deepEqual(classic.error.issues, structural.error.issues);
-  }
+  });
 });
 
 function _patch(font: string, graphic: object) {
@@ -145,7 +141,7 @@ test("kernel legend has a real font boundary against its authored gradient bar",
   assert.doesNotThrow(() => {
     return _render(DEFAULT_INPUT, source("figtreeStudio"));
   });
-  for (const font of ["inter", "jetbrainsMono"]) {
+  ["inter", "jetbrainsMono"].forEach((font) => {
     const report = getTextFitReportFromContent({
       item: contract.id,
       revision: 0,
@@ -170,7 +166,7 @@ test("kernel legend has a real font boundary against its authored gradient bar",
     assert.throws(() => {
       return _render(DEFAULT_INPUT, source(font));
     }, /legend\.minimum/);
-  }
+  });
 });
 test("kernel raw SVG slots retain composite native styles and classic unbudgeted roles", async () => {
   const { getGeospatialHugeSource } = await import("./geospatialSlotFixtures");
@@ -202,9 +198,7 @@ test("kernel raw SVG slots retain composite native styles and classic unbudgeted
       data: { family: "jetbrainsMono", weight: 700, transform: "uppercase" },
     }),
   );
-  const minimum = slots.find((slot) => {
-    return slot.slotId === "legend.minimum";
-  })!;
+  const minimum = slots.find(propEq("slotId", "legend.minimum"))!;
   assert.equal(minimum.role.fontId, "inter");
   assert.equal(minimum.role.fontWeight, 700);
   assert.equal(minimum.role.textTransform, undefined);
@@ -220,10 +214,8 @@ test("kernel current radius paint retains the report identity and bounded envelo
     await import("../contracts/stockTextLayout/getStockTextLayoutFromSlot");
   const source = getChartSource();
   const theme = makeResolvedVideoThemeFromSource(source);
-  const slot = _slots(DEFAULT_INPUT, source).find((entry) => {
-    return entry.slotId === "radii";
-  })!;
-  for (const frame of [0, 120, 150]) {
+  const slot = _slots(DEFAULT_INPUT, source).find(propEq("slotId", "radii"))!;
+  [0, 120, 150].forEach((frame) => {
     const { radius } = getKernelSamplesFromInput({
       input: DEFAULT_INPUT,
       frame,
@@ -238,7 +230,7 @@ test("kernel current radius paint retains the report identity and bounded envelo
       measured.value,
       _render(DEFAULT_INPUT, source, frame),
     );
-  }
+  });
 });
 
 test("kernel-density-spread omitted input expands independently of checked structural validation", () => {

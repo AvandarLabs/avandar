@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import {
   getStockLabelSlot,
@@ -51,11 +52,7 @@ function _getModeLabelMotionBottom(
   if (endFrame < startFrame || lines.length === 0) {
     return settledCopyTop;
   }
-  const labelTop = Math.min(
-    ...lines.map((line) => {
-      return line.yMin;
-    }),
-  );
+  const labelTop = Math.min(...lines.map(prop("yMin")));
   return getPickerFrameRange(startFrame, endFrame).reduce<number>(
     (limit, frame) => {
       return getPickerCopyBoxesAtFrame(waypoints, frame, theme).reduce<number>(
@@ -164,11 +161,7 @@ function _getCountStepMotionTop(
   if (endFrame < 94 || lines.length === 0) {
     return settledBottom;
   }
-  const stepBottom = Math.max(
-    ...lines.map((line) => {
-      return line.yMax;
-    }),
-  );
+  const stepBottom = Math.max(...lines.map(prop("yMax")));
   return getPickerFrameRange(94, endFrame).reduce<number>((limit, frame) => {
     return getPickerCopyBoxesAtFrame(waypoints, frame, theme).reduce<number>(
       (innerLimit, copyBox) => {

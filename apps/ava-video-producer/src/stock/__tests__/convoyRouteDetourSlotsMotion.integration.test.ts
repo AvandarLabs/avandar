@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { HandoverConvoyPracticeSatchelFixtures as fixtures } from "./HandoverConvoyPracticeSatchelFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -158,9 +159,7 @@ test("convoy route detour rejects rough shape, admits rough box, and admits Clas
   });
   const extreme = fixtures.report(preset, input, fixtures.extremeTheme());
   assert.ok(
-    extreme.issues.every((issue) => {
-      return issue.reason !== "invalid-input";
-    }),
+    extreme.issues.every(propNotEq("reason", "invalid-input")),
     JSON.stringify(extreme.issues),
   );
 });

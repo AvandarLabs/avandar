@@ -2,16 +2,19 @@ import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getS
 import { GenericText } from "../../graphics-common/GenericText";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
+
+type Props = {
+  slot: SingleLineTextSlot;
+  children: ReactNode;
+  fill?: string;
+};
+
 /** Keeps native classic markup and paints the exact declared generic style. */
 export function GeospatialRawText({
   slot,
   children,
   fill,
-}: Readonly<{
-  slot: SingleLineTextSlot;
-  children: ReactNode;
-  fill?: string;
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const measured = getStockTextLayoutFromSlot(slot);
   if (!measured.ok) {
     throw new Error(

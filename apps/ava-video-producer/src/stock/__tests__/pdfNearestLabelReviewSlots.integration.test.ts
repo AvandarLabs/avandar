@@ -1,6 +1,7 @@
-/** PDF Nearest Label Review checked text slot inventory and fixtures. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** PDF Nearest Label Review checked text slot inventory and fixtures. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { ReviewPushdownCachePlanFixtures as fixtures } from "./ReviewPushdownCachePlanFixtures";
@@ -9,56 +10,44 @@ const preset = "pdf-nearest-label-review";
 
 test("pdf nearest label review declares copy, source figure, candidate rails, extraction row, and conditional status slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, defaultInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.context",
-      "copy.source",
-      "copy.result",
-      "figure.text",
-      "labels.0.index",
-      "labels.0.text",
-      "labels.0.distance",
-      "labels.1.index",
-      "labels.1.text",
-      "labels.1.distance",
-      "extraction.label",
-      "extraction.figure",
-      "extraction.coordinates",
-      "status.ratioLabel",
-      "status.ratioValue",
-      "status.ambiguity",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, defaultInput).map(prop("slotId")), [
+    "copy.context",
+    "copy.source",
+    "copy.result",
+    "figure.text",
+    "labels.0.index",
+    "labels.0.text",
+    "labels.0.distance",
+    "labels.1.index",
+    "labels.1.text",
+    "labels.1.distance",
+    "extraction.label",
+    "extraction.figure",
+    "extraction.coordinates",
+    "status.ratioLabel",
+    "status.ratioValue",
+    "status.ambiguity",
+  ]);
 
   const changedInput = stockContracts[preset].fixtures[3].input;
-  assert.deepEqual(
-    fixtures.slots(preset, changedInput).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "copy.context",
-      "copy.source",
-      "copy.result",
-      "figure.text",
-      "labels.0.index",
-      "labels.0.text",
-      "labels.1.index",
-      "labels.1.text",
-      "extraction.label",
-      "extraction.figure",
-      "extraction.coordinates",
-      "status.ambiguity",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, changedInput).map(prop("slotId")), [
+    "copy.context",
+    "copy.source",
+    "copy.result",
+    "figure.text",
+    "labels.0.index",
+    "labels.0.text",
+    "labels.1.index",
+    "labels.1.text",
+    "extraction.label",
+    "extraction.figure",
+    "extraction.coordinates",
+    "status.ambiguity",
+  ]);
 
   const unresolvedInput = stockContracts[preset].fixtures[4].input;
   assert.deepEqual(
-    fixtures.slots(preset, unresolvedInput).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, unresolvedInput).map(prop("slotId")),
     [
       "copy.context",
       "copy.source",

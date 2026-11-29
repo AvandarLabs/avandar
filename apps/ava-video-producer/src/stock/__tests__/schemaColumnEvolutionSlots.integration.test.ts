@@ -1,6 +1,7 @@
-/** Schema Column Evolution checked text slot inventory and fixture checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Schema Column Evolution checked text slot inventory and fixture checks. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { EvolutionReleaseFixtures as fixtures } from "./EvolutionReleaseFixtures";
@@ -9,54 +10,44 @@ const preset = "schema-column-evolution";
 
 test("schema column evolution declares captions, headers, earlier rows, and later row slots", () => {
   const input = stockContracts[preset].defaultInput;
-  assert.deepEqual(
-    fixtures.slots(preset, input).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "phaseLabels.before",
-      "phaseLabels.expanded",
-      "phaseLabels.later",
-      "evidenceLabel",
-      "fields.existingLabel",
-      "fields.addedLabel",
-      "earlierRecords.0.label",
-      "earlierRecords.0.id",
-      "earlierRecords.0.recordedValue",
-      "earlierRecords.0.addedValue",
-      "earlierRecords.1.label",
-      "earlierRecords.1.id",
-      "earlierRecords.1.recordedValue",
-      "earlierRecords.1.addedValue",
-      "laterRecord.label",
-      "laterRecord.id",
-      "laterRecord.recordedValue",
-      "laterRecord.addedValue",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, input).map(prop("slotId")), [
+    "phaseLabels.before",
+    "phaseLabels.expanded",
+    "phaseLabels.later",
+    "evidenceLabel",
+    "fields.existingLabel",
+    "fields.addedLabel",
+    "earlierRecords.0.label",
+    "earlierRecords.0.id",
+    "earlierRecords.0.recordedValue",
+    "earlierRecords.0.addedValue",
+    "earlierRecords.1.label",
+    "earlierRecords.1.id",
+    "earlierRecords.1.recordedValue",
+    "earlierRecords.1.addedValue",
+    "laterRecord.label",
+    "laterRecord.id",
+    "laterRecord.recordedValue",
+    "laterRecord.addedValue",
+  ]);
   const hiddenVersions = { ...input, showVersionLabels: false };
-  assert.deepEqual(
-    fixtures.slots(preset, hiddenVersions).map((slot) => {
-      return slot.slotId;
-    }),
-    [
-      "evidenceLabel",
-      "fields.existingLabel",
-      "fields.addedLabel",
-      "earlierRecords.0.label",
-      "earlierRecords.0.id",
-      "earlierRecords.0.recordedValue",
-      "earlierRecords.0.addedValue",
-      "earlierRecords.1.label",
-      "earlierRecords.1.id",
-      "earlierRecords.1.recordedValue",
-      "earlierRecords.1.addedValue",
-      "laterRecord.label",
-      "laterRecord.id",
-      "laterRecord.recordedValue",
-      "laterRecord.addedValue",
-    ],
-  );
+  assert.deepEqual(fixtures.slots(preset, hiddenVersions).map(prop("slotId")), [
+    "evidenceLabel",
+    "fields.existingLabel",
+    "fields.addedLabel",
+    "earlierRecords.0.label",
+    "earlierRecords.0.id",
+    "earlierRecords.0.recordedValue",
+    "earlierRecords.0.addedValue",
+    "earlierRecords.1.label",
+    "earlierRecords.1.id",
+    "earlierRecords.1.recordedValue",
+    "earlierRecords.1.addedValue",
+    "laterRecord.label",
+    "laterRecord.id",
+    "laterRecord.recordedValue",
+    "laterRecord.addedValue",
+  ]);
 });
 
 test("schema column evolution classifies all shipped fixtures honestly across Classic and curated faces", () => {

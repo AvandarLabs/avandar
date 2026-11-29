@@ -8,20 +8,27 @@ type Props = Pick<
   "input" | "groupIndex" | "x" | "tokens" | "accent" | "scales"
 >;
 /** Render the reunion acceptance. */
-export function ReunionAcceptance(props: Readonly<Props>): ReactNode {
+export function ReunionAcceptance({
+  groupIndex,
+  input,
+  x,
+  tokens,
+  accent,
+  scales,
+}: Readonly<Props>): ReactNode {
   return (
     <g>
       <ReunionCheckedLabel
-        slotId={`invitations.${props.groupIndex}.acceptance`}
-        text={props.input.invitationLabels.acceptance}
+        slotId={`invitations.${groupIndex}.acceptance`}
+        text={input.invitationLabels.acceptance}
       />
       <g data-acceptance-mark>
         <SketchedShape
-          shape={{ kind: "path", d: `M${props.x + 180} 282 l6 6 l12 -17` }}
-          profile={props.tokens.sketch.shape}
+          shape={{ kind: "path", d: `M${x + 180} 282 l6 6 l12 -17` }}
+          profile={tokens.sketch.shape}
           fill="none"
-          stroke={props.accent}
-          strokeWidth={props.scales.stroke(props.tokens.stroke.emphasis)}
+          stroke={accent}
+          strokeWidth={scales.stroke(tokens.stroke.emphasis)}
         />
       </g>
     </g>

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { SocialSectorLearningFixtures as fixtures } from "./SocialSectorLearningFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
@@ -165,9 +166,7 @@ test("fraction material translation clamps extreme-theme post-clearance bounds w
   );
   const report = fixtures.report(preset, input, extremeSource);
   assert.equal(
-    report.issues.some((issue) => {
-      return issue.reason === "invalid-input";
-    }),
+    report.issues.some(propEq("reason", "invalid-input")),
     false,
     JSON.stringify(report.issues),
   );

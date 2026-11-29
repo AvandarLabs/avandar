@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getFontDependenciesFromStockSource } from "../fontDependencies/hostFontDependencyHelpers";
 import { evaluateStockRequestTextFit } from "./evaluateStockRequestTextFit";
@@ -33,9 +34,7 @@ export function getStockRequestTextFitReport(
     scopePath: `stock:${request.preset}`,
     fieldPrefix: ["input"],
   });
-  const hasInvalid = evaluation.issues.some((issue) => {
-    return issue.reason === "invalid-input";
-  });
+  const hasInvalid = evaluation.issues.some(propEq("reason", "invalid-input"));
   const filmFontSignature = hasInvalid
     ? ""
     : getFontDependenciesFromStockSource({

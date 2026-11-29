@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getStratifiedClearanceRelations } from "../presets/StratifiedSpatialSample/getStratifiedSpatialSampleTextSlots/getStratifiedClearanceRelations";
 import {
@@ -285,12 +286,7 @@ test("stratified spatial sample clamps extreme post-clearance bounds without emi
   );
   const report = fixtures.report(preset, dense, extremeSource);
   assert.equal(report.ok, false);
-  assert.deepEqual(
-    report.issues.filter((issue) => {
-      return issue.reason === "invalid-input";
-    }),
-    [],
-  );
+  assert.deepEqual(report.issues.filter(propEq("reason", "invalid-input")), []);
   assert.throws(() => {
     return fixtures.render(preset, dense, extremeSource, 150);
   });

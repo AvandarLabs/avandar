@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 
-for (const preset of ["bar-race", "line-trace", "metric-counter"] as const) {
+(["bar-race", "line-trace", "metric-counter"] as const).forEach((preset) => {
   test(`${preset} registers complete checked typography`, () => {
     assert.ok(stockContracts[preset].textLayout);
   });
-}
+});
 
 import {
   CHART_PRESETS,
@@ -16,10 +17,10 @@ import {
   getChartExpectedIds,
 } from "./chartSlots.fixtures";
 
-for (const preset of CHART_PRESETS) {
+CHART_PRESETS.forEach((preset) => {
   test(`${preset} fixture reports match all painted text identities`, () => {
-    for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
-      for (const fixture of stockContracts[preset].fixtures) {
+    ["figtreeStudio", "inter", "jetbrainsMono"].forEach((font) => {
+      stockContracts[preset].fixtures.forEach((fixture) => {
         const source = getChartSource(font);
         const report = getChartReport(preset, fixture.input, source);
         assert.equal(
@@ -38,11 +39,11 @@ for (const preset of CHART_PRESETS) {
           Object.keys(report.layouts),
           getChartExpectedIds(preset, fixture.input),
         );
-        const expected = Object.keys(report.layouts).filter((id) => {
-          return id !== "displayCopy.periodTransition";
-        });
+        const expected = Object.keys(report.layouts).filter(
+          valNotEq("displayCopy.periodTransition"),
+        );
         assert.deepEqual([...ids].sort(), expected.sort());
-      }
-    }
+      });
+    });
   });
-}
+});

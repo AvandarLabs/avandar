@@ -1,6 +1,7 @@
-/** Checked Capability Matrix painted SVG spans and twelve-instance coverage. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Checked Capability Matrix painted SVG spans and twelve-instance coverage. */
+import { propNotEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralCaptionFixtures as fixtures } from "./GeneralCaptionFixtures";
@@ -11,9 +12,7 @@ const preset = "capability-matrix";
 
 test("capability matrix checked paint matches Node preflight across admitted fixtures and poses", () => {
   stockContracts[preset].fixtures
-    .filter((fixture) => {
-      return fixture.id !== "dense";
-    })
+    .filter(propNotEq("id", "dense"))
     .forEach((fixture) => {
       ["figtreeStudio", "inter", "jetbrainsMono"]
         .filter((font) => {

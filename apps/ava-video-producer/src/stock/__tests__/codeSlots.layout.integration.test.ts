@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -138,7 +139,7 @@ test("the last scan row uses the panel edge without reserving an unpainted separ
   );
 });
 test("rough generic code geometry fails explicitly while classic remains supported", () => {
-  for (const preset of ["code-focus", "terminal-type", "scan-lines"] as const) {
+  (["code-focus", "terminal-type", "scan-lines"] as const).forEach((preset) => {
     const source = getScopedVideoThemeSource({
       outer: getCodeSource(),
       inner: {
@@ -163,15 +164,11 @@ test("rough generic code geometry fails explicitly while classic remains support
       source,
     );
     assert.equal(report.ok, false);
-    assert.ok(
-      report.issues.some((issue) => {
-        return issue.reason === "unsupported-geometry";
-      }),
-    );
+    assert.ok(report.issues.some(propEq("reason", "unsupported-geometry")));
     assert.throws(() => {
       return renderCode(preset, stockContracts[preset].defaultInput, source);
     }, /unsupported-geometry/);
-  }
+  });
 });
 
 test("first scan row uses the panel interior without inventing a preceding separator", () => {

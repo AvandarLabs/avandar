@@ -9,6 +9,19 @@ import type { ReactNode } from "react";
 
 type Props = Drawing;
 
+function _getSelectedCount(props: Readonly<Props>): number {
+  return Math.round(
+    props.cohort.dots
+      .slice(0, props.cohort.selectedTotal)
+      .reduce((total, _, index) => {
+        return (
+          total +
+          props.motion.ramp(props.frame, FILL_AT + index, props.motion.chip)
+        );
+      }, 0),
+  );
+}
+
 /** Renders the cohort count layer for DotMatrix. */
 export function CohortCount(props: Readonly<Props>): ReactNode {
   const selected = _getSelectedCount(props);
@@ -49,18 +62,5 @@ export function CohortCount(props: Readonly<Props>): ReactNode {
         {props.input.cohortLabel}
       </ChartText>
     </>
-  );
-}
-
-function _getSelectedCount(props: Readonly<Props>): number {
-  return Math.round(
-    props.cohort.dots
-      .slice(0, props.cohort.selectedTotal)
-      .reduce((total, _, index) => {
-        return (
-          total +
-          props.motion.ramp(props.frame, FILL_AT + index, props.motion.chip)
-        );
-      }, 0),
   );
 }

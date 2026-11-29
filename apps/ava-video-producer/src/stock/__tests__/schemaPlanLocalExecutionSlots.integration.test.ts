@@ -1,6 +1,7 @@
-/** Schema Plan Local Execution checked text slot inventory and fixtures. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Schema Plan Local Execution checked text slot inventory and fixtures. */
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { ReviewPushdownCachePlanFixtures as fixtures } from "./ReviewPushdownCachePlanFixtures";
 
@@ -9,9 +10,7 @@ const preset = "schema-plan-local-execution";
 test("schema plan local execution declares captions, local rows, exchange cards, and local query result slots", () => {
   const defaultInput = stockContracts[preset].defaultInput;
   assert.deepEqual(
-    fixtures.slots(preset, defaultInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, defaultInput, fixtures.theme()).map(prop("slotId")),
     [
       "boundaryLabels.local",
       "boundaryLabels.remote",
@@ -41,9 +40,7 @@ test("schema plan local execution declares captions, local rows, exchange cards,
 
   const minimumInput = stockContracts[preset].fixtures[1].input;
   assert.deepEqual(
-    fixtures.slots(preset, minimumInput, fixtures.theme()).map((slot) => {
-      return slot.slotId;
-    }),
+    fixtures.slots(preset, minimumInput, fixtures.theme()).map(prop("slotId")),
     [
       "boundaryLabels.local",
       "boundaryLabels.remote",

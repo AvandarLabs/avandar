@@ -1,6 +1,7 @@
-/** Prose Measurement Ledger face, legacy-role, underline, and card checks. */
 import assert from "node:assert/strict";
 import test from "node:test";
+/** Prose Measurement Ledger face, legacy-role, underline, and card checks. */
+import { propEq } from "@avandar/utils";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
@@ -171,9 +172,7 @@ test("prose measurement ledger enforces rounded observation card corner insets a
     base,
     getChartSource("figtreeStudio", 1.5),
   );
-  const copyResultSlot = defaultSlots.find((slot) => {
-    return slot.slotId === "copy.result";
-  });
+  const copyResultSlot = defaultSlots.find(propEq("slotId", "copy.result"));
   assert.ok(copyResultSlot?.availableBounds);
   assert.equal(
     copyResultSlot.availableBounds.y + copyResultSlot.availableBounds.height,
@@ -190,12 +189,12 @@ test("prose measurement ledger enforces rounded observation card corner insets a
     base,
     _patchSemantic({ corner: { scale: 0 } }, "figtreeStudio", 1.5),
   );
-  const roundedLabel = roundedSlots.find((slot) => {
-    return slot.slotId === "observations.subject.label";
-  });
-  const unroundedLabel = unroundedSlots.find((slot) => {
-    return slot.slotId === "observations.subject.label";
-  });
+  const roundedLabel = roundedSlots.find(
+    propEq("slotId", "observations.subject.label"),
+  );
+  const unroundedLabel = unroundedSlots.find(
+    propEq("slotId", "observations.subject.label"),
+  );
   assert.ok(roundedLabel?.availableBounds && unroundedLabel?.availableBounds);
   assert.ok(roundedLabel.availableBounds.x > unroundedLabel.availableBounds.x);
   assert.ok(

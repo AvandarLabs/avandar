@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getBoundsClearedOfObstacles } from "../../../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
@@ -122,9 +123,7 @@ export function getPocketCartridgeSlots(
     .filter((pose) => {
       return pose.cartridgeVisible;
     })
-    .map((pose) => {
-      return pose.cartridgeY;
-    });
+    .map(prop("cartridgeY"));
   const sampledYs = visibleYs.length > 0 ? visibleYs : [130];
   const diagnostic = getPocketSlotDiagnostic({
     theme,

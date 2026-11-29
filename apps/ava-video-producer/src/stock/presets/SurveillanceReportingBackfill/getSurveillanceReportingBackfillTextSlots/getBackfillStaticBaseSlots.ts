@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getStockLabelSlot } from "../../../primitives/stockTextSlots";
 import { SURVEILLANCE_BACKFILL_ITEM } from "../SurveillanceReportingBackfillTextGeometry";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
@@ -63,9 +64,7 @@ function _createTopHeaderSpecs(input: Readonly<Input>): StaticSlotSpec[] {
 }
 
 function _createLowerHeaderSpecs(input: Readonly<Input>): StaticSlotSpec[] {
-  const earlier = input.records.filter((record) => {
-    return record.firstSnapshot === 0;
-  }).length;
+  const earlier = input.records.filter(propEq("firstSnapshot", 0)).length;
   const { copy } = input;
   return [
     _createSpec(

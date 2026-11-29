@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { getReturnClearanceRelations } from "../presets/ReferralReturnAcknowledgement/getReferralReturnAcknowledgementTextSlots/getReturnClearanceRelations";
 import {
@@ -272,9 +273,7 @@ test("referral-return-acknowledgement clamps extreme post-clearance bounds witho
     const checked = report(PRESET, input, extremeSource);
     assert.equal(checked.ok, false);
     assert.deepEqual(
-      checked.issues.filter((issue) => {
-        return issue.reason === "invalid-input";
-      }),
+      checked.issues.filter(propEq("reason", "invalid-input")),
       [],
     );
   });
