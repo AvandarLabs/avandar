@@ -62,31 +62,35 @@ function _getLayerStrokeObstacles(
   pose: Readonly<GisFramePose>,
   metrics: Readonly<GisThemeMetrics>,
 ): Pick<GisPoseObstacles, "boxes" | "segments"> {
-  const boxes: StockObstacleBox[] = [];
-  const segments: GisStrokedSegment[] = [];
-  if (input.showLayerOutlines || pose.frame < 108) {
-    input.layers.forEach((layer, index) => {
-      const dx = (index === 0 ? -24 : 24) * (1 - pose.registration);
-      const dy = (index === 0 ? 18 : -18) * (1 - pose.registration);
-      const poly = getGisClosedPolygonObstacles(
-        _translatePolygon(layer.polygon, dx, dy),
-        metrics.outlineHalf,
-      );
-      boxes.push(...poly.boxes);
-      segments.push(...poly.segments);
-    });
-  }
-  if (pose.reveal > 0) {
-    input.layers.forEach((layer) => {
-      const poly = getGisClosedPolygonObstacles(
-        _translatePolygon(layer.polygon, 0, 0),
-        metrics.heavyHalf,
-      );
-      boxes.push(...poly.boxes);
-      segments.push(...poly.segments);
-    });
-  }
-  return { boxes, segments };
+  const outlinePolygons =
+    input.showLayerOutlines || pose.frame < 108
+      ? input.layers.map((layer, index) => {
+          const dx = (index === 0 ? -24 : 24) * (1 - pose.registration);
+          const dy = (index === 0 ? 18 : -18) * (1 - pose.registration);
+          return getGisClosedPolygonObstacles(
+            _translatePolygon(layer.polygon, dx, dy),
+            metrics.outlineHalf,
+          );
+        })
+      : [];
+  const revealPolygons =
+    pose.reveal > 0
+      ? input.layers.map((layer) => {
+          return getGisClosedPolygonObstacles(
+            _translatePolygon(layer.polygon, 0, 0),
+            metrics.heavyHalf,
+          );
+        })
+      : [];
+  const polygons = [...outlinePolygons, ...revealPolygons];
+  return {
+    boxes: polygons.flatMap((polygon) => {
+      return polygon.boxes;
+    }),
+    segments: polygons.flatMap((polygon) => {
+      return polygon.segments;
+    }),
+  };
 }
 
 function _getHouseholdObstacles(
@@ -94,27 +98,27 @@ function _getHouseholdObstacles(
   metrics: Readonly<GisThemeMetrics>,
   minHouseholdIndex: number,
 ): GisPoseObstacles {
-  const boxes: StockObstacleBox[] = [];
-  const segments: GisStrokedSegment[] = [];
-  const circles: GisCircleObstacle[] = [];
-  pose.badges.slice(minHouseholdIndex).forEach((badge) => {
-    circles.push(
+  const badges = pose.badges.slice(minHouseholdIndex);
+  const circles: GisCircleObstacle[] = badges.flatMap((badge) => {
+    return [
       { cx: badge.mapX, cy: badge.mapY, radius: 3 },
       {
         cx: badge.x,
         cy: badge.y,
         radius: GIS_BADGE_RADIUS + metrics.defaultHalf,
       },
-    );
-    segments.push({
+    ];
+  });
+  const segments: GisStrokedSegment[] = badges.map((badge) => {
+    return {
       x1: badge.mapX,
       y1: badge.mapY,
       x2: badge.x,
       y2: badge.y,
       halfStroke: GIS_LEADER_HALF_STROKE,
-    });
+    };
   });
-  return { boxes, segments, circles };
+  return { boxes: [], segments, circles };
 }
 
 /** Collects map polygon, bracket, anchor, leader, and badge obstacles. */

@@ -124,16 +124,29 @@ export function getStratifiedSlotDiagnostic(
   });
 }
 
+type CountTriple = readonly [number, number, number];
+
+function _mapCountTriple(
+  triple: CountTriple,
+  transform: (value: number, index: number) => number,
+): CountTriple {
+  return [
+    transform(triple[0], 0),
+    transform(triple[1], 1),
+    transform(triple[2], 2),
+  ];
+}
+
 function _sampleCountTriple(
   frame: number,
-  totals: readonly [number, number, number],
+  totals: CountTriple,
   listStagger: number,
   theme: ResolvedVideoTheme,
 ): {
-  displayedCounts: readonly [number, number, number];
-  countOpacities: readonly [number, number, number];
+  displayedCounts: CountTriple;
+  countOpacities: CountTriple;
 } {
-  const displayedCounts = totals.map((quantity, index) => {
+  const displayedCounts = _mapCountTriple(totals, (quantity, index) => {
     const progress = getMotionEasingProgressFromTheme({
       theme,
       kind: "entrance",
@@ -142,8 +155,8 @@ function _sampleCountTriple(
       authoredFrames: COUNT_DURATION_FRAMES,
     });
     return Math.round(quantity * progress);
-  }) as [number, number, number];
-  const countOpacities = totals.map((_quantity, index) => {
+  });
+  const countOpacities = _mapCountTriple(totals, (_quantity, index) => {
     return getMotionEasingProgressFromTheme({
       theme,
       kind: "reveal",
@@ -151,7 +164,7 @@ function _sampleCountTriple(
       startFrame: COUNT_START_FRAME + index * listStagger,
       authoredFrames: theme.semantic.motion.panel,
     });
-  }) as [number, number, number];
+  });
   return { displayedCounts, countOpacities };
 }
 

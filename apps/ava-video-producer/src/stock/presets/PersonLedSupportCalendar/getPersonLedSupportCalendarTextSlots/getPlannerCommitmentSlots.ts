@@ -24,8 +24,8 @@ import {
 } from "../PersonLedSupportCalendarTextGeometry";
 import {
   PLANNER_CANVAS_EDGES,
-  buildPlannerStaticClearedSlot,
   getPlannerPanelInnerEdges,
+  makePlannerStaticClearedSlot,
   type PlannerBuildContext,
 } from "./getPlannerGridSlots";
 import { getPlannerObstacleBoxes } from "./getPlannerObstacleBoxes";
@@ -105,7 +105,7 @@ function _buildExistingSlot(
     4,
   );
   const inner = _getCardInnerRect(baseSlot, cell, metrics);
-  return buildPlannerStaticClearedSlot({
+  return makePlannerStaticClearedSlot({
     baseSlot,
     initial: {
       left: inner.x,
@@ -204,7 +204,7 @@ function _getSupportProposalSlot(
     ),
     slotId: `commitments.${supportIndex}.proposalLabel`,
   };
-  return buildPlannerStaticClearedSlot({
+  return makePlannerStaticClearedSlot({
     baseSlot: proposalBase,
     initial: PLANNER_CANVAS_EDGES,
     poses: timeline.filter((pose) => {

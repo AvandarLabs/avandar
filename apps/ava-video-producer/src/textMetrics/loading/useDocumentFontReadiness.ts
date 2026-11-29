@@ -86,13 +86,15 @@ function usePreparedFontRequest(
   };
 }
 
+type FontLoadSequence = ReturnType<typeof createFontLoadSequence>;
+
 type StartFontLoadOptions = {
   documentHost: DocumentFontHost;
   effectiveAssets: readonly FontAssetDependency[];
   config: Readonly<FontHostConfig>;
   effectiveKey: string;
   shouldWaitProduct: boolean;
-  sequence: ReturnType<typeof createFontLoadSequence>;
+  sequence: FontLoadSequence;
   pendingHandleRef: { current: PendingFontHandle | undefined };
   onSettled: (settledReadiness: Readonly<SettledFontReadiness>) => void;
 };
@@ -157,13 +159,8 @@ function useLatestFontLoadInputs(
 }
 
 function useFontLoadEffect(options: Readonly<FontLoadEffectOptions>): void {
-  const sequenceRef = useRef<
-    ReturnType<typeof createFontLoadSequence> | undefined
-  >(undefined);
-  const latestRef = useLatestFontLoadInputs({
-    effectiveAssets: options.effectiveAssets,
-    config: options.config,
-  });
+  const sequenceRef = useRef<FontLoadSequence | undefined>(undefined);
+  const latestRef = useLatestFontLoadInputs(options);
   const {
     documentHost,
     effectiveKey,

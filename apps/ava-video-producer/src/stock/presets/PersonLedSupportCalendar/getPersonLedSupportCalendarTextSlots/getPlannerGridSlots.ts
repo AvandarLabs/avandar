@@ -72,7 +72,7 @@ export function getPlannerPanelInnerEdges(
 }
 
 /** Clears one stationary planner slot against pose boxes and segments. */
-export function buildPlannerStaticClearedSlot(
+export function makePlannerStaticClearedSlot(
   options: Readonly<PlannerStaticClearedSlotOptions>,
 ): WrappedTextSlot {
   const { baseSlot, initial, poses, getObstacles, theme } = options;
@@ -119,7 +119,7 @@ function _getDaySlots(
       12,
       4,
     );
-    return buildPlannerStaticClearedSlot({
+    return makePlannerStaticClearedSlot({
       baseSlot,
       initial: getPlannerPanelInnerEdges(baseSlot, metrics),
       poses: timeline,
@@ -155,7 +155,7 @@ function _getBandSlots(
       12,
       3,
     );
-    return buildPlannerStaticClearedSlot({
+    return makePlannerStaticClearedSlot({
       baseSlot,
       initial: PLANNER_CANVAS_EDGES,
       poses: timeline,

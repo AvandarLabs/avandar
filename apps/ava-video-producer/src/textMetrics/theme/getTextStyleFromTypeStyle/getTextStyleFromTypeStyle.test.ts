@@ -118,7 +118,7 @@ test("curated roles resolve the actual static weight, size, tracking and pixel l
 });
 
 test("unsupported weight, style and figures return structured failure reasons", () => {
-  // Invalid runtime figure value bypasses the union to test the runtime guard.
+  // Cast bypasses the union to feed a malformed value to the runtime guard.
   const invalidFigures = "invalid" as ResolvedTypeStyle["fontVariantNumeric"];
   const cases = [
     {

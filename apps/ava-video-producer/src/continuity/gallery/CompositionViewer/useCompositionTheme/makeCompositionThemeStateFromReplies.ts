@@ -1,5 +1,6 @@
 import {
   ThemeExportState as ThemeExportStateModule,
+  type ReceivedThemeAcknowledgement,
   type ThemeExportState,
 } from "../ThemeExportState/ThemeExportState";
 import type { FilmTextFitIssue } from "../../../../showcase/textFit/filmTextFit.types";
@@ -21,22 +22,43 @@ export type CompositionThemeState = {
   retry: () => void;
 };
 
+type MakeCompositionThemeStateOptions = {
+  isScene: boolean;
+  hasDraftIssues: boolean;
+  expectedHash: string | undefined;
+  expectedFilmFontSignature?: string;
+  requestKey: string | undefined;
+  isTimedOut: boolean;
+  replies: PlayerReplies;
+  retry: () => void;
+};
+
+function _buildAcknowledgedIdentityField(
+  options: Readonly<{
+    isReady: boolean;
+    acknowledgement: Readonly<ReceivedThemeAcknowledgement> | undefined;
+  }>,
+): Pick<CompositionThemeState, "acknowledgedIdentity"> {
+  const { isReady, acknowledgement } = options;
+  if (!isReady || acknowledgement?.hash === undefined) {
+    return {};
+  }
+  return {
+    acknowledgedIdentity: {
+      hash: acknowledgement.hash,
+      filmFontSignature: acknowledgement.filmFontSignature,
+      requestKey: acknowledgement.requestKey,
+    },
+  };
+}
+
 /**
  * Derives export readiness, active fit diagnostics, and stale-preview state
  * from revision-matched player replies via `ThemeExportState`, labeling
  * capability-invalid drafts stale whenever a prior valid preview frame exists.
  */
 export function makeCompositionThemeStateFromReplies(
-  options: Readonly<{
-    isScene: boolean;
-    hasDraftIssues: boolean;
-    expectedHash: string | undefined;
-    expectedFilmFontSignature?: string;
-    requestKey: string | undefined;
-    isTimedOut: boolean;
-    replies: PlayerReplies;
-    retry: () => void;
-  }>,
+  options: Readonly<MakeCompositionThemeStateOptions>,
 ): CompositionThemeState {
   const { replies, requestKey, isScene, hasDraftIssues } = options;
   const acknowledgement = ThemeExportStateModule.getCurrentAcknowledgement({
@@ -58,22 +80,15 @@ export function makeCompositionThemeStateFromReplies(
     !isScene &&
     hasValidFrame &&
     (hasDraftIssues || exportState.kind !== "ready");
-  const acknowledgedHash =
-    exportState.kind === "ready" ? acknowledgement?.hash : undefined;
   return {
     exportState,
     usedTokens: replies.paths,
     fitIssues: acknowledgement?.fitIssues ? [...acknowledgement.fitIssues] : [],
     isPreviewStale,
-    ...(acknowledgedHash !== undefined
-      ? {
-          acknowledgedIdentity: {
-            hash: acknowledgedHash,
-            filmFontSignature: acknowledgement?.filmFontSignature,
-            requestKey: acknowledgement?.requestKey,
-          },
-        }
-      : {}),
+    ..._buildAcknowledgedIdentityField({
+      isReady: exportState.kind === "ready",
+      acknowledgement,
+    }),
     retry: options.retry,
   };
 }

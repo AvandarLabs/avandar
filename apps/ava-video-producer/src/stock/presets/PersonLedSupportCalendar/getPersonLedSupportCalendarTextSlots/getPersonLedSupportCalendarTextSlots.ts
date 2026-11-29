@@ -12,8 +12,8 @@ import { getPlannerClearanceRelations } from "./getPlannerClearanceRelations";
 import { getPlannerCommitmentSlots } from "./getPlannerCommitmentSlots";
 import {
   PLANNER_CANVAS_EDGES,
-  buildPlannerStaticClearedSlot,
   getPlannerGridSlots,
+  makePlannerStaticClearedSlot,
   type PlannerBuildContext,
 } from "./getPlannerGridSlots";
 import { getPlannerObstacleBoxes } from "./getPlannerObstacleBoxes";
@@ -72,7 +72,7 @@ function _getSceneSlots(
             return pose.agreementCopyVisible;
           })
         : timeline;
-    return buildPlannerStaticClearedSlot({
+    return makePlannerStaticClearedSlot({
       baseSlot,
       initial: PLANNER_CANVAS_EDGES,
       poses: activePoses,

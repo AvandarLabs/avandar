@@ -58,6 +58,37 @@ function _evaluateTitleShot(
   });
 }
 
+function _evaluateHeadingIssues(
+  options: Readonly<EvaluateStageShotOptions & { headingTitle?: string }>,
+): FilmTextFitIssue[] {
+  const { plan, shot, shotIndex, theme, item, scopePath, headingTitle } =
+    options;
+  if (
+    !StageSceneGeometryValidation.SCENE_SHELL_SCENES.has(shot.scene) ||
+    !headingTitle
+  ) {
+    return [];
+  }
+  return runStageGeometryCheck({
+    check: () => {
+      StageSceneGeometryValidation.checkHeading({
+        title: headingTitle,
+        width: plan.width,
+        theme,
+      });
+    },
+    spec: {
+      item,
+      scopePath,
+      slotId: "heading",
+      fieldPath: ["shots", shotIndex, "props", "title"],
+      tokenPath: "text.stage.sceneHeading",
+      role: theme.semantic.text.stage.sceneHeading,
+      offendingText: headingTitle,
+    },
+  });
+}
+
 /**
  * Evaluates stage heading and body geometry for one storyboard shot in its
  * effective scoped theme, reporting structured slot and token diagnostics.
@@ -65,34 +96,15 @@ function _evaluateTitleShot(
 export function evaluateStageShotTextFit(
   options: Readonly<EvaluateStageShotOptions>,
 ): FilmTextFitIssue[] {
-  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
-    options;
+  const { plan, shot, sceneHeight } = options;
   if (plan.width < 960 || sceneHeight < 640) {
     return [];
   }
   const headingProps = StageSceneGeometryValidation.getShotHeadingProps(shot);
-  const headingIssues =
-    StageSceneGeometryValidation.SCENE_SHELL_SCENES.has(shot.scene) &&
-    headingProps.title
-      ? runStageGeometryCheck({
-          check: () => {
-            StageSceneGeometryValidation.checkHeading({
-              title: headingProps.title,
-              width: plan.width,
-              theme,
-            });
-          },
-          spec: {
-            item,
-            scopePath,
-            slotId: "heading",
-            fieldPath: ["shots", shotIndex, "props", "title"],
-            tokenPath: "text.stage.sceneHeading",
-            role: theme.semantic.text.stage.sceneHeading,
-            offendingText: headingProps.title,
-          },
-        })
-      : [];
+  const headingIssues = _evaluateHeadingIssues({
+    ...options,
+    headingTitle: headingProps.title,
+  });
   const bounds = SceneGeometry.sceneBounds({
     width: plan.width,
     height: sceneHeight,

@@ -7,7 +7,6 @@ import {
 import {
   getAllocationPolylineObstacles,
   type AllocationPoseObstacles,
-  type AllocationStrokedSegment,
 } from "./getAllocationSegmentObstacles";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../PooledDonorAllocation.schema";
@@ -29,46 +28,65 @@ function _getPoolBox(): StockObstacleBox {
   };
 }
 
+function _getExcludedEnvelopeObstacles(
+  envelope: Readonly<ReturnType<typeof getAllocationEnvelopeGeometry>>,
+  pose: Readonly<AllocationFramePose>,
+): AllocationPoseObstacles {
+  const half = ALLOCATION_UNIT_HALF_STROKE;
+  const flapTop = envelope.top + 12 * (1 - pose.envelopeClose);
+  const flap = getAllocationPolylineObstacles(
+    [
+      { x: envelope.x, y: envelope.top },
+      { x: envelope.x + envelope.width / 2 - 9, y: envelope.top + 28 },
+      { x: envelope.x + envelope.width - 18, y: envelope.top },
+    ],
+    half,
+  );
+  return {
+    boxes: [
+      {
+        xMin: envelope.x - half,
+        xMax: envelope.x + envelope.width - 18 + half,
+        yMin: flapTop - half,
+        yMax: flapTop + half,
+      },
+      ...flap.boxes,
+    ],
+    segments: flap.segments,
+  };
+}
+
 function _getEnvelopeObstacles(
   input: Readonly<Input>,
   pose: Readonly<AllocationFramePose>,
   excludeIndex?: number,
 ): AllocationPoseObstacles {
   const half = ALLOCATION_UNIT_HALF_STROKE;
-  const boxes: StockObstacleBox[] = [];
-  const segments: AllocationStrokedSegment[] = [];
-  input.requests.forEach((_request, index) => {
+  const entries = input.requests.map((_request, index) => {
     const envelope = getAllocationEnvelopeGeometry(input, index);
-    const flapTop = envelope.top + 12 * (1 - pose.envelopeClose);
     if (index === excludeIndex) {
-      const flap = getAllocationPolylineObstacles(
-        [
-          { x: envelope.x, y: envelope.top },
-          { x: envelope.x + envelope.width / 2 - 9, y: envelope.top + 28 },
-          { x: envelope.x + envelope.width - 18, y: envelope.top },
-        ],
-        half,
-      );
-      boxes.push(
+      return _getExcludedEnvelopeObstacles(envelope, pose);
+    }
+    return {
+      boxes: [
         {
           xMin: envelope.x - half,
           xMax: envelope.x + envelope.width - 18 + half,
-          yMin: flapTop - half,
-          yMax: flapTop + half,
+          yMin: envelope.top - half,
+          yMax: envelope.top + 42 + half,
         },
-        ...flap.boxes,
-      );
-      segments.push(...flap.segments);
-      return;
-    }
-    boxes.push({
-      xMin: envelope.x - half,
-      xMax: envelope.x + envelope.width - 18 + half,
-      yMin: envelope.top - half,
-      yMax: envelope.top + 42 + half,
-    });
+      ],
+      segments: [],
+    };
   });
-  return { boxes, segments };
+  return {
+    boxes: entries.flatMap((entry) => {
+      return entry.boxes;
+    }),
+    segments: entries.flatMap((entry) => {
+      return entry.segments;
+    }),
+  };
 }
 
 function _getDonorPersonAndHandBoxes(

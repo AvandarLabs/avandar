@@ -6,6 +6,15 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
 
+type ExecutionCaptionLabel = [
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  fontSize: 14 | 18,
+  maxLines: number,
+];
+
 function useExecutionCaptionSlots(frame: number): {
   activeSlots: CheckedWrappedTextSlotContext[];
 } {
@@ -36,35 +45,29 @@ export function ExecutionCaptions({
   frame,
 }: Readonly<Props>): ReactNode {
   const { activeSlots } = useExecutionCaptionSlots(frame);
-  const labels: Array<[string, number, number, number, 14 | 18, number]> = [
+  const outboundLabel: ExecutionCaptionLabel = [
+    input.boundaryLabels.outbound,
+    640,
+    284,
+    268,
+    14,
+    3,
+  ];
+  const inboundLabel: ExecutionCaptionLabel = [
+    input.boundaryLabels.inbound,
+    640,
+    222,
+    268,
+    14,
+    3,
+  ];
+  const labels: ExecutionCaptionLabel[] = [
     [input.boundaryLabels.local, 40, 30, 520, 18, 3],
     [input.boundaryLabels.remote, 630, 30, 286, 18, 4],
     [input.copy.context, 40, 566, 880, 14, 1],
     [frame >= 140 ? input.copy.after : input.copy.before, 40, 588, 880, 14, 1],
-    ...(frame >= 55
-      ? [
-          [input.boundaryLabels.outbound, 640, 284, 268, 14, 3] as [
-            string,
-            number,
-            number,
-            number,
-            14,
-            number,
-          ],
-        ]
-      : []),
-    ...(frame >= 56
-      ? [
-          [input.boundaryLabels.inbound, 640, 222, 268, 14, 3] as [
-            string,
-            number,
-            number,
-            number,
-            14,
-            number,
-          ],
-        ]
-      : []),
+    ...(frame >= 55 ? [outboundLabel] : []),
+    ...(frame >= 56 ? [inboundLabel] : []),
   ];
   return <LabelSlots labels={labels} slotContexts={activeSlots} />;
 }

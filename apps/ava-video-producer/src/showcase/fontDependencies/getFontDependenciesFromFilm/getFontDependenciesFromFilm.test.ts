@@ -208,6 +208,7 @@ test("reversing registry and override key order yields identical signature and s
   const reversed = _makeStoryboardWithStock({
     theme: _makeSnapshot({ "other-item": other, "data-pipeline": display }),
   });
+  // Object.fromEntries widens types: cast keeps the reversed registry shape.
   const reversedRegistry = Object.fromEntries(
     Object.entries(VIDEO_FONT_REGISTRY).reverse(),
   ) as typeof VIDEO_FONT_REGISTRY;

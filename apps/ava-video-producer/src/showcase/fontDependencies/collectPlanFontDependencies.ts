@@ -231,24 +231,50 @@ function _collectShotDependencies(
   });
 }
 
+type CollectPlanFontDependenciesOptions = FontRegistryInputs &
+  ShotCollectors & {
+    planContext: Readonly<{
+      id: string;
+      theme?: VideoThemeSnapshot;
+      showCaptions: boolean;
+    }>;
+    plan: Readonly<Storyboard>;
+    filmSource: VideoThemeSource;
+  };
+
+function _collectCaptionDependencies(
+  options: Readonly<
+    FontRegistryInputs &
+      Pick<ShotCollectors, "collectStageRoles"> & {
+        themedPlan: Readonly<Storyboard>;
+        showCaptions: boolean;
+        planSource: VideoThemeSource;
+      }
+  >,
+): CollectedFontDependencies {
+  const { themedPlan, showCaptions, planSource, registry, curatedInstances } =
+    options;
+  const hasVisibleCaptions =
+    themedPlan.captions && showCaptions && themedPlan.narration.length > 0;
+  if (!hasVisibleCaptions) {
+    return EMPTY_COLLECTED;
+  }
+  return options.collectStageRoles({
+    source: planSource,
+    scopePath: "captions",
+    roleNames: ["caption"],
+    registry,
+    curatedInstances,
+  });
+}
+
 /**
  * Collects scoped stage and nested stock font dependencies across a themed
  * storyboard plan, including optional captions, every shot scene, and nested
  * continuity/stock scopes.
  */
 export function collectPlanFontDependencies(
-  options: Readonly<
-    FontRegistryInputs &
-      ShotCollectors & {
-        planContext: Readonly<{
-          id: string;
-          theme?: VideoThemeSnapshot;
-          showCaptions: boolean;
-        }>;
-        plan: Readonly<Storyboard>;
-        filmSource: VideoThemeSource;
-      }
-  >,
+  options: Readonly<CollectPlanFontDependenciesOptions>,
 ): CollectedFontDependencies {
   const { planContext, plan, filmSource, registry, curatedInstances } = options;
   const themedPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
@@ -260,18 +286,14 @@ export function collectPlanFontDependencies(
     outer: filmSource,
     inner: { patches: makeThemePatchesFromTheme(themedPlan.theme) },
   });
-  const captions =
-    themedPlan.captions &&
-    planContext.showCaptions &&
-    themedPlan.narration.length > 0
-      ? options.collectStageRoles({
-          source: planSource,
-          scopePath: "captions",
-          roleNames: ["caption"],
-          registry,
-          curatedInstances,
-        })
-      : EMPTY_COLLECTED;
+  const captions = _collectCaptionDependencies({
+    themedPlan,
+    showCaptions: planContext.showCaptions,
+    planSource,
+    collectStageRoles: options.collectStageRoles,
+    registry,
+    curatedInstances,
+  });
   const shots = themedPlan.shots.map((shot, shotIndex) => {
     return _collectShotDependencies({
       shot,

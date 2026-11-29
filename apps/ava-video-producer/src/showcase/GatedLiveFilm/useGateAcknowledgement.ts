@@ -57,13 +57,9 @@ function _buildGateAcknowledgement(
   return undefined;
 }
 
-/**
- * Posts fit-error, font-error, or strict ready acknowledgements to the parent
- * gallery once per unique acknowledgement key.
- */
-export function useGateAcknowledgement(
+function useMemoizedGateAcknowledgement(
   options: Readonly<GateAcknowledgementOptions>,
-): void {
+): { key: string; message: FilmThemeAcknowledgement } | undefined {
   const {
     filmId,
     themeHash,
@@ -74,8 +70,7 @@ export function useGateAcknowledgement(
     fontStatus,
     shouldPostToParent,
   } = options;
-  const lastPostedKeyRef = useRef<string | undefined>(undefined);
-  const built = useMemo(() => {
+  return useMemo(() => {
     return _buildGateAcknowledgement({
       filmId,
       themeHash,
@@ -96,6 +91,18 @@ export function useGateAcknowledgement(
     fontStatus,
     shouldPostToParent,
   ]);
+}
+
+/**
+ * Posts fit-error, font-error, or strict ready acknowledgements to the parent
+ * gallery once per unique acknowledgement key.
+ */
+export function useGateAcknowledgement(
+  options: Readonly<GateAcknowledgementOptions>,
+): void {
+  const { shouldPostToParent } = options;
+  const lastPostedKeyRef = useRef<string | undefined>(undefined);
+  const built = useMemoizedGateAcknowledgement(options);
   useEffect(
     function postGateAcknowledgement() {
       const isDuplicate = !built || lastPostedKeyRef.current === built.key;

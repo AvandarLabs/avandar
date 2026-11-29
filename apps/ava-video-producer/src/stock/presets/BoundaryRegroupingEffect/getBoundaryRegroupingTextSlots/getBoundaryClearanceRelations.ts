@@ -2,15 +2,32 @@ import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../BoundaryRegroupingEffect.schema";
 
 function _createZoneTopAbove(
-  prevPrefix: string | undefined,
+  previousNeighbor: string | undefined,
   isNormalized: boolean,
 ): string[] {
-  if (prevPrefix) {
-    return [`${prevPrefix}.value`];
+  if (previousNeighbor) {
+    return [`${previousNeighbor}.value`];
   }
   return isNormalized
     ? ["copy.per", "rateBase", "copy.context"]
     : ["copy.context"];
+}
+
+function _createZoneSummaryRelation(
+  prefix: string,
+  previousNeighbor: string,
+  nextNeighbor: string,
+): StockTextNeighbors {
+  return {
+    slotId: `${prefix}.summaryKey`,
+    above: previousNeighbor
+      ? [`${previousNeighbor}.summaryKey`]
+      : ["copy.context"],
+    below: nextNeighbor
+      ? [`${nextNeighbor}.summaryKey`]
+      : ["totals.records", "copy.records"],
+    right: [`${prefix}.label`, `${prefix}.fraction`],
+  };
 }
 
 function _createOneZoneRelations(
@@ -20,20 +37,18 @@ function _createOneZoneRelations(
   isNormalized: boolean,
 ): StockTextNeighbors[] {
   const prefix = `groupings.${groupingIndex}.zones.${zoneIndex}`;
-  const prev =
+  const previousNeighbor =
     zoneIndex > 0 ? `groupings.${groupingIndex}.zones.${zoneIndex - 1}` : "";
-  const next =
+  const nextNeighbor =
     zoneIndex + 1 < zoneCount
       ? `groupings.${groupingIndex}.zones.${zoneIndex + 1}`
       : "";
-  const topAbove = _createZoneTopAbove(prev || undefined, isNormalized);
+  const topAbove = _createZoneTopAbove(
+    previousNeighbor || undefined,
+    isNormalized,
+  );
   return [
-    {
-      slotId: `${prefix}.summaryKey`,
-      above: prev ? [`${prev}.summaryKey`] : ["copy.context"],
-      below: next ? [`${next}.summaryKey`] : ["totals.records", "copy.records"],
-      right: [`${prefix}.label`, `${prefix}.fraction`],
-    },
+    _createZoneSummaryRelation(prefix, previousNeighbor, nextNeighbor),
     {
       slotId: `${prefix}.label`,
       left: [`${prefix}.summaryKey`],
@@ -49,8 +64,8 @@ function _createOneZoneRelations(
     {
       slotId: `${prefix}.value`,
       above: [`${prefix}.fraction`],
-      below: next
-        ? [`${next}.label`, `${next}.fraction`]
+      below: nextNeighbor
+        ? [`${nextNeighbor}.label`, `${nextNeighbor}.fraction`]
         : ["totals.records", "totals.population"],
     },
   ];

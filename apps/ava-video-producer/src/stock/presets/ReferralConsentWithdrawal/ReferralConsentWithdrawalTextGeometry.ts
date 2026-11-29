@@ -246,14 +246,16 @@ export function getConsentTimelineFromTheme(
   const { scaleStagger } = makeVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
-  const withdrawnIds: string[] = [];
-  const withdrawnIndexById = new Map<string, number>();
-  input.permissions.forEach((permission) => {
-    if (permission.withdrawn) {
-      withdrawnIndexById.set(permission.id, withdrawnIds.length);
-      withdrawnIds.push(permission.id);
-    }
-  });
+  const withdrawnIds = input.permissions
+    .filter((permission) => {
+      return permission.withdrawn;
+    })
+    .map(prop("id"));
+  const withdrawnIndexById = new Map<string, number>(
+    withdrawnIds.map((id, index): [string, number] => {
+      return [id, index];
+    }),
+  );
   const heldOrders = _getHeldContactOrders(input);
   return LOOP_FRAMES.map((frame) => {
     return {

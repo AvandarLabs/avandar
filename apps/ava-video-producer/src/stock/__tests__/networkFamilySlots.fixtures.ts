@@ -9,7 +9,10 @@ import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
-import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 /** Presets whose checked contracts and renderers share these fixtures. */
@@ -107,6 +110,54 @@ export function renderNetworkFamily(
   );
 }
 
+function _createNodeTraversalGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "node-traversal",
+    input: parseStockInput({ preset: "node-traversal", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createRadialNetworkGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "radial-network",
+    input: parseStockInput({ preset: "radial-network", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createPlexusFieldGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "plexus-field",
+    input: parseStockInput({ preset: "plexus-field", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createOrbitalSystemGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "orbital-system",
+    input: parseStockInput({ preset: "orbital-system", rawInput, theme }),
+    frame,
+  });
+}
+
 function _getGraphic(
   preset: (typeof PRESETS)[number],
   input: unknown,
@@ -115,49 +166,17 @@ function _getGraphic(
 ) {
   const theme = makeResolvedVideoThemeFromSource(source);
   return match(preset)
-    .with("node-traversal", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("node-traversal", () => {
+      return _createNodeTraversalGraphic(input, theme, frame);
     })
-    .with("radial-network", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("radial-network", () => {
+      return _createRadialNetworkGraphic(input, theme, frame);
     })
-    .with("plexus-field", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("plexus-field", () => {
+      return _createPlexusFieldGraphic(input, theme, frame);
     })
-    .with("orbital-system", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("orbital-system", () => {
+      return _createOrbitalSystemGraphic(input, theme, frame);
     })
     .exhaustive();
 }

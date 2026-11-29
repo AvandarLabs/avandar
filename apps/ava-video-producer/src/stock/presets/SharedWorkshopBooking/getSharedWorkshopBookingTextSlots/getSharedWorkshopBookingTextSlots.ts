@@ -57,24 +57,21 @@ function _getStaticSlotTuples(input: Readonly<Input>): StaticSlotTuple[] {
   const hasUnresolved = input.requests.some((request) => {
     return request.agreedSlotId === null;
   });
+  const unresolvedTuple: StaticSlotTuple = [
+    ["labels", "unresolved"],
+    input.labels.unresolved,
+    390,
+    360,
+    540,
+    14,
+    2,
+  ];
   const slotWidth = 540 / input.timeSlots.length;
   return [
     [["labels", "example"], input.labels.example, 48, 40, 864, 16, 2],
     [["labels", "requested"], input.labels.requested, 390, 96, 540, 14, 2],
     [["labels", "agreed"], input.labels.agreed, 48, 304, 280, 14, 3],
-    ...(hasUnresolved
-      ? [
-          [
-            ["labels", "unresolved"],
-            input.labels.unresolved,
-            390,
-            360,
-            540,
-            14,
-            2,
-          ] as StaticSlotTuple,
-        ]
-      : []),
+    ...(hasUnresolved ? [unresolvedTuple] : []),
     ...input.timeSlots.map((slot, index): StaticSlotTuple => {
       return [
         ["timeSlots", index, "label"],

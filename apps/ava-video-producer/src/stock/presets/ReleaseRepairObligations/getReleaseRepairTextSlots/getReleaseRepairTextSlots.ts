@@ -74,11 +74,11 @@ function _buildRegisterColumnRelations(
   columnIndex: number,
 ): StockTextNeighbors[] {
   const issueIndex = followUpIndices[columnIndex];
-  const prev =
+  const previousArtifact =
     columnIndex > 0
       ? _getColumnIds(followUpIndices[columnIndex - 1], false)
       : [];
-  const next =
+  const nextArtifact =
     columnIndex < followUpIndices.length - 1
       ? _getColumnIds(followUpIndices[columnIndex + 1], true)
       : [];
@@ -88,29 +88,29 @@ function _buildRegisterColumnRelations(
       slotId: ordinalId,
       above: ["labels.register"],
       below: ["labels.example"],
-      left: prev,
+      left: previousArtifact,
       right: [labelId],
     },
     {
       slotId: labelId,
       above: ["labels.register"],
       below: [ownerId, dueId, "labels.example"],
-      left: [ordinalId, ...prev],
-      right: next,
+      left: [ordinalId, ...previousArtifact],
+      right: nextArtifact,
     },
     {
       slotId: ownerId,
       above: ["labels.register", labelId],
       below: [dueId, "labels.example"],
-      left: prev,
-      right: next,
+      left: previousArtifact,
+      right: nextArtifact,
     },
     {
       slotId: dueId,
       above: ["labels.register", labelId, ownerId],
       below: ["labels.example"],
-      left: prev,
-      right: next,
+      left: previousArtifact,
+      right: nextArtifact,
     },
   ];
 }

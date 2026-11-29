@@ -9,7 +9,10 @@ import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
-import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../videoTheme/videoTheme.types";
 import type { StockInputByPreset } from "../contracts/StockContract.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
@@ -107,6 +110,66 @@ export function renderDataFlow(
     }),
   );
 }
+function _createSourceMergeGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "source-merge",
+    input: parseStockInput({ preset: "source-merge", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createDataPipelineGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "data-pipeline",
+    input: parseStockInput({ preset: "data-pipeline", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createSchemaMappingGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "schema-mapping",
+    input: parseStockInput({ preset: "schema-mapping", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createPacketStreamGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "packet-stream",
+    input: parseStockInput({ preset: "packet-stream", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createEventBusGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "event-bus",
+    input: parseStockInput({ preset: "event-bus", rawInput, theme }),
+    frame,
+  });
+}
+
 function _getGraphic(
   preset: (typeof PRESETS)[number],
   input: unknown,
@@ -115,60 +178,20 @@ function _getGraphic(
 ) {
   const theme = makeResolvedVideoThemeFromSource(source);
   return match(preset)
-    .with("source-merge", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("source-merge", () => {
+      return _createSourceMergeGraphic(input, theme, frame);
     })
-    .with("data-pipeline", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("data-pipeline", () => {
+      return _createDataPipelineGraphic(input, theme, frame);
     })
-    .with("schema-mapping", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("schema-mapping", () => {
+      return _createSchemaMappingGraphic(input, theme, frame);
     })
-    .with("packet-stream", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("packet-stream", () => {
+      return _createPacketStreamGraphic(input, theme, frame);
     })
-    .with("event-bus", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("event-bus", () => {
+      return _createEventBusGraphic(input, theme, frame);
     })
     .exhaustive();
 }

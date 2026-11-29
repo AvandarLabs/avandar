@@ -26,28 +26,18 @@ type Props = {
  * visible only with a clear stale-preview banner when a newer draft fails.
  */
 export function GatedLiveFilm({
-  film,
   player,
-  previewFrames,
-  captions,
   speed,
   loop,
   autoPlay,
   initialFrame,
-  themeHash,
-  requestKey,
-  shouldPostToParent,
   onPlay,
+  ...readinessProps
 }: Readonly<Props>): ReactNode {
   const { fitReport, fontReadiness, isCurrentReady, rendered } =
-    useGatedFilmReadiness({
-      film,
-      previewFrames,
-      captions,
-      themeHash,
-      requestKey,
-      shouldPostToParent,
-    });
+    useGatedFilmReadiness(readinessProps);
+  const fontMessage =
+    fontReadiness.status === "error" ? fontReadiness.message : undefined;
   return (
     <>
       <GatedFilmStatus
@@ -55,9 +45,7 @@ export function GatedLiveFilm({
         item={fitReport.item}
         issues={fitReport.issues}
         fontStatus={fontReadiness.status}
-        fontMessage={
-          fontReadiness.status === "error" ? fontReadiness.message : undefined
-        }
+        fontMessage={fontMessage}
       />
       {!isCurrentReady && rendered ? (
         <p className="liveStaleBanner" role="status" data-stale-preview="true">

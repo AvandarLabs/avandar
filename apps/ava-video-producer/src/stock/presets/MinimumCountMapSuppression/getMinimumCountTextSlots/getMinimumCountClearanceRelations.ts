@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import { makePublicCellsFromInput } from "../makePublicCellsFromInput";
 import type { StockTextNeighbors } from "../../../primitives/stockTextSlots";
 import type { Input } from "../MinimumCountMapSuppression.schema";
@@ -90,29 +91,52 @@ function _createSymmetricRelations(
   });
 }
 
+function _createCellEntry(
+  input: Readonly<Input>,
+  cell: ReturnType<typeof makePublicCellsFromInput>[number],
+): {
+  slotIds: string[];
+  pairs: DirectedPair[];
+} {
+  const rawCell = input.cells[cell.index];
+  const localLabel = `cells.${cell.index}.local.label`;
+  const localCount = `cells.${cell.index}.local.count`;
+  const publicLabel = `cells.${cell.index}.public.label`;
+  const publicCount = `cells.${cell.index}.public.count`;
+  const hasLocalCount = input.showLocalCounts && rawCell.count !== null;
+  const hasPublicCount = cell.value !== undefined;
+  const localPair: DirectedPair | undefined = hasLocalCount
+    ? { first: localLabel, second: localCount, axis: "vertical" }
+    : undefined;
+  const publicPair: DirectedPair | undefined = hasPublicCount
+    ? { first: publicLabel, second: publicCount, axis: "vertical" }
+    : undefined;
+  return {
+    slotIds: [
+      localLabel,
+      publicLabel,
+      ...(hasLocalCount ? [localCount] : []),
+      ...(hasPublicCount ? [publicCount] : []),
+    ],
+    pairs: [localPair, publicPair].filter(isDefined),
+  };
+}
+
 function _createCellPairs(input: Readonly<Input>): {
   slotIds: string[];
   pairs: DirectedPair[];
 } {
-  const slotIds: string[] = [];
-  const pairs: DirectedPair[] = [];
-  makePublicCellsFromInput(input).forEach((cell) => {
-    const rawCell = input.cells[cell.index];
-    const localLabel = `cells.${cell.index}.local.label`;
-    const localCount = `cells.${cell.index}.local.count`;
-    const publicLabel = `cells.${cell.index}.public.label`;
-    const publicCount = `cells.${cell.index}.public.count`;
-    slotIds.push(localLabel, publicLabel);
-    if (input.showLocalCounts && rawCell.count !== null) {
-      slotIds.push(localCount);
-      pairs.push({ first: localLabel, second: localCount, axis: "vertical" });
-    }
-    if (cell.value !== undefined) {
-      slotIds.push(publicCount);
-      pairs.push({ first: publicLabel, second: publicCount, axis: "vertical" });
-    }
+  const entries = makePublicCellsFromInput(input).map((cell) => {
+    return _createCellEntry(input, cell);
   });
-  return { slotIds, pairs };
+  return {
+    slotIds: entries.flatMap((entry) => {
+      return entry.slotIds;
+    }),
+    pairs: entries.flatMap((entry) => {
+      return entry.pairs;
+    }),
+  };
 }
 
 /**

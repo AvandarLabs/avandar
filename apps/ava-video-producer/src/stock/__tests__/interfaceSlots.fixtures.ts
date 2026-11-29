@@ -10,7 +10,10 @@ import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTex
 import { stockContracts } from "../registry/stockContracts";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
 import { getChartSource } from "./chartSlots.fixtures";
-import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeSource,
+} from "../../videoTheme/videoTheme.types";
 import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 /** Original interface presets with complete declared inventories. */
@@ -72,6 +75,54 @@ export function getInterfaceReport(
   });
 }
 
+function _createDotMatrixGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "dot-matrix",
+    input: parseStockInput({ preset: "dot-matrix", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createStaggerCardsGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "stagger-cards",
+    input: parseStockInput({ preset: "stagger-cards", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createWordRevealGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "word-reveal",
+    input: parseStockInput({ preset: "word-reveal", rawInput, theme }),
+    frame,
+  });
+}
+
+function _createStatusCycleGraphic(
+  rawInput: unknown,
+  theme: ResolvedVideoTheme,
+  frame: number,
+) {
+  return createElement(StockGraphic, {
+    preset: "status-cycle",
+    input: parseStockInput({ preset: "status-cycle", rawInput, theme }),
+    frame,
+  });
+}
+
 function _createInterfaceGraphic(
   preset: (typeof INTERFACE_PRESETS)[number],
   input: unknown,
@@ -80,49 +131,17 @@ function _createInterfaceGraphic(
 ) {
   const theme = makeResolvedVideoThemeFromSource(source);
   return match(preset)
-    .with("dot-matrix", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("dot-matrix", () => {
+      return _createDotMatrixGraphic(input, theme, frame);
     })
-    .with("stagger-cards", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("stagger-cards", () => {
+      return _createStaggerCardsGraphic(input, theme, frame);
     })
-    .with("word-reveal", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("word-reveal", () => {
+      return _createWordRevealGraphic(input, theme, frame);
     })
-    .with("status-cycle", (matchedPreset) => {
-      return createElement(StockGraphic, {
-        preset: matchedPreset,
-        input: parseStockInput({
-          preset: matchedPreset,
-          rawInput: input,
-          theme,
-        }),
-        frame,
-      });
+    .with("status-cycle", () => {
+      return _createStatusCycleGraphic(input, theme, frame);
     })
     .exhaustive();
 }
