@@ -16,7 +16,7 @@ import {
   type CustodyThemeMetrics,
 } from "../CustodyTransferTextGeometry";
 import { getCustodyClearanceRelations } from "./getCustodyClearanceRelations";
-import { getCustodyObstaclesForPose } from "./getCustodyObstacleBoxes";
+import { getCustodyObstaclesForPose } from "./getCustodyObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,

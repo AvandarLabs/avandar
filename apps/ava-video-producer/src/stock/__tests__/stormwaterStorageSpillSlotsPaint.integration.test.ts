@@ -106,7 +106,7 @@ test("stormwater storage spill admits and paints all twelve primary face and wei
   });
 });
 
-test("stormwater storage spill exercises Classic, isolated direct throw, and live-text drift guard", () => {
+test("stormwater storage spill admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = stockContracts[preset].defaultInput;
   const isolatedUnsupported: Input = {
     ...base,

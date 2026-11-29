@@ -12,7 +12,7 @@ import {
   type JigFramePose,
   type JigThemeMetrics,
 } from "../SharedJigPreparationTextGeometry";
-import { getJigObstaclesForPose } from "./getJigObstacleBoxes";
+import { getJigObstaclesForPose } from "./getJigObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,

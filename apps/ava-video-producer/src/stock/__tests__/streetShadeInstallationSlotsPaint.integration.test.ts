@@ -98,7 +98,7 @@ test("street shade installation admits and paints all twelve primary face and we
   });
 });
 
-test("street shade installation exercises Classic, isolated direct throw, and live-text drift guard", () => {
+test("street shade installation admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = stockContracts[preset].defaultInput;
   const isolatedUnsupported: Input = {
     ...base,

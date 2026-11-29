@@ -1,5 +1,5 @@
 import { Motion } from "../../../../motion";
-import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../../primitives/CheckedLabels";
 import { StockRect } from "../../../primitives/StockRect";
 import { AttributionGeometry } from "../AttributionGeometry";
 import { STAMP_CORNER } from "../attributionShape";

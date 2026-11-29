@@ -7,7 +7,7 @@ import {
   getCustodyThemeMetrics,
   getCustodyTimelineFromTheme,
 } from "../presets/CustodyTransfer/CustodyTransferTextGeometry";
-import { getCustodyObstaclesForPose } from "../presets/CustodyTransfer/getCustodyTransferTextSlots/getCustodyObstacleBoxes";
+import { getCustodyObstaclesForPose } from "../presets/CustodyTransfer/getCustodyTransferTextSlots/getCustodyObstaclesForPose";
 import { stockContracts } from "../registry/stockContracts";
 import { CustodyDashboardApertureDetourFixtures as fixtures } from "./CustodyDashboardApertureDetourFixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";

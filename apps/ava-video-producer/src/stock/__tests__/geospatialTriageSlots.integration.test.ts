@@ -272,7 +272,7 @@ test("triage real font boundary shares canonical key diagnostics with direct dra
     }, /rows\.0\.key/);
   }
 });
-test("triage raw classic role edits remain unbounded and generic validates actual full travel", () => {
+test("triage raw classic role edits remain unbounded and generic enforces actual full travel", () => {
   const huge = getGeospatialHugeSource;
   assert.equal(_report(DEFAULT_INPUT, huge("arial")).ok, true);
   assert.doesNotThrow(() => {

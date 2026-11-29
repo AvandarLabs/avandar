@@ -272,7 +272,9 @@ function _checkTiltedPair({
   height,
   theme,
 }: Readonly<{
-  counter: Readonly<NonNullable<TiltedWindowShot["props"]["pair"]>[number]["counter"]>;
+  counter: Readonly<
+    NonNullable<TiltedWindowShot["props"]["pair"]>[number]["counter"]
+  >;
   height: number;
   theme: Readonly<ResolvedVideoTheme>;
 }>): void {
@@ -312,7 +314,10 @@ function _checkBarComparisonPanels({
   bounds,
   theme,
 }: Readonly<{
-  panels: Extract<StoryboardShot, { scene: "bar-comparison" }>["props"]["panels"];
+  panels: Extract<
+    StoryboardShot,
+    { scene: "bar-comparison" }
+  >["props"]["panels"];
   bounds: Rect;
   theme: Readonly<ResolvedVideoTheme>;
 }>): void {

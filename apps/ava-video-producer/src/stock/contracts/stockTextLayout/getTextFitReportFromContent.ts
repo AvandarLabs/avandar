@@ -6,6 +6,25 @@ import type {
   TextSlotIssue,
 } from "./stockTextLayout.types";
 
+function _getInvalidSlotIdentityIssue(
+  slot: TextSlot,
+  item: string,
+): TextSlotIssue {
+  return {
+    item: slot.item,
+    slotId: slot.slotId,
+    fieldPath: slot.fieldPath,
+    tokenPath: slot.tokenPath,
+    fontId: slot.role.fontId,
+    instanceId: String(slot.role.fontWeight),
+    reason: "invalid-input",
+    field: slot.item !== item ? "item" : "slotId",
+    availableWidth: slot.width,
+    availableHeight: slot.height,
+    availableLines: slot.policy === "single-line" ? 1 : slot.maxLines,
+  };
+}
+
 /**
  * Measures a producer's declared slots without mounting or discovering React
  * content. Producers supply effective resolved roles from their scoped theme.
@@ -25,19 +44,7 @@ export function getTextFitReportFromContent({
   const issues: TextSlotIssue[] = [];
   slots.forEach((slot) => {
     if (slotIds.has(slot.slotId) || slot.item !== item) {
-      issues.push({
-        item: slot.item,
-        slotId: slot.slotId,
-        fieldPath: slot.fieldPath,
-        tokenPath: slot.tokenPath,
-        fontId: slot.role.fontId,
-        instanceId: String(slot.role.fontWeight),
-        reason: "invalid-input",
-        field: slot.item !== item ? "item" : "slotId",
-        availableWidth: slot.width,
-        availableHeight: slot.height,
-        availableLines: slot.policy === "single-line" ? 1 : slot.maxLines,
-      });
+      issues.push(_getInvalidSlotIdentityIssue(slot, item));
       return;
     }
     slotIds.add(slot.slotId);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
@@ -71,6 +72,61 @@ export function getInterfaceReport(
   });
 }
 
+function _createInterfaceGraphic(
+  preset: (typeof INTERFACE_PRESETS)[number],
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("dot-matrix", (matchedPreset) => {
+      return createElement(StockGraphic, {
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
+        frame,
+      });
+    })
+    .with("stagger-cards", (matchedPreset) => {
+      return createElement(StockGraphic, {
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
+        frame,
+      });
+    })
+    .with("word-reveal", (matchedPreset) => {
+      return createElement(StockGraphic, {
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
+        frame,
+      });
+    })
+    .with("status-cycle", (matchedPreset) => {
+      return createElement(StockGraphic, {
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
+
 /** Complete bindings passed to themed parsing and frame-controlled SSR. */
 export function renderInterface(
   preset: (typeof INTERFACE_PRESETS)[number],
@@ -78,78 +134,66 @@ export function renderInterface(
   source = getInterfaceSource(),
   frame = 150,
 ): string {
-  const theme = makeResolvedVideoThemeFromSource(source);
-  const common = {
-    frame,
-    preset,
-    input: parseStockInput({ preset, rawInput: input, theme }),
-  };
-  // The registry discriminates inputs. This test dynamically visits it.
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source,
       element: "none",
-      children: createElement(
-        StockGraphic,
-        common as Parameters<typeof StockGraphic>[0],
-      ),
+      children: _createInterfaceGraphic(preset, input, source, frame),
     }),
   );
 }
 
-/** Literal independent inventory of every input and fixed-copy slot. */
-export function getInterfaceExpectedIds(
-  preset: (typeof INTERFACE_PRESETS)[number],
-  rawInput: unknown,
-  font = "figtreeStudio",
-): string[] {
-  if (preset === "dot-matrix") {
-    const input = stockContracts[preset].inputSchema.parse(rawInput);
-    return [
-      "displayCopy.cohortMatrix",
-      "displayCopy.fictionalData",
-      "heading",
-      "selectedCount",
-      "displayCopy.cohortTotal",
-      "cohortLabel",
-      ...input.groups.flatMap((_, index) => {
-        return input.showLegend
-          ? [`groups.${index}.legend`]
-          : font === "arial"
-            ? [`groups.${index}.label`]
-            : [];
-      }),
-      "displayCopy.illustrativeCohort",
-    ];
-  }
-  if (preset === "stagger-cards") {
-    const input = stockContracts[preset].inputSchema.parse(rawInput);
-    return [
-      "displayCopy.staggeredAssembly",
-      "heading",
-      ...input.cards.flatMap((_, index) => {
-        return [
-          `cards.${index}.number`,
-          `cards.${index}.label`,
-          `cards.${index}.detail`,
-        ];
-      }),
-      "displayCopy.conceptualCards",
-      "displayCopy.siblingsArriveInSequence",
-    ];
-  }
-  if (preset === "word-reveal") {
-    const input = stockContracts[preset].inputSchema.parse(rawInput);
-    return [
-      "displayCopy.maskedWordReveal",
-      ...input.words.map((_, index) => {
-        return `words.${index}.word`;
-      }),
-      "displayCopy.kineticTypographyOneWordAtATime",
-      "displayCopy.translationMaskFixedTypeSize",
-    ];
-  }
-  const input = stockContracts[preset].inputSchema.parse(rawInput);
+function _getDotMatrixExpectedIds(rawInput: unknown, font: string): string[] {
+  const input = stockContracts["dot-matrix"].inputSchema.parse(rawInput);
+  return [
+    "displayCopy.cohortMatrix",
+    "displayCopy.fictionalData",
+    "heading",
+    "selectedCount",
+    "displayCopy.cohortTotal",
+    "cohortLabel",
+    ...input.groups.flatMap((_, index) => {
+      return input.showLegend
+        ? [`groups.${index}.legend`]
+        : font === "arial"
+          ? [`groups.${index}.label`]
+          : [];
+    }),
+    "displayCopy.illustrativeCohort",
+  ];
+}
+
+function _getStaggerCardsExpectedIds(rawInput: unknown): string[] {
+  const input = stockContracts["stagger-cards"].inputSchema.parse(rawInput);
+  return [
+    "displayCopy.staggeredAssembly",
+    "heading",
+    ...input.cards.flatMap((_, index) => {
+      return [
+        `cards.${index}.number`,
+        `cards.${index}.label`,
+        `cards.${index}.detail`,
+      ];
+    }),
+    "displayCopy.conceptualCards",
+    "displayCopy.siblingsArriveInSequence",
+  ];
+}
+
+function _getWordRevealExpectedIds(rawInput: unknown): string[] {
+  const input = stockContracts["word-reveal"].inputSchema.parse(rawInput);
+  return [
+    "displayCopy.maskedWordReveal",
+    ...input.words.map((_, index) => {
+      return `words.${index}.word`;
+    }),
+    "displayCopy.kineticTypographyOneWordAtATime",
+    "displayCopy.translationMaskFixedTypeSize",
+  ];
+}
+
+function _getStatusCycleExpectedIds(rawInput: unknown): string[] {
+  const input = stockContracts["status-cycle"].inputSchema.parse(rawInput);
   return [
     "displayCopy.statusCycle",
     "displayCopy.exampleState",
@@ -164,4 +208,26 @@ export function getInterfaceExpectedIds(
     "displayCopy.sampleTask",
     "progress",
   ];
+}
+
+/** Literal independent inventory of every input and fixed-copy slot. */
+export function getInterfaceExpectedIds(
+  preset: (typeof INTERFACE_PRESETS)[number],
+  rawInput: unknown,
+  font = "figtreeStudio",
+): string[] {
+  return match(preset)
+    .with("dot-matrix", () => {
+      return _getDotMatrixExpectedIds(rawInput, font);
+    })
+    .with("stagger-cards", () => {
+      return _getStaggerCardsExpectedIds(rawInput);
+    })
+    .with("word-reveal", () => {
+      return _getWordRevealExpectedIds(rawInput);
+    })
+    .with("status-cycle", () => {
+      return _getStatusCycleExpectedIds(rawInput);
+    })
+    .exhaustive();
 }

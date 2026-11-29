@@ -1,17 +1,13 @@
+import {
+  getStrokeMiterJoinPolygon,
+  getStrokeSegmentBox,
+} from "../../../primitives/getStrokeObstacleBoxes";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../ServiceablePanelSwap.schema";
 import type {
   ServicePanelFramePose,
   ServicePanelThemeMetrics,
 } from "../ServiceablePanelSwapTextGeometry";
-
-type SegmentStrokeOptions = {
-  startX: number;
-  startY: number;
-  endX: number;
-  endY: number;
-  halfStroke: number;
-};
 
 type ModuleForegroundOptions = {
   input: Input;
@@ -20,52 +16,28 @@ type ModuleForegroundOptions = {
   moduleIndex: number | "replacement";
 };
 
-function _getStrokedSegmentBox(
-  options: Readonly<SegmentStrokeOptions>,
-): StockObstacleBox {
-  const { startX, startY, endX, endY, halfStroke } = options;
-  const deltaX = endX - startX;
-  const deltaY = endY - startY;
-  const length = Math.hypot(deltaX, deltaY);
-  const normalX = length > 0 ? (-deltaY / length) * halfStroke : halfStroke;
-  const normalY = length > 0 ? (deltaX / length) * halfStroke : halfStroke;
-  const offsetX = Math.abs(normalX);
-  const offsetY = Math.abs(normalY);
-  return {
-    xMin: Math.min(startX, endX) - offsetX,
-    xMax: Math.max(startX, endX) + offsetX,
-    yMin: Math.min(startY, endY) - offsetY,
-    yMax: Math.max(startY, endY) + offsetY,
-  };
-}
-
 function _getElbowMiterBox(
   handX: number,
   handY: number,
   halfStroke: number,
 ): StockObstacleBox {
-  const elbowX = handX + 25;
-  const elbowY = handY + 20;
-  const firstLength = Math.hypot(3, -42);
-  const secondLength = Math.hypot(-25, -20);
-  const firstNormalX = 42 / firstLength;
-  const firstNormalY = 3 / firstLength;
-  const secondNormalX = 20 / secondLength;
-  const secondNormalY = -25 / secondLength;
-  const dot =
-    (-3 / firstLength) * (-25 / secondLength) +
-    (42 / firstLength) * (-20 / secondLength);
-  const miterRatio = Math.min(4, 1 / Math.sqrt((1 - dot) / 2));
-  const bisectorX = firstNormalX + secondNormalX;
-  const bisectorY = firstNormalY + secondNormalY;
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const tipX = elbowX + (bisectorX / bisectorLength) * halfStroke * miterRatio;
-  const tipY = elbowY + (bisectorY / bisectorLength) * halfStroke * miterRatio;
+  const elbowPoint = { x: handX + 25, y: handY + 20 };
+  const joinPolygon = getStrokeMiterJoinPolygon({
+    previousPoint: { x: handX + 22, y: handY + 62 },
+    vertexPoint: elbowPoint,
+    nextPoint: { x: handX, y: handY },
+    halfStroke,
+    minimumLength: 0,
+    minimumBisectorLength: 0,
+    minimumSinHalfAngle: 0,
+  });
+  const tipPoint =
+    joinPolygon && joinPolygon.length >= 4 ? joinPolygon[2] : elbowPoint;
   return {
-    xMin: Math.min(elbowX, tipX),
-    xMax: Math.max(elbowX, tipX),
-    yMin: Math.min(elbowY, tipY),
-    yMax: Math.max(elbowY, tipY),
+    xMin: Math.min(elbowPoint.x, tipPoint.x),
+    xMax: Math.max(elbowPoint.x, tipPoint.x),
+    yMin: Math.min(elbowPoint.y, tipPoint.y),
+    yMax: Math.max(elbowPoint.y, tipPoint.y),
   };
 }
 
@@ -108,22 +80,23 @@ function _getWorkerBoxes(
 ): StockObstacleBox[] {
   const personX = pose.handX + 22;
   const personY = pose.handY + 62;
+  const elbowPoint = { x: pose.handX + 25, y: pose.handY + 20 };
   const armHalf = metrics.emphasisHalf;
   return [
     ..._getPersonGlyphBoxes(personX, personY, metrics.personStrokeHalf),
-    _getStrokedSegmentBox({
-      startX: personX,
-      startY: personY,
-      endX: pose.handX + 25,
-      endY: pose.handY + 20,
+    getStrokeSegmentBox({
+      startPoint: { x: personX, y: personY },
+      endPoint: elbowPoint,
       halfStroke: armHalf,
+      minimumLength: 0,
+      padDegenerateSegment: true,
     }),
-    _getStrokedSegmentBox({
-      startX: pose.handX + 25,
-      startY: pose.handY + 20,
-      endX: pose.handX,
-      endY: pose.handY,
+    getStrokeSegmentBox({
+      startPoint: elbowPoint,
+      endPoint: { x: pose.handX, y: pose.handY },
       halfStroke: armHalf,
+      minimumLength: 0,
+      padDegenerateSegment: true,
     }),
     _getElbowMiterBox(pose.handX, pose.handY, armHalf),
     {

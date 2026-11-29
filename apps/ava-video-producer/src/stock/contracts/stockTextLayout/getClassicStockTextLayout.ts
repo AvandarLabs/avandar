@@ -1,3 +1,4 @@
+import { isDefined, prop } from "@avandar/utils";
 import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { getPreservedTokenLinesFromTokens } from "../../../textMetrics/getPreservedTokenLinesFromTokens";
 import { getLiteralSegmentsFromText } from "../../../textMetrics/literalDataText/getLiteralSegmentsFromText";
@@ -12,6 +13,14 @@ import type {
 
 /** Whole graphemes for known classic overflow requirements. */
 const GRAPHEMES = new Intl.Segmenter("und", { granularity: "grapheme" });
+
+type ClassicOverflowOptions = {
+  slot: TextSlot;
+  width: number;
+  height: number;
+  lineCount: number;
+  availableWidth: number;
+};
 
 function _getClassicRequirements(
   slot: WrappedTextSlot,
@@ -91,11 +100,7 @@ function _getPreservedLines(slot: WrappedTextSlot): readonly string[] {
       return {
         ok: true,
         value: ClassicTextMetrics.width({
-          text: segments
-            .map(({ text }) => {
-              return text;
-            })
-            .join(""),
+          text: segments.map(prop("text")).join(""),
           fontSize: slot.fontSize,
         }),
       };
@@ -105,13 +110,10 @@ function _getPreservedLines(slot: WrappedTextSlot): readonly string[] {
     throw new Error("Invalid Classic literal-spacing measurement.");
   }
   return wrapped.value.map((segments) => {
-    return segments
-      .map(({ text }) => {
-        return text;
-      })
-      .join("");
+    return segments.map(prop("text")).join("");
   });
 }
+
 function _getPreservedLayout(
   slot: WrappedTextSlot,
   style: Readonly<ClassicThemeTextStyle>,
@@ -133,6 +135,73 @@ function _getPreservedLayout(
       height: lines.length * style.lineHeight,
     },
   };
+}
+
+function _getClassicOverflowIssues(
+  options: Readonly<ClassicOverflowOptions>,
+): TextIssue[] {
+  const { slot, width, height, lineCount, availableWidth } = options;
+  const requirements = {
+    requiredWidth: width,
+    requiredHeight: height,
+    requiredLines: lineCount,
+  };
+  const isUnbounded =
+    slot.policy === "single-line" &&
+    slot.classicValidation?.policy === "unbounded";
+  const skipsHeight =
+    isUnbounded ||
+    (slot.policy === "single-line" && slot.classicReference !== undefined);
+  const issues: Array<TextIssue | undefined> = [
+    width > availableWidth && !isUnbounded
+      ? {
+          reason: "word-overflow",
+          available: availableWidth,
+          required: width,
+          ...requirements,
+        }
+      : undefined,
+    slot.height !== undefined && height > slot.height && !skipsHeight
+      ? {
+          reason: "height-overflow",
+          available: slot.height,
+          required: height,
+          ...requirements,
+        }
+      : undefined,
+  ];
+  return issues.filter(isDefined);
+}
+
+function _getLayout(
+  slot: TextSlot,
+  style: Readonly<ClassicThemeTextStyle>,
+  lines: readonly string[],
+  width: number,
+): StockTextLayoutResult {
+  const height = lines.length * style.lineHeight;
+  const availableWidth =
+    slot.policy === "single-line"
+      ? (slot.classicReference?.width ?? slot.width)
+      : slot.width;
+  const issues = _getClassicOverflowIssues({
+    slot,
+    width,
+    height,
+    lineCount: lines.length,
+    availableWidth,
+  });
+  return issues.length
+    ? {
+        ok: false,
+        issues: issues.map((issue) => {
+          return { ...getTextSlotIssue(slot, issue), availableWidth };
+        }),
+      }
+    : {
+        ok: true,
+        value: { profile: "classic", slot, style, lines, width, height },
+      };
 }
 
 /**
@@ -165,11 +234,7 @@ export function getClassicStockTextLayout(
   }
   const displayText =
     slot.displayPolicy === "literal-data"
-      ? getLiteralSegmentsFromText(slot.text)
-          .map(({ text }) => {
-            return text;
-          })
-          .join("")
+      ? getLiteralSegmentsFromText(slot.text).map(prop("text")).join("")
       : slot.text;
   const width = ClassicTextMetrics.width({
     text:
@@ -180,78 +245,4 @@ export function getClassicStockTextLayout(
     mono: (slot.classicReference?.fontId ?? slot.role.fontId) === "courier",
   });
   return _getLayout(slot, style, displayText ? [displayText] : [], width);
-}
-
-type ClassicOverflowOptions = {
-  slot: TextSlot;
-  width: number;
-  height: number;
-  lineCount: number;
-  availableWidth: number;
-};
-
-function _getClassicOverflowIssues(
-  options: Readonly<ClassicOverflowOptions>,
-): TextIssue[] {
-  const { slot, width, height, lineCount, availableWidth } = options;
-  const requirements = {
-    requiredWidth: width,
-    requiredHeight: height,
-    requiredLines: lineCount,
-  };
-  const isUnbounded =
-    slot.policy === "single-line" &&
-    slot.classicValidation?.policy === "unbounded";
-  const skipsHeight =
-    isUnbounded ||
-    (slot.policy === "single-line" && slot.classicReference !== undefined);
-  const issues: TextIssue[] = [];
-  if (width > availableWidth && !isUnbounded) {
-    issues.push({
-      reason: "word-overflow",
-      available: availableWidth,
-      required: width,
-      ...requirements,
-    });
-  }
-  if (slot.height !== undefined && height > slot.height && !skipsHeight) {
-    issues.push({
-      reason: "height-overflow",
-      available: slot.height,
-      required: height,
-      ...requirements,
-    });
-  }
-  return issues;
-}
-
-function _getLayout(
-  slot: TextSlot,
-  style: Readonly<ClassicThemeTextStyle>,
-  lines: readonly string[],
-  width: number,
-): StockTextLayoutResult {
-  const height = lines.length * style.lineHeight;
-  const availableWidth =
-    slot.policy === "single-line"
-      ? (slot.classicReference?.width ?? slot.width)
-      : slot.width;
-  const issues = _getClassicOverflowIssues({
-    slot,
-    width,
-    height,
-    lineCount: lines.length,
-    availableWidth,
-  });
-  return issues.length
-    ? {
-        ok: false,
-        issues: issues.map((issue) => {
-          return { ...getTextSlotIssue(slot, issue), availableWidth };
-        }),
-      }
-    : {
-        ok: true,
-        value: { profile: "classic", slot, style, lines, width, height },
-      };
 }

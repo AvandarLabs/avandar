@@ -42,6 +42,10 @@ function _getBounds(
   return slot.availableBounds;
 }
 
+function _pair(first: string, second: string): [string, string] {
+  return [first, second];
+}
+
 test("nested drilldown window admits JetBrains Mono and rejects Figtree on the same literal breadcrumb boundary", () => {
   const base = stockContracts[preset].defaultInput;
   const wideGroup = "W".repeat(16);
@@ -50,10 +54,7 @@ test("nested drilldown window admits JetBrains Mono and rejects Figtree on the s
     records: base.records.map((record, index) => {
       return {
         ...record,
-        groups: [index === 2 ? "South" : wideGroup, record.groups[1]] as [
-          string,
-          string,
-        ],
+        groups: _pair(index === 2 ? "South" : wideGroup, record.groups[1]),
       };
     }),
     selectionPath: [wideGroup, "Stored"],
@@ -132,11 +133,11 @@ test("nested drilldown window enforces exact 90-degree chevron miter bounds and 
   assert.equal(insetSubgroup.y, 294 + 7.5);
 });
 
-test("nested drilldown window validates frame-invariant contextHeading envelopes for early dimensions.0 text", () => {
+test("nested drilldown window enforces frame-invariant contextHeading envelopes for early dimensions.0 text", () => {
   const base = stockContracts[preset].defaultInput;
   const wideDim0 = {
     ...base,
-    dimensions: ["W".repeat(22), "State"] as [string, string],
+    dimensions: _pair("W".repeat(22), "State"),
     labels: { ...base.labels, context: "Parent" },
   };
   const wideTrackingInter = _patchSemantic(
@@ -151,7 +152,7 @@ test("nested drilldown window validates frame-invariant contextHeading envelopes
   assert.deepEqual(wideSlot?.envelopeTexts, ["W".repeat(22), "Parent"]);
   assert.equal(wideSlot?.availableBounds?.y, 118 + 0.5 / Math.SQRT2);
   const shortHeadingBounds = _getBounds(
-    { ...wideDim0, dimensions: ["A", "B"] as [string, string] },
+    { ...wideDim0, dimensions: _pair("A", "B") },
     wideTrackingInter,
     "contextHeading",
   );
@@ -160,7 +161,7 @@ test("nested drilldown window validates frame-invariant contextHeading envelopes
   const interTheme = _patchSemantic({}, "inter");
   const missingGlyphEarlyDim = {
     ...base,
-    dimensions: ["雪", "State"] as [string, string],
+    dimensions: _pair("雪", "State"),
     labels: { ...base.labels, context: "Parent" },
   };
   const failingReport = fixtures.report(
@@ -177,7 +178,7 @@ test("nested drilldown window validates frame-invariant contextHeading envelopes
     preset,
     {
       ...missingGlyphEarlyDim,
-      dimensions: ["Region", "State"] as [string, string],
+      dimensions: _pair("Region", "State"),
     },
     interTheme,
   );
@@ -194,7 +195,7 @@ test("nested drilldown window bounds 8-record middle-pose window bottom, non-sel
       return {
         id: `r${index}`,
         label: index === 7 ? "WWWWWWWWWWWWWW WWWWWgg" : `Item ${index}`,
-        groups: ["North", "Stored"] as [string, string],
+        groups: _pair("North", "Stored"),
       };
     }),
   };
@@ -219,14 +220,10 @@ test("nested drilldown window bounds 8-record middle-pose window bottom, non-sel
     selectionStyle: "inset-frame" as const,
     selectionPath: ["North", "a"],
     records: [
-      { id: "a", label: "Paper", groups: ["North", "a"] as [string, string] },
-      {
-        id: "b",
-        label: "Ink",
-        groups: ["North", "Review"] as [string, string],
-      },
-      { id: "c", label: "Labels", groups: ["South", "a"] as [string, string] },
-      { id: "d", label: "Folders", groups: ["North", "a"] as [string, string] },
+      { id: "a", label: "Paper", groups: _pair("North", "a") },
+      { id: "b", label: "Ink", groups: _pair("North", "Review") },
+      { id: "c", label: "Labels", groups: _pair("South", "a") },
+      { id: "d", label: "Folders", groups: _pair("North", "a") },
     ],
   };
   const thickInset = _patchSemantic({ stroke: { scale: 3 } }, "inter");
@@ -246,7 +243,7 @@ test("nested drilldown window bounds 8-record middle-pose window bottom, non-sel
       ...nonSelectedSubgroupInput,
       records: nonSelectedSubgroupInput.records.map((record, index) => {
         return index === 1
-          ? { ...record, groups: ["North", "c"] as [string, string] }
+          ? { ...record, groups: _pair("North", "c") }
           : record;
       }),
     },
@@ -257,19 +254,19 @@ test("nested drilldown window bounds 8-record middle-pose window bottom, non-sel
   const recedingInput = {
     ...base,
     records: [
-      { id: "a", label: "Paper", groups: [",", "."] as [string, string] },
-      { id: "b", label: "Ink", groups: [",", ".."] as [string, string] },
-      { id: "c", label: "Labels", groups: [",", "."] as [string, string] },
-      { id: "d", label: "Folders", groups: [",", "."] as [string, string] },
+      { id: "a", label: "Paper", groups: _pair(",", ".") },
+      { id: "b", label: "Ink", groups: _pair(",", "..") },
+      { id: "c", label: "Labels", groups: _pair(",", ".") },
+      { id: "d", label: "Folders", groups: _pair(",", ".") },
     ],
     selectionPath: [",", "."],
-    dimensions: ["a", "b"] as [string, string],
+    dimensions: _pair("a", "b"),
     labels: { title: "t", root: "r", detail: "d", context: "c" },
   };
   const allDetailInput = {
     ...recedingInput,
     records: recedingInput.records.map((record) => {
-      return { ...record, groups: [",", "."] as [string, string] };
+      return { ...record, groups: _pair(",", ".") };
     }),
   };
   const giantData = _patchSemantic(

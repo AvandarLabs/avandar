@@ -1,6 +1,8 @@
+import { isDefined } from "@avandar/utils";
 import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
 import { getUnionFromBounds } from "../../../textMetrics/getUnionFromBounds";
 import type {
+  TextBounds,
   TextIssue,
   TextLayout,
 } from "../../../textMetrics/textMetrics.types";
@@ -28,15 +30,10 @@ export function getSingleLineBoundsInputIssues(slot: TextSlot): TextIssue[] {
     : [{ reason: "invalid-input", field: "availableBounds" }];
 }
 
-/** Reports anchored advance and actual ink that escape caller geometry. */
-export function getSingleLineBoundsIssues(
+function _getRequiredBounds(
   slot: TextSlot,
   layout: Readonly<TextLayout>,
-): TextIssue[] {
-  const available = slot.availableBounds;
-  if (!available) {
-    return [];
-  }
+): TextBounds | undefined {
   const firstBaseline = layout.lines[0]?.baseline ?? 0;
   const bounds = getUnionFromBounds(
     layout.lines.flatMap((line) => {
@@ -52,11 +49,11 @@ export function getSingleLineBoundsIssues(
     }),
   );
   if (!bounds) {
-    return [];
+    return undefined;
   }
   // Generic presentation fixes round joins, whose ink outset is half a stroke.
   const stroke = (slot.role.strokeWidth ?? 0) / 2;
-  const requiredBounds = {
+  return {
     xMin: bounds.xMin + slot.x - stroke,
     xMax: bounds.xMax + slot.x + stroke,
     yMin: bounds.yMin - stroke,
@@ -64,19 +61,31 @@ export function getSingleLineBoundsIssues(
     width: bounds.width + stroke * 2,
     height: bounds.height + stroke * 2,
   };
-  const reasons: Array<TextIssue["reason"]> = [];
-  if (
+}
+
+/** Reports anchored advance and actual ink that escape caller geometry. */
+export function getSingleLineBoundsIssues(
+  slot: TextSlot,
+  layout: Readonly<TextLayout>,
+): TextIssue[] {
+  const available = slot.availableBounds;
+  if (!available) {
+    return [];
+  }
+  const requiredBounds = _getRequiredBounds(slot, layout);
+  if (!requiredBounds) {
+    return [];
+  }
+  const reasons = [
     requiredBounds.xMin < available.x ||
     requiredBounds.xMax > available.x + available.width
-  ) {
-    reasons.push("word-overflow");
-  }
-  if (
+      ? ("word-overflow" as const)
+      : undefined,
     requiredBounds.yMin < available.y ||
     requiredBounds.yMax > available.y + available.height
-  ) {
-    reasons.push("height-overflow");
-  }
+      ? ("height-overflow" as const)
+      : undefined,
+  ].filter(isDefined);
   return reasons.map((reason) => {
     return {
       reason,

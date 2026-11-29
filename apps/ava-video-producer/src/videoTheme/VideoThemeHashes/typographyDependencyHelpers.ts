@@ -173,8 +173,7 @@ export function getFontDependenciesFromTypeStyle(
   options: Readonly<RoleDependencyOptions>,
 ): RoleDependencyResult {
   const registry = options.registry ?? VIDEO_FONT_REGISTRY;
-  const curatedInstances =
-    options.curatedInstances ?? CuratedFontInstances.all;
+  const curatedInstances = options.curatedInstances ?? CuratedFontInstances.all;
   const font = registry[options.role.fontId];
   if (!font) {
     throw new VideoThemeError([

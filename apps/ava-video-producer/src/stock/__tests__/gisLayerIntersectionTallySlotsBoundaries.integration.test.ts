@@ -126,7 +126,7 @@ test("obstacle-free text-to-text clearance rejects copy.total overlapping copy.m
 });
 
 test("gis-layer-intersection-tally rejects a sharp polygon miter peak overlapping layers.1.label", () => {
-  const peakInput = {
+  const peakInput: typeof minimumInput = {
     ...minimumInput,
     layers: [
       minimumInput.layers[0],
@@ -137,7 +137,7 @@ test("gis-layer-intersection-tally rejects a sharp polygon miter peak overlappin
           [41, 25],
           [46, 0],
           [51, 25],
-        ] as Array<[number, number]>,
+        ],
       },
     ],
   };
@@ -153,7 +153,7 @@ test("gis-layer-intersection-tally rejects a sharp polygon miter peak overlappin
 });
 
 test("gis-layer-intersection-tally rejects a horizontal polygon edge straddling wrapped layer label lines", () => {
-  const straddleInput = {
+  const straddleInput: typeof minimumInput = {
     ...minimumInput,
     layers: [
       {
@@ -163,7 +163,7 @@ test("gis-layer-intersection-tally rejects a horizontal polygon edge straddling 
           [90, 50],
           [90, 90],
           [10, 90],
-        ] as Array<[number, number]>,
+        ],
       },
       {
         ...minimumInput.layers[1],
@@ -173,7 +173,7 @@ test("gis-layer-intersection-tally rejects a horizontal polygon edge straddling 
           [100, 0],
           [100, 80],
           [0, 80],
-        ] as Array<[number, number]>,
+        ],
       },
     ],
   };

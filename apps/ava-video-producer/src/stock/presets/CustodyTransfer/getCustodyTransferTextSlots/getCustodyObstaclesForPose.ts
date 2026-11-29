@@ -1,3 +1,8 @@
+import {
+  getStrokeMiterJoinPolygon,
+  getStrokeSegmentBox,
+  type StrokePoint,
+} from "../../../primitives/getStrokeObstacleBoxes";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../CustodyTransfer.schema";
 import type {
@@ -5,79 +10,30 @@ import type {
   CustodyThemeMetrics,
 } from "../CustodyTransferTextGeometry";
 
-type Point2D = {
-  x: number;
-  y: number;
-};
-
-type SegmentBoxOptions = {
-  start: Readonly<Point2D>;
-  end: Readonly<Point2D>;
-  halfStroke: number;
-};
-
-type MiterCornerOptions = {
-  before: Readonly<Point2D>;
-  vertex: Readonly<Point2D>;
-  after: Readonly<Point2D>;
-  halfStroke: number;
-};
-
-const SVG_MITER_LIMIT = 4;
-
-function _getButtSegmentBox(
-  options: Readonly<SegmentBoxOptions>,
-): StockObstacleBox {
-  const { start, end, halfStroke } = options;
-  const deltaX = end.x - start.x;
-  const deltaY = end.y - start.y;
-  const length = Math.hypot(deltaX, deltaY);
-  const offsetX = length > 0 ? (Math.abs(deltaY) / length) * halfStroke : 0;
-  const offsetY = length > 0 ? (Math.abs(deltaX) / length) * halfStroke : 0;
-  return {
-    xMin: Math.min(start.x, end.x) - offsetX,
-    xMax: Math.max(start.x, end.x) + offsetX,
-    yMin: Math.min(start.y, end.y) - offsetY,
-    yMax: Math.max(start.y, end.y) + offsetY,
-  };
-}
-
-function _getMiterCornerBox(
-  options: Readonly<MiterCornerOptions>,
+function _getMiterTipBox(
+  previousPoint: StrokePoint,
+  vertexPoint: StrokePoint,
+  nextPoint: StrokePoint,
+  halfStroke: number,
 ): StockObstacleBox | undefined {
-  const { before, vertex, after, halfStroke } = options;
-  const incomingX = before.x - vertex.x;
-  const incomingY = before.y - vertex.y;
-  const outgoingX = after.x - vertex.x;
-  const outgoingY = after.y - vertex.y;
-  const incomingLength = Math.hypot(incomingX, incomingY);
-  const outgoingLength = Math.hypot(outgoingX, outgoingY);
-  if (incomingLength === 0 || outgoingLength === 0) {
+  const joinPolygon = getStrokeMiterJoinPolygon({
+    previousPoint,
+    vertexPoint,
+    nextPoint,
+    halfStroke,
+    minimumLength: 0,
+    minimumBisectorLength: 0,
+    minimumSinHalfAngle: 0,
+  });
+  if (!joinPolygon || joinPolygon.length < 4) {
     return undefined;
   }
-  const unitInX = incomingX / incomingLength;
-  const unitInY = incomingY / incomingLength;
-  const unitOutX = outgoingX / outgoingLength;
-  const unitOutY = outgoingY / outgoingLength;
-  const bisectorX = -(unitInX + unitOutX);
-  const bisectorY = -(unitInY + unitOutY);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle = Math.hypot(unitInX - unitOutX, unitInY - unitOutY) / 2;
-  if (
-    bisectorLength <= 0 ||
-    sinHalfAngle <= 0 ||
-    1 / sinHalfAngle > SVG_MITER_LIMIT
-  ) {
-    return undefined;
-  }
-  const miterDistance = halfStroke / sinHalfAngle;
-  const tipX = vertex.x + (bisectorX / bisectorLength) * miterDistance;
-  const tipY = vertex.y + (bisectorY / bisectorLength) * miterDistance;
+  const tipPoint = joinPolygon[2];
   return {
-    xMin: Math.min(vertex.x, tipX),
-    xMax: Math.max(vertex.x, tipX),
-    yMin: Math.min(vertex.y, tipY),
-    yMax: Math.max(vertex.y, tipY),
+    xMin: Math.min(vertexPoint.x, tipPoint.x),
+    xMax: Math.max(vertexPoint.x, tipPoint.x),
+    yMin: Math.min(vertexPoint.y, tipPoint.y),
+    yMax: Math.max(vertexPoint.y, tipPoint.y),
   };
 }
 
@@ -106,15 +62,15 @@ function _getObjectShapeBoxes(
   if (shape === "key") {
     return _getKeyBoxes(metrics.supportHalf);
   }
-  const half = metrics.objectHalf;
+  const halfStroke = metrics.objectHalf;
   const xMin = shape === "folio" ? 452 : 465;
   const xMax = shape === "folio" ? 508 : 495;
   return [
     {
-      xMin: xMin - half,
-      xMax: xMax + half,
-      yMin: 240 - half,
-      yMax: 376 + half,
+      xMin: xMin - halfStroke,
+      xMax: xMax + halfStroke,
+      yMin: 240 - halfStroke,
+      yMax: 376 + halfStroke,
     },
   ];
 }
@@ -127,12 +83,12 @@ function _getSealBoxes(
   const firstPoint = { x: 890, y: 230 };
   const middlePoint = { x: 897, y: 238 };
   const endPoint = { x: 912, y: 220 };
-  const miter = _getMiterCornerBox({
-    before: firstPoint,
-    vertex: middlePoint,
-    after: endPoint,
-    halfStroke: checkHalf,
-  });
+  const miterBox = _getMiterTipBox(
+    firstPoint,
+    middlePoint,
+    endPoint,
+    checkHalf,
+  );
   return [
     {
       xMin: 878 - circleHalf,
@@ -140,17 +96,19 @@ function _getSealBoxes(
       yMin: 208 - circleHalf,
       yMax: 252 + circleHalf,
     },
-    _getButtSegmentBox({
-      start: firstPoint,
-      end: middlePoint,
+    getStrokeSegmentBox({
+      startPoint: firstPoint,
+      endPoint: middlePoint,
       halfStroke: checkHalf,
+      minimumLength: 0,
     }),
-    _getButtSegmentBox({
-      start: middlePoint,
-      end: endPoint,
+    getStrokeSegmentBox({
+      startPoint: middlePoint,
+      endPoint: endPoint,
       halfStroke: checkHalf,
+      minimumLength: 0,
     }),
-    ...(miter ? [miter] : []),
+    ...(miterBox ? [miterBox] : []),
   ];
 }
 

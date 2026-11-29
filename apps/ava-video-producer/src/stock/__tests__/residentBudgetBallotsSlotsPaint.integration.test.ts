@@ -21,10 +21,7 @@ import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type {
-  SingleLineTextSlot,
-  TextSlot,
-} from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const { classic, patchDataText, render, renderDirect, report, slots } =
   ConsentReturnBallotShelfFixtures;
@@ -120,7 +117,7 @@ test("resident-budget-ballots matches live moving tally offset and paper geometr
   });
 });
 
-test("resident-budget-ballots exercises Classic, hidden totals, and isolated throwing components", () => {
+test("resident-budget-ballots admits Classic, hides disabled totals, and throws on isolated invalid components", () => {
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const hiddenMarkup = render(
     PRESET,
@@ -163,8 +160,10 @@ test("resident-budget-ballots rejects live text drift on BallotCheckedLabel and 
   const declared = slots(PRESET, CLEAN_TOTALS_INPUT, source);
   const totalSlot = declared.find((slot) => {
     return slot.slotId === "projects.0.total";
-  }) as SingleLineTextSlot | undefined;
-  assert.ok(totalSlot);
+  });
+  if (!totalSlot || totalSlot.policy !== "single-line") {
+    throw new Error("Expected single-line tally total slot");
+  }
   const measured = getStockTextLayoutFromSlot(totalSlot);
   if (!measured.ok || measured.value.profile !== "generic") {
     throw new Error("Expected generic tally total layout");

@@ -1,24 +1,27 @@
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { Text } from "../../graphics-common/Text";
 import { getCodeFocusLineLayout } from "../../presets/CodeFocus/getCodeFocusTextSlots";
-import { LEGACY_ACCENT_HEX } from "../../presets/legacy/legacyAccentHex";
-import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClassicCodeLine } from "./ClassicCodeLine";
 import { CodeTokenText } from "./CodeTokenText";
 import type { CodeFocusInput } from "../../presets/CodeFocus/CodeFocus.schema";
 import type { ReactNode } from "react";
 
-type CodeLine = CodeFocusInput["lines"][number];
-type Props = Readonly<{
-  codeTokens: CodeLine;
+type Props = {
+  codeTokens: CodeFocusInput["lines"][number];
   index: number;
   accent: string;
-}>;
+};
+
 /**
  * One numbered code line. A token in the legacy accent hex keeps meaning the
  * graphic's accent.
  */
-export function CodeLineRow({ codeTokens, index, accent }: Props): ReactNode {
+export function CodeLineRow({
+  codeTokens,
+  index,
+  accent,
+}: Readonly<Props>): ReactNode {
   const line = getCodeFocusLineLayout({
     codeTokens,
     index,
@@ -48,38 +51,5 @@ export function CodeLineRow({ codeTokens, index, accent }: Props): ReactNode {
         <ClassicCodeLine codeTokens={codeTokens} y={y} accent={accent} />
       )}
     </g>
-  );
-}
-
-function ClassicCodeLine({
-  codeTokens,
-  y,
-  accent,
-}: Readonly<{ codeTokens: CodeLine; y: number; accent: string }>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const code = tokens.text.graphic.code;
-  return (
-    <text
-      x={144}
-      y={y}
-      fontSize={code.fontSize}
-      fontFamily={code.fontFamily}
-      fontWeight={code.fontWeight}
-      xmlSpace="preserve"
-    >
-      {codeTokens.map((token, j) => {
-        return (
-          <tspan
-            key={j}
-            fill={getContentColorFromValue({
-              value: token.color === LEGACY_ACCENT_HEX ? "accent" : token.color,
-              options: { tokens, accent },
-            })}
-          >
-            {token.text}
-          </tspan>
-        );
-      })}
-    </text>
   );
 }

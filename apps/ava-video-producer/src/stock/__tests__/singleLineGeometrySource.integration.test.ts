@@ -18,6 +18,7 @@ const common = {
   y: 0,
   width: 200,
 };
+
 test("single-line and wrapped unsupported geometry forward the actual producer source", () => {
   for (const policy of ["single-line", "wrap"] as const) {
     const geometry = {
@@ -39,6 +40,7 @@ test("single-line and wrapped unsupported geometry forward the actual producer s
     );
   }
 });
+
 test("unset single-line and wrapped geometry sources retain all existing default mappings", () => {
   for (const [unsupportedGeometry, expected] of [
     ["rough-pill", "sketch.box"],

@@ -109,7 +109,7 @@ test("dose cohort return paths admits JetBrains Mono and rejects Inter on the sa
   }, /visits\.0\./);
 });
 
-test("dose cohort return paths shifts moving visit columns and checks VisitArch apex clearance", () => {
+test("dose cohort return paths shifts moving visit columns and enforces VisitArch apex clearance", () => {
   const base = stockContracts[preset].defaultInput;
   const noFractionsInput: Input = {
     ...base,

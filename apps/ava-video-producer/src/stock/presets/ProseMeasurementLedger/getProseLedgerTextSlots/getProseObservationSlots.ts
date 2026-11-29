@@ -105,24 +105,31 @@ function _clampValueAtOrigin(
   if (!originPaint) {
     return valueSlot;
   }
-  let bounds = valueSlot.availableBounds ?? STOCK_TEXT_CANVAS;
-  if (movingPaint && originPaint.yMin < movingPaint.yMax) {
-    const shiftedMinTop = movingPaint.yMax + (valueSlot.y - TRAVEL_ORIGIN_Y);
-    const bottom = bounds.y + bounds.height;
-    const clampedTop = Math.max(bounds.y, shiftedMinTop);
-    bounds = {
-      ...bounds,
-      y: clampedTop,
-      height: Math.max(0.01, bottom - clampedTop),
-    };
-  }
+  const baseBounds = valueSlot.availableBounds ?? STOCK_TEXT_CANVAS;
+  const shouldClampTop =
+    movingPaint !== undefined && originPaint.yMin < movingPaint.yMax;
+  const clampedTop = shouldClampTop
+    ? Math.max(baseBounds.y, movingPaint.yMax + (valueSlot.y - TRAVEL_ORIGIN_Y))
+    : baseBounds.y;
+  const verticalBounds = shouldClampTop
+    ? {
+        ...baseBounds,
+        y: clampedTop,
+        height: Math.max(0.01, baseBounds.y + baseBounds.height - clampedTop),
+      }
+    : baseBounds;
   const overflowLeft = Math.max(0, -originPaint.xMin);
   const overflowRight = Math.max(0, originPaint.xMax - STOCK_TEXT_CANVAS.width);
-  if (overflowLeft > 0 || overflowRight > 0) {
-    const x = bounds.x + overflowLeft;
-    const right = bounds.x + bounds.width - overflowRight;
-    bounds = { ...bounds, x, width: Math.max(0.01, right - x) };
-  }
+  const clampedX = verticalBounds.x + overflowLeft;
+  const clampedRight = verticalBounds.x + verticalBounds.width - overflowRight;
+  const bounds =
+    overflowLeft > 0 || overflowRight > 0
+      ? {
+          ...verticalBounds,
+          x: clampedX,
+          width: Math.max(0.01, clampedRight - clampedX),
+        }
+      : verticalBounds;
   return { ...valueSlot, availableBounds: bounds };
 }
 

@@ -104,9 +104,7 @@ export function fitClassicStageTextLines({
   const fitted = Array.from({ length: stepCount }, (_, offset) => {
     return requested - offset;
   }).reduce<FittedClassicStageLines | undefined>((match, fontSize) => {
-    return (
-      match ?? _tryFitStageTextAtSize({ lines, width, height, fontSize })
-    );
+    return match ?? _tryFitStageTextAtSize({ lines, width, height, fontSize });
   }, undefined);
   if (!fitted) {
     throw new Error(

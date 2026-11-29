@@ -200,7 +200,7 @@ test("quarantine strict structures, missing glyphs and disabled sources remain e
     }),
   );
 });
-test("quarantine preserves historical large raw Classic roles while generic checks row boxes", () => {
+test("quarantine preserves historical large raw Classic roles while generic enforces row boxes", () => {
   const base = stockContracts[preset].defaultInput;
   const input = {
     ...base,

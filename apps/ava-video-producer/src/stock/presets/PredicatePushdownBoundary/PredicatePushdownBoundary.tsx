@@ -1,4 +1,4 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

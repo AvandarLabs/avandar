@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -17,11 +18,35 @@ export const CHART_PRESETS = [
   "line-trace",
   "metric-counter",
 ] as const;
+
+const CHART_ROLES = [
+  "eyebrow",
+  "pill",
+  "footnote",
+  "lineNumber",
+  "code",
+  "field",
+  "meta",
+  "title",
+  "body",
+  "figure",
+  "choice",
+  "data",
+  "detail",
+  "note",
+  "secondary",
+] as const;
+
 /** Curated fixtures declare the admitted line height for every actual role. */
 export function getChartSource(
   font = "figtreeStudio",
   lineHeight = 1.5,
 ): VideoThemeSource {
+  const graphic = Object.fromEntries(
+    CHART_ROLES.map((role) => {
+      return [role, { family: "$atomic.fontFamily.selected", lineHeight }];
+    }),
+  );
   return VideoThemeSnapshots.toSource({
     snapshot: {
       themeId: "chart-test",
@@ -35,34 +60,7 @@ export function getChartSource(
           other: {
             video: {
               atomic: { fontFamily: { selected: font } },
-              semantic: {
-                text: {
-                  graphic: Object.fromEntries(
-                    [
-                      "eyebrow",
-                      "pill",
-                      "footnote",
-                      "lineNumber",
-                      "code",
-                      "field",
-                      "meta",
-                      "title",
-                      "body",
-                      "figure",
-                      "choice",
-                      "data",
-                      "detail",
-                      "note",
-                      "secondary",
-                    ].map((role) => {
-                      return [
-                        role,
-                        { family: "$atomic.fontFamily.selected", lineHeight },
-                      ];
-                    }),
-                  ),
-                },
-              },
+              semantic: { text: { graphic } },
             },
           },
         },
@@ -124,55 +122,67 @@ export function renderChart(
   );
 }
 
+function _getBarRaceExpectedIds(rawInput: unknown): readonly string[] {
+  const input = parseStockInput({ preset: "bar-race", rawInput });
+  return [
+    "displayCopy.rankingInMotion",
+    "displayCopy.fictionalData",
+    "heading",
+    ...[0, 25, 50, 75, 100].map((value) => {
+      return `ticks.${value}`;
+    }),
+    ...input.bars.flatMap((_, index) => {
+      return [`bars.${index}.label`, `bars.${index}.value`];
+    }),
+    ...(input.showLegend
+      ? input.bars.map((_, index) => {
+          return `bars.${index}.legend`;
+        })
+      : []),
+    "displayCopy.illustrativeValuesFixed0100Scale",
+    "displayCopy.periodTransition",
+    "displayCopy.periodFinal",
+  ];
+}
+
+function _getLineTraceExpectedIds(rawInput: unknown): readonly string[] {
+  const input = parseStockInput({ preset: "line-trace", rawInput });
+  return [
+    "displayCopy.lineTrace",
+    "displayCopy.fictionalData",
+    "heading",
+    ...[0, 25, 50, 75, 100].map((value) => {
+      return `ticks.${value}`;
+    }),
+    "period.first",
+    "period.last",
+    "seriesLabel",
+    ...(input.showReference ? ["referenceLabel"] : []),
+    "displayCopy.samplePeriods",
+  ];
+}
+
 /** Independent inventory includes conditional legends and captions. */
 export function getChartExpectedIds(
   preset: (typeof CHART_PRESETS)[number],
   rawInput: unknown,
 ): readonly string[] {
-  if (preset === "bar-race") {
-    const input = parseStockInput({ preset, rawInput });
-    return [
-      "displayCopy.rankingInMotion",
-      "displayCopy.fictionalData",
-      "heading",
-      ...[0, 25, 50, 75, 100].map((value) => {
-        return `ticks.${value}`;
-      }),
-      ...input.bars.flatMap((_, index) => {
-        return [`bars.${index}.label`, `bars.${index}.value`];
-      }),
-      ...(input.showLegend
-        ? input.bars.map((_, index) => {
-            return `bars.${index}.legend`;
-          })
-        : []),
-      "displayCopy.illustrativeValuesFixed0100Scale",
-      "displayCopy.periodTransition",
-      "displayCopy.periodFinal",
-    ];
-  }
-  if (preset === "line-trace") {
-    const input = parseStockInput({ preset, rawInput });
-    return [
-      "displayCopy.lineTrace",
-      "displayCopy.fictionalData",
-      "heading",
-      ...[0, 25, 50, 75, 100].map((value) => {
-        return `ticks.${value}`;
-      }),
-      "period.first",
-      "period.last",
-      "seriesLabel",
-      ...(input.showReference ? ["referenceLabel"] : []),
-      "displayCopy.samplePeriods",
-    ];
-  }
-  return [
-    "displayCopy.metricCounter",
-    "displayCopy.fictionalData",
-    "label",
-    "value",
-    "displayCopy.sampleTotal",
-    "displayCopy.aMeasuredArrivalFollowedByAReadingHold",
-  ];
+  return match(preset)
+    .with("bar-race", () => {
+      return _getBarRaceExpectedIds(rawInput);
+    })
+    .with("line-trace", () => {
+      return _getLineTraceExpectedIds(rawInput);
+    })
+    .with("metric-counter", () => {
+      return [
+        "displayCopy.metricCounter",
+        "displayCopy.fictionalData",
+        "label",
+        "value",
+        "displayCopy.sampleTotal",
+        "displayCopy.aMeasuredArrivalFollowedByAReadingHold",
+      ];
+    })
+    .exhaustive();
 }

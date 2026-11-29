@@ -142,7 +142,7 @@ test("repeating blocks to table rejects uncertified travel easings while admitti
   );
 });
 
-test("repeating blocks to table checks start-pose width and rejects checked SSR even on pre-compression frames", () => {
+test("repeating blocks to table enforces start-pose width and rejects checked SSR even on pre-compression frames", () => {
   const base = stockContracts[preset].defaultInput;
   const overflowInput = {
     ...base,

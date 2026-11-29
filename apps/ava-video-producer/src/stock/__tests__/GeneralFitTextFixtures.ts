@@ -23,10 +23,10 @@ export type GeneralFitTextPreset =
 /** Real-theme preflight and drawing fixtures for general preset integration. */
 export const GeneralFitTextFixtures = {
   /** Builds explicit motion patches for full-state admission regressions. */
-  motionSource(
+  motionSource: (
     motion: Record<string, unknown>,
     font = "figtreeStudio",
-  ): VideoThemeSource {
+  ): VideoThemeSource => {
     return getScopedVideoThemeSource({
       outer: getChartSource(font),
       inner: {
@@ -35,7 +35,11 @@ export const GeneralFitTextFixtures = {
     });
   },
   /** Resolves data styles with a Classic body for role-isolation checks. */
-  source(font: string, weight = "400", letterSpacing = 0.1): VideoThemeSource {
+  source: (
+    font: string,
+    weight = "400",
+    letterSpacing = 0.1,
+  ): VideoThemeSource => {
     return getScopedVideoThemeSource({
       outer: getChartSource(font, 2),
       inner: {
@@ -63,11 +67,11 @@ export const GeneralFitTextFixtures = {
       },
     });
   },
-  slots(
+  slots: (
     preset: GeneralFitTextPreset,
     input: unknown,
     source = getChartSource(),
-  ): readonly TextSlot[] {
+  ): readonly TextSlot[] => {
     const contract = stockContracts[preset];
     const capability =
       "textLayout" in contract ? contract.textLayout : undefined;
@@ -78,23 +82,23 @@ export const GeneralFitTextFixtures = {
       canvas: { width: 960, height: 600 },
     });
   },
-  report(
+  report: (
     preset: GeneralFitTextPreset,
     input: unknown,
     source = getChartSource(),
-  ): TextFitReport {
+  ): TextFitReport => {
     return getTextFitReportFromContent({
       item: preset,
       revision: 0,
       slots: GeneralFitTextFixtures.slots(preset, input, source),
     });
   },
-  render(
+  render: (
     preset: GeneralFitTextPreset,
     input: unknown,
     source: VideoThemeSource = getChartSource(),
     frame = 150,
-  ): string {
+  ): string => {
     const graphic =
       preset === "tradeoff-pivot"
         ? createElement(

@@ -6,7 +6,7 @@ import {
 import {
   getKernelRadiusTextFromRadius,
   withKernelRadiusEnvelope,
-} from "./getKernelRadiusTextEnvelope";
+} from "./getKernelRadiusTextEnvelope/getKernelRadiusTextEnvelope";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";

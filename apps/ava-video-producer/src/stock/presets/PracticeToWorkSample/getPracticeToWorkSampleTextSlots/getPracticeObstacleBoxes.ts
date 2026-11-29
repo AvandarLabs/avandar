@@ -137,7 +137,7 @@ export function getPracticeSceneObstaclesForPose(
 ): StockObstacleBox[] {
   const learnerScale = 44 / 48;
   const { defaultHalf, deskHalf, personStrokeHalf } = metrics;
-  const boxes: StockObstacleBox[] = [
+  return [
     {
       xMin: pose.learnerX + (-10 - personStrokeHalf) * learnerScale,
       xMax: pose.learnerX + (10 + personStrokeHalf) * learnerScale,
@@ -152,24 +152,27 @@ export function getPracticeSceneObstaclesForPose(
     },
     ..._getBenchBoxes(pose, metrics),
     ..._getMeasuringToolBoxes(input, pose, metrics),
+    ...(pose.practiceMounted
+      ? [
+          {
+            xMin: pose.practiceX - defaultHalf,
+            xMax: pose.practiceX + 220 + defaultHalf,
+            yMin: pose.practiceY - defaultHalf,
+            yMax: pose.practiceY + 116 + defaultHalf,
+          },
+        ]
+      : []),
+    ...(pose.transfer > 0
+      ? [
+          {
+            xMin: 590 - defaultHalf,
+            xMax: 810 + defaultHalf,
+            yMin: 270 - defaultHalf,
+            yMax: 386 + defaultHalf,
+          },
+        ]
+      : []),
   ];
-  if (pose.practiceMounted) {
-    boxes.push({
-      xMin: pose.practiceX - defaultHalf,
-      xMax: pose.practiceX + 220 + defaultHalf,
-      yMin: pose.practiceY - defaultHalf,
-      yMax: pose.practiceY + 116 + defaultHalf,
-    });
-  }
-  if (pose.transfer > 0) {
-    boxes.push({
-      xMin: 590 - defaultHalf,
-      xMax: 810 + defaultHalf,
-      yMin: 270 - defaultHalf,
-      yMax: 386 + defaultHalf,
-    });
-  }
-  return boxes;
 }
 
 const WOOD_TOP_GRAIN: QuadraticCurve = {
@@ -218,35 +221,34 @@ export function getPracticeArtifactInnerObstacles(
   const offsetY = isPractice ? pose.practiceY : 270;
   const endX = offsetX + 30 + input.task.value * 12;
   const { emphasisHalf, defaultHalf, hairlineHalf } = metrics;
-  const boxes: StockObstacleBox[] = [
+  return [
     {
       xMin: offsetX + 30 - defaultHalf,
       xMax: endX + defaultHalf,
       yMin: offsetY + 54,
       yMax: offsetY + Math.max(66, 60 + emphasisHalf),
     },
+    ...(input.showAlignmentGuides
+      ? [
+          {
+            xMin: offsetX + 30 - hairlineHalf,
+            xMax: offsetX + 30 + hairlineHalf,
+            yMin: offsetY + 24,
+            yMax: offsetY + 75,
+          },
+          {
+            xMin: endX - hairlineHalf,
+            xMax: endX + hairlineHalf,
+            yMin: offsetY + 24,
+            yMax: offsetY + 75,
+          },
+        ]
+      : []),
+    ...(!isPractice && input.workpieces.material === "wood"
+      ? _getWoodGrainBoxes(offsetX, offsetY, localBandSpan)
+      : []),
+    ...(pose.isMeasuring && pose.isApplication === !isPractice
+      ? _getMeasuringToolBoxes(input, pose, metrics)
+      : []),
   ];
-  if (input.showAlignmentGuides) {
-    boxes.push(
-      {
-        xMin: offsetX + 30 - hairlineHalf,
-        xMax: offsetX + 30 + hairlineHalf,
-        yMin: offsetY + 24,
-        yMax: offsetY + 75,
-      },
-      {
-        xMin: endX - hairlineHalf,
-        xMax: endX + hairlineHalf,
-        yMin: offsetY + 24,
-        yMax: offsetY + 75,
-      },
-    );
-  }
-  if (!isPractice && input.workpieces.material === "wood") {
-    boxes.push(..._getWoodGrainBoxes(offsetX, offsetY, localBandSpan));
-  }
-  if (pose.isMeasuring && pose.isApplication === !isPractice) {
-    boxes.push(..._getMeasuringToolBoxes(input, pose, metrics));
-  }
-  return boxes;
 }

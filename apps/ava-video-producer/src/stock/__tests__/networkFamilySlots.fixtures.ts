@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -113,30 +114,50 @@ function _getGraphic(
   frame: number,
 ) {
   const theme = makeResolvedVideoThemeFromSource(source);
-  switch (preset) {
-    case "node-traversal":
+  return match(preset)
+    .with("node-traversal", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-    case "radial-network":
+    })
+    .with("radial-network", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-    case "plexus-field":
+    })
+    .with("plexus-field", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-    case "orbital-system":
+    })
+    .with("orbital-system", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-  }
+    })
+    .exhaustive();
 }

@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../../motion";
-import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../../primitives/CheckedLabels";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../../primitives/StockRect";

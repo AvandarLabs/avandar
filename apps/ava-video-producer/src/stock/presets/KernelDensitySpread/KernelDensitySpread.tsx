@@ -1,19 +1,18 @@
 import { useId } from "react";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GeospatialRawText } from "../geospatial/GeospatialRawText";
-import { getGeospatialRawTextSlot } from "../geospatial/geospatialTextSlots";
 import { getKernelSamplesFromInput } from "./getKernelSamplesFromInput";
 import { KernelDensitySpreadLabels } from "./KernelDensitySpreadLabels/KernelDensitySpreadLabels";
 import { KernelField } from "./KernelField/KernelField";
 import { KernelLegendMaximum } from "./KernelLegendMaximum/KernelLegendMaximum";
 import { KernelLegendMinimum } from "./KernelLegendMinimum/KernelLegendMinimum";
+import { KernelPointCount } from "./KernelPointCount";
 import { KernelTextSlots } from "./KernelTextSlots";
-import { useKernelTextSlots } from "./KernelTextSlotsContext";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./KernelDensitySpread.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /** Fixed observations and legend expose smoothing as a modeled quantity. */
 export function KernelDensitySpread({
   input,
@@ -48,23 +47,5 @@ export function KernelDensitySpread({
         <KernelPointCount count={input.points.length} />
       </g>
     </KernelTextSlots>
-  );
-}
-
-function KernelPointCount({ count }: Readonly<{ count: number }>): ReactNode {
-  const slot = getGeospatialRawTextSlot(useKernelTextSlots(), "points.count");
-  const body = GraphicThemeHooks.useGraphicTokens().text.graphic.body;
-  return (
-    <GeospatialRawText slot={slot}>
-      <text
-        x={slot.x}
-        y={slot.y}
-        fill={body.color}
-        fontSize={body.fontSize}
-        fontWeight={body.fontWeight}
-      >
-        {count}
-      </text>
-    </GeospatialRawText>
   );
 }

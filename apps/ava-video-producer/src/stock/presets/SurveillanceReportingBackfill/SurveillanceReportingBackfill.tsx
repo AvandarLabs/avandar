@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BackfillChart } from "./BackfillChart";

@@ -67,6 +67,30 @@ function _getSpineRowBounds(
   };
 }
 
+function _buildRowResultSlot(
+  input: Readonly<Input>,
+  entityIndex: number,
+  rowY: number,
+  value: number | undefined,
+  theme: ResolvedVideoTheme,
+): TextSlot {
+  const isMissing = value === undefined;
+  return {
+    ...getStockLabelSlot(
+      theme,
+      ENTITY_SPINE_ITEM,
+      isMissing ? ["field", "missingLabel"] : ["entities", entityIndex],
+      isMissing ? input.field.missingLabel : String(value),
+      SPINE_RESULT_X,
+      rowY + 18,
+      195,
+      14,
+      4,
+    ),
+    slotId: `entities.${entityIndex}.result`,
+  };
+}
+
 function _buildRowBaseSlots(
   input: Readonly<Input>,
   entity: Input["entities"][number],
@@ -96,21 +120,11 @@ function _buildRowBaseSlots(
     y: rowY + 75,
     width: SPINE_WIDTH - 15,
   });
-  const resultBase = {
-    ...getStockLabelSlot(
-      theme,
-      ENTITY_SPINE_ITEM,
-      value === undefined ? ["field", "missingLabel"] : ["entities", entityIndex],
-      value === undefined ? input.field.missingLabel : String(value),
-      SPINE_RESULT_X,
-      rowY + 18,
-      195,
-      14,
-      4,
-    ),
-    slotId: `entities.${entityIndex}.result`,
-  };
-  return [labelBase, idBase, resultBase];
+  return [
+    labelBase,
+    idBase,
+    _buildRowResultSlot(input, entityIndex, rowY, value, theme),
+  ];
 }
 
 function _buildOneRowSlots(

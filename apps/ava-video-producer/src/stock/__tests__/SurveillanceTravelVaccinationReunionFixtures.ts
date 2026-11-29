@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -53,23 +54,82 @@ type GraphicRolePatch = {
   stroke?: string;
 };
 
-type DirectProps = {
-  input: unknown;
-  frame: number;
-  accent: string;
-  id: string;
-};
+function _createStockGraphicElement(
+  preset: PresetId,
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("surveillance-reporting-backfill", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("travel-time-network-frontier", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("vaccination-session-balance", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("voluntary-family-reunion", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
 
-const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
-  "surveillance-reporting-backfill":
-    SurveillanceReportingBackfill as ComponentType<DirectProps>,
-  "travel-time-network-frontier":
-    TravelTimeNetworkFrontier as ComponentType<DirectProps>,
-  "vaccination-session-balance":
-    VaccinationSessionBalance as ComponentType<DirectProps>,
-  "voluntary-family-reunion":
-    VoluntaryFamilyReunion as ComponentType<DirectProps>,
-};
+function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
+  const common = { frame, accent: "#9fefca", id: "t" };
+  return match(preset)
+    .with("surveillance-reporting-backfill", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(SurveillanceReportingBackfill, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("travel-time-network-frontier", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(TravelTimeNetworkFrontier, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("vaccination-session-balance", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(VaccinationSessionBalance, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("voluntary-family-reunion", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(VoluntaryFamilyReunion, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .exhaustive();
+}
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const parsed = VideoThemeSchemas.parseVideoThemeDocument({
@@ -248,18 +308,9 @@ export const SurveillanceTravelVaccinationReunionFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const parsed = parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
     return _paintWithTheme(
       source,
-      createElement(StockGraphic, {
-        preset,
-        input: parsed,
-        frame,
-      } as Parameters<typeof StockGraphic>[0]),
+      _createStockGraphicElement(preset, input, source, frame),
     );
   },
   /** Renders the preset component directly so checked paint slots throw. */
@@ -269,12 +320,7 @@ export const SurveillanceTravelVaccinationReunionFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const child = createElement(DIRECT_COMPONENTS[preset], {
-      input,
-      frame,
-      accent: "#9fefca",
-      id: "t",
-    });
+    const child = _createDirectElement(preset, input, frame);
     return _paintWithTheme(source, createElement("svg", null, child));
   },
 };

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -53,22 +54,79 @@ type GraphicRolePatch = {
   letterSpacing?: string;
 };
 
-type DirectProps = {
-  input: unknown;
-  frame: number;
-  accent: string;
-  id: string;
-};
+function _createStockGraphicElement(
+  preset: PresetId,
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("boundary-regrouping-effect", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("bounded-location-displacement", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("carbon-storage-accounting", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("catchment-union-gaps", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
 
-const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
-  "boundary-regrouping-effect":
-    BoundaryRegroupingEffect as ComponentType<DirectProps>,
-  "bounded-location-displacement":
-    BoundedLocationDisplacement as ComponentType<DirectProps>,
-  "carbon-storage-accounting":
-    CarbonStorageAccounting as ComponentType<DirectProps>,
-  "catchment-union-gaps": CatchmentUnionGaps as ComponentType<DirectProps>,
-};
+function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
+  const common = { frame, accent: "#9fefca", id: "t" };
+  return match(preset)
+    .with("boundary-regrouping-effect", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(BoundaryRegroupingEffect, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("bounded-location-displacement", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(BoundedLocationDisplacement, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("carbon-storage-accounting", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(CarbonStorageAccounting, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("catchment-union-gaps", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(CatchmentUnionGaps, { ...common, input: parsed });
+    })
+    .exhaustive();
+}
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const {
@@ -266,15 +324,10 @@ export const BoundaryBoundedCarbonCatchmentFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const parsed = parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
-    const props = { preset, input: parsed, frame } as Parameters<
-      typeof StockGraphic
-    >[0];
-    return _renderWithTheme(source, createElement(StockGraphic, props));
+    return _renderWithTheme(
+      source,
+      _createStockGraphicElement(preset, input, source, frame),
+    );
   },
   /** Renders the preset component directly so checked paint slots throw. */
   renderDirect: (
@@ -283,12 +336,7 @@ export const BoundaryBoundedCarbonCatchmentFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const child = createElement(DIRECT_COMPONENTS[preset], {
-      input,
-      frame,
-      accent: "#9fefca",
-      id: "t",
-    });
+    const child = _createDirectElement(preset, input, frame);
     return _renderWithTheme(source, createElement("svg", null, child));
   },
 };

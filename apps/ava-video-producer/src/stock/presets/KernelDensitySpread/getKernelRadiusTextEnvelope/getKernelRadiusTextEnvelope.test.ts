@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getTextRunFromText } from "../../../textMetrics/getTextRunFromText";
-import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { getChartSource } from "../../__tests__/chartSlots.fixtures";
-import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { getKernelDensitySpreadTextSlots } from "./getKernelDensitySpreadTextSlots";
+import { getTextRunFromText } from "../../../../textMetrics/getTextRunFromText";
+import { getTextStyleFromTypeStyle } from "../../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
+import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { getChartSource } from "../../../__tests__/chartSlots.fixtures";
+import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { getKernelDensitySpreadTextSlots } from "../getKernelDensitySpreadTextSlots";
+import { DEFAULT_INPUT } from "../KernelDensitySpread.fixtures";
 import {
   getKernelRadiusTextFromRadius,
   getKernelRadiusTextsFromRange,
 } from "./getKernelRadiusTextEnvelope";
-import { DEFAULT_INPUT } from "./KernelDensitySpread.fixtures";
-import type { EasingValue } from "../../../videoTheme/videoTheme.types";
+import type { EasingValue } from "../../../../videoTheme/videoTheme.types";
 
 function _radius(easing?: EasingValue) {
   const theme = makeResolvedVideoThemeFromSource(getChartSource());
@@ -36,6 +36,7 @@ function _radius(easing?: EasingValue) {
     return slot.slotId === "radii";
   })!;
 }
+
 test("precision-three domain contains every exhaustive bounded reference output and decimal carry", () => {
   const candidates = getKernelRadiusTextsFromRange({ minimum: 5, maximum: 40 });
   assert.ok(candidates.ok);
@@ -56,6 +57,7 @@ test("precision-three domain contains every exhaustive bounded reference output 
   assert.equal(getKernelRadiusTextFromRadius(15.11), "15.1");
   assert.ok(texts.size <= 1802);
 });
+
 test("decimal domain thresholds retain Number exponent formatting and reject unsupported domains structurally", () => {
   const candidates = getKernelRadiusTextsFromRange({
     minimum: 1e-6,
@@ -84,6 +86,7 @@ test("decimal domain thresholds retain Number exponent formatting and reject uns
     });
   });
 });
+
 test("radius witnesses dominate every full-domain styled run without replacing the primary source", () => {
   const slot = _radius();
   const measured = getStockTextLayoutFromSlot(slot);
@@ -113,6 +116,7 @@ test("radius witnesses dominate every full-domain styled run without replacing t
     assert.ok(envelope.width >= run.value.advance, text);
   });
 });
+
 test("radius certificates admit positive overshoot and expose zero-crossing as consumer-domain failure", () => {
   const supported = _radius([0.2, -0.1, 0.8, 1.1]);
   assert.equal(getStockTextLayoutFromSlot(supported).ok, true);

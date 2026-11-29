@@ -1,75 +1,69 @@
-import { Caption } from "../../graphics-common/Caption";
 import { CircleNode } from "../../graphics-common/CircleNode/CircleNode";
 import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
 import { getClampedUnitFromValue } from "./getClampedUnitFromValue";
-import { CAPTION_CUE } from "./NodeTraversal.constants";
+import { TraversalCaption } from "./TraversalCaption";
+import type {
+  SingleLineTextSlot,
+  TextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TraversalNodesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
 type Props = TraversalNodesData;
 
+function _getNodeTextSlots(
+  options: Readonly<{
+    textSlots: readonly TextSlot[];
+    index: number;
+    hasDetail: boolean;
+  }>,
+): { label: SingleLineTextSlot; detail?: SingleLineTextSlot } {
+  const { textSlots, index, hasDetail } = options;
+  return {
+    label: getNodeTraversalSingleLineSlot(textSlots, `nodes.${index}.label`),
+    detail: hasDetail
+      ? getNodeTraversalSingleLineSlot(textSlots, `nodes.${index}.detail`)
+      : undefined,
+  };
+}
+
 /** Renders the traversal nodes layer for NodeTraversal. */
-export function TraversalNodes(options: Readonly<Props>): ReactNode {
+export function TraversalNodes({
+  nodes,
+  route,
+  textSlots,
+  frame,
+  color,
+  accent,
+  progress,
+  motion,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      {options.nodes.map((node, i) => {
-        const routeIndex = options.route.indexOf(i);
+      {nodes.map((node, index) => {
+        const routeIndex = route.indexOf(index);
         return (
           <CircleNode
             key={node.label}
-            textSlots={{
-              label: getNodeTraversalSingleLineSlot(
-                options.textSlots,
-                `nodes.${i}.label`,
-              ),
-              detail:
-                node.detail === undefined
-                  ? undefined
-                  : getNodeTraversalSingleLineSlot(
-                      options.textSlots,
-                      `nodes.${i}.detail`,
-                    ),
-            }}
+            textSlots={_getNodeTextSlots({
+              textSlots,
+              index,
+              hasDetail: node.detail !== undefined,
+            })}
             {...node}
-            frame={options.frame}
-            index={i}
-            accent={routeIndex < 0 ? options.color.inactive : options.accent}
+            frame={frame}
+            index={index}
+            accent={routeIndex < 0 ? color.inactive : accent}
             active={
               routeIndex < 0
                 ? 0
-                : getClampedUnitFromValue(options.progress - routeIndex + 1)
+                : getClampedUnitFromValue(progress - routeIndex + 1)
             }
             size="lg"
           />
         );
       })}
-      {_renderCaption(options)}
+      <TraversalCaption frame={frame} motion={motion} textSlots={textSlots} />
     </>
-  );
-}
-
-function _renderCaption(options: Readonly<Props>): ReactNode {
-  return (
-    <g
-      opacity={options.motion.ramp(
-        options.frame,
-        CAPTION_CUE,
-        options.motion.sheet,
-      )}
-    >
-      <Caption
-        slotContext={getNodeTraversalSingleLineSlot(
-          options.textSlots,
-          "caption.aSelectedPathThroughAConnectedSystem",
-        )}
-      >
-        {
-          getNodeTraversalSingleLineSlot(
-            options.textSlots,
-            "caption.aSelectedPathThroughAConnectedSystem",
-          ).text
-        }
-      </Caption>
-    </g>
   );
 }

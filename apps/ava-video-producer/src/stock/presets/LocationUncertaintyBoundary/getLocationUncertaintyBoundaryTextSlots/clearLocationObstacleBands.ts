@@ -1,161 +1,41 @@
 import {
-  getBoundsClearedOfObstacles,
-  type StockBoundsEdges,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
+  clearDualAxisObstacleBands,
+  type DualAxisObstacle,
+} from "../../../primitives/clearDualAxisObstacleBands";
 import type {
   StockTextRectangle,
   TextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
-import type { LocationPoint } from "../LocationUncertaintyBoundaryTextGeometry";
 import type { LocationObstacle } from "./getLocationObstacleBoxes";
 
-function _createEdgesFromRect(
-  rect: Readonly<StockTextRectangle>,
+function _createEdgesFromRectangle(
+  rectangle: Readonly<StockTextRectangle>,
 ): StockBoundsEdges {
   return {
-    left: rect.x,
-    top: rect.y,
-    right: rect.x + rect.width,
-    bottom: rect.y + rect.height,
+    left: rectangle.x,
+    top: rectangle.y,
+    right: rectangle.x + rectangle.width,
+    bottom: rectangle.y + rectangle.height,
   };
 }
 
-function _clipPolygonHalfPlane(
-  polygon: readonly LocationPoint[],
-  signedDistance: (point: LocationPoint) => number,
-): LocationPoint[] {
-  if (polygon.length === 0) {
-    return [];
+function _mapLocationObstacleToDualAxis(
+  obstacle: Readonly<LocationObstacle>,
+): DualAxisObstacle {
+  if (obstacle.shape === "circle") {
+    return {
+      shape: "circle",
+      centerX: obstacle.cx,
+      centerY: obstacle.cy,
+      radius: obstacle.radius,
+    };
   }
-  return polygon.flatMap((current, index) => {
-    const prior = polygon[(index - 1 + polygon.length) % polygon.length];
-    const currentDist = signedDistance(current);
-    const priorDist = signedDistance(prior);
-    const currentInside = currentDist >= -1e-9;
-    const priorInside = priorDist >= -1e-9;
-    const denominator = priorDist - currentDist;
-    const intersection =
-      currentInside !== priorInside && Math.abs(denominator) > 1e-12
-        ? {
-            x: prior.x + (priorDist / denominator) * (current.x - prior.x),
-            y: prior.y + (priorDist / denominator) * (current.y - prior.y),
-          }
-        : undefined;
-    return [
-      ...(intersection ? [intersection] : []),
-      ...(currentInside ? [current] : []),
-    ];
-  });
-}
-
-function _getPolygonStripBox(
-  strip: readonly LocationPoint[],
-  axis: "vertical" | "horizontal",
-  band: Readonly<StockSlotLineBox>,
-): StockObstacleBox[] {
-  if (strip.length === 0) {
-    return [];
-  }
-  if (axis === "vertical") {
-    const ys = strip.map((point) => {
-      return point.y;
-    });
-    return [
-      {
-        xMin: band.xMin,
-        xMax: band.xMax,
-        yMin: Math.min(...ys),
-        yMax: Math.max(...ys),
-      },
-    ];
-  }
-  const xs = strip.map((point) => {
-    return point.x;
-  });
-  return [
-    {
-      xMin: Math.min(...xs),
-      xMax: Math.max(...xs),
-      yMin: band.yMin,
-      yMax: band.yMax,
-    },
-  ];
-}
-
-function _slicePolygonForBand(
-  points: readonly LocationPoint[],
-  band: Readonly<StockSlotLineBox>,
-): StockObstacleBox[] {
-  const xs = points.map((point) => {
-    return point.x;
-  });
-  const ys = points.map((point) => {
-    return point.y;
-  });
-  const overlapsX = Math.max(...xs) > band.xMin && Math.min(...xs) < band.xMax;
-  const overlapsY = Math.max(...ys) > band.yMin && Math.min(...ys) < band.yMax;
-  const verticalStrip = overlapsX
-    ? _clipPolygonHalfPlane(
-        _clipPolygonHalfPlane(points, (point) => {
-          return point.x - band.xMin;
-        }),
-        (point) => {
-          return band.xMax - point.x;
-        },
-      )
-    : [];
-  const horizontalStrip = overlapsY
-    ? _clipPolygonHalfPlane(
-        _clipPolygonHalfPlane(points, (point) => {
-          return point.y - band.yMin;
-        }),
-        (point) => {
-          return band.yMax - point.y;
-        },
-      )
-    : [];
-  return [
-    ..._getPolygonStripBox(verticalStrip, "vertical", band),
-    ..._getPolygonStripBox(horizontalStrip, "horizontal", band),
-  ];
-}
-
-function _sliceCircleForBand(
-  cx: number,
-  cy: number,
-  radius: number,
-  band: Readonly<StockSlotLineBox>,
-): StockObstacleBox[] {
-  const deltaX = Math.abs(Math.max(band.xMin, Math.min(band.xMax, cx)) - cx);
-  const deltaY = Math.abs(Math.max(band.yMin, Math.min(band.yMax, cy)) - cy);
-  const chordY =
-    deltaX < radius ? Math.sqrt(radius * radius - deltaX * deltaX) : 0;
-  const chordX =
-    deltaY < radius ? Math.sqrt(radius * radius - deltaY * deltaY) : 0;
-  return [
-    ...(deltaX < radius
-      ? [
-          {
-            xMin: band.xMin,
-            xMax: band.xMax,
-            yMin: cy - chordY,
-            yMax: cy + chordY,
-          },
-        ]
-      : []),
-    ...(deltaY < radius
-      ? [
-          {
-            xMin: cx - chordX,
-            xMax: cx + chordX,
-            yMin: band.yMin,
-            yMax: band.yMax,
-          },
-        ]
-      : []),
-  ];
+  return obstacle;
 }
 
 /** Checks whether `categoryRect` hits a tightened edge of `allRect`. */
@@ -164,9 +44,9 @@ export function doesCategoryContributeToEdge(
   allRect: Readonly<StockTextRectangle>,
   categoryRect: Readonly<StockTextRectangle>,
 ): boolean {
-  const baseEdges = _createEdgesFromRect(baseRect);
-  const allEdges = _createEdgesFromRect(allRect);
-  const categoryEdges = _createEdgesFromRect(categoryRect);
+  const baseEdges = _createEdgesFromRectangle(baseRect);
+  const allEdges = _createEdgesFromRectangle(allRect);
+  const categoryEdges = _createEdgesFromRectangle(categoryRect);
   return (
     (allEdges.left > baseEdges.left + 1e-6 &&
       Math.abs(categoryEdges.left - allEdges.left) < 1e-6) ||
@@ -185,24 +65,11 @@ export function clearLocationObstacleBands(
   baseRect: Readonly<StockTextRectangle>,
   obstacles: readonly LocationObstacle[],
 ): StockTextRectangle {
-  if (bands.length === 0 || obstacles.length === 0) {
-    return baseRect;
-  }
-  return bands.reduce<StockTextRectangle>((currentRect, band) => {
-    const slicedBoxes = obstacles.flatMap((obstacle) => {
-      if (obstacle.shape === "box") {
-        return [obstacle.box];
-      }
-      return obstacle.shape === "circle"
-        ? _sliceCircleForBand(obstacle.cx, obstacle.cy, obstacle.radius, band)
-        : _slicePolygonForBand(obstacle.points, band);
-    });
-    return getBoundsClearedOfObstacles({
-      bands: [band],
-      initial: _createEdgesFromRect(currentRect),
-      obstacles: slicedBoxes,
-    });
-  }, baseRect);
+  return clearDualAxisObstacleBands({
+    bands,
+    baseRectangle: baseRect,
+    obstacles: obstacles.map(_mapLocationObstacleToDualAxis),
+  });
 }
 
 /** Extracts the numeric district index from a district slot id, if any. */
@@ -224,11 +91,14 @@ export function hasVisibleLocationText(slot: Readonly<TextSlot>): boolean {
   return slot.policy !== "single-line" && slot.text.trim().length > 0;
 }
 
-/** Converts one painted slot into a plain obstacle box when non-empty. */
-export function toPlainLocationTextObstacle(
-  paint: Readonly<StockObstacleBox> | undefined,
-  motion?: "reveal",
+/** Creates a plain obstacle box from one painted slot when non-empty. */
+export function makePlainLocationTextObstacleFromPaint(
+  options: Readonly<{
+    paint: Readonly<StockObstacleBox> | undefined;
+    motion?: "reveal";
+  }>,
 ): LocationObstacle[] {
+  const { paint, motion } = options;
   return paint
     ? [
         {

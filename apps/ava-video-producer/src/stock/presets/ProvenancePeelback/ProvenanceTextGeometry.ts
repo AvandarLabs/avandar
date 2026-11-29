@@ -104,17 +104,18 @@ export function getProvenanceCardBounds({
     radius: cornerRadius,
     stroke: PROVENANCE_CARD_HALF_STROKE,
   });
-  let xMin = PROVENANCE_CARD_HALF_STROKE + inset;
-  let xMax = width - PROVENANCE_CARD_HALF_STROKE - inset;
-  let yMin = PROVENANCE_CARD_HALF_STROKE;
-  let yMax = height - PROVENANCE_CARD_HALF_STROKE;
-  if (angleDeg !== 0) {
-    const rotated = _getRotatedBounds({ slot, width, height, angleDeg });
-    xMin = Math.max(xMin, rotated.xMin);
-    xMax = Math.min(xMax, rotated.xMax);
-    yMin = Math.max(yMin, rotated.yMin);
-    yMax = Math.min(yMax, rotated.yMax);
-  }
+  const baseXMin = PROVENANCE_CARD_HALF_STROKE + inset;
+  const baseXMax = width - PROVENANCE_CARD_HALF_STROKE - inset;
+  const baseYMin = PROVENANCE_CARD_HALF_STROKE;
+  const baseYMax = height - PROVENANCE_CARD_HALF_STROKE;
+  const rotated =
+    angleDeg !== 0
+      ? _getRotatedBounds({ slot, width, height, angleDeg })
+      : undefined;
+  const xMin = rotated ? Math.max(baseXMin, rotated.xMin) : baseXMin;
+  const xMax = rotated ? Math.min(baseXMax, rotated.xMax) : baseXMax;
+  const yMin = rotated ? Math.max(baseYMin, rotated.yMin) : baseYMin;
+  const yMax = rotated ? Math.min(baseYMax, rotated.yMax) : baseYMax;
   return {
     x: xMin,
     y: yMin,

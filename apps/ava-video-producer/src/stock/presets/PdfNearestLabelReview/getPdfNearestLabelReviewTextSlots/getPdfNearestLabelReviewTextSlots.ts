@@ -44,7 +44,7 @@ function _buildRailRelations(
         })
       : undefined;
     const indexOverlapsDistance = _doOverlapVertically(indexSlot, distanceSlot);
-    const relations: StockTextNeighbors[] = [
+    return [
       {
         slotId: indexId,
         right: indexOverlapsDistance ? [textId, distanceId] : [textId],
@@ -54,15 +54,16 @@ function _buildRailRelations(
         left: [indexId],
         below: showDistanceValues ? [distanceId] : undefined,
       },
+      ...(showDistanceValues
+        ? [
+            {
+              slotId: distanceId,
+              above: [textId],
+              left: indexOverlapsDistance ? [indexId] : undefined,
+            },
+          ]
+        : []),
     ];
-    if (showDistanceValues) {
-      relations.push({
-        slotId: distanceId,
-        above: [textId],
-        left: indexOverlapsDistance ? [indexId] : undefined,
-      });
-    }
-    return relations;
   });
 }
 
@@ -70,38 +71,44 @@ function _buildStatusRelations(
   input: Readonly<Input>,
   isAmbiguous: boolean,
 ): StockTextNeighbors[] {
-  const relations: StockTextNeighbors[] = [];
   const hasRatio = input.showDistanceValues;
   const hasUnresolved = input.reviewedLabelId === null;
-  if (hasRatio) {
-    relations.push(
-      {
-        slotId: "status.ratioLabel",
-        below: isAmbiguous
-          ? ["status.ratioValue", "status.ambiguity"]
-          : ["status.ratioValue"],
-      },
-      {
-        slotId: "status.ratioValue",
-        above: ["status.ratioLabel"],
-        below: isAmbiguous ? ["status.ambiguity"] : undefined,
-      },
-    );
-  }
-  if (isAmbiguous) {
-    relations.push({
-      slotId: "status.ambiguity",
-      above: hasRatio ? ["status.ratioLabel", "status.ratioValue"] : undefined,
-      right: hasUnresolved ? ["status.unresolved"] : undefined,
-    });
-  }
-  if (hasUnresolved) {
-    relations.push({
-      slotId: "status.unresolved",
-      left: isAmbiguous ? ["status.ambiguity"] : undefined,
-    });
-  }
-  return relations;
+  return [
+    ...(hasRatio
+      ? [
+          {
+            slotId: "status.ratioLabel",
+            below: isAmbiguous
+              ? ["status.ratioValue", "status.ambiguity"]
+              : ["status.ratioValue"],
+          },
+          {
+            slotId: "status.ratioValue",
+            above: ["status.ratioLabel"],
+            below: isAmbiguous ? ["status.ambiguity"] : undefined,
+          },
+        ]
+      : []),
+    ...(isAmbiguous
+      ? [
+          {
+            slotId: "status.ambiguity",
+            above: hasRatio
+              ? ["status.ratioLabel", "status.ratioValue"]
+              : undefined,
+            right: hasUnresolved ? ["status.unresolved"] : undefined,
+          },
+        ]
+      : []),
+    ...(hasUnresolved
+      ? [
+          {
+            slotId: "status.unresolved",
+            left: isAmbiguous ? ["status.ambiguity"] : undefined,
+          },
+        ]
+      : []),
+  ];
 }
 
 /**

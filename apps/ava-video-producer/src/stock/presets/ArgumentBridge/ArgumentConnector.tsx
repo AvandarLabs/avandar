@@ -1,8 +1,8 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Props } from "./ArgumentBridge";
 import type { ReactNode } from "react";
 /** Connective language follows the separately readable authored premises. */
@@ -30,7 +30,7 @@ export function ArgumentConnector({
           x={slot.x}
           y={slot.y}
           width={slot.width}
-          fontSize={slot.fontSize as FitTextSize}
+          fontSize={getFitTextSizeFromSlot(slot)}
           maxLines={slot.maxLines}
           color={tokens.color.positive}
           anchor="middle"

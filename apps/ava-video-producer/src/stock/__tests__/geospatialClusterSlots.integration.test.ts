@@ -276,7 +276,7 @@ test("cluster literal IDs retain raw markers and casing while hidden unsupported
     }),
   );
 });
-test("cluster unbudgeted classic IDs and badges retain large role edits while generic checks actual bounds", () => {
+test("cluster unbudgeted classic IDs and badges retain large role edits while generic enforces actual bounds", () => {
   const source = getGeospatialHugeSource;
   assert.equal(_report(DEFAULT_INPUT, source("arial")).ok, true);
   assert.doesNotThrow(() => {

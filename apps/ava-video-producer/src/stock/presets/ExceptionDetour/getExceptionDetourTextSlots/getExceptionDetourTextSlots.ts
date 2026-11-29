@@ -18,7 +18,7 @@ import {
   type DetourThemeMetrics,
 } from "../ExceptionDetourTextGeometry";
 import { getDetourClearanceRelations } from "./getDetourClearanceRelations";
-import { getDetourObstaclesForPose } from "./getDetourObstacleBoxes";
+import { getDetourObstaclesForPose } from "./getDetourObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,

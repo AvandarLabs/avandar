@@ -1,8 +1,8 @@
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { ReactNode } from "react";
 
 /** Renders the checked distance-ratio label and literal ratio value. */
@@ -18,7 +18,7 @@ export function AssociationRatioStatus(): ReactNode {
             labelSlot.x,
             labelSlot.y,
             labelSlot.width,
-            labelSlot.fontSize as FitTextSize,
+            getFitTextSizeFromSlot(labelSlot),
             labelSlot.maxLines,
           ],
         ]}

@@ -1,7 +1,7 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../../primitives/FitText/getFitTextSizeFromSlot";
 import { getRegistrationTextSlot } from "../getCoordinateFrameRegistrationTextSlots";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../CoordinateFrameRegistration.schema";
 import type { makeRegisteredLandmarksFromInputAndFrame } from "../makeRegisteredLandmarksFromInputAndFrame";
 import type { ReactNode } from "react";
@@ -39,7 +39,7 @@ export function RegistrationLedgerCoordinatePair({
                 x={slot.x}
                 y={slot.y}
                 width={slot.width}
-                fontSize={slot.fontSize as FitTextSize}
+                fontSize={getFitTextSizeFromSlot(slot)}
                 maxLines={slot.maxLines}
                 breakLongWords
                 normalizeWhitespace

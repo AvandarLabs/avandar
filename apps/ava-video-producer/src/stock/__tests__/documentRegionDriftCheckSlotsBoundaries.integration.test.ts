@@ -59,23 +59,18 @@ test("document region drift check admits JetBrains Mono and rejects Figtree on t
 
 test("document region drift check enforces saved-region outline stroke against entering current.header while small regions pass", () => {
   const base = stockContracts[preset].defaultInput;
-  const fullRegion = {
+  const fullRegion: typeof base = {
     ...base,
     saved: {
       ...base.saved,
-      box: [0, 0, 100, 100] as [number, number, number, number],
+      box: [0, 0, 100, 100],
     },
   };
-  const tinyRegion = {
+  const tinyRegion: typeof base = {
     ...base,
     saved: {
       ...base.saved,
-      box: [50, 50, 50.000000001, 50.000000001] as [
-        number,
-        number,
-        number,
-        number,
-      ],
+      box: [50, 50, 50.000000001, 50.000000001],
     },
   };
   const thickOutline = _patchSemantic({ stroke: { outline: 12, scale: 3 } });

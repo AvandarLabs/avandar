@@ -7,8 +7,11 @@ import type {
   CheckedWrappedTextSlotContext,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
+/** Supported fixed pixel sizes for fitted stock typography. */
+export const FIT_TEXT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32] as const;
+
 /** Fixed supported font sizes keep typography stable at every frame. */
-export type FitTextSize = 12 | 14 | 16 | 18 | 20 | 24 | 28 | 32;
+export type FitTextSize = (typeof FIT_TEXT_SIZES)[number];
 
 type TextBounds = {
   text: string;

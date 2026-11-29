@@ -75,7 +75,7 @@ function _buildSheetSlot(options: {
 }): WrappedTextSlot {
   const { base, height, cardCorner, angleDeg, isSelected, hairlineHalf } =
     options;
-  let bounds = clampSelectedSourceLeft(
+  const baseBounds = clampSelectedSourceLeft(
     getProvenanceCardBounds({
       slot: base,
       width: PROVENANCE_CARD_WIDTH,
@@ -86,16 +86,22 @@ function _buildSheetSlot(options: {
     isSelected,
     hairlineHalf,
   );
-  if (options.clampAboveUnderline && isSelected) {
-    const maxBottom = Math.min(
-      bounds.y + bounds.height,
-      CITATION_UNDERLINE_Y - hairlineHalf,
-    );
-    bounds = { ...bounds, height: Math.max(0.01, maxBottom - bounds.y) };
-  }
-  if (options.isSelectedExcerpt) {
-    bounds = applySelectedUnderlineBounds(base, bounds, hairlineHalf);
-  }
+  const underlineClamped =
+    options.clampAboveUnderline && isSelected
+      ? {
+          ...baseBounds,
+          height: Math.max(
+            0.01,
+            Math.min(
+              baseBounds.y + baseBounds.height,
+              CITATION_UNDERLINE_Y - hairlineHalf,
+            ) - baseBounds.y,
+          ),
+        }
+      : baseBounds;
+  const bounds = options.isSelectedExcerpt
+    ? applySelectedUnderlineBounds(base, underlineClamped, hairlineHalf)
+    : underlineClamped;
   return { ...base, availableBounds: bounds, ...(options.diagnostic ?? {}) };
 }
 

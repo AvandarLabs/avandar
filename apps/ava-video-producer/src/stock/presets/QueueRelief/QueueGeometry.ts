@@ -6,7 +6,7 @@ import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTe
 export const QueueGeometry = {
   item: { width: 220, height: 44, radius: 5 },
   itemLabel: { x: 20, y: 18, width: 192, fontSize: 14 as const, maxLines: 2 },
-  bay(index: number): StockTextRectangle {
+  bay: (index: number): StockTextRectangle => {
     return { x: 344, y: 154 + index * 100, width: 272, height: 90 };
   },
 };

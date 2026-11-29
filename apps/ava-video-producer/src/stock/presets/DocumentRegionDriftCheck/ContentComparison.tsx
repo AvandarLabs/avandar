@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { ComparisonTags } from "./ComparisonTags/ComparisonTags";
 import { ReviewLatch } from "./ReviewLatch/ReviewLatch";

@@ -114,7 +114,7 @@ test("specimen aliquot balance admits and paints all twelve primary face and wei
   });
 });
 
-test("specimen aliquot balance exercises Classic, isolated direct throw, and live-text drift guard", () => {
+test("specimen aliquot balance admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = stockContracts[preset].defaultInput;
   const isolatedUnsupported: Input = {
     ...base,

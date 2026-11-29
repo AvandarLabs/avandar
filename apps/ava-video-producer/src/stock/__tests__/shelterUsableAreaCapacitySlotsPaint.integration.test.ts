@@ -100,7 +100,7 @@ test("shelter-usable-area-capacity admits and paints all twelve primary face and
   });
 });
 
-test("shelter-usable-area-capacity exercises Classic, isolated direct throw, and live-text drift guard", () => {
+test("shelter-usable-area-capacity admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = stockContracts[preset].defaultInput;
   const isolatedUnsupported: Input = {
     ...base,

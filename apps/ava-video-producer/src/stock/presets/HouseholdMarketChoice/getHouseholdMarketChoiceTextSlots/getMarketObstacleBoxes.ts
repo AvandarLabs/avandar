@@ -1,4 +1,8 @@
 import {
+  getStrokeMiterJoinBox,
+  type StrokePoint,
+} from "../../../primitives/getStrokeObstacleBoxes";
+import {
   HOUSEHOLD_MARKET_UNIT_HALF_STROKE,
   type MarketFramePose,
   type MarketThemeMetrics,
@@ -8,108 +12,19 @@ import type { Input } from "../HouseholdMarketChoice.schema";
 
 type MarketProductSymbol = Input["products"][number]["symbol"];
 
-type MarketPoint2D = {
-  x: number;
-  y: number;
-};
-
-type MiterCornerOptions = {
-  before: Readonly<MarketPoint2D>;
-  vertex: Readonly<MarketPoint2D>;
-  after: Readonly<MarketPoint2D>;
-  halfStroke: number;
-};
-
 const RETAILER_SCALE = 52 / 48;
 const SHOPPER_SCALE = 32 / 48;
-const SVG_MITER_LIMIT = 4;
 
-function _getUnitVector(
-  origin: Readonly<MarketPoint2D>,
-  target: Readonly<MarketPoint2D>,
-): MarketPoint2D | undefined {
-  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
-  if (length === 0) {
-    return undefined;
-  }
-  return {
-    x: (target.x - origin.x) / length,
-    y: (target.y - origin.y) / length,
-  };
-}
-
-function _getOuterCorner(
-  vertex: Readonly<MarketPoint2D>,
-  unitEdge: Readonly<MarketPoint2D>,
-  unitBisector: Readonly<MarketPoint2D>,
-  halfStroke: number,
-): MarketPoint2D {
-  const normalX = -unitEdge.y;
-  const normalY = unitEdge.x;
-  const sign =
-    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
-  return {
-    x: vertex.x + sign * normalX * halfStroke,
-    y: vertex.y + sign * normalY * halfStroke,
-  };
-}
-
-function _getBoxFromPoints(points: readonly MarketPoint2D[]): StockObstacleBox {
-  const xs = points.map((point) => {
-    return point.x;
-  });
-  const ys = points.map((point) => {
-    return point.y;
-  });
-  return {
-    xMin: Math.min(...xs),
-    xMax: Math.max(...xs),
-    yMin: Math.min(...ys),
-    yMax: Math.max(...ys),
-  };
-}
-
-function _getMiterCornerBox({
-  before,
-  vertex,
-  after,
-  halfStroke,
-}: Readonly<MiterCornerOptions>): StockObstacleBox | undefined {
-  const unitIn = _getUnitVector(vertex, before);
-  const unitOut = _getUnitVector(vertex, after);
-  if (!unitIn || !unitOut) {
-    return undefined;
-  }
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
-    return undefined;
-  }
-  const unitBisector = {
-    x: bisectorX / bisectorLength,
-    y: bisectorY / bisectorLength,
-  };
-  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
-  const secondCorner = _getOuterCorner(
-    vertex,
-    unitOut,
-    unitBisector,
-    halfStroke,
-  );
-  const miterDistance = halfStroke / sinHalfAngle;
-  const tip = {
-    x: vertex.x + unitBisector.x * miterDistance,
-    y: vertex.y + unitBisector.y * miterDistance,
-  };
-  return _getBoxFromPoints(
-    1 / sinHalfAngle <= SVG_MITER_LIMIT
-      ? [vertex, firstCorner, tip, secondCorner]
-      : [vertex, firstCorner, secondCorner],
-  );
-}
+const PRODUCT_SYMBOL_SPANS = {
+  beans: {
+    xMin: -12.372695,
+    xMax: 18.118024,
+    yMin: -11.522735,
+    yMax: 11.781918,
+  },
+  soap: { xMin: -13, xMax: 13, yMin: -11.5, yMax: 11.5 },
+  vegetables: { xMin: -400 / 31, xMax: 400 / 31, yMin: -12.5, yMax: 15 },
+} as const;
 
 function _getStaticSceneryBoxes(
   metrics: Readonly<MarketThemeMetrics>,
@@ -140,15 +55,15 @@ function _getStaticSceneryBoxes(
 }
 
 function _getSegmentBox(
-  first: Readonly<MarketPoint2D>,
-  second: Readonly<MarketPoint2D>,
-  half: number,
+  firstPoint: Readonly<StrokePoint>,
+  secondPoint: Readonly<StrokePoint>,
+  halfStroke: number,
 ): StockObstacleBox {
   return {
-    xMin: Math.min(first.x, second.x) - half,
-    xMax: Math.max(first.x, second.x) + half,
-    yMin: Math.min(first.y, second.y) - half,
-    yMax: Math.max(first.y, second.y) + half,
+    xMin: Math.min(firstPoint.x, secondPoint.x) - halfStroke,
+    xMax: Math.max(firstPoint.x, secondPoint.x) + halfStroke,
+    yMin: Math.min(firstPoint.y, secondPoint.y) - halfStroke,
+    yMax: Math.max(firstPoint.y, secondPoint.y) + halfStroke,
   };
 }
 
@@ -157,25 +72,28 @@ function _getShopperBoxes(
   metrics: Readonly<MarketThemeMetrics>,
 ): StockObstacleBox[] {
   const { x, y, handX, handY } = pose.shopper;
-  const half = metrics.personHalfStroke;
+  const halfStroke = metrics.personHalfStroke;
   const shoulder = { x, y };
   const elbow = { x: x - 12, y: handY + 8 };
   const hand = { x: handX, y: handY };
-  const elbowMiter = _getMiterCornerBox({
-    before: shoulder,
-    vertex: elbow,
-    after: hand,
-    halfStroke: half,
+  const elbowMiter = getStrokeMiterJoinBox({
+    previousPoint: shoulder,
+    vertexPoint: elbow,
+    nextPoint: hand,
+    halfStroke,
+    minimumLength: 0,
+    minimumBisectorLength: 1e-12,
+    minimumSinHalfAngle: 0,
   });
   return [
     {
-      xMin: x - (10 + half) * SHOPPER_SCALE,
-      xMax: x + (10 + half) * SHOPPER_SCALE,
-      yMin: y - (21 + half) * SHOPPER_SCALE,
-      yMax: y + (25 + half) * SHOPPER_SCALE,
+      xMin: x - (10 + halfStroke) * SHOPPER_SCALE,
+      xMax: x + (10 + halfStroke) * SHOPPER_SCALE,
+      yMin: y - (21 + halfStroke) * SHOPPER_SCALE,
+      yMax: y + (25 + halfStroke) * SHOPPER_SCALE,
     },
-    _getSegmentBox(shoulder, elbow, half),
-    _getSegmentBox(elbow, hand, half),
+    _getSegmentBox(shoulder, elbow, halfStroke),
+    _getSegmentBox(elbow, hand, halfStroke),
     ...(elbowMiter ? [elbowMiter] : []),
     {
       xMin: handX - 3.5,
@@ -184,54 +102,46 @@ function _getShopperBoxes(
       yMax: handY + 3.5,
     },
     ...(pose.tenderArmVisible
-      ? [_getSegmentBox(shoulder, { x: x + 12, y: y + 10 }, half)]
+      ? [_getSegmentBox(shoulder, { x: x + 12, y: y + 10 }, halfStroke)]
       : []),
   ];
 }
-
-const PRODUCT_SYMBOL_SPANS = {
-  beans: {
-    xMin: -12.372695,
-    xMax: 18.118024,
-    yMin: -11.522735,
-    yMax: 11.781918,
-  },
-  soap: { xMin: -13, xMax: 13, yMin: -11.5, yMax: 11.5 },
-  vegetables: { xMin: -400 / 31, xMax: 400 / 31, yMin: -12.5, yMax: 15 },
-} as const;
 
 function _getProductSymbolBoxes(
   symbol: MarketProductSymbol,
   centerX: number,
   centerY: number,
-  half: number,
+  halfStroke: number,
 ): StockObstacleBox[] {
   if (symbol === "grain") {
-    const diag = half * Math.SQRT1_2;
+    const diagonal = halfStroke * Math.SQRT1_2;
     return [
       {
-        xMin: centerX + Math.min(-half, -9 - diag),
-        xMax: centerX + Math.max(half, 9 + diag),
-        yMin: centerY + Math.min(-13, -12 - diag),
-        yMax: centerY + Math.max(12, 1 + diag),
+        xMin: centerX + Math.min(-halfStroke, -9 - diagonal),
+        xMax: centerX + Math.max(halfStroke, 9 + diagonal),
+        yMin: centerY + Math.min(-13, -12 - diagonal),
+        yMax: centerY + Math.max(12, 1 + diagonal),
       },
     ];
   }
   const span = PRODUCT_SYMBOL_SPANS[symbol];
   const baseBox: StockObstacleBox = {
-    xMin: centerX + span.xMin - half,
-    xMax: centerX + span.xMax + half,
-    yMin: centerY + span.yMin - half,
-    yMax: centerY + span.yMax + half,
+    xMin: centerX + span.xMin - halfStroke,
+    xMax: centerX + span.xMax + halfStroke,
+    yMin: centerY + span.yMin - halfStroke,
+    yMax: centerY + span.yMax + halfStroke,
   };
   if (symbol !== "vegetables") {
     return [baseBox];
   }
-  const bottomMiter = _getMiterCornerBox({
-    before: { x: centerX + 9, y: centerY },
-    vertex: { x: centerX, y: centerY + 15 },
-    after: { x: centerX - 9, y: centerY },
-    halfStroke: half,
+  const bottomMiter = getStrokeMiterJoinBox({
+    previousPoint: { x: centerX + 9, y: centerY },
+    vertexPoint: { x: centerX, y: centerY + 15 },
+    nextPoint: { x: centerX - 9, y: centerY },
+    halfStroke,
+    minimumLength: 0,
+    minimumBisectorLength: 1e-12,
+    minimumSinHalfAngle: 0,
   });
   return bottomMiter ? [baseBox, bottomMiter] : [baseBox];
 }

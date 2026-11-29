@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getKernelDensitySpreadTextSlots } from "./getKernelDensitySpreadTextSlots";
-import { getKernelRadiusTextFromRadius } from "./getKernelRadiusTextEnvelope";
+import { getKernelRadiusTextFromRadius } from "./getKernelRadiusTextEnvelope/getKernelRadiusTextEnvelope";
 import { KernelTextSlotsContext } from "./KernelTextSlotsContext";
 import type { Input } from "./KernelDensitySpread.schema";
 import type { ReactNode } from "react";

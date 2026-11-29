@@ -92,17 +92,11 @@ function _getHandMotions(
   pose: Readonly<WorkshopRequestPose>,
   isPersonMoving: boolean,
 ): WorkshopMotionKind[] {
-  const motions: WorkshopMotionKind[] = [];
-  if (isPersonMoving) {
-    motions.push("travel");
-  }
-  if (pose.strokeForward !== 0) {
-    motions.push("entrance");
-  }
-  if (pose.strokeBack !== 0) {
-    motions.push("exit");
-  }
-  return motions;
+  return [
+    ...(isPersonMoving ? (["travel"] as const) : []),
+    ...(pose.strokeForward !== 0 ? (["entrance"] as const) : []),
+    ...(pose.strokeBack !== 0 ? (["exit"] as const) : []),
+  ];
 }
 
 function _getParticipantObstacles(

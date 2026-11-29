@@ -184,7 +184,7 @@ test("stratified spatial sample admits and paints all twelve primary face and we
   });
 });
 
-test("stratified spatial sample exercises Classic, isolated direct throws, and live-text drift guards", () => {
+test("stratified spatial sample admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = stockContracts[preset].defaultInput;
   const isolated: Input = { ...base, copy: { ...base.copy, unit: "Unit 界" } };
   assert.equal(fixtures.report(preset, isolated, fixtures.classic()).ok, true);

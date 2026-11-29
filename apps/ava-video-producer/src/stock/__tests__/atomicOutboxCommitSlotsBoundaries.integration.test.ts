@@ -169,7 +169,7 @@ test("atomic outbox commit applies additive rounded-corner insets on proposal sh
   );
 });
 
-test("atomic outbox commit checks commit stamp and outcome withdrawal clearances against proposal.journal.id", () => {
+test("atomic outbox commit enforces commit stamp and outcome withdrawal clearances against proposal.journal.id", () => {
   const base = stockContracts[preset].defaultInput;
   const wideIdInput = {
     ...base,

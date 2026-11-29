@@ -123,20 +123,25 @@ function _getWitnesses({
   style: TextStyle;
 }>): readonly string[] {
   const zero: Candidate = { digits: "0", text: "0", tight: false };
-  const candidates: Candidate[] = [zero];
-  if (hasNegativeZero) {
-    candidates.push({ ...zero, digits: "-0", text: "-0" });
-  }
-  for (const [bound, sign] of [
-    [maximum, ""],
-    [-minimum, "-"],
-  ] as const) {
-    for (let length = 1; length <= String(bound).length; length += 1) {
+  const boundCandidates = (
+    [
+      [maximum, ""],
+      [-minimum, "-"],
+    ] as const
+  ).flatMap(([bound, sign]) => {
+    const boundText = String(bound);
+    return Array.from({ length: boundText.length }, (_, offset) => {
+      const length = offset + 1;
       const limit =
-        length === String(bound).length ? String(bound) : "9".repeat(length);
-      candidates.push(..._getLengthCandidates(limit, grouped, style, sign));
-    }
-  }
+        length === boundText.length ? boundText : "9".repeat(length);
+      return _getLengthCandidates(limit, grouped, style, sign);
+    }).flat();
+  });
+  const candidates: Candidate[] = [
+    zero,
+    ...(hasNegativeZero ? [{ ...zero, digits: "-0", text: "-0" }] : []),
+    ...boundCandidates,
+  ];
   return _getFormattedWitnesses(candidates, unit, grouped, style);
 }
 
@@ -146,34 +151,39 @@ function _getLengthCandidates(
   style: TextStyle,
   sign: string,
 ): Candidate[] {
-  let candidates: Candidate[] = [{ digits: sign, text: sign, tight: true }];
-  for (let index = 0; index < limit.length; index += 1) {
-    const expanded = candidates.flatMap((candidate) => {
-      const lastDigit = candidate.tight ? Number(limit[index]) : 9;
-      return Array.from(
-        { length: Math.max(0, lastDigit - (index === 0 ? 1 : 0) + 1) },
-        (_, offset) => {
-          const digit = offset + (index === 0 ? 1 : 0);
-          const separator =
-            grouped && index > 0 && (limit.length - index) % 3 === 0 ? "," : "";
-          return {
-            digits: `${candidate.digits}${digit}`,
-            text: `${candidate.text}${separator}${digit}`,
-            tight: candidate.tight && digit === lastDigit,
-          };
-        },
-      );
-    });
-    candidates = [false, true].flatMap((tight) => {
-      return _retainExtrema(
-        expanded.filter((candidate) => {
-          return candidate.tight === tight;
-        }),
-        style,
-      );
-    });
-  }
-  return candidates;
+  return Array.from({ length: limit.length }, (_, index) => {
+    return index;
+  }).reduce<Candidate[]>(
+    (candidates, index) => {
+      const expanded = candidates.flatMap((candidate) => {
+        const lastDigit = candidate.tight ? Number(limit[index]) : 9;
+        return Array.from(
+          { length: Math.max(0, lastDigit - (index === 0 ? 1 : 0) + 1) },
+          (_, offset) => {
+            const digit = offset + (index === 0 ? 1 : 0);
+            const separator =
+              grouped && index > 0 && (limit.length - index) % 3 === 0
+                ? ","
+                : "";
+            return {
+              digits: `${candidate.digits}${digit}`,
+              text: `${candidate.text}${separator}${digit}`,
+              tight: candidate.tight && digit === lastDigit,
+            };
+          },
+        );
+      });
+      return [false, true].flatMap((tight) => {
+        return _retainExtrema(
+          expanded.filter((candidate) => {
+            return candidate.tight === tight;
+          }),
+          style,
+        );
+      });
+    },
+    [{ digits: sign, text: sign, tight: true }],
+  );
 }
 function _getScores(run: TextRun): readonly number[] {
   return [

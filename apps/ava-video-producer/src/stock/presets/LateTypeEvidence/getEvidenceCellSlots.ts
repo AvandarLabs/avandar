@@ -90,23 +90,22 @@ function _getRegion(
   const cell = geometry.cell(index, output);
   const lastIndex = input.values.length - 1;
   const arrival = getEvidenceLateArrivalBounds(theme);
-  let top = cell.y + 0.5;
-  let bottom = cell.y + cell.height - 0.5;
-  if (!output && index === lastIndex) {
-    top = Math.max(
-      top,
-      geometry.cell(index - 1).y +
-        geometry.cell(index - 1).height +
-        0.5 -
-        arrival.minimum,
-    );
-  }
-  if (!output && index < lastIndex) {
-    bottom = Math.min(
-      bottom,
-      geometry.cell(lastIndex).y + arrival.minimum - 0.5,
-    );
-  }
+  const baseTop = cell.y + 0.5;
+  const top =
+    !output && index === lastIndex
+      ? Math.max(
+          baseTop,
+          geometry.cell(index - 1).y +
+            geometry.cell(index - 1).height +
+            0.5 -
+            arrival.minimum,
+        )
+      : baseTop;
+  const baseBottom = cell.y + cell.height - 0.5;
+  const bottom =
+    !output && index < lastIndex
+      ? Math.min(baseBottom, geometry.cell(lastIndex).y + arrival.minimum - 0.5)
+      : baseBottom;
   const stroke =
     makeVideoShapeScalesFromSemanticTokens(theme.semantic).stroke(
       theme.semantic.stroke.default,

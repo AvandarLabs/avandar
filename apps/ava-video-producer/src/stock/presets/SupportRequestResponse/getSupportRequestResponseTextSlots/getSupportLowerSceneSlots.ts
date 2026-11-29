@@ -12,7 +12,7 @@ import {
   type SupportFramePose,
   type SupportThemeMetrics,
 } from "../SupportRequestTextGeometry";
-import { getSupportObstacleClearedBounds } from "./getSupportObstacleBounds";
+import { getSupportObstacleClearedBounds } from "./getSupportObstacleClearedBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SupportRequestResponse.schema";

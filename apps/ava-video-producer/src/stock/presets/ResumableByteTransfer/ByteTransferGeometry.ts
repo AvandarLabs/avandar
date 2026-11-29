@@ -6,7 +6,7 @@ import type { Input } from "./ResumableByteTransfer.schema";
 /** Positions shared by byte-transfer labels, rails and pure preflight. */
 export const ByteTransferGeometry = {
   file: { x: 84, y: 55, width: 792, fontSize: 20, maxLines: 2 },
-  retry(input: Input) {
+  retry: (input: Input) => {
     const checkpoint =
       84 + (input.acknowledgedBytes / input.file.sizeBytes) * 792;
     return {
@@ -18,7 +18,7 @@ export const ByteTransferGeometry = {
       maxLines: 3,
     } as const;
   },
-  chunk(input: Input, start: number, end: number) {
+  chunk: (input: Input, start: number, end: number) => {
     return {
       x: 84 + (start / input.file.sizeBytes) * 792,
       width: ((end - start) / input.file.sizeBytes) * 792,

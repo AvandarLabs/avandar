@@ -124,7 +124,7 @@ test("filter subscription scope enforces 45-degree unsubscribed cross bounds on 
   assert.ok(unsubscribedLabel.y + unsubscribedLabel.height > 204.5);
 });
 
-test("filter subscription scope validates frame-invariant pre-exclusion total envelopes on subscribed views", () => {
+test("filter subscription scope enforces frame-invariant pre-exclusion total envelopes on subscribed views", () => {
   const base = stockContracts[preset].defaultInput;
   const valueUnit = `${"W".repeat(13)} ${"W".repeat(6)}`;
   const envelopeInput = {

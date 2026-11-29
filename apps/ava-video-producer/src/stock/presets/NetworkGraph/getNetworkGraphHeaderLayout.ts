@@ -10,6 +10,7 @@ import {
   COUNT_PILL_WIDTH,
 } from "../../graphics-networks/NetworkGraph/NetworkGraph.constants";
 import { LEGACY_DISPLAY_COPY } from "../legacy/legacyDisplayCopy";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { StockTextSlotContext } from "../../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { NetworkGraphInput } from "./NetworkGraph.schema";
@@ -36,23 +37,20 @@ function _getPill({
   };
 }
 
-/** Shares fixed-header copy, painted pill clearance and authored slots. */
-export function getNetworkGraphHeaderLayout({
-  input,
-  theme,
-}: StockTextSlotContext<NetworkGraphInput>): NetworkGraphHeaderLayout {
-  const copy = LEGACY_DISPLAY_COPY["network-graph"];
-  const pill = _getPill({ input, theme, canvas: { width: 960, height: 600 } });
+function _getHeadingSlot(
+  theme: ResolvedVideoTheme,
+  pill: NetworkGraphHeaderLayout["pill"],
+): SingleLineTextSlot {
   const origin = getEyebrowTextPosition({
     origin: theme.semantic.layout.graphic.eyebrowOrigin,
   });
   // StockRect's omitted strokeWidth is the SVG default of one authored pixel.
   const strokeInset = theme.components.Pill.strokeAlpha > 0 ? 0.5 : 0;
-  const headingSlot: SingleLineTextSlot = {
+  return {
     ...getEyebrowTextSlot({
       theme,
       text: getStockDisplayCopyFromDescriptor({
-        descriptor: copy.relationshipNetwork,
+        descriptor: LEGACY_DISPLAY_COPY["network-graph"].relationshipNetwork,
       }),
       identity: {
         item: "network-graph",
@@ -71,6 +69,15 @@ export function getNetworkGraphHeaderLayout({
       ? "rough-pill"
       : undefined,
   };
+}
+
+/** Shares fixed-header copy, painted pill clearance and authored slots. */
+export function getNetworkGraphHeaderLayout({
+  input,
+  theme,
+}: StockTextSlotContext<NetworkGraphInput>): NetworkGraphHeaderLayout {
+  const pill = _getPill({ input, theme, canvas: { width: 960, height: 600 } });
+  const headingSlot = _getHeadingSlot(theme, pill);
   const countSlot = getPillTextSlot({
     theme,
     ...pill,

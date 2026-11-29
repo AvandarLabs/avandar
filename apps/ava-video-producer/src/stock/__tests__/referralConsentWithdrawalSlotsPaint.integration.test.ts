@@ -114,7 +114,7 @@ test("referral-consent-withdrawal matches live moving contact poses and swapped 
   });
 });
 
-test("referral-consent-withdrawal exercises Classic, hidden toggles, and isolated throwing paint", () => {
+test("referral-consent-withdrawal admits Classic, hides disabled toggles, and throws on isolated invalid paint", () => {
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const hiddenInput = {
     ...DEFAULT_INPUT,

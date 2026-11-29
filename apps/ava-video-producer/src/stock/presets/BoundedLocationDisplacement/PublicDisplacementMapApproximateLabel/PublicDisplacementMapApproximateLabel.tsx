@@ -1,5 +1,5 @@
 import { Text } from "../../../graphics-common/Text";
-import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../../primitives/CheckedLabels";
 import { getStockRawTextSlot } from "../../../primitives/stockTextSlots";
 import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../BoundedLocationDisplacement.schema";

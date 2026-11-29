@@ -92,19 +92,18 @@ export function getBoundaryScheduleSlots(
 ): WrappedTextSlot[] {
   const { input } = context;
   return input.slots.flatMap((slot, index) => {
-    const items: WrappedTextSlot[] = [];
-    if (input.showSlotLabels) {
-      items.push(
-        _createSlotLabelVariant(context, index, {
-          slotId: `slots.${index}.label`,
-          fieldPath: ["slots", index, "label"],
-          text: slot.label,
-          y: 230,
-          maxLines: 5,
-        }),
-      );
-    }
-    items.push(
+    return [
+      ...(input.showSlotLabels
+        ? [
+            _createSlotLabelVariant(context, index, {
+              slotId: `slots.${index}.label`,
+              fieldPath: ["slots", index, "label"],
+              text: slot.label,
+              y: 230,
+              maxLines: 5,
+            }),
+          ]
+        : []),
       _createSlotLabelVariant(context, index, {
         slotId: `slots.${index}.kind`,
         fieldPath: ["labels", slot.kind],
@@ -112,18 +111,17 @@ export function getBoundaryScheduleSlots(
         y: 310,
         maxLines: 6,
       }),
-    );
-    if (slot.workLabel !== null) {
-      items.push(
-        _createSlotLabelVariant(context, index, {
-          slotId: `slots.${index}.workLabel`,
-          fieldPath: ["slots", index, "workLabel"],
-          text: slot.workLabel,
-          y: 425,
-          maxLines: 5,
-        }),
-      );
-    }
-    return items;
+      ...(slot.workLabel !== null
+        ? [
+            _createSlotLabelVariant(context, index, {
+              slotId: `slots.${index}.workLabel`,
+              fieldPath: ["slots", index, "workLabel"],
+              text: slot.workLabel,
+              y: 425,
+              maxLines: 5,
+            }),
+          ]
+        : []),
+    ];
   });
 }

@@ -6,6 +6,7 @@ import {
   getClassicStockTextFailure,
   getClassicStockTextLayout,
 } from "./getClassicStockTextLayout";
+import { getFieldFromUnsupportedGeometry } from "./getFieldFromUnsupportedGeometry";
 import {
   getSingleLineBoundsInputIssues,
   getSingleLineBoundsIssues,
@@ -14,40 +15,12 @@ import { getSingleLineTextEnvelope } from "./getSingleLineTextEnvelope";
 import { getSingleLineTextLayout } from "./getSingleLineTextLayout";
 import { getTextSlotIssue } from "./getTextSlotIssue";
 import type {
+  Result,
   TextIssue,
+  TextLayout,
   TextStyle,
 } from "../../../textMetrics/textMetrics.types";
 import type { StockTextLayoutResult, TextSlot } from "./stockTextLayout.types";
-
-function _getInputIssues(slot: TextSlot): TextIssue[] {
-  const coordinates = (["x", "y"] as const)
-    .filter((field) => {
-      return !Number.isFinite(slot[field]);
-    })
-    .map((field) => {
-      return { reason: "invalid-input" as const, field };
-    });
-  const tokenPolicy: TextIssue[] =
-    slot.policy !== "single-line" &&
-    slot.preserveTokens &&
-    (!Number.isFinite(slot.preserveTokens.lineGap) ||
-      slot.preserveTokens.lineGap < 0)
-      ? [{ reason: "invalid-input", field: "preserveTokens.lineGap" }]
-      : [];
-  const constraints = getIssuesFromLayoutConstraints({
-    ...slot,
-    preserveTokens:
-      slot.policy !== "single-line" && Boolean(slot.preserveTokens),
-    maxLines: slot.policy === "single-line" ? 1 : slot.maxLines,
-  });
-  return [
-    ...coordinates,
-    ..._getParagraphIssues(slot),
-    ...tokenPolicy,
-    ...constraints,
-    ..._getReferenceIssues(slot),
-  ];
-}
 
 function _getParagraphIssues(slot: TextSlot): TextIssue[] {
   if (
@@ -89,6 +62,36 @@ function _getReferenceIssues(slot: TextSlot): TextIssue[] {
     : [{ reason: "invalid-input", field: "classicReference" }];
 }
 
+function _getInputIssues(slot: TextSlot): TextIssue[] {
+  const coordinates = (["x", "y"] as const)
+    .filter((field) => {
+      return !Number.isFinite(slot[field]);
+    })
+    .map((field) => {
+      return { reason: "invalid-input" as const, field };
+    });
+  const tokenPolicy: TextIssue[] =
+    slot.policy !== "single-line" &&
+    slot.preserveTokens &&
+    (!Number.isFinite(slot.preserveTokens.lineGap) ||
+      slot.preserveTokens.lineGap < 0)
+      ? [{ reason: "invalid-input", field: "preserveTokens.lineGap" }]
+      : [];
+  const constraints = getIssuesFromLayoutConstraints({
+    ...slot,
+    preserveTokens:
+      slot.policy !== "single-line" && Boolean(slot.preserveTokens),
+    maxLines: slot.policy === "single-line" ? 1 : slot.maxLines,
+  });
+  return [
+    ...coordinates,
+    ..._getParagraphIssues(slot),
+    ...tokenPolicy,
+    ...constraints,
+    ..._getReferenceIssues(slot),
+  ];
+}
+
 function _getFailure(
   slot: TextSlot,
   issues: readonly TextIssue[],
@@ -98,6 +101,83 @@ function _getFailure(
     issues: issues.map((issue) => {
       return getTextSlotIssue(slot, issue);
     }),
+  };
+}
+
+function _getGenericPreflightIssues(slot: TextSlot): TextIssue[] {
+  if (slot.unsupportedNumericDomain) {
+    return [{ reason: "unsupported-numeric-domain", field: "numeric-domain" }];
+  }
+  if (slot.policy !== "single-line" && slot.unsupportedGeometry) {
+    return [
+      {
+        reason: "unsupported-geometry",
+        field:
+          slot.unsupportedGeometryField ??
+          getFieldFromUnsupportedGeometry(slot.unsupportedGeometry),
+      },
+    ];
+  }
+  return slot.policy === "single-line"
+    ? []
+    : getSingleLineBoundsInputIssues(slot);
+}
+
+function _getMeasuredGenericLayout(
+  slot: TextSlot,
+  style: Readonly<TextStyle>,
+): Result<TextLayout> {
+  if (slot.policy === "single-line") {
+    return getSingleLineTextLayout(slot, style);
+  }
+  return getTextLayoutFromText({
+    text: slot.text,
+    style,
+    constraints: {
+      width: slot.width,
+      height: slot.height,
+      maxLines: slot.maxLines,
+      normalizeWhitespace: slot.normalizeWhitespace,
+      breakLongWords: slot.breakLongWords,
+      preserveTokens: Boolean(slot.preserveTokens),
+    },
+  });
+}
+
+function _getGenericLayout(
+  slot: TextSlot,
+  style: Readonly<TextStyle>,
+): StockTextLayoutResult {
+  const preflightIssues = _getGenericPreflightIssues(slot);
+  if (preflightIssues.length) {
+    return _getFailure(slot, preflightIssues);
+  }
+  const measured = _getMeasuredGenericLayout(slot, style);
+  if (!measured.ok) {
+    return _getFailure(slot, measured.issues);
+  }
+  const boundsIssues =
+    slot.policy === "single-line"
+      ? []
+      : getSingleLineBoundsIssues(slot, measured.value);
+  if (boundsIssues.length) {
+    return _getFailure(slot, boundsIssues);
+  }
+  const envelope = getSingleLineTextEnvelope(slot, style, measured.value);
+  if (!envelope.ok) {
+    return _getFailure(slot, envelope.issues);
+  }
+  return {
+    ok: true,
+    value: {
+      profile: "generic",
+      slot,
+      style,
+      layout: measured.value,
+      ...(envelope.value ? { envelope: envelope.value } : {}),
+      width: measured.value.width,
+      height: measured.value.height,
+    },
   };
 }
 
@@ -145,81 +225,4 @@ export function getStockTextLayoutFromSlot(
     return getClassicStockTextLayout(slot, style);
   }
   return _getGenericLayout(slot, style);
-}
-
-function _getGenericLayout(
-  slot: TextSlot,
-  style: Readonly<TextStyle>,
-): StockTextLayoutResult {
-  if (slot.unsupportedNumericDomain) {
-    return _getFailure(slot, [
-      { reason: "unsupported-numeric-domain", field: "numeric-domain" },
-    ]);
-  }
-  if (slot.policy !== "single-line" && slot.unsupportedGeometry) {
-    return _getFailure(slot, [
-      {
-        reason: "unsupported-geometry",
-        field:
-          slot.unsupportedGeometryField ??
-          (slot.unsupportedGeometry === "rough-edge"
-            ? "components.Edge.sketch"
-            : slot.unsupportedGeometry === "text-effect"
-              ? "text-effect"
-              : slot.unsupportedGeometry === "scale-arrive"
-                ? "motion.entranceStyle"
-                : slot.unsupportedGeometry === "legacy-neighbor"
-                  ? "legacy-neighbor"
-                  : slot.unsupportedGeometry === "rough-shape"
-                    ? "sketch.shape"
-                    : "sketch.box"),
-      },
-    ]);
-  }
-  const boundsInputIssues =
-    slot.policy === "single-line" ? [] : getSingleLineBoundsInputIssues(slot);
-  if (boundsInputIssues.length) {
-    return _getFailure(slot, boundsInputIssues);
-  }
-  const measured =
-    slot.policy === "single-line"
-      ? getSingleLineTextLayout(slot, style)
-      : getTextLayoutFromText({
-          text: slot.text,
-          style,
-          constraints: {
-            width: slot.width,
-            height: slot.height,
-            maxLines: slot.maxLines,
-            normalizeWhitespace: slot.normalizeWhitespace,
-            breakLongWords: slot.breakLongWords,
-            preserveTokens: Boolean(slot.preserveTokens),
-          },
-        });
-  if (!measured.ok) {
-    return _getFailure(slot, measured.issues);
-  }
-  const boundsIssues =
-    slot.policy === "single-line"
-      ? []
-      : getSingleLineBoundsIssues(slot, measured.value);
-  if (boundsIssues.length) {
-    return _getFailure(slot, boundsIssues);
-  }
-  const envelope = getSingleLineTextEnvelope(slot, style, measured.value);
-  if (!envelope.ok) {
-    return _getFailure(slot, envelope.issues);
-  }
-  return {
-    ok: true,
-    value: {
-      profile: "generic",
-      slot,
-      style,
-      layout: measured.value,
-      ...(envelope.value ? { envelope: envelope.value } : {}),
-      width: measured.value.width,
-      height: measured.value.height,
-    },
-  };
 }

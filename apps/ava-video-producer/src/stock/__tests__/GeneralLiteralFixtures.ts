@@ -21,11 +21,11 @@ export type GeneralLiteralPreset =
   | "expectation-overlay-check";
 /** Real preflight and drawing fixtures for general literal presets. */
 export const GeneralLiteralFixtures = {
-  slots(
+  slots: (
     preset: GeneralLiteralPreset,
     input: unknown,
     source = getChartSource(),
-  ): readonly TextSlot[] {
+  ): readonly TextSlot[] => {
     const contract = stockContracts[preset];
     const capability =
       "textLayout" in contract ? contract.textLayout : undefined;
@@ -36,23 +36,23 @@ export const GeneralLiteralFixtures = {
       canvas: { width: 960, height: 600 },
     });
   },
-  report(
+  report: (
     preset: GeneralLiteralPreset,
     input: unknown,
     source = getChartSource(),
-  ): TextFitReport {
+  ): TextFitReport => {
     return getTextFitReportFromContent({
       item: preset,
       revision: 0,
       slots: GeneralLiteralFixtures.slots(preset, input, source),
     });
   },
-  render(
+  render: (
     preset: GeneralLiteralPreset,
     input: unknown,
     source: VideoThemeSource = getChartSource(),
     frame = 150,
-  ): string {
+  ): string => {
     const graphic =
       preset === "resumable-byte-transfer"
         ? createElement(

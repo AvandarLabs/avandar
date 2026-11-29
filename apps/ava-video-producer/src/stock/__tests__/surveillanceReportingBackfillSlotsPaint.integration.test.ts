@@ -106,7 +106,7 @@ test("surveillance backfill admits and paints all twelve primary face and weight
   });
 });
 
-test("surveillance backfill exercises Classic, isolated BackfillCheckedLabel throws, and mismatch guards", () => {
+test("surveillance backfill admits Classic, throws on isolated BackfillCheckedLabel paint, and rejects live-text mismatches", () => {
   const base = stockContracts[preset].defaultInput;
   const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, base, classic).ok, true);

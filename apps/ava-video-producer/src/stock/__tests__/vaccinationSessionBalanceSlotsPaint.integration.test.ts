@@ -105,7 +105,7 @@ test("vaccination session admits and paints all twelve primary face and weight i
   });
 });
 
-test("vaccination session exercises Classic and isolated SceneLabel and SessionTotalValue throws", () => {
+test("vaccination session admits Classic and throws on isolated SceneLabel and SessionTotalValue paint", () => {
   const base = stockContracts[preset].defaultInput;
   const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, base, classic).ok, true);

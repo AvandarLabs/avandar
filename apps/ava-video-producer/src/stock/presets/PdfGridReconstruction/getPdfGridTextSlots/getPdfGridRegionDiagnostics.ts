@@ -37,15 +37,14 @@ function _getMotionDiagnostic(options: {
   const { input, theme, isResult, includeEntrance, neighbor } = options;
   const hasReveal =
     input.signal === "ruling-lines" || input.signal === "whitespace";
-  const kinds: Array<"reveal" | "travel" | "entrance"> = [];
-  if (isResult) {
-    kinds.push("travel");
-  } else if (includeEntrance) {
-    kinds.push("entrance");
-  }
-  if (hasReveal) {
-    kinds.push("reveal");
-  }
+  const kinds: Array<"reveal" | "travel" | "entrance"> = [
+    ...(isResult
+      ? (["travel"] as const)
+      : includeEntrance
+        ? (["entrance"] as const)
+        : []),
+    ...(hasReveal ? (["reveal"] as const) : []),
+  ];
   const easingDiagnostic =
     kinds.length > 0
       ? getUncertifiedMotionEasingFromTheme({

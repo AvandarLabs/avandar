@@ -188,7 +188,7 @@ test("report page bind attributes rough box and rough shape accurately while pre
   });
 });
 
-test("report page bind catches section 2 growing-paper escapes under staggerScale 3 and handles late stagger", () => {
+test("report page bind catches section 2 growing-paper escapes under staggerScale 3 and accommodates late stagger", () => {
   const spread = stockContracts[preset].fixtures[3].input;
   const fittingThreeSection = {
     ...spread,

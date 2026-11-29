@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -57,22 +58,79 @@ type GraphicRolePatch = {
   stroke?: string;
 };
 
-type DirectProps = {
-  input: unknown;
-  frame: number;
-  accent: string;
-  id: string;
-};
+function _createStockGraphicElement(
+  preset: PresetId,
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("parcel-setback-inset", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("population-normalized-map", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("private-case-conversation", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("public-works-measurement-check", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
 
-const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
-  "parcel-setback-inset": ParcelSetbackInset as ComponentType<DirectProps>,
-  "population-normalized-map":
-    PopulationNormalizedMap as ComponentType<DirectProps>,
-  "private-case-conversation":
-    PrivateCaseConversation as ComponentType<DirectProps>,
-  "public-works-measurement-check":
-    PublicWorksMeasurementCheck as ComponentType<DirectProps>,
-};
+function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
+  const common = { frame, accent: "#9fefca", id: "t" };
+  return match(preset)
+    .with("parcel-setback-inset", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ParcelSetbackInset, { ...common, input: parsed });
+    })
+    .with("population-normalized-map", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(PopulationNormalizedMap, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("private-case-conversation", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(PrivateCaseConversation, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("public-works-measurement-check", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(PublicWorksMeasurementCheck, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .exhaustive();
+}
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const {
@@ -270,15 +328,10 @@ export const ParcelPopulationConversationWorksFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const parsed = parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
-    const props = { preset, input: parsed, frame } as Parameters<
-      typeof StockGraphic
-    >[0];
-    return _paintWithTheme(source, createElement(StockGraphic, props));
+    return _paintWithTheme(
+      source,
+      _createStockGraphicElement(preset, input, source, frame),
+    );
   },
   /** Renders the preset component directly so checked paint slots throw. */
   renderDirect: (
@@ -287,12 +340,7 @@ export const ParcelPopulationConversationWorksFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const child = createElement(DIRECT_COMPONENTS[preset], {
-      input,
-      frame,
-      accent: "#9fefca",
-      id: "t",
-    });
+    const child = _createDirectElement(preset, input, frame);
     return _paintWithTheme(source, createElement("svg", null, child));
   },
 };

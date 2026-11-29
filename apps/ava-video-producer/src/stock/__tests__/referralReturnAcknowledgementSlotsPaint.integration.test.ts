@@ -90,7 +90,7 @@ test("referral-return-acknowledgement matches live moving lane coordinates and t
   });
 });
 
-test("referral-return-acknowledgement exercises Classic, caption mode, and isolated throwing paint", () => {
+test("referral-return-acknowledgement admits Classic, renders caption mode, and throws on isolated invalid paint", () => {
   const captionInput = { ...CLEAN_STATIONARY_INPUT, showLedger: false };
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const captionMarkup = render(PRESET, captionInput, source, 150);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -60,23 +61,82 @@ type GraphicRolePatch = {
   stroke?: string;
 };
 
-type DirectProps = {
-  input: unknown;
-  frame: number;
-  accent: string;
-  id: string;
-};
+function _createStockGraphicElement(
+  preset: PresetId,
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("specimen-aliquot-balance", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("stormwater-storage-spill", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("stratified-spatial-sample", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("street-shade-installation", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
 
-const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
-  "specimen-aliquot-balance":
-    SpecimenAliquotBalance as ComponentType<DirectProps>,
-  "stormwater-storage-spill":
-    StormwaterStorageSpill as ComponentType<DirectProps>,
-  "stratified-spatial-sample":
-    StratifiedSpatialSample as ComponentType<DirectProps>,
-  "street-shade-installation":
-    StreetShadeInstallation as ComponentType<DirectProps>,
-};
+function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
+  const common = { frame, accent: "#9fefca", id: "t" };
+  return match(preset)
+    .with("specimen-aliquot-balance", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(SpecimenAliquotBalance, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("stormwater-storage-spill", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(StormwaterStorageSpill, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("stratified-spatial-sample", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(StratifiedSpatialSample, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("street-shade-installation", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(StreetShadeInstallation, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .exhaustive();
+}
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const parsed = VideoThemeSchemas.parseVideoThemeDocument({
@@ -263,18 +323,9 @@ export const SpecimenStormwaterStratifiedShadeFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const parsed = parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
     return _paintWithTheme(
       source,
-      createElement(StockGraphic, {
-        preset,
-        input: parsed,
-        frame,
-      } as Parameters<typeof StockGraphic>[0]),
+      _createStockGraphicElement(preset, input, source, frame),
     );
   },
   /** Renders the preset component directly so checked paint slots throw. */
@@ -284,12 +335,7 @@ export const SpecimenStormwaterStratifiedShadeFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const child = createElement(DIRECT_COMPONENTS[preset], {
-      input,
-      frame,
-      accent: "#9fefca",
-      id: "t",
-    });
+    const child = _createDirectElement(preset, input, frame);
     return _paintWithTheme(source, createElement("svg", null, child));
   },
 };

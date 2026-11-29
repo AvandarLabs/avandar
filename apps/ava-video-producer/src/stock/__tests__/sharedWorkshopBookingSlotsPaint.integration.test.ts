@@ -141,7 +141,7 @@ test("shared-workshop-booking admits and paints all twelve primary face and weig
   });
 });
 
-test("shared-workshop-booking exercises Classic, isolated direct throw, and live-text drift guard", () => {
+test("shared-workshop-booking admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = stockContracts[preset].fixtures[4].input;
   const isolatedUnsupported: Input = {
     ...base,

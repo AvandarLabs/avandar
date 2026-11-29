@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -113,160 +114,232 @@ function _getGraphic(
   frame: number,
 ) {
   const theme = makeResolvedVideoThemeFromSource(source);
-  switch (preset) {
-    case "source-merge":
+  return match(preset)
+    .with("source-merge", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-    case "data-pipeline":
+    })
+    .with("data-pipeline", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-    case "schema-mapping":
+    })
+    .with("schema-mapping", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-    case "packet-stream":
+    })
+    .with("packet-stream", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-    case "event-bus":
+    })
+    .with("event-bus", (matchedPreset) => {
       return createElement(StockGraphic, {
-        preset,
-        input: parseStockInput({ preset, rawInput: input, theme }),
+        preset: matchedPreset,
+        input: parseStockInput({
+          preset: matchedPreset,
+          rawInput: input,
+          theme,
+        }),
         frame,
       });
-  }
+    })
+    .exhaustive();
 }
+
+function _replaceFirst<T>(items: readonly T[], update: (item: T) => T): T[] {
+  return items.map((item, index) => {
+    return index === 0 ? update(item) : item;
+  });
+}
+
+function _getSourceMergeBoundary(text: string) {
+  const input = stockContracts["source-merge"].defaultInput;
+  return {
+    ...input,
+    sources: _replaceFirst(input.sources, (source) => {
+      return { ...source, name: text };
+    }),
+  };
+}
+
+function _getDataPipelineBoundary(text: string) {
+  const input = stockContracts["data-pipeline"].defaultInput;
+  return {
+    ...input,
+    stages: _replaceFirst(input.stages, (stage) => {
+      return { ...stage, label: text };
+    }),
+  };
+}
+
+function _getPacketStreamBoundary(text: string) {
+  const input = stockContracts["packet-stream"].defaultInput;
+  return {
+    ...input,
+    lanes: _replaceFirst(input.lanes, (lane) => {
+      return { ...lane, label: text };
+    }),
+  };
+}
+
 /** Replaces one constrained field for boundary tests. */
 export function getDataFlowBoundaryInput(
   preset: (typeof PRESETS)[number],
   text: string,
 ): StockInputByPreset[(typeof PRESETS)[number]] {
-  switch (preset) {
-    case "source-merge": {
-      const input = stockContracts[preset].defaultInput;
+  return match<
+    (typeof PRESETS)[number],
+    StockInputByPreset[(typeof PRESETS)[number]]
+  >(preset)
+    .with("source-merge", () => {
+      return _getSourceMergeBoundary(text);
+    })
+    .with("data-pipeline", () => {
+      return _getDataPipelineBoundary(text);
+    })
+    .with("schema-mapping", () => {
+      return {
+        ...stockContracts["schema-mapping"].defaultInput,
+        sourceLabel: text,
+      };
+    })
+    .with("packet-stream", () => {
+      return _getPacketStreamBoundary(text);
+    })
+    .with("event-bus", () => {
+      const input = stockContracts["event-bus"].defaultInput;
       return {
         ...input,
-        sources: input.sources.map((source, index) => {
-          return index === 0 ? { ...source, name: text } : source;
+        producers: _replaceFirst(input.producers, () => {
+          return text;
         }),
       };
-    }
-    case "data-pipeline": {
-      const input = stockContracts[preset].defaultInput;
-      return {
-        ...input,
-        stages: input.stages.map((stage, index) => {
-          return index === 0 ? { ...stage, label: text } : stage;
-        }),
-      };
-    }
-    case "schema-mapping":
-      return { ...stockContracts[preset].defaultInput, sourceLabel: text };
-    case "packet-stream": {
-      const input = stockContracts[preset].defaultInput;
-      return {
-        ...input,
-        lanes: input.lanes.map((lane, index) => {
-          return index === 0 ? { ...lane, label: text } : lane;
-        }),
-      };
-    }
-    case "event-bus": {
-      const input = stockContracts[preset].defaultInput;
-      return {
-        ...input,
-        producers: input.producers.map((name, index) => {
-          return index === 0 ? text : name;
-        }),
-      };
-    }
-  }
+    })
+    .exhaustive();
 }
+
+function _getSourceMergeExpectedIds(rawInput: unknown): string[] {
+  const input = parseStockInput({ preset: "source-merge", rawInput });
+  return [
+    "header.unifyTheInputs",
+    ...input.sources.flatMap((_, index) => {
+      return [`sources.${index}.kind`, `sources.${index}.name`];
+    }),
+    "displayCopy.merge",
+    "destination.label",
+    "destination.detail",
+    "displayCopy.conceptualDataFlow",
+  ];
+}
+
+function _getDataPipelineExpectedIds(rawInput: unknown): string[] {
+  const input = parseStockInput({ preset: "data-pipeline", rawInput });
+  return [
+    "header.dataPipeline",
+    "heading",
+    ...input.stages.flatMap((_, index) => {
+      return [
+        `stages.${index}.ordinal`,
+        `stages.${index}.label`,
+        `stages.${index}.detail`,
+      ];
+    }),
+    "footer.input",
+    "footer.output",
+  ];
+}
+
+function _getSchemaMappingExpectedIds(rawInput: unknown): string[] {
+  const input = parseStockInput({ preset: "schema-mapping", rawInput });
+  return [
+    "header.schemaMapping",
+    "sourceLabel",
+    "targetLabel",
+    ...input.mappings.flatMap((_, index) => {
+      return [
+        `mappings.${index}.source`,
+        `mappings.${index}.target`,
+        `mappings.${index}.type`,
+      ];
+    }),
+    "caption.differentNamesExplicitConnections",
+  ];
+}
+
+function _getPacketStreamExpectedIds(rawInput: unknown): string[] {
+  const input = parseStockInput({ preset: "packet-stream", rawInput });
+  return [
+    "header.packetStream",
+    "heading",
+    ...input.lanes.map((_, index) => {
+      return `lanes.${index}.label`;
+    }),
+    "footer.produce",
+    "footer.transport",
+    "footer.receive",
+  ];
+}
+
+function _getEventBusExpectedIds(rawInput: unknown): string[] {
+  const input = parseStockInput({ preset: "event-bus", rawInput });
+  return [
+    "heading",
+    ...input.producers.flatMap((_, index) => {
+      return [`producers.${index}`, `producers.${index}.ordinal`];
+    }),
+    ...input.subscribers.flatMap((_, index) => {
+      return [`subscribers.${index}`, `subscribers.${index}.ordinal`];
+    }),
+  ];
+}
+
 /** Independent expected inventory makes omitted renderer text visible. */
 export function getDataFlowExpectedIds(
   preset: (typeof PRESETS)[number],
   rawInput: unknown,
 ): string[] {
-  switch (preset) {
-    case "source-merge": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "header.unifyTheInputs",
-        ...input.sources.flatMap((_, index) => {
-          return [`sources.${index}.kind`, `sources.${index}.name`];
-        }),
-        "displayCopy.merge",
-        "destination.label",
-        "destination.detail",
-        "displayCopy.conceptualDataFlow",
-      ];
-    }
-    case "data-pipeline": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "header.dataPipeline",
-        "heading",
-        ...input.stages.flatMap((_, index) => {
-          return [
-            `stages.${index}.ordinal`,
-            `stages.${index}.label`,
-            `stages.${index}.detail`,
-          ];
-        }),
-        "footer.input",
-        "footer.output",
-      ];
-    }
-    case "schema-mapping": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "header.schemaMapping",
-        "sourceLabel",
-        "targetLabel",
-        ...input.mappings.flatMap((_, index) => {
-          return [
-            `mappings.${index}.source`,
-            `mappings.${index}.target`,
-            `mappings.${index}.type`,
-          ];
-        }),
-        "caption.differentNamesExplicitConnections",
-      ];
-    }
-    case "packet-stream": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "header.packetStream",
-        "heading",
-        ...input.lanes.map((_, index) => {
-          return `lanes.${index}.label`;
-        }),
-        "footer.produce",
-        "footer.transport",
-        "footer.receive",
-      ];
-    }
-    case "event-bus": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "heading",
-        ...input.producers.flatMap((_, index) => {
-          return [`producers.${index}`, `producers.${index}.ordinal`];
-        }),
-        ...input.subscribers.flatMap((_, index) => {
-          return [`subscribers.${index}`, `subscribers.${index}.ordinal`];
-        }),
-      ];
-    }
-  }
+  return match(preset)
+    .with("source-merge", () => {
+      return _getSourceMergeExpectedIds(rawInput);
+    })
+    .with("data-pipeline", () => {
+      return _getDataPipelineExpectedIds(rawInput);
+    })
+    .with("schema-mapping", () => {
+      return _getSchemaMappingExpectedIds(rawInput);
+    })
+    .with("packet-stream", () => {
+      return _getPacketStreamExpectedIds(rawInput);
+    })
+    .with("event-bus", () => {
+      return _getEventBusExpectedIds(rawInput);
+    })
+    .exhaustive();
 }

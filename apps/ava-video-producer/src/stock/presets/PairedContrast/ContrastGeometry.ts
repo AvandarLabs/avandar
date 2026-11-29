@@ -27,10 +27,10 @@ export const ContrastGeometry = {
   }> => {
     return { kind: "line", x1: 80, x2: 880, y1: y + 70, y2: y + 70 };
   },
-  panel(index: number): StockTextRectangle {
+  panel: (index: number): StockTextRectangle => {
     return { x: 48 + index * 512, y: 146, width: 352, height: 408 };
   },
-  alternative(index: number): LabelGeometry {
+  alternative: (index: number): LabelGeometry => {
     return {
       x: 224 + index * 512,
       y: 178,
@@ -39,7 +39,7 @@ export const ContrastGeometry = {
       maxLines: 3,
     };
   },
-  row(index: number): number {
+  row: (index: number): number => {
     return 274 + index * 100;
   },
 };

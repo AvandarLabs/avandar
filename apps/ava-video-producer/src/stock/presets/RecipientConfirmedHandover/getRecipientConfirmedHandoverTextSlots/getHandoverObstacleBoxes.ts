@@ -1,3 +1,4 @@
+import { getStrokeObstacleBoxes } from "../../../primitives/getStrokeObstacleBoxes";
 import { HANDOVER_UNIT_HALF_STROKE } from "../RecipientConfirmedHandoverTextGeometry";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../RecipientConfirmedHandover.schema";
@@ -6,124 +7,9 @@ import type {
   HandoverThemeMetrics,
 } from "../RecipientConfirmedHandoverTextGeometry";
 
-type Point = Readonly<{ x: number; y: number }>;
-
-const SVG_MITER_LIMIT = 4;
-
-function _getSegmentBox(
-  from: Point,
-  to: Point,
-  halfStroke: number,
-  roundCap: boolean,
-): StockObstacleBox {
-  const deltaX = to.x - from.x;
-  const deltaY = to.y - from.y;
-  const length = Math.hypot(deltaX, deltaY);
-  if (length === 0) {
-    const pad = roundCap ? halfStroke : 0;
-    return {
-      xMin: from.x - pad,
-      xMax: from.x + pad,
-      yMin: from.y - pad,
-      yMax: from.y + pad,
-    };
-  }
-  const padX = roundCap ? halfStroke : (halfStroke * Math.abs(deltaY)) / length;
-  const padY = roundCap ? halfStroke : (halfStroke * Math.abs(deltaX)) / length;
-  return {
-    xMin: Math.min(from.x, to.x) - padX,
-    xMax: Math.max(from.x, to.x) + padX,
-    yMin: Math.min(from.y, to.y) - padY,
-    yMax: Math.max(from.y, to.y) + padY,
-  };
-}
-
-function _getOuterCorner(
-  vertex: Point,
-  unitEdge: Point,
-  unitBisector: Point,
-  halfStroke: number,
-): Point {
-  const normalX = -unitEdge.y;
-  const normalY = unitEdge.x;
-  const sign =
-    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
-  return {
-    x: vertex.x + sign * normalX * halfStroke,
-    y: vertex.y + sign * normalY * halfStroke,
-  };
-}
-
-function _getBoxFromPoints(points: readonly Point[]): StockObstacleBox {
-  const xs = points.map((point) => {
-    return point.x;
-  });
-  const ys = points.map((point) => {
-    return point.y;
-  });
-  return {
-    xMin: Math.min(...xs),
-    xMax: Math.max(...xs),
-    yMin: Math.min(...ys),
-    yMax: Math.max(...ys),
-  };
-}
-
-function _getUnitVector(origin: Point, target: Point): Point | undefined {
-  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
-  return length > 0
-    ? { x: (target.x - origin.x) / length, y: (target.y - origin.y) / length }
-    : undefined;
-}
-
-function _getMiterCornerBox(
-  previous: Point,
-  vertex: Point,
-  nextPoint: Point,
-  halfStroke: number,
-): StockObstacleBox | undefined {
-  const unitIn = _getUnitVector(vertex, previous);
-  const unitOut = _getUnitVector(vertex, nextPoint);
-  if (!unitIn || !unitOut) {
-    return undefined;
-  }
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
-    return undefined;
-  }
-  const unitBisector = {
-    x: bisectorX / bisectorLength,
-    y: bisectorY / bisectorLength,
-  };
-  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
-  const secondCorner = _getOuterCorner(
-    vertex,
-    unitOut,
-    unitBisector,
-    halfStroke,
-  );
-  if (1 / sinHalfAngle > SVG_MITER_LIMIT) {
-    return _getBoxFromPoints([vertex, firstCorner, secondCorner]);
-  }
-  const miterDistance = halfStroke / sinHalfAngle;
-  return _getBoxFromPoints([
-    vertex,
-    firstCorner,
-    {
-      x: vertex.x + unitBisector.x * miterDistance,
-      y: vertex.y + unitBisector.y * miterDistance,
-    },
-    secondCorner,
-  ]);
-}
-
 function _getPersonGlyphBox(
-  x: number,
-  y: number,
+  centerX: number,
+  centerY: number,
   size: number,
   personStrokeHalf: number,
   isWorker: boolean,
@@ -131,10 +17,10 @@ function _getPersonGlyphBox(
   const scale = size / 48;
   const maxLocalX = isWorker ? 19 : 10;
   return {
-    xMin: x + (-10 - personStrokeHalf) * scale,
-    xMax: x + (maxLocalX + personStrokeHalf) * scale,
-    yMin: y + (-21 - personStrokeHalf) * scale,
-    yMax: y + (25 + personStrokeHalf) * scale,
+    xMin: centerX + (-10 - personStrokeHalf) * scale,
+    xMax: centerX + (maxLocalX + personStrokeHalf) * scale,
+    yMin: centerY + (-21 - personStrokeHalf) * scale,
+    yMax: centerY + (25 + personStrokeHalf) * scale,
   };
 }
 
@@ -183,11 +69,15 @@ function _getRecipientArmBoxes(
   const shoulder = { x: pose.recipientX, y: pose.recipientY };
   const elbow = { x: pose.recipientX - 12, y: pose.handY + 9 };
   const hand = { x: pose.handX, y: pose.handY };
-  const miter = _getMiterCornerBox(shoulder, elbow, hand, armHalf);
   return [
-    _getSegmentBox(shoulder, elbow, armHalf, true),
-    _getSegmentBox(elbow, hand, armHalf, true),
-    ...(miter ? [miter] : []),
+    ...getStrokeObstacleBoxes({
+      points: [shoulder, elbow, hand],
+      halfStroke: armHalf,
+      lineCap: "round",
+      minimumLength: 0,
+      minimumBisectorLength: 1e-12,
+      minimumSinHalfAngle: 0,
+    }),
     {
       xMin: hand.x - 3,
       xMax: hand.x + 3,
@@ -240,14 +130,16 @@ export function getHandoverReceiptTickObstacles(
   ) {
     return [];
   }
-  const { emphasisHalf } = metrics;
-  const start = { x: 875, y: 542 };
-  const corner = { x: 884, y: 550 };
-  const end = { x: 901, y: 532 };
-  const miter = _getMiterCornerBox(start, corner, end, emphasisHalf);
-  return [
-    _getSegmentBox(start, corner, emphasisHalf, false),
-    _getSegmentBox(corner, end, emphasisHalf, false),
-    ...(miter ? [miter] : []),
-  ];
+  return getStrokeObstacleBoxes({
+    points: [
+      { x: 875, y: 542 },
+      { x: 884, y: 550 },
+      { x: 901, y: 532 },
+    ],
+    halfStroke: metrics.emphasisHalf,
+    lineCap: "butt",
+    minimumLength: 0,
+    minimumBisectorLength: 1e-12,
+    minimumSinHalfAngle: 0,
+  });
 }

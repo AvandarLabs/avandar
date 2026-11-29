@@ -71,11 +71,9 @@ export function getIssuesFromTextLayout(
 ): TextIssue[] {
   const { layout, style } = options;
   if (
-    ![
-      layout.width,
-      layout.height,
-      ...layout.lines.map(prop("baseline")),
-    ].every(Number.isFinite)
+    ![layout.width, layout.height, ...layout.lines.map(prop("baseline"))].every(
+      Number.isFinite,
+    )
   ) {
     return [{ reason: "invalid-input", field: "geometry" }];
   }

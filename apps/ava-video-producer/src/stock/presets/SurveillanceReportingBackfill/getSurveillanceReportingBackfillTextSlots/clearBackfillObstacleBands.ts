@@ -1,9 +1,9 @@
-import {
-  getBoundsClearedOfObstacles,
-  type StockBoundsEdges,
-  type StockObstacleBox,
-} from "../../../primitives/getBoundsClearedOfObstacles";
+import { clearDualAxisObstacleBands } from "../../../primitives/clearDualAxisObstacleBands";
 import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { BackfillMotionKind } from "../SurveillanceReportingBackfillTextGeometry";
 
@@ -14,7 +14,7 @@ export type BackfillObstacle = Readonly<{
   motions: readonly BackfillMotionKind[];
 }>;
 
-function _createEdgesFromRect(
+function _createEdgesFromRectangle(
   rectangle: Readonly<StockTextRectangle>,
 ): StockBoundsEdges {
   return {
@@ -31,19 +31,13 @@ export function clearBackfillObstacleBands(
   baseRect: Readonly<StockTextRectangle>,
   obstacles: readonly BackfillObstacle[],
 ): StockTextRectangle {
-  if (bands.length === 0 || obstacles.length === 0) {
-    return baseRect;
-  }
-  const boxes = obstacles.map((obstacle) => {
-    return obstacle.box;
+  return clearDualAxisObstacleBands({
+    bands,
+    baseRectangle: baseRect,
+    obstacles: obstacles.map((obstacle) => {
+      return { shape: "box", box: obstacle.box };
+    }),
   });
-  return bands.reduce<StockTextRectangle>((currentRect, band) => {
-    return getBoundsClearedOfObstacles({
-      bands: [band],
-      initial: _createEdgesFromRect(currentRect),
-      obstacles: boxes,
-    });
-  }, baseRect);
 }
 
 /** Checks whether `categoryRect` hits a tightened edge of `allRect`. */
@@ -52,9 +46,9 @@ export function doesBackfillCategoryContribute(
   allRect: Readonly<StockTextRectangle>,
   categoryRect: Readonly<StockTextRectangle>,
 ): boolean {
-  const baseEdges = _createEdgesFromRect(baseRect);
-  const allEdges = _createEdgesFromRect(allRect);
-  const categoryEdges = _createEdgesFromRect(categoryRect);
+  const baseEdges = _createEdgesFromRectangle(baseRect);
+  const allEdges = _createEdgesFromRectangle(allRect);
+  const categoryEdges = _createEdgesFromRectangle(categoryRect);
   return (
     (allEdges.left > baseEdges.left + 1e-6 &&
       Math.abs(categoryEdges.left - allEdges.left) < 1e-6) ||
@@ -72,8 +66,8 @@ export function doesBackfillMotionStrictlyTighten(
   withoutMotionRect: Readonly<StockTextRectangle>,
   allRect: Readonly<StockTextRectangle>,
 ): boolean {
-  const withoutEdges = _createEdgesFromRect(withoutMotionRect);
-  const allEdges = _createEdgesFromRect(allRect);
+  const withoutEdges = _createEdgesFromRectangle(withoutMotionRect);
+  const allEdges = _createEdgesFromRectangle(allRect);
   return (
     allEdges.left > withoutEdges.left + 1e-6 ||
     allEdges.top > withoutEdges.top + 1e-6 ||

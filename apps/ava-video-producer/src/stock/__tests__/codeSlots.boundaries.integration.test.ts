@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -14,18 +15,21 @@ import {
 } from "./codeSlots.fixtures";
 
 function _input(preset: (typeof CODE_PRESETS)[number], text: string) {
-  switch (preset) {
-    case "code-focus":
+  return match(preset)
+    .with("code-focus", (matchedPreset) => {
       return {
-        ...stockContracts[preset].defaultInput,
+        ...stockContracts[matchedPreset].defaultInput,
         lines: [[{ text, color: "$color.text" }]],
         highlight: [0],
       };
-    case "terminal-type":
-      return { ...stockContracts[preset].defaultInput, command: text };
-    case "scan-lines":
-      return { ...stockContracts[preset].defaultInput, fields: [text] };
-  }
+    })
+    .with("terminal-type", (matchedPreset) => {
+      return { ...stockContracts[matchedPreset].defaultInput, command: text };
+    })
+    .with("scan-lines", (matchedPreset) => {
+      return { ...stockContracts[matchedPreset].defaultInput, fields: [text] };
+    })
+    .exhaustive();
 }
 for (const [preset, count, slotId, role] of [
   ["code-focus", 54, "lines.0", "code"],
@@ -149,8 +153,8 @@ for (const [preset, count, slotId, role] of [
           ...renderCode(preset, fixture.input, getCodeSource(), frame).matchAll(
             /data-text-slot="([^"]+)"/g,
           ),
-        ].map((match) => {
-          return match[1];
+        ].map((spanMatch) => {
+          return spanMatch[1];
         }),
         Object.keys(report.layouts),
       );

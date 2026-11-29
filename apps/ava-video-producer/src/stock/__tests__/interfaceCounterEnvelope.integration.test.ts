@@ -11,7 +11,6 @@ import {
   getInterfaceReport,
   renderInterface,
 } from "./interfaceSlots.fixtures";
-import type { StockTextLayout } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
   test(`${font} numeric witnesses cover exhaustive signed states and anchored ink`, () => {
@@ -91,11 +90,10 @@ for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
                 text: `${index - maximum}${unit}`,
                 envelopeTexts: undefined,
               });
-              assert.ok(measured.ok && measured.value.profile === "generic");
-              return measured.value as Extract<
-                StockTextLayout,
-                { profile: "generic" }
-              >;
+              if (!measured.ok || measured.value.profile !== "generic") {
+                throw new Error("Expected generic counter layout");
+              }
+              return measured.value;
             },
           );
           assert.deepEqual(

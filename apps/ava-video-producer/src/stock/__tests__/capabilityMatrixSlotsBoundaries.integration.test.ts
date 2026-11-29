@@ -264,15 +264,16 @@ test("capability matrix legend and cell right limits clear adjacent glyph stroke
     }),
   );
   // Half-stroke = 10.5: each state stops before the next glyph's left stroke.
-  [
+  const stateExpectations: ReadonlyArray<readonly [string, number]> = [
     ["stateLabels.included", 294 - 7 - 10.5],
     ["stateLabels.absent", 512 - 8 - 10.5],
     ["stateLabels.conditional", 730 - 6 - 10.5],
     ["stateLabels.unknown", 960],
-  ].forEach(([id, expectedRight]) => {
-    const bounds = slotById.get(id as string)?.availableBounds;
-    assert.ok(bounds, String(id));
-    assert.equal(bounds.x + bounds.width, expectedRight, String(id));
+  ];
+  stateExpectations.forEach(([id, expectedRight]) => {
+    const bounds = slotById.get(id)?.availableBounds;
+    assert.ok(bounds, id);
+    assert.equal(bounds.x + bounds.width, expectedRight, id);
   });
   // At half-stroke 10.5: included (right=8) and conditional (right=8) hit
   // their own glyph, while absent (right=7) and unknown (right=7.0625) clear.

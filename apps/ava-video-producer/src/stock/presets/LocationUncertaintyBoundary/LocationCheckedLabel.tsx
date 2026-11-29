@@ -1,6 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
+import { StockCheckedLabel } from "../../primitives/StockCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -12,18 +10,5 @@ type Props = {
  * grouped `<LabelSlots>` Classic SVG markup stays byte-identical.
  */
 export function LocationCheckedLabel({ slotId }: Readonly<Props>): ReactNode {
-  const slot = useStockWrappedTextSlot(slotId);
-  return (
-    <FitText
-      slotContext={slot}
-      text={slot.text}
-      x={slot.x}
-      y={slot.y}
-      width={slot.width}
-      fontSize={slot.fontSize as FitTextSize}
-      maxLines={slot.maxLines}
-      normalizeWhitespace={slot.normalizeWhitespace}
-      breakLongWords={slot.breakLongWords}
-    />
-  );
+  return <StockCheckedLabel slotId={slotId} />;
 }

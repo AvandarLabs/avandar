@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -52,19 +53,70 @@ type GraphicRolePatch = {
   color: string;
   letterSpacing?: string;
 };
-type DirectProps = {
-  input: unknown;
-  frame: number;
-  accent: string;
-  id: string;
-};
+function _createStockGraphicElement(
+  preset: PresetId,
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("chosen-service-access", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("classroom-day-presence", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("cluster-epicurve-link", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("cold-chain-custody", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
 
-const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
-  "chosen-service-access": ChosenServiceAccess as ComponentType<DirectProps>,
-  "classroom-day-presence": ClassroomDayPresence as ComponentType<DirectProps>,
-  "cluster-epicurve-link": ClusterEpicurveLink as ComponentType<DirectProps>,
-  "cold-chain-custody": ColdChainCustody as ComponentType<DirectProps>,
-};
+function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
+  const common = { frame, accent: "#9fefca", id: "t" };
+  return match(preset)
+    .with("chosen-service-access", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ChosenServiceAccess, { ...common, input: parsed });
+    })
+    .with("classroom-day-presence", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ClassroomDayPresence, { ...common, input: parsed });
+    })
+    .with("cluster-epicurve-link", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ClusterEpicurveLink, { ...common, input: parsed });
+    })
+    .with("cold-chain-custody", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ColdChainCustody, { ...common, input: parsed });
+    })
+    .exhaustive();
+}
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const {
@@ -262,15 +314,10 @@ export const ChosenClassroomClusterColdChainFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const parsed = parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
-    const props = { preset, input: parsed, frame } as Parameters<
-      typeof StockGraphic
-    >[0];
-    return _renderWithTheme(source, createElement(StockGraphic, props));
+    return _renderWithTheme(
+      source,
+      _createStockGraphicElement(preset, input, source, frame),
+    );
   },
   /** Renders the preset component directly so checked paint slots throw. */
   renderDirect: (
@@ -279,12 +326,7 @@ export const ChosenClassroomClusterColdChainFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const child = createElement(DIRECT_COMPONENTS[preset], {
-      input,
-      frame,
-      accent: "#9fefca",
-      id: "t",
-    });
+    const child = _createDirectElement(preset, input, frame);
     return _renderWithTheme(source, createElement("svg", null, child));
   },
 };

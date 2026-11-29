@@ -32,7 +32,11 @@ export async function listBuiltInThemeFilesFromRoot(
       await assertNoSourceSymlinks(themesDir);
       return await fs.readdir(themesDir, { withFileTypes: true });
     } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      if (
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ENOENT"
+      ) {
         return [];
       }
       throw error;

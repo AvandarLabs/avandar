@@ -1,9 +1,7 @@
 import type { TextFontSource, TextStyle } from "./textMetrics.types";
 
 /** Record identity used by measured runs and exact source-face render spans. */
-export function getSourceFromStyle(
-  style: Readonly<TextStyle>,
-): TextFontSource {
+export function getSourceFromStyle(style: Readonly<TextStyle>): TextFontSource {
   return {
     fontId: style.font.fontId,
     instanceId: style.font.instanceId,

@@ -129,35 +129,36 @@ function _getIncomingRegion(
     (geometry.incomingX - geometry.tableX) * (1 - progress.minimum);
   const scales = makeVideoShapeScalesFromSemanticTokens(theme.semantic);
   const stroke = scales.stroke(theme.semantic.stroke.default) / 2;
-  let right = Math.min(
-    row.x + row.width,
-    geometry.route.right - stroke - maximumDelta,
-  );
-  for (const label of labels.filter((candidate) => {
-    return ["labels.blocked", "labels.reload"].includes(candidate.slotId);
-  })) {
-    const neighbor = getStockTextPaint(label);
-    if (
-      paint &&
-      neighbor &&
-      paint.yMax >= neighbor.yMin &&
-      paint.yMin <= neighbor.yMax
-    ) {
-      right = Math.min(right, neighbor.xMin - maximumDelta);
-    }
-  }
+  const labelRights = labels
+    .filter((candidate) => {
+      return ["labels.blocked", "labels.reload"].includes(candidate.slotId);
+    })
+    .flatMap((label) => {
+      const neighbor = getStockTextPaint(label);
+      return paint &&
+        neighbor &&
+        paint.yMax >= neighbor.yMin &&
+        paint.yMin <= neighbor.yMax
+        ? [neighbor.xMin - maximumDelta]
+        : [];
+    });
   const verdict = getQuarantineVerdictBounds(
     input,
     scales.stroke(theme.semantic.stroke.emphasis),
   );
-  if (
+  const verdictRights =
     verdict &&
     paint &&
     paint.yMax >= verdict.top &&
     paint.yMin <= verdict.bottom
-  ) {
-    right = Math.min(right, verdict.left - maximumDelta);
-  }
+      ? [verdict.left - maximumDelta]
+      : [];
+  const right = Math.min(
+    row.x + row.width,
+    geometry.route.right - stroke - maximumDelta,
+    ...labelRights,
+    ...verdictRights,
+  );
   return { ...row, width: right - row.x };
 }
 

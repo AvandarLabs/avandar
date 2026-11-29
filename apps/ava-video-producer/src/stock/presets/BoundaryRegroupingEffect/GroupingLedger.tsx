@@ -1,4 +1,4 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { getGroupingFromCells } from "./getGroupingFromCells";
 import { GroupingZone } from "./GroupingZone";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";

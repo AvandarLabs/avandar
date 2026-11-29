@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -116,48 +117,60 @@ export function renderCode(
   );
 }
 
+function _getCodeFocusExpectedIds(rawInput: unknown): readonly string[] {
+  const input = parseStockInput({ preset: "code-focus", rawInput });
+  return [
+    "displayCopy.codeFocus",
+    "displayCopy.exampleCode",
+    "title",
+    ...input.lines.flatMap((_, index) => {
+      return [`lines.${index}.gutter`, `lines.${index}`];
+    }),
+    "footer",
+  ];
+}
+
+function _getTerminalTypeExpectedIds(rawInput: unknown): readonly string[] {
+  const input = parseStockInput({ preset: "terminal-type", rawInput });
+  return [
+    "displayCopy.terminalType",
+    "title",
+    "prompt.symbol",
+    "command",
+    ...input.steps.flatMap((_, index) => {
+      return [`steps.${index}.text`, `steps.${index}.detail`];
+    }),
+    "response",
+  ];
+}
+
+function _getScanLinesExpectedIds(rawInput: unknown): readonly string[] {
+  const input = parseStockInput({ preset: "scan-lines", rawInput });
+  return [
+    "displayCopy.scanningPass",
+    "displayCopy.sampleRecords",
+    ...input.fields.map((_, index) => {
+      return `fields.${index}`;
+    }),
+    "displayCopy.inspect",
+    "displayCopy.verify",
+  ];
+}
+
 /** Expected identities expose jointly omitted preflight/SVG copy. */
 export function getCodeExpectedIds(
   preset: (typeof CODE_PRESETS)[number],
   rawInput: unknown,
 ): readonly string[] {
-  switch (preset) {
-    case "code-focus": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "displayCopy.codeFocus",
-        "displayCopy.exampleCode",
-        "title",
-        ...input.lines.flatMap((_, index) => {
-          return [`lines.${index}.gutter`, `lines.${index}`];
-        }),
-        "footer",
-      ];
-    }
-    case "terminal-type": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "displayCopy.terminalType",
-        "title",
-        "prompt.symbol",
-        "command",
-        ...input.steps.flatMap((_, index) => {
-          return [`steps.${index}.text`, `steps.${index}.detail`];
-        }),
-        "response",
-      ];
-    }
-    case "scan-lines": {
-      const input = parseStockInput({ preset, rawInput });
-      return [
-        "displayCopy.scanningPass",
-        "displayCopy.sampleRecords",
-        ...input.fields.map((_, index) => {
-          return `fields.${index}`;
-        }),
-        "displayCopy.inspect",
-        "displayCopy.verify",
-      ];
-    }
-  }
+  return match(preset)
+    .with("code-focus", () => {
+      return _getCodeFocusExpectedIds(rawInput);
+    })
+    .with("terminal-type", () => {
+      return _getTerminalTypeExpectedIds(rawInput);
+    })
+    .with("scan-lines", () => {
+      return _getScanLinesExpectedIds(rawInput);
+    })
+    .exhaustive();
 }

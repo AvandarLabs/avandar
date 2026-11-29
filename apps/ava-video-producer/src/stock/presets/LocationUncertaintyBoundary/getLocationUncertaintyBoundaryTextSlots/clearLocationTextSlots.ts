@@ -19,8 +19,8 @@ import {
   getAssignmentRowIndexFromSlotId,
   getDistrictIndexFromSlotId,
   hasVisibleLocationText,
+  makePlainLocationTextObstacleFromPaint,
   shiftLocationObstaclesY,
-  toPlainLocationTextObstacle,
 } from "./clearLocationObstacleBands";
 import {
   clearLocationDistrictSlot,
@@ -124,7 +124,9 @@ function _toStationaryTextObstacles(
       return getDistrictIndexFromSlotId(slot.slotId) === undefined;
     })
     .flatMap((slot) => {
-      return toPlainLocationTextObstacle(getStockTextPaint(slot));
+      return makePlainLocationTextObstacleFromPaint({
+        paint: getStockTextPaint(slot),
+      });
     });
 }
 
@@ -162,7 +164,10 @@ function _getDistrictWorldObstacles(
         index !== undefined && context.possibleDistricts.has(index);
       return isPossible
         ? shiftLocationObstaclesY(
-            toPlainLocationTextObstacle(getStockTextPaint(slot), "reveal"),
+            makePlainLocationTextObstacleFromPaint({
+              paint: getStockTextPaint(slot),
+              motion: "reveal",
+            }),
             -8 * lift,
           )
         : [];

@@ -1,15 +1,15 @@
+import {
+  getStrokeMiterJoinBox,
+  getStrokeSegmentQuad,
+  type StrokePoint,
+} from "../../../primitives/getStrokeObstacleBoxes";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { PlannerCellBox } from "../PersonLedSupportCalendarTextGeometry";
 
-type PlannerPoint2D = {
-  x: number;
-  y: number;
-};
-
 type PlannerStrokedSegment = {
-  start: PlannerPoint2D;
-  end: PlannerPoint2D;
+  start: StrokePoint;
+  end: StrokePoint;
   halfStroke: number;
 };
 
@@ -19,56 +19,54 @@ export type PlannerPoseObstacles = {
   segments: readonly PlannerStrokedSegment[];
 };
 
-type MiterCornerOptions = {
-  before: PlannerPoint2D;
-  vertex: PlannerPoint2D;
-  after: PlannerPoint2D;
-  halfStroke: number;
-};
-
-const SVG_MITER_LIMIT = 4;
-
 function _clipPolygonHalfPlane(
-  polygon: readonly PlannerPoint2D[],
-  isInside: (point: PlannerPoint2D) => boolean,
-  intersect: (first: PlannerPoint2D, second: PlannerPoint2D) => PlannerPoint2D,
-): PlannerPoint2D[] {
+  polygon: readonly StrokePoint[],
+  isInside: (point: StrokePoint) => boolean,
+  intersect: (firstPoint: StrokePoint, secondPoint: StrokePoint) => StrokePoint,
+): StrokePoint[] {
   if (polygon.length === 0) {
     return [];
   }
-  return polygon.flatMap((current, index) => {
-    const previous = polygon[(index + polygon.length - 1) % polygon.length];
-    const currentInside = isInside(current);
-    const previousInside = isInside(previous);
-    if (currentInside && previousInside) {
-      return [current];
+  return polygon.flatMap((currentPoint, index) => {
+    const previousPoint =
+      polygon[(index + polygon.length - 1) % polygon.length];
+    const isCurrentInside = isInside(currentPoint);
+    const isPreviousInside = isInside(previousPoint);
+    if (isCurrentInside && isPreviousInside) {
+      return [currentPoint];
     }
-    if (currentInside) {
-      return [intersect(previous, current), current];
+    if (isCurrentInside) {
+      return [intersect(previousPoint, currentPoint), currentPoint];
     }
-    if (previousInside) {
-      return [intersect(previous, current)];
+    if (isPreviousInside) {
+      return [intersect(previousPoint, currentPoint)];
     }
     return [];
   });
 }
 
 function _clipPolygonToInterval(
-  polygon: readonly PlannerPoint2D[],
+  polygon: readonly StrokePoint[],
   axis: "x" | "y",
   minimum: number,
   maximum: number,
-): PlannerPoint2D[] {
+): StrokePoint[] {
   const cross = (
-    first: PlannerPoint2D,
-    second: PlannerPoint2D,
+    firstPoint: StrokePoint,
+    secondPoint: StrokePoint,
     boundary: number,
-  ): PlannerPoint2D => {
-    const span = second[axis] - first[axis];
-    const ratio = span === 0 ? 0 : (boundary - first[axis]) / span;
+  ): StrokePoint => {
+    const span = secondPoint[axis] - firstPoint[axis];
+    const ratio = span === 0 ? 0 : (boundary - firstPoint[axis]) / span;
     return {
-      x: axis === "x" ? boundary : first.x + (second.x - first.x) * ratio,
-      y: axis === "y" ? boundary : first.y + (second.y - first.y) * ratio,
+      x:
+        axis === "x"
+          ? boundary
+          : firstPoint.x + (secondPoint.x - firstPoint.x) * ratio,
+      y:
+        axis === "y"
+          ? boundary
+          : firstPoint.y + (secondPoint.y - firstPoint.y) * ratio,
     };
   };
   const aboveMin = _clipPolygonHalfPlane(
@@ -76,8 +74,8 @@ function _clipPolygonToInterval(
     (point) => {
       return point[axis] >= minimum;
     },
-    (first, second) => {
-      return cross(first, second, minimum);
+    (firstPoint, secondPoint) => {
+      return cross(firstPoint, secondPoint, minimum);
     },
   );
   return _clipPolygonHalfPlane(
@@ -85,120 +83,30 @@ function _clipPolygonToInterval(
     (point) => {
       return point[axis] <= maximum;
     },
-    (first, second) => {
-      return cross(first, second, maximum);
+    (firstPoint, secondPoint) => {
+      return cross(firstPoint, secondPoint, maximum);
     },
   );
 }
 
-function _getQuadFromSegment(
-  segment: Readonly<PlannerStrokedSegment>,
-): PlannerPoint2D[] {
-  const { start, end, halfStroke } = segment;
-  const deltaX = end.x - start.x;
-  const deltaY = end.y - start.y;
-  const length = Math.hypot(deltaX, deltaY);
-  if (length === 0) {
-    return [];
-  }
-  const normalX = (-deltaY / length) * halfStroke;
-  const normalY = (deltaX / length) * halfStroke;
-  return [
-    { x: start.x + normalX, y: start.y + normalY },
-    { x: end.x + normalX, y: end.y + normalY },
-    { x: end.x - normalX, y: end.y - normalY },
-    { x: start.x - normalX, y: start.y - normalY },
-  ];
-}
-
 function _getBoxFromPolygon(
-  polygon: readonly PlannerPoint2D[],
+  polygon: readonly StrokePoint[],
 ): StockObstacleBox | undefined {
   if (polygon.length === 0) {
     return undefined;
   }
-  const xs = polygon.map((point) => {
+  const xCoordinates = polygon.map((point) => {
     return point.x;
   });
-  const ys = polygon.map((point) => {
+  const yCoordinates = polygon.map((point) => {
     return point.y;
   });
   return {
-    xMin: Math.min(...xs),
-    xMax: Math.max(...xs),
-    yMin: Math.min(...ys),
-    yMax: Math.max(...ys),
+    xMin: Math.min(...xCoordinates),
+    xMax: Math.max(...xCoordinates),
+    yMin: Math.min(...yCoordinates),
+    yMax: Math.max(...yCoordinates),
   };
-}
-
-function _getOuterCorner(
-  vertex: Readonly<PlannerPoint2D>,
-  unitEdge: Readonly<PlannerPoint2D>,
-  unitBisector: Readonly<PlannerPoint2D>,
-  halfStroke: number,
-): PlannerPoint2D {
-  const normalX = -unitEdge.y;
-  const normalY = unitEdge.x;
-  const sign =
-    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
-  return {
-    x: vertex.x + sign * normalX * halfStroke,
-    y: vertex.y + sign * normalY * halfStroke,
-  };
-}
-
-function _getUnitVector(
-  origin: Readonly<PlannerPoint2D>,
-  target: Readonly<PlannerPoint2D>,
-): PlannerPoint2D | undefined {
-  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
-  if (length === 0) {
-    return undefined;
-  }
-  return {
-    x: (target.x - origin.x) / length,
-    y: (target.y - origin.y) / length,
-  };
-}
-
-function _getPlannerMiterCornerBox(
-  options: Readonly<MiterCornerOptions>,
-): StockObstacleBox | undefined {
-  const { before, vertex, after, halfStroke } = options;
-  const unitIn = _getUnitVector(vertex, before);
-  const unitOut = _getUnitVector(vertex, after);
-  if (!unitIn || !unitOut) {
-    return undefined;
-  }
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
-    return undefined;
-  }
-  const unitBisector = {
-    x: bisectorX / bisectorLength,
-    y: bisectorY / bisectorLength,
-  };
-  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
-  const secondCorner = _getOuterCorner(
-    vertex,
-    unitOut,
-    unitBisector,
-    halfStroke,
-  );
-  const miterDistance = halfStroke / sinHalfAngle;
-  const tip = {
-    x: vertex.x + unitBisector.x * miterDistance,
-    y: vertex.y + unitBisector.y * miterDistance,
-  };
-  const points =
-    1 / sinHalfAngle <= SVG_MITER_LIMIT
-      ? [vertex, firstCorner, tip, secondCorner]
-      : [vertex, firstCorner, secondCorner];
-  return _getBoxFromPolygon(points);
 }
 
 /** Builds four stroked edge boxes for an unfilled rectangle outline. */
@@ -236,22 +144,25 @@ export function getPlannerRectBorderBoxes(
 
 /** Builds miter-join boxes and stroked segments for an open SVG polyline. */
 export function getPlannerPolylineObstacles(
-  points: readonly PlannerPoint2D[],
+  points: readonly StrokePoint[],
   halfStroke: number,
 ): PlannerPoseObstacles {
-  const segments = points.slice(0, -1).map((start, index) => {
-    return { start, end: points[index + 1], halfStroke };
+  const segments = points.slice(0, -1).map((startPoint, index) => {
+    return { start: startPoint, end: points[index + 1], halfStroke };
   });
-  const miters = points.slice(1, -1).flatMap((vertex, index) => {
-    const miter = _getPlannerMiterCornerBox({
-      before: points[index],
-      vertex,
-      after: points[index + 2],
+  const miterBoxes = points.slice(1, -1).flatMap((vertexPoint, index) => {
+    const cornerBox = getStrokeMiterJoinBox({
+      previousPoint: points[index],
+      vertexPoint,
+      nextPoint: points[index + 2],
       halfStroke,
+      minimumLength: 0,
+      minimumBisectorLength: 1e-12,
+      minimumSinHalfAngle: 0,
     });
-    return miter ? [miter] : [];
+    return cornerBox ? [cornerBox] : [];
   });
-  return { boxes: miters, segments };
+  return { boxes: miterBoxes, segments };
 }
 
 /**
@@ -263,18 +174,26 @@ export function getClippedSegmentBoxesForBands(
   bands: readonly StockSlotLineBox[],
 ): StockObstacleBox[] {
   return segments.flatMap((segment) => {
-    const quad = _getQuadFromSegment(segment);
-    if (quad.length === 0) {
+    const quad = getStrokeSegmentQuad({
+      startPoint: segment.start,
+      endPoint: segment.end,
+      halfStroke: segment.halfStroke,
+      minimumLength: 0,
+    });
+    if (!quad) {
       return [];
     }
     return bands.flatMap((band) => {
-      const horiz = _getBoxFromPolygon(
+      const horizontalBox = _getBoxFromPolygon(
         _clipPolygonToInterval(quad, "y", band.yMin, band.yMax),
       );
-      const vert = _getBoxFromPolygon(
+      const verticalBox = _getBoxFromPolygon(
         _clipPolygonToInterval(quad, "x", band.xMin, band.xMax),
       );
-      return [...(horiz ? [horiz] : []), ...(vert ? [vert] : [])];
+      return [
+        ...(horizontalBox ? [horizontalBox] : []),
+        ...(verticalBox ? [verticalBox] : []),
+      ];
     });
   });
 }

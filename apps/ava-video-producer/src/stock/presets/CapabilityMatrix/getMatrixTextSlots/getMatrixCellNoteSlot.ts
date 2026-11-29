@@ -66,19 +66,23 @@ function _getLastColumnRightLimits(
     stroke: panelHalfStroke,
     top: geometry.panel.y,
   });
-  const limits = [geometry.panel.right - panelHalfStroke - panelInset];
-  if (metrics.focusKind === "row" && rowIndex === metrics.focusIndex) {
-    const focusInset = getRoundedRectInsetFromTextSlot({
-      slot: base,
-      width: geometry.panel.width,
-      height: geometry.panel.rowHeight,
-      radius: metrics.focusCorner,
-      stroke: metrics.defaultHalfStroke,
-      top: rowY,
-    });
-    limits.push(geometry.panel.right - metrics.defaultHalfStroke - focusInset);
-  }
-  return limits;
+  return [
+    geometry.panel.right - panelHalfStroke - panelInset,
+    ...(metrics.focusKind === "row" && rowIndex === metrics.focusIndex
+      ? [
+          geometry.panel.right -
+            metrics.defaultHalfStroke -
+            getRoundedRectInsetFromTextSlot({
+              slot: base,
+              width: geometry.panel.width,
+              height: geometry.panel.rowHeight,
+              radius: metrics.focusCorner,
+              stroke: metrics.defaultHalfStroke,
+              top: rowY,
+            }),
+        ]
+      : []),
+  ];
 }
 
 function _getCellRightLimit(options: Readonly<CellHorizontalOptions>): number {

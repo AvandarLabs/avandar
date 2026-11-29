@@ -1,4 +1,8 @@
 import {
+  getStrokeObstaclePolygons,
+  type StrokePoint,
+} from "../../../primitives/getStrokeObstacleBoxes";
+import {
   CONVOY_VEHICLE_OUTLINES,
   type ConvoyFramePose,
 } from "../ConvoyRouteDetourTextGeometry";
@@ -6,144 +10,56 @@ import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObs
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { Input } from "../ConvoyRouteDetour.schema";
 
-type Point = Readonly<{ x: number; y: number }>;
-
 const SVG_MITER_LIMIT = 4;
 
-function _getOuterCorner(
-  vertex: Point,
-  unitEdge: Point,
-  unitBisector: Point,
-  halfStroke: number,
-): Point {
-  const normalX = -unitEdge.y;
-  const normalY = unitEdge.x;
-  const sign =
-    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
-  return {
-    x: vertex.x + sign * normalX * halfStroke,
-    y: vertex.y + sign * normalY * halfStroke,
-  };
-}
-
-function _getUnitVector(origin: Point, target: Point): Point | undefined {
-  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
-  return length > 0
-    ? { x: (target.x - origin.x) / length, y: (target.y - origin.y) / length }
-    : undefined;
-}
-
-function _getJoinPolygon(
-  previous: Point,
-  vertex: Point,
-  nextPoint: Point,
-  halfStroke: number,
-): readonly Point[] {
-  const unitIn = _getUnitVector(vertex, previous);
-  const unitOut = _getUnitVector(vertex, nextPoint);
-  if (!unitIn || !unitOut) {
-    return [];
-  }
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (bisectorLength <= 1e-12 || sinHalfAngle <= 0) {
-    return [];
-  }
-  const unitBisector = {
-    x: bisectorX / bisectorLength,
-    y: bisectorY / bisectorLength,
-  };
-  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
-  const secondCorner = _getOuterCorner(
-    vertex,
-    unitOut,
-    unitBisector,
-    halfStroke,
-  );
-  if (1 / sinHalfAngle > SVG_MITER_LIMIT) {
-    return [vertex, firstCorner, secondCorner];
-  }
-  const miterDistance = halfStroke / sinHalfAngle;
-  return [
-    vertex,
-    firstCorner,
-    {
-      x: vertex.x + unitBisector.x * miterDistance,
-      y: vertex.y + unitBisector.y * miterDistance,
-    },
-    secondCorner,
-  ];
-}
-
-function _getSegmentQuad(
-  from: Point,
-  to: Point,
-  halfStroke: number,
-): readonly Point[] {
-  const deltaX = to.x - from.x;
-  const deltaY = to.y - from.y;
-  const length = Math.hypot(deltaX, deltaY);
-  if (length === 0) {
-    return [];
-  }
-  const normalX = (-deltaY / length) * halfStroke;
-  const normalY = (deltaX / length) * halfStroke;
-  return [
-    { x: from.x + normalX, y: from.y + normalY },
-    { x: to.x + normalX, y: to.y + normalY },
-    { x: to.x - normalX, y: to.y - normalY },
-    { x: from.x - normalX, y: from.y - normalY },
-  ];
-}
-
 function _clipPolygonHalfPlane(
-  polygon: readonly Point[],
+  polygon: readonly StrokePoint[],
   axis: "x" | "y",
   bound: number,
   keepGreater: boolean,
-): Point[] {
+): StrokePoint[] {
   if (polygon.length === 0) {
     return [];
   }
-  const isInside = (point: Point): boolean => {
+  const isInside = (point: StrokePoint): boolean => {
     return keepGreater ? point[axis] >= bound : point[axis] <= bound;
   };
-  return polygon.flatMap((current, index) => {
-    const previous = polygon[(index + polygon.length - 1) % polygon.length];
-    const prevIn = isInside(previous);
-    const currIn = isInside(current);
-    if (prevIn === currIn) {
-      return currIn ? [current] : [];
+  return polygon.flatMap((currentPoint, index) => {
+    const previousPoint =
+      polygon[(index + polygon.length - 1) % polygon.length];
+    const isPreviousInside = isInside(previousPoint);
+    const isCurrentInside = isInside(currentPoint);
+    if (isPreviousInside === isCurrentInside) {
+      return isCurrentInside ? [currentPoint] : [];
     }
-    const ratio = (bound - previous[axis]) / (current[axis] - previous[axis]);
+    const ratio =
+      (bound - previousPoint[axis]) /
+      (currentPoint[axis] - previousPoint[axis]);
     const intersection = {
-      x: previous.x + (current.x - previous.x) * ratio,
-      y: previous.y + (current.y - previous.y) * ratio,
+      x: previousPoint.x + (currentPoint.x - previousPoint.x) * ratio,
+      y: previousPoint.y + (currentPoint.y - previousPoint.y) * ratio,
     };
-    return currIn ? [intersection, current] : [intersection];
+    return isCurrentInside ? [intersection, currentPoint] : [intersection];
   });
 }
 
-function _getBoxFromPoints(points: readonly Point[]): StockObstacleBox {
-  const xs = points.map((point) => {
+function _getBoxFromPoints(points: readonly StrokePoint[]): StockObstacleBox {
+  const xCoordinates = points.map((point) => {
     return point.x;
   });
-  const ys = points.map((point) => {
+  const yCoordinates = points.map((point) => {
     return point.y;
   });
   return {
-    xMin: Math.min(...xs),
-    xMax: Math.max(...xs),
-    yMin: Math.min(...ys),
-    yMax: Math.max(...ys),
+    xMin: Math.min(...xCoordinates),
+    xMax: Math.max(...xCoordinates),
+    yMin: Math.min(...yCoordinates),
+    yMax: Math.max(...yCoordinates),
   };
 }
 
 function _clipPolygonToBand(
-  polygon: readonly Point[],
+  polygon: readonly StrokePoint[],
   band: Readonly<StockSlotLineBox>,
 ): StockObstacleBox[] {
   const xClipped = _clipPolygonHalfPlane(
@@ -165,66 +81,80 @@ function _clipPolygonToBand(
 }
 
 function _clipCircleToBand(
-  center: Point,
+  center: StrokePoint,
   radius: number,
   band: Readonly<StockSlotLineBox>,
 ): StockObstacleBox[] {
-  const boxes: StockObstacleBox[] = [];
-  if (center.x + radius >= band.xMin && center.x - radius <= band.xMax) {
-    const clampedX = Math.max(band.xMin, Math.min(band.xMax, center.x));
-    const deltaY = Math.sqrt(
-      Math.max(0, radius * radius - (clampedX - center.x) ** 2),
-    );
-    boxes.push({
-      xMin: Math.max(center.x - radius, band.xMin),
-      xMax: Math.min(center.x + radius, band.xMax),
-      yMin: center.y - deltaY,
-      yMax: center.y + deltaY,
-    });
-  }
-  if (center.y + radius >= band.yMin && center.y - radius <= band.yMax) {
-    const clampedY = Math.max(band.yMin, Math.min(band.yMax, center.y));
-    const deltaX = Math.sqrt(
-      Math.max(0, radius * radius - (clampedY - center.y) ** 2),
-    );
-    boxes.push({
-      xMin: center.x - deltaX,
-      xMax: center.x + deltaX,
-      yMin: Math.max(center.y - radius, band.yMin),
-      yMax: Math.min(center.y + radius, band.yMax),
-    });
-  }
-  return boxes;
+  const overlapsX =
+    center.x + radius >= band.xMin && center.x - radius <= band.xMax;
+  const overlapsY =
+    center.y + radius >= band.yMin && center.y - radius <= band.yMax;
+  const clampedX = Math.max(band.xMin, Math.min(band.xMax, center.x));
+  const clampedY = Math.max(band.yMin, Math.min(band.yMax, center.y));
+  const deltaY = overlapsX
+    ? Math.sqrt(Math.max(0, radius * radius - (clampedX - center.x) ** 2))
+    : 0;
+  const deltaX = overlapsY
+    ? Math.sqrt(Math.max(0, radius * radius - (clampedY - center.y) ** 2))
+    : 0;
+  return [
+    ...(overlapsX
+      ? [
+          {
+            xMin: Math.max(center.x - radius, band.xMin),
+            xMax: Math.min(center.x + radius, band.xMax),
+            yMin: center.y - deltaY,
+            yMax: center.y + deltaY,
+          },
+        ]
+      : []),
+    ...(overlapsY
+      ? [
+          {
+            xMin: center.x - deltaX,
+            xMax: center.x + deltaX,
+            yMin: Math.max(center.y - radius, band.yMin),
+            yMax: Math.min(center.y + radius, band.yMax),
+          },
+        ]
+      : []),
+  ];
 }
 
 function _getPosePolygonsAndWheels(
   vehicle: Input["vehicle"],
   pose: Readonly<ConvoyFramePose>,
   defaultHalf: number,
-): { polygons: ReadonlyArray<readonly Point[]>; wheels: readonly Point[] } {
-  const cos = Math.cos(pose.heading);
-  const sin = Math.sin(pose.heading);
-  const rotate = ([x, y]: readonly [number, number]): Point => {
+): {
+  polygons: ReadonlyArray<readonly StrokePoint[]>;
+  wheels: readonly StrokePoint[];
+} {
+  const cosine = Math.cos(pose.heading);
+  const sine = Math.sin(pose.heading);
+  const rotate = ([x, y]: readonly [number, number]): StrokePoint => {
     return {
-      x: pose.vehicleX + x * cos - y * sin,
-      y: pose.vehicleY + x * sin + y * cos,
+      x: pose.vehicleX + x * cosine - y * sine,
+      y: pose.vehicleY + x * sine + y * cosine,
     };
   };
   const rings = CONVOY_VEHICLE_OUTLINES[vehicle].map((ring) => {
     return ring.map(rotate);
   });
   const polygons = rings.flatMap((ring) => {
-    const first = ring[0];
-    const last = ring[ring.length - 1];
+    const firstPoint = ring[0];
+    const lastPoint = ring[ring.length - 1];
     const isClosed =
-      ring.length >= 4 && first.x === last.x && first.y === last.y;
-    const segments = ring.slice(1).map((to, index) => {
-      return _getSegmentQuad(ring[index], to, defaultHalf);
+      ring.length >= 4 &&
+      firstPoint.x === lastPoint.x &&
+      firstPoint.y === lastPoint.y;
+    const strokePolygons = getStrokeObstaclePolygons({
+      points: ring,
+      halfStroke: defaultHalf,
+      minimumLength: 0,
+      minimumBisectorLength: 1e-12,
+      minimumSinHalfAngle: 0,
     });
-    const joins = ring.slice(1, -1).map((vertex, index) => {
-      return _getJoinPolygon(ring[index], vertex, ring[index + 2], defaultHalf);
-    });
-    return [...(isClosed ? [ring.slice(0, -1)] : []), ...segments, ...joins];
+    return [...(isClosed ? [ring.slice(0, -1)] : []), ...strokePolygons];
   });
   const wheels = ([-14, 16] as const).map((wheelX) => {
     return rotate([wheelX, 10]);

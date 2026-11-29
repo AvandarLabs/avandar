@@ -26,6 +26,14 @@ export type TraversalRouteSummaryLayout = Readonly<{
     | Readonly<{ kind: "card"; slot: WrappedTextSlot }>
   );
 
+type CardLayoutOptions = Readonly<{
+  theme: ResolvedVideoTheme;
+  text: string;
+  x: number;
+  width: number;
+  identity: TextSlotIdentity;
+}>;
+
 function _getTextWidth(text: string, theme: ResolvedVideoTheme): number {
   const role = theme.semantic.text.graphic.pill;
   const style = getTextStyleFromTypeStyle({
@@ -51,6 +59,52 @@ function _getTextWidth(text: string, theme: ResolvedVideoTheme): number {
           Math.min(0, run.value.inkBounds?.xMin ?? 0),
       ) + (role.strokeWidth ?? 0)
     : Infinity;
+}
+
+function _getLineCount(slot: WrappedTextSlot): number {
+  const result = getStockTextLayoutFromSlot(slot);
+  return result.ok
+    ? result.value.profile === "classic"
+      ? result.value.lines.length
+      : result.value.layout.lines.length
+    : 4;
+}
+
+function _getCardLayout({
+  theme,
+  text,
+  x,
+  width,
+  identity,
+}: CardLayoutOptions): TraversalRouteSummaryLayout {
+  const card = theme.components.Card;
+  const slot: WrappedTextSlot = {
+    ...identity,
+    text,
+    ...getEffectiveStockTextStyle({
+      role: theme.semantic.text.graphic.data,
+      codeRole: theme.semantic.text.graphic.code,
+      fontSizes: theme.mantine.fontSizes,
+      fittedSize: 12,
+    }),
+    policy: "wrap",
+    x: x + card.padding,
+    y: 44 + card.textBaseline,
+    width: width - card.padding * 2,
+    maxLines: 4,
+  };
+  const lineCount = _getLineCount(slot);
+  return {
+    kind: "card",
+    x,
+    y: 44,
+    width,
+    text,
+    slot,
+    height:
+      card.baseHeight +
+      lineCount * Number((12 * (slot.role.lineHeight ?? 1.3)).toFixed(4)),
+  };
 }
 
 /** Selects the classic-compatible badge or an actual-face wrapped card. */
@@ -89,56 +143,4 @@ export function getTraversalRouteSummaryLayout({
     };
   }
   return _getCardLayout({ theme, text, x, width, identity });
-}
-
-function _getCardLayout({
-  theme,
-  text,
-  x,
-  width,
-  identity,
-}: Readonly<{
-  theme: ResolvedVideoTheme;
-  text: string;
-  x: number;
-  width: number;
-  identity: TextSlotIdentity;
-}>): TraversalRouteSummaryLayout {
-  const card = theme.components.Card;
-  const slot: WrappedTextSlot = {
-    ...identity,
-    text,
-    ...getEffectiveStockTextStyle({
-      role: theme.semantic.text.graphic.data,
-      codeRole: theme.semantic.text.graphic.code,
-      fontSizes: theme.mantine.fontSizes,
-      fittedSize: 12,
-    }),
-    policy: "wrap",
-    x: x + card.padding,
-    y: 44 + card.textBaseline,
-    width: width - card.padding * 2,
-    maxLines: 4,
-  };
-  const lineCount = _getLineCount(slot);
-  return {
-    kind: "card",
-    x,
-    y: 44,
-    width,
-    text,
-    slot,
-    height:
-      card.baseHeight +
-      lineCount * Number((12 * (slot.role.lineHeight ?? 1.3)).toFixed(4)),
-  };
-}
-
-function _getLineCount(slot: WrappedTextSlot): number {
-  const result = getStockTextLayoutFromSlot(slot);
-  return result.ok
-    ? result.value.profile === "classic"
-      ? result.value.lines.length
-      : result.value.layout.lines.length
-    : 4;
 }

@@ -1,4 +1,4 @@
-import { CheckedLabels } from "../../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../../primitives/CheckedLabels";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { JigPattern } from "../JigPattern/JigPattern";

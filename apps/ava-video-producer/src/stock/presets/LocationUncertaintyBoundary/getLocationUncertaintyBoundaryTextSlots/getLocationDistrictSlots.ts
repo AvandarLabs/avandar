@@ -17,8 +17,8 @@ import {
   doesCategoryContributeToEdge,
   getDistrictIndexFromSlotId,
   hasVisibleLocationText,
+  makePlainLocationTextObstacleFromPaint,
   shiftLocationObstaclesY,
-  toPlainLocationTextObstacle,
 } from "./clearLocationObstacleBands";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
@@ -70,7 +70,10 @@ function _toPlainObstacle(
   slot: TextSlot,
   motion?: "reveal",
 ): LocationObstacle[] {
-  return toPlainLocationTextObstacle(getStockTextPaint(slot), motion);
+  return makePlainLocationTextObstacleFromPaint({
+    paint: getStockTextPaint(slot),
+    motion,
+  });
 }
 
 function _getRelativeTextObstacles(

@@ -18,7 +18,7 @@ import {
   type WeaveThemeMetrics,
 } from "../ContributionWeaveTextGeometry";
 import { getWeaveClearanceRelations } from "./getWeaveClearanceRelations";
-import { getWeaveObstaclesForPose } from "./getWeaveObstacleBoxes";
+import { getWeaveObstaclesForPose } from "./getWeaveObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,

@@ -10,7 +10,7 @@ import type { Input } from "./ExpectationOverlayCheck.schema";
  * and local poses share these positions.
  */
 export const ExpectationGeometry = {
-  stationY(index: number): number {
+  stationY: (index: number): number => {
     return 130 + index * 145;
   },
   sheet: {

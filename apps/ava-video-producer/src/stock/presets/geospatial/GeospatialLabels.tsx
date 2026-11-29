@@ -1,1 +1,1 @@
-export { CheckedLabels as GeospatialLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+export { CheckedLabels as GeospatialLabels } from "../../primitives/CheckedLabels";

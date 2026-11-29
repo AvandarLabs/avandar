@@ -117,7 +117,7 @@ test("voluntary reunion admits and paints all twelve primary face and weight ins
   });
 });
 
-test("voluntary reunion exercises Classic and isolated ReunionCheckedLabel renderDirect throws", () => {
+test("voluntary reunion admits Classic and throws on isolated ReunionCheckedLabel renderDirect paint", () => {
   const shownMembers = stockContracts[preset].fixtures[3].input;
   const classic = fixtures.classic();
   assert.equal(fixtures.report(preset, shownMembers, classic).ok, true);

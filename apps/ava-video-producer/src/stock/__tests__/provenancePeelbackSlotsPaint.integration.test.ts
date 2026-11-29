@@ -8,9 +8,19 @@ import { getChartSource } from "./chartSlots.fixtures";
 import { GeneralFitTextFixtures } from "./GeneralFitTextFixtures";
 import { GeneralPdfProvenanceFixtures as fixtures } from "./GeneralPdfProvenanceFixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
-import type { WrappedTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  TextSlot,
+  WrappedTextSlot,
+} from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const preset = "provenance-peelback";
+
+function _requireWrappedSlot(slot: TextSlot): WrappedTextSlot {
+  if (slot.policy === "single-line") {
+    throw new Error(`Expected wrapped slot for ${slot.slotId}`);
+  }
+  return slot;
+}
 
 test("provenance peelback checked paint and citation underline match Node preflight across frames", () => {
   const input = stockContracts[preset].fixtures.find((fixture) => {
@@ -25,10 +35,10 @@ test("provenance peelback checked paint and citation underline match Node prefli
       Object.values(report.layouts).forEach((layout) => {
         assertGeospatialSlotPaint(layout, markup);
       });
-      const selectedExcerpt = report.layouts["sources.1.excerpt"].slot;
-      const expected = getCitationUnderlineGeometry(
-        selectedExcerpt as WrappedTextSlot,
+      const selectedExcerpt = _requireWrappedSlot(
+        report.layouts["sources.1.excerpt"].slot,
       );
+      const expected = getCitationUnderlineGeometry(selectedExcerpt);
       const underline = SvgAttributes.fromMarker({
         markup,
         marker: "citation-underline",
@@ -78,10 +88,10 @@ test("provenance peelback underline tracks actual measured first-line width acro
     getChartSource("figtreeStudio"),
   );
   const monoUnderline = getCitationUnderlineGeometry(
-    monoReport.layouts["sources.0.excerpt"].slot as WrappedTextSlot,
+    _requireWrappedSlot(monoReport.layouts["sources.0.excerpt"].slot),
   );
   const figtreeUnderline = getCitationUnderlineGeometry(
-    figtreeReport.layouts["sources.0.excerpt"].slot as WrappedTextSlot,
+    _requireWrappedSlot(figtreeReport.layouts["sources.0.excerpt"].slot),
   );
   assert.equal(monoUnderline.x1, 16);
   assert.equal(figtreeUnderline.x1, 16);
@@ -97,7 +107,7 @@ test("provenance peelback underline tracks actual measured first-line width acro
     getChartSource("figtreeStudio"),
   );
   const emptyUnderline = getCitationUnderlineGeometry(
-    emptyReport.layouts["sources.0.excerpt"].slot as WrappedTextSlot,
+    _requireWrappedSlot(emptyReport.layouts["sources.0.excerpt"].slot),
   );
   assert.deepEqual(emptyUnderline, { x1: 16, x2: 16, y: 96 });
 });

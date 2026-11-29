@@ -1,10 +1,8 @@
 import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
 import { GenericFitText } from "../../primitives/FitText/GenericFitText";
-import {
-  getFittedStockTextLayout,
-  type FitTextSize,
-} from "../../primitives/FitText/wrapTextToLines";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
+import { getFittedStockTextLayout } from "../../primitives/FitText/wrapTextToLines";
 import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { CheckedWrappedTextSlotContext } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -27,7 +25,7 @@ function _getClassicLines(
     : ClassicTextMetrics.wrapStockText({
         text: slot.text,
         width,
-        fontSize: slot.fontSize as FitTextSize,
+        fontSize: getFitTextSizeFromSlot(slot),
         maxLines: slot.maxLines,
         breakLongWords: slot.breakLongWords,
         normalizeWhitespace: slot.normalizeWhitespace,
@@ -55,7 +53,7 @@ export function WideStripCheckedLabel({
     anchor: slot.anchor,
     text: slot.text,
     width: slot.width,
-    fontSize: slot.fontSize as FitTextSize,
+    fontSize: getFitTextSizeFromSlot(slot),
     maxLines: slot.maxLines,
     breakLongWords: slot.breakLongWords,
     normalizeWhitespace: slot.normalizeWhitespace,

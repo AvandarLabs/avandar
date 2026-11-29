@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { useContext } from "react";
 import { Motion } from "../../../motion";
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { getStockRawTextSlot } from "../../primitives/stockTextSlots";

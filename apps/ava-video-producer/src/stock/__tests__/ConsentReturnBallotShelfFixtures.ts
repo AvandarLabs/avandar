@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -57,23 +58,79 @@ type GraphicRolePatch = {
   stroke?: string;
 };
 
-type DirectProps = {
-  input: unknown;
-  frame: number;
-  accent: string;
-  id: string;
-};
+function _createStockGraphicElement(
+  preset: PresetId,
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("referral-consent-withdrawal", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("referral-return-acknowledgement", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("resident-budget-ballots", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("retail-shelf-replenishment", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
 
-const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
-  "referral-consent-withdrawal":
-    ReferralConsentWithdrawal as ComponentType<DirectProps>,
-  "referral-return-acknowledgement":
-    ReferralReturnAcknowledgement as ComponentType<DirectProps>,
-  "resident-budget-ballots":
-    ResidentBudgetBallots as ComponentType<DirectProps>,
-  "retail-shelf-replenishment":
-    RetailShelfReplenishment as ComponentType<DirectProps>,
-};
+function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
+  const common = { frame, accent: "#9fefca", id: "t" };
+  return match(preset)
+    .with("referral-consent-withdrawal", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ReferralConsentWithdrawal, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("referral-return-acknowledgement", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ReferralReturnAcknowledgement, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("resident-budget-ballots", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(ResidentBudgetBallots, { ...common, input: parsed });
+    })
+    .with("retail-shelf-replenishment", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(RetailShelfReplenishment, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .exhaustive();
+}
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const {
@@ -271,15 +328,10 @@ export const ConsentReturnBallotShelfFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const parsed = parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
-    const props = { preset, input: parsed, frame } as Parameters<
-      typeof StockGraphic
-    >[0];
-    return _paintWithTheme(source, createElement(StockGraphic, props));
+    return _paintWithTheme(
+      source,
+      _createStockGraphicElement(preset, input, source, frame),
+    );
   },
   /** Renders the preset component directly so checked paint slots throw. */
   renderDirect: (
@@ -288,12 +340,7 @@ export const ConsentReturnBallotShelfFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const child = createElement(DIRECT_COMPONENTS[preset], {
-      input,
-      frame,
-      accent: "#9fefca",
-      id: "t",
-    });
+    const child = _createDirectElement(preset, input, frame);
     return _paintWithTheme(source, createElement("svg", null, child));
   },
 };

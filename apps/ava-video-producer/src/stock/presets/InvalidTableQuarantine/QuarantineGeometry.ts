@@ -5,7 +5,7 @@ export const QuarantineGeometry = {
   incomingX: 170,
   attemptCue: 46,
   frame: { x: 100, y: 146, width: 540, height: 324 },
-  row(index: number, x = 110) {
+  row: (index: number, x = 110) => {
     return {
       x,
       y: 158 + index * 70,

@@ -15,7 +15,7 @@ import {
   getScopeOutsideCaptionBounds,
   type ScopeStaticCaptionContext,
 } from "./getScopeStaticCaptionBounds";
-import { getScopeTopicSlotBounds } from "./getScopeTopicBounds";
+import { getScopeTopicSlotBounds } from "./getScopeTopicSlotBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,

@@ -136,8 +136,8 @@ test("population normalized map detects lifted polygon stroke collision on rateB
     zones: dense.zones.map((zone) => {
       return {
         ...zone,
-        polygon: zone.polygon.map(([x, y]) => {
-          return [x, y === 0 ? 15 : y] as [number, number];
+        polygon: zone.polygon.map(([x, y]): [number, number] => {
+          return [x, y === 0 ? 15 : y];
         }),
       };
     }),

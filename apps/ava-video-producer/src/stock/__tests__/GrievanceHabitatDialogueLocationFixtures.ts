@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { match } from "ts-pattern";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSchemas } from "../../videoTheme/VideoThemeSchemas/VideoThemeSchemas";
@@ -54,23 +55,79 @@ type GraphicRolePatch = {
   letterSpacing?: string;
   stroke?: string;
 };
-type DirectProps = {
-  input: unknown;
-  frame: number;
-  accent: string;
-  id: string;
-};
+function _createStockGraphicElement(
+  preset: PresetId,
+  input: unknown,
+  source: VideoThemeSource,
+  frame: number,
+) {
+  const theme = makeResolvedVideoThemeFromSource(source);
+  return match(preset)
+    .with("grievance-remedy-retest", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("habitat-corridor-reconnection", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("interpreted-case-dialogue", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .with("location-uncertainty-boundary", (id) => {
+      return createElement(StockGraphic, {
+        preset: id,
+        input: parseStockInput({ preset: id, rawInput: input, theme }),
+        frame,
+      });
+    })
+    .exhaustive();
+}
 
-const DIRECT_COMPONENTS: Record<PresetId, ComponentType<DirectProps>> = {
-  "grievance-remedy-retest":
-    GrievanceRemedyRetest as ComponentType<DirectProps>,
-  "habitat-corridor-reconnection":
-    HabitatCorridorReconnection as ComponentType<DirectProps>,
-  "interpreted-case-dialogue":
-    InterpretedCaseDialogue as ComponentType<DirectProps>,
-  "location-uncertainty-boundary":
-    LocationUncertaintyBoundary as ComponentType<DirectProps>,
-};
+function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
+  const common = { frame, accent: "#9fefca", id: "t" };
+  return match(preset)
+    .with("grievance-remedy-retest", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(GrievanceRemedyRetest, { ...common, input: parsed });
+    })
+    .with("habitat-corridor-reconnection", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(HabitatCorridorReconnection, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("interpreted-case-dialogue", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(InterpretedCaseDialogue, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .with("location-uncertainty-boundary", (id) => {
+      const parsed =
+        stockContracts[id].textLayout.structuralSchema.parse(input);
+      return createElement(LocationUncertaintyBoundary, {
+        ...common,
+        input: parsed,
+      });
+    })
+    .exhaustive();
+}
 
 function _validatePatchDocument(patch: VideoThemePatch): VideoThemePatch {
   const {
@@ -268,15 +325,10 @@ export const GrievanceHabitatDialogueLocationFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const parsed = parseStockInput({
-      preset,
-      rawInput: input,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
-    const props = { preset, input: parsed, frame } as Parameters<
-      typeof StockGraphic
-    >[0];
-    return _paintWithTheme(source, createElement(StockGraphic, props));
+    return _paintWithTheme(
+      source,
+      _createStockGraphicElement(preset, input, source, frame),
+    );
   },
   /** Renders the preset component directly so checked paint slots throw. */
   renderDirect: (
@@ -285,12 +337,7 @@ export const GrievanceHabitatDialogueLocationFixtures = {
     source: VideoThemeSource = _theme(),
     frame = 150,
   ): string => {
-    const child = createElement(DIRECT_COMPONENTS[preset], {
-      input,
-      frame,
-      accent: "#9fefca",
-      id: "t",
-    });
+    const child = _createDirectElement(preset, input, frame);
     return _paintWithTheme(source, createElement("svg", null, child));
   },
 };

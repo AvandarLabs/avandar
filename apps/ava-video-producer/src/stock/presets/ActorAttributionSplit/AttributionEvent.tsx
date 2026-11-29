@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AttributionGeometry } from "./AttributionGeometry";
 import { useAttributionTextSlots } from "./AttributionTextSlotsContext";

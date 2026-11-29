@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
-import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import { createCatalogFitRunner } from "./createCatalogFitRunner";
+import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import type {

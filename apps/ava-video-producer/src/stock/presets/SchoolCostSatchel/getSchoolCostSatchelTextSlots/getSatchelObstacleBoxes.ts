@@ -1,4 +1,8 @@
 import {
+  getStrokeMiterJoinPolygon,
+  type StrokePoint,
+} from "../../../primitives/getStrokeObstacleBoxes";
+import {
   SATCHEL_UNIT_HALF_STROKE,
   type SatchelExpensePose,
   type SatchelFramePose,
@@ -7,155 +11,112 @@ import {
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { Input } from "../SchoolCostSatchel.schema";
 
-type Point = Readonly<{ x: number; y: number }>;
-
 const PERSON_SCALE = 70 / 48;
-const MITER_LIMIT = 4;
 
 function _mix(progress: number, fromValue: number, toValue: number): number {
   return fromValue + (toValue - fromValue) * progress;
 }
 
 function _getBoxFromPoints(
-  points: readonly Point[],
-  pad: number,
+  points: readonly StrokePoint[],
+  padding: number,
 ): StockObstacleBox {
-  const xs = points.map((point) => {
+  const xCoordinates = points.map((point) => {
     return point.x;
   });
-  const ys = points.map((point) => {
+  const yCoordinates = points.map((point) => {
     return point.y;
   });
   return {
-    xMin: Math.min(...xs) - pad,
-    xMax: Math.max(...xs) + pad,
-    yMin: Math.min(...ys) - pad,
-    yMax: Math.max(...ys) + pad,
+    xMin: Math.min(...xCoordinates) - padding,
+    xMax: Math.max(...xCoordinates) + padding,
+    yMin: Math.min(...yCoordinates) - padding,
+    yMax: Math.max(...yCoordinates) + padding,
   };
 }
 
-function _getOuterCorner(
-  vertex: Point,
-  unitEdge: Point,
-  unitBisector: Point,
+function _getMiterCornerPoints(
+  previousPoint: StrokePoint,
+  vertexPoint: StrokePoint,
+  nextPoint: StrokePoint,
   halfStroke: number,
-): Point {
-  const normalX = -unitEdge.y;
-  const normalY = unitEdge.x;
-  const sign =
-    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
-  return {
-    x: vertex.x + sign * normalX * halfStroke,
-    y: vertex.y + sign * normalY * halfStroke,
-  };
-}
-
-function _getUnitVector(origin: Point, target: Point): Point | undefined {
-  const length = Math.hypot(target.x - origin.x, target.y - origin.y);
-  return length > 1e-9
-    ? { x: (target.x - origin.x) / length, y: (target.y - origin.y) / length }
-    : undefined;
-}
-
-function _getMiterCorner(
-  prev: Point,
-  vertex: Point,
-  next: Point,
-  halfStroke: number,
-): readonly Point[] {
-  const unitIn = _getUnitVector(vertex, prev);
-  const unitOut = _getUnitVector(vertex, next);
-  if (!unitIn || !unitOut) {
-    return [vertex];
-  }
-  const sinHalf = Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  if (sinHalf <= 1e-9 || bisectorLength <= 1e-9) {
-    return [vertex];
-  }
-  const unitBisector = {
-    x: bisectorX / bisectorLength,
-    y: bisectorY / bisectorLength,
-  };
-  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
-  const secondCorner = _getOuterCorner(
-    vertex,
-    unitOut,
-    unitBisector,
-    halfStroke,
+): readonly StrokePoint[] {
+  return (
+    getStrokeMiterJoinPolygon({
+      previousPoint,
+      vertexPoint,
+      nextPoint,
+      halfStroke,
+    }) ?? [vertexPoint]
   );
-  if (1 / sinHalf > MITER_LIMIT) {
-    return [vertex, firstCorner, secondCorner];
-  }
-  const miterLength = halfStroke / sinHalf;
-  return [
-    vertex,
-    firstCorner,
-    {
-      x: vertex.x + unitBisector.x * miterLength,
-      y: vertex.y + unitBisector.y * miterLength,
-    },
-    secondCorner,
-  ];
 }
 
 function _getWorksurfaceBox(): StockObstacleBox {
-  const vertices: readonly Point[] = [
+  const vertices: readonly StrokePoint[] = [
     { x: 325, y: 304 },
     { x: 923, y: 304 },
     { x: 909, y: 320 },
     { x: 311, y: 320 },
   ];
-  const corners = vertices.flatMap((vertex, index) => {
-    const prev = vertices[(index + vertices.length - 1) % vertices.length];
-    const next = vertices[(index + 1) % vertices.length];
+  const corners = vertices.flatMap((vertexPoint, index) => {
+    const previousPoint =
+      vertices[(index + vertices.length - 1) % vertices.length];
+    const nextPoint = vertices[(index + 1) % vertices.length];
     return [
-      vertex,
-      ..._getMiterCorner(prev, vertex, next, SATCHEL_UNIT_HALF_STROKE),
+      vertexPoint,
+      ..._getMiterCornerPoints(
+        previousPoint,
+        vertexPoint,
+        nextPoint,
+        SATCHEL_UNIT_HALF_STROKE,
+      ),
     ];
   });
   return _getBoxFromPoints(corners, 0);
 }
 
 function _getHandBox(opening: number, emphasisHalf: number): StockObstacleBox {
-  const start: Point = { x: 245, y: 240 };
-  const elbow: Point = { x: 263, y: 250 };
-  const tip: Point = { x: 275, y: _mix(opening, 254, 231) };
-  const miterPoints = _getMiterCorner(start, elbow, tip, emphasisHalf);
-  const capPoints: readonly Point[] = [
-    { x: start.x - emphasisHalf, y: start.y - emphasisHalf },
-    { x: start.x + emphasisHalf, y: start.y + emphasisHalf },
-    { x: tip.x - emphasisHalf, y: tip.y - emphasisHalf },
-    { x: tip.x + emphasisHalf, y: tip.y + emphasisHalf },
+  const startPoint: StrokePoint = { x: 245, y: 240 };
+  const elbowPoint: StrokePoint = { x: 263, y: 250 };
+  const tipPoint: StrokePoint = { x: 275, y: _mix(opening, 254, 231) };
+  const miterPoints = _getMiterCornerPoints(
+    startPoint,
+    elbowPoint,
+    tipPoint,
+    emphasisHalf,
+  );
+  const capPoints: readonly StrokePoint[] = [
+    { x: startPoint.x - emphasisHalf, y: startPoint.y - emphasisHalf },
+    { x: startPoint.x + emphasisHalf, y: startPoint.y + emphasisHalf },
+    { x: tipPoint.x - emphasisHalf, y: tipPoint.y - emphasisHalf },
+    { x: tipPoint.x + emphasisHalf, y: tipPoint.y + emphasisHalf },
   ];
   return _getBoxFromPoints(
-    [start, elbow, tip, ...miterPoints, ...capPoints],
+    [startPoint, elbowPoint, tipPoint, ...miterPoints, ...capPoints],
     0,
   );
 }
 
 function _getFlapBox(opening: number, defaultHalf: number): StockObstacleBox {
   const edgeY = _mix(opening, 270, 226);
-  const ctrlY = _mix(opening, 277, 214);
-  const apexY = 0.5 * (edgeY + ctrlY);
-  const leftCorner: Point = { x: 263, y: edgeY };
-  const rightCorner: Point = { x: 309, y: edgeY };
-  const control: Point = { x: 286, y: ctrlY };
-  const leftMiter = _getMiterCorner(
+  const controlY = _mix(opening, 277, 214);
+  const apexY = 0.5 * (edgeY + controlY);
+  const leftCorner: StrokePoint = { x: 263, y: edgeY };
+  const rightCorner: StrokePoint = { x: 309, y: edgeY };
+  const controlPoint: StrokePoint = { x: 286, y: controlY };
+  const leftMiter = _getMiterCornerPoints(
     { x: 263, y: 253 },
     leftCorner,
-    control,
+    controlPoint,
     defaultHalf,
   );
-  const rightMiter = _getMiterCorner(
-    control,
+  const rightMiter = _getMiterCornerPoints(
+    controlPoint,
     rightCorner,
     { x: 309, y: 253 },
     defaultHalf,
   );
-  const points: readonly Point[] = [
+  const points: readonly StrokePoint[] = [
     { x: 263 - defaultHalf, y: 253 },
     { x: 309 + defaultHalf, y: 253 },
     { x: 286, y: apexY - defaultHalf },
@@ -245,12 +206,32 @@ function _getStaticSettingBoxes(
 }
 
 function _getTotalBracketBoxes(): StockObstacleBox[] {
-  const half = SATCHEL_UNIT_HALF_STROKE;
+  const halfStroke = SATCHEL_UNIT_HALF_STROKE;
   return [
-    { xMin: 333 - half, xMax: 333 + half, yMin: 487, yMax: 497 + half },
-    { xMin: 333 - half, xMax: 915 + half, yMin: 497 - half, yMax: 497 + half },
-    { xMin: 915 - half, xMax: 915 + half, yMin: 487, yMax: 497 + half },
-    { xMin: 624 - half, xMax: 624 + half, yMin: 497 - half, yMax: 510 },
+    {
+      xMin: 333 - halfStroke,
+      xMax: 333 + halfStroke,
+      yMin: 487,
+      yMax: 497 + halfStroke,
+    },
+    {
+      xMin: 333 - halfStroke,
+      xMax: 915 + halfStroke,
+      yMin: 497 - halfStroke,
+      yMax: 497 + halfStroke,
+    },
+    {
+      xMin: 915 - halfStroke,
+      xMax: 915 + halfStroke,
+      yMin: 487,
+      yMax: 497 + halfStroke,
+    },
+    {
+      xMin: 624 - halfStroke,
+      xMax: 624 + halfStroke,
+      yMin: 497 - halfStroke,
+      yMax: 510,
+    },
   ];
 }
 

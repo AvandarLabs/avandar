@@ -1,4 +1,4 @@
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { countWideTableOmittedCells } from "./WideTableToObservationsTextGeometry";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";

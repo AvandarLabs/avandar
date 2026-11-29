@@ -37,12 +37,13 @@ import type { Storyboard } from "../../../src/storyboard/schema/schema";
 import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { MotionRequest } from "../../MotionRequests/MotionRequests";
 
-const OVERFLOWING_CHOICE_PATCH = (
+const OVERFLOWING_CHOICE_PATCH =
   // Fixture JSON body is known to contain options.theme.patch.
-  JSON.parse(OVERFLOW_EXPORT_BODY) as {
-    options: { theme: { patch: Record<string, unknown> } };
-  }
-).options.theme.patch;
+  (
+    JSON.parse(OVERFLOW_EXPORT_BODY) as {
+      options: { theme: { patch: Record<string, unknown> } };
+    }
+  ).options.theme.patch;
 
 function _pickDiagnostic(issue: Readonly<FilmTextFitIssue>): {
   item: string;

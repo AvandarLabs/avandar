@@ -13,6 +13,10 @@ import { PickerZipperDrilldownFixtures as fixtures } from "./PickerZipperDrilldo
 
 const preset = "nested-drilldown-window";
 
+function _pair(first: string, second: string): [string, string] {
+  return [first, second];
+}
+
 test("nested drilldown window checked paint matches Node preflight across setup, subgroup, moving, and settled frames", () => {
   const input = stockContracts[preset].defaultInput;
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((font) => {
@@ -83,14 +87,10 @@ test("nested drilldown window preserves measured spans and literal underlines ac
   const input = {
     ...base,
     records: [
-      { id: "a", label: "Paper", groups: ["A\nB", "  S"] as [string, string] },
-      { id: "b", label: "Ink", groups: ["A\nB", "R"] as [string, string] },
-      { id: "c", label: "Labels", groups: ["  ", "  S"] as [string, string] },
-      {
-        id: "d",
-        label: "Folders",
-        groups: ["A\nB", "  S"] as [string, string],
-      },
+      { id: "a", label: "Paper", groups: _pair("A\nB", "  S") },
+      { id: "b", label: "Ink", groups: _pair("A\nB", "R") },
+      { id: "c", label: "Labels", groups: _pair("  ", "  S") },
+      { id: "d", label: "Folders", groups: _pair("A\nB", "  S") },
     ],
     selectionPath: ["A\nB", "  S"],
   };
@@ -148,13 +148,13 @@ test("nested drilldown window retains large valid Classic data role while generi
       return {
         ...record,
         label: "P",
-        groups: [
+        groups: _pair(
           index === 2 ? "S" : "WWWWWWWWWWWWWWWWWW",
           index === 1 ? "R" : "T",
-        ] as [string, string],
+        ),
       };
     }),
-    dimensions: ["A", "B"] as [string, string],
+    dimensions: _pair("A", "B"),
     selectionPath: ["WWWWWWWWWWWWWWWWWW", "T"],
     labels: { title: "T", root: "R", detail: "D", context: "C" },
   };
@@ -204,7 +204,7 @@ test("nested drilldown window rejects missing glyphs in both preflight and check
     records: base.records.map((record) => {
       return {
         ...record,
-        groups: ["界", record.groups[1]] as [string, string],
+        groups: _pair("界", record.groups[1]),
       };
     }),
     selectionPath: ["界"],

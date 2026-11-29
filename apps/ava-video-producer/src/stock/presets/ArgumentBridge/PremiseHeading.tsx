@@ -1,8 +1,8 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./ArgumentBridge.schema";
 import type { ReactNode } from "react";
@@ -36,7 +36,7 @@ export function PremiseHeading(options: Readonly<Props>): ReactNode {
         x={slot.x}
         y={slot.y}
         width={slot.width}
-        fontSize={slot.fontSize as FitTextSize}
+        fontSize={getFitTextSizeFromSlot(slot)}
         maxLines={slot.maxLines}
         anchor="middle"
         breakLongWords

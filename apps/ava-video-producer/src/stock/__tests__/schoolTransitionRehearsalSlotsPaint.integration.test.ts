@@ -87,7 +87,7 @@ test("school-transition-rehearsal admits and paints all twelve primary face and 
   });
 });
 
-test("school-transition-rehearsal exercises Classic, isolated direct throw, and live-text drift guard", () => {
+test("school-transition-rehearsal admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = _createClearInput();
   const isolatedUnsupported: Input = {
     ...base,

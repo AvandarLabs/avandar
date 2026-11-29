@@ -1,8 +1,8 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./ArgumentBridge.schema";
 import type { ReactNode } from "react";
 /** Inputs for PremiseStrip. */
@@ -40,7 +40,7 @@ export function PremiseStrip({
         x={slot.x}
         y={slot.y}
         width={slot.width}
-        fontSize={slot.fontSize as FitTextSize}
+        fontSize={getFitTextSizeFromSlot(slot)}
         maxLines={slot.maxLines}
         anchor="middle"
         breakLongWords

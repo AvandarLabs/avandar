@@ -1,13 +1,7 @@
+import { getStrokeObstaclePolygons } from "../../../primitives/getStrokeObstacleBoxes";
 import type { StockObstacleBox } from "../../../primitives/getBoundsClearedOfObstacles";
 import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
 import type { GrievancePoint } from "../GrievanceRemedyRetestTextGeometry";
-
-type MiterJoinOptions = {
-  previousVertex: GrievancePoint;
-  vertex: GrievancePoint;
-  followingVertex: GrievancePoint;
-  halfStroke: number;
-};
 
 type PolylinePolygonsOptions = {
   points: readonly GrievancePoint[];
@@ -15,119 +9,34 @@ type PolylinePolygonsOptions = {
   closed?: boolean;
 };
 
-const SVG_MITER_LIMIT = 4;
-
-function _unitVector(
-  from: GrievancePoint,
-  to: GrievancePoint,
-): GrievancePoint | undefined {
-  const deltaX = to.x - from.x;
-  const deltaY = to.y - from.y;
-  const length = Math.hypot(deltaX, deltaY);
-  return length > 1e-9 ? { x: deltaX / length, y: deltaY / length } : undefined;
-}
-
-function _getOuterCorner(
-  vertex: GrievancePoint,
-  unitEdge: GrievancePoint,
-  unitBisector: GrievancePoint,
-  halfStroke: number,
-): GrievancePoint {
-  const normalX = -unitEdge.y;
-  const normalY = unitEdge.x;
-  const sign =
-    normalX * unitBisector.x + normalY * unitBisector.y >= 0 ? 1 : -1;
-  return {
-    x: vertex.x + sign * normalX * halfStroke,
-    y: vertex.y + sign * normalY * halfStroke,
-  };
-}
-
-function _createSegmentQuad(
-  start: GrievancePoint,
-  end: GrievancePoint,
-  halfStroke: number,
-): readonly GrievancePoint[] | undefined {
-  const unit = _unitVector(start, end);
-  if (!unit) {
-    return undefined;
-  }
-  const offsetX = -unit.y * halfStroke;
-  const offsetY = unit.x * halfStroke;
-  return [
-    { x: start.x + offsetX, y: start.y + offsetY },
-    { x: end.x + offsetX, y: end.y + offsetY },
-    { x: end.x - offsetX, y: end.y - offsetY },
-    { x: start.x - offsetX, y: start.y - offsetY },
-  ];
-}
-
-function _createCornerJoinPolygon({
-  previousVertex,
-  vertex,
-  followingVertex,
-  halfStroke,
-}: Readonly<MiterJoinOptions>): readonly GrievancePoint[] | undefined {
-  const unitIn = _unitVector(vertex, previousVertex);
-  const unitOut = _unitVector(vertex, followingVertex);
-  if (!unitIn || !unitOut) {
-    return undefined;
-  }
-  const bisectorX = -(unitIn.x + unitOut.x);
-  const bisectorY = -(unitIn.y + unitOut.y);
-  const bisectorLength = Math.hypot(bisectorX, bisectorY);
-  const sinHalfAngle =
-    Math.hypot(unitIn.x - unitOut.x, unitIn.y - unitOut.y) / 2;
-  if (sinHalfAngle <= 1e-9 || bisectorLength <= 1e-9) {
-    return undefined;
-  }
-  const unitBisector = {
-    x: bisectorX / bisectorLength,
-    y: bisectorY / bisectorLength,
-  };
-  const firstCorner = _getOuterCorner(vertex, unitIn, unitBisector, halfStroke);
-  const secondCorner = _getOuterCorner(
-    vertex,
-    unitOut,
-    unitBisector,
-    halfStroke,
-  );
-  if (1 / sinHalfAngle > SVG_MITER_LIMIT) {
-    return [vertex, firstCorner, secondCorner];
-  }
-  const miterDistance = halfStroke / sinHalfAngle;
-  return [
-    vertex,
-    firstCorner,
-    {
-      x: vertex.x + unitBisector.x * miterDistance,
-      y: vertex.y + unitBisector.y * miterDistance,
-    },
-    secondCorner,
-  ];
-}
-
 function _clipPolygonHalfPlane(
   polygon: readonly GrievancePoint[],
   signedDistance: (point: GrievancePoint) => number,
 ): GrievancePoint[] {
-  return polygon.flatMap((current, index) => {
-    const prior = polygon[(index - 1 + polygon.length) % polygon.length];
-    const currentDist = signedDistance(current);
-    const priorDist = signedDistance(prior);
-    const currentInside = currentDist >= -1e-9;
-    const priorInside = priorDist >= -1e-9;
-    const denominator = priorDist - currentDist;
-    const intersection =
-      currentInside !== priorInside && Math.abs(denominator) > 1e-12
+  return polygon.flatMap((currentPoint, index) => {
+    const previousPoint =
+      polygon[(index - 1 + polygon.length) % polygon.length];
+    const currentDistance = signedDistance(currentPoint);
+    const previousDistance = signedDistance(previousPoint);
+    const isCurrentInside = currentDistance >= -1e-9;
+    const isPreviousInside = previousDistance >= -1e-9;
+    const denominator = previousDistance - currentDistance;
+    const intersectionPoint =
+      isCurrentInside !== isPreviousInside && Math.abs(denominator) > 1e-12
         ? {
-            x: prior.x + (priorDist / denominator) * (current.x - prior.x),
-            y: prior.y + (priorDist / denominator) * (current.y - prior.y),
+            x:
+              previousPoint.x +
+              (previousDistance / denominator) *
+                (currentPoint.x - previousPoint.x),
+            y:
+              previousPoint.y +
+              (previousDistance / denominator) *
+                (currentPoint.y - previousPoint.y),
           }
         : undefined;
     return [
-      ...(intersection ? [intersection] : []),
-      ...(currentInside ? [current] : []),
+      ...(intersectionPoint ? [intersectionPoint] : []),
+      ...(isCurrentInside ? [currentPoint] : []),
     ];
   });
 }
@@ -140,7 +49,7 @@ function _getStripBox(
   if (strip.length === 0) {
     return [];
   }
-  const values = strip.map((point) => {
+  const coordinates = strip.map((point) => {
     return axis === "vertical" ? point.y : point.x;
   });
   return axis === "vertical"
@@ -148,14 +57,14 @@ function _getStripBox(
         {
           xMin: band.xMin,
           xMax: band.xMax,
-          yMin: Math.min(...values),
-          yMax: Math.max(...values),
+          yMin: Math.min(...coordinates),
+          yMax: Math.max(...coordinates),
         },
       ]
     : [
         {
-          xMin: Math.min(...values),
-          xMax: Math.max(...values),
+          xMin: Math.min(...coordinates),
+          xMax: Math.max(...coordinates),
           yMin: band.yMin,
           yMax: band.yMax,
         },
@@ -170,37 +79,7 @@ function _getStripBox(
 export function getGrievancePolylinePolygons(
   options: Readonly<PolylinePolygonsOptions>,
 ): Array<readonly GrievancePoint[]> {
-  const { points, halfStroke, closed = false } = options;
-  if (points.length < 2) {
-    return [];
-  }
-  const segmentCount = closed ? points.length : points.length - 1;
-  const segmentQuads = Array.from({ length: segmentCount }, (_item, index) => {
-    return _createSegmentQuad(
-      points[index],
-      points[(index + 1) % points.length],
-      halfStroke,
-    );
-  }).filter((quad): quad is readonly GrievancePoint[] => {
-    return quad !== undefined;
-  });
-  const joinIndices = closed
-    ? points.map((_point, index) => {
-        return index;
-      })
-    : Array.from({ length: Math.max(0, points.length - 2) }, (_item, index) => {
-        return index + 1;
-      });
-  const joinPolygons = joinIndices.flatMap((index) => {
-    const polygon = _createCornerJoinPolygon({
-      previousVertex: points[(index - 1 + points.length) % points.length],
-      vertex: points[index],
-      followingVertex: points[(index + 1) % points.length],
-      halfStroke,
-    });
-    return polygon ? [polygon] : [];
-  });
-  return [...segmentQuads, ...joinPolygons];
+  return getStrokeObstaclePolygons(options);
 }
 
 /** Slices a convex grievance polygon across both X and Y axes of `band`. */
@@ -232,13 +111,17 @@ export function sliceGrievancePolygonForBand(
 
 /** Slices a grievance circle across both X and Y axes of `band`. */
 export function sliceGrievanceCircleForBand(
-  cx: number,
-  cy: number,
+  centerX: number,
+  centerY: number,
   radius: number,
   band: Readonly<StockSlotLineBox>,
 ): StockObstacleBox[] {
-  const deltaX = Math.abs(Math.max(band.xMin, Math.min(band.xMax, cx)) - cx);
-  const deltaY = Math.abs(Math.max(band.yMin, Math.min(band.yMax, cy)) - cy);
+  const deltaX = Math.abs(
+    Math.max(band.xMin, Math.min(band.xMax, centerX)) - centerX,
+  );
+  const deltaY = Math.abs(
+    Math.max(band.yMin, Math.min(band.yMax, centerY)) - centerY,
+  );
   const chordY =
     deltaX < radius ? Math.sqrt(radius * radius - deltaX * deltaX) : 0;
   const chordX =
@@ -249,16 +132,16 @@ export function sliceGrievanceCircleForBand(
           {
             xMin: band.xMin,
             xMax: band.xMax,
-            yMin: cy - chordY,
-            yMax: cy + chordY,
+            yMin: centerY - chordY,
+            yMax: centerY + chordY,
           },
         ]
       : []),
     ...(deltaY < radius
       ? [
           {
-            xMin: cx - chordX,
-            xMax: cx + chordX,
+            xMin: centerX - chordX,
+            xMax: centerX + chordX,
             yMin: band.yMin,
             yMax: band.yMax,
           },

@@ -1,10 +1,10 @@
 import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONCLUSION_GEOMETRY } from "./argumentShape";
 import { useArgumentTextSlot } from "./ArgumentTextSlotsContext";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Props } from "./ArgumentBridge";
 import type { ReactNode } from "react";
 /** Frames the conclusion takes to rise into place. */
@@ -34,7 +34,7 @@ export function ArgumentConclusion({ frame }: Readonly<Props>): ReactNode {
         <FitText
           {...slot}
           slotContext={slot}
-          fontSize={slot.fontSize as FitTextSize}
+          fontSize={getFitTextSizeFromSlot(slot)}
         />
         <SketchedShape
           shape={{ kind: "path", d: CONCLUSION_GEOMETRY.path }}

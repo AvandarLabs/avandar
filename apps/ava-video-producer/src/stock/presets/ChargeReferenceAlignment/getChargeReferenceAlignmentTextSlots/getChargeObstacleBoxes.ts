@@ -35,24 +35,29 @@ function _getWindowAndNotchBoxes(
 ): StockObstacleBox[] {
   const half = CHARGE_UNIT_HALF_STROKE;
   return pose.rows.flatMap((row) => {
-    const boxes: StockObstacleBox[] = [];
-    if (row.index !== excludeInvoiceIndex) {
-      boxes.push({
-        xMin: 250 - half,
-        xMax: 580 + half,
-        yMin: row.y - 7 - half,
-        yMax: row.y + 24 + half,
-      });
-    }
-    if (row.index !== excludeReferenceIndex) {
-      boxes.push({
-        xMin: 600 - half,
-        xMax: 930 + half,
-        yMin: row.referenceY - 7 - half,
-        yMax: row.referenceY + 24 + half,
-      });
-    }
-    return row.isMatched ? boxes : [...boxes, ..._getNotchBoxes(row.y)];
+    return [
+      ...(row.index !== excludeInvoiceIndex
+        ? [
+            {
+              xMin: 250 - half,
+              xMax: 580 + half,
+              yMin: row.y - 7 - half,
+              yMax: row.y + 24 + half,
+            },
+          ]
+        : []),
+      ...(row.index !== excludeReferenceIndex
+        ? [
+            {
+              xMin: 600 - half,
+              xMax: 930 + half,
+              yMin: row.referenceY - 7 - half,
+              yMax: row.referenceY + 24 + half,
+            },
+          ]
+        : []),
+      ...(row.isMatched ? [] : _getNotchBoxes(row.y)),
+    ];
   });
 }
 
@@ -72,7 +77,7 @@ function _getRulerBoxes(
       (total / comparison.domain) *
       width *
       (comparison.isMatched ? pose.rulerProgress : 1);
-    const boxes: StockObstacleBox[] = [
+    return [
       { xMin: x - half, xMax: x + half, yMin: y - 9, yMax: y + 19 + half },
       {
         xMin: x - half,
@@ -80,11 +85,10 @@ function _getRulerBoxes(
         yMin: y + 19 - half,
         yMax: y + 19 + half,
       },
+      ...(barWidth > 0
+        ? [{ xMin: x, xMax: x + barWidth, yMin: y, yMax: y + 8 }]
+        : []),
     ];
-    if (barWidth > 0) {
-      boxes.push({ xMin: x, xMax: x + barWidth, yMin: y, yMax: y + 8 });
-    }
-    return boxes;
   });
 }
 

@@ -344,9 +344,7 @@ function _withFocusClearance(
   const focused = context.input.criteria.findIndex((row) => {
     return row.id === context.input.focusCriterionId;
   });
-  const motion = makeVideoMotionScalesFromTokens(
-    context.theme.semantic.motion,
-  );
+  const motion = makeVideoMotionScalesFromTokens(context.theme.semantic.motion);
   // An unfinished row arrival can move its underline toward the static caption.
   const arrivalEnd =
     ContrastGeometry.rowAt +

@@ -5,7 +5,7 @@ import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { Input } from "./LateTypeEvidence.schema";
 /** Evidence cell and bracket geometry shared by paint and preflight. */
 export const EvidenceGeometry = {
-  cell(index: number, output = false) {
+  cell: (index: number, output = false) => {
     const x = output ? 540 : 64;
     const y = 225 + index * 50;
     return { x, y, width: 330, height: 42, textX: x + 24, textY: y + 26 };
@@ -15,7 +15,7 @@ export const EvidenceGeometry = {
   sourceArrivalFrames: 30,
   bracketX: 414,
   bracketWidth: 14,
-  bracketPath(input: Input, progress: number) {
+  bracketPath: (input: Input, progress: number) => {
     return `M 414 225 h 14 v ${(input.values.length * 50 - 8) * progress} h -14`;
   },
 } as const;

@@ -128,7 +128,7 @@ test("saved-seed-season-return admits and paints all twelve primary face and wei
   });
 });
 
-test("saved-seed-season-return exercises Classic, isolated direct throw, and live-text drift guard", () => {
+test("saved-seed-season-return admits Classic, throws on isolated direct paint, and rejects live-text drift", () => {
   const base = stockContracts[preset].defaultInput;
   const isolatedUnsupported: Input = {
     ...base,

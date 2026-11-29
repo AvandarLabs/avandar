@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { getStockRawTextSlot } from "../../primitives/stockTextSlots";
 import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";

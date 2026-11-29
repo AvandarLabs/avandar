@@ -1,7 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -38,7 +38,7 @@ export function SceneLabel({
       y={slot.y}
       width={slot.width}
       maxLines={slot.maxLines}
-      fontSize={slot.fontSize as FitTextSize}
+      fontSize={getFitTextSizeFromSlot(slot)}
       color={color}
       normalizeWhitespace={slot.normalizeWhitespace}
       breakLongWords={slot.breakLongWords}

@@ -17,7 +17,7 @@ import {
   getJigMovingAndStationSlots,
   type JigBuildContext,
 } from "./getJigMovingAndStationSlots";
-import { getJigObstaclesForPose } from "./getJigObstacleBoxes";
+import { getJigObstaclesForPose } from "./getJigObstaclesForPose";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
   TextSlot,

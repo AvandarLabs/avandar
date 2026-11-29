@@ -1,12 +1,13 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GeospatialLabels } from "../../geospatial/GeospatialLabels";
-import { GeospatialRawText } from "../../geospatial/GeospatialRawText";
 import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
 import { useTriageTextSlots } from "../TriageTextSlotsContext";
-import { type Props } from "./CoordinateRowSourceShared.types";
 import { RowKey } from "./RowKey";
+import { RowReference } from "./RowReference";
+import type { Props } from "./CoordinateRowSourceShared.types";
 import type { ReactNode } from "react";
+
 /**
  * Fixed source identities reserve three lines for each escaped JSON literal.
  */
@@ -39,26 +40,5 @@ export function CoordinateRowSource({
         </g>
       ) : undefined}
     </g>
-  );
-}
-
-function RowReference({ row }: Readonly<Pick<Props, "row">>): ReactNode {
-  const slots = useTriageTextSlots();
-  const slot = getGeospatialRawTextSlot(slots, `rows.${row.index}.reference`);
-  const data = slot.role;
-  return (
-    <GeospatialRawText slot={slot}>
-      <text
-        data-plotted-key-reference={row.representativeIndex + 1}
-        x={slot.x}
-        y={slot.y}
-        fontFamily={data.fontFamily}
-        fontWeight={data.fontWeight}
-        fontSize={data.fontSize}
-        fill={data.color}
-      >
-        {slot.text}
-      </text>
-    </GeospatialRawText>
   );
 }

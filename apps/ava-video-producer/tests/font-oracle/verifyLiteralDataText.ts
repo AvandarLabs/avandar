@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { isDefined, promiseMapSequential, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { isDefined, promiseMapSequential, propEq } from "@avandar/utils";
 import { FontOracle } from "../../scripts/fonts/fixtures/FontOracle";
 import { GenericLiteralDataText } from "../../src/stock/primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralTextRunFromText } from "../../src/textMetrics/literalDataText/getLiteralTextRunFromText";
@@ -197,15 +197,15 @@ async function _verifyLiteralCombination({
 export async function verifyLiteralDataText(): Promise<void> {
   const destination = ".temp/feat-video-producer-font-system/literal-data";
   await fs.mkdir(destination, { recursive: true });
-  const combinations = CuratedFontInstances.all.filter(
-    propEq("role", "primary"),
-  ).flatMap((instance) => {
-    return SAMPLE_FONT_SIZES.flatMap((fontSize) => {
-      return SAMPLE_VALUES.map((value) => {
-        return { instance, fontSize, value };
+  const combinations = CuratedFontInstances.all
+    .filter(propEq("role", "primary"))
+    .flatMap((instance) => {
+      return SAMPLE_FONT_SIZES.flatMap((fontSize) => {
+        return SAMPLE_VALUES.map((value) => {
+          return { instance, fontSize, value };
+        });
       });
     });
-  });
   let previewCount = 0;
   const previews = (
     await promiseMapSequential(combinations, async (combination) => {

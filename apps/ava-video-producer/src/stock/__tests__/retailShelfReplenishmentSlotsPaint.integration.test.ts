@@ -22,10 +22,7 @@ import { StockTextSlotsContext } from "../primitives/StockTextSlotsContext";
 import { ConsentReturnBallotShelfFixtures } from "./ConsentReturnBallotShelfFixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type {
-  SingleLineTextSlot,
-  TextSlot,
-} from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 const {
   classic,
@@ -112,7 +109,7 @@ test("retail-shelf-replenishment matches live motion poses and dynamic quantity 
   });
 });
 
-test("retail-shelf-replenishment exercises Classic, hidden toggles, and isolated throwing components", () => {
+test("retail-shelf-replenishment admits Classic, hides disabled toggles, and throws on isolated invalid components", () => {
   const source = patchDataText({ font: "figtreeStudio", weight: 400 });
   const hiddenMarkup = render(
     PRESET,
@@ -149,8 +146,10 @@ test("retail-shelf-replenishment rejects live text drift on ShelfCheckedLabel an
   const declared = slots(PRESET, DEFAULT_INPUT, source);
   const quantitySlot = declared.find((slot) => {
     return slot.slotId === "goods.0.quantity";
-  }) as SingleLineTextSlot | undefined;
-  assert.ok(quantitySlot);
+  });
+  if (!quantitySlot || quantitySlot.policy !== "single-line") {
+    throw new Error("Expected single-line quantity slot");
+  }
   const measured = getStockTextLayoutFromSlot(quantitySlot);
   if (!measured.ok || measured.value.profile !== "generic") {
     throw new Error("Expected generic shelf quantity layout");

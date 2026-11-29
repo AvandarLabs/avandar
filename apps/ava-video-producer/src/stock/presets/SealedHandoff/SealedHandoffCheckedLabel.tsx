@@ -1,9 +1,7 @@
 import { ClassicFitText } from "../../primitives/FitText/ClassicFitText";
 import { GenericFitText } from "../../primitives/FitText/GenericFitText";
-import {
-  getFittedStockTextLayout,
-  type FitTextSize,
-} from "../../primitives/FitText/wrapTextToLines";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
+import { getFittedStockTextLayout } from "../../primitives/FitText/wrapTextToLines";
 import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { CheckedWrappedTextSlotContext } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -39,7 +37,7 @@ export function SealedHandoffCheckedLabel({
     anchor: activeSlot.anchor,
     text: activeSlot.text,
     width: activeSlot.width,
-    fontSize: activeSlot.fontSize as FitTextSize,
+    fontSize: getFitTextSizeFromSlot(activeSlot),
     maxLines: activeSlot.maxLines,
     breakLongWords: activeSlot.breakLongWords,
     normalizeWhitespace: activeSlot.normalizeWhitespace,

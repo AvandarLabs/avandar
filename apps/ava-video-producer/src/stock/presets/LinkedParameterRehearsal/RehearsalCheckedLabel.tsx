@@ -1,6 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
 import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
-import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -30,7 +30,7 @@ export function RehearsalCheckedLabel({
       x={slot.x}
       y={slot.y}
       width={slot.width}
-      fontSize={slot.fontSize as FitTextSize}
+      fontSize={getFitTextSizeFromSlot(slot)}
       maxLines={slot.maxLines}
       anchor={slot.anchor}
       breakLongWords={slot.breakLongWords}
