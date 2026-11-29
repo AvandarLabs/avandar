@@ -84,3 +84,36 @@ export function getRouteApi(): {
 } {
   return { useParams, useSearch };
 }
+
+/**
+ * Minimal route builder for product route modules that are imported for shared
+ * constants or metadata without rendering a router tree.
+ */
+export function createFileRoute(_routePath: string): <
+  TOptions extends Record<string, unknown>,
+>(
+  options?: TOptions,
+) => TOptions & {
+  useParams: typeof useParams;
+  useSearch: typeof useSearch;
+} {
+  return <TOptions extends Record<string, unknown>>(
+    options = {} as TOptions,
+  ) => {
+    return {
+      ...options,
+      useParams,
+      useSearch,
+    };
+  };
+}
+
+/** Fixture scenes render no nested route tree, so Outlet renders nothing. */
+export function Outlet(): null {
+  return null;
+}
+
+/** Returns the redirect descriptor unchanged; fixture scenes never redirect. */
+export function redirect<TOptions>(options: TOptions): TOptions {
+  return options;
+}

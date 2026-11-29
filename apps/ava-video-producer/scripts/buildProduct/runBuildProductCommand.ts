@@ -30,7 +30,9 @@ import { compileSqlParser } from "./compileSqlParser";
 import { finishProductBuild } from "./finishProductBuild";
 import { getProductSourceFileFromImport } from "./getProductSourceFileFromImport";
 import { loadProductAsset } from "./loadProductAsset";
+import { registerNodeBuiltinShims } from "./registerNodeBuiltinShims/registerNodeBuiltinShims";
 import { registerRawTextLoader } from "./registerRawTextLoader";
+import { registerViteAssetLoaders } from "./registerViteAssetLoaders/registerViteAssetLoaders";
 import type { Aliases, ImportedFiles } from "./buildProduct.types";
 /** The absolute paths of the adapter's `-aliases.json` maps. */
 async function _listAliasFiles(): Promise<string[]> {
@@ -76,6 +78,8 @@ function _createSourcePlugin({
         currentAliases = await _readAliases();
       });
       registerRawTextLoader(builder);
+      registerViteAssetLoaders(builder);
+      registerNodeBuiltinShims(builder);
       builder.onResolve({ filter: /.*/ }, async (args) => {
         const file = await getProductSourceFileFromImport({
           args,
