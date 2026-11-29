@@ -76,11 +76,51 @@ jobs:
           deno-version: v2.x
       - run: pnpm type-check
 
-  # Everything except end-to-end tests.
-  test-quick:
+  # Frontend unit and integration tests (no Supabase required), split into
+  # 2 shards to match the parallel `test-db` wall-clock time.
+  test-frontend:
     runs-on: ubuntu-latest
     needs: lint-typecheck
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          package-manager-cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/ci/prepare-envs/prepare-env-unit-tests.sh
+      - run: pnpm test:frontend --shard=${{ matrix.shard }}/2
+
+  # Non-frontend, non-database workspace test suites (no Supabase required).
+  test-workspace-suites:
+    runs-on: ubuntu-latest
+    needs: lint-typecheck
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          package-manager-cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/ci/prepare-envs/prepare-env-unit-tests.sh
+      - run: bash scripts/test-runners/run-workspace-tests.sh
+
+  # Database pgTAP, privilege reconciliation, and migration replay tests.
+  # Runs in parallel with unit tests so Supabase boot does not block them.
+  test-db:
+    runs-on: ubuntu-latest
+    needs: lint-typecheck
+    timeout-minutes: 15
     environment: staging
     env:
       POLAR_ACCESS_TOKEN: ${{ secrets.POLAR_ACCESS_TOKEN }}
@@ -113,20 +153,16 @@ jobs:
       - run: supabase start -x studio,imgproxy,mailpit,vector,logflare,supavisor
       - run: bash scripts/ci/prepare-envs/prepare-envs.sh
       - run: pnpm db:reset
-      - run: nohup pnpm fns:serve > /tmp/supabase-functions.log 2>&1 &
       - run: bash scripts/ci/verify-supabase-api-is-running.sh
-      - run: bash scripts/ci/verify-supabase-functions-are-serving.sh
-      # No `playwright install` here: nothing in the quick suite drives a
-      # browser, and the Chromium download is the single slowest setup step.
-      - run: bash scripts/test-runners/run-all-tests.sh --quick
-      - name: Upload Supabase functions log
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: supabase-functions-log-pr-${{ github.run_id }}-${{ github.run_attempt }}
-          path: /tmp/supabase-functions.log
-          retention-days: 30
-          if-no-files-found: warn
+      - run: pnpm test:db
+
+  # Aggregator gate preserving the `test-quick` check name for all quick suites.
+  test-quick:
+    runs-on: ubuntu-latest
+    needs: [test-frontend, test-workspace-suites, test-db]
+    timeout-minutes: 5
+    steps:
+      - run: echo "All quick test suites passed."
 
   # End-to-end tests, on a budget sized for the whole suite at one worker.
   # See `staging.yaml` for the explanation on the timeout threshold.
