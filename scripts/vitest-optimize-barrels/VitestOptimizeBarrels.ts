@@ -10,7 +10,7 @@ export type BarrelExportTarget = {
 };
 
 /** Lookup from exported symbol name to its direct target module. */
-export type BarrelExportMap = ReadonlyMap<string, BarrelExportTarget>;
+export type BarrelExportMap = Map<string, BarrelExportTarget>;
 
 const RE_EXPORT_PATTERN = /export\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
 const ALIAS_SPECIFIER_PATTERN = /^(\w+)\s+as\s+(\w+)$/;
@@ -28,52 +28,52 @@ function _buildTargetPath(options: {
     const [prefix, targetDir] = matchedAlias;
     return path.join(targetDir, specifier.slice(prefix.length));
   }
-  if (specifier.startsWith(".")) {
-    return path.resolve(barrelDir, specifier);
-  }
-  return specifier;
+  return specifier.startsWith(".")
+    ? path.resolve(barrelDir, specifier)
+    : specifier;
 }
 
-function _parseReExportSpecifier(
-  rawSpecifier: string,
-  targetPath: string,
-): [string, BarrelExportTarget] | undefined {
-  const trimmed = rawSpecifier.trim();
-  if (trimmed === "" || trimmed.startsWith("type ")) {
+function _parseReExportSpecifier(options: {
+  rawSpecifier: string;
+  targetPath: string;
+}): { exportedName: string; target: BarrelExportTarget } | undefined {
+  const { rawSpecifier, targetPath } = options;
+  const trimmedSpecifier = rawSpecifier.trim();
+  if (trimmedSpecifier === "" || trimmedSpecifier.startsWith("type ")) {
     return undefined;
   }
-  const aliasMatch = ALIAS_SPECIFIER_PATTERN.exec(trimmed);
+  const aliasMatch = ALIAS_SPECIFIER_PATTERN.exec(trimmedSpecifier);
   if (aliasMatch) {
     const originalName = aliasMatch[1]!;
     const exportedName = aliasMatch[2]!;
-    return [
+    return {
       exportedName,
-      {
+      target: {
         exportKind: originalName === "default" ? "default" : "named",
         originalName,
         targetPath,
       },
-    ];
+    };
   }
-  return [trimmed, { exportKind: "named", originalName: trimmed, targetPath }];
+  return {
+    exportedName: trimmedSpecifier,
+    target: {
+      exportKind: "named",
+      originalName: trimmedSpecifier,
+      targetPath,
+    },
+  };
 }
 
-/**
- * Parses static `export { ... } from "..."` statements from a barrel file into
- * a map from exported symbol name to its direct file target.
- *
- * Used by `createVitestOptimizeBarrelsPlugin` to index workspace and library
- * barrels at test startup.
- */
-export function parseBarrelReExports(
+function _parseBarrelReExports(
   options: Readonly<{
     barrelSource: string;
     barrelDir: string;
     aliasPrefixes?: Readonly<Record<string, string>>;
   }>,
-): Map<string, BarrelExportTarget> {
+): BarrelExportMap {
   const { barrelSource, barrelDir, aliasPrefixes = {} } = options;
-  const exportMap = new Map<string, BarrelExportTarget>();
+  const exportMap: BarrelExportMap = new Map();
 
   Array.from(barrelSource.matchAll(RE_EXPORT_PATTERN)).forEach((match) => {
     const specifierList = match[1] ?? "";
@@ -84,9 +84,9 @@ export function parseBarrelReExports(
       aliasPrefixes,
     });
     specifierList.split(",").forEach((rawSpecifier) => {
-      const entry = _parseReExportSpecifier(rawSpecifier, targetPath);
-      if (entry) {
-        exportMap.set(entry[0], entry[1]);
+      const parsedEntry = _parseReExportSpecifier({ rawSpecifier, targetPath });
+      if (parsedEntry) {
+        exportMap.set(parsedEntry.exportedName, parsedEntry.target);
       }
     });
   });
@@ -98,7 +98,11 @@ function _escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function _isMockedPackageInFile(code: string, packageName: string): boolean {
+function _isMockedPackageInFile(options: {
+  code: string;
+  packageName: string;
+}): boolean {
+  const { code, packageName } = options;
   return (
     code.includes(`vi.mock("${packageName}"`) ||
     code.includes(`vi.mock('${packageName}'`) ||
@@ -107,18 +111,57 @@ function _isMockedPackageInFile(code: string, packageName: string): boolean {
   );
 }
 
-function _partitionImportSpecifiers(options: {
-  specifierList: string;
-  exportMap: BarrelExportMap;
-}): {
+type PartitionedImportSpecifiers = {
   defaultImports: string[];
   namedByTarget: Map<string, string[]>;
   keptSpecifiers: string[];
-} {
+};
+
+function _addClassifiedSpecifier(options: {
+  specifier: string;
+  exportMap: ReadonlyMap<string, BarrelExportTarget>;
+  partition: PartitionedImportSpecifiers;
+}): void {
+  const { specifier, exportMap, partition } = options;
+  if (specifier.startsWith("type ")) {
+    partition.keptSpecifiers.push(specifier);
+    return;
+  }
+  const aliasMatch = ALIAS_SPECIFIER_PATTERN.exec(specifier);
+  const importedName = aliasMatch ? aliasMatch[1]! : specifier;
+  const localName = aliasMatch ? aliasMatch[2]! : specifier;
+  const target = exportMap.get(importedName);
+  if (!target) {
+    partition.keptSpecifiers.push(specifier);
+    return;
+  }
+  if (target.exportKind === "default") {
+    partition.defaultImports.push(
+      `import ${localName} from ${JSON.stringify(target.targetPath)};`,
+    );
+    return;
+  }
+  const binding =
+    target.originalName === localName
+      ? localName
+      : `${target.originalName} as ${localName}`;
+  const existingBindings = partition.namedByTarget.get(target.targetPath) ?? [];
+  partition.namedByTarget.set(target.targetPath, [
+    ...existingBindings,
+    binding,
+  ]);
+}
+
+function _partitionImportSpecifiers(options: {
+  specifierList: string;
+  exportMap: ReadonlyMap<string, BarrelExportTarget>;
+}): PartitionedImportSpecifiers {
   const { specifierList, exportMap } = options;
-  const defaultImports: string[] = [];
-  const namedByTarget = new Map<string, string[]>();
-  const keptSpecifiers: string[] = [];
+  const partition: PartitionedImportSpecifiers = {
+    defaultImports: [],
+    namedByTarget: new Map(),
+    keptSpecifiers: [],
+  };
 
   specifierList
     .split(",")
@@ -129,39 +172,16 @@ function _partitionImportSpecifiers(options: {
       return part !== "";
     })
     .forEach((specifier) => {
-      if (specifier.startsWith("type ")) {
-        keptSpecifiers.push(specifier);
-        return;
-      }
-      const aliasMatch = ALIAS_SPECIFIER_PATTERN.exec(specifier);
-      const importedName = aliasMatch ? aliasMatch[1]! : specifier;
-      const localName = aliasMatch ? aliasMatch[2]! : specifier;
-      const target = exportMap.get(importedName);
-      if (!target) {
-        keptSpecifiers.push(specifier);
-        return;
-      }
-      if (target.exportKind === "default") {
-        defaultImports.push(
-          `import ${localName} from ${JSON.stringify(target.targetPath)};`,
-        );
-        return;
-      }
-      const binding =
-        target.originalName === localName
-          ? localName
-          : `${target.originalName} as ${localName}`;
-      const existing = namedByTarget.get(target.targetPath) ?? [];
-      namedByTarget.set(target.targetPath, [...existing, binding]);
+      _addClassifiedSpecifier({ specifier, exportMap, partition });
     });
 
-  return { defaultImports, namedByTarget, keptSpecifiers };
+  return partition;
 }
 
 function _buildRewrittenStatements(options: {
   specifierList: string;
   packageName: string;
-  exportMap: BarrelExportMap;
+  exportMap: ReadonlyMap<string, BarrelExportTarget>;
 }): string | undefined {
   const { specifierList, packageName, exportMap } = options;
   if (specifierList.includes("//") || specifierList.includes("/*")) {
@@ -192,24 +212,31 @@ function _buildRewrittenStatements(options: {
   );
 }
 
-/**
- * Rewrites static named imports from configured barrel packages to direct file
- * imports. Returns `undefined` when no import statement changed.
- *
- * Called by `createVitestOptimizeBarrelsPlugin`'s transform hook on non-vendor
- * source files during Vitest runs.
- */
-export function rewriteBarrelImports(
+function _indentReplacement(options: {
+  replacement: string;
+  indent: string;
+}): string {
+  const { replacement, indent } = options;
+  return replacement
+    .split("\n")
+    .map((line) => {
+      return `${indent}${line}`;
+    })
+    .join("\n");
+}
+
+function _rewriteBarrelImports(
   options: Readonly<{
     code: string;
-    barrelRules: ReadonlyMap<string, BarrelExportMap>;
+    barrelRules: ReadonlyMap<string, ReadonlyMap<string, BarrelExportTarget>>;
   }>,
 ): string | undefined {
   const { code, barrelRules } = options;
   const matchedPackages = Array.from(barrelRules.keys()).filter(
     (packageName) => {
       return (
-        code.includes(packageName) && !_isMockedPackageInFile(code, packageName)
+        code.includes(packageName) &&
+        !_isMockedPackageInFile({ code, packageName })
       );
     },
   );
@@ -234,25 +261,15 @@ export function rewriteBarrelImports(
       packageName: string,
     ) => {
       const exportMap = barrelRules.get(packageName);
-      if (!exportMap) {
-        return fullMatch;
-      }
-      const replacement = _buildRewrittenStatements({
-        specifierList,
-        packageName,
-        exportMap,
-      });
+      const replacement = exportMap
+        ? _buildRewrittenStatements({ specifierList, packageName, exportMap })
+        : undefined;
       if (!replacement) {
         return fullMatch;
       }
       hasChanged = true;
-      const indented = replacement
-        .split("\n")
-        .map((line) => {
-          return `${indent}${line}`;
-        })
-        .join("\n");
-      return `${linePrefix}${indented}`;
+      const indentedReplacement = _indentReplacement({ replacement, indent });
+      return `${linePrefix}${indentedReplacement}`;
     },
   );
 
@@ -268,19 +285,18 @@ function _loadOptionalBarrel(options: {
   if (!existsSync(barrelFilePath)) {
     return undefined;
   }
-  const parsed = parseBarrelReExports({
+  const parsedExportMap = _parseBarrelReExports({
     barrelSource: readFileSync(barrelFilePath, "utf-8"),
     barrelDir: path.dirname(barrelFilePath),
     aliasPrefixes,
   });
-  if (!allowedExports) {
-    return parsed;
-  }
-  return new Map(
-    Array.from(parsed.entries()).filter(([exportName]) => {
-      return allowedExports.has(exportName);
-    }),
-  );
+  return allowedExports
+    ? new Map(
+        Array.from(parsedExportMap.entries()).filter(([exportName]) => {
+          return allowedExports.has(exportName);
+        }),
+      )
+    : parsedExportMap;
 }
 
 function _buildDefaultBarrelRules(
@@ -323,26 +339,33 @@ function _buildDefaultBarrelRules(
   return barrelRules;
 }
 
-/**
- * Vite plugin (test-mode only) that rewrites named imports from large barrel
- * packages (`@avandar/utils`, `@tabler/icons-react`, and `AvaUiProvider` from
- * `@avandar/ui`) to their underlying files, avoiding loading hundreds of
- * unused modules inside every isolated Vitest worker.
- *
- * Registered in `vite.config.ts` only when `mode === "test"`.
- */
-export function createVitestOptimizeBarrelsPlugin(repoRootDir: string): Plugin {
+function _createPlugin(repoRootDir: string): Plugin {
   const barrelRules = _buildDefaultBarrelRules(repoRootDir);
 
   return {
     name: "vitest-optimize-barrels",
     enforce: "pre",
-    transform(code, id) {
+    transform: (code, id) => {
       if (id.includes("node_modules")) {
-        return null;
+        return undefined;
       }
-      const rewritten = rewriteBarrelImports({ code, barrelRules });
-      return rewritten ? { code: rewritten, map: null } : null;
+      const rewritten = _rewriteBarrelImports({ code, barrelRules });
+      return rewritten ? { code: rewritten, map: null } : undefined;
     },
   };
 }
+
+/**
+ * Test-mode Vite barrel-import optimizer that rewrites static named imports
+ * from large barrel packages (`@avandar/utils`, `@tabler/icons-react`, and
+ * `AvaUiProvider` from `@avandar/ui`) to their underlying files, avoiding
+ * loading hundreds of unused modules in isolated Vitest workers.
+ *
+ * Add `VitestOptimizeBarrels.createPlugin(...)` to the Vite `plugins` array
+ * when `mode === "test"`.
+ */
+export const VitestOptimizeBarrels = {
+  createPlugin: _createPlugin,
+  parseBarrelReExports: _parseBarrelReExports,
+  rewriteBarrelImports: _rewriteBarrelImports,
+};

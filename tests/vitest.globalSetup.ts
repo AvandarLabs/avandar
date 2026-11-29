@@ -6,7 +6,7 @@ import dotenv from "dotenv";
  * fork, so every worker inherits the variables without re-reading the file or
  * logging dotenv banners for each test file.
  */
-export default function setupVitestEnv(): void {
+export function setup(): void {
   dotenv.config({
     path: path.resolve(process.cwd(), ".env.development"),
     quiet: true,

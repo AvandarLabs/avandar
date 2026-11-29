@@ -2,14 +2,12 @@
  * Vitest custom matcher checking whether two arrays contain the same members
  * regardless of element order.
  *
- * Registered in `tests/vitest.setup.ts` and `tests/vitest.executed.setup.ts`
- * so both jsdom and executed Node test suites share one matcher definition.
+ * Registered via `expect.extend` in the jsdom and executed Node Vitest setups
+ * so both suites share one matcher definition.
  */
 export function expectToHaveSameMembers(
-  // oxlint-disable-next-line typescript/no-explicit-any
-  received: readonly any[],
-  // oxlint-disable-next-line typescript/no-explicit-any
-  expected: readonly any[],
+  received: readonly unknown[],
+  expected: readonly unknown[],
 ): { message: () => string; pass: boolean } {
   const pass =
     Array.isArray(received) &&
@@ -21,20 +19,14 @@ export function expectToHaveSameMembers(
     received.every((receivedItem) => {
       return expected.includes(receivedItem);
     });
-  if (pass) {
-    return {
-      message: () => {
-        return `expected [${received}] not to have the same members as [${expected}]`;
-      },
-      pass: true,
-    };
-  }
 
   return {
     message: () => {
-      return `expected [${received}] to have the same members as [${expected}]`;
+      return pass
+        ? `expected [${received}] not to have the same members as [${expected}]`
+        : `expected [${received}] to have the same members as [${expected}]`;
     },
-    pass: false,
+    pass,
   };
 }
 
@@ -43,8 +35,7 @@ type CustomMatchers<R = unknown> = {
    * Matcher to check if two arrays have the same members, where order does
    * not matter.
    */
-  // oxlint-disable-next-line typescript/no-explicit-any
-  toHaveSameMembers(expected: readonly any[]): R;
+  toHaveSameMembers(expected: readonly unknown[]): R;
 };
 
 declare module "vitest" {

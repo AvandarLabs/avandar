@@ -2,17 +2,13 @@
  * Unit tests for the test-mode Vite barrel-import optimizer plugin.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createVitestOptimizeBarrelsPlugin,
-  parseBarrelReExports,
-  rewriteBarrelImports,
-} from "./vitestOptimizeBarrels";
+import { VitestOptimizeBarrels } from "./VitestOptimizeBarrels";
 import type {
   BarrelExportMap,
   BarrelExportTarget,
-} from "./vitestOptimizeBarrels";
+} from "./VitestOptimizeBarrels";
 
-describe("parseBarrelReExports", () => {
+describe("VitestOptimizeBarrels.parseBarrelReExports", () => {
   it("maps named and aliased re-exports to direct file targets", () => {
     const source = [
       'export { propEq } from "@utils/objects/hofs/propEq/propEq.ts";',
@@ -21,7 +17,7 @@ describe("parseBarrelReExports", () => {
       'export type { Empty } from "@utils/types/Empty/Empty.ts";',
     ].join("\n");
 
-    const exportMap = parseBarrelReExports({
+    const exportMap = VitestOptimizeBarrels.parseBarrelReExports({
       barrelSource: source,
       barrelDir: "/repo/pkg/src",
       aliasPrefixes: { "@utils/": "/repo/utils/src/" },
@@ -51,7 +47,7 @@ describe("parseBarrelReExports", () => {
   });
 });
 
-describe("rewriteBarrelImports", () => {
+describe("VitestOptimizeBarrels.rewriteBarrelImports", () => {
   const barrelRules = new Map<string, BarrelExportMap>([
     [
       "@avandar/utils",
@@ -95,7 +91,10 @@ describe("rewriteBarrelImports", () => {
       'import { IconCheck as CheckIcon } from "@tabler/icons-react";',
     ].join("\n");
 
-    const rewritten = rewriteBarrelImports({ code, barrelRules });
+    const rewritten = VitestOptimizeBarrels.rewriteBarrelImports({
+      code,
+      barrelRules,
+    });
 
     expect(rewritten).toBe(
       [
@@ -112,7 +111,10 @@ describe("rewriteBarrelImports", () => {
       'import { type UUID as Id, propEq, unknownHelper } from "@avandar/utils";',
     ].join("\n");
 
-    const rewritten = rewriteBarrelImports({ code, barrelRules });
+    const rewritten = VitestOptimizeBarrels.rewriteBarrelImports({
+      code,
+      barrelRules,
+    });
 
     expect(rewritten).toBe(
       [
@@ -129,7 +131,10 @@ describe("rewriteBarrelImports", () => {
       'vi.mock("@avandar/utils", () => ({ propEq: () => true }));',
     ].join("\n");
 
-    const rewritten = rewriteBarrelImports({ code, barrelRules });
+    const rewritten = VitestOptimizeBarrels.rewriteBarrelImports({
+      code,
+      barrelRules,
+    });
 
     expect(rewritten).toBeUndefined();
   });
@@ -140,7 +145,10 @@ describe("rewriteBarrelImports", () => {
       "vi.doMock('@avandar/utils', () => ({ propEq: () => true }));",
     ].join("\n");
 
-    const rewritten = rewriteBarrelImports({ code, barrelRules });
+    const rewritten = VitestOptimizeBarrels.rewriteBarrelImports({
+      code,
+      barrelRules,
+    });
 
     expect(rewritten).toBeUndefined();
   });
@@ -153,7 +161,10 @@ describe("rewriteBarrelImports", () => {
       '} from "@avandar/utils";',
     ].join("\n");
 
-    const rewritten = rewriteBarrelImports({ code, barrelRules });
+    const rewritten = VitestOptimizeBarrels.rewriteBarrelImports({
+      code,
+      barrelRules,
+    });
 
     expect(rewritten).toBeUndefined();
   });
@@ -161,21 +172,26 @@ describe("rewriteBarrelImports", () => {
   it("ignores import syntax embedded inside string literals", () => {
     const code = 'const snippet = `import { propEq } from "@avandar/utils"`;';
 
-    const rewritten = rewriteBarrelImports({ code, barrelRules });
+    const rewritten = VitestOptimizeBarrels.rewriteBarrelImports({
+      code,
+      barrelRules,
+    });
 
     expect(rewritten).toBeUndefined();
   });
 });
 
-describe("createVitestOptimizeBarrelsPlugin", () => {
+describe("VitestOptimizeBarrels.createPlugin", () => {
   it("rewrites only AvaUiProvider from @avandar/ui and keeps other UI exports", () => {
-    const plugin = createVitestOptimizeBarrelsPlugin(process.cwd());
+    const plugin = VitestOptimizeBarrels.createPlugin(process.cwd());
     const transform =
       typeof plugin.transform === "function"
         ? plugin.transform
         : plugin.transform?.handler;
     expect(transform).toBeDefined();
 
+    // Rollup's `TransformPluginContext` requires 20+ methods on `this`, which
+    // this pure string transform does not read.
     const result = transform!.call(
       {} as never,
       'import { AvaUiProvider, Link } from "@avandar/ui";',

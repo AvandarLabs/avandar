@@ -3,6 +3,10 @@ import json from "react-syntax-highlighter/dist/esm/languages/prism/json";
 import python from "react-syntax-highlighter/dist/esm/languages/prism/python";
 import sql from "react-syntax-highlighter/dist/esm/languages/prism/sql";
 import tsx from "react-syntax-highlighter/dist/esm/languages/prism/tsx";
+// Import `PrismAsyncLight` and `vscDarkPlus` directly from their ESM subpaths
+// rather than the package barrel (or `@assistant-ui/react-syntax-highlighter`,
+// which imports the barrel), so neither tests nor the bundle load all 250+
+// refractor and highlight.js language grammars.
 import PrismAsyncLight from "react-syntax-highlighter/dist/esm/prism-async-light";
 import vscDarkPlus from "react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus";
 import { Theme } from "@/config/Theme";
@@ -55,12 +59,8 @@ const CODE_TAG_PROPS: HTMLProps<HTMLElement> = {
 type Props = SyntaxHighlighterProps;
 
 /**
- * VS Code dark+ palette for fenced code in assistant markdown.
- *
- * Imports `PrismAsyncLight` directly from its ESM subpath rather than the
- * package barrel (or `@assistant-ui/react-syntax-highlighter`, which imports
- * the barrel), so neither tests nor the bundle load all 250+ refractor and
- * highlight.js language grammars.
+ * Renders fenced code blocks in assistant markdown with the VS Code dark+
+ * palette. Rendered by `ChatSyntaxHighlighterRouter` for non-SQL code fences.
  */
 export function ChatSyntaxHighlighter({
   components: { Pre, Code },

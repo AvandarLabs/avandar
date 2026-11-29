@@ -8,7 +8,7 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defaultExclude, defineConfig } from "vitest/config";
-import { createVitestOptimizeBarrelsPlugin } from "./scripts/vitest-optimize-barrels/vitestOptimizeBarrels";
+import { VitestOptimizeBarrels } from "./scripts/vitest-optimize-barrels/VitestOptimizeBarrels";
 import type * as VitePluginAvaPluginsModule from "./scripts/vite-plugin-ava-plugins/vitePluginAvaPlugins";
 import type { ViteUserConfig } from "vitest/config";
 
@@ -103,7 +103,7 @@ export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
     plugins:
       mode === "test"
         ? [
-            createVitestOptimizeBarrelsPlugin(import.meta.dirname),
+            VitestOptimizeBarrels.createPlugin(import.meta.dirname),
             reactWithLinguiMacro(),
             lingui(),
           ]
