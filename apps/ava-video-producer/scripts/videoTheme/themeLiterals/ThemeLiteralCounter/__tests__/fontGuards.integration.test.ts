@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ThemeLiteralCounter } from "./ThemeLiteralCounter";
+import { ThemeLiteralCounter } from "../ThemeLiteralCounter";
 
 test("unregistered font imports, hard-coded font features, and duplicate width formulas count as type", () => {
   const counts = ThemeLiteralCounter.countThemeLiteralsFromSource({
