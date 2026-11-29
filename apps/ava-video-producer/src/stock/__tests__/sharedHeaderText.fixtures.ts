@@ -23,13 +23,17 @@ export type MutableSharedHeaderTheme = Omit<
   semantic: Omit<ResolvedVideoTheme["semantic"], "text"> & {
     text: Omit<ResolvedVideoTheme["semantic"]["text"], "graphic"> & {
       graphic: {
-        -readonly [Key in keyof ResolvedVideoTheme["semantic"]["text"]["graphic"]]: ResolvedVideoTheme["semantic"]["text"]["graphic"][Key];
+        -readonly [
+          Key in keyof ResolvedVideoTheme["semantic"]["text"]["graphic"]
+        ]: ResolvedVideoTheme["semantic"]["text"]["graphic"][Key];
       };
     };
   };
   components: Omit<ResolvedVideoTheme["components"], "Pill"> & {
     Pill: {
-      -readonly [Key in keyof ResolvedVideoTheme["components"]["Pill"]]: ResolvedVideoTheme["components"]["Pill"][Key];
+      -readonly [
+        Key in keyof ResolvedVideoTheme["components"]["Pill"]
+      ]: ResolvedVideoTheme["components"]["Pill"][Key];
     };
   };
 };

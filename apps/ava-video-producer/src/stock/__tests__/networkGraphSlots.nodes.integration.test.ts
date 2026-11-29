@@ -226,7 +226,11 @@ test("classic validation keeps the Arial detail reference while painting Courier
   const input = {
     ...NETWORK_GRAPH_INPUT,
     nodes: [
-      { ...NETWORK_GRAPH_INPUT.nodes[0], label: "West", detail: "i".repeat(24) },
+      {
+        ...NETWORK_GRAPH_INPUT.nodes[0],
+        label: "West",
+        detail: "i".repeat(24),
+      },
       NETWORK_GRAPH_INPUT.nodes[1],
     ],
   };
