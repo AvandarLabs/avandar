@@ -71,19 +71,24 @@ export function wrapClassicStageText({
   fontSize,
 }: Readonly<ClassicStageWrapOptions>): string[] {
   const words = text.trim().split(/\s+/).filter(Boolean);
-  return words.reduce<string[]>((lines, word) => {
+  const lines: string[] = [];
+  words.forEach((word) => {
     if (getClassicStageTextUnits(word) * fontSize > maxWidth) {
       throw new Error(`Word is too long for the available text width: ${word}`);
     }
     const currentLine = lines.at(-1);
     if (!currentLine) {
-      return [word];
+      lines.push(word);
+      return;
     }
     const candidateLine = `${currentLine} ${word}`;
-    return getClassicStageTextUnits(candidateLine) * fontSize <= maxWidth
-      ? [...lines.slice(0, -1), candidateLine]
-      : [...lines, word];
-  }, []);
+    if (getClassicStageTextUnits(candidateLine) * fontSize <= maxWidth) {
+      lines[lines.length - 1] = candidateLine;
+      return;
+    }
+    lines.push(word);
+  });
+  return lines;
 }
 
 /** Returns wrapped lines and a font size that fit the scene text box. */

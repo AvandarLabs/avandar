@@ -93,31 +93,33 @@ function _assertRoleGenericStyle({
   }
 }
 
-function DemoThemeProbe({
-  onCapture,
-}: Readonly<{ onCapture: (entries: Map<string, unknown>) => void }>) {
-  onCapture(new Map(Object.entries(DemoTheme.useDemoThemeStyle())));
-  return null;
+function DemoThemeProbe() {
+  const styleEntries = new Map(Object.entries(DemoTheme.useDemoThemeStyle()));
+  return createElement("span", {
+    "data-body-font": String(styleEntries.get("--demo-font") ?? ""),
+    "data-mono-font": String(styleEntries.get("--demo-mono") ?? ""),
+  });
+}
+
+function _decodeHtmlAttr(raw: string): string {
+  return raw.replaceAll("&quot;", '"').replaceAll("&#x27;", "'");
 }
 
 function _getDemoFontsForTheme(themeId: string): {
   bodyFont: string;
   monoFont: string;
 } {
-  let captured = new Map<string, unknown>();
-  renderToStaticMarkup(
+  const markup = renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source: { library: BUILT_IN_VIDEO_THEMES, themeId },
-      children: createElement(DemoThemeProbe, {
-        onCapture: (entries) => {
-          captured = entries;
-        },
-      }),
+      children: createElement(DemoThemeProbe),
     }),
   );
+  const bodyMatch = markup.match(/data-body-font="([^"]*)"/);
+  const monoMatch = markup.match(/data-mono-font="([^"]*)"/);
   return {
-    bodyFont: String(captured.get("--demo-font") ?? ""),
-    monoFont: String(captured.get("--demo-mono") ?? ""),
+    bodyFont: _decodeHtmlAttr(bodyMatch?.[1] ?? ""),
+    monoFont: _decodeHtmlAttr(monoMatch?.[1] ?? ""),
   };
 }
 

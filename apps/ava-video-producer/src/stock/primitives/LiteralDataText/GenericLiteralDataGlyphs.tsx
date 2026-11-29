@@ -39,10 +39,10 @@ export function GenericLiteralDataGlyphs({
       paintOrder={role.strokeWidth ? "stroke" : undefined}
     >
       {presentation.profile === "generic"
-        ? presentation.spans.map((span, index) => {
+        ? presentation.spans.map((span) => {
             return (
               <GenericLiteralDataSpan
-                key={`${span.start}:${index}`}
+                key={`${span.start}:${span.end}:${span.x}`}
                 value={value}
                 x={x}
                 y={y}
