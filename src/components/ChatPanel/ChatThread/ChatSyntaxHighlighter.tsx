@@ -1,12 +1,13 @@
-import { makePrismAsyncLightSyntaxHighlighter } from "@assistant-ui/react-syntax-highlighter";
-import { PrismAsyncLight } from "react-syntax-highlighter";
-import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import bash from "react-syntax-highlighter/dist/esm/languages/prism/bash";
 import json from "react-syntax-highlighter/dist/esm/languages/prism/json";
 import python from "react-syntax-highlighter/dist/esm/languages/prism/python";
 import sql from "react-syntax-highlighter/dist/esm/languages/prism/sql";
 import tsx from "react-syntax-highlighter/dist/esm/languages/prism/tsx";
+import PrismAsyncLight from "react-syntax-highlighter/dist/esm/prism-async-light";
+import vscDarkPlus from "react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus";
 import { Theme } from "@/config/Theme";
+import type { SyntaxHighlighterProps } from "@assistant-ui/react-markdown";
+import type { CSSProperties, HTMLProps, ReactElement } from "react";
 
 function _registerChatPrismLanguages(): void {
   PrismAsyncLight.registerLanguage("bash", bash);
@@ -27,30 +28,56 @@ function _registerChatPrismLanguages(): void {
 
 _registerChatPrismLanguages();
 
-/** VS Code dark+ palette for fenced code in assistant markdown. */
-export const ChatSyntaxHighlighter = makePrismAsyncLightSyntaxHighlighter({
-  style: vscDarkPlus,
-  customStyle: {
-    background: Theme.colors.neutral[8],
-    borderBottomLeftRadius: "var(--mantine-radius-sm)",
-    borderBottomRightRadius: "var(--mantine-radius-sm)",
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    fontSize: "0.8125rem",
-    lineHeight: 1.5,
+const CUSTOM_STYLE: CSSProperties = {
+  background: Theme.colors.neutral[8],
+  borderBottomLeftRadius: "var(--mantine-radius-sm)",
+  borderBottomRightRadius: "var(--mantine-radius-sm)",
+  borderTopLeftRadius: 0,
+  borderTopRightRadius: 0,
+  fontSize: "0.8125rem",
+  lineHeight: 1.5,
+  margin: 0,
+  padding: "10px 12px",
+};
+
+const CODE_TAG_PROPS: HTMLProps<HTMLElement> = {
+  style: {
+    background: "transparent",
+    display: "block",
+    fontFamily: "inherit",
+    lineHeight: "inherit",
     margin: 0,
-    padding: "10px 12px",
+    padding: 0,
+    whiteSpace: "pre",
   },
-  codeTagProps: {
-    style: {
-      background: "transparent",
-      display: "block",
-      fontFamily: "inherit",
-      lineHeight: "inherit",
-      margin: 0,
-      padding: 0,
-      whiteSpace: "pre",
-    },
-  },
-  wrapLongLines: false,
-});
+};
+
+type Props = SyntaxHighlighterProps;
+
+/**
+ * VS Code dark+ palette for fenced code in assistant markdown.
+ *
+ * Imports `PrismAsyncLight` directly from its ESM subpath rather than the
+ * package barrel (or `@assistant-ui/react-syntax-highlighter`, which imports
+ * the barrel), so neither tests nor the bundle load all 250+ refractor and
+ * highlight.js language grammars.
+ */
+export function ChatSyntaxHighlighter({
+  components: { Pre, Code },
+  language,
+  code,
+}: Props): ReactElement {
+  return (
+    <PrismAsyncLight
+      PreTag={Pre}
+      CodeTag={Code}
+      style={vscDarkPlus}
+      customStyle={CUSTOM_STYLE}
+      codeTagProps={CODE_TAG_PROPS}
+      wrapLongLines={false}
+      language={language}
+    >
+      {code}
+    </PrismAsyncLight>
+  );
+}
