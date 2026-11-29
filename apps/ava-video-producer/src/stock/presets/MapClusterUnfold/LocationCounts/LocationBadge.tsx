@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { GeospatialRawText } from "../../geospatial/GeospatialRawText";
 import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
 import { useClusterTextSlots } from "../ClusterTextSlotsContext";
-import { LocationCountsShared } from "./LocationCountsShared/LocationCountsShared";
+import type { LocationCountsShared } from "./LocationCountsShared/LocationCountsShared";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -2,11 +2,11 @@ import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/g
 import { GenericText } from "../../../graphics-common/GenericText";
 import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getTravelCostsFromInput } from "../getTravelCostsFromInput";
 import type {
   SingleLineTextSlot,
   StockTextLayout,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { getTravelCostsFromInput } from "../getTravelCostsFromInput";
 import type { ReactNode } from "react";
 
 type Props = {

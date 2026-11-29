@@ -19,6 +19,7 @@ import { useMemo, useState } from "react";
 import { match } from "ts-pattern";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { buildSelectAllPreviewSql } from "@/views/DataExplorerApp/OpenDatasetDrawer/buildSelectAllPreviewSql";
@@ -34,7 +35,8 @@ type Props = {
 };
 
 /**
- * Returns the localized label for a given dataset source type.
+ * Returns localized labels keyed by dataset source type.
+ * Use it, for example, to label source types in a saved-dataset picker.
  */
 function useSourceTypeLabels(): Record<DatasetSource.SourceType, string> {
   const { t } = useLingui();
@@ -90,14 +92,17 @@ export function SavedDatasetsView({ onOpen }: Props): JSX.Element {
       : undefined;
   }, [filtered, selectedDatasetId]);
 
+  const notifyDeleteError = useNotifyDatasetDeleteError({
+    onOtherError: (error) => {
+      notifyError(t`Failed to delete dataset: ${error.message}`);
+    },
+  });
   const [deleteDataset, isDeletingDataset] = DatasetClient.useFullDelete({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
     onSuccess: () => {
       notifySuccess(t`Dataset deleted.`);
     },
-    onError: (error) => {
-      notifyError(t`Failed to delete dataset: ${error.message}`);
-    },
+    onError: notifyDeleteError,
   });
 
   const [loadVirtualDataset, isLoadingVirtualDataset] = useMutation({

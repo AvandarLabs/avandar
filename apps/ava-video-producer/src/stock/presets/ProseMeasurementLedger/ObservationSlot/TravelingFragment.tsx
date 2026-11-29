@@ -1,9 +1,9 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getObservationSlotFromFrame } from "../getObservationSlotFromFrame";
 import { roleMessages } from "../ProseMeasurementLedger.controls";
 import type { CheckedWrappedTextSlotContext } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { getObservationSlotFromFrame } from "../getObservationSlotFromFrame";
 import type { ReactNode } from "react";
 
 type Props = {

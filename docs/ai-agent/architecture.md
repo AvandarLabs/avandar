@@ -182,13 +182,14 @@ trips, and streaming progress events from Pi for the multi-step tasks.
 
 ## 8. From data agent to Avandar agent
 
-The approved, ordered plan is in [roadmap.md](roadmap.md) (D33); this
-section is the design behind it.
+The approved plan (D33) is tracked in Linear, in the "Ship the app-wide AI
+assistant with chat sessions" project; this section is the design behind it.
 
 1. Move the remaining Data Explorer features into the agent path: charts
-   (done through `run_query`'s `chart`), dashboards (`add_dashboard_block`),
-   and "Try again". Phase 1A is done: the agent answers on every page and
-   results outside the Data Explorer show in the chat
+   (done through `run_query`'s `chart`), dashboards (`add_dashboard_block`,
+   done in 1D, [spec](specs/phase-1d.md)), and "Try again" (done in 1E,
+   [spec](specs/phase-1e.md)). Phase 1A is done: the agent answers on every
+   page and results outside the Data Explorer show in the chat
    ([spec](specs/phase-1a.md)).
 2. Define one **tool registry** for Avandar operations: name, schema, area,
    what it exposes, whether it changes anything, and whether it needs
@@ -255,4 +256,4 @@ tool stays available behind an option (see [eval.md](eval.md#offline-mode)).
 
 **What is not offline.** Chat outside the Data Explorer keeps the old
 multi-pass offline pipeline, now on the bundle's model. Dashboards in the
-offline agent wait for the same work online (roadmap R3).
+offline agent wait for the same work online (tracked in Avandar's Linear roadmap).

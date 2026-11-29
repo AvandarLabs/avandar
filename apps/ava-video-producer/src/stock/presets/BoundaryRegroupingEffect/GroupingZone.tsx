@@ -2,8 +2,8 @@ import { CheckedLabels } from "../../primitives/CheckedLabels/CheckedLabels";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getBoundaryZoneFirstCell } from "./BoundaryRegroupingEffectTextGeometry";
-import { getGroupingFromCells } from "./getGroupingFromCells";
 import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { getGroupingFromCells } from "./getGroupingFromCells";
 import type { ReactNode } from "react";
 
 type Props = {

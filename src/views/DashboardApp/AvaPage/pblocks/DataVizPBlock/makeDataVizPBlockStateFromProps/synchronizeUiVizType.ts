@@ -1,4 +1,4 @@
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { Props } from "../DataVizPBlock/DataVizPBlock";
 import type { makeDataVizPBlockStateFromProps } from "./makeDataVizPBlockStateFromProps";
@@ -23,7 +23,12 @@ export function synchronizeUiVizType(
     Props,
     { columnBindingVersion: 0 }
   >;
-  if (changed.vizType && vizConfig.vizType !== vizType) {
+  // Version 0 blocks predate plugin charts, so only a built-in type converts.
+  if (
+    changed.vizType &&
+    vizType !== "plugin" &&
+    vizConfig.vizType !== vizType
+  ) {
     const memory = vizConfigMemory[blockId]?.uiVizConfigs ?? {};
     // Presentation converters copy name-bound column slots without
     // allocating IDs.

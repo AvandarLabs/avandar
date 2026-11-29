@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { getDateColumns } from "@/components/VisualizationContainer/getDateColumns";
 import { useAvaPageMetadata } from "@/views/DashboardApp/AvaPage/useAvaPageMetadata";
 import { useApplyDashboardFiltersToSql } from "@/views/DashboardApp/DashboardFilterStateManager/useApplyDashboardFiltersToSql";
@@ -76,7 +76,11 @@ export function DataVizPBlock(
       dateColumns={getDateColumns(columns, data)}
       displayVizConfig={
         columnBindings.runtime?.runtimeConfig ??
-        AvaVizConfigs.makeEmptyConfig(props.vizType)
+        // A plugin chart's config needs its manifest, so an empty table
+        // stands in for it until the bindings resolve.
+        AvaVizConfigs.makeEmptyConfig(
+          props.vizType === "plugin" ? "table" : props.vizType,
+        )
       }
       filterProps={{
         globalFilterSubscription: props.globalFilterSubscription,

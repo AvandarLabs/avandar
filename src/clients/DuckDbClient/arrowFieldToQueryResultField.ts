@@ -1,18 +1,34 @@
-import { ILogger } from "@avandar/logger";
 import { constant } from "@avandar/utils";
 import * as arrow from "apache-arrow";
 import { match } from "ts-pattern";
-import { QueryResultColumn } from "$/models/queries/QueryResult/QueryResult.types";
 import { Logger } from "@/utils/Logger";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { ILogger } from "@avandar/logger";
+
+/**
+ * Whether a field holds dictionary-encoded text, which is how DuckDB sends an
+ * `ENUM` column, such as an ordered list's converted labels.
+ */
+function _isDictionaryOfText(type: arrow.DataType): boolean {
+  return (
+    arrow.DataType.isDictionary(type) &&
+    (arrow.DataType.isUtf8(type.dictionary) ||
+      arrow.DataType.isLargeUtf8(type.dictionary))
+  );
+}
 
 export function arrowFieldToQueryResultField(
   field: arrow.Field<arrow.DataType>,
   { logger = Logger }: { logger?: ILogger } = {},
-): QueryResultColumn {
+): QueryResult.Column {
   // A LIST column renders as text wherever a result is shown, and is marked
   // so the controls that would put its values into SQL can refuse it.
   if (field.type.typeId === arrow.Type.List) {
     return { name: field.name, dataType: "varchar", isArray: true };
+  }
+  // An ENUM's labels are text wherever a result is shown or filtered.
+  if (_isDictionaryOfText(field.type)) {
+    return { name: field.name, dataType: "varchar" };
   }
   return {
     name: field.name,

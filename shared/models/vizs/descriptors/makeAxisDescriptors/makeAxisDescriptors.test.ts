@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { knownVizSettingControlLabels } from "$/copy/vizSettingControlLabel/vizSettingControlLabel.ts";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs.ts";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs.ts";
 import { makeAxisDescriptors } from "$/models/vizs/descriptors/makeAxisDescriptors/makeAxisDescriptors.ts";
 
 function _keysOf(descriptors: ReadonlyArray<{ key: string }>): string[] {
@@ -91,9 +91,10 @@ describe("makeAxisDescriptors", () => {
 });
 
 describe("descriptor registry field order", () => {
-  it("bar leads with layout, legend, then the axes and grid", () => {
+  it("bar leads with layout, bar gap, legend, then the axes and grid", () => {
     expect(_keysOf(AvaVizConfigs.getDescriptors("bar").chart)).toEqual([
       "layout",
+      "barGap",
       "withLegend",
       "chartStyle.legend.position",
       "chartStyle.xAxis.label",
