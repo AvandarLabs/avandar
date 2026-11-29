@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@/test-utils";
 import {

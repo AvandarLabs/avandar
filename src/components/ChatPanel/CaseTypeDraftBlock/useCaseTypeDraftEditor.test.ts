@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * The editor holds every tweak the user makes to a proposed draft, so these
  * cover the edits that change what gets persisted: inclusion, naming, value

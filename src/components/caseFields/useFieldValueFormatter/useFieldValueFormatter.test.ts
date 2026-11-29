@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * Components read a field's value in the active locale, and yes or no in words.
  */

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import "fake-indexeddb/auto";
 import { Dexie } from "dexie";
 import { afterAll, describe, expect, it, vi } from "vitest";

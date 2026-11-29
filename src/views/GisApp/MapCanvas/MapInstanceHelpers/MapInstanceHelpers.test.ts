@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { objectKeys } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Modal } from "@mantine/core";
 import { modals, ModalsProvider } from "@mantine/modals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

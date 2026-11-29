@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { noop, sleep } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
