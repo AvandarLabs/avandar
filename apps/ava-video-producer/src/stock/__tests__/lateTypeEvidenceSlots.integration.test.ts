@@ -53,7 +53,7 @@ test("late evidence declares all lexical sources and delayed outputs with the ac
 });
 
 test("late evidence retains all shipped fixtures in Classic and curated data/body faces", () => {
-  for (const fixture of stockContracts[preset].fixtures)
+  for (const fixture of stockContracts[preset].fixtures) {
     for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
       const report = fixtures.report(
         preset,
@@ -66,6 +66,7 @@ test("late evidence retains all shipped fixtures in Classic and curated data/bod
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
     }
+  }
 });
 
 test("late evidence strict numeric lexical inputs and missing late glyphs retain exact identities", () => {
@@ -74,10 +75,11 @@ test("late evidence strict numeric lexical inputs and missing late glyphs retain
     {},
     { ...input, values: ["1e2", "2", "A"] },
     { ...input, labels: { ...input.labels, column: "W".repeat(31) } },
-  ])
+  ]) {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
+  }
   const report = fixtures.report(preset, {
     ...input,
     values: ["1", "2", "界"],

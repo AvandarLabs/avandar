@@ -54,11 +54,14 @@ export function getChartMotionProgressBounds(
   return _getEasingBounds(easing);
 }
 function _getEasingBounds(easing: EasingValue | undefined): Interval {
-  if (!easing) return { minimum: NaN, maximum: NaN };
-  if ("powerInOut" in easing)
+  if (!easing) {
+    return { minimum: NaN, maximum: NaN };
+  }
+  if ("powerInOut" in easing) {
     return Number.isFinite(easing.powerInOut) && easing.powerInOut >= 1
       ? { minimum: 0, maximum: 1 }
       : { minimum: NaN, maximum: NaN };
+  }
   const values = [0, 1, easing[1], easing[3]];
   return { minimum: Math.min(...values), maximum: Math.max(...values) };
 }

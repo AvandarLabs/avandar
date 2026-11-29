@@ -1,6 +1,6 @@
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import type { Drawing } from "./LineTrace.types";
 import type { ReactNode } from "react";

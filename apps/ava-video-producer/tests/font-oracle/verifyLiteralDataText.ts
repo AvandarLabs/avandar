@@ -11,7 +11,7 @@ import {
   getFallbacksFromFontInstance,
 } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import type {
-  LiteralTextRun,
+  TextRun,
   TextStyle,
 } from "../../src/textMetrics/textMetrics.types";
 
@@ -27,7 +27,7 @@ type LiteralObservation = Awaited<ReturnType<typeof FontOracle.literal>>;
 
 type AssertCombinationOptions = {
   combination: Readonly<LiteralCombination>;
-  run: Readonly<LiteralTextRun>;
+  run: Readonly<TextRun>;
   observed: Readonly<LiteralObservation>;
 };
 
@@ -62,7 +62,7 @@ function _renderLiteralMarkup({
 }: Readonly<{
   combination: Readonly<LiteralCombination>;
   style: Readonly<TextStyle>;
-  run: Readonly<LiteralTextRun>;
+  run: Readonly<TextRun>;
 }>): string {
   const { instance, fontSize, value } = combination;
   return renderToStaticMarkup(

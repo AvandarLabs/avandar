@@ -128,7 +128,7 @@ test("byte transfer actual role instances preserve normalized sources and Classi
       label: "a\tCafe\u0301 01 ␍",
     },
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"])
+  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
     for (const weight of ["400", "500", "600", "700"]) {
       const source = GeneralFitTextFixtures.source(font, weight, 0.05);
       const report = fixtures.report(preset, input, source);
@@ -152,6 +152,7 @@ test("byte transfer actual role instances preserve normalized sources and Classi
       );
       assertGeospatialSlotPaint(layout, fixtures.render(preset, input, source));
     }
+  }
   assert.equal(
     fixtures.report(
       preset,
@@ -175,10 +176,11 @@ test("byte transfer structural failures and missing glyphs retain source identit
     {},
     { ...input, acknowledgedBytes: 1 },
     { ...input, file: { ...input.file, label: "W".repeat(29) } },
-  ])
+  ]) {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
+  }
   const report = fixtures.report(preset, {
     ...input,
     labels: { ...input.labels, retry: "界" },

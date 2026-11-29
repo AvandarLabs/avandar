@@ -13,7 +13,7 @@ import { getFontPickerOptionsFromRegistry } from "../controls/getFontPickerOptio
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
 import { getFontFamilyScopeFromRows } from "../TokenRow/getFontFamilyScopeFromRows";
-import { TokenRows } from "../tokenRows/tokenRows";
+import { TokenRows } from "../TokenRows/TokenRows";
 import type { VideoThemeDocument } from "../../videoTheme/videoTheme.types";
 
 const STUDIO_TEST_THEME: VideoThemeDocument = {

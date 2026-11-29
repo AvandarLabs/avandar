@@ -1,13 +1,13 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
+import { Pill } from "../../graphics-common/Pill";
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import {
   buildMetricCounterText,
   getMetricCounterValueSlot,
 } from "../../presets/MetricCounter/getMetricCounterTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { Pill } from "../../graphics-common/Pill";
 import { ChartText } from "../ChartText";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { PILL_AT } from "./MetricCounter.constants";
 import type { MetricFigureData } from "./MetricCounter.types";
 import type { ReactNode } from "react";

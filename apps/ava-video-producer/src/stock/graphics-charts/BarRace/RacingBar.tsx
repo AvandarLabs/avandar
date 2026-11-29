@@ -1,7 +1,7 @@
-import { ChartText } from "../ChartText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getBarRaceRowSlots } from "../../presets/BarRace/getBarRaceTextSlots";
 import { getPosedChartTextSlot } from "../../presets/legacy/getChartTextSlot";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChartText } from "../ChartText";
 import { BarShape } from "./BarShape";
 import { getBarLayoutFromPhase } from "./getBarLayoutFromPhase";
 import type { RacingBarData } from "./BarRace.types";

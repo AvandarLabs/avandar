@@ -25,13 +25,15 @@ function _getMeasuredPresentation({ value, style, run }: Props) {
   const measured = run
     ? { ok: true as const, value: run }
     : getLiteralTextRunFromText({ text: value, style });
-  if (!measured.ok)
+  if (!measured.ok) {
     throw new Error(`Invalid literal data: ${JSON.stringify(measured.issues)}`);
+  }
   const underlines = getLiteralUnderlinesFromRun(measured.value);
-  if (!underlines.ok)
+  if (!underlines.ok) {
     throw new Error(
       `Invalid literal underline: ${JSON.stringify(underlines.issues)}`,
     );
+  }
   return {
     underlines: underlines.value,
     presentation: getTextPresentationFromRun({ style, run: measured.value }),

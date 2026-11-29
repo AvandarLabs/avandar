@@ -62,12 +62,13 @@ test("quarantine shipped Classic inputs and explicit unsupported CJK outcomes re
         fixture.id !== "dense",
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
-      if (fixture.id === "dense")
+      if (fixture.id === "dense") {
         assert.ok(
           report.issues.every((issue) => {
             return issue.reason === "unsupported-sequence";
           }),
         );
+      }
     }
   }
 });
@@ -123,7 +124,7 @@ test("quarantine literal markers retain source ranges, casing and actual font we
     attempt: { ...base.attempt, replacement: "" },
     reload: { performed: true, rows: ["\r\n", " \t", "aCafe\u0301"] },
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"])
+  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
     for (const weight of ["400", "500", "600", "700"]) {
       const source = GeneralFitTextFixtures.source(font, weight, 0.05);
       const report = fixtures.report(preset, input, source);
@@ -165,6 +166,7 @@ test("quarantine literal markers retain source ranges, casing and actual font we
       assertGeospatialSlotPaint(original, markup);
       assert.ok(markup.includes("data-literal-underline"));
     }
+  }
 });
 test("quarantine strict structures, missing glyphs and disabled sources remain explicit", () => {
   const input = stockContracts[preset].defaultInput;
@@ -173,10 +175,11 @@ test("quarantine strict structures, missing glyphs and disabled sources remain e
     { ...input, attempt: { ...input.attempt, rowIndex: 3 } },
     { ...input, reload: { performed: false, rows: ["A", "B"] } },
     { ...input, originalRows: ["W".repeat(19), "A"] },
-  ])
+  ]) {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
+  }
   const changed = {
     ...input,
     showAttempt: false,

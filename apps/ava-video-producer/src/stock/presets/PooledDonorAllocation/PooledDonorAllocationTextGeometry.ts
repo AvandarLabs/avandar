@@ -3,7 +3,6 @@ import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideo
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
-import { getAllocationIdentitiesFromInput } from "./getAllocationIdentitiesFromInput";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
@@ -11,6 +10,7 @@ import type {
   TextSlotIdentity,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { getAllocationIdentitiesFromInput } from "./getAllocationIdentitiesFromInput";
 import type { Input } from "./PooledDonorAllocation.schema";
 
 /** Stock preset identity for Pooled Donor Allocation text slots. */

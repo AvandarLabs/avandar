@@ -35,8 +35,9 @@ export function getEvidenceTransferLimitation(
   theme: ResolvedVideoTheme,
 ): string | undefined {
   const bounds = getChartMotionProgressBounds(theme, "travel");
-  if (bounds.minimum !== 0 || bounds.maximum !== 1)
+  if (bounds.minimum !== 0 || bounds.maximum !== 1) {
     return "motion.travel.easing";
+  }
   const motion = theme.semantic.motion;
   const scales = createVideoMotionScalesFromTokens(motion);
   const finish =

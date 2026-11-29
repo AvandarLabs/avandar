@@ -89,7 +89,7 @@ test("late evidence raw data preserves source casing, markers and all twelve fon
     ...stockContracts[preset].defaultInput,
     values: ["12", "8", "4", "a\tCafe\u0301\r\n"],
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"])
+  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
     for (const weight of ["400", "500", "600", "700"]) {
       const source = getScopedVideoThemeSource({
         outer: GeneralFitTextFixtures.source(font, weight, 0.05),
@@ -127,6 +127,7 @@ test("late evidence raw data preserves source casing, markers and all twelve fon
         fixtures.render(preset, input, source, 150),
       );
     }
+  }
 });
 
 test("late evidence omits post-transfer originals while retaining exact lexical outputs", () => {

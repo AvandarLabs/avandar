@@ -20,7 +20,9 @@ export function getLiteralUnderlinesFromRun(
 ): Result<LiteralUnderline[]> {
   const underlines: LiteralUnderline[] = [];
   for (const glyph of run.graphemes) {
-    if (!/\s/u.test(run.originalText.slice(glyph.start, glyph.end))) continue;
+    if (!/\s/u.test(run.originalText.slice(glyph.start, glyph.end))) {
+      continue;
+    }
     const instance = CURATED_FONT_INSTANCES.find(({ font, ...binding }) => {
       return (
         font.fontId === glyph.source.fontId &&

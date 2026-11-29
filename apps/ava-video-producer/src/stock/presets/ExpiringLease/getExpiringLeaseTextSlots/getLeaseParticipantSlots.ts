@@ -58,9 +58,7 @@ function _createParticipantSlot(
   };
 }
 
-/**
- * Declares participant socket label slots for `getExpiringLeaseTextSlots`.
- */
+/** Declares participant socket label slots for `getExpiringLeaseTextSlots`. */
 export function getLeaseParticipantSlots(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,

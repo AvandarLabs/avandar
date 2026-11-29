@@ -83,7 +83,9 @@ test("every generic raw text glyph uses its reported source and anchored baselin
     const markup = _render(preset, input);
     for (const [slotId, value] of Object.entries(report.layouts)) {
       assert.equal(value.profile, "generic");
-      if (value.profile !== "generic") continue;
+      if (value.profile !== "generic") {
+        continue;
+      }
       const expression = new RegExp(
         `<text[^>]*data-text-slot="${slotId.replaceAll(".", "\\.")}"[^>]*>([\\s\\S]*?)<\\/text>`,
       );

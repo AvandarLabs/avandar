@@ -139,7 +139,9 @@ export const FontOracle = {
       },
       { body: markup, css: fontCss },
     );
-    if (destination) await page.screenshot({ path: destination });
+    if (destination) {
+      await page.screenshot({ path: destination });
+    }
     return result;
   },
   async start(): Promise<void> {

@@ -33,7 +33,9 @@ function _getTextWidth(text: string, theme: ResolvedVideoTheme): number {
     sizePx: role.fontSize,
     defaultLineHeight: 1.3,
   });
-  if (!style.ok) return Infinity;
+  if (!style.ok) {
+    return Infinity;
+  }
   if (style.value.profile === "classic") {
     return getLegacyWidthFromText({
       text,

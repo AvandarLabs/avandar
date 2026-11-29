@@ -129,7 +129,9 @@ test("all seventeen migrated classic budgets retain exact frozen fonts, sizes an
       assert.ok(matching.length > 0, `${preset}/${row.paths.join(",")}`);
       for (const { slot } of matching) {
         assert.equal(slot.policy, "single-line");
-        if (slot.policy !== "single-line") continue;
+        if (slot.policy !== "single-line") {
+          continue;
+        }
         assert.deepEqual(slot.classicReference, {
           fontId: row.mono ? "courier" : "arial",
           fontSize: row.fontSize,

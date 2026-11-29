@@ -1,17 +1,15 @@
-/**
- * Asset descriptors, fallback lookup, and deterministic comparators shared by
- * typography dependency extraction and canonical manifest hashing.
- */
-import {
-  CURATED_FONT_INSTANCES,
-  getFallbacksFromFontInstance,
-} from "../videoFontRegistry/CuratedFontInstances";
+import { getFallbacksFromFontInstance } from "../videoFontRegistry/CuratedFontInstances";
 import { VideoThemeError } from "../VideoThemeError";
 import type {
   FontAssetDependency,
   FontInstanceDigest,
   FontRoleBinding,
 } from "../typographyDependencies.types";
+/**
+ * Asset descriptors, fallback lookup, and deterministic comparators shared by
+ * typography dependency extraction and canonical manifest hashing.
+ */
+import type { CURATED_FONT_INSTANCES } from "../videoFontRegistry/CuratedFontInstances";
 import type {
   BundledVideoFont,
   VideoFontId,

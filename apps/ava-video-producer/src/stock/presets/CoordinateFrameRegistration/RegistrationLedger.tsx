@@ -28,8 +28,9 @@ export function RegistrationLedger({
       {points.map((point) => {
         const prefix = `landmarks.${point.index}`;
         const number = getRegistrationTextSlot(slots, `${prefix}.number`);
-        if (number.policy !== "single-line")
+        if (number.policy !== "single-line") {
           throw new Error(`Expected raw registration slot ${number.slotId}`);
+        }
         return (
           <g key={point.id}>
             <Text role="data" x={number.x} y={number.y} slotContext={number}>

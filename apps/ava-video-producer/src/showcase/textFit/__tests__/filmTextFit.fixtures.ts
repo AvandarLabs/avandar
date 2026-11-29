@@ -1,6 +1,4 @@
-/**
- * Shared film, storyboard, and HTTP fixtures for themed text-fit tests.
- */
+/** Shared film, storyboard, and HTTP fixtures for themed text-fit tests. */
 import { request as sendRequest } from "node:http";
 import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork/DecisionFork.fixtures";
 import { makeChoiceTestTheme } from "./filmTextFit.themeFixtures";

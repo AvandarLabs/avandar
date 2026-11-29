@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { StockTextSlotContext } from "../contracts/stockTextLayout/StockTextLayoutContract.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockTextSlotContext } from "../contracts/stockTextLayout/StockTextLayoutContract.types";
 /** Resolves a chart inventory in the same scope as its drawing. */
 export function useChartTextSlots<Input>(
   input: Input,

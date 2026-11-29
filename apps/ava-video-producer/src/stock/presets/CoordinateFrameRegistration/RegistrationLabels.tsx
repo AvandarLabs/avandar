@@ -11,8 +11,9 @@ export function RegistrationLabels({
     <LabelSlots
       labels={getRegistrationLabelTuples(slots)}
       slotContexts={slots.map((slot) => {
-        if (slot.policy === "single-line")
+        if (slot.policy === "single-line") {
           throw new Error(`Expected wrapped registration slot ${slot.slotId}`);
+        }
         return { ...slot, checked: true };
       })}
     />

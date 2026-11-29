@@ -87,13 +87,14 @@ export function getExpectationSheetMinimumY(
   const progress = getChartMotionProgressBounds(theme, "travel");
   const scale = createVideoMotionScalesFromTokens(theme.semantic.motion).scale;
   const separation = state === "match" ? 0 : 39 * Math.max(0, progress.maximum);
-  if (input.sheetMotion === "hinge")
+  if (input.sheetMotion === "hinge") {
     return (
       y +
       20 -
       separation -
       (progress.minimum < 0 || progress.maximum > 1 ? 39 : 0)
     );
+  }
   const registrationMinimum = y - 45 + 65 * progress.minimum;
   return 43 + scale(45) <= 89
     ? Math.min(registrationMinimum, y + 20 - separation)

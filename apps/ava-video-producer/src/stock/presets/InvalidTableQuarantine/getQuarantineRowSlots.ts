@@ -142,8 +142,9 @@ function _getIncomingRegion(
       neighbor &&
       paint.yMax >= neighbor.yMin &&
       paint.yMin <= neighbor.yMax
-    )
+    ) {
       right = Math.min(right, neighbor.xMin - maximumDelta);
+    }
   }
   const verdict = getQuarantineVerdictBounds(
     input,
@@ -154,8 +155,9 @@ function _getIncomingRegion(
     paint &&
     paint.yMax >= verdict.top &&
     paint.yMin <= verdict.bottom
-  )
+  ) {
     right = Math.min(right, verdict.left - maximumDelta);
+  }
   return { ...row, width: right - row.x };
 }
 

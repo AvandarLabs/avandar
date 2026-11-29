@@ -14,7 +14,7 @@ const preset = "expectation-overlay-check";
 test("expectation checked paint retains intrinsic sheet glyphs through lower and hinge poses", () => {
   for (const fixture of stockContracts[preset].fixtures.filter((candidate) => {
     return candidate.id !== "dense";
-  }))
+  })) {
     for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
       const input = fixture.input;
       const source = getChartSource(font);
@@ -44,8 +44,9 @@ test("expectation checked paint retains intrinsic sheet glyphs through lower and
           }),
         ];
         assert.deepEqual([...ids].sort(), expected.sort());
-        for (const id of ids)
+        for (const id of ids) {
           assertGeospatialSlotPaint(report.layouts[id], markup);
+        }
         const registration = motion.ramp(
           frame,
           43,
@@ -79,6 +80,7 @@ test("expectation checked paint retains intrinsic sheet glyphs through lower and
         }
       }
     }
+  }
 });
 
 test("expectation exact markers and post-table underlines agree with all twelve painted instances", () => {
@@ -93,7 +95,7 @@ test("expectation exact markers and post-table underlines agree with all twelve 
       },
     ],
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"])
+  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
     for (const weight of ["400", "500", "600", "700"]) {
       const source = GeneralFitTextFixtures.source(font, weight, 0.05);
       const report = fixtures.report(preset, input, source);
@@ -132,4 +134,5 @@ test("expectation exact markers and post-table underlines agree with all twelve 
         }),
       );
     }
+  }
 });

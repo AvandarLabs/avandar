@@ -1,6 +1,6 @@
 import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getMetricCounterTextSlots } from "./getMetricCounterTextSlots";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
+import { getMetricCounterTextSlots } from "./getMetricCounterTextSlots";
 import {
   METRIC_COUNTER_DEFAULT_INPUT,
   metricCounterFixtures,

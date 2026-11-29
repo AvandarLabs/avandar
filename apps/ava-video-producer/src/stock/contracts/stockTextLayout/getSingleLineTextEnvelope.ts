@@ -25,7 +25,9 @@ export function getSingleLineTextEnvelope(
   style: Readonly<TextStyle>,
   primary: TextLayout,
 ): Result<Envelope | undefined> {
-  if (slot.envelopeTexts === undefined) return { ok: true, value: undefined };
+  if (slot.envelopeTexts === undefined) {
+    return { ok: true, value: undefined };
+  }
   if (
     !Array.isArray(slot.envelopeTexts) ||
     slot.envelopeTexts.length > 64 ||
@@ -49,7 +51,9 @@ export function getSingleLineTextEnvelope(
   const issues = results.flatMap((result) => {
     return result.ok ? [] : result.issues;
   });
-  if (issues.length) return { ok: false, issues };
+  if (issues.length) {
+    return { ok: false, issues };
+  }
   const layouts = [
     primary,
     ...results.flatMap((result) => {

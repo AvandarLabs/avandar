@@ -111,9 +111,7 @@ function _buildRailBases(
   ];
 }
 
-/**
- * Declares candidate label rail card slots for `getReviewTopAndRailSlots`.
- */
+/** Declares candidate label rail card slots for `getReviewTopAndRailSlots`. */
 export function getReviewRailSlots(
   input: Readonly<Input>,
   distances: readonly number[],

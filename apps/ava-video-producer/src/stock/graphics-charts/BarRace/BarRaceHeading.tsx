@@ -1,9 +1,9 @@
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Pill } from "../../graphics-common/Pill";
-import { ChartText } from "../ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { ChartText } from "../ChartText";
 import type { BarRaceHeadingData } from "./BarRace.types";
 import type { ReactNode } from "react";
 

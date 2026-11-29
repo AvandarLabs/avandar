@@ -210,14 +210,18 @@ function _paint(slot: TextSlot): TextBounds | null {
     availableBounds: undefined,
     unsupportedGeometry: undefined,
   });
-  if (!measured.ok || measured.value.profile === "classic") return null;
+  if (!measured.ok || measured.value.profile === "classic") {
+    return null;
+  }
   const layout = measured.value.layout;
   const baseline = layout.lines[0]?.baseline ?? 0;
   const stroke = (slot.role.strokeWidth ?? 0) / 2;
   return getUnionFromBounds(
     layout.lines.flatMap((line) => {
       const ink = line.run.inkBounds;
-      if (!ink) return [];
+      if (!ink) {
+        return [];
+      }
       const offset =
         slot.anchor === "middle"
           ? line.run.advance / 2
@@ -246,10 +250,13 @@ function _withReferenceClearance(
     if (
       !/^landmarks\.\d+\.(number|label)$/.test(slot.slotId) ||
       !slot.availableBounds
-    )
+    ) {
       return slot;
+    }
     const ink = _paint(slot);
-    if (!ink) return slot;
+    if (!ink) {
+      return slot;
+    }
     const region = slot.availableBounds;
     const y = Math.max(
       region.y,
@@ -390,15 +397,17 @@ function _withClearance(
     const relation = relations.find((entry) => {
       return entry.slotId === slot.slotId;
     });
-    if (!relation || !bounds.get(slot.slotId) || !slot.availableBounds)
+    if (!relation || !bounds.get(slot.slotId) || !slot.availableBounds) {
       return slot;
+    }
     const legacy = _legacyNeighbors(slots, relation);
-    if (legacy.length)
+    if (legacy.length) {
       return {
         ...slot,
         unsupportedGeometry: slot.unsupportedGeometry ?? "legacy-neighbor",
         unsupportedNeighbors: legacy,
       };
+    }
     return {
       ...slot,
       availableBounds: _availableBounds(slot.availableBounds, relation, bounds),
@@ -438,8 +447,9 @@ function _availableBounds(
     edge: "xMin" | "xMax" | "yMin" | "yMax",
   ) => {
     return (ids ?? []).flatMap((id) => {
-      if (!bounds.has(id))
+      if (!bounds.has(id)) {
         throw new Error(`Missing registration neighbor ${id}`);
+      }
       const bound = bounds.get(id);
       return bound ? [bound[edge]] : [];
     });
@@ -464,7 +474,9 @@ export function getRegistrationTextSlot(
   const slot = slots.find((entry) => {
     return entry.slotId === slotId;
   });
-  if (!slot) throw new Error(`Missing registration text slot ${slotId}`);
+  if (!slot) {
+    throw new Error(`Missing registration text slot ${slotId}`);
+  }
   return slot;
 }
 /** Keeps LabelSlots tuple generation tied to the checked pure geometry. */
@@ -472,8 +484,9 @@ export function getRegistrationLabelTuples(
   slots: readonly TextSlot[],
 ): Array<[string, number, number, number, FitTextSize, number]> {
   return slots.map((slot) => {
-    if (slot.policy === "single-line")
+    if (slot.policy === "single-line") {
       throw new Error(`Expected wrapped registration slot ${slot.slotId}`);
+    }
     return [
       slot.text,
       slot.x,

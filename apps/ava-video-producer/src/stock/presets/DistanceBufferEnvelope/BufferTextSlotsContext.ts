@@ -8,6 +8,8 @@ export const BufferTextSlotsContext = createContext<readonly TextSlot[] | null>(
 /** Reads the complete fixed buffer text inventory. */
 export function useBufferTextSlots(): readonly TextSlot[] {
   const slots = useContext(BufferTextSlotsContext);
-  if (!slots) throw new Error("Missing buffer text slots provider");
+  if (!slots) {
+    throw new Error("Missing buffer text slots provider");
+  }
   return slots;
 }

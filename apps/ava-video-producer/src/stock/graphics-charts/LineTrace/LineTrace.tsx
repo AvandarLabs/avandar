@@ -1,10 +1,9 @@
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import { getLineTraceTextSlots } from "../../presets/LineTrace/getLineTraceTextSlots";
+import { Pill } from "../../graphics-common/Pill";
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { getLineTraceTextSlots } from "../../presets/LineTrace/getLineTraceTextSlots";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartText } from "../ChartText";
 import { useChartTextSlots } from "../useChartTextSlots";
-import { Pill } from "../../graphics-common/Pill";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartDefinitions } from "./ChartDefinitions";
 import { ChartGrid } from "./ChartGrid";
 import { ChartLegend } from "./ChartLegend";
@@ -12,6 +11,7 @@ import { getTraceGeometryFromFrame } from "./getTraceGeometryFromFrame";
 import { ReferenceSeries } from "./ReferenceSeries";
 import { RevealedTrace } from "./RevealedTrace";
 import { TraceHead } from "./TraceHead";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Props } from "./LineTrace.types";
 import type { ReactNode } from "react";
 

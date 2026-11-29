@@ -1,8 +1,8 @@
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { Motion } from "../../../motion";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { ChartText } from "../ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { ChartText } from "../ChartText";
 import type { BarRaceFooterData } from "./BarRace.types";
 import type { ReactNode } from "react";
 

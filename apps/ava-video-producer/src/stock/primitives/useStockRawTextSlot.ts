@@ -5,6 +5,8 @@ import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextL
 /** Selects declared exact-data or raw text geometry for checked stock paint. */
 export function useStockRawTextSlot(id: string): SingleLineTextSlot {
   const slots = useContext(StockTextSlotsContext);
-  if (!slots) throw new Error("Missing stock text slots provider");
+  if (!slots) {
+    throw new Error("Missing stock text slots provider");
+  }
   return getStockRawTextSlot(slots, id);
 }

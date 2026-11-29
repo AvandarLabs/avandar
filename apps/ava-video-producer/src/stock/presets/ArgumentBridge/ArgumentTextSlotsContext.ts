@@ -16,9 +16,12 @@ export const ArgumentTextSlotsContext = createContext<
  */
 export function useArgumentTextSlot(id: string): CheckedWrappedTextSlotContext {
   const slots = useContext(ArgumentTextSlotsContext);
-  if (!slots) throw new Error("Missing argument text slots provider");
+  if (!slots) {
+    throw new Error("Missing argument text slots provider");
+  }
   const slot = getStockTextSlot(slots, id);
-  if (slot.policy === "single-line")
+  if (slot.policy === "single-line") {
     throw new Error(`Expected wrapped argument slot ${id}`);
+  }
   return { ...slot, checked: true };
 }

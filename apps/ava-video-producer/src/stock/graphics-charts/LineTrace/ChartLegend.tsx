@@ -1,5 +1,5 @@
-import { ChartText } from "../ChartText";
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { ChartText } from "../ChartText";
 import type { Drawing } from "./LineTrace.types";
 import type { ReactNode } from "react";
 

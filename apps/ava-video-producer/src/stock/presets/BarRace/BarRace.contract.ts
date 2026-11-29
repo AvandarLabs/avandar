@@ -1,5 +1,4 @@
 import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getBarRaceTextSlots } from "./getBarRaceTextSlots";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
 import { barRaceDefaultInput, barRaceFixtures } from "./BarRace.fixtures";
 import {
@@ -10,6 +9,7 @@ import {
   barRaceInputSchema,
   barRaceStructuralInputSchema,
 } from "./BarRace.schema";
+import { getBarRaceTextSlots } from "./getBarRaceTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */

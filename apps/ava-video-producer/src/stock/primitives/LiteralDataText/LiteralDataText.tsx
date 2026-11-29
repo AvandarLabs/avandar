@@ -19,16 +19,19 @@ type Props = {
 };
 
 function _getStyle(role: ResolvedTypeStyle, checked?: StockTextLayout) {
-  if (checked) return checked.style;
+  if (checked) {
+    return checked.style;
+  }
   const resolved = getTextStyleFromTypeStyle({
     role,
     sizePx: role.fontSize,
     defaultLineHeight: 1.3,
   });
-  if (!resolved.ok)
+  if (!resolved.ok) {
     throw new Error(
       `Invalid literal data style: ${JSON.stringify(resolved.issues)}`,
     );
+  }
   return resolved.value;
 }
 /**
@@ -50,8 +53,9 @@ export function LiteralDataText(props: Readonly<Props>): ReactNode {
       })
     : undefined;
   const style = _getStyle(data, checked);
-  if (style.profile === "classic")
+  if (style.profile === "classic") {
     return <ClassicLiteralDataText value={value} x={x} y={y} color={color} />;
+  }
   const genericProps = {
     value,
     x,

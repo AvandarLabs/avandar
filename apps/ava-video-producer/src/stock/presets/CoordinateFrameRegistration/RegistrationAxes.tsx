@@ -16,8 +16,9 @@ export function RegistrationAxes({
           textSlots,
           `axes.${index ? "target" : "source"}.${name}`,
         );
-        if (slot.policy !== "single-line")
+        if (slot.policy !== "single-line") {
           throw new Error(`Expected raw registration slot ${slot.slotId}`);
+        }
         return (
           <Text
             key={name}

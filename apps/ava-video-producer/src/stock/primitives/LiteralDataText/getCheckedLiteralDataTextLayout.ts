@@ -44,8 +44,9 @@ export function getCheckedLiteralDataTextLayout(
   options: Options,
 ): StockTextLayout {
   const { slot, role } = options;
-  if (!_doesContextMatch(options))
+  if (!_doesContextMatch(options)) {
     throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
   const measured = getStockTextLayoutFromSlot({
     ...slot,
     role,

@@ -1,9 +1,9 @@
+import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
 import {
   getEyebrowTextSlot,
   getPillTextSlot,
 } from "../../graphics-common/getSharedGraphicTextSlots";
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { LEGACY_DISPLAY_COPY } from "./legacyDisplayCopy";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -95,7 +95,9 @@ export function getChartSlot(
   const slot = slots.find((candidate) => {
     return candidate.slotId === slotId;
   });
-  if (!slot) throw new Error(`Missing chart text slot ${slotId}`);
+  if (!slot) {
+    throw new Error(`Missing chart text slot ${slotId}`);
+  }
   return slot;
 }
 /** Applies frame-local translation after intrinsic chart text layout. */

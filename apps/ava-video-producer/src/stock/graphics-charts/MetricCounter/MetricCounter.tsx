@@ -1,14 +1,14 @@
-import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import { getMetricCounterTextSlots } from "../../presets/MetricCounter/getMetricCounterTextSlots";
+import { Panel } from "../../graphics-common/Panel";
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { getMetricCounterTextSlots } from "../../presets/MetricCounter/getMetricCounterTextSlots";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartText } from "../ChartText";
 import { useChartTextSlots } from "../useChartTextSlots";
-import { Panel } from "../../graphics-common/Panel";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMetricCountFromFrame } from "./getMetricCountFromFrame";
 import { MetricBars } from "./MetricBars";
 import { MetricFigure } from "./MetricFigure";
 import { MetricHeading } from "./MetricHeading";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Props } from "./MetricCounter.types";
 import type { ReactNode } from "react";
 

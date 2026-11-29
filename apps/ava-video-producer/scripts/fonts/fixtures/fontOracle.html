@@ -20,10 +20,14 @@
   async function measureLiteralMarkup(markup, css) {
     const host = document.querySelector("#samples");
     host.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="600"><g transform="translate(200 350)">${markup}</g></svg>`;
-    const widths = Array.from(host.querySelectorAll("tspan"), (span) => span.getComputedTextLength());
+    const widths = Array.from(host.querySelectorAll("tspan"), (span) =>
+      span.getComputedTextLength(),
+    );
     const rectangles = Array.from(host.querySelectorAll("rect"), (rect) => ({
-      x: rect.x.baseVal.value, y: rect.y.baseVal.value,
-      width: rect.width.baseVal.value, height: rect.height.baseVal.value,
+      x: rect.x.baseVal.value,
+      y: rect.y.baseVal.value,
+      width: rect.width.baseVal.value,
+      height: rect.height.baseVal.value,
     }));
     const canvas = document.createElement("canvas");
     canvas.width = 3000;
@@ -34,7 +38,13 @@
     await image.decode();
     const context = canvas.getContext("2d");
     context.drawImage(image, 0, 0);
-    return { widths, rectangles, raster: _getInkFromPixels(context.getImageData(0, 0, canvas.width, canvas.height)) };
+    return {
+      widths,
+      rectangles,
+      raster: _getInkFromPixels(
+        context.getImageData(0, 0, canvas.width, canvas.height),
+      ),
+    };
   }
 
   function _applyAttributes(element, attributes) {

@@ -21,13 +21,15 @@ function _boundaryInput(preset: (typeof PRESETS)[number], label: string) {
       }),
     };
   }
-  if (preset === "radial-network")
+  if (preset === "radial-network") {
     return {
       ...stockContracts[preset].defaultInput,
       hub: { label, detail: "HUB" },
     };
-  if (preset === "plexus-field")
+  }
+  if (preset === "plexus-field") {
     return { ...stockContracts[preset].defaultInput, heading: label };
+  }
   const input = stockContracts[preset].defaultInput;
   return {
     ...input,
@@ -168,10 +170,11 @@ for (const preset of PRESETS) {
       { ...input, extra: true },
       {},
       ..._getInvalidCollections(preset),
-    ])
+    ]) {
       assert.throws(() => {
         return _report(preset, rawInput);
       });
+    }
   });
 }
 

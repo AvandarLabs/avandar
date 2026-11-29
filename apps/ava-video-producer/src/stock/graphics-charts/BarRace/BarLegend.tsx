@@ -1,6 +1,6 @@
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
-import { ChartText } from "../ChartText";
 import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
+import { ChartText } from "../ChartText";
 import type { BarLegendData } from "./BarRace.types";
 import type { ReactNode } from "react";
 

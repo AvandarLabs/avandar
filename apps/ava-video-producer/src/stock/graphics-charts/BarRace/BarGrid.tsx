@@ -1,6 +1,6 @@
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
-import { ChartText } from "../ChartText";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { ChartText } from "../ChartText";
 import type { BarGridData } from "./BarRace.types";
 import type { ReactNode } from "react";
 

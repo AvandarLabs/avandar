@@ -58,7 +58,7 @@ test("general inventories retain every repeated source and opacity-hidden string
   );
 });
 test("general defaults either match every generic line or reject the coexisting rising decoration", () => {
-  for (const preset of PRESETS)
+  for (const preset of PRESETS) {
     for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
       const slots = _slots(preset, stockContracts[preset].defaultInput, font);
       const report = getTextFitReportFromContent({
@@ -90,11 +90,12 @@ test("general defaults either match every generic line or reject the coexisting 
         return assertGeospatialSlotPaint(layout, markup);
       });
     }
+  }
 });
 
 test("all shipped fixtures declare explicit Classic and curated outcomes", () => {
-  for (const preset of PRESETS)
-    for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"])
+  for (const preset of PRESETS) {
+    for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
       for (const fixture of stockContracts[preset].fixtures) {
         const slots = _slots(preset, fixture.input, font);
         const report = getTextFitReportFromContent({
@@ -113,21 +114,22 @@ test("all shipped fixtures declare explicit Classic and curated outcomes", () =>
         if (supported) {
           const markup = _render(preset, font, 150, fixture.input);
           assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
-          if (font !== "arial")
+          if (font !== "arial") {
             Object.values(report.layouts).forEach((layout) => {
               return assertGeospatialSlotPaint(layout, markup);
             });
+          }
         } else {
           assert.throws(() => {
             return _render(preset, font, 150, fixture.input);
           }, new RegExp(preset));
-          if (preset === "argument-bridge" && fixture.id === "dense")
+          if (preset === "argument-bridge" && fixture.id === "dense") {
             assert.ok(
               report.issues.some((issue) => {
                 return issue.reason === "unsupported-sequence";
               }),
             );
-          else
+          } else {
             assert.ok(
               report.issues.some((issue) => {
                 return (
@@ -138,8 +140,11 @@ test("all shipped fixtures declare explicit Classic and curated outcomes", () =>
                 );
               }),
             );
+          }
         }
       }
+    }
+  }
 });
 
 test("the real font boundary rejects wide Grove choice ink but admits Circuit at identical geometry", () => {
@@ -157,11 +162,11 @@ test("the real font boundary rejects wide Grove choice ink but admits Circuit at
       slots: _slots("actor-attribution-split", input, font),
     });
     assert.equal(report.ok, font === "jetbrainsMono");
-    if (font === "jetbrainsMono")
+    if (font === "jetbrainsMono") {
       assert.doesNotThrow(() => {
         return _render("actor-attribution-split", font, 150, input);
       });
-    else {
+    } else {
       assert.deepEqual(
         report.issues.map((issue) => {
           return [issue.slotId, issue.reason];
@@ -262,8 +267,9 @@ test("attribution conditional guides never add text and moving groups keep the s
       input,
     );
     assert.doesNotMatch(markup, /data-action-guide=/);
-    for (const layout of Object.values(report.layouts))
+    for (const layout of Object.values(report.layouts)) {
       assertGeospatialSlotPaint(layout, markup);
+    }
     assert.match(
       markup,
       /data-stamp-event="event-1" transform="translate\([^)]+\)"/,
@@ -332,7 +338,7 @@ test("checked general schemas preserve every original invalid fixture and omitte
 });
 test("large legacy tracking edits retain Classic admission and fixed authored sizes", async () => {
   const { getGeospatialHugeSource } = await import("./geospatialSlotFixtures");
-  for (const preset of PRESETS)
+  for (const preset of PRESETS) {
     for (const font of ["arial", "figtreeStudio"]) {
       const source = getGeospatialHugeSource(font);
       const slots = _slots(
@@ -352,7 +358,7 @@ test("large legacy tracking edits retain Classic admission and fixed authored si
           return slot.fontSize <= 24;
         }),
       );
-      if (font === "arial")
+      if (font === "arial") {
         assert.doesNotThrow(() => {
           return _render(
             preset,
@@ -362,7 +368,7 @@ test("large legacy tracking edits retain Classic admission and fixed authored si
             source,
           );
         });
-      else
+      } else {
         assert.throws(() => {
           return _render(
             preset,
@@ -372,5 +378,7 @@ test("large legacy tracking edits retain Classic admission and fixed authored si
             source,
           );
         }, new RegExp(preset));
+      }
     }
+  }
 });

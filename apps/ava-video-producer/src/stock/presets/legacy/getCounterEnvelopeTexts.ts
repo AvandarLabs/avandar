@@ -44,21 +44,25 @@ export function getCounterEnvelopeTexts({
   grouped?: boolean;
   slot: SingleLineTextSlot;
 }>): readonly string[] | undefined {
-  if ((slot.anchor ?? "start") !== "start")
+  if ((slot.anchor ?? "start") !== "start") {
     throw new Error("Chart counter envelopes require a start anchor");
+  }
   const resolved = getTextStyleFromTypeStyle({
     role: slot.role,
     sizePx: slot.fontSize,
     defaultLineHeight: 1.3,
   });
-  if (!resolved.ok || resolved.value.profile === "classic") return undefined;
+  if (!resolved.ok || resolved.value.profile === "classic") {
+    return undefined;
+  }
   if (
     ![minimum, maximum].every(Number.isSafeInteger) ||
     minimum > 0 ||
     maximum < 0 ||
     Math.max(-minimum, maximum) > 9999999
-  )
+  ) {
     throw new Error(`${slot.item}/${slot.slotId}: invalid-input counterRange`);
+  }
   return _getCachedWitnesses({
     minimum,
     maximum,
@@ -97,7 +101,9 @@ function _getCachedWitnesses(
       return { ok: true, value: _getWitnesses({ ...range, style }) };
     },
   });
-  if (!cached.ok) throw new Error("Counter envelope cache failed");
+  if (!cached.ok) {
+    throw new Error("Counter envelope cache failed");
+  }
   return cached.value;
 }
 
@@ -118,7 +124,9 @@ function _getWitnesses({
 }>): readonly string[] {
   const zero: Candidate = { digits: "0", text: "0", tight: false };
   const candidates: Candidate[] = [zero];
-  if (hasNegativeZero) candidates.push({ ...zero, digits: "-0", text: "-0" });
+  if (hasNegativeZero) {
+    candidates.push({ ...zero, digits: "-0", text: "-0" });
+  }
   for (const [bound, sign] of [
     [maximum, ""],
     [-minimum, "-"],
@@ -177,6 +185,26 @@ function _getScores(run: TextRun): readonly number[] {
     run.inkBounds?.yMax ?? 0,
   ];
 }
+type MeasuredCandidate = {
+  candidate: Candidate;
+  run: ReturnType<typeof getTextRunFromText>;
+};
+function _pickObjectiveWinner(
+  measured: readonly MeasuredCandidate[],
+  objective: number,
+): Candidate | undefined {
+  return measured.reduce<MeasuredCandidate | undefined>((best, entry) => {
+    if (!entry.run.ok) {
+      return best;
+    }
+    return !best ||
+      !best.run.ok ||
+      _getScores(entry.run.value)[objective] >
+        _getScores(best.run.value)[objective]
+      ? entry
+      : best;
+  }, undefined)?.candidate;
+}
 function _retainExtrema(
   candidates: readonly Candidate[],
   style: TextStyle,
@@ -195,20 +223,11 @@ function _retainExtrema(
     .map((entry) => {
       return entry.candidate;
     });
-  if (failures.length) return failures.slice(0, 1);
+  if (failures.length) {
+    return failures.slice(0, 1);
+  }
   const winners = Array.from({ length: 6 }, (_, objective) => {
-    return measured.reduce<(typeof measured)[number] | undefined>(
-      (best, entry) => {
-        if (!entry.run.ok) return best;
-        return !best ||
-          !best.run.ok ||
-          _getScores(entry.run.value)[objective] >
-            _getScores(best.run.value)[objective]
-          ? entry
-          : best;
-      },
-      undefined,
-    )?.candidate;
+    return _pickObjectiveWinner(measured, objective);
   }).filter((candidate): candidate is Candidate => {
     return candidate !== undefined;
   });

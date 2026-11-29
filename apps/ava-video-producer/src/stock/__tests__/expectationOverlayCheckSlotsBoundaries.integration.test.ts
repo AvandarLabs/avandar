@@ -129,10 +129,11 @@ test("expectation disabled inputs and unused verdict copy stay absent while erro
     { ...base, tests: [] },
     { ...base, tests: [{ ...base.tests[0], expected: "W".repeat(21) }] },
     { ...base, tests: [base.tests[0], base.tests[0]] },
-  ])
+  ]) {
     assert.throws(() => {
       return fixtures.slots(preset, invalid);
     });
+  }
 });
 
 test("expectation Classic literal admission and conditional glyph neighbors remain explicit", () => {

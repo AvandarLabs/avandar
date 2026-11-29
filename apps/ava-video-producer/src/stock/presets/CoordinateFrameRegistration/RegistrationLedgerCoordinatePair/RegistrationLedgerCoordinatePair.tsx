@@ -27,10 +27,11 @@ export function RegistrationLedgerCoordinatePair({
               slots,
               `landmarks.${point.index}.${name}`,
             );
-            if (slot.policy === "single-line")
+            if (slot.policy === "single-line") {
               throw new Error(
                 `Expected wrapped registration slot ${slot.slotId}`,
               );
+            }
             return (
               <FitText
                 key={name}

@@ -92,7 +92,7 @@ function _getRegion(
   const arrival = getEvidenceLateArrivalBounds(theme);
   let top = cell.y + 0.5;
   let bottom = cell.y + cell.height - 0.5;
-  if (!output && index === lastIndex)
+  if (!output && index === lastIndex) {
     top = Math.max(
       top,
       geometry.cell(index - 1).y +
@@ -100,11 +100,13 @@ function _getRegion(
         0.5 -
         arrival.minimum,
     );
-  if (!output && index < lastIndex)
+  }
+  if (!output && index < lastIndex) {
     bottom = Math.min(
       bottom,
       geometry.cell(lastIndex).y + arrival.minimum - 0.5,
     );
+  }
   const stroke =
     makeVideoShapeScalesFromSemanticTokens(theme.semantic).stroke(
       theme.semantic.stroke.default,

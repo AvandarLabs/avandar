@@ -1,6 +1,6 @@
-import { useChartTextSlots } from "../useChartTextSlots";
 import { getBarRaceTextSlots } from "../../presets/BarRace/getBarRaceTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useChartTextSlots } from "../useChartTextSlots";
 import { BarGrid } from "./BarGrid";
 import { BarLegend } from "./BarLegend";
 import { BarRaceFooter } from "./BarRaceFooter";

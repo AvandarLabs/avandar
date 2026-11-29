@@ -12,9 +12,7 @@ type Props = {
   color: string;
 };
 
-/**
- * Renders the optional literal record ID tab for `DuplicateCandidateCopy`.
- */
+/** Renders the optional literal record ID tab for `DuplicateCandidateCopy`. */
 export function DuplicateCandidateId({
   groupIndex,
   recordIndex,

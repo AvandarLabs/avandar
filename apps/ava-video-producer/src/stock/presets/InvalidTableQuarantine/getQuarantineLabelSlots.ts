@@ -88,8 +88,9 @@ function _getBounds(
   kind: "side" | "heading" | "reload",
 ): StockTextRectangle {
   const scales = makeVideoShapeScalesFromSemanticTokens(theme.semantic);
-  if (kind === "heading")
+  if (kind === "heading") {
     return { x: 0, y: 0, width: 960, height: geometry.frame.y - 0.5 };
+  }
   const verdict = getQuarantineVerdictBounds(
     input,
     scales.stroke(theme.semantic.stroke.emphasis),

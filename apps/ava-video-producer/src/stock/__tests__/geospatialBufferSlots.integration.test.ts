@@ -88,10 +88,11 @@ test("buffer actual paint agrees with pure generic layouts and classic counts", 
       assert.equal(report.ok, true, `${font}:${JSON.stringify(report.issues)}`);
       const markup = _render(fixture.input, source);
       assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
-      if (font !== "arial")
+      if (font !== "arial") {
         Object.values(report.layouts).forEach((layout) => {
           return assertGeospatialSlotPaint(layout, markup);
         });
+      }
     }
   }
 });
@@ -125,14 +126,15 @@ test("buffer unbudgeted classic raw roles stay admitted while generic enforces a
       slots: _slots(DEFAULT_INPUT, source),
     });
     assert.equal(report.ok, font === "arial");
-    if (font === "arial")
+    if (font === "arial") {
       assert.doesNotThrow(() => {
         return _render(DEFAULT_INPUT, source);
       });
-    else
+    } else {
       assert.throws(() => {
         return _render(DEFAULT_INPUT, source);
       }, /locations\.(ratio|0\.number)/);
+    }
   }
 });
 test("buffer hidden result inventory preserves actual early paint conditions", () => {

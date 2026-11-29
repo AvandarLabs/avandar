@@ -1,6 +1,4 @@
-/**
- * Curated test theme snapshots for themed text-fit integration tests.
- */
+/** Curated test theme snapshots for themed text-fit integration tests. */
 import { makeVideoThemeLibraryFromDocuments } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import {
   VideoThemeSnapshots,

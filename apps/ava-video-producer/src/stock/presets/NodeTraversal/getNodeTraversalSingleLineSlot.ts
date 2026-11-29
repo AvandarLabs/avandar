@@ -10,7 +10,8 @@ export function getNodeTraversalSingleLineSlot(
   const slot = slots.find((candidate) => {
     return candidate.slotId === slotId;
   });
-  if (!slot || slot.policy !== "single-line")
+  if (!slot || slot.policy !== "single-line") {
     throw new Error(`Missing traversal slot: ${slotId}`);
+  }
   return slot;
 }

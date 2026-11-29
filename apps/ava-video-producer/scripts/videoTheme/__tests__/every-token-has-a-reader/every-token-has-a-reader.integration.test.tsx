@@ -373,14 +373,24 @@ test("studio semantic font and numeric tokens have actual renderer readers", () 
     "tabular-nums",
   );
   const figtreeDoc = BUILT_IN_VIDEO_THEMES.get("figtree-studio");
-  assert.equal(
-    figtreeDoc?.other?.video?.semantic?.text?.graphic?.data?.family,
-    "$atomic.fontFamily.primary",
-  );
-  assert.equal(
-    figtreeDoc?.other?.video?.semantic?.text?.graphic?.code?.family,
-    "$atomic.fontFamily.code",
-  );
+  const figtreeGraphic = (
+    figtreeDoc?.other as
+      | Readonly<{
+          video?: Readonly<{
+            semantic?: Readonly<{
+              text?: Readonly<{
+                graphic?: Readonly<{
+                  data?: Readonly<{ family?: string }>;
+                  code?: Readonly<{ family?: string }>;
+                }>;
+              }>;
+            }>;
+          }>;
+        }>
+      | undefined
+  )?.video?.semantic?.text?.graphic;
+  assert.equal(figtreeGraphic?.data?.family, "$atomic.fontFamily.primary");
+  assert.equal(figtreeGraphic?.code?.family, "$atomic.fontFamily.code");
   assert.ok(LIVE_TOKEN_PATHS.has("atomic.fontFamily"));
   assert.ok(LIVE_TOKEN_PATHS.has("atomic.fontWeight"));
   assert.ok(LIVE_TOKEN_PATHS.has("text.graphic.data"));

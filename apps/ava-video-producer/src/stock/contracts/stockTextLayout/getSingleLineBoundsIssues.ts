@@ -51,7 +51,9 @@ export function getSingleLineBoundsIssues(
         : [];
     }),
   );
-  if (!bounds) return [];
+  if (!bounds) {
+    return [];
+  }
   // Generic presentation fixes round joins, whose ink outset is half a stroke.
   const stroke = (slot.role.strokeWidth ?? 0) / 2;
   const requiredBounds = {

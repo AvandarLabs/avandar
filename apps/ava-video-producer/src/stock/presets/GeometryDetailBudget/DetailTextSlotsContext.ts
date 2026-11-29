@@ -8,6 +8,8 @@ export const DetailTextSlotsContext = createContext<readonly TextSlot[] | null>(
 /** Reads the complete fixed detail text inventory. */
 export function useDetailTextSlots(): readonly TextSlot[] {
   const slots = useContext(DetailTextSlotsContext);
-  if (!slots) throw new Error("Missing detail text slots provider");
+  if (!slots) {
+    throw new Error("Missing detail text slots provider");
+  }
   return slots;
 }

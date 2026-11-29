@@ -1,6 +1,6 @@
 import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
-import { getLineTraceTextSlots } from "./getLineTraceTextSlots";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
+import { getLineTraceTextSlots } from "./getLineTraceTextSlots";
 import {
   LINE_TRACE_DEFAULT_INPUT,
   lineTraceFixtures,

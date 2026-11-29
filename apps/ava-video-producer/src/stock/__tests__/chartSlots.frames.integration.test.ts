@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeVideoMotionFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { getMetricCountFromFrame } from "../graphics-charts/MetricCounter/getMetricCountFromFrame";
-import { getRaceProgressFromFrame } from "../graphics-charts/BarRace/getRaceProgressFromFrame";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
-import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCounterTextSlots";
-import { getBarRaceRowSlots } from "../presets/BarRace/getBarRaceTextSlots";
-import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { stockContracts } from "../registry/stockContracts";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
+import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { getRaceProgressFromFrame } from "../graphics-charts/BarRace/getRaceProgressFromFrame";
+import { getMetricCountFromFrame } from "../graphics-charts/MetricCounter/getMetricCountFromFrame";
+import { getBarRaceRowSlots } from "../presets/BarRace/getBarRaceTextSlots";
+import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCounterTextSlots";
+import { stockContracts } from "../registry/stockContracts";
 import {
   getChartSource,
   renderChart,

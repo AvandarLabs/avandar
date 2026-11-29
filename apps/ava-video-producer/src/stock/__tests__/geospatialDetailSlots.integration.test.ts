@@ -72,7 +72,7 @@ test("detail pure inventory retains event rows and complete animated count envel
   );
 });
 test("detail fixed-size fixture paint agrees with pure reports", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"])
+  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
     for (const fixture of contract.fixtures) {
       const source = getScopedVideoThemeSource({
           outer: getChartSource(font),
@@ -130,11 +130,13 @@ test("detail fixed-size fixture paint agrees with pure reports", () => {
       );
       const markup = _render(fixture.input, source);
       assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
-      if (font !== "arial")
+      if (font !== "arial") {
         Object.values(report.layouts).forEach((layout) => {
           return assertGeospatialSlotPaint(layout, markup);
         });
+      }
     }
+  }
 });
 test("detail structural capability retains original invalid boundaries", () => {
   const capability = stockContracts["geometry-detail-budget"].textLayout;

@@ -1,7 +1,7 @@
-import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Pill } from "../../graphics-common/Pill";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import type { MetricHeadingData } from "./MetricCounter.types";
 import type { ReactNode } from "react";

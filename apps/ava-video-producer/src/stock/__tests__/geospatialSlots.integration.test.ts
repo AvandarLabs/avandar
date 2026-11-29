@@ -104,9 +104,12 @@ test("registration report and SVG retain every fixture string with stable field 
       );
       assert.deepEqual(Object.keys(report.layouts), _expected(fixture.input));
       const markup = _render(fixture.input, source);
-      if (font !== "arial") _assertPositions(report, markup);
-      if (font === "arial") assert.doesNotMatch(markup, /data-text-slot=/);
-      else
+      if (font !== "arial") {
+        _assertPositions(report, markup);
+      }
+      if (font === "arial") {
+        assert.doesNotMatch(markup, /data-text-slot=/);
+      } else {
         assert.deepEqual(
           [...markup.matchAll(/<text[^>]*data-text-slot="([^"]+)"/g)]
             .map((match) => {
@@ -115,6 +118,7 @@ test("registration report and SVG retain every fixture string with stable field 
             .sort(),
           _expected(fixture.input).sort(),
         );
+      }
       assert.equal(
         [...markup.matchAll(/<text\b/g)].length,
         _expected(fixture.input).length,
@@ -156,10 +160,11 @@ test("registration raw numbers preserve classic unbudgeted role edits while gene
 });
 
 test("registration structural capability rejects malformed complete input and keeps omitted defaults independent", () => {
-  for (const input of INVALID_INPUTS)
+  for (const input of INVALID_INPUTS) {
     assert.throws(() => {
       return _slots(input);
     });
+  }
   const first = parseStockInput({ preset: PRESET });
   first.landmarks[0].label = "Changed";
   assert.equal(
@@ -182,7 +187,7 @@ test("wrapped slot actual bounds include later line ink and checked drawing uses
   };
   const result = getStockTextLayoutFromSlot(invalid);
   assert.equal(result.ok, false);
-  if (!result.ok)
+  if (!result.ok) {
     assert.ok(
       result.issues.some((issue) => {
         return (
@@ -191,6 +196,7 @@ test("wrapped slot actual bounds include later line ink and checked drawing uses
         );
       }),
     );
+  }
 });
 
 test("fixed-size registration number passes Figtree and fails JetBrains at the same real boundary", () => {

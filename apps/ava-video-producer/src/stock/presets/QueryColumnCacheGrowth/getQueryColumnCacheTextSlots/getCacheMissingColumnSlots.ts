@@ -51,9 +51,7 @@ function _getMissingCardBounds(
   };
 }
 
-/**
- * Declares missing-column callout slots for `getQueryColumnCacheTextSlots`.
- */
+/** Declares missing-column callout slots for `getQueryColumnCacheTextSlots`. */
 export function getCacheMissingColumnSlots(
   input: Readonly<Input>,
   missingIds: readonly string[],

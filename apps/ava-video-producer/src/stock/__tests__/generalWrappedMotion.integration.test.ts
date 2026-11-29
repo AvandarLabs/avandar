@@ -127,7 +127,7 @@ test("all twelve admitted primary instances paint attribution labels at checked 
     ...original,
     copy: { ...original.copy, choice: "Choose accounts" },
   };
-  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"])
+  for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
     for (const weight of ["400", "500", "600", "700"]) {
       const source = getScopedVideoThemeSource({
         outer: getChartSource(font),
@@ -173,6 +173,7 @@ test("all twelve admitted primary instances paint attribution labels at checked 
       assert.match(markup, new RegExp(`font-weight="${weight}"`));
       assert.equal((markup.match(/data-text-slot=/g) ?? []).length, 19);
     }
+  }
 });
 
 test("repeated attribution paint points to actual source accounts after source reordering", () => {

@@ -3,11 +3,11 @@ import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
-import { stockContracts } from "../registry/stockContracts";
 import {
   barRaceInputSchema,
   barRaceStructuralInputSchema,
 } from "../presets/BarRace/BarRace.schema";
+import { stockContracts } from "../registry/stockContracts";
 import {
   CHART_PRESETS,
   getChartReport,
@@ -87,10 +87,11 @@ for (const preset of CHART_PRESETS) {
         : { ...stockContracts[preset].defaultInput, heading: "x".repeat(53) };
     assert.equal(capability.structuralSchema.safeParse(tooLong).success, false);
 
-    for (const rawInput of [null, {}, { ...first, extra: true }])
+    for (const rawInput of [null, {}, { ...first, extra: true }]) {
       assert.throws(() => {
         return parseStockInput({ preset, theme, rawInput });
       });
+    }
     const rawInput =
       preset === "metric-counter"
         ? { ...stockContracts[preset].defaultInput, label: "مرحبا" }
@@ -207,7 +208,7 @@ test("structural chart schemas retain numeric range rank and reference semantics
       rawInput: { ...line, reference: [0, 1] },
     });
   }, /sample periods/);
-  for (const value of [-1, 0.1, 1000000])
+  for (const value of [-1, 0.1, 1000000]) {
     assert.throws(() => {
       return parseStockInput({
         preset: "metric-counter",
@@ -215,6 +216,7 @@ test("structural chart schemas retain numeric range rank and reference semantics
         rawInput: { ...stockContracts["metric-counter"].defaultInput, value },
       });
     });
+  }
   assert.doesNotThrow(() => {
     return parseStockInput({
       preset: "metric-counter",

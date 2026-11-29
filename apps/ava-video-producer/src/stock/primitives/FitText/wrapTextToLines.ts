@@ -50,7 +50,9 @@ type FittedOptions = Readonly<
 >;
 function _assertContext(options: FittedOptions): void {
   const context = options.slotContext;
-  if (!context || !("checked" in context) || context.checked !== true) return;
+  if (!context || !("checked" in context) || context.checked !== true) {
+    return;
+  }
   const fields = [
     "fontId",
     "fontFamily",

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { getChartTextSlot } from "../presets/legacy/getChartTextSlot";
 import { getChartSource } from "./chartSlots.fixtures";
 
 test("counter witnesses fail under the canonical slot while primary text fits", () => {
@@ -24,12 +24,13 @@ test("counter witnesses fail under the canonical slot while primary text fits", 
     envelopeTexts: ["999999"],
   });
   assert.equal(result.ok, false);
-  if (!result.ok)
+  if (!result.ok) {
     assert.ok(
       result.issues.every((issue) => {
         return issue.slotId === "value";
       }),
     );
+  }
 });
 
 test("generic counters ignore classic admission policies for current text and witnesses", () => {
@@ -50,34 +51,35 @@ test("generic counters ignore classic admission policies for current text and wi
     { policy: "unbounded" },
   ] as const;
   policies.forEach((classicValidation) => {
-    [
-      { text: "999999" },
-      { text: "1", envelopeTexts: ["999999"] },
-    ].forEach((state) => {
-      const result = getStockTextLayoutFromSlot({
-        ...slot,
-        ...state,
-        classicValidation,
-      });
-      assert.equal(result.ok, false);
-      if (!result.ok) {
-        assert.ok(
-          result.issues.every((issue) => {
-            return issue.item === "metric-counter" && issue.slotId === "value";
-          }),
-        );
-      }
-    });
+    [{ text: "999999" }, { text: "1", envelopeTexts: ["999999"] }].forEach(
+      (state) => {
+        const result = getStockTextLayoutFromSlot({
+          ...slot,
+          ...state,
+          classicValidation,
+        });
+        assert.equal(result.ok, false);
+        if (!result.ok) {
+          assert.ok(
+            result.issues.every((issue) => {
+              return (
+                issue.item === "metric-counter" && issue.slotId === "value"
+              );
+            }),
+          );
+        }
+      },
+    );
   });
 });
 
+import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
+import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
+import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import {
   getCounterEnvelopeTexts,
   buildChartCounterText,
 } from "../presets/legacy/getCounterEnvelopeTexts";
-import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
-import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
 import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCounterTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 
@@ -190,12 +192,13 @@ test("proportional intermediate integers overflow when both endpoint strings fit
     envelopeTexts: witnesses,
   });
   assert.equal(failed.ok, false);
-  if (!failed.ok)
+  if (!failed.ok) {
     assert.ok(
       failed.issues.every((issue) => {
         return issue.slotId === "value";
       }),
     );
+  }
 });
 
 test("canonical layouts keep primary run while reporting a bounded union and reject invalid collections", () => {
@@ -221,7 +224,9 @@ test("canonical layouts keep primary run while reporting a bounded union and rej
       envelopeTexts: texts,
     });
     assert.equal(failed.ok, false);
-    if (!failed.ok) assert.equal(failed.issues[0].field, "envelopeTexts");
+    if (!failed.ok) {
+      assert.equal(failed.issues[0].field, "envelopeTexts");
+    }
   }
   assert.throws(() => {
     return getCounterEnvelopeTexts({

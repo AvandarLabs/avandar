@@ -66,16 +66,17 @@ function _ids(input: Input) {
   ];
 }
 test("grid inventories include all cells, raw values, moving tokens and source identities", () => {
-  for (const fixture of contract.fixtures)
+  for (const fixture of contract.fixtures) {
     assert.deepEqual(
       _slots(fixture.input).map((slot) => {
         return slot.slotId;
       }),
       _ids(fixture.input),
     );
+  }
 });
 test("grid fixed paint agrees with pure layouts and preserves local token frames", () => {
-  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"])
+  for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
     for (const fixture of contract.fixtures) {
       const source = getChartSource(font),
         slots = _slots(fixture.input, source);
@@ -121,7 +122,7 @@ test("grid fixed paint agrees with pure layouts and preserves local token frames
       );
       const markup = _render(fixture.input, source);
       assert.equal((markup.match(/<text\b/g) ?? []).length, slots.length);
-      if (font !== "arial")
+      if (font !== "arial") {
         Object.values(report.layouts)
           .filter((layout) => {
             return !layout.slot.slotId.endsWith(".token");
@@ -129,7 +130,9 @@ test("grid fixed paint agrees with pure layouts and preserves local token frames
           .forEach((layout) => {
             return assertGeospatialSlotPaint(layout, markup);
           });
+      }
     }
+  }
 });
 test("grid checked structural capability retains original semantic details", () => {
   const capability = stockContracts["spatial-grid-binning"].textLayout;
@@ -180,12 +183,13 @@ test("grid co-moving token ink and circle bounds receive the identical current p
     ],
   ] as const) {
     const markup = _render(DEFAULT_INPUT, source, frame);
-    for (const [index, [x, y]] of poses.entries())
+    for (const [index, [x, y]] of poses.entries()) {
       assertGeospatialSlotPaint(
         report.layouts[`points.${index}.token`],
         markup,
         { x, y },
       );
+    }
   }
   const slot = report.layouts["points.0.token"].slot;
   assert.equal(slot.x, 0);
@@ -266,20 +270,22 @@ test("grid classic raw role edits stay unbounded while generic circle ink reject
       slots: _slots(DEFAULT_INPUT, source),
     });
     assert.equal(report.ok, font === "arial");
-    if (font !== "arial")
+    if (font !== "arial") {
       assert.ok(
         report.issues.some((issue) => {
           return issue.slotId === "points.0.token";
         }),
       );
-    if (font === "arial")
+    }
+    if (font === "arial") {
       assert.doesNotThrow(() => {
         return _render(DEFAULT_INPUT, source);
       });
-    else
+    } else {
       assert.throws(() => {
         return _render(DEFAULT_INPUT, source);
       }, /spatial-grid-binning\//);
+    }
   }
 });
 

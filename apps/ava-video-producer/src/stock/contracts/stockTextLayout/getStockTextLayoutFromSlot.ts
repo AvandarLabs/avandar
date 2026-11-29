@@ -178,7 +178,9 @@ function _getGenericLayout(
   }
   const boundsInputIssues =
     slot.policy === "single-line" ? [] : getSingleLineBoundsInputIssues(slot);
-  if (boundsInputIssues.length) return _getFailure(slot, boundsInputIssues);
+  if (boundsInputIssues.length) {
+    return _getFailure(slot, boundsInputIssues);
+  }
   const measured =
     slot.policy === "single-line"
       ? getSingleLineTextLayout(slot, style)
@@ -201,7 +203,9 @@ function _getGenericLayout(
     slot.policy === "single-line"
       ? []
       : getSingleLineBoundsIssues(slot, measured.value);
-  if (boundsIssues.length) return _getFailure(slot, boundsIssues);
+  if (boundsIssues.length) {
+    return _getFailure(slot, boundsIssues);
+  }
   const envelope = getSingleLineTextEnvelope(slot, style, measured.value);
   if (!envelope.ok) {
     return _getFailure(slot, envelope.issues);

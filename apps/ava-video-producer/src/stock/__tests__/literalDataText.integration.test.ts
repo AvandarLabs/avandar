@@ -98,7 +98,9 @@ test("literal preflight substitutes controls before single-line validation and r
   const value = "a e\u0301\r\n\t\u00a0";
   const result = getStockTextLayoutFromSlot(_slot(value));
   assert.equal(result.ok, true, JSON.stringify(result));
-  if (!result.ok || result.value.profile !== "generic") return;
+  if (!result.ok || result.value.profile !== "generic") {
+    return;
+  }
   const layout = result.value.layout,
     run = layout.lines[0].run;
   assert.equal(layout.originalText, value);
@@ -152,7 +154,9 @@ test("marker underline ink participates in exact anchored bounds", () => {
   const slot = _slot(" ", _source("inter")),
     accepted = getStockTextLayoutFromSlot(slot);
   assert.equal(accepted.ok, true, JSON.stringify(accepted));
-  if (!accepted.ok || accepted.value.profile !== "generic") return;
+  if (!accepted.ok || accepted.value.profile !== "generic") {
+    return;
+  }
   const run = accepted.value.layout.lines[0].run;
   assert.equal(run.inkBounds?.yMax, (513 / 2048) * 12);
   const exactBottom = slot.y + (513 / 2048) * 12;
@@ -161,7 +165,9 @@ test("marker underline ink participates in exact anchored bounds", () => {
     availableBounds: { x: 0, y: 0, width: 960, height: exactBottom - 0.001 },
   });
   assert.equal(rejected.ok, false);
-  if (rejected.ok) return;
+  if (rejected.ok) {
+    return;
+  }
   assert.equal(rejected.issues[0].reason, "height-overflow");
   assert.equal(rejected.issues[0].field, "availableBounds");
   assert.equal(rejected.issues[0].item, "literal-test");
@@ -237,7 +243,9 @@ test("every admitted primary weight closes the complete literal marker repertoir
     };
     const result = getLiteralTextRunFromText({ text: " \t\n\r\u00a0", style });
     assert.equal(result.ok, true, JSON.stringify(result));
-    if (!result.ok) continue;
+    if (!result.ok) {
+      continue;
+    }
     assert.equal(result.value.text, "·⇥↵␍␣");
     assert.equal(result.value.graphemes.length, 5);
     assert.equal(
@@ -264,7 +272,9 @@ test("literal coverage failures retain whole authored ranges and never substitut
   ] as const) {
     const result = getStockTextLayoutFromSlot(_slot(text));
     assert.equal(result.ok, false, text);
-    if (result.ok) continue;
+    if (result.ok) {
+      continue;
+    }
     assert.equal(result.issues[0].reason, reason);
     assert.equal(result.issues[0].start, start);
     assert.equal(result.issues[0].end, end);
@@ -283,7 +293,7 @@ test("literal runs reject absent explicit fallback bindings and bounded-input vi
     style: { ...resolved.value, fallbacks: [] },
   });
   assert.equal(missing.ok, false);
-  if (!missing.ok)
+  if (!missing.ok) {
     assert.deepEqual(
       missing.issues.map(({ reason, start, end }) => {
         return [reason, start, end];
@@ -293,18 +303,23 @@ test("literal runs reject absent explicit fallback bindings and bounded-input vi
         ["missing-glyph", 0, 2],
       ],
     );
+  }
   const overlength = getLiteralTextRunFromText({
     text: "x".repeat(32769),
     style: resolved.value,
   });
   assert.equal(overlength.ok, false);
-  if (!overlength.ok) assert.equal(overlength.issues[0].field, "textLength");
+  if (!overlength.ok) {
+    assert.equal(overlength.issues[0].field, "textLength");
+  }
   const expanded = getLiteralTextRunFromText({
     text: "\r\n".repeat(4097),
     style: resolved.value,
   });
   assert.equal(expanded.ok, false);
-  if (!expanded.ok) assert.equal(expanded.issues[0].field, "graphemes");
+  if (!expanded.ok) {
+    assert.equal(expanded.issues[0].field, "graphemes");
+  }
 });
 test("literal slot helper stays Node-only and preserves caller geometry and role identity", async () => {
   const source = _source(),
@@ -439,8 +454,9 @@ test("literal figures and tracking select actual digit glyphs and positioned mar
     style: { ...resolved.value, features: { ligatures: true } },
   });
   assert.equal(invalid.ok, false);
-  if (!invalid.ok)
+  if (!invalid.ok) {
     assert.equal(invalid.issues[0].reason, "unsupported-feature");
+  }
 });
 test("literal display policy leaves ordinary single-line control admission unchanged", () => {
   const result = getStockTextLayoutFromSlot({
@@ -448,7 +464,9 @@ test("literal display policy leaves ordinary single-line control admission uncha
     displayPolicy: undefined,
   });
   assert.equal(result.ok, false);
-  if (!result.ok) assert.equal(result.issues[0].field, "single-line");
+  if (!result.ok) {
+    assert.equal(result.issues[0].field, "single-line");
+  }
   const envelope = getStockTextLayoutFromSlot({
     ..._slot("a"),
     envelopeTexts: ["\r\n\t"],

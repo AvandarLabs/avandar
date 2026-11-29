@@ -11,6 +11,8 @@ export const AttributionTextSlotsContext = createContext<
  */
 export function useAttributionTextSlots(): readonly TextSlot[] {
   const slots = useContext(AttributionTextSlotsContext);
-  if (!slots) throw new Error("Missing attribution text slots provider");
+  if (!slots) {
+    throw new Error("Missing attribution text slots provider");
+  }
   return slots;
 }

@@ -54,7 +54,9 @@ function _getRoughNeighbor(
   index: number,
 ): Partial<SingleLineTextSlot> {
   const kind = theme.semantic.sketch.shape.roughness ? "shape" : "box";
-  if (!theme.semantic.sketch[kind].roughness) return {};
+  if (!theme.semantic.sketch[kind].roughness) {
+    return {};
+  }
   return {
     unsupportedGeometry: kind === "shape" ? "rough-shape" : "rough-box",
     unsupportedGeometryField: `sketch.${kind}`,

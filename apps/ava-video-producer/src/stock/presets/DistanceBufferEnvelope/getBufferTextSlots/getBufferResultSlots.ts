@@ -23,7 +23,9 @@ export function getBufferResultSlots(
   const ledgerIndex = getBufferIncludedLocations(input).findIndex(
     propEq("index", index),
   );
-  if (ledgerIndex < 0) return [];
+  if (ledgerIndex < 0) {
+    return [];
+  }
   return [
     {
       ...getGeospatialLabelSlot(

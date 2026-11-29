@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
+import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
+import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { getBarRaceRowSlots } from "../presets/BarRace/getBarRaceTextSlots";
 import { getChartCounterRange } from "../presets/legacy/getChartCounterRange";
 import {
   getCounterEnvelopeTexts,
   buildChartCounterText,
 } from "../presets/legacy/getCounterEnvelopeTexts";
 import { getMetricCounterValueSlot } from "../presets/MetricCounter/getMetricCounterTextSlots";
-import { getBarRaceRowSlots } from "../presets/BarRace/getBarRaceTextSlots";
 import { stockContracts } from "../registry/stockContracts";
 import { getChartSource } from "./chartSlots.fixtures";
-import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import { getTextRunFromText } from "../../textMetrics/getTextRunFromText";
-import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
 
 function _overshoot() {
   return makeResolvedVideoThemeFromSource(
@@ -102,7 +102,7 @@ test("signed bounded DP matches exhaustive formatted intervals including locale 
     unit: " ß↦",
   };
   const original = getMetricCounterValueSlot({ input, theme });
-  for (const grouped of [false, true])
+  for (const grouped of [false, true]) {
     for (const tracking of [0.03, -0.8]) {
       const slot = {
         ...original,
@@ -130,6 +130,7 @@ test("signed bounded DP matches exhaustive formatted intervals including locale 
       ];
       assert.deepEqual(_bounds(witnesses, slot), _bounds(expected, slot));
     }
+  }
   const slot = { ...original, text: "0", width: 624 };
   assert.deepEqual(
     [
@@ -165,7 +166,7 @@ test("valid schema extremes stay within the derived seven-digit range guard", ()
   assert.doesNotThrow(() => {
     return getMetricCounterValueSlot({ input, theme });
   });
-  for (const start of [0, 100])
+  for (const start of [0, 100]) {
     for (const end of [0, 100]) {
       const bar = {
         ...stockContracts["bar-race"].defaultInput.bars[0],
@@ -183,6 +184,7 @@ test("valid schema extremes stay within the derived seven-digit range guard", ()
         return getBarRaceRowSlots({ bar, index: 0, theme });
       });
     }
+  }
 });
 
 test("counter bounds select the effective easing profile instead of dormant authored curves", () => {

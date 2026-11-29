@@ -46,7 +46,7 @@ test("expectation overlay declares exact sheet values, repeated labels and delay
 });
 
 test("expectation overlay preserves shipped Classic and curated fixture outcomes", () => {
-  for (const fixture of stockContracts[preset].fixtures)
+  for (const fixture of stockContracts[preset].fixtures) {
     for (const font of ["arial", "figtreeStudio", "inter", "jetbrainsMono"]) {
       const report = fixtures.report(
         preset,
@@ -59,4 +59,5 @@ test("expectation overlay preserves shipped Classic and curated fixture outcomes
         `${fixture.id}/${font}:${JSON.stringify(report.issues)}`,
       );
     }
+  }
 });
