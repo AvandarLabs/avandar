@@ -1,8 +1,8 @@
-/** Actual literal paint in the pinned reference Chrome. */
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { isDefined, promiseMapSequential, propEq } from "@avandar/utils";
 import { FontOracle } from "../../scripts/fonts/fixtures/FontOracle";
 import { GenericLiteralDataText } from "../../src/stock/primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralTextRunFromText } from "../../src/textMetrics/literalDataText/getLiteralTextRunFromText";
@@ -10,6 +10,7 @@ import {
   CURATED_FONT_INSTANCES,
   getFallbacksFromFontInstance,
 } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { VideoFonts } from "../../src/videoTheme/videoFontRegistry/VideoFonts";
 import type {
   TextRun,
   TextStyle,
@@ -65,6 +66,9 @@ function _renderLiteralMarkup({
   run: Readonly<TextRun>;
 }>): string {
   const { instance, fontSize, value } = combination;
+  if (!VideoFonts.isVideoFontId(instance.fontId)) {
+    throw new Error(`Unregistered font id ${instance.fontId}`);
+  }
   return renderToStaticMarkup(
     createElement(GenericLiteralDataText, {
       value,
@@ -72,7 +76,7 @@ function _renderLiteralMarkup({
       y: 0,
       highlight: "#ff0000",
       role: {
-        fontId: instance.fontId as "inter",
+        fontId: instance.fontId,
         fontFamily: "unused",
         fontSize,
         fontWeight: instance.font.weight,
@@ -183,36 +187,40 @@ async function _verifyLiteralCombination({
   _assertSpansAndRaster({ combination, run: measured.value, observed });
   const isPreview =
     fontSize === 32 && instance.instanceId === "700" && value.startsWith("a");
-  if (!isPreview) {
-    return undefined;
-  }
-  return `<g transform="translate(0 ${-220 + previewIndex * 110})"><text x="0" y="-48" font-family="sans-serif" font-size="16">${instance.font.provenance.familyName} / 700</text>${markup}</g>`;
+  return isPreview
+    ? `<g transform="translate(0 ${-220 + previewIndex * 110})"><text x="0" y="-48" font-family="sans-serif" font-size="16">${instance.font.provenance.familyName} / 700</text>${markup}</g>`
+    : undefined;
 }
 
-/** Verifies 72 source/size/content combinations, including underline ink. */
+/**
+ * Verifies actual literal paint in pinned reference Chrome across 72
+ * source/size/content combinations, including underline ink.
+ */
 export async function verifyLiteralDataText(): Promise<void> {
   const destination = ".temp/feat-video-producer-font-system/literal-data";
   await fs.mkdir(destination, { recursive: true });
-  const combinations = CURATED_FONT_INSTANCES.filter(({ role }) => {
-    return role === "primary";
-  }).flatMap((instance) => {
+  const combinations = CURATED_FONT_INSTANCES.filter(
+    propEq("role", "primary"),
+  ).flatMap((instance) => {
     return SAMPLE_FONT_SIZES.flatMap((fontSize) => {
       return SAMPLE_VALUES.map((value) => {
         return { instance, fontSize, value };
       });
     });
   });
-  const previews = await combinations.reduce<Promise<string[]>>(
-    async (pendingPreviews, combination) => {
-      const collected = await pendingPreviews;
+  let previewCount = 0;
+  const previews = (
+    await promiseMapSequential(combinations, async (combination) => {
       const preview = await _verifyLiteralCombination({
         combination,
-        previewIndex: collected.length,
+        previewIndex: previewCount,
       });
-      return preview ? [...collected, preview] : collected;
-    },
-    Promise.resolve([]),
-  );
+      if (preview) {
+        previewCount += 1;
+      }
+      return preview;
+    })
+  ).filter(isDefined);
   assert.equal(combinations.length, 72);
   assert.equal(previews.length, 3);
   await FontOracle.literal(

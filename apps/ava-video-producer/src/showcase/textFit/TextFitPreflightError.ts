@@ -1,9 +1,5 @@
 import type { FilmTextFitIssue, FilmTextFitReport } from "./filmTextFit.types";
 
-function _formatIssueLine(issue: Readonly<FilmTextFitIssue>): string {
-  return `${issue.item}: ${issue.field} (${issue.slotId}, ${issue.tokenPath}): ${issue.message}`;
-}
-
 /**
  * Structured preflight error carrying the complete `FilmTextFitReport` and
  * slot issues so CLI commands, HTTP routes, and renderers report the exact
@@ -15,7 +11,11 @@ export class TextFitPreflightError extends Error {
 
   /** Creates a preflight error from a failing text-fit report. */
   constructor(report: Readonly<FilmTextFitReport>) {
-    const summary = report.issues.map(_formatIssueLine).join("\n");
+    const summary = report.issues
+      .map((issue) => {
+        return `${issue.item}: ${issue.field} (${issue.slotId}, ${issue.tokenPath}): ${issue.message}`;
+      })
+      .join("\n");
     super(summary || `${report.item}: themed text preflight failed`);
     this.name = "TextFitPreflightError";
     this.report = report;

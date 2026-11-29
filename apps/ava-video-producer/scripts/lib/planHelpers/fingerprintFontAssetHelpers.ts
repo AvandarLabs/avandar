@@ -27,16 +27,17 @@ export async function listBuiltInThemeFilesFromRoot(
 ): Promise<string[]> {
   const { root, assertNoSourceSymlinks } = options;
   const themesDir = path.join(root, "themes");
-  let entries: Dirent[];
-  try {
-    await assertNoSourceSymlinks(themesDir);
-    entries = await fs.readdir(themesDir, { withFileTypes: true });
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-      return [];
+  const entries = await (async (): Promise<Dirent[]> => {
+    try {
+      await assertNoSourceSymlinks(themesDir);
+      return await fs.readdir(themesDir, { withFileTypes: true });
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+        return [];
+      }
+      throw error;
     }
-    throw error;
-  }
+  })();
   return sortObjList(
     entries.filter((entry) => {
       return !entry.name.startsWith(".") && entry.name.endsWith(".theme.json");

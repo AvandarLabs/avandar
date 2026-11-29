@@ -4,13 +4,15 @@ import {
 } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { boundFilmTextFitIssues } from "./boundFilmTextFitIssues";
 import {
+  getIssuesFromThemeError,
+  getThemePayloadIssue,
+} from "./filmThemeMessageHelpers";
+import {
   FILM_SCOPED_ACTIONS,
   MAX_TOKEN_PATH_LENGTH,
   MAX_TOKEN_PATHS,
   acknowledgementSchema,
   filmControlSchema,
-  getThemePayloadIssue,
-  issuesFromThemeError,
   snapshotSchema,
   tokensUsedSchema,
 } from "./filmThemeMessageSchemas";
@@ -139,7 +141,10 @@ function _makeAcknowledgementFromTheme(
   } catch (error) {
     return _makeErrorResult({
       id,
-      issues: issuesFromThemeError({ error, fallbackCode: THEME_UNRESOLVABLE }),
+      issues: getIssuesFromThemeError({
+        error,
+        fallbackCode: THEME_UNRESOLVABLE,
+      }),
       requestKey,
     });
   }

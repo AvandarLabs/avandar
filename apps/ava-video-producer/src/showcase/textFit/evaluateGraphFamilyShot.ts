@@ -1,5 +1,5 @@
 import { GraphLayout } from "../../scenes/layout/GraphLayout";
-import { TextLayout } from "../../scenes/layout/TextLayout";
+import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -21,11 +21,7 @@ function _evaluateGraphNodes(
   return nodes.flatMap((node, nodeIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        GraphLayout.graphNodeRect({
-          node,
-          bounds,
-          roles: { label: cardTitle, detail: cardTitle },
-        });
+        StageSceneGeometryValidation.checkGraphNode({ node, bounds, theme });
       },
       spec: {
         item,
@@ -57,7 +53,6 @@ function _evaluateGraphEdges(
   const isGraph = shot.scene === "graph";
   const edges = isGraph ? shot.props.edges : shot.props.connectors;
   const { sceneBody } = theme.semantic.text.stage;
-  const edgeFontSize = Number.parseFloat(theme.mantine.fontSizes.xl);
   return edges.flatMap((edge, edgeIndex) => {
     const labelText = edge.label;
     if (!labelText) {
@@ -65,10 +60,9 @@ function _evaluateGraphEdges(
     }
     return runStageGeometryCheck({
       check: () => {
-        TextLayout.measureTextWidth({
-          text: labelText,
-          fontSize: edgeFontSize,
-          role: sceneBody,
+        StageSceneGeometryValidation.checkGraphEdge({
+          label: labelText,
+          theme,
         });
       },
       spec: {

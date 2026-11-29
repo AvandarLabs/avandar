@@ -129,10 +129,10 @@ async function _loadFonts(): Promise<void> {
 /** Independent native browser oracle used by font admission tests. */
 export const FontOracle = {
   /** Observes actual consumer markup, including non-glyph underline paint. */
-  async literal(
+  literal: async (
     markup: string,
     destination?: string,
-  ): Promise<LiteralMarkupMeasurement> {
+  ): Promise<LiteralMarkupMeasurement> => {
     const result = await page.evaluate(
       ({ body, css }) => {
         return (window as OracleWindow).measureLiteralMarkup(body, css);
@@ -144,7 +144,7 @@ export const FontOracle = {
     }
     return result;
   },
-  async start(): Promise<void> {
+  start: async (): Promise<void> => {
     const executablePath = await FontOracleReference.requireExecutable(
       process.cwd(),
     );
@@ -178,7 +178,7 @@ export const FontOracle = {
       throw error;
     }
   },
-  async transform(sample: OracleSample): Promise<string> {
+  transform: async (sample: OracleSample): Promise<string> => {
     return page.evaluate((input) => {
       const element = document.createElement("div");
       element.lang = "en";
@@ -191,33 +191,33 @@ export const FontOracle = {
       return display;
     }, sample);
   },
-  async close(): Promise<void> {
+  close: async (): Promise<void> => {
     await browser?.close();
   },
-  async measure(samples: OracleSample[]): Promise<NativeMeasurement[]> {
+  measure: async (samples: OracleSample[]): Promise<NativeMeasurement[]> => {
     return page.evaluate((input) => {
       return (window as OracleWindow).measureNative(input);
     }, samples);
   },
-  async tabs(
+  tabs: async (
     sample: OracleSample,
-  ): Promise<ReturnType<OracleWindow["measureLiteralTabs"]>> {
+  ): Promise<ReturnType<OracleWindow["measureLiteralTabs"]>> => {
     return page.evaluate((input) => {
       return (window as OracleWindow).measureLiteralTabs(input);
     }, sample);
   },
-  async placement(
+  placement: async (
     sample: OracleSample,
-  ): Promise<ReturnType<OracleWindow["measurePlacement"]>> {
+  ): Promise<ReturnType<OracleWindow["measurePlacement"]>> => {
     return page.evaluate((input) => {
       return (window as OracleWindow).measurePlacement(input);
     }, sample);
   },
-  async positioned(
+  positioned: async (
     sample: OracleSample,
     baseline: number,
     anchor: string,
-  ): Promise<ReturnType<OracleWindow["measurePositioned"]>> {
+  ): Promise<ReturnType<OracleWindow["measurePositioned"]>> => {
     return page.evaluate(
       ({ input, y, alignment }) => {
         return (window as OracleWindow).measurePositioned(input, y, alignment);
@@ -225,10 +225,10 @@ export const FontOracle = {
       { input: sample, y: baseline, alignment: anchor },
     );
   },
-  async raster(
+  raster: async (
     sample: OracleSample,
     positioned: boolean,
-  ): Promise<RasterBounds> {
+  ): Promise<RasterBounds> => {
     return page.evaluate(
       ({ input, css, useSpans }) => {
         return (window as OracleWindow).rasterize(input, css, useSpans);
@@ -236,12 +236,15 @@ export const FontOracle = {
       { input: sample, css: fontCss, useSpans: positioned },
     );
   },
-  async capture(samples: OracleSample[], destination: string): Promise<void> {
+  capture: async (
+    samples: OracleSample[],
+    destination: string,
+  ): Promise<void> => {
     await page.setViewportSize({ width: 1100, height: 900 });
     await page.evaluate((input) => {
-      const host = document.querySelector("#samples")!;
+      const host = document.querySelector<HTMLElement>("#samples")!;
       host.replaceChildren();
-      Object.assign((host as HTMLElement).style, {
+      Object.assign(host.style, {
         display: "grid",
         gridTemplateColumns: "1fr 1fr",
         gap: "22px",
@@ -276,14 +279,16 @@ export const FontOracle = {
     await fs.mkdir(path.dirname(destination), { recursive: true });
     await page.screenshot({ path: destination });
   },
-  async fonts(index: number): Promise<
+  fonts: async (
+    index: number,
+  ): Promise<
     Array<{
       familyName: string;
       postScriptName: string;
       isCustomFont: boolean;
       glyphCount: number;
     }>
-  > {
+  > => {
     const session = await page.context().newCDPSession(page);
     try {
       await session.send("DOM.enable");

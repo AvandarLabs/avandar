@@ -12,7 +12,7 @@ import { mergeCompositionAcknowledgement } from "../../continuity/gallery/Compos
 import { advanceStockPreviewFrame } from "../../gallery/MotionGallery/PreviewDialog/advanceStockPreviewFrame";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { buildCatalogFitFixturesFromContracts } from "../catalogFitReport/buildCatalogFitFixturesFromContracts";
+import { makeCatalogFitFixturesFromContracts } from "../catalogFitReport/makeCatalogFitFixturesFromContracts";
 import { EMPTY_THEME_DRAFT } from "../ThemeDrafts/ThemeDrafts";
 import type { PlayerReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/useCompositionTheme.types";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
@@ -194,9 +194,9 @@ test("advanceStockPreviewFrame keeps prior valid themeSource when a newer theme 
   assert.equal(staleAfterValid.renderedFrame?.themeSource, VALID_SOURCE_A);
 });
 
-test("buildCatalogFitFixturesFromContracts emits defaultInput plus every declared contract fixture id and passes the default check", () => {
+test("makeCatalogFitFixturesFromContracts emits defaultInput plus every declared contract fixture id and passes the default check", () => {
   const library = makeVideoThemeLibraryFromDocuments([]);
-  const fixtures = buildCatalogFitFixturesFromContracts({
+  const fixtures = makeCatalogFitFixturesFromContracts({
     library,
     themeId: "classic",
     draft: EMPTY_THEME_DRAFT,

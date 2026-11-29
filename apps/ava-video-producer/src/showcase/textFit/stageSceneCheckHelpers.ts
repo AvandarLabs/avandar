@@ -3,6 +3,7 @@
  * text-fit evaluators with exact slot and token-path attribution.
  */
 import { TextLayout } from "../../scenes/layout/TextLayout";
+import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import type { SceneGeometry } from "../../scenes/layout/SceneGeometry";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type {
@@ -140,17 +141,7 @@ function _evaluateMetricShot(
   const stage = theme.semantic.text.stage;
   const stackIssues = runStageGeometryCheck({
     check: () => {
-      TextLayout.fitMetricContent({
-        ...shot.props,
-        width: bounds.width,
-        height: bounds.height,
-        roles: {
-          figure: stage.figure,
-          label: stage.caption,
-          unit: stage.sceneBody,
-          detail: stage.sceneBody,
-        },
-      });
+      StageSceneGeometryValidation.checkMetric({ shot, bounds, theme });
     },
     spec: {
       item,
@@ -180,19 +171,9 @@ function _evaluateTypographyShot(
   }
   const stage = theme.semantic.text.stage;
   const isCaption = shot.props.size === "caption";
-  const iconSize = shot.props.icon ? (shot.props.icon.size ?? 160) : 0;
   return runStageGeometryCheck({
     check: () => {
-      TextLayout.fitTextLines({
-        lines: shot.props.lines,
-        width: bounds.width,
-        height: bounds.height - 56 - (shot.props.icon ? iconSize + 48 : 0),
-        requested: isCaption ? 28 : (shot.props.fontSize ?? 92),
-        minimum: isCaption ? 18 : undefined,
-        role: isCaption
-          ? stage.sceneBody
-          : { ...stage.sceneHeading, lineHeight: undefined },
-      });
+      StageSceneGeometryValidation.checkTypography({ shot, bounds, theme });
     },
     spec: {
       item,

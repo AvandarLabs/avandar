@@ -1,5 +1,5 @@
-/** Narrow native-CSS oracle for transformed analytical and painted runs. */
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import {
   FontOracle,
   type OracleSample,
@@ -44,9 +44,7 @@ function _sample(style: TextStyle, text: string): OracleSample {
       fontFamily: [
         ...new Set([
           presentation.attributes.fontFamily,
-          ...presentation.spans.map((span) => {
-            return span.fontFamily;
-          }),
+          ...presentation.spans.map(prop("fontFamily")),
         ]),
       ].join(", "),
     },
@@ -85,15 +83,18 @@ async function _verify(style: TextStyle, text: string): Promise<void> {
   }
   const nativeRaster = await FontOracle.raster(native, false);
   const positionedRaster = await FontOracle.raster(sample, true);
-  for (const edge of ["xMin", "xMax", "yMin", "yMax"] as const) {
+  (["xMin", "xMax", "yMin", "yMax"] as const).forEach((edge) => {
     assert.ok(
       Math.abs(nativeRaster[edge] - positionedRaster[edge]) <= 1,
       `${style.textTransform} ${edge}: native=${nativeRaster[edge]} positioned=${positionedRaster[edge]}`,
     );
-  }
+  });
 }
 
-/** Verifies all casing policies against Chrome's independent CSS transform. */
+/**
+ * Narrow native-CSS oracle verifying all casing policies for analytical and
+ * painted runs against Chrome's independent CSS transform.
+ */
 export async function verifyTextTransforms(): Promise<void> {
   const instance = CURATED_FONT_INSTANCES.find((candidate) => {
     return (

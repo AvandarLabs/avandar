@@ -1,3 +1,4 @@
+import { promiseMapSequential } from "@avandar/utils";
 import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
 import { getStoryboardTextFitReport } from "../../src/showcase/textFit/getStoryboardTextFitReport";
 import {
@@ -55,18 +56,14 @@ export async function validate({
     captionOptions,
   }).parse(plan);
   // Reject the first unsafe asset before probing any media.
-  await getAssetReferencesFromPlan(plan).reduce<Promise<void>>(
-    async (previous, asset) => {
-      // Each asset check must wait for the previous one so the first unsafe
-      // path rejects before probing later files.
-      // react-doctor-disable-next-line async-await-in-loop
-      await previous;
+  await promiseMapSequential(
+    getAssetReferencesFromPlan(plan),
+    async (asset) => {
       await getPublicAssetPathFromAsset({
         root: workspace,
         asset,
       });
     },
-    Promise.resolve(),
   );
   await MediaHelpers.validateMedia({
     plan,

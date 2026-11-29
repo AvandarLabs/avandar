@@ -1,3 +1,4 @@
+import { objectEntries } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
@@ -11,12 +12,14 @@ type StockContractEntry = readonly [
   (typeof stockContracts)[StockPresetKey],
 ];
 
-type BuildCatalogFixturesOptions = {
+type MakeCatalogFixturesOptions = {
   library: VideoThemeLibrary;
   themeId: string;
   draft: ThemeDraft;
   revision: string;
-  contracts?: Readonly<Record<string, (typeof stockContracts)[StockPresetKey]>>;
+  contracts?: Readonly<
+    Partial<Record<StockPresetKey, (typeof stockContracts)[StockPresetKey]>>
+  >;
 };
 
 type StockFixtureCheckOptions = {
@@ -29,9 +32,8 @@ type StockFixtureCheckOptions = {
   revision: string;
 };
 
-const DEFAULT_CONTRACT_ENTRIES = Object.entries(
-  stockContracts,
-) as readonly StockContractEntry[];
+const DEFAULT_CONTRACT_ENTRIES: readonly StockContractEntry[] =
+  objectEntries(stockContracts);
 
 function _makeFixtureCheck(
   options: Readonly<StockFixtureCheckOptions>,
@@ -49,6 +51,8 @@ function _makeFixtureCheck(
         itemId: presetId,
       });
       const report = getStockRequestTextFitReport({
+        // Runtime validation of the correlated preset/input union happens
+        // inside `getStockRequestTextFitReport`.
         request: {
           preset: presetId,
           schemaVersion: 1,
@@ -68,12 +72,14 @@ function _makeFixtureCheck(
  * Builds catalog fit checks across shipped defaults and every declared preset
  * fixture, applying each item's effective overrides.
  */
-export function buildCatalogFitFixturesFromContracts(
-  options: Readonly<BuildCatalogFixturesOptions>,
+export function makeCatalogFitFixturesFromContracts(
+  options: Readonly<MakeCatalogFixturesOptions>,
 ): CatalogFitFixture[] {
   const { library, themeId, draft, revision } = options;
-  const entries = options.contracts
-    ? (Object.entries(options.contracts) as StockContractEntry[])
+  const entries: readonly StockContractEntry[] = options.contracts
+    ? objectEntries(options.contracts).flatMap(([presetId, contract]) => {
+        return contract ? ([[presetId, contract]] as const) : [];
+      })
     : DEFAULT_CONTRACT_ENTRIES;
   return entries.flatMap(([presetId, contract]) => {
     const defaultFixture = _makeFixtureCheck({

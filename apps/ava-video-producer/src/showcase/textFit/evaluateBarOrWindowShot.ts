@@ -1,5 +1,4 @@
-import { TextLayout } from "../../scenes/layout/TextLayout";
-import { HEADLINE_BOX } from "../../scenes/TiltedWindowScene/windowTilt";
+import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -13,25 +12,20 @@ function _evaluateBarComparisonShot(
   if (shot.scene !== "bar-comparison") {
     return [];
   }
-  const gap = bounds.width * 0.06;
-  const panelWidth =
-    (bounds.width - gap * (shot.props.panels.length - 1)) /
-    shot.props.panels.length;
+  const panelWidth = StageSceneGeometryValidation.getBarPanelWidth({
+    boundsWidth: bounds.width,
+    panelCount: shot.props.panels.length,
+  });
   const { heroFigure } = theme.semantic.text.stage;
   return shot.props.panels.flatMap((panel, panelIndex) => {
-    const heroText = `${TextLayout.formatMetric({
-      value: panel.value,
-      precision: panel.precision ?? 0,
-    })}${panel.unit ?? ""}`;
+    const heroText = StageSceneGeometryValidation.formatBarPanelHero(panel);
     return runStageGeometryCheck({
       check: () => {
-        TextLayout.fitTextLines({
-          lines: [heroText],
-          width: panelWidth,
-          height: bounds.height * 0.3,
-          requested: 150,
-          minimum: 40,
-          role: heroFigure,
+        StageSceneGeometryValidation.checkBarComparisonPanel({
+          heroText,
+          panelWidth,
+          boundsHeight: bounds.height,
+          theme,
         });
       },
       spec: {
@@ -59,13 +53,11 @@ function _evaluateTiltedHeadlines(
   return (shot.props.headlines ?? []).flatMap((headline, headlineIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        TextLayout.fitTextLines({
+        StageSceneGeometryValidation.checkTiltedHeadline({
           lines: headline.lines,
-          width: plan.width * HEADLINE_BOX.width,
-          height: sceneHeight * 0.3,
-          requested: Math.round(sceneHeight * 0.066),
-          minimum: 32,
-          role,
+          width: plan.width,
+          height: sceneHeight,
+          theme,
         });
       },
       spec: {
@@ -99,13 +91,10 @@ function _evaluateTiltedPairs(
   return (shot.props.pair ?? []).flatMap((column, columnIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        TextLayout.getCounterRangeEnvelope({
-          from: column.counter.from ?? 0,
-          to: column.counter.to,
-          precision: column.counter.precision ?? 1,
-          unit: column.counter.unit,
-          fontSize: sceneHeight * 0.1,
-          role,
+        StageSceneGeometryValidation.checkTiltedPair({
+          counter: column.counter,
+          height: sceneHeight,
+          theme,
         });
       },
       spec: {
@@ -136,18 +125,15 @@ export function evaluateBarOrWindowShot(
 ): FilmTextFitIssue[] {
   const { shot, shotIndex, sceneHeight, theme, item, scopePath } = options;
   if (shot.scene === "brand-lockup" && shot.props.wordmark) {
-    const markHeight =
-      shot.props.logo.height ?? Math.round(sceneHeight * 0.167);
     const wordmarkRole = theme.semantic.text.stage.wordmark;
     const wordmarkText = shot.props.wordmark;
     return runStageGeometryCheck({
       check: () => {
-        TextLayout.measureTextWidth({
-          text: wordmarkText,
-          fontSize: markHeight * 0.72,
-          role: wordmarkRole,
-          defaultLineHeight: 1,
-          classicScale: 1.05,
+        StageSceneGeometryValidation.checkBrandWordmark({
+          wordmark: wordmarkText,
+          logoHeight: shot.props.logo.height,
+          height: sceneHeight,
+          theme,
         });
       },
       spec: {

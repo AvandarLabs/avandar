@@ -55,17 +55,14 @@ async function _stageOneFontAsset(
   }>,
 ): Promise<void> {
   const { targetDirectory, fontRoot, fontAsset } = options;
-  let sourcePath: string;
-  try {
-    sourcePath = await getPublicAssetPathFromAsset({
-      root: fontRoot,
-      asset: fontAsset.publicPath,
-    });
-  } catch {
+  const sourcePath = await getPublicAssetPathFromAsset({
+    root: fontRoot,
+    asset: fontAsset.publicPath,
+  }).catch(() => {
     throw new Error(
       `Missing required font asset ${fontAsset.fontId}/${fontAsset.instanceId} (${fontAsset.publicPath})`,
     );
-  }
+  });
   const actualSha256 = (await getSha256FromFile(sourcePath)).toLowerCase();
   const expectedSha256 = fontAsset.assetSha256.toLowerCase();
   if (actualSha256 !== expectedSha256) {

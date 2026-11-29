@@ -12,11 +12,19 @@ import type {
   FontReadinessErrorCode,
 } from "./fontReadiness.types";
 
-type FontReadinessError = Error & {
-  code: FontReadinessErrorCode;
-  fontId: string;
-  instanceId: string;
-};
+class FontReadinessError extends Error {
+  readonly code: FontReadinessErrorCode;
+  readonly fontId: string;
+  readonly instanceId: string;
+
+  constructor(options: Readonly<FontReadinessErrorOptions>) {
+    super(options.message);
+    this.name = "FontReadinessError";
+    this.code = options.code;
+    this.fontId = options.fontId;
+    this.instanceId = options.instanceId;
+  }
+}
 
 type FontReadinessErrorOptions = {
   code: FontReadinessErrorCode;
@@ -51,12 +59,7 @@ type EnsureSingleAssetOptions<TFace extends FontFaceLike> =
 function _makeFontReadinessError(
   options: Readonly<FontReadinessErrorOptions>,
 ): FontReadinessError {
-  const error = new Error(options.message) as FontReadinessError;
-  error.name = "FontReadinessError";
-  error.code = options.code;
-  error.fontId = options.fontId;
-  error.instanceId = options.instanceId;
-  return error;
+  return new FontReadinessError(options);
 }
 
 function _normalizeCssFamily(family: string | undefined): string {
@@ -131,17 +134,14 @@ async function _fetchAssetBytes(
   }>,
 ): Promise<ArrayBuffer> {
   const { asset, url, fetchImpl } = options;
-  let response: Awaited<ReturnType<FontFetchLike>>;
-  try {
-    response = await fetchImpl(url);
-  } catch (error) {
+  const response = await fetchImpl(url).catch((error: unknown) => {
     throw _makeFontReadinessError({
       code: "fetch-failed",
       fontId: asset.fontId,
       instanceId: asset.instanceId,
       message: `Failed to fetch font ${asset.fontId}/${asset.instanceId} at ${url}: ${error instanceof Error ? error.message : String(error)}`,
     });
-  }
+  });
   if (!response.ok) {
     throw _makeFontReadinessError({
       code: "fetch-failed",

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
-import { buildCatalogFitFixturesFromContracts } from "./buildCatalogFitFixturesFromContracts";
+import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import { createCatalogFitRunner } from "./createCatalogFitRunner";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
@@ -78,7 +78,7 @@ export function useCatalogFitReport(
       setSnapshot(
         runner.start({
           revision,
-          fixtures: buildCatalogFitFixturesFromContracts({
+          fixtures: makeCatalogFitFixturesFromContracts({
             library,
             themeId,
             draft,

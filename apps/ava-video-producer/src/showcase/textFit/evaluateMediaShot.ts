@@ -1,40 +1,9 @@
-import { TextLayout } from "../../scenes/layout/TextLayout";
+import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
 } from "./stageSceneCheckHelpers";
 import type { FilmTextFitIssue } from "./filmTextFit.types";
-
-function _checkMediaCalloutPill(
-  options: Readonly<{
-    label: string;
-    boundsWidth: number;
-    theme: StageBodyCheckOptions["theme"];
-  }>,
-): void {
-  const { caption } = options.theme.semantic.text.stage;
-  const captionLineHeight = caption.lineHeight ?? 1;
-  const rawWidth =
-    TextLayout.measureTextWidth({
-      text: options.label,
-      fontSize: 22,
-      role: caption,
-      defaultLineHeight: captionLineHeight,
-    }) + 32;
-  const labelWidth = Math.min(
-    options.boundsWidth - 32,
-    Math.max(160, Math.min(460, rawWidth)),
-  );
-  TextLayout.fitTextLines({
-    lines: [options.label],
-    width: labelWidth - 32,
-    height: 72,
-    requested: 22,
-    minimum: 18,
-    role: caption,
-    defaultLineHeight: captionLineHeight,
-  });
-}
 
 function _evaluateMediaTitle(
   options: Readonly<StageBodyCheckOptions>,
@@ -47,13 +16,10 @@ function _evaluateMediaTitle(
   const titleText = shot.props.title;
   return runStageGeometryCheck({
     check: () => {
-      TextLayout.fitTextLines({
-        lines: [titleText],
-        width: plan.width * 0.57,
-        height: 54,
-        requested: 36,
-        minimum: 28,
-        role: cardTitle,
+      StageSceneGeometryValidation.checkMediaTitle({
+        title: titleText,
+        width: plan.width,
+        theme,
       });
     },
     spec: {
@@ -79,13 +45,10 @@ function _evaluateMediaKicker(
   const kickerText = shot.props.kicker;
   return runStageGeometryCheck({
     check: () => {
-      TextLayout.fitTextLines({
-        lines: [kickerText],
-        width: plan.width * 0.38,
-        height: 54,
-        requested: 24,
-        minimum: 18,
-        role: cardTitle,
+      StageSceneGeometryValidation.checkMediaKicker({
+        kicker: kickerText,
+        width: plan.width,
+        theme,
       });
     },
     spec: {
@@ -111,7 +74,7 @@ function _evaluateMediaCallouts(
   return (shot.props.callouts ?? []).flatMap((callout, calloutIndex) => {
     return runStageGeometryCheck({
       check: () => {
-        _checkMediaCalloutPill({
+        StageSceneGeometryValidation.checkMediaCalloutPill({
           label: callout.label,
           boundsWidth: plan.width - 48,
           theme,

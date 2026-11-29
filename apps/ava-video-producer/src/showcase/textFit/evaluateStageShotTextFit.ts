@@ -23,16 +23,6 @@ type EvaluateStageShotOptions = {
   scopePath: string;
 };
 
-const SCENE_SHELL_SCENES = new Set([
-  "graph",
-  "flowchart",
-  "metric",
-  "typography",
-  "bar-comparison",
-  "brand-lockup",
-  "stock",
-]);
-
 function _evaluateTitleShot(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
@@ -80,13 +70,14 @@ export function evaluateStageShotTextFit(
   if (plan.width < 960 || sceneHeight < 640) {
     return [];
   }
-  const props = shot.props as { title?: string; kicker?: string };
+  const headingProps = StageSceneGeometryValidation.getShotHeadingProps(shot);
   const headingIssues =
-    SCENE_SHELL_SCENES.has(shot.scene) && props.title
+    StageSceneGeometryValidation.SCENE_SHELL_SCENES.has(shot.scene) &&
+    headingProps.title
       ? runStageGeometryCheck({
           check: () => {
             StageSceneGeometryValidation.checkHeading({
-              title: props.title,
+              title: headingProps.title,
               width: plan.width,
               theme,
             });
@@ -98,14 +89,14 @@ export function evaluateStageShotTextFit(
             fieldPath: ["shots", shotIndex, "props", "title"],
             tokenPath: "text.stage.sceneHeading",
             role: theme.semantic.text.stage.sceneHeading,
-            offendingText: props.title,
+            offendingText: headingProps.title,
           },
         })
       : [];
   const bounds = SceneGeometry.sceneBounds({
     width: plan.width,
     height: sceneHeight,
-    hasHeading: Boolean(props.title || props.kicker),
+    hasHeading: Boolean(headingProps.title || headingProps.kicker),
   });
   const bodyOptions = { ...options, bounds };
   return [

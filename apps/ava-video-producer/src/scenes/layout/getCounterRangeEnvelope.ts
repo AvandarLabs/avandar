@@ -199,8 +199,7 @@ export function getCounterRangeEnvelope(
     defaultLineHeight,
   });
   const shared = { from, to, precision, unit, unitGap, unitSize, unitRole };
-  if (!role || !style) {
-    return _getClassicEnvelope({ ...shared, fontSize, defaultLineHeight });
-  }
-  return _getGenericEnvelope({ ...shared, style, role });
+  return !role || !style
+    ? _getClassicEnvelope({ ...shared, fontSize, defaultLineHeight })
+    : _getGenericEnvelope({ ...shared, style, role });
 }

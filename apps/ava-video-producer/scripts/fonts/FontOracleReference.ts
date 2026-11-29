@@ -16,15 +16,12 @@ async function _requireExecutable(root: string): Promise<string> {
     );
   }
   const executable = path.resolve(root, EXECUTABLE);
-  let bytes: Buffer;
-  try {
-    bytes = await fs.readFile(executable);
-  } catch (error) {
+  const bytes = await fs.readFile(executable).catch((error: unknown) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       throw new Error(`The font oracle reference browser is missing. ${GUIDE}`);
     }
     throw error;
-  }
+  });
   const digest = createHash("sha256").update(bytes).digest("hex");
   if (digest !== SHA256) {
     throw new Error(
