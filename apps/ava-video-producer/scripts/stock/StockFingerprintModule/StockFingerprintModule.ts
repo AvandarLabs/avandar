@@ -211,19 +211,20 @@ async function _getStockSourceHashFromRoot(root: string): Promise<string> {
     ),
   ]);
   const files = [...discovered.flat(), ...optional.filter(isDefined)].sort();
+  const entries = await Promise.all(
+    files.map(async (file) => {
+      const filename = path.join(root, file);
+      const resolved = await fs.realpath(filename);
+      if (resolved !== path.resolve(filename)) {
+        throw new Error("Stock source file cannot be a symlink");
+      }
+      return { file, bytes: await fs.readFile(filename) };
+    }),
+  );
   const hash = createHash("sha256");
-  await files.reduce(async (previous, file) => {
-    // Each callback waits for the prior update of this shared, order-sensitive
-    // hash.
-    await previous;
-    const filename = path.join(root, file);
-    const resolved = await fs.realpath(filename);
-    if (resolved !== path.resolve(filename)) {
-      throw new Error("Stock source file cannot be a symlink");
-    }
-    const bytes = await fs.readFile(filename);
+  entries.forEach(({ file, bytes }) => {
     hash.update(JSON.stringify([file, bytes.length])).update(bytes);
-  }, Promise.resolve());
+  });
   return hash.digest("hex");
 }
 /** Inputs for createStockFingerprint. */

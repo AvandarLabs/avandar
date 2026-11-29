@@ -20,15 +20,19 @@ outputs:
 runs:
   using: composite
   steps:
+    # `actions/setup-node@v5` enables `package-manager-cache` by default and
+    # tries to invoke `pnpm` from `package.json#packageManager`. This action
+    # only uses `npm` and `node` without enabling corepack, so disable it.
     - uses: actions/setup-node@v5
       with:
         node-version: ${{ inputs.node-version }}
+        package-manager-cache: false
 
     - name: Install Acclimate for the check-skip CLI
       shell: bash
       run: >-
         npm install --prefix scripts/ci/should-skip-ci --no-save
-        --no-package-lock --ignore-scripts @avandar/acclimate@0.4.0
+        --no-package-lock --ignore-scripts @avandar/acclimate@0.6.0
 
     - name: Evaluate commit range for CI skip
       id: evaluate
