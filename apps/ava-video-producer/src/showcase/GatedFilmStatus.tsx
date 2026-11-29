@@ -1,4 +1,4 @@
-import { FitDiagnosticAlert } from "./FitDiagnosticAlert/FitDiagnosticAlert";
+import { FitDiagnosticAlert } from "./FitDiagnosticAlert";
 import type { FilmTextFitIssue } from "./textFit/filmTextFit.types";
 import type { ReactNode } from "react";
 
@@ -14,25 +14,31 @@ type Props = {
  * Surfaces fit diagnostics, font-load failures, or font loading status above
  * the live film player stage.
  */
-export function GatedFilmStatus(props: Readonly<Props>): ReactNode {
-  if (!props.fitOk) {
+export function GatedFilmStatus({
+  fitOk,
+  item,
+  issues,
+  fontStatus,
+  fontMessage,
+}: Readonly<Props>): ReactNode {
+  if (!fitOk) {
     return (
       <FitDiagnosticAlert
-        item={props.item}
-        issues={props.issues}
+        item={item}
+        issues={issues}
         fallbackMessage="Themed text cannot fit in the selected composition."
         className="liveFitDiagnostics"
       />
     );
   }
-  if (props.fontStatus === "error") {
+  if (fontStatus === "error") {
     return (
       <p className="liveError" role="alert">
-        {props.fontMessage}
+        {fontMessage}
       </p>
     );
   }
-  if (props.fontStatus === "loading") {
+  if (fontStatus === "loading") {
     return (
       <p className="liveError" role="status" aria-busy="true">
         Loading local fonts...

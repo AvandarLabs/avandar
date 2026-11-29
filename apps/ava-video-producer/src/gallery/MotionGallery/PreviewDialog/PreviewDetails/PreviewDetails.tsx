@@ -18,9 +18,18 @@ export type Props = Omit<PreviewProps, "initialPlaying"> & {
 };
 
 /** Presents the motion description, editable content, and reference actions. */
-export function PreviewDetails(props: Readonly<Props>): ReactNode {
-  const { preset, contentState, onContentChange, saved, onSave } = props;
-  const { onCopy, notice, accent, background, isFitReady = true } = props;
+export function PreviewDetails({
+  preset,
+  contentState,
+  onContentChange,
+  saved,
+  onSave,
+  onCopy,
+  notice,
+  accent,
+  background,
+  isFitReady = true,
+}: Readonly<Props>): ReactNode {
   const { exporting, exportStatus, canExport, download } = usePreviewDownload({
     preset,
     contentState,

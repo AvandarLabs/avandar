@@ -1,6 +1,6 @@
-import { FitDiagnosticAlert } from "../../../../showcase/FitDiagnosticAlert/FitDiagnosticAlert";
-import css from "./PreviewMotionCanvas.module.css";
-import type { StockPreviewFitState } from "../useStockPreviewFitState";
+import { FitDiagnosticAlert } from "../../../../../showcase/FitDiagnosticAlert";
+import css from "./StockPreviewStatus.module.css";
+import type { StockPreviewFitState } from "../../useStockPreviewFitState";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,13 +18,13 @@ export function StockPreviewStatus({ fitState }: Readonly<Props>): ReactNode {
         item={fitState.fitReport.item}
         issues={fitState.fitReport.issues}
         fallbackMessage="Themed text cannot fit in this motion."
-        className={css.previewMotionCanvasFitAlert}
+        className={css.stockPreviewStatusFitAlert}
       />
     );
   }
   if (fitState.fontReadiness.status === "error") {
     return (
-      <p className={css.previewMotionCanvasFitAlert} role="alert">
+      <p className={css.stockPreviewStatusFitAlert} role="alert">
         {fitState.fontReadiness.message}
       </p>
     );
@@ -32,7 +32,7 @@ export function StockPreviewStatus({ fitState }: Readonly<Props>): ReactNode {
   if (fitState.fontReadiness.status === "loading") {
     return (
       <p
-        className={css.previewMotionCanvasStale}
+        className={css.stockPreviewStatusLoading}
         role="status"
         aria-busy="true"
       >

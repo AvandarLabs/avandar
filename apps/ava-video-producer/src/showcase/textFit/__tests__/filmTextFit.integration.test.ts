@@ -17,7 +17,7 @@ import { stockContracts } from "../../../stock/registry/stockContracts";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { makeContinuityNestedFilm } from "../../__tests__/filmFontDependencies.fixtures";
 import { getFontDependenciesFromFilm } from "../../fontDependencies/getFontDependenciesFromFilm";
-import { FilmTextFitGate } from "../FilmTextFitGate";
+import { GatedFilmStatus } from "../../GatedFilmStatus";
 import { getFilmTextFitReport } from "../getFilmTextFitReport";
 import { getStockRequestTextFitReport } from "../getStockRequestTextFitReport";
 import { getStoryboardTextFitReport } from "../getStoryboardTextFitReport";
@@ -92,15 +92,20 @@ async function _withExportApiServer(
   }
 }
 
-test("FilmTextFitGate refuses to mount playback and renders an accessible fit alert for an overflowing themed film", () => {
+test("GatedFilmStatus renders an accessible fit alert for an overflowing themed film report", () => {
+  const report = getFilmTextFitReport({
+    film: makeOverflowingDecisionForkFilm(),
+    revision: "rev-live",
+  });
+  assert.equal(report.ok, false);
   const markup = renderToStaticMarkup(
-    createElement(FilmTextFitGate, {
-      film: makeOverflowingDecisionForkFilm(),
-      revision: "rev-live",
-      children: createElement("div", { "data-mounted-player": "true" }),
+    createElement(GatedFilmStatus, {
+      fitOk: report.ok,
+      item: report.item,
+      issues: report.issues,
+      fontStatus: "ready",
     }),
   );
-  assert.doesNotMatch(markup, /data-mounted-player/);
   assert.match(markup, /role="alert"/);
   assert.match(markup, /data-text-fit-error="true"/);
   assert.match(markup, /data-text-fit-item="stock-decision-fork"/);
@@ -166,6 +171,7 @@ test("continuity nested composite diagrams report exact item, field, slot, and t
     report.issues[0].field,
     /^shots\.0\.props\.beats\.1\.content\.diagrams\.0\.request\.input\./,
   );
+  assert.ok(report.issues[0].slotId.length > 0);
   assert.equal(report.issues[0].tokenPath, "text.graphic.question");
 });
 

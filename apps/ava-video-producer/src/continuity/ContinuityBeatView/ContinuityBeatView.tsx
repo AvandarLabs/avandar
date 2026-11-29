@@ -48,7 +48,7 @@ export function ContinuityBeatView({
   });
   return (
     <div className={css.continuityBeatView} data-continuity-beat={beat.id}>
-      {showHeader && (
+      {showHeader ? (
         <header className={css.continuityBeatViewHeading} style={headerStyle}>
           <h1 style={_getOptionalStageStyle(tokens.text.stage.heading)}>
             {beat.title}
@@ -57,7 +57,7 @@ export function ContinuityBeatView({
             {beat.subtitle}
           </p>
         </header>
-      )}
+      ) : null}
       <ContinuityContent
         content={beat.content}
         frame={frame}

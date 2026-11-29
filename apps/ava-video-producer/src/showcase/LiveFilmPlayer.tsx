@@ -17,7 +17,7 @@ import { StoryboardTimeline } from "../storyboard/schema/StoryboardTimeline";
 import { VideoTokenUsageContext } from "../videoTheme/TokenUsage/TokenUsage";
 import { useObservedTokenUsage } from "../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
 import { CaptionToggle } from "./CaptionToggle";
-import { GatedLiveFilm } from "./GatedLiveFilm";
+import { GatedLiveFilm } from "./GatedLiveFilm/GatedLiveFilm";
 import { LIVE_FILM_ID } from "./liveFilmId";
 import { postToParentGallery } from "./postToParentGallery";
 import { readSavedPlayback } from "./readSavedPlayback/readSavedPlayback";

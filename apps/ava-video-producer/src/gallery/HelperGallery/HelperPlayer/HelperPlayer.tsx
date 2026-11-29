@@ -66,13 +66,16 @@ function useHelperThemeAcknowledgement(
       fontStatus,
     });
   }, [filmId, themeHash, requestKey, filmFontSignature, fontStatus]);
-  useEffect(() => {
-    if (!built || lastKeyRef.current === built.key) {
-      return;
-    }
-    lastKeyRef.current = built.key;
-    window.parent.postMessage(built.message, location.origin);
-  }, [built]);
+  useEffect(
+    function postHelperThemeAcknowledgement() {
+      if (!built || lastKeyRef.current === built.key) {
+        return;
+      }
+      lastKeyRef.current = built.key;
+      window.parent.postMessage(built.message, location.origin);
+    },
+    [built],
+  );
 }
 
 /**

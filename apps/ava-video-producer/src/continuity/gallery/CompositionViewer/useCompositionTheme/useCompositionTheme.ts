@@ -157,13 +157,11 @@ export function useCompositionTheme(
     options;
   const { snapshotKey, expectedHash, requestKey, setAttempt } =
     useThemeRequest(options);
-  const currentRevision = useMemo<DraftRevisionIdentity>(() => {
-    return {
-      requestKey: requestKey ?? "",
-      themeHash: expectedHash ?? "",
-      filmFontSignature: expectedFilmFontSignature,
-    };
-  }, [requestKey, expectedHash, expectedFilmFontSignature]);
+  const currentRevision: DraftRevisionIdentity = {
+    requestKey: requestKey ?? "",
+    themeHash: expectedHash ?? "",
+    filmFontSignature: expectedFilmFontSignature,
+  };
   const send = useThemeSender({
     request: { id, key: requestKey },
     player,

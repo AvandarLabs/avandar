@@ -26,8 +26,11 @@ function _isReducedMotionPreferred(): boolean {
 /**
  * Renders font-load status or the looping Remotion player for a helper film.
  */
-export function HelperPlayerStage(props: Readonly<Props>): ReactNode {
-  const { film, theme, readiness } = props;
+export function HelperPlayerStage({
+  film,
+  theme,
+  readiness,
+}: Readonly<Props>): ReactNode {
   if (readiness.status === "error") {
     return (
       <p className="liveError" role="alert">

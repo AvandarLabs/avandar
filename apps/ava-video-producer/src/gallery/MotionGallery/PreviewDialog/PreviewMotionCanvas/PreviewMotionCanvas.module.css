@@ -8,17 +8,6 @@
   gap: var(--atlas-space-6);
 }
 
-.previewMotionCanvasFitAlert {
-  background: var(--mantine-color-red-light, var(--atlas-color-danger-bg));
-  border: var(--atlas-border-1) solid
-    var(--mantine-color-red-outline, var(--atlas-color-danger-border));
-  border-radius: var(--atlas-radius-4);
-  display: grid;
-  font-size: var(--mantine-font-size-xs, var(--atlas-font-size-12));
-  gap: var(--atlas-space-4);
-  padding: var(--atlas-space-8);
-}
-
 .previewMotionCanvasStale {
   background: var(--mantine-color-yellow-light, var(--atlas-color-warning-bg));
   border: var(--atlas-border-1) solid

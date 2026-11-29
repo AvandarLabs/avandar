@@ -62,33 +62,35 @@ export function useCatalogFitReport(
   }, [library, themeId, draft, hasCapabilityIssues]);
   const [snapshot, setSnapshot] = useState<CatalogFitSnapshot>(IDLE_SNAPSHOT);
   const runnerRef = useRef<CatalogFitRunner | undefined>(undefined);
-  useEffect(() => {
-    runnerRef.current ??= createCatalogFitRunner({
-      chunkSize: 3,
-      onUpdate: (updated) => {
-        setSnapshot({ ...updated });
-      },
-    });
-    const runner = runnerRef.current;
-    if (!revision) {
-      runner.cancel();
-      setSnapshot(IDLE_SNAPSHOT);
-      return;
-    }
-    setSnapshot(
-      runner.start({
-        revision,
-        fixtures: buildCatalogFitFixturesFromContracts({
-          library,
-          themeId,
-          draft,
+  useEffect(
+    function runCatalogFitChecks() {
+      runnerRef.current ??= createCatalogFitRunner({
+        chunkSize: 3,
+        onUpdate: (updated) => {
+          setSnapshot({ ...updated });
+        },
+      });
+      const runner = runnerRef.current;
+      if (!revision) {
+        runner.cancel();
+        return;
+      }
+      setSnapshot(
+        runner.start({
           revision,
+          fixtures: buildCatalogFitFixturesFromContracts({
+            library,
+            themeId,
+            draft,
+            revision,
+          }),
         }),
-      }),
-    );
-    return () => {
-      runner.cancel();
-    };
-  }, [revision, library, themeId, draft]);
-  return revision ? snapshot : IDLE_SNAPSHOT;
+      );
+      return () => {
+        runner.cancel();
+      };
+    },
+    [revision, library, themeId, draft],
+  );
+  return revision && snapshot.revision === revision ? snapshot : IDLE_SNAPSHOT;
 }

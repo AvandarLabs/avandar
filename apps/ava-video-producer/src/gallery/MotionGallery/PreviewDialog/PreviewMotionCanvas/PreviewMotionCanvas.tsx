@@ -2,7 +2,7 @@ import { StockGraphic } from "../../../../stock/StockGraphic/StockGraphic";
 import { VideoTokenUsageContext } from "../../../../videoTheme/TokenUsage/TokenUsage";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import css from "./PreviewMotionCanvas.module.css";
-import { StockPreviewStatus } from "./StockPreviewStatus";
+import { StockPreviewStatus } from "./StockPreviewStatus/StockPreviewStatus";
 import type { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
 import type { StockPreviewFitState } from "../useStockPreviewFitState";
 import type { ReactNode } from "react";

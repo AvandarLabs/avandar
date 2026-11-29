@@ -1,5 +1,5 @@
-import css from "./FitReportPanel.module.css";
-import type { FormattedFitDiagnostic } from "../FontFitStatus/FontFitStatus.types";
+import css from "./CurrentFitDiagnostics.module.css";
+import type { FormattedFitDiagnostic } from "../../FontFitStatus/FontFitStatus.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,12 +18,12 @@ export function CurrentFitDiagnostics({
   }
   return (
     <div
-      className={css.fitReportAlert}
+      className={css.currentFitDiagnosticsAlert}
       role="alert"
       data-editor-fit-alert="true"
     >
       <strong>Current item text-fit issues</strong>
-      <ul className={css.fitReportList}>
+      <ul className={css.currentFitDiagnosticsList}>
         {diagnostics.map((diagnostic) => {
           return (
             <li

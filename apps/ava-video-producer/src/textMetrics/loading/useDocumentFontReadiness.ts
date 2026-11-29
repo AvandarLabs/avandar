@@ -1,4 +1,11 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createFontLoadSequence } from "./createFontLoadSequence";
 import { FontHostContext } from "./FontHostContext";
 import {
@@ -167,48 +174,81 @@ function useFontLoadEffect(options: Readonly<FontLoadEffectOptions>): void {
     onSettled,
   } = options;
   const { mode } = options.config;
-  useEffect(() => {
-    if (!documentHost || isAlreadyLoaded || isSettledError) {
-      return undefined;
-    }
-    sequenceRef.current ??= createFontLoadSequence();
-    return _startFontLoad({
+  useEffect(
+    function loadRequiredDocumentFonts() {
+      if (!documentHost || isAlreadyLoaded || isSettledError) {
+        return undefined;
+      }
+      sequenceRef.current ??= createFontLoadSequence();
+      return _startFontLoad({
+        documentHost,
+        effectiveAssets: latestRef.current.effectiveAssets,
+        config: latestRef.current.config,
+        effectiveKey,
+        shouldWaitProduct,
+        sequence: sequenceRef.current,
+        pendingHandleRef,
+        onSettled,
+      });
+    },
+    [
       documentHost,
-      effectiveAssets: latestRef.current.effectiveAssets,
-      config: latestRef.current.config,
       effectiveKey,
+      isAlreadyLoaded,
+      isSettledError,
+      mode,
       shouldWaitProduct,
-      sequence: sequenceRef.current,
       pendingHandleRef,
       onSettled,
-    });
-  }, [
-    documentHost,
-    effectiveKey,
-    isAlreadyLoaded,
-    isSettledError,
-    mode,
-    shouldWaitProduct,
-    pendingHandleRef,
-    onSettled,
-    latestRef,
-  ]);
+      latestRef,
+    ],
+  );
 }
 
+const useIsomorphicLayoutEffect =
+  typeof document === "undefined" ? useEffect : useLayoutEffect;
+
 function useRemotionContinueEffect(
-  options: Readonly<RemotionContinueEffectOptions>,
-): void {
-  const { mode, status, effectiveKey, pendingHandleRef } = options;
-  useEffect(() => {
-    if (mode === "remotion" && status === "ready" && pendingHandleRef.current) {
-      releasePendingFontHandle(pendingHandleRef);
+  options: Readonly<
+    RemotionContinueEffectOptions & {
+      documentHost: DocumentFontHost | undefined;
     }
-  }, [mode, status, effectiveKey, pendingHandleRef]);
-  useEffect(() => {
-    return () => {
-      releasePendingFontHandle(pendingHandleRef);
-    };
-  }, [pendingHandleRef]);
+  >,
+): void {
+  const { documentHost, mode, status, effectiveKey, pendingHandleRef } =
+    options;
+  useIsomorphicLayoutEffect(
+    function acquireRemotionFontHandleOnCommit() {
+      acquireRemotionFontHandle({
+        documentHost,
+        mode,
+        status,
+        effectiveKey,
+        pendingHandleRef,
+      });
+    },
+    [documentHost, mode, status, effectiveKey, pendingHandleRef],
+  );
+  useEffect(
+    function continueRemotionRenderWhenFontsReady() {
+      if (
+        mode === "remotion" &&
+        status === "ready" &&
+        pendingHandleRef.current
+      ) {
+        releasePendingFontHandle(pendingHandleRef);
+      }
+    },
+    [mode, status, effectiveKey, pendingHandleRef],
+  );
+  useEffect(
+    function releaseRemotionHandleOnUnmount() {
+      return () => {
+        releasePendingFontHandle(pendingHandleRef);
+      };
+    },
+    [pendingHandleRef],
+  );
 }
 
 /**
@@ -238,13 +278,6 @@ export function useDocumentFontReadiness(
     settled,
     effectiveKey: prepared.effectiveKey,
   });
-  acquireRemotionFontHandle({
-    documentHost: prepared.documentHost,
-    mode: prepared.config.mode,
-    status: currentState.status,
-    effectiveKey: prepared.effectiveKey,
-    pendingHandleRef,
-  });
   useFontLoadEffect({
     ...prepared,
     isSettledError:
@@ -254,6 +287,7 @@ export function useDocumentFontReadiness(
     onSettled: setSettled,
   });
   useRemotionContinueEffect({
+    documentHost: prepared.documentHost,
     mode: prepared.config.mode,
     status: currentState.status,
     effectiveKey: prepared.effectiveKey,

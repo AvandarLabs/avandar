@@ -18,8 +18,12 @@ type Props = Readonly<{
  * The theme bar, changed-on-disk banner, current-item fit diagnostics, and
  * revision-keyed background catalog fit report above the editor rows.
  */
-export function ThemePanelHeader(props: Props): ReactNode {
-  const { gallery, barRef, currentFitIssues, onReloadTheme } = props;
+export function ThemePanelHeader({
+  gallery,
+  barRef,
+  currentFitIssues,
+  onReloadTheme,
+}: Props): ReactNode {
   const catalogReport = useCatalogFitReport({
     library: gallery.library,
     themeId: gallery.themeId,

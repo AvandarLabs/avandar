@@ -1,5 +1,5 @@
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
-import { CurrentFitDiagnostics } from "./CurrentFitDiagnostics";
+import { CurrentFitDiagnostics } from "./CurrentFitDiagnostics/CurrentFitDiagnostics";
 import css from "./FitReportPanel.module.css";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type { CatalogFitSnapshot } from "../catalogFitReport/catalogFitReport.types";
@@ -35,7 +35,7 @@ export function FitReportPanel({
       <CurrentFitDiagnostics diagnostics={diagnostics} />
       {savePolicy.hasFitWarning && savePolicy.warningMessage ? (
         <p
-          className={css.fitReportWarning}
+          className={css.fitReportPanelWarning}
           role="status"
           data-fit-save-warning="true"
         >
@@ -44,7 +44,7 @@ export function FitReportPanel({
       ) : null}
       {hasCatalog ? (
         <p
-          className={css.fitReportCatalog}
+          className={css.fitReportPanelCatalog}
           role="status"
           aria-live="polite"
           data-catalog-fit-report="true"

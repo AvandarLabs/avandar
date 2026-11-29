@@ -91,8 +91,14 @@ function _makeCompositionDataAttributes(
  * The settings column: appearance and downloads, plus the design tokens for the
  * composition.
  */
-export function CompositionSettings(props: Readonly<Props>): ReactNode {
-  const { selected, captions, player, appearance, tab, onTabChange } = props;
+export function CompositionSettings({
+  selected,
+  captions,
+  player,
+  appearance,
+  tab,
+  onTabChange,
+}: Readonly<Props>): ReactNode {
   const { isScene, exportTheme, theme } = useCompositionDraftTheme({
     selected,
     player,

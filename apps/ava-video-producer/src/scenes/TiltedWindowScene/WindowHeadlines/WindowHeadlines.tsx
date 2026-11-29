@@ -22,8 +22,13 @@ type Props = {
  * `text.stage.windowHeadline` at their fitted size; the subtitle is
  * `text.stage.windowSubtitle` at its fitted size.
  */
-export function WindowHeadlines(props: Readonly<Props>): ReactNode {
-  const { frame, headlines, width, height, exitAtFrame } = props;
+export function WindowHeadlines({
+  frame,
+  headlines,
+  width,
+  height,
+  exitAtFrame,
+}: Readonly<Props>): ReactNode {
   const theme = useVideoTheme();
   const stage = useWindowStage();
   const { motion } = stage;

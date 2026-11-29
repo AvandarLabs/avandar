@@ -302,10 +302,9 @@ async function _pickAccentSwatch(dialog: Locator): Promise<void> {
   await dialog.getByRole("option", { name: /^Swatch mint/ }).click();
 }
 
-test("font draft selects a measured face, observes overflow and stale preview, then exports the acknowledged draft", async ({
+test("selecting an overflowing measured face shows fit diagnostics, marks preview stale, and disables download until a fitting face is acknowledged for export", async ({
   page,
 }) => {
-  test.setTimeout(45000);
   const themeId = `e2e-font-draft-${Date.now()}`;
   const themeLabel = `E2E Font Draft ${Date.now()}`;
   const themeFile = path.join(THEMES_DIRECTORY, `${themeId}.theme.json`);

@@ -1,5 +1,5 @@
-import { FontFitStatus } from "../../videoThemeEditor/FontFitStatus/FontFitStatus";
-import type { FilmTextFitIssue } from "../textFit/filmTextFit.types";
+import { FontFitStatus } from "../videoThemeEditor/FontFitStatus/FontFitStatus";
+import type { FilmTextFitIssue } from "./textFit/filmTextFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -13,8 +13,12 @@ type Props = {
  * Displays the primary current-item text-fit failure naming item, field, slot,
  * face, and required vs available space or unsupported code point.
  */
-export function FitDiagnosticAlert(props: Readonly<Props>): ReactNode {
-  const { item, issues, fallbackMessage, className } = props;
+export function FitDiagnosticAlert({
+  item,
+  issues,
+  fallbackMessage,
+  className,
+}: Readonly<Props>): ReactNode {
   const primary = issues[0];
   const formatted = primary
     ? FontFitStatus.formatFitDiagnostic(primary)

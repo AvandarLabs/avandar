@@ -54,11 +54,39 @@ function _getCounterSizing({
   };
 }
 
+function _getCounterStyle({
+  line,
+  fontSize,
+  stageStyle,
+  color,
+}: Readonly<{
+  line: StatLineProps;
+  fontSize: number;
+  stageStyle: CSSProperties;
+  color: string;
+}>): CSSProperties {
+  return {
+    position: "absolute",
+    left: RaceStatsShared.getStatLeft(line),
+    top: line.height * 0.825,
+    ...stageStyle,
+    fontSize,
+    fontWeight: line.fontWeight,
+    fontVariantNumeric: stageStyle.fontVariantNumeric ?? "tabular-nums",
+    color,
+    ...line.arrive,
+  };
+}
+
 /** The live counter, sized over its full range and turning to brand at end. */
-export function RaceCounter(props: Readonly<Props>): ReactNode {
-  const { frame, counter, motion, ...line } = props;
+export function RaceCounter({
+  frame,
+  counter,
+  motion,
+  ...line
+}: Readonly<Props>): ReactNode {
   const tokens = useVideoTokens();
-  const scene = tokens.color.scene;
+  const { scene } = tokens.color;
   const { fontSize, stageStyle } = _getCounterSizing({
     counter,
     line,
@@ -79,19 +107,8 @@ export function RaceCounter(props: Readonly<Props>): ReactNode {
     from: counter.from ?? 0,
     to: counter.to,
   });
-  const style: CSSProperties = {
-    position: "absolute",
-    left: RaceStatsShared.getStatLeft(line),
-    top: line.height * 0.825,
-    ...stageStyle,
-    fontSize,
-    fontWeight: line.fontWeight,
-    fontVariantNumeric: stageStyle.fontVariantNumeric ?? "tabular-nums",
-    color,
-    ...line.arrive,
-  };
   return (
-    <div style={style}>
+    <div style={_getCounterStyle({ line, fontSize, stageStyle, color })}>
       {TextLayout.formatMetric({ value, precision: counter.precision ?? 1 })}
       {counter.unit ?? ""}
     </div>

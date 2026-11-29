@@ -20,15 +20,14 @@ type Props = {
 /**
  * Tabbed details and design-tokens sidebar for a stock motion preview dialog.
  */
-export function MotionPreviewTabs(props: Readonly<Props>): ReactNode {
-  const {
-    detailsProps,
-    tab,
-    onTabChange,
-    isFitReady,
-    usedTokens,
-    currentFitIssues,
-  } = props;
+export function MotionPreviewTabs({
+  detailsProps,
+  tab,
+  onTabChange,
+  isFitReady,
+  usedTokens,
+  currentFitIssues,
+}: Readonly<Props>): ReactNode {
   return (
     <AtlasPanelTabs
       tab={tab}
