@@ -59,6 +59,8 @@ export function PreviewDialogContent({
   const [tab, setTab] = useRememberedPanelTab(preset.id);
   const usage = useObservedTokenUsage();
   const request = useMemo(() => {
+    // TypeScript cannot correlate `preset.id` and `resolvedInput` into one
+    // `StockRequest` union member. `ContentDraftModule` validates the pair.
     return {
       preset: preset.id,
       schemaVersion: 1,

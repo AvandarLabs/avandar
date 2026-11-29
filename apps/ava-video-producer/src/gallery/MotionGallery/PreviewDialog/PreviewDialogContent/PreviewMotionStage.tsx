@@ -21,7 +21,7 @@ type Props = {
 
 function usePlayingUnlessReducedMotion(
   initialPlaying: boolean,
-): readonly [boolean, Dispatch<SetStateAction<boolean>>] {
+): [boolean, Dispatch<SetStateAction<boolean>>] {
   const [playing, setPlaying] = useState(
     initialPlaying && !isReducedMotionPreferred(),
   );
@@ -37,12 +37,13 @@ function usePlayingUnlessReducedMotion(
       return preference.removeEventListener("change", pauseForPreference);
     };
   }, []);
-  return [playing, setPlaying] as const;
+  return [playing, setPlaying];
 }
 
 /**
- * Isolates per-frame playback state from the token editor sidebar so 30fps
- * animation ticks never re-render the sidebar controls.
+ * Renders `PreviewMotionCanvas` and `PreviewPlaybackControls` with local
+ * per-frame playback state. Used by `PreviewDialogContent` so 30fps animation
+ * ticks stay isolated from `MotionPreviewTabs` instead of re-rendering tabs.
  */
 export function PreviewMotionStage({
   fitState,

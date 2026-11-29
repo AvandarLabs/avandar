@@ -2,7 +2,6 @@ import { createClient } from "@supabase/supabase-js";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 
 const OFFLINE_SUPABASE_URL = "http://127.0.0.1:54321";
-const OFFLINE_SUPABASE_KEY = "offline-video-producer-anon-key";
 
 let cachedClient: AvaSupabaseDBClient | undefined;
 
@@ -12,19 +11,26 @@ let cachedClient: AvaSupabaseDBClient | undefined;
  * local fixtures and never talk to Supabase.
  */
 export const AvaSupabase = {
+  /** Returns a cached offline Supabase client without session timers. */
   db: (): AvaSupabaseDBClient => {
-    cachedClient ??= createClient(OFFLINE_SUPABASE_URL, OFFLINE_SUPABASE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
+    cachedClient ??= createClient(
+      OFFLINE_SUPABASE_URL,
+      "offline-video-producer-anon-key",
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
       },
-    });
+    );
     return cachedClient;
   },
+  /** Returns the placeholder local Supabase REST base URL. */
   getAPIURL: (): string => {
     return OFFLINE_SUPABASE_URL;
   },
+  /** Returns the placeholder local Supabase Edge Functions base URL. */
   getEdgeFunctionsURL: (): string => {
     return `${OFFLINE_SUPABASE_URL}/functions/v1`;
   },

@@ -1,9 +1,11 @@
 import { sqlBuilder } from "./sqlBuilder";
 
 /**
- * Inert Knex shim for the offline video-producer product bundle. Product query
- * modules import Knex at top level, while film previews render from fixtures.
+ * Offline Knex shim for the video-producer product bundle, where product query
+ * modules import Knex at top level while film previews render from fixtures.
+ * Returns the throwing `sqlBuilder` proxy so imports succeed while accidental
+ * query execution fails loudly.
  */
-export default function createOfflineKnex(): typeof sqlBuilder {
+export default function knex(): typeof sqlBuilder {
   return sqlBuilder;
 }
