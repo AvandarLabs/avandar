@@ -1,7 +1,3 @@
-/**
- * Helpers that collect stage and nested stock font dependencies for storyboard
- * plans, shots, continuity beats, and caption overlays.
- */
 import { match } from "ts-pattern";
 import { ContinuityThemePlans } from "../../continuity/ContinuityThemePlans/ContinuityThemePlans";
 import { makeThemePatchesFromTheme } from "../../storyboard/StoryFilm/makeThemePatchesFromTheme/makeThemePatchesFromTheme";
@@ -20,7 +16,7 @@ import type {
 } from "../../videoTheme/typographyDependencies.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { FontRegistryInputs } from "../../videoTheme/VideoThemeHashes/typographyDependencyHelpers";
-import type { Film } from "../showcase.types";
+import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 
 /** Raw bindings and assets accumulated before final sorting and hashing. */
 export type CollectedFontDependencies = {
@@ -236,31 +232,38 @@ function _collectShotDependencies(
 }
 
 /**
- * Collects scoped font dependencies across a themed storyboard plan, including
- * optional captions, every shot scene, and nested continuity/stock scopes.
+ * Collects scoped stage and nested stock font dependencies across a themed
+ * storyboard plan, including optional captions, every shot scene, and nested
+ * continuity/stock scopes.
  */
 export function collectPlanFontDependencies(
   options: Readonly<
     FontRegistryInputs &
       ShotCollectors & {
-        film: Readonly<Film>;
+        planContext: Readonly<{
+          id: string;
+          theme?: VideoThemeSnapshot;
+          showCaptions: boolean;
+        }>;
         plan: Readonly<Storyboard>;
         filmSource: VideoThemeSource;
       }
   >,
 ): CollectedFontDependencies {
-  const { film, plan, filmSource, registry, curatedInstances } = options;
+  const { planContext, plan, filmSource, registry, curatedInstances } = options;
   const themedPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
     plan,
-    snapshot: film.theme,
-    overrideIds: filmSource.scope?.overrideIds ?? [film.id],
+    snapshot: planContext.theme,
+    overrideIds: filmSource.scope?.overrideIds ?? [planContext.id],
   });
   const planSource = getScopedVideoThemeSource({
     outer: filmSource,
     inner: { patches: makeThemePatchesFromTheme(themedPlan.theme) },
   });
   const captions =
-    themedPlan.captions && film.showCaptions && themedPlan.narration.length > 0
+    themedPlan.captions &&
+    planContext.showCaptions &&
+    themedPlan.narration.length > 0
       ? options.collectStageRoles({
           source: planSource,
           scopePath: "captions",

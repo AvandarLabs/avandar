@@ -6,13 +6,15 @@ import {
 } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { advanceCompositionRequestRevision } from "./advanceCompositionRequestRevision";
 import {
-  buildCompositionThemeState,
+  makeCompositionThemeStateFromReplies,
   type CompositionThemeState,
-} from "./buildCompositionThemeState";
+} from "./makeCompositionThemeStateFromReplies";
 import { usePlayerReplies } from "./usePlayerReplies";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import type { DraftRevisionIdentity } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
-import type { Player } from "./useCompositionTheme.types";
+import type {
+  DraftRevisionIdentity,
+  Player,
+} from "./useCompositionTheme.types";
 
 type Options = {
   id: string;
@@ -178,7 +180,7 @@ export function useCompositionTheme(
       return current + 1;
     });
   }, [setAttempt]);
-  return buildCompositionThemeState({
+  return makeCompositionThemeStateFromReplies({
     isScene,
     hasDraftIssues,
     expectedHash,

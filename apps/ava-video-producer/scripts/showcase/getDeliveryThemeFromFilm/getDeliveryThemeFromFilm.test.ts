@@ -7,7 +7,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { stockContracts } from "../../../src/stock/registry/stockContracts";
 import { makeSnapshotFromThemeRequest } from "../../../src/videoTheme/makeSnapshotFromThemeRequest";
 import {

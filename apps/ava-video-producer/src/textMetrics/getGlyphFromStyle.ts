@@ -1,5 +1,8 @@
 import { getIssuesFromTextStyle } from "./getIssuesFromTextStyle";
-import type { FontGlyphMetrics, FontMetricRecord } from "./FontMetricRecord";
+import type {
+  FontGlyphMetrics,
+  FontMetricRecord,
+} from "./FontMetricRecord.types";
 import type { Result, TextFontSource, TextStyle } from "./textMetrics.types";
 
 /** Record identity used by measured runs and exact source-face render spans. */

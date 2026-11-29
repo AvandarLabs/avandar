@@ -1,11 +1,12 @@
 import { FilmThemeMessages } from "../../../../showcase/FilmThemeMessages/FilmThemeMessages";
-import { FontFitStatus } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus";
 import {
   ThemeExportState,
   type ReceivedThemeAcknowledgement,
 } from "../ThemeExportState/ThemeExportState";
-import type { DraftPreviewReply } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
-import type { PlayerReplies } from "./useCompositionTheme.types";
+import type {
+  DraftRevisionIdentity,
+  PlayerReplies,
+} from "./useCompositionTheme.types";
 import type { Dispatch, SetStateAction } from "react";
 
 type ReceiveCompositionPlayerReplyOptions = {
@@ -29,48 +30,73 @@ function _isOptionsFrom({
   );
 }
 
-function _toDraftPreviewReply(
+function _isStrictReadyAcknowledgement(
   acknowledgement: Readonly<ReceivedThemeAcknowledgement>,
-): DraftPreviewReply {
-  const [firstIssue] = acknowledgement.issues;
-  const errorCode =
-    acknowledgement.hash === undefined && firstIssue?.path === ""
-      ? firstIssue.message
-      : undefined;
+): boolean {
+  return (
+    typeof acknowledgement.requestKey === "string" &&
+    acknowledgement.requestKey.length > 0 &&
+    typeof acknowledgement.hash === "string" &&
+    acknowledgement.hash.length > 0 &&
+    typeof acknowledgement.filmFontSignature === "string" &&
+    acknowledgement.filmFontSignature.length > 0 &&
+    acknowledgement.fitOk === true &&
+    acknowledgement.fontsReady === true &&
+    acknowledgement.issues.length === 0 &&
+    (acknowledgement.fitIssues === undefined ||
+      acknowledgement.fitIssues.length === 0)
+  );
+}
+
+function _makeRevisionFromAcknowledgement(
+  acknowledgement: Readonly<ReceivedThemeAcknowledgement>,
+): DraftRevisionIdentity {
   return {
-    requestKey: acknowledgement.requestKey,
-    themeHash: acknowledgement.hash,
+    requestKey: acknowledgement.requestKey ?? "",
+    themeHash: acknowledgement.hash ?? "",
     filmFontSignature: acknowledgement.filmFontSignature,
-    fitOk: acknowledgement.fitOk,
-    fontsReady: acknowledgement.fontsReady,
-    fitIssues: acknowledgement.fitIssues
-      ? [...acknowledgement.fitIssues]
-      : undefined,
-    errorCode,
-    errorMessage: firstIssue?.message,
   };
 }
 
-function _mergeAcknowledgement(
+/**
+ * Merges one player acknowledgement into `PlayerReplies` without allowing
+ * stale replies to overwrite current-revision state or hide fit failures.
+ */
+export function mergeCompositionAcknowledgement(
   options: Readonly<{
     current: Readonly<PlayerReplies>;
     acknowledgement: Readonly<ReceivedThemeAcknowledgement>;
   }>,
 ): PlayerReplies {
   const { current, acknowledgement } = options;
-  const reply = _toDraftPreviewReply(acknowledgement);
-  const updatedPreviewState = FontFitStatus.receiveDraftReply({
-    state: current.previewState,
-    reply,
-  });
+  const isStrictReady = _isStrictReadyAcknowledgement(acknowledgement);
   const matchesCurrent =
     acknowledgement.requestKey !== undefined &&
-    acknowledgement.requestKey ===
-      current.previewState.currentRevision.requestKey;
+    acknowledgement.requestKey === current.currentRevision.requestKey;
+  if (!matchesCurrent) {
+    const lastValidRevision =
+      !current.lastValidRevision && isStrictReady
+        ? _makeRevisionFromAcknowledgement(acknowledgement)
+        : current.lastValidRevision;
+    return { ...current, lastValidRevision };
+  }
+  const matchesReadyRevision =
+    isStrictReady &&
+    acknowledgement.hash === current.currentRevision.themeHash &&
+    (current.currentRevision.filmFontSignature === undefined ||
+      acknowledgement.filmFontSignature ===
+        current.currentRevision.filmFontSignature);
   return {
     ...current,
-    previewState: updatedPreviewState,
-    ...(matchesCurrent ? { currentAcknowledgement: acknowledgement } : {}),
+    currentAcknowledgement: acknowledgement,
+    ...(matchesReadyRevision
+      ? {
+          lastValidRevision: {
+            ...current.currentRevision,
+            filmFontSignature: acknowledgement.filmFontSignature,
+          },
+        }
+      : {}),
   };
 }
 
@@ -90,7 +116,7 @@ export function receiveCompositionPlayerReply(
   if (acknowledgement) {
     setReplies((current) => {
       return current.id === id
-        ? _mergeAcknowledgement({ current, acknowledgement })
+        ? mergeCompositionAcknowledgement({ current, acknowledgement })
         : current;
     });
   }

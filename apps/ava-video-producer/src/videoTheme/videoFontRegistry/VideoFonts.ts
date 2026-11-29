@@ -1,3 +1,4 @@
+import { objectKeys } from "@avandar/utils";
 import registry from "./videoFontRegistry.json";
 
 /** A registered font id, such as `figtree` or `courier`. */
@@ -47,9 +48,8 @@ export const VIDEO_FONT_REGISTRY = registry as Readonly<
 >;
 
 /** Authored schema ids, including internal measured faces. */
-export const VIDEO_FONT_SCHEMA_IDS = Object.keys(
-  registry,
-) as readonly VideoFontId[];
+export const VIDEO_FONT_SCHEMA_IDS: readonly VideoFontId[] =
+  objectKeys(registry);
 
 /** Admitted picker choices. Internal measured families are not advertised. */
 export const VIDEO_FONT_IDS: readonly VideoFontId[] =
@@ -65,20 +65,16 @@ export const VIDEO_FONT_STACKS: readonly string[] = VIDEO_FONT_SCHEMA_IDS.map(
   },
 );
 
-/**
- * The registered font whose CSS stack this is, or undefined. Use it to map a
- * Mantine `fontFamily` value back to a registry entry.
- */
+function _isVideoFontId(value: string): value is VideoFontId {
+  return Object.hasOwn(VIDEO_FONT_REGISTRY, value);
+}
+
 function _getVideoFontIdFromStack(stack: string): VideoFontId | undefined {
   return VIDEO_FONT_SCHEMA_IDS.find((id) => {
     return VIDEO_FONT_REGISTRY[id].stack === stack;
   });
 }
 
-/**
- * Bundled faces with their ids, for loading them before a render and for
- * writing `@font-face` rules.
- */
 function _listBundledVideoFonts(): Array<
   BundledVideoFont & { id: VideoFontId }
 > {
@@ -90,6 +86,8 @@ function _listBundledVideoFonts(): Array<
 
 /** Finds bundled font faces from stacks for renderer font registration. */
 export const VideoFonts = {
+  /** True when `value` is a registered font id in `VIDEO_FONT_REGISTRY`. */
+  isVideoFontId: _isVideoFontId,
   /** The registered font whose CSS stack this is, or undefined. */
   getVideoFontIdFromStack: _getVideoFontIdFromStack,
   /**

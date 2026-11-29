@@ -5,14 +5,14 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { noop } from "@avandar/utils";
 import { advanceCompositionRequestRevision } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/advanceCompositionRequestRevision";
-import { buildCompositionThemeState } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/buildCompositionThemeState";
+import { makeCompositionThemeStateFromReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/makeCompositionThemeStateFromReplies";
+import { mergeCompositionAcknowledgement } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/receiveCompositionPlayerReply";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import type { ReceivedThemeAcknowledgement } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
 import type { PlayerReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/useCompositionTheme.types";
 
-const NOOP_RETRY = (): void => {};
 const TRIGGER_CAPTIONS_OFF = JSON.stringify([
   "shared-object-handoff",
   '{"themeId":"classic"}',
@@ -37,20 +37,11 @@ function _makeAcknowledgedReplies(
   options: Readonly<AcknowledgedRepliesOptions>,
 ): PlayerReplies {
   const { id, requestKey, themeHash, filmFontSignature } = options;
-  const initial = FontFitStatus.createDraftPreviewState({
-    requestKey,
-    themeHash,
-  });
-  const previewState = FontFitStatus.receiveDraftReply({
-    state: initial,
-    reply: {
-      requestKey,
-      themeHash,
-      filmFontSignature,
-      fitOk: true,
-      fontsReady: true,
-    },
-  });
+  const initial: PlayerReplies = {
+    id,
+    currentRevision: { requestKey, themeHash },
+    paths: [],
+  };
   const acknowledgement: ReceivedThemeAcknowledgement = {
     hash: themeHash,
     issues: [],
@@ -59,12 +50,7 @@ function _makeAcknowledgedReplies(
     fitOk: true,
     fontsReady: true,
   };
-  return {
-    id,
-    previewState,
-    currentAcknowledgement: acknowledgement,
-    paths: [],
-  };
+  return mergeCompositionAcknowledgement({ current: initial, acknowledgement });
 }
 
 test("snapshot with expectedTypographySignature enables export without deadlocking", () => {
@@ -87,14 +73,14 @@ test("snapshot with expectedTypographySignature enables export without deadlocki
     themeHash: verified.hash,
     filmFontSignature: "film-level-signature-distinct-from-theme",
   });
-  const state = buildCompositionThemeState({
+  const state = makeCompositionThemeStateFromReplies({
     isScene: false,
     hasDraftIssues: false,
     expectedHash: verified.hash,
     requestKey: "shared-object-handoff:r1:hash:0",
     isTimedOut: false,
     replies,
-    retry: NOOP_RETRY,
+    retry: noop,
   });
   assert.deepEqual(state.exportState, { kind: "ready" });
   assert.equal(state.isPreviewStale, false);
@@ -124,25 +110,22 @@ test("advancing composition revision blocks download and marks preview stale unt
     themeHash: "hashA",
     filmFontSignature: "sig-no-captions",
   });
-  const advancedReplies = {
+  const advancedReplies: PlayerReplies = {
     ...readyReplies,
-    previewState: FontFitStatus.advanceDraftRevision({
-      state: readyReplies.previewState,
-      revision: {
-        requestKey: "shared-object-handoff:r2:hashA:0",
-        themeHash: "hashA",
-      },
-    }),
+    currentRevision: {
+      requestKey: "shared-object-handoff:r2:hashA:0",
+      themeHash: "hashA",
+    },
     currentAcknowledgement: undefined,
   };
-  const pendingState = buildCompositionThemeState({
+  const pendingState = makeCompositionThemeStateFromReplies({
     isScene: false,
     hasDraftIssues: false,
     expectedHash: "hashA",
     requestKey: "shared-object-handoff:r2:hashA:0",
     isTimedOut: false,
     replies: advancedReplies,
-    retry: NOOP_RETRY,
+    retry: noop,
   });
   assert.deepEqual(pendingState.exportState, { kind: "pending" });
   assert.equal(pendingState.isPreviewStale, true);
@@ -156,14 +139,14 @@ test("capability-invalid draft marks previously valid composition preview stale 
     themeHash: "hashA",
     filmFontSignature: "sigA",
   });
-  const state = buildCompositionThemeState({
+  const state = makeCompositionThemeStateFromReplies({
     isScene: false,
     hasDraftIssues: true,
     expectedHash: "hashA",
     requestKey: "shared-object-handoff:r1:hashA:0",
     isTimedOut: false,
     replies,
-    retry: NOOP_RETRY,
+    retry: noop,
   });
   assert.deepEqual(state.exportState, {
     kind: "refused",

@@ -4,21 +4,21 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { stockContracts } from "../../stock/registry/stockContracts";
-import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { CURATED_FONT_INSTANCES } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
-import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
+import { stockContracts } from "../../../stock/registry/stockContracts";
+import { makeVideoThemeLibraryFromDocuments } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { CURATED_FONT_INSTANCES } from "../../../videoTheme/videoFontRegistry/CuratedFontInstances";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
-} from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { getFontDependenciesFromFilmWithRegistry } from "./filmFontDependencyHelpers";
+} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { getFontDependenciesFromFilmWithRegistry } from "../filmFontDependencyHelpers";
 import { getFontDependenciesFromFilm } from "./getFontDependenciesFromFilm";
 import type {
   VideoThemeDocument,
   VideoThemePatch,
-} from "../../videoTheme/videoTheme.types";
-import type { Film } from "../showcase.types";
+} from "../../../videoTheme/videoTheme.types";
+import type { Film } from "../../showcase.types";
 
 const PRIMARY_400 = {
   family: "$atomic.fontFamily.primary",

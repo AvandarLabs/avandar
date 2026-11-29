@@ -6,16 +6,12 @@ import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { StockTextLayout } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type { StoryboardCaptionOptions } from "../../storyboard/schema/storyboardSchema/storyboardSchema";
-import type { TextIssue } from "../../textMetrics/textMetrics.types";
 import type { VideoThemeSnapshot } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Film } from "../showcase.types";
+import type { FILM_TEXT_FIT_REASONS } from "./filmTextFit.constants";
 
 /** Failure reasons reported by unified film and storyboard text preflight. */
-type FilmTextFitReason =
-  | TextIssue["reason"]
-  | "stage-fit"
-  | "caption-fit"
-  | "invalid-storyboard";
+type FilmTextFitReason = (typeof FILM_TEXT_FIT_REASONS)[number];
 
 /** Pinpoint diagnostic for one overflowing or unsupported text slot. */
 export type FilmTextFitIssue = {

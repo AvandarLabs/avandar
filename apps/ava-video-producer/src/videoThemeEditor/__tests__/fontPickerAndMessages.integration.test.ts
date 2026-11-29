@@ -166,7 +166,7 @@ test("DraftThemeResolution flags unsupported curated font weight as a role capab
   );
 });
 
-test("FilmThemeMessages parses optional expectedTypographySignature on snapshots", () => {
+test("FilmThemeMessages.parseVideoThemeSnapshot preserves optional expectedTypographySignature", () => {
   const parsed = FilmThemeMessages.parseVideoThemeSnapshot({
     themeId: "classic",
     documents: [],
@@ -176,7 +176,7 @@ test("FilmThemeMessages parses optional expectedTypographySignature on snapshots
   assert.equal(parsed.expectedTypographySignature, "sig-123");
 });
 
-test("FilmThemeMessages validates strict ready acknowledgements", () => {
+test("FilmThemeMessages.isFilmThemeAcknowledgement accepts matching ready acknowledgements and rejects mismatched ids", () => {
   const ready = FilmThemeMessages.makeReadyAcknowledgementFromTheme({
     id: "shared-object-handoff",
     hash: "hash-1",
@@ -190,6 +190,13 @@ test("FilmThemeMessages validates strict ready acknowledgements", () => {
     }),
     true,
   );
+  assert.equal(
+    FilmThemeMessages.isFilmThemeAcknowledgement({
+      data: ready,
+      id: "other-film",
+    }),
+    false,
+  );
 });
 
 test("ThemeExportState strict readiness requires requestKey, hash, font signature, fitOk, and fontsReady", () => {
@@ -202,31 +209,37 @@ test("ThemeExportState strict readiness requires requestKey, hash, font signatur
     requireStrictReadiness: true,
     isTimedOut: false,
   };
+  const validAcknowledgement = {
+    hash: "hash-1",
+    issues: [],
+    requestKey: "req-1",
+    filmFontSignature: "sig-1",
+    fitOk: true,
+    fontsReady: true,
+  };
+  const pendingVariants = [
+    { ...validAcknowledgement, requestKey: "req-stale" },
+    { ...validAcknowledgement, hash: "hash-stale" },
+    { ...validAcknowledgement, filmFontSignature: "sig-stale" },
+    { ...validAcknowledgement, fontsReady: false },
+  ];
+  pendingVariants.forEach((acknowledgement) => {
+    assert.deepEqual(
+      ThemeExportState.getThemeExportState({ ...base, acknowledgement }),
+      { kind: "pending" },
+    );
+  });
   assert.deepEqual(
     ThemeExportState.getThemeExportState({
       ...base,
-      acknowledgement: {
-        hash: "hash-1",
-        issues: [],
-        requestKey: "req-1",
-        filmFontSignature: "sig-1",
-        fitOk: true,
-        fontsReady: false,
-      },
+      acknowledgement: { ...validAcknowledgement, fitOk: false },
     }),
-    { kind: "pending" },
+    { kind: "refused", reason: "text-fit-failed" },
   );
   assert.deepEqual(
     ThemeExportState.getThemeExportState({
       ...base,
-      acknowledgement: {
-        hash: "hash-1",
-        issues: [],
-        requestKey: "req-1",
-        filmFontSignature: "sig-1",
-        fitOk: true,
-        fontsReady: true,
-      },
+      acknowledgement: validAcknowledgement,
     }),
     { kind: "ready" },
   );

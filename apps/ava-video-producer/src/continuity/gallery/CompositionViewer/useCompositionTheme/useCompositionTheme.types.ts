@@ -1,11 +1,18 @@
-import type { DraftPreviewState } from "../../../../videoThemeEditor/FontFitStatus/FontFitStatus.types";
 import type { ReceivedThemeAcknowledgement } from "../ThemeExportState/ThemeExportState";
 import type { RefObject } from "react";
 
-/** Replies and unified fit-preview state scoped to one live film iframe. */
+/** Identity tuple tying a draft preview and export to one revision. */
+export type DraftRevisionIdentity = {
+  requestKey: string;
+  themeHash: string;
+  filmFontSignature?: string;
+};
+
+/** Replies and revision-scoped acknowledgement state for one film iframe. */
 export type PlayerReplies = {
   id: string;
-  previewState: DraftPreviewState;
+  currentRevision: DraftRevisionIdentity;
+  lastValidRevision?: DraftRevisionIdentity;
   currentAcknowledgement?: ReceivedThemeAcknowledgement;
   paths: string[];
 };

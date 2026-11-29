@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { DRAFT_THEME_ID } from "../../../src/videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
 import {
   type VideoThemeSnapshot,

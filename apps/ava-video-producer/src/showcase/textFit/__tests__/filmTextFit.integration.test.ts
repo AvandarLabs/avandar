@@ -16,7 +16,7 @@ import { DECISION_FORK_DEFAULT_INPUT } from "../../../stock/presets/DecisionFork
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { makeContinuityNestedFilm } from "../../__tests__/filmFontDependencies.fixtures";
-import { getFontDependenciesFromFilm } from "../../fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { GatedFilmStatus } from "../../GatedFilmStatus";
 import { getFilmTextFitReport } from "../getFilmTextFitReport";
 import { getStockRequestTextFitReport } from "../getStockRequestTextFitReport";

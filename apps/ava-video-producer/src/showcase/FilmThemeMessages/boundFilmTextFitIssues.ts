@@ -1,27 +1,10 @@
 import { z } from "zod";
+import { FILM_TEXT_FIT_REASONS } from "../textFit/filmTextFit.constants";
 import type { FilmTextFitIssue } from "../textFit/filmTextFit.types";
 
 const MAX_TEXT_LENGTH = 512;
 const MAX_FIELD_PATH_SEGMENTS = 32;
 const MAX_FIT_ISSUES = 100;
-
-const FILM_TEXT_FIT_REASONS = [
-  "invalid-input",
-  "unsupported-instance",
-  "unsupported-feature",
-  "unsupported-geometry",
-  "unsupported-numeric-domain",
-  "unsupported-sequence",
-  "missing-glyph",
-  "word-overflow",
-  "line-overflow",
-  "height-overflow",
-  "line-overlap",
-  "limit-exceeded",
-  "stage-fit",
-  "caption-fit",
-  "invalid-storyboard",
-] as const satisfies ReadonlyArray<FilmTextFitIssue["reason"]>;
 
 /** Bounded schema for fit diagnostics sent across player window boundaries. */
 export const filmTextFitIssueSchema = z.strictObject({

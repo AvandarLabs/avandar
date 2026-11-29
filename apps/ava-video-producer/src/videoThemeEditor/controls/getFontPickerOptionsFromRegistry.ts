@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { CURATED_FONT_INSTANCES } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import {
   VIDEO_FONT_IDS,
@@ -6,12 +7,6 @@ import {
   VideoFonts,
   type VideoFontId,
 } from "../../videoTheme/videoFontRegistry/VideoFonts";
-
-type FontPickerOption = {
-  value: string;
-  label: string;
-  fontId: VideoFontId;
-};
 
 type FontPickerOptions = {
   kind: "fontFamily" | "fontStack";
@@ -22,25 +17,14 @@ type FontPickerOptions = {
 
 function _formatCuratedFontLabel(fontId: VideoFontId): string {
   const font = VIDEO_FONT_REGISTRY[fontId];
-  const instances = CURATED_FONT_INSTANCES.filter((instance) => {
-    return instance.fontId === fontId;
-  });
-  const weights = [
-    ...new Set(
-      instances.map((entry) => {
-        return entry.font.weight;
-      }),
-    ),
-  ]
+  const instances = CURATED_FONT_INSTANCES.filter(propEq("fontId", fontId));
+  const weights = [...new Set(instances.map(prop("font.weight")))]
     .sort((left, right) => {
       return left - right;
     })
     .join("/");
   const hasTabular =
-    instances.length > 0 &&
-    instances.every((instance) => {
-      return instance.font.features.tabular;
-    });
+    instances.length > 0 && instances.every(prop("font.features.tabular"));
   const parts = [
     "Measured",
     ...(weights ? [weights] : []),
@@ -62,13 +46,11 @@ function _formatFontOptionLabel(fontId: VideoFontId): string {
 function _getFontIdFromCurrentValue(
   currentValue: string | undefined,
 ): VideoFontId | undefined {
-  if (!currentValue) {
-    return undefined;
-  }
-  if (Object.hasOwn(VIDEO_FONT_REGISTRY, currentValue)) {
-    return currentValue as VideoFontId;
-  }
-  return VideoFonts.getVideoFontIdFromStack(currentValue);
+  return !currentValue
+    ? undefined
+    : VideoFonts.isVideoFontId(currentValue)
+      ? currentValue
+      : VideoFonts.getVideoFontIdFromStack(currentValue);
 }
 
 /**
@@ -78,7 +60,7 @@ function _getFontIdFromCurrentValue(
  */
 export function getFontPickerOptionsFromRegistry(
   options: Readonly<FontPickerOptions>,
-): FontPickerOption[] {
+): Array<{ value: string; label: string; fontId: VideoFontId }> {
   const admitted = new Set<VideoFontId>(
     options.admittedFontIds ?? VIDEO_FONT_IDS,
   );

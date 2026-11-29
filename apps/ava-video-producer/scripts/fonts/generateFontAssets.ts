@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireLicense } from "../requireLicense";
-import type { FontMetricFallbackBinding } from "../../src/textMetrics/FontMetricRecord";
+import type { FontMetricFallbackBinding } from "../../src/textMetrics/FontMetricRecord.types";
 
 /** Digest bindings consumed by asset verification and the font registry. */
 export type FontAssetManifest = {

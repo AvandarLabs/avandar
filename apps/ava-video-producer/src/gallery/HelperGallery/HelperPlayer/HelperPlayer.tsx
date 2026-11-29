@@ -3,7 +3,7 @@ import {
   FilmThemeMessages,
   type FilmThemeAcknowledgement,
 } from "../../../showcase/FilmThemeMessages/FilmThemeMessages";
-import { getFontDependenciesFromFilm } from "../../../showcase/fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../../../showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { useDocumentFontReadiness } from "../../../textMetrics/loading/useDocumentFontReadiness";
 import { HelperPlayerStage } from "./HelperPlayerStage";
 import { useHelperFilmTheme } from "./useHelperFilmTheme";

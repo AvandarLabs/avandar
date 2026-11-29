@@ -1,6 +1,6 @@
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
-import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { buildProduct } from "../buildProduct/buildProduct";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { getAssetReferencesFromPlan } from "../lib/planHelpers/planHelpers";

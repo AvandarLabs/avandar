@@ -10,25 +10,16 @@ import {
   VideoThemeSnapshots,
 } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { collectDerivedAppBodyFontDependencies } from "./collectDerivedAppBodyFontDependencies";
+import { collectPlanFontDependencies } from "./collectPlanFontDependencies";
 import {
   collectStageRoleFontDependencies,
   collectStockRequestFontDependencies,
+  FIXED_ROLES_BY_KIND,
 } from "./filmFontDependencyHelpers";
-import { collectPlanFontDependencies } from "./shotFontDependencyHelpers";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { Storyboard } from "../../storyboard/schema/schema";
 import type { FontDependencies } from "../../videoTheme/typographyDependencies.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { StageRoleName } from "./shotStageRoleHelpers/shotStageRoleHelpers";
-
-const FIXED_COMPOSITION_ROLES: Record<
-  "title-study" | "motion-lab" | "demo",
-  readonly StageRoleName[]
-> = {
-  "title-study": ["title", "kicker"],
-  "motion-lab": ["title", "kicker", "appTitle", "appBody"],
-  demo: ["title", "kicker", "appTitle", "appBody"],
-};
 
 /** Derives font dependencies for one stock request inside an ambient source. */
 export function getFontDependenciesFromStockSource(
@@ -84,23 +75,13 @@ export function getFontDependenciesFromStoryboard(
     snapshot: theme,
     overrideIds,
   });
-  const syntheticFilm = {
-    id: overrideIds[0] ?? plan.id,
-    kind: "storyboard" as const,
-    source: "",
-    frames: 1,
-    fps: plan.fps,
-    width: plan.width,
-    height: plan.height,
-    delivery: plan.delivery,
-    loop: plan.purpose !== "standalone",
-    showCaptions,
-    plan: plan as Storyboard,
-    theme,
-  };
   return makeFontDependenciesFromCollected(
     collectPlanFontDependencies({
-      film: syntheticFilm,
+      planContext: {
+        id: overrideIds[0] ?? plan.id,
+        theme,
+        showCaptions,
+      },
       plan,
       filmSource,
       collectStageRoles: collectStageRoleFontDependencies,
@@ -120,7 +101,7 @@ export function getFontDependenciesFromFixedComposition(
   const stage = collectStageRoleFontDependencies({
     source,
     scopePath: `composition:${kind}`,
-    roleNames: FIXED_COMPOSITION_ROLES[kind],
+    roleNames: FIXED_ROLES_BY_KIND[kind],
   });
   const derived = collectDerivedAppBodyFontDependencies({
     source,

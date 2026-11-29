@@ -4,7 +4,7 @@ import metric from "../data/figtreeStudio/400.json";
 import { getFittedTextLayoutFromText } from "../getFittedTextLayoutFromText";
 import { getTextEnvelopeFromStyles } from "../getTextEnvelopeFromStyles";
 import { getTextLayoutFromText } from "../getTextLayoutFromText";
-import type { FontMetricRecord } from "../FontMetricRecord";
+import type { FontMetricRecord } from "../FontMetricRecord.types";
 import type { Result, TextLayout, TextStyle } from "../textMetrics.types";
 
 const font: FontMetricRecord = {

@@ -41,8 +41,7 @@ export function getFontFamilyScopeFromRows(
       ? [_pluralizeRoleCount({ count: stageCount, surface: "stage" })]
       : []),
   ];
-  if (parts.length === 0) {
-    return `Scope: ${options.scopeLabel}. No text roles currently point here; roles pointing elsewhere stay unchanged.`;
-  }
-  return `Scope: ${options.scopeLabel}. Linked to ${parts.join(" and ")}; roles pointing elsewhere stay unchanged.`;
+  return parts.length === 0
+    ? `Scope: ${options.scopeLabel}. No text roles currently point here; roles pointing elsewhere stay unchanged.`
+    : `Scope: ${options.scopeLabel}. Linked to ${parts.join(" and ")}; roles pointing elsewhere stay unchanged.`;
 }

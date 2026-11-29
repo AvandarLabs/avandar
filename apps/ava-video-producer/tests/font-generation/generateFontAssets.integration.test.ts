@@ -8,7 +8,7 @@ import { generateFontAssets } from "../../scripts/fonts/generateFontAssets";
 import type {
   FontMetricRecord,
   FontMetricFallbackBinding,
-} from "../../src/textMetrics/FontMetricRecord";
+} from "../../src/textMetrics/FontMetricRecord.types";
 
 type FixtureSources = {
   families: Array<{ fontId: string; codepoints: number[]; role?: string }>;

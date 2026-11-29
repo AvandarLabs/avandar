@@ -1,6 +1,6 @@
-import { getFontDependenciesFromFilmWithRegistry } from "./filmFontDependencyHelpers";
-import type { FontDependencies } from "../../videoTheme/typographyDependencies.types";
-import type { Film } from "../showcase.types";
+import { getFontDependenciesFromFilmWithRegistry } from "../filmFontDependencyHelpers";
+import type { FontDependencies } from "../../../videoTheme/typographyDependencies.types";
+import type { Film } from "../../showcase.types";
 
 /**
  * Derives the exact local font assets, scoped role bindings, instance digests,

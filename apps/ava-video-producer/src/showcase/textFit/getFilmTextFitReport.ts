@@ -1,4 +1,4 @@
-import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { getStockRequestTextFitReport } from "./getStockRequestTextFitReport";
 import { getStoryboardTextFitReport } from "./getStoryboardTextFitReport";
 import type {

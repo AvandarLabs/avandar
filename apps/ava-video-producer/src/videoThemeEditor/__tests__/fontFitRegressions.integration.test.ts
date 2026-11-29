@@ -5,14 +5,16 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { noop, prop } from "@avandar/utils";
 import { ThemeExportState } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
+import { makeCompositionThemeStateFromReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/makeCompositionThemeStateFromReplies";
+import { mergeCompositionAcknowledgement } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/receiveCompositionPlayerReply";
 import { advanceStockPreviewFrame } from "../../gallery/MotionGallery/PreviewDialog/advanceStockPreviewFrame";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { buildCatalogFitFixturesFromContracts } from "../catalogFitReport/buildCatalogFitFixturesFromContracts";
-import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import { EMPTY_THEME_DRAFT } from "../ThemeDrafts/ThemeDrafts";
+import type { PlayerReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/useCompositionTheme.types";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 
@@ -58,39 +60,56 @@ function _makeSampleRequest(label: string): StockRequest {
     schemaVersion: 1,
     input: {
       ...stockContracts["decision-fork"].defaultInput,
-      condition: label,
+      prompt: label,
     },
-  } as StockRequest;
+  };
 }
 
 test("editing A -> B (overflow) -> A requires a fresh monotonic revision reply", () => {
   const replyA1 = {
     requestKey: REV_A1.requestKey,
-    themeHash: "hashA",
+    hash: "hashA",
+    issues: [],
     filmFontSignature: "sigA",
     fitOk: true,
     fontsReady: true,
   };
-  const afterA1 = FontFitStatus.receiveDraftReply({
-    state: FontFitStatus.createDraftPreviewState(REV_A1),
-    reply: replyA1,
+  const initial: PlayerReplies = {
+    id: "film",
+    currentRevision: REV_A1,
+    paths: [],
+  };
+  const afterA1 = mergeCompositionAcknowledgement({
+    current: initial,
+    acknowledgement: replyA1,
   });
-  const afterB = FontFitStatus.advanceDraftRevision({
-    state: afterA1,
-    revision: REV_B,
+  const afterB: PlayerReplies = {
+    ...afterA1,
+    currentRevision: REV_B,
+    currentAcknowledgement: undefined,
+  };
+  const backToA: PlayerReplies = {
+    ...afterB,
+    currentRevision: REV_A2,
+    currentAcknowledgement: undefined,
+  };
+  const afterStaleReply = mergeCompositionAcknowledgement({
+    current: backToA,
+    acknowledgement: replyA1,
   });
-  const backToA = FontFitStatus.advanceDraftRevision({
-    state: afterB,
-    revision: REV_A2,
+  const state = makeCompositionThemeStateFromReplies({
+    isScene: false,
+    hasDraftIssues: false,
+    expectedHash: REV_A2.themeHash,
+    expectedFilmFontSignature: REV_A2.filmFontSignature,
+    requestKey: REV_A2.requestKey,
+    isTimedOut: false,
+    replies: afterStaleReply,
+    retry: noop,
   });
-  const afterStaleReply = FontFitStatus.receiveDraftReply({
-    state: backToA,
-    reply: replyA1,
-  });
-  const status = FontFitStatus.getDraftFitStatus(afterStaleReply);
-  assert.equal(status.status, "pending");
-  assert.equal(status.canDownload, false);
-  assert.equal(status.isPreviewStale, true);
+  assert.deepEqual(state.exportState, { kind: "pending" });
+  assert.equal(state.isPreviewStale, true);
+  assert.equal(state.acknowledgedIdentity, undefined);
 });
 
 test("ThemeExportState ignores stale fitOk=false replies for superseded requests", () => {
@@ -175,7 +194,7 @@ test("advanceStockPreviewFrame keeps prior valid themeSource when a newer theme 
   assert.equal(staleAfterValid.renderedFrame?.themeSource, VALID_SOURCE_A);
 });
 
-test("buildCatalogFitFixturesFromContracts checks both defaultInput and declared contract fixtures", () => {
+test("buildCatalogFitFixturesFromContracts emits defaultInput plus every declared contract fixture id and passes the default check", () => {
   const library = makeVideoThemeLibraryFromDocuments([]);
   const fixtures = buildCatalogFitFixturesFromContracts({
     library,

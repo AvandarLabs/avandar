@@ -4,17 +4,21 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createCatalogFitRunner } from "./catalogFitReport/createCatalogFitRunner";
-import { FontFitStatus } from "./FontFitStatus/FontFitStatus";
-import type { FilmTextFitIssue } from "../showcase/textFit/filmTextFit.types";
+import { noop } from "@avandar/utils";
+import { makeCompositionThemeStateFromReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/makeCompositionThemeStateFromReplies";
+import { mergeCompositionAcknowledgement } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/receiveCompositionPlayerReply";
+import { createCatalogFitRunner } from "../catalogFitReport/createCatalogFitRunner";
+import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
+import type { ReceivedThemeAcknowledgement } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
+import type {
+  DraftRevisionIdentity,
+  PlayerReplies,
+} from "../../continuity/gallery/CompositionViewer/useCompositionTheme/useCompositionTheme.types";
+import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type {
   CatalogFitFixture,
   CatalogFitScheduler,
-} from "./catalogFitReport/catalogFitReport.types";
-import type {
-  DraftPreviewReply,
-  DraftRevisionIdentity,
-} from "./FontFitStatus/FontFitStatus.types";
+} from "../catalogFitReport/catalogFitReport.types";
 
 type ManualScheduler = {
   queue: Map<number, () => void>;
@@ -67,13 +71,14 @@ const COVERAGE_ISSUE: FilmTextFitIssue = {
   codePoint: 0x1f680,
 };
 
-function _makeReadyReply(
+function _makeReadyAcknowledgement(
   revision: Readonly<DraftRevisionIdentity>,
-  overrides: Readonly<Partial<DraftPreviewReply>> = {},
-): DraftPreviewReply {
+  overrides: Readonly<Partial<ReceivedThemeAcknowledgement>> = {},
+): ReceivedThemeAcknowledgement {
   return {
     requestKey: revision.requestKey,
-    themeHash: revision.themeHash,
+    hash: revision.themeHash,
+    issues: [],
     filmFontSignature: revision.filmFontSignature,
     fitOk: true,
     fontsReady: true,
@@ -124,41 +129,69 @@ function _makeManualScheduler(): ManualScheduler {
 }
 
 test("late success from draft A does not hide draft B overflow diagnostic", () => {
-  const initial = FontFitStatus.createDraftPreviewState(REV_A);
-  const afterB = FontFitStatus.advanceDraftRevision({
-    state: initial,
-    revision: REV_B,
-    fitIssues: [OVERFLOW_ISSUE],
+  const failedB = mergeCompositionAcknowledgement({
+    current: { id: "film", currentRevision: REV_B, paths: [] },
+    acknowledgement: {
+      requestKey: REV_B.requestKey,
+      issues: [{ path: "", message: "text-fit-failed" }],
+      filmFontSignature: REV_B.filmFontSignature,
+      fitIssues: [OVERFLOW_ISSUE],
+    },
   });
-  const afterLateA = FontFitStatus.receiveDraftReply({
-    state: afterB,
-    reply: _makeReadyReply(REV_A),
+  const afterLateA = mergeCompositionAcknowledgement({
+    current: failedB,
+    acknowledgement: _makeReadyAcknowledgement(REV_A),
   });
-  const status = FontFitStatus.getDraftFitStatus(afterLateA);
-  assert.equal(status.status, "fit-failed");
-  assert.equal(status.diagnostics.length, 1);
-  assert.equal(status.diagnostics[0].item, "shared-object-handoff");
-  assert.equal(status.diagnostics[0].field, "input.branches.0.condition");
-  assert.equal(status.diagnostics[0].slotId, "branches.0.condition");
-  assert.match(status.diagnostics[0].face, /JetBrains Mono.*400/);
-  assert.match(status.diagnostics[0].detail, /148\.5.*120/);
+  const state = makeCompositionThemeStateFromReplies({
+    isScene: false,
+    hasDraftIssues: false,
+    expectedHash: REV_B.themeHash,
+    expectedFilmFontSignature: REV_B.filmFontSignature,
+    requestKey: REV_B.requestKey,
+    isTimedOut: false,
+    replies: afterLateA,
+    retry: noop,
+  });
+  assert.deepEqual(state.exportState, {
+    kind: "refused",
+    reason: "text-fit-failed",
+  });
+  assert.equal(state.fitIssues.length, 1);
+  const formatted = FontFitStatus.formatFitDiagnostic(state.fitIssues[0]);
+  assert.equal(formatted.item, "shared-object-handoff");
+  assert.equal(formatted.field, "input.branches.0.condition");
+  assert.equal(formatted.slotId, "branches.0.condition");
+  assert.match(formatted.face, /JetBrains Mono.*400/);
+  assert.match(formatted.detail, /148\.5.*120/);
 });
 
 test("late success from draft A labels previous frame stale and blocks download", () => {
-  const initial = FontFitStatus.createDraftPreviewState(REV_A);
-  const afterB = FontFitStatus.advanceDraftRevision({
-    state: initial,
-    revision: REV_B,
-    fitIssues: [OVERFLOW_ISSUE],
+  const failedB = mergeCompositionAcknowledgement({
+    current: { id: "film", currentRevision: REV_B, paths: [] },
+    acknowledgement: {
+      requestKey: REV_B.requestKey,
+      issues: [{ path: "", message: "text-fit-failed" }],
+      filmFontSignature: REV_B.filmFontSignature,
+      fitIssues: [OVERFLOW_ISSUE],
+    },
   });
-  const afterLateA = FontFitStatus.receiveDraftReply({
-    state: afterB,
-    reply: _makeReadyReply(REV_A),
+  const afterLateA = mergeCompositionAcknowledgement({
+    current: failedB,
+    acknowledgement: _makeReadyAcknowledgement(REV_A),
   });
-  const status = FontFitStatus.getDraftFitStatus(afterLateA);
-  assert.equal(status.isPreviewStale, true);
-  assert.equal(status.canDownload, false);
-  assert.equal(status.acknowledgedRevision, undefined);
+  const state = makeCompositionThemeStateFromReplies({
+    isScene: false,
+    hasDraftIssues: false,
+    expectedHash: REV_B.themeHash,
+    expectedFilmFontSignature: REV_B.filmFontSignature,
+    requestKey: REV_B.requestKey,
+    isTimedOut: false,
+    replies: afterLateA,
+    retry: noop,
+  });
+  assert.equal(state.isPreviewStale, true);
+  assert.notEqual(state.exportState.kind, "ready");
+  assert.equal(state.acknowledgedIdentity, undefined);
 });
 
 test("coverage failure diagnostic names offending face and unsupported code point", () => {
@@ -171,29 +204,56 @@ test("coverage failure diagnostic names offending face and unsupported code poin
 });
 
 test("download stays disabled until revision, hash, signature, fit, and fonts all match", () => {
-  const base = FontFitStatus.advanceDraftRevision({
-    state: FontFitStatus.createDraftPreviewState(REV_A),
-    revision: REV_B_FIXED,
-  });
+  const base: PlayerReplies = {
+    id: "film",
+    currentRevision: REV_B_FIXED,
+    paths: [],
+  };
   const incompleteReplies = [
-    _makeReadyReply(REV_B_FIXED, { requestKey: "film:stale:0" }),
-    _makeReadyReply(REV_B_FIXED, { themeHash: "wrongHash" }),
-    _makeReadyReply(REV_B_FIXED, { filmFontSignature: "wrongSig" }),
-    _makeReadyReply(REV_B_FIXED, { fitOk: false }),
-    _makeReadyReply(REV_B_FIXED, { fontsReady: false }),
+    _makeReadyAcknowledgement(REV_B_FIXED, { requestKey: "film:stale:0" }),
+    _makeReadyAcknowledgement(REV_B_FIXED, { hash: "wrongHash" }),
+    _makeReadyAcknowledgement(REV_B_FIXED, { filmFontSignature: "wrongSig" }),
+    _makeReadyAcknowledgement(REV_B_FIXED, { fitOk: false }),
+    _makeReadyAcknowledgement(REV_B_FIXED, { fontsReady: false }),
   ];
-  incompleteReplies.forEach((reply) => {
-    const state = FontFitStatus.receiveDraftReply({ state: base, reply });
-    assert.equal(FontFitStatus.getDraftFitStatus(state).canDownload, false);
+  incompleteReplies.forEach((acknowledgement) => {
+    const replies = mergeCompositionAcknowledgement({
+      current: base,
+      acknowledgement,
+    });
+    const state = makeCompositionThemeStateFromReplies({
+      isScene: false,
+      hasDraftIssues: false,
+      expectedHash: REV_B_FIXED.themeHash,
+      expectedFilmFontSignature: REV_B_FIXED.filmFontSignature,
+      requestKey: REV_B_FIXED.requestKey,
+      isTimedOut: false,
+      replies,
+      retry: noop,
+    });
+    assert.notEqual(state.exportState.kind, "ready");
   });
-  const readyState = FontFitStatus.receiveDraftReply({
-    state: base,
-    reply: _makeReadyReply(REV_B_FIXED),
+  const readyReplies = mergeCompositionAcknowledgement({
+    current: base,
+    acknowledgement: _makeReadyAcknowledgement(REV_B_FIXED),
   });
-  const readyStatus = FontFitStatus.getDraftFitStatus(readyState);
-  assert.equal(readyStatus.canDownload, true);
-  assert.equal(readyStatus.isPreviewStale, false);
-  assert.deepEqual(readyStatus.acknowledgedRevision, REV_B_FIXED);
+  const readyState = makeCompositionThemeStateFromReplies({
+    isScene: false,
+    hasDraftIssues: false,
+    expectedHash: REV_B_FIXED.themeHash,
+    expectedFilmFontSignature: REV_B_FIXED.filmFontSignature,
+    requestKey: REV_B_FIXED.requestKey,
+    isTimedOut: false,
+    replies: readyReplies,
+    retry: noop,
+  });
+  assert.deepEqual(readyState.exportState, { kind: "ready" });
+  assert.equal(readyState.isPreviewStale, false);
+  assert.deepEqual(readyState.acknowledgedIdentity, {
+    hash: REV_B_FIXED.themeHash,
+    filmFontSignature: REV_B_FIXED.filmFontSignature,
+    requestKey: REV_B_FIXED.requestKey,
+  });
 });
 
 test("capability-invalid themes refuse save", () => {

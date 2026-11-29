@@ -16,7 +16,7 @@ import symbols400 from "../../textMetrics/data/symbols/400.json";
 import type {
   FontMetricFallbackBinding,
   FontMetricRecord,
-} from "../../textMetrics/FontMetricRecord";
+} from "../../textMetrics/FontMetricRecord.types";
 import type { TextFontSource } from "../../textMetrics/textMetrics.types";
 
 const RECORDS = [

@@ -85,31 +85,19 @@ function _matchesExpectedReadiness(
   input: Readonly<ThemeExportStateInput>,
 ): boolean {
   const { acknowledgement, expectedHash } = input;
-  if (
-    !acknowledgement ||
-    !_isForExpectedRequest(input) ||
-    acknowledgement.hash !== expectedHash
-  ) {
-    return false;
-  }
-  if (
-    input.expectedFilmFontSignature !== undefined &&
-    acknowledgement.filmFontSignature !== input.expectedFilmFontSignature
-  ) {
-    return false;
-  }
-  if (acknowledgement.fontsReady === false) {
-    return false;
-  }
-  if (input.requireStrictReadiness) {
-    return (
-      acknowledgement.fitOk === true &&
-      acknowledgement.fontsReady === true &&
-      typeof acknowledgement.filmFontSignature === "string" &&
-      acknowledgement.filmFontSignature.length > 0
-    );
-  }
-  return true;
+  return (
+    acknowledgement !== undefined &&
+    _isForExpectedRequest(input) &&
+    acknowledgement.hash === expectedHash &&
+    (input.expectedFilmFontSignature === undefined ||
+      acknowledgement.filmFontSignature === input.expectedFilmFontSignature) &&
+    acknowledgement.fontsReady !== false &&
+    (!input.requireStrictReadiness ||
+      (acknowledgement.fitOk === true &&
+        acknowledgement.fontsReady === true &&
+        typeof acknowledgement.filmFontSignature === "string" &&
+        acknowledgement.filmFontSignature.length > 0))
+  );
 }
 
 function _getThemeExportState(

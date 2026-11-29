@@ -1,6 +1,6 @@
 import { AtlasSelect } from "../../gallery/AtlasSelect/AtlasSelect";
 import {
-  VIDEO_FONT_REGISTRY,
+  VideoFonts,
   type VideoFontId,
 } from "../../videoTheme/videoFontRegistry/VideoFonts";
 import { useRowHasIssue } from "../RowIssueContext/RowIssueContext";
@@ -17,11 +17,11 @@ function _getThemeFontIdsFromRows(rows: readonly TokenRow[]): VideoFontId[] {
     if (
       !row.path.startsWith("atomic.fontFamily.") ||
       typeof row.resolved !== "string" ||
-      !Object.hasOwn(VIDEO_FONT_REGISTRY, row.resolved)
+      !VideoFonts.isVideoFontId(row.resolved)
     ) {
       return [];
     }
-    return [row.resolved as VideoFontId];
+    return [row.resolved];
   });
 }
 

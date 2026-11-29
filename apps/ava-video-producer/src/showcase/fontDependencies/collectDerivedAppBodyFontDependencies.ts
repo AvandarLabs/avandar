@@ -4,7 +4,7 @@ import {
   getFontDependenciesFromTypeStyle,
 } from "../../videoTheme/VideoThemeHashes/typographyDependencyHelpers";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { CollectedFontDependencies } from "./shotFontDependencyHelpers";
+import type { CollectedFontDependencies } from "./collectPlanFontDependencies";
 
 /** Fixed or helper film discriminator for derived `appBody` roles. */
 export type FixedOrHelperFilm =

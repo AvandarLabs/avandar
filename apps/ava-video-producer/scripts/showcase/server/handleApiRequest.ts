@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
 import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
 import { TextFitPreflightError } from "../../../src/showcase/textFit/TextFitPreflightError";

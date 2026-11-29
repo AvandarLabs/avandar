@@ -8,7 +8,7 @@ import { getCachedTextCalculation } from "../getCachedTextCalculation";
 import { getTextBoundsFromRun } from "../getTextBoundsFromRun";
 import { getTextRunFromText } from "../getTextRunFromText";
 import { TEXT_METRICS_LIMITS } from "../textMetrics.constants";
-import type { FontMetricRecord } from "../FontMetricRecord";
+import type { FontMetricRecord } from "../FontMetricRecord.types";
 import type { Result, TextRun, TextStyle } from "../textMetrics.types";
 
 const font: FontMetricRecord = {

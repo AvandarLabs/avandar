@@ -3,7 +3,7 @@ import { ContinuityThemePlans } from "../../continuity/ContinuityThemePlans/Cont
 import { FontReadinessGate } from "../../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { hasProductShotsInStoryboard } from "../fontDependencies/hostFontDependencyHelpers";
 import { assertTextFitReport } from "../textFit/assertTextFitReport";
 import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";

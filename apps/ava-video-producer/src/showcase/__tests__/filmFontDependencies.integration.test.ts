@@ -7,7 +7,7 @@ import test from "node:test";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { collectFontDependenciesFromSlots } from "../fontDependencies/filmFontDependencyHelpers";
-import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import {
   makeContinuityNestedFilm,
   makeDerivedWeightTheme,

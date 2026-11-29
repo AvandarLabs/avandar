@@ -2,7 +2,7 @@ import {
   FONT_METRIC_SCHEMA_VERSION,
   FONT_METRIC_ALGORITHM_VERSION,
 } from "./textMetrics.constants";
-import type { FontMetricRecord } from "./FontMetricRecord";
+import type { FontMetricRecord } from "./FontMetricRecord.types";
 import type { TextIssue, TextStyle } from "./textMetrics.types";
 
 function _isValidInstance(font: Readonly<FontMetricRecord>): boolean {

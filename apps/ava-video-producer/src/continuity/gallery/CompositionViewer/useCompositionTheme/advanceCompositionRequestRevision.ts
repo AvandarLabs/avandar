@@ -14,8 +14,7 @@ export function advanceCompositionRequestRevision(
   }>,
 ): RequestRevisionState {
   const { current, triggerKey } = options;
-  if (current.triggerKey === triggerKey) {
-    return { ...current };
-  }
-  return { triggerKey, revision: current.revision + 1 };
+  return current.triggerKey === triggerKey
+    ? { ...current }
+    : { triggerKey, revision: current.revision + 1 };
 }

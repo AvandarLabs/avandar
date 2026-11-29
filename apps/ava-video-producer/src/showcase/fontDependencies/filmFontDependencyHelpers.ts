@@ -21,7 +21,7 @@ import {
 import {
   collectPlanFontDependencies,
   type CollectedFontDependencies,
-} from "./shotFontDependencyHelpers";
+} from "./collectPlanFontDependencies";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { TextSlot } from "../../stock/contracts/stockTextLayout/stockTextLayout.types";
 import type { FontDependencies } from "../../videoTheme/typographyDependencies.types";
@@ -171,7 +171,8 @@ export function collectStockRequestFontDependencies(
   });
 }
 
-const FIXED_ROLES_BY_KIND: Record<
+/** Stage font roles required by fixed Studio compositions and helpers. */
+export const FIXED_ROLES_BY_KIND: Record<
   "helper" | "title-study" | "motion-lab" | "demo",
   readonly StageRoleName[]
 > = {
@@ -228,7 +229,11 @@ function _collectByKind(
   if (film.kind === "storyboard") {
     return film.plan
       ? collectPlanFontDependencies({
-          film,
+          planContext: {
+            id: film.id,
+            theme: film.theme,
+            showCaptions: Boolean(film.showCaptions),
+          },
           plan: film.plan,
           filmSource,
           collectStageRoles: collectStageRoleFontDependencies,

@@ -1,25 +1,14 @@
 import type {
   FontMetricFallbackBinding,
   FontMetricRecord,
-} from "./FontMetricRecord";
+} from "./FontMetricRecord.types";
+import type { TEXT_ISSUE_REASONS } from "./textMetrics.constants";
 
 /**
  * Structured failures for preflight, editors and renderers to contextualize.
  */
 export type TextIssue = {
-  reason:
-    | "invalid-input"
-    | "unsupported-instance"
-    | "unsupported-feature"
-    | "unsupported-geometry"
-    | "unsupported-numeric-domain"
-    | "unsupported-sequence"
-    | "missing-glyph"
-    | "word-overflow"
-    | "line-overflow"
-    | "height-overflow"
-    | "line-overlap"
-    | "limit-exceeded";
+  reason: (typeof TEXT_ISSUE_REASONS)[number];
   fontId?: string;
   instanceId?: string;
   codepoint?: number;
