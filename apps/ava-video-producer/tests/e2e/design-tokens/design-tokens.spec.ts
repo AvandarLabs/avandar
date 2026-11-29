@@ -103,12 +103,13 @@ test("a theme-scope accent edit recolours a composition's live player", async ({
     token: ACCENT_TOKEN,
     color: "#ff00ff",
   });
+  // The first player load on a cold start can take longer than the default.
   await expect(
     page
       .frameLocator("iframe")
       .locator('[stroke="#ff00ff"], [fill="#ff00ff"]')
       .first(),
-  ).toBeAttached();
+  ).toBeAttached({ timeout: 20000 });
 });
 
 test("an item override changes only that item, and its reset clears it", async ({

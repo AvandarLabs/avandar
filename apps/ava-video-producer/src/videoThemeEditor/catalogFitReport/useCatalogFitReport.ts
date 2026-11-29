@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { createCatalogFitRunner } from "./createCatalogFitRunner";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
@@ -67,7 +67,9 @@ export function useCatalogFitReport(
       runnerRef.current ??= createCatalogFitRunner({
         chunkSize: 3,
         onUpdate: (updated) => {
-          setSnapshot({ ...updated });
+          startTransition(() => {
+            setSnapshot({ ...updated });
+          });
         },
       });
       const runner = runnerRef.current;
@@ -75,17 +77,18 @@ export function useCatalogFitReport(
         runner.cancel();
         return;
       }
-      setSnapshot(
-        runner.start({
+      const initialSnapshot = runner.start({
+        revision,
+        fixtures: makeCatalogFitFixturesFromContracts({
+          library,
+          themeId,
+          draft,
           revision,
-          fixtures: makeCatalogFitFixturesFromContracts({
-            library,
-            themeId,
-            draft,
-            revision,
-          }),
         }),
-      );
+      });
+      startTransition(() => {
+        setSnapshot(initialSnapshot);
+      });
       return () => {
         runner.cancel();
       };

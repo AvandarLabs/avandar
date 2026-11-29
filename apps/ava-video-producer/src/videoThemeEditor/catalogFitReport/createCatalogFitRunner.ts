@@ -8,11 +8,29 @@ import type {
 
 const DEFAULT_CHUNK_SIZE = 4;
 
+const BROWSER_IDLE_DELAY_MS = 120;
+const BROWSER_IDLE_TIMEOUT_MS = 500;
+
 const DEFAULT_SCHEDULER: CatalogFitScheduler = {
   schedule: (run) => {
-    return Number(setTimeout(run, 0));
+    if (typeof window === "undefined") {
+      return Number(setTimeout(run, 0));
+    }
+    if (typeof window.requestIdleCallback === "function") {
+      return window.requestIdleCallback(run, {
+        timeout: BROWSER_IDLE_TIMEOUT_MS,
+      });
+    }
+    return Number(setTimeout(run, BROWSER_IDLE_DELAY_MS));
   },
   cancel: (handle) => {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.cancelIdleCallback === "function"
+    ) {
+      window.cancelIdleCallback(handle);
+      return;
+    }
     clearTimeout(handle);
   },
 };

@@ -1,23 +1,18 @@
 import { clsx } from "clsx";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
 import { useRememberedPanelTab } from "../../../AtlasLayout/AtlasPanelTabs/useRememberedPanelTab";
-import { useFrames } from "../../galleryClockHelpers";
-import { isReducedMotionPreferred } from "../../isReducedMotionPreferred";
-import { PreviewMotionCanvas } from "../PreviewMotionCanvas/PreviewMotionCanvas";
-import { PreviewPlaybackControls } from "../PreviewPlaybackControls/PreviewPlaybackControls";
 import {
   useStockPreviewFitState,
   type StockPreviewFitState,
 } from "../useStockPreviewFitState";
 import { MotionPreviewTabs } from "./MotionPreviewTabs";
 import css from "./PreviewDialogContent.module.css";
+import { PreviewMotionStage } from "./PreviewMotionStage";
 import type { StockRequest } from "../../../../stock/contracts/StockContract.types";
 import type { StockPresetId } from "../../../../stock/stockEntry";
-import type { AtlasPanelTab } from "../../../AtlasLayout/AtlasPanelTabs/AtlasPanelTabs";
 import type { ContentDraft } from "../../ContentControls/ContentDraftModule/ContentDraftModule";
 import type { Preset } from "../../Preset.types";
-import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 /** Per-motion player, content editor, theme editor, and export controls. */
 export type Props = {
@@ -36,73 +31,6 @@ export type Props = {
   accent: string;
   background: string;
 };
-
-type StockPreviewModalState = {
-  playing: boolean;
-  setPlaying: Dispatch<SetStateAction<boolean>>;
-  frame: number;
-  setFrame: (value: number) => void;
-  tab: AtlasPanelTab;
-  setTab: (tab: AtlasPanelTab) => void;
-  usage: ReturnType<typeof useObservedTokenUsage>;
-  fitState: StockPreviewFitState;
-};
-
-function usePlayingUnlessReducedMotion(
-  initialPlaying: boolean,
-): readonly [boolean, Dispatch<SetStateAction<boolean>>] {
-  const [playing, setPlaying] = useState(
-    initialPlaying && !isReducedMotionPreferred(),
-  );
-  useEffect(function pauseOnReducedMotionPreference() {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const pauseForPreference = () => {
-      if (preference.matches) {
-        setPlaying(false);
-      }
-    };
-    preference.addEventListener("change", pauseForPreference);
-    return () => {
-      return preference.removeEventListener("change", pauseForPreference);
-    };
-  }, []);
-  return [playing, setPlaying] as const;
-}
-
-function useStockPreviewModal(
-  options: Readonly<{
-    preset: Preset;
-    contentState: ContentDraft;
-    initialPlaying: boolean;
-  }>,
-): StockPreviewModalState {
-  const { preset, contentState, initialPlaying } = options;
-  const [playing, setPlaying] = usePlayingUnlessReducedMotion(initialPlaying);
-  const [frame, setFrame] = useFrames({
-    active: playing,
-    length: preset.loopFrames,
-  });
-  const [tab, setTab] = useRememberedPanelTab(preset.id);
-  const usage = useObservedTokenUsage();
-  const request = useMemo(() => {
-    return {
-      preset: preset.id,
-      schemaVersion: 1,
-      input: contentState.resolvedInput,
-    } as StockRequest;
-  }, [preset.id, contentState.resolvedInput]);
-  const fitState = useStockPreviewFitState({ presetId: preset.id, request });
-  return {
-    playing,
-    setPlaying,
-    frame,
-    setFrame,
-    tab,
-    setTab,
-    usage,
-    fitState,
-  };
-}
 
 function _makeDialogDataAttributes(
   fitState: Readonly<StockPreviewFitState>,
@@ -128,36 +56,35 @@ export function PreviewDialogContent({
   ...detailsProps
 }: Readonly<Props>): ReactNode {
   const { preset, contentState } = detailsProps;
-  const modal = useStockPreviewModal({ preset, contentState, initialPlaying });
-  const { fitState } = modal;
+  const [tab, setTab] = useRememberedPanelTab(preset.id);
+  const usage = useObservedTokenUsage();
+  const request = useMemo(() => {
+    return {
+      preset: preset.id,
+      schemaVersion: 1,
+      input: contentState.resolvedInput,
+    } as StockRequest;
+  }, [preset.id, contentState.resolvedInput]);
+  const fitState = useStockPreviewFitState({ presetId: preset.id, request });
   return (
     <div
-      className={clsx(
-        "dialog-layout",
-        modal.tab === "tokens" && "is-token-panel",
-      )}
+      className={clsx("dialog-layout", tab === "tokens" && "is-token-panel")}
       {..._makeDialogDataAttributes(fitState)}
     >
       <div className={css.previewDialogContentDialogPlayer}>
-        <PreviewMotionCanvas
+        <PreviewMotionStage
           fitState={fitState}
-          frame={modal.frame}
-          usage={modal.usage}
-        />
-        <PreviewPlaybackControls
-          playing={modal.playing}
-          setPlaying={modal.setPlaying}
-          frame={modal.frame}
-          setFrame={modal.setFrame}
+          initialPlaying={initialPlaying}
           loopFrames={preset.loopFrames}
+          usage={usage}
         />
       </div>
       <MotionPreviewTabs
         detailsProps={detailsProps}
-        tab={modal.tab}
-        onTabChange={modal.setTab}
+        tab={tab}
+        onTabChange={setTab}
         isFitReady={fitState.isReady}
-        usedTokens={modal.usage.paths}
+        usedTokens={usage.paths}
         currentFitIssues={fitState.fitReport.issues}
       />
     </div>
