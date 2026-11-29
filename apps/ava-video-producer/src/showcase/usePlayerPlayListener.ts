@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import type { PlayerRef } from "@remotion/player";
 
 type UsePlayerPlayListenerOptions = {
@@ -14,14 +14,22 @@ export function usePlayerPlayListener({
   player,
   onPlay,
 }: Readonly<UsePlayerPlayListenerOptions>): void {
+  const onPlayRef = useRef(onPlay);
+  useEffect(() => {
+    onPlayRef.current = onPlay;
+  }, [onPlay]);
+  const hasPlayHandler = Boolean(onPlay);
   useEffect(() => {
     const current = player.current;
-    if (!current || !onPlay) {
+    if (!current || !hasPlayHandler) {
       return undefined;
     }
-    current.addEventListener("play", onPlay);
-    return () => {
-      current.removeEventListener("play", onPlay);
+    const handlePlay = (): void => {
+      onPlayRef.current?.();
     };
-  }, [player, onPlay]);
+    current.addEventListener("play", handlePlay);
+    return () => {
+      current.removeEventListener("play", handlePlay);
+    };
+  }, [player, hasPlayHandler]);
 }

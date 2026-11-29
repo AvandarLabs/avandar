@@ -418,23 +418,22 @@ function _legacyNeighbors(
   slots: readonly TextSlot[],
   relation: RegistrationClearance,
 ): readonly TextSlot[] {
-  const neighbors = [
+  const neighborIds = new Set([
     ...(relation.above ?? []),
     ...(relation.below ?? []),
     ...(relation.left ?? []),
     ...(relation.right ?? []),
-  ];
+  ]);
   return slots.filter((entry) => {
+    if (!neighborIds.has(entry.slotId)) {
+      return false;
+    }
     const style = getTextStyleFromTypeStyle({
       role: entry.role,
       sizePx: entry.fontSize,
       defaultLineHeight: 1.3,
     });
-    return (
-      neighbors.includes(entry.slotId) &&
-      style.ok &&
-      style.value.profile === "classic"
-    );
+    return style.ok && style.value.profile === "classic";
   });
 }
 function _availableBounds(

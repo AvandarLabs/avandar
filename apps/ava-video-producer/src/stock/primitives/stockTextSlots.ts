@@ -210,23 +210,22 @@ function _getLegacyNeighbors(
   slots: readonly TextSlot[],
   relation: StockTextNeighbors,
 ): readonly TextSlot[] {
-  const neighbors = [
+  const neighborIds = new Set([
     ...(relation.above ?? []),
     ...(relation.below ?? []),
     ...(relation.left ?? []),
     ...(relation.right ?? []),
-  ];
+  ]);
   return slots.filter((candidate) => {
+    if (!neighborIds.has(candidate.slotId)) {
+      return false;
+    }
     const style = getTextStyleFromTypeStyle({
       role: candidate.role,
       sizePx: candidate.fontSize,
       defaultLineHeight: 1.3,
     });
-    return (
-      neighbors.includes(candidate.slotId) &&
-      style.ok &&
-      style.value.profile === "classic"
-    );
+    return style.ok && style.value.profile === "classic";
   });
 }
 function _getRegion(

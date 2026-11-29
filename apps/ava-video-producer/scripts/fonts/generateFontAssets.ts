@@ -105,15 +105,18 @@ export async function generateFontAssets(
         "utf8",
       ),
     ) as FontAssetManifest;
-    const files = [
-      ...Object.keys(manifest.files),
-      "scripts/fonts/manifest.json",
-      "src/textMetrics/data/manifest.json",
-    ];
-    await files.reduce(async (previousWrite, relative) => {
-      await previousWrite;
-      await _applyOutput({ ...input, stagingRoot, relative });
-    }, Promise.resolve());
+    const files = Array.from(
+      new Set([
+        ...Object.keys(manifest.files),
+        "scripts/fonts/manifest.json",
+        "src/textMetrics/data/manifest.json",
+      ]),
+    );
+    await Promise.all(
+      files.map((relative) => {
+        return _applyOutput({ ...input, stagingRoot, relative });
+      }),
+    );
     return manifest;
   } finally {
     await fs.rm(stagingRoot, { recursive: true, force: true });

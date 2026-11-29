@@ -133,16 +133,18 @@ test("unsupported weight, style and figures return structured failures", () => {
 });
 
 test("theme schema, scoped precedence and snapshot round trips retain curated role identity", () => {
+  const serializedDocument = JSON.stringify(_document());
   const document = VideoThemeSchemas.parseVideoThemeDocument(
-    JSON.parse(JSON.stringify(_document())),
+    JSON.parse(serializedDocument),
   );
   const library = makeVideoThemeLibraryFromDocuments([document]);
   const snapshot = VideoThemeSnapshots.fromLibrary({
     library,
     themeId: document.id,
   });
+  const serializedSnapshot = JSON.stringify(snapshot);
   const ordinary = VideoThemeSnapshots.toResolvedTheme({
-    snapshot: JSON.parse(JSON.stringify(snapshot)),
+    snapshot: JSON.parse(serializedSnapshot),
     overrideIds: [],
   });
   const scoped = VideoThemeSnapshots.toResolvedTheme({
