@@ -78,9 +78,9 @@ function _getLeftMarkInteraction(
     lines.some((line) => {
       return _overlapsRange(line, markTop, markBottom) && line.xMin < markRight;
     });
-  const ordinalPaint = isOwnRow ? null : getStockTextPaint(ordinalSlot);
+  const ordinalPaint = isOwnRow ? undefined : getStockTextPaint(ordinalSlot);
   const hitsOrdinal =
-    ordinalPaint !== null &&
+    ordinalPaint !== undefined &&
     lines.some((line) => {
       return (
         _overlapsRange(line, ordinalPaint.yMin, ordinalPaint.yMax) &&

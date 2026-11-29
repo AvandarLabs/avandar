@@ -182,6 +182,6 @@ export function getStreetShadeInstallationTextSlots({
     }),
     getShadeClearanceRelations(input),
   ).map((slot) => {
-    return _clearShadeSlot(slot as WrappedTextSlot, context);
+    return _clearShadeSlot(slot, context);
   });
 }

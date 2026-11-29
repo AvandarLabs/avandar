@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getStockSlotLineBounds } from "../../primitives/getStockSlotLineBounds";
@@ -180,7 +180,7 @@ export function getReportSectionRevealFromTheme(
   frame: number,
 ): number {
   const { motion } = theme.semantic;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(motion);
   const revealDuration = motion.reveal.duration ?? motion.panel;
   return getMotionEasingProgressFromTheme({
     theme,

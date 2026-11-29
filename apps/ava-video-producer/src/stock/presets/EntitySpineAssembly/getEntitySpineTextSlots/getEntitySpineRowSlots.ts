@@ -72,7 +72,7 @@ function _buildRowBaseSlots(
   entity: Input["entities"][number],
   entityIndex: number,
   rowY: number,
-  value: number | null,
+  value: number | undefined,
   theme: ResolvedVideoTheme,
 ): [TextSlot, TextSlot, TextSlot] {
   const labelBase = getStockLabelSlot(
@@ -100,8 +100,8 @@ function _buildRowBaseSlots(
     ...getStockLabelSlot(
       theme,
       ENTITY_SPINE_ITEM,
-      value === null ? ["field", "missingLabel"] : ["entities", entityIndex],
-      value === null ? input.field.missingLabel : String(value),
+      value === undefined ? ["field", "missingLabel"] : ["entities", entityIndex],
+      value === undefined ? input.field.missingLabel : String(value),
       SPINE_RESULT_X,
       rowY + 18,
       195,
@@ -128,7 +128,7 @@ function _buildOneRowSlots(
       "sketch.box",
     ),
     shapeNeighbor:
-      input.showSourceRows && value !== null
+      input.showSourceRows && value !== undefined
         ? createSpineNeighbor(
             `entities.${entityIndex}.connector`,
             "sketch.shape",
@@ -148,7 +148,7 @@ function _buildOneRowSlots(
     SPINE_START_X_BASE + entityIndex * SPINE_START_X_STEP - SPINE_SETTLED_X;
   return baseSlots.map((slot, slotIndex) => {
     const reserve =
-      slotIndex === 2 && value === null ? SPINE_MISSING_SHIFT_X : 0;
+      slotIndex === 2 && value === undefined ? SPINE_MISSING_SHIFT_X : 0;
     const slideDx = slotIndex < 2 ? startSlideDx : 0;
     return {
       ...slot,

@@ -25,7 +25,7 @@ type Props = {
 };
 
 function _getRowSlotContexts(
-  slots: readonly TextSlot[] | null,
+  slots: readonly TextSlot[] | undefined,
   slotPrefix: string,
   x: number,
   y: number,

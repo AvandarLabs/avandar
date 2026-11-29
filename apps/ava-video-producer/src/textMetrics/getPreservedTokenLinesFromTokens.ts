@@ -6,12 +6,14 @@ type Options = Readonly<{
   width: number;
   measure: (segments: readonly TextSegment[]) => Result<number>;
 }>;
-function _trimEnd(segments: readonly TextSegment[]): readonly TextSegment[] {
+
+function _trimEnd(segments: readonly TextSegment[]): TextSegment[] {
   const lastInk = segments.reduce((last, { text }, index) => {
     return /^\s+$/u.test(text) ? last : index;
   }, -1);
   return segments.slice(0, lastInk + 1);
 }
+
 function _append(
   lines: TextSegment[][],
   fragment: readonly TextSegment[],
@@ -30,6 +32,7 @@ function _append(
         : [...lines, [...fragment]],
   };
 }
+
 function _appendToken(
   state: Result<TextSegment[][]>,
   token: readonly TextSegment[],
@@ -52,12 +55,13 @@ function _appendToken(
     return lines.ok ? _append(lines.value, fragment, options) : lines;
   }, state);
 }
+
 /**
  * Preserves authored word-plus-whitespace fragments, splitting only oversized
  * tokens into whole mapped graphemes, for labels with literal spacing.
  * The caller supplies the selected metric engine, including compatibility.
  */
-export function getPreservedTokenLines(
+export function getPreservedTokenLinesFromTokens(
   options: Options,
 ): Result<TextSegment[][]> {
   const { tokens } = options;

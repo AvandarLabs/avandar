@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -251,7 +251,7 @@ export function getBallotTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): BallotFramePose[] {
-  const { scaleStagger } = createVideoMotionScalesFromTokens(
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
   return LOOP_FRAMES.map((frame) => {

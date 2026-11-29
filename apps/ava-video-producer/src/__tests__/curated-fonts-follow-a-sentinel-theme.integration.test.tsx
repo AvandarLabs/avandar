@@ -61,11 +61,11 @@ test("sentinel markup detector catches HTML entity-encoded quoted classic inline
 
 test("raw graphic text and code roles emit zero classic font families under studio sentinels", () => {
   const figtreeMarkup = _renderStockUnderTheme({
-    request: { preset: "stagger-cards" } as StockRequest,
+    request: { preset: "stagger-cards" },
     themeId: "figtree-studio",
   });
   const interMarkup = _renderStockUnderTheme({
-    request: { preset: "stagger-cards" } as StockRequest,
+    request: { preset: "stagger-cards" },
     themeId: "inter-studio",
   });
   assert.deepEqual(
@@ -83,37 +83,37 @@ test("raw graphic text and code roles emit zero classic font families under stud
 });
 
 test("measured sentence positions shift when primary face changes between admitted fonts", () => {
-  const presets = [
-    "prose-measurement-ledger",
-    "utterance-to-model-draft",
-  ] as const;
-  presets.forEach((preset) => {
+  const requests: readonly StockRequest[] = [
+    { preset: "prose-measurement-ledger" },
+    { preset: "utterance-to-model-draft" },
+  ];
+  requests.forEach((request) => {
     const figtreeMarkup = _renderStockUnderTheme({
-      request: { preset } as StockRequest,
+      request,
       themeId: "figtree-studio",
       frame: 120,
     });
     const interMarkup = _renderStockUnderTheme({
-      request: { preset } as StockRequest,
+      request,
       themeId: "inter-studio",
       frame: 120,
     });
     assert.deepEqual(
       SentinelVideoTheme.findClassicFontFamiliesInMarkup(figtreeMarkup),
       [],
-      preset,
+      request.preset,
     );
     assert.deepEqual(
       SentinelVideoTheme.findClassicFontFamiliesInMarkup(interMarkup),
       [],
-      preset,
+      request.preset,
     );
     const figtreePositions =
       SentinelVideoTheme.getSvgTspanPositionsFromMarkup(figtreeMarkup);
     const interPositions =
       SentinelVideoTheme.getSvgTspanPositionsFromMarkup(interMarkup);
-    assert.ok(figtreePositions.length > 0, preset);
-    assert.notDeepEqual(figtreePositions, interPositions, preset);
+    assert.ok(figtreePositions.length > 0, request.preset);
+    assert.notDeepEqual(figtreePositions, interPositions, request.preset);
   });
 });
 
@@ -131,12 +131,12 @@ test("fitted slots and weights respond to distinguishable admitted faces and wei
     lineHeightKey: "md",
   });
   const figtreeMarkup = _renderStockUnderTheme({
-    request: { preset: "data-pipeline" } as StockRequest,
+    request: { preset: "data-pipeline" },
     themeId: "figtree-studio",
     patches: [lightPatch],
   });
   const interMarkup = _renderStockUnderTheme({
-    request: { preset: "data-pipeline" } as StockRequest,
+    request: { preset: "data-pipeline" },
     themeId: "inter-studio",
     patches: [boldInterPatch],
   });
@@ -204,7 +204,7 @@ test("vertical geometry updates when studio line height changes on multi-line fi
 });
 
 test("fixed films and helper previews draw admitted studio faces with no classic font leak", () => {
-  (globalThis as { __testFrame?: number }).__testFrame = 90;
+  Object.assign(globalThis, { __testFrame: 90 });
   (["figtree-studio", "inter-studio"] as const).forEach((themeId) => {
     const expectedFace =
       themeId === "figtree-studio" ? /Avandar Grove/ : /Avandar Screen/;

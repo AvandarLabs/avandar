@@ -1,5 +1,5 @@
 import { prop, propEq } from "@avandar/utils";
-import { CURATED_FONT_INSTANCES } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import {
   VIDEO_FONT_IDS,
   VIDEO_FONT_REGISTRY,
@@ -17,7 +17,7 @@ type FontPickerOptions = {
 
 function _formatCuratedFontLabel(fontId: VideoFontId): string {
   const font = VIDEO_FONT_REGISTRY[fontId];
-  const instances = CURATED_FONT_INSTANCES.filter(propEq("fontId", fontId));
+  const instances = CuratedFontInstances.all.filter(propEq("fontId", fontId));
   const weights = [...new Set(instances.map(prop("font.weight")))]
     .sort((left, right) => {
       return left - right;

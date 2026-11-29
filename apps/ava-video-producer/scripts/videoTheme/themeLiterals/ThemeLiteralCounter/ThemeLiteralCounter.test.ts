@@ -286,3 +286,27 @@ test("portable namespace and named custom curves retain numeric curve diagnostic
   });
   assert.equal(counts.motion, 2);
 });
+
+test("unregistered font imports, hard-coded font features, and duplicate width formulas count as type", () => {
+  const counts = _count({
+    fileName: "Sample.tsx",
+    source: `
+      import "@fontsource/inter";
+      import faceUrl from "./Inter.woff2";
+      function estimateTextWidth(text: string) { return text.length * 0.601; }
+      const style = { fontFeatureSettings: '"tnum" 1', fontOpticalSizing: "none", fontSynthesis: "none" };
+      const node = <g fontFamily="Inter" fontFeatureSettings='"kern" 0' />;
+    `,
+  });
+  assert.equal(counts.type, 9);
+});
+
+test("stylesheet font feature literals count unless reading variables or CSS-wide keywords", () => {
+  const counts = _count({
+    fileName: "Stage.module.css",
+    source: `.a { font-feature-settings: "tnum" 1; font-optical-sizing: none; font-synthesis: none; }
+      .b { font-feature-settings: inherit; }
+      .c { font-feature-settings: var(--font-features); }`,
+  });
+  assert.equal(counts.css, 3);
+});

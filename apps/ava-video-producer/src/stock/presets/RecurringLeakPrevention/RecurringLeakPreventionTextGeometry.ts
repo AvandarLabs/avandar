@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -237,7 +237,7 @@ export function getLeakPreventionTimeline(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): LeakFramePose[] {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const timing: LeakPoseTiming = {
     revealAuthoredFrames:
       theme.semantic.motion.reveal.duration ?? theme.semantic.motion.panel,

@@ -1,5 +1,6 @@
+import { propNotEq } from "@avandar/utils";
 import { getIssuesFromTextLayout } from "./getIssuesFromTextLayout";
-import { getPreservedTokenLines } from "./getPreservedTokenLines";
+import { getPreservedTokenLinesFromTokens } from "./getPreservedTokenLinesFromTokens";
 import { getPreservedTokensFromSegments } from "./getPreservedTokensFromSegments";
 import { getSegmentsFromText } from "./getSegmentsFromText";
 import { getTextLayoutFromLines } from "./getTextLayoutFromLines";
@@ -19,6 +20,7 @@ type Options = Readonly<{
   style: Readonly<TextStyle>;
   constraints: Readonly<TextLayoutConstraints>;
 }>;
+
 function _getWidth(
   segments: readonly TextSegment[],
   { text, style }: Options,
@@ -26,6 +28,7 @@ function _getWidth(
   const run = getTextRunFromSegments({ text, style, segments });
   return run.ok ? { ok: true, value: run.value.bounds.width } : run;
 }
+
 function _getLine(segments: readonly TextSegment[], options: Options) {
   const run = getTextRunFromSegments({ ...options, segments });
   const end = segments.reduce((last, { text }, index) => {
@@ -61,6 +64,7 @@ function _getLine(segments: readonly TextSegment[], options: Options) {
         },
       };
 }
+
 function _getCountIssues(segments: readonly TextSegment[]): TextIssue[] {
   return segments.length > TEXT_METRICS_LIMITS.graphemes
     ? [
@@ -73,6 +77,7 @@ function _getCountIssues(segments: readonly TextSegment[]): TextIssue[] {
       ]
     : [];
 }
+
 function _getCheckedLayout(
   layout: TextLayout,
   { style, constraints }: Options,
@@ -80,21 +85,22 @@ function _getCheckedLayout(
   // Trailing whitespace does not spend this wrapping budget. The complete
   // anchored advance still participates in the caller's authored paint bounds.
   const issues = getIssuesFromTextLayout({ layout, style, constraints }).filter(
-    (issue) => {
-      return issue.reason !== "word-overflow";
-    },
+    propNotEq("reason", "word-overflow"),
   );
   return issues.length ? { ok: false, issues } : { ok: true, value: layout };
 }
+
 /** Measures literal-spacing labels with the same mapped runs used by paint. */
-export function getPreservedTextLayout(options: Options): Result<TextLayout> {
+export function getPreservedTextLayoutFromText(
+  options: Options,
+): Result<TextLayout> {
   const { text, style, constraints } = options;
   const segments = getSegmentsFromText(text, style.textTransform);
   const countIssues = _getCountIssues(segments);
   if (countIssues.length) {
     return { ok: false, issues: countIssues };
   }
-  const wrapped = getPreservedTokenLines({
+  const wrapped = getPreservedTokenLinesFromTokens({
     tokens: getPreservedTokensFromSegments(segments),
     width: constraints.width,
     measure: (parts) => {

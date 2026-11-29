@@ -1,4 +1,5 @@
-import { createVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { isNonNullish } from "@avandar/utils";
+import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionEasingProgressFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../SharedWorkshopBooking.schema";
@@ -31,7 +32,10 @@ function _mix(progress: number, from: number, to: number): number {
   return from + (to - from) * progress;
 }
 
-function _getSlotIndex(input: Readonly<Input>, slotId: string | null): number {
+function _getSlotIndex(
+  input: Readonly<Input>,
+  slotId: string | undefined,
+): number {
   return input.timeSlots.findIndex((slot) => {
     return slot.id === slotId;
   });
@@ -40,12 +44,12 @@ function _getSlotIndex(input: Readonly<Input>, slotId: string | null): number {
 function _getBookingOrder(input: Readonly<Input>): BookingOrder {
   const booked = input.requests
     .filter((request) => {
-      return request.agreedSlotId !== null;
+      return isNonNullish(request.agreedSlotId);
     })
     .sort((first, second) => {
       return (
-        _getSlotIndex(input, first.agreedSlotId) -
-        _getSlotIndex(input, second.agreedSlotId)
+        _getSlotIndex(input, first.agreedSlotId ?? undefined) -
+        _getSlotIndex(input, second.agreedSlotId ?? undefined)
       );
     });
   return {
@@ -127,7 +131,7 @@ function _getStripTravel(
   if (!hasBooking) {
     return { horizontal: 0, vertical: 0 };
   }
-  const { scaleStagger } = createVideoMotionScalesFromTokens(
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
   return {
@@ -156,7 +160,7 @@ function _getRequestStripPosition(
 ): StripPosition {
   const request = input.requests[index];
   const slotWidth = 540 / input.timeSlots.length;
-  const hasBooking = request.agreedSlotId !== null;
+  const hasBooking = isNonNullish(request.agreedSlotId);
   const { horizontal, vertical } = _getStripTravel(
     theme,
     frame,
@@ -170,7 +174,7 @@ function _getRequestStripPosition(
     x: _mix(
       horizontal,
       requestedX,
-      390 + _getSlotIndex(input, request.agreedSlotId) * slotWidth,
+      390 + _getSlotIndex(input, request.agreedSlotId ?? undefined) * slotWidth,
     ),
     y: _mix(vertical, requestedY, 440),
     stripWidth: slotWidth - 12,

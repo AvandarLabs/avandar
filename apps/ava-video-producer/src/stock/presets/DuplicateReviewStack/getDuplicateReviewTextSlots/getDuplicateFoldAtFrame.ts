@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import type {
   EasingValue,
   ResolvedVideoTheme,
@@ -64,7 +64,7 @@ export function getDuplicateFoldAtFrame(
   theme: ResolvedVideoTheme,
 ): number {
   const motion = theme.semantic.motion;
-  const { scale } = createVideoMotionScalesFromTokens(motion);
+  const { scale } = makeVideoMotionScalesFromTokens(motion);
   const duration = scale(FOLD_FRAMES);
   if (duration === 0) {
     return 1;

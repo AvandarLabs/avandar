@@ -11,7 +11,7 @@ import { isCameraSafeEasing } from "../isCameraSafeEasing/isCameraSafeEasing";
 import { mergeVideoThemeLayers } from "../mergeVideoThemeLayers/mergeVideoThemeLayers";
 import { TokenCatalog } from "../tokenCatalog/TokenCatalog/TokenCatalog";
 import { VideoCssValues } from "../VideoCssValues/VideoCssValues";
-import { CURATED_FONT_INSTANCES } from "../videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../videoFontRegistry/CuratedFontInstances";
 import { VIDEO_FONT_REGISTRY } from "../videoFontRegistry/VideoFonts";
 import { VideoThemeError } from "../VideoThemeError";
 import { getRoleDependenciesFromResolvedTiers } from "../VideoThemeHashes/typographyDependencyHelpers";
@@ -95,11 +95,13 @@ function _getRoleIssues({
   if (result.ok) {
     return [];
   }
-  const weights = CURATED_FONT_INSTANCES.filter((instance) => {
-    return instance.fontId === style.fontId;
-  }).map((instance) => {
-    return instance.font.weight;
-  });
+  const weights = CuratedFontInstances.all
+    .filter((instance) => {
+      return instance.fontId === style.fontId;
+    })
+    .map((instance) => {
+      return instance.font.weight;
+    });
   return result.issues.map((issue) => {
     return {
       path,

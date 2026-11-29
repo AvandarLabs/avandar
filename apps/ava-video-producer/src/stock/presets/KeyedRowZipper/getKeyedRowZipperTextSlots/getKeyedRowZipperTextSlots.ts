@@ -30,8 +30,8 @@ function _overlapsX(
   const second = slots.find((slot) => {
     return slot.slotId === secondId;
   });
-  const firstPaint = first ? getStockTextPaint(first) : null;
-  const secondPaint = second ? getStockTextPaint(second) : null;
+  const firstPaint = first ? getStockTextPaint(first) : undefined;
+  const secondPaint = second ? getStockTextPaint(second) : undefined;
   return Boolean(
     firstPaint &&
     secondPaint &&

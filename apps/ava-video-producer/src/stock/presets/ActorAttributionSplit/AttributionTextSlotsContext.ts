@@ -4,8 +4,8 @@ import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.t
  * Intrinsic checked labels supplied to ActorAttributionSplit and its children.
  */
 export const AttributionTextSlotsContext = createContext<
-  readonly TextSlot[] | null
->(null);
+  readonly TextSlot[] | undefined
+>(undefined);
 /**
  * Reads full-state labels before each actor or stamp applies its group pose.
  */

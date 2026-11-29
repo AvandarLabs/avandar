@@ -1,5 +1,5 @@
 import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
-import { getPreservedTokenLines } from "../../../textMetrics/getPreservedTokenLines";
+import { getPreservedTokenLinesFromTokens } from "../../../textMetrics/getPreservedTokenLinesFromTokens";
 import { getLiteralSegmentsFromText } from "../../../textMetrics/literalDataText/getLiteralSegmentsFromText";
 import { getTextSlotIssue } from "./getTextSlotIssue";
 import type { TextIssue } from "../../../textMetrics/textMetrics.types";
@@ -76,7 +76,7 @@ export function getClassicStockTextFailure(
 }
 
 function _getPreservedLines(slot: WrappedTextSlot): readonly string[] {
-  const wrapped = getPreservedTokenLines({
+  const wrapped = getPreservedTokenLinesFromTokens({
     tokens: Array.from(slot.text.matchAll(/\S+\s*|\s+/g), (token) => {
       return Array.from(GRAPHEMES.segment(token[0]), ({ segment, index }) => {
         return {

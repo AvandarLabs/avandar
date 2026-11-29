@@ -1,19 +1,20 @@
 /**
- * Unit tests for verified local font loading, per-document deduplication,
- * digest verification, retry eviction, and superseded-request gating.
+ * Integration tests for verified local font loading, per-document
+ * deduplication, digest verification, retry eviction, and superseded-request
+ * gating.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { createFontLoadSequence } from "./createFontLoadSequence";
-import { ensureFontAssets } from "./ensureFontAssets";
-import type { FontAssetDependency } from "../../videoTheme/typographyDependencies.types";
+import { createFontLoadSequence } from "../createFontLoadSequence";
+import { ensureFontAssets } from "../ensureFontAssets";
+import type { FontAssetDependency } from "../../../videoTheme/typographyDependencies.types";
 import type {
   DocumentFontHost,
   FontFaceFactory,
   FontFaceLike,
   FontFetchLike,
-} from "./fontReadiness.types";
+} from "../fontReadiness.types";
 
 type RecordedFace = { family: string; weight: string; style: string };
 type FakeHost = {

@@ -2,8 +2,8 @@
  * Verifies themed caption reservation, Node validator and renderer lockstep,
  * structural-vs-themed parsing, and plan-scoped safe scene height.
  */
-import "../../../scripts/yaml/registerYaml";
-import "../../../tests/helpers/registerRemotionTestHooks";
+import "../../../../scripts/yaml/registerYaml";
+import "../../../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
@@ -13,15 +13,15 @@ const {
   safeParseStoryboard,
   storyboardSchema,
   storyboardStructureSchema,
-} = await import("../../storyboard/schema/schema");
+} = await import("../../../storyboard/schema/schema");
 const { StoryFilmPicture } =
-  await import("../../storyboard/StoryFilm/StoryFilmPicture");
+  await import("../../../storyboard/StoryFilm/StoryFilmPicture");
 const { StoryFilmShared } =
-  await import("../../storyboard/StoryFilm/StoryFilmShared/StoryFilmShared");
+  await import("../../../storyboard/StoryFilm/StoryFilmShared/StoryFilmShared");
 const { validateAvandarShot } =
-  await import("../../storyboard/schema/storyboardSchema/validateStoryboard/validateAvandarShot");
-const { CaptionOverlay } = await import("../CaptionOverlay");
-const { CaptionLayout } = await import("./CaptionLayout");
+  await import("../../../storyboard/schema/storyboardSchema/validateStoryboard/validateAvandarShot");
+const { CaptionOverlay } = await import("../../CaptionOverlay");
+const { CaptionLayout } = await import("../CaptionLayout");
 const {
   AVANDAR_SHOT,
   LONG_CUE,
@@ -31,7 +31,7 @@ const {
   makeStoryboardPlanFixture,
   makeThemeFromSource,
   renderThemedElement,
-} = await import("./__tests__/themedStageTestHelpers");
+} = await import("./themedStageTestHelpers");
 
 const INTER_LOCKSTEP_SOURCE = makeStageThemeSource({
   fontId: "inter",
@@ -229,7 +229,7 @@ test("structural parsing defers geometry so narrow themed fonts pass", () => {
   );
 });
 
-test("continuity shots validate against plan-scoped themed caption bands", () => {
+test("continuity shots reject over-tall themed caption bands and keep 840px stage height for short cues", () => {
   const { rawPlan, cueBase } = loadContinuityStoryboardFixture();
   assert.throws(() => {
     return parseStoryboard({
@@ -257,7 +257,7 @@ test("continuity shots validate against plan-scoped themed caption bands", () =>
   );
 });
 
-test("validateAvandarShot consumes plan-scoped sceneHeight over shot theme", () => {
+test("validateAvandarShot accepts a shot when plan-scoped sceneHeight fits despite a wider shot theme", () => {
   const planTheme = makeThemeFromSource(makeStageThemeSource());
   const plan = parseStoryboard({
     input: makeStoryboardPlanFixture({
@@ -274,13 +274,14 @@ test("validateAvandarShot consumes plan-scoped sceneHeight over shot theme", () 
     }),
     theme: planTheme,
   });
+  const firstShot = plan.shots[0];
+  if (!firstShot || firstShot.scene !== "avandar") {
+    assert.fail("Expected first shot to be an avandar shot");
+  }
   const issues: string[] = [];
   validateAvandarShot({
     plan,
-    shot: plan.shots[0] as Extract<
-      (typeof plan.shots)[number],
-      { scene: "avandar" }
-    >,
+    shot: firstShot,
     issue: (message) => {
       issues.push(message);
     },

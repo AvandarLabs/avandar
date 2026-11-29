@@ -105,7 +105,7 @@ function _getTallyPoseCanvasBase(
 function _createTallyBaseForColumn(
   columnIndex: number,
   columnWidth: number,
-  project: Input["projects"][number] | null,
+  project: Input["projects"][number] | undefined,
   context: Readonly<BallotTallyContext>,
 ): TextSlot[] {
   const columnX = 48 + columnIndex * columnWidth;
@@ -128,7 +128,7 @@ function _createTallyBaseForColumn(
     return [labelSlot];
   }
   const total = context.input.ballots.filter((ballot) => {
-    return ballot.projectId === (project?.id ?? null);
+    return (ballot.projectId ?? undefined) === project?.id;
   }).length;
   const totalField = project
     ? (["projects", columnIndex, "total"] as const)
@@ -236,9 +236,9 @@ export function getBallotTallyBaseSlots(
   context: Readonly<BallotTallyContext>,
 ): TextSlot[] {
   const columnWidth = 864 / (context.input.projects.length + 1);
-  const columns: Array<Input["projects"][number] | null> = [
+  const columns: Array<Input["projects"][number] | undefined> = [
     ...context.input.projects,
-    null,
+    undefined,
   ];
   return columns.flatMap((project, columnIndex) => {
     return _createTallyBaseForColumn(

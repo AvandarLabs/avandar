@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { CURATED_FONT_INSTANCES } from "../../../videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import {
   type VideoThemeSnapshot,
@@ -214,7 +214,7 @@ test("reversing registry and override key order yields identical signature and s
   const secondDeps = getFontDependenciesFromFilmWithRegistry({
     film: reversed,
     registry: reversedRegistry,
-    curatedInstances: [...CURATED_FONT_INSTANCES].reverse(),
+    curatedInstances: [...CuratedFontInstances.all].reverse(),
   });
   assert.equal(firstDeps.filmFontSignature, secondDeps.filmFontSignature);
   assert.deepEqual(firstDeps.assets, secondDeps.assets);

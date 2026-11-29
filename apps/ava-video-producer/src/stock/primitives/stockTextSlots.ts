@@ -128,20 +128,22 @@ export function getStockRawTextSlot(
   return slot;
 }
 /** Measures every anchored paint state for declared local neighbors. */
-export function getStockTextPaint(slot: TextSlot): TextBounds | null {
+export function getStockTextPaint(slot: TextSlot): TextBounds | undefined {
   const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
-  return getUnionFromBounds(
-    texts.flatMap((text) => {
-      const paint = _getPaint({
-        ...slot,
-        text,
-        envelopeTexts: undefined,
-      });
-      return paint ? [paint] : [];
-    }),
+  return (
+    getUnionFromBounds(
+      texts.flatMap((text) => {
+        const paint = _getPaint({
+          ...slot,
+          text,
+          envelopeTexts: undefined,
+        });
+        return paint ? [paint] : [];
+      }),
+    ) ?? undefined
   );
 }
-function _getPaint(slot: TextSlot): TextBounds | null {
+function _getPaint(slot: TextSlot): TextBounds | undefined {
   const measured = getStockTextLayoutFromSlot({
     ...slot,
     availableBounds: undefined,
@@ -149,43 +151,45 @@ function _getPaint(slot: TextSlot): TextBounds | null {
     unsupportedNeighbors: undefined,
   });
   if (!measured.ok || measured.value.profile === "classic") {
-    return null;
+    return undefined;
   }
   const layout = measured.value.layout;
   const baseline = layout.lines[0]?.baseline ?? 0;
   const stroke = (slot.role.strokeWidth ?? 0) / 2;
-  return getUnionFromBounds(
-    layout.lines
-      .filter((line) => {
-        return line.run.graphemes.length > 0;
-      })
-      .map((line) => {
-        const bounds = getTextBoundsFromRun({
-          run: line.run,
-          anchor: slot.anchor ?? "start",
-          baseline: slot.y + line.baseline - baseline,
-        });
-        return getBoundsFromEdges({
-          xMin: slot.x + bounds.xMin - stroke,
-          xMax: slot.x + bounds.xMax + stroke,
-          yMin: bounds.yMin - stroke,
-          yMax: bounds.yMax + stroke,
-          round: true,
-        });
-      }),
+  return (
+    getUnionFromBounds(
+      layout.lines
+        .filter((line) => {
+          return line.run.graphemes.length > 0;
+        })
+        .map((line) => {
+          const bounds = getTextBoundsFromRun({
+            run: line.run,
+            anchor: slot.anchor ?? "start",
+            baseline: slot.y + line.baseline - baseline,
+          });
+          return getBoundsFromEdges({
+            xMin: slot.x + bounds.xMin - stroke,
+            xMax: slot.x + bounds.xMax + stroke,
+            yMin: bounds.yMin - stroke,
+            yMax: bounds.yMax + stroke,
+            round: true,
+          });
+        }),
+    ) ?? undefined
   );
 }
 /** Applies declared text neighbors using the same pure runs as drawing. */
-export function withStockTextClearance(
-  slots: readonly TextSlot[],
+export function withStockTextClearance<TSlot extends TextSlot>(
+  slots: readonly TSlot[],
   relations: readonly StockTextNeighbors[],
-): readonly TextSlot[] {
+): TSlot[] {
   const paints = new Map(
     slots.map((slot) => {
       return [slot.slotId, getStockTextPaint(slot)];
     }),
   );
-  return slots.map((slot) => {
+  return slots.map((slot): TSlot => {
     const relation = relations.find((candidate) => {
       return candidate.slotId === slot.slotId;
     });
@@ -231,7 +235,7 @@ function _getLegacyNeighbors(
 function _getRegion(
   region: StockTextRectangle,
   relation: StockTextNeighbors,
-  paints: ReadonlyMap<string, TextBounds | null>,
+  paints: ReadonlyMap<string, TextBounds | undefined>,
 ): StockTextRectangle {
   const edges = (
     ids: readonly string[] | undefined,

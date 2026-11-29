@@ -43,7 +43,9 @@ function _getOverlappingTrailIndex(
   context: Readonly<FeedbackSlotContext>,
   slot: WrappedTextSlot,
 ): number {
-  const paint = context.input.showReviewTrail ? getStockTextPaint(slot) : null;
+  const paint = context.input.showReviewTrail
+    ? getStockTextPaint(slot)
+    : undefined;
   if (!paint) {
     return -1;
   }

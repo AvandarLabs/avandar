@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   StockTextRectangle,
@@ -142,7 +142,7 @@ export function getPdfGridUncertifiedStagger({
   neighbors,
 }: Readonly<UncertifiedStaggerOptions>): UncertifiedDiagnostic | undefined {
   const motion = theme.semantic.motion;
-  const scales = createVideoMotionScalesFromTokens(motion);
+  const scales = makeVideoMotionScalesFromTokens(motion);
   const lastLeaveAt =
     RESULT_CUE + (columnCount - 1) * scales.scaleStagger(motion.stagger.list);
   if (lastLeaveAt < SETTLED_CUE) {

@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
-import { CURATED_FONT_INSTANCES } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import { VideoFonts } from "../../src/videoTheme/videoFontRegistry/VideoFonts";
 import { ProductSources } from "../lib/ProductSources";
 import { refreshPalette } from "./refreshPalette";
@@ -11,7 +11,7 @@ function _buildShowcasePublicFiles(): Readonly<Record<string, string>> {
     ...VideoFonts.listBundledVideoFonts().map((font): [string, string] => {
       return [`/${font.file}`, font.file];
     }),
-    ...CURATED_FONT_INSTANCES.map((instance): [string, string] => {
+    ...CuratedFontInstances.all.map((instance): [string, string] => {
       const publicPath = instance.assetPath.startsWith("public/")
         ? instance.assetPath.slice("public/".length)
         : instance.assetPath;

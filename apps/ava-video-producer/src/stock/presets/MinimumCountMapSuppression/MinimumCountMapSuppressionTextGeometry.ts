@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -230,7 +230,7 @@ export function getMinimumCountTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): MinimumCountFramePose[] {
-  const { scaleStagger } = createVideoMotionScalesFromTokens(
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
   const publicCells = makePublicCellsFromInput(input);

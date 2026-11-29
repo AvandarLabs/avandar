@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { createVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionEasingProgressFromTheme";
 import {
   DEMONSTRATE_CUE,
@@ -227,7 +227,7 @@ export function getExpertiseRoleExchangeTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): ExpertiseFramePose[] {
-  const { scaleStagger } = createVideoMotionScalesFromTokens(
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
   const listStagger = scaleStagger(theme.semantic.motion.stagger.list);

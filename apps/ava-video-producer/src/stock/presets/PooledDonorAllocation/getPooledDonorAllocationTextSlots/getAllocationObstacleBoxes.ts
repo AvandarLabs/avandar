@@ -219,7 +219,7 @@ function _getTokenBoxes(
       yMax: token.y + radius,
     };
     const badgeBox: StockObstacleBox =
-      token.earmarkedRequestId === null
+      token.earmarkedRequestId === undefined
         ? {
             xMin: token.x - 4,
             xMax: token.x + 4,

@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
@@ -211,7 +211,7 @@ export function getUtteranceTempoDiagnostic(
   theme: ResolvedVideoTheme,
   neighbors: readonly TextSlotIdentity[],
 ): UtteranceDraftDiagnostic | undefined {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   if (scales.scale(PHRASE_COPY_FADE_FRAMES) <= PHRASE_COPY_FADE_FRAMES) {
     return undefined;
   }

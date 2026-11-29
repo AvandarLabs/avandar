@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getTextBoundsFromRun } from "../../textMetrics/getTextBoundsFromRun";
 import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { getFontFamilyFromTextSource } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
@@ -779,7 +779,7 @@ function _assertSources(
   const expected = measured.layout.lines.flatMap((line) => {
     return line.run.graphemes.map((glyph) => {
       return [
-        getFontFamilyFromTextSource(glyph.source),
+        CuratedFontInstances.getFontFamilyFromTextSource(glyph.source),
         glyph.source.weight,
         0,
       ];

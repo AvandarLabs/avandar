@@ -15,8 +15,8 @@ import type { StockTextSlotContext } from "../../../contracts/stockTextLayout/St
 import type { Input } from "../ExpiringLease.schema";
 
 function _overlapsHorizontally(
-  first: TextBounds | null,
-  second: TextBounds | null,
+  first: TextBounds | undefined,
+  second: TextBounds | undefined,
 ): boolean {
   if (!first || !second) {
     return false;
@@ -26,14 +26,14 @@ function _overlapsHorizontally(
 
 function _buildParticipantRelations(
   participantIds: readonly string[],
-  paints: ReadonlyMap<string, TextBounds | null>,
+  paints: ReadonlyMap<string, TextBounds | undefined>,
   showLifetime: boolean,
 ): StockTextNeighbors[] {
   const lifetimeIds = showLifetime ? ["lifetime.value", "lifetime.unit"] : [];
   return participantIds.map((id, index) => {
-    const paint = paints.get(id) ?? null;
+    const paint = paints.get(id);
     const belowLifetime = lifetimeIds.filter((lifetimeId) => {
-      return _overlapsHorizontally(paint, paints.get(lifetimeId) ?? null);
+      return _overlapsHorizontally(paint, paints.get(lifetimeId));
     });
     return {
       slotId: id,
@@ -50,16 +50,16 @@ function _buildParticipantRelations(
 
 function _buildLifetimeRelations(
   participantIds: readonly string[],
-  paints: ReadonlyMap<string, TextBounds | null>,
+  paints: ReadonlyMap<string, TextBounds | undefined>,
   showLifetime: boolean,
 ): StockTextNeighbors[] {
   if (!showLifetime) {
     return [];
   }
   const aboveFor = (lifetimeId: string): string[] => {
-    const paint = paints.get(lifetimeId) ?? null;
+    const paint = paints.get(lifetimeId);
     const overlappingParticipants = participantIds.filter((id) => {
-      return _overlapsHorizontally(paint, paints.get(id) ?? null);
+      return _overlapsHorizontally(paint, paints.get(id));
     });
     return ["permissionLabel", ...overlappingParticipants];
   };

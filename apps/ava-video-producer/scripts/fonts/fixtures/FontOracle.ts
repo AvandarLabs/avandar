@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium, type Browser, type Page } from "@playwright/test";
-import { CURATED_FONT_INSTANCES } from "../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import { FontOracleReference } from "../FontOracleReference";
 import type {
   TextPresentationAttributes,
@@ -93,7 +93,7 @@ let fontCss: string;
 
 async function _loadFonts(): Promise<void> {
   const assets = await Promise.all(
-    CURATED_FONT_INSTANCES.map(async (instance) => {
+    CuratedFontInstances.all.map(async (instance) => {
       const bytes = await fs.readFile(instance.assetPath);
       assert.equal(
         createHash("sha256").update(bytes).digest("hex"),

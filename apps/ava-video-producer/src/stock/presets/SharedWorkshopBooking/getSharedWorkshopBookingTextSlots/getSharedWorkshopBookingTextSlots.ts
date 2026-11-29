@@ -233,16 +233,12 @@ export function getSharedWorkshopBookingTextSlots({
       (field === "stripNumber" || field === "personNumber")
     ) {
       return clearWorkshopMovingBadgeSlot(
-        slot as WrappedTextSlot,
+        slot,
         rawIndex,
         field,
         requestContext,
       );
     }
-    return _clearStaticWorkshopSlot(
-      slot as WrappedTextSlot,
-      theme,
-      sceneObstacles,
-    );
+    return _clearStaticWorkshopSlot(slot, theme, sceneObstacles);
   });
 }

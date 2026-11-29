@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getIntersectedStockBounds } from "../../primitives/getIntersectedStockBounds";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
@@ -203,7 +203,7 @@ export function getBoundedTimelineFromTheme(
 ): BoundedFramePose[] {
   const { motion } = theme.semantic;
   const revealFrames = motion.reveal.duration ?? motion.panel;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(motion);
   const staggerStep = scaleStagger(2);
   return LOOP_FRAMES.map((frame) => {
     const offsetProgress = getMotionEasingProgressFromTheme({

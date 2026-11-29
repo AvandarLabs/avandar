@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 type Props = { input: Input; x: number; expansion: number; accent: string };
 
 function _getHeaderSlot(
-  slots: readonly TextSlot[] | null,
+  slots: readonly TextSlot[] | undefined,
   slotId: string,
   x: number,
 ): CheckedWrappedTextSlotContext {
@@ -29,7 +29,7 @@ function _getHeaderSlot(
   return translateSchemaEvolutionSlot({ ...slot, checked: true }, x, 162);
 }
 
-function _getHeaderSlots(slots: readonly TextSlot[] | null, x: number) {
+function _getHeaderSlots(slots: readonly TextSlot[] | undefined, x: number) {
   return {
     existing: _getHeaderSlot(slots, "fields.existingLabel", x + 310),
     added: _getHeaderSlot(slots, "fields.addedLabel", x + 535),

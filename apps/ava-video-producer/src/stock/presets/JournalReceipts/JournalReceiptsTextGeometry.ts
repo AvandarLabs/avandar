@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -136,7 +136,7 @@ export function getJournalReceiptSchedule(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): JournalReceiptSchedule[] {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const receiptStep = scales.scaleStagger(RECEIPT_STAGGER_FRAMES);
   return input.receipts.map((receipt, receiptIndex) => {
     const leaveAt = RECEIPT_CUE + receiptIndex * receiptStep;
@@ -202,7 +202,7 @@ export function getJournalTimelineFromTheme(
   theme: ResolvedVideoTheme,
   schedule: readonly JournalReceiptSchedule[],
 ): JournalFramePose[] {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const receiptStep = scales.scaleStagger(RECEIPT_STAGGER_FRAMES);
   return LOOP_FRAMES.map((frame) => {
     const opening = _getUnscaledProgress(

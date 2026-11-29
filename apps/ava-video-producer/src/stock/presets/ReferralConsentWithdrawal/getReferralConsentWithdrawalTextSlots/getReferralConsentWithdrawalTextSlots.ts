@@ -218,7 +218,7 @@ export function getReferralConsentWithdrawalTextSlots({
     getConsentClearanceRelations(input),
   ).map((slot) => {
     return _clearOneConsentSlot(
-      slot as WrappedTextSlot,
+      slot,
       context,
       sceneObstacles,
       permissionForegroundObstacles,

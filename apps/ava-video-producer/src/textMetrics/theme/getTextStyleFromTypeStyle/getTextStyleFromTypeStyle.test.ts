@@ -1,6 +1,7 @@
 /** Theme geometry and presentation contracts for classic and curated roles. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeResolvedVideoThemeFromLibrary } from "../../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import {
   BUILT_IN_VIDEO_THEMES,
@@ -113,22 +114,36 @@ test("curated roles resolve the actual static weight, size, tracking and pixel l
   assert.equal(result.value.tracking, -0.8);
   assert.equal(result.value.lineHeight, 44.800000000000004);
   assert.equal(result.value.metricsSha256?.length, 64);
-  assert.ok(result.value.fallbacks?.length);
+  assert.ok((result.value.fallbacks?.length ?? 0) > 0);
 });
 
-test("unsupported weight, style and figures return structured failures", () => {
-  [
-    _role({ fontId: "figtreeStudio", fontWeight: 650 }),
-    _role({ fontId: "inter", fontStyle: "italic" }),
-    _role({ fontId: "inter", fontVariantNumeric: "invalid" as "normal" }),
-  ].forEach((role) => {
+test("unsupported weight, style and figures return structured failure reasons", () => {
+  // Invalid runtime figure value bypasses the union to test the runtime guard.
+  const invalidFigures = "invalid" as ResolvedTypeStyle["fontVariantNumeric"];
+  const cases = [
+    {
+      role: _role({ fontId: "figtreeStudio", fontWeight: 650 }),
+      reason: "unsupported-instance" as const,
+    },
+    {
+      role: _role({ fontId: "inter", fontStyle: "italic" }),
+      reason: "unsupported-instance" as const,
+    },
+    {
+      role: _role({ fontId: "inter", fontVariantNumeric: invalidFigures }),
+      reason: "unsupported-feature" as const,
+    },
+  ];
+  cases.forEach(({ role, reason }) => {
     const result = getTextStyleFromTypeStyle({
       role,
       sizePx: 40,
       defaultLineHeight: 1.22,
     });
     assert.equal(result.ok, false);
-    assert.ok(!result.ok && result.issues.length);
+    if (!result.ok) {
+      assert.equal(result.issues[0]?.reason, reason);
+    }
   });
 });
 
@@ -197,8 +212,8 @@ test("undefined snapshots and legacy persisted stacks preserve classic eligibili
     theme.semantic.text.stage.heading,
     CLASSIC.semantic.text.stage.heading,
   );
-  ["arial", "courier", "figtree", "systemMono"].forEach((fontId) => {
-    const role = _role({ fontId: fontId as ResolvedTypeStyle["fontId"] });
+  (["arial", "courier", "figtree", "systemMono"] as const).forEach((fontId) => {
+    const role = _role({ fontId });
     const result = getTextStyleFromTypeStyle({
       role,
       sizePx: 40,
@@ -433,7 +448,7 @@ test("classic roles reject nonfinite and nonpositive computed dimensions", () =>
   });
 });
 
-test("classic roles validate a nonfinite default line height and computed overflow", () => {
+test("classic roles reject nonfinite default line height and computed overflow", () => {
   const role = _role({ lineHeight: undefined });
   [NaN, Infinity, -Infinity, 0, -1].forEach((defaultLineHeight) => {
     const result = getTextStyleFromTypeStyle({
@@ -441,27 +456,29 @@ test("classic roles validate a nonfinite default line height and computed overfl
       sizePx: 40,
       defaultLineHeight,
     });
-    assert.ok(
-      !result.ok &&
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.ok(
         result.issues.some((issue) => {
           return (
             issue.reason === "invalid-input" && issue.field === "lineHeight"
           );
         }),
-    );
+      );
+    }
   });
   const result = getTextStyleFromTypeStyle({
     role: _role({ lineHeight: 2, letterSpacing: 2 }),
     sizePx: Number.MAX_VALUE,
     defaultLineHeight: 1.22,
   });
-  assert.ok(!result.ok);
-  assert.deepEqual(
-    result.issues.map(({ field }) => {
-      return field;
-    }),
-    ["lineHeight", "tracking"],
-  );
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.deepEqual(result.issues.map(prop("field")), [
+      "lineHeight",
+      "tracking",
+    ]);
+  }
 });
 
 test("valid classic dimensions and finite negative tracking preserve the exact result", () => {

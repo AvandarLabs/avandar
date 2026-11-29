@@ -21,7 +21,7 @@ import { shotTransitionSchema } from "../shotTransitionSchema";
 import { shotThemeSchema } from "../themeSchema";
 import { barComparisonSchema } from "./barComparisonSchema";
 import { brandLockupSchema } from "./brandLockupSchema";
-import { makeStockShotSchema } from "./makeStockShotSchema";
+import { makeStockShotSchemaFromRequestSchema } from "./makeStockShotSchemaFromRequestSchema";
 import { tiltedWindowSchema } from "./tiltedWindowSchema";
 
 /** Elements fading out in place one after another before a cut. */
@@ -251,12 +251,12 @@ const sharedShotSchemas = [
 export const shotStructureSchema = z.discriminatedUnion("scene", [
   continuityStructureShotSchema,
   ...sharedShotSchemas,
-  makeStockShotSchema(stockRequestStructureSchema),
+  makeStockShotSchemaFromRequestSchema(stockRequestStructureSchema),
 ]);
 
 /** The scene discriminator is also the renderer's exhaustive registry. */
 export const shotSchema = z.discriminatedUnion("scene", [
   continuityShotSchema,
   ...sharedShotSchemas,
-  makeStockShotSchema(stockRequestSchema),
+  makeStockShotSchemaFromRequestSchema(stockRequestSchema),
 ]);

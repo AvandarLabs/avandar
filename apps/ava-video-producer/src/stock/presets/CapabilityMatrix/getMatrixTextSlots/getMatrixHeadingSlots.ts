@@ -36,7 +36,7 @@ function _getCaptionSlot(
   const focusX = geometry.columns.x + metrics.focusIndex * metrics.columnWidth;
   const overlapsColumnFocus =
     metrics.focusKind === "column" &&
-    paint !== null &&
+    paint !== undefined &&
     paint.xMax >= focusX - metrics.defaultHalfStroke &&
     paint.xMin <= focusX + metrics.columnWidth + metrics.defaultHalfStroke;
   const bottom = overlapsColumnFocus

@@ -28,10 +28,10 @@ function _getWorldLabelPaint(
   slot: TextSlot,
   index: number,
   movesDirect: boolean,
-): TextBounds | null {
+): TextBounds | undefined {
   const localPaint = getStockTextPaint(slot);
   if (!localPaint) {
-    return null;
+    return undefined;
   }
   const worldY = CHART_ROW_START_Y + index * CHART_ROW_STEP_Y + 15;
   const maxX = movesDirect ? CHART_LABEL_END_X : CHART_LABEL_START_X;
@@ -46,8 +46,8 @@ function _getWorldLabelPaint(
 }
 
 function _overlapsHorizontally(
-  first: TextBounds | null,
-  second: TextBounds | null,
+  first: TextBounds | undefined,
+  second: TextBounds | undefined,
 ): boolean {
   if (!first || !second) {
     return false;
@@ -88,12 +88,12 @@ function _buildValueAndContextRelations(
   valueIds: readonly string[],
   focusIndex: number,
   contextId: string | undefined,
-  paints: ReadonlyMap<string, TextBounds | null>,
+  paints: ReadonlyMap<string, TextBounds | undefined>,
 ): StockTextNeighbors[] {
-  const contextPaint = contextId ? (paints.get(contextId) ?? null) : null;
+  const contextPaint = contextId ? paints.get(contextId) : undefined;
   const overlappingValues = new Set(
     valueIds.filter((id) => {
-      return _overlapsHorizontally(paints.get(id) ?? null, contextPaint);
+      return _overlapsHorizontally(paints.get(id), contextPaint);
     }),
   );
   const valueRelations = valueIds.map((id, index) => {
@@ -183,7 +183,7 @@ function _getHeadingBottom(slots: readonly TextSlot[]): number {
       const slot = slots.find((candidate) => {
         return candidate.slotId === id;
       });
-      const paint = slot ? getStockTextPaint(slot) : null;
+      const paint = slot ? getStockTextPaint(slot) : undefined;
       return paint ? [paint.yMax] : [];
     }),
   );
@@ -193,8 +193,8 @@ function _getLabelVerticalWindow(
   index: number,
   worldY: number,
   headingBottom: number,
-  labelWorldPaints: ReadonlyArray<TextBounds | null>,
-  unitPaint: TextBounds | null,
+  labelWorldPaints: ReadonlyArray<TextBounds | undefined>,
+  unitPaint: TextBounds | undefined,
   availableBounds: StockTextRectangle,
 ): StockTextRectangle {
   const prevBottom = Math.max(
@@ -228,13 +228,13 @@ function _applyLabelWorldClearance(
     const slot = slots.find((candidate) => {
       return candidate.slotId === `categories.${index}.label`;
     });
-    return slot ? _getWorldLabelPaint(slot, index, movesDirect) : null;
+    return slot ? _getWorldLabelPaint(slot, index, movesDirect) : undefined;
   });
   const headingBottom = _getHeadingBottom(slots);
   const unitSlot = slots.find((candidate) => {
     return candidate.slotId === "unitLabel";
   });
-  const unitPaint = unitSlot ? getStockTextPaint(unitSlot) : null;
+  const unitPaint = unitSlot ? getStockTextPaint(unitSlot) : undefined;
   return slots.map((slot) => {
     if (
       !slot.slotId.startsWith("categories.") ||

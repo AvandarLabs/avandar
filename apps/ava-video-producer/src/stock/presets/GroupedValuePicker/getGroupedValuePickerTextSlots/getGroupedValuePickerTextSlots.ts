@@ -85,8 +85,8 @@ function _overlapsMissingMarkX(
   const missingSlot = slots.find((slot) => {
     return slot.slotId === missing;
   });
-  const id1Paint = id1Slot ? getStockTextPaint(id1Slot) : null;
-  const missingPaint = missingSlot ? getStockTextPaint(missingSlot) : null;
+  const id1Paint = id1Slot ? getStockTextPaint(id1Slot) : undefined;
+  const missingPaint = missingSlot ? getStockTextPaint(missingSlot) : undefined;
   return Boolean(id1Paint && missingPaint && id1Paint.xMax > missingPaint.xMin);
 }
 

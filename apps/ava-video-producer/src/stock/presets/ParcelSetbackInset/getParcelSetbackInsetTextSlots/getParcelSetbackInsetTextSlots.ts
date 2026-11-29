@@ -270,6 +270,6 @@ export function getParcelSetbackInsetTextSlots({
     baseSlots,
     getParcelClearanceRelations(input),
   ).map((slot) => {
-    return _clearOneSlot(slot as WrappedTextSlot, theme, obstacles);
+    return _clearOneSlot(slot, theme, obstacles);
   });
 }

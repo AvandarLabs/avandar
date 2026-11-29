@@ -5,7 +5,10 @@
 import { TEXT_METRICS_ALGORITHM_VERSION } from "../../textMetrics/textMetrics.constants";
 import { getResolvedTokenValue } from "../getResolvedTokenValue";
 import { TokenCatalog } from "../tokenCatalog/TokenCatalog/TokenCatalog";
-import { CURATED_FONT_INSTANCES } from "../videoFontRegistry/CuratedFontInstances";
+import {
+  CuratedFontInstances,
+  type CuratedFontInstance,
+} from "../videoFontRegistry/CuratedFontInstances";
 import {
   VIDEO_FONT_REGISTRY,
   type VideoFont,
@@ -48,7 +51,7 @@ const GENERIC_DISABLED_FEATURES: TextRenderingFeatures = {
 /** Registry inputs injectable by tests to prove order independence. */
 export type FontRegistryInputs = {
   registry?: Readonly<Record<VideoFontId, VideoFont>>;
-  curatedInstances?: typeof CURATED_FONT_INSTANCES;
+  curatedInstances?: readonly CuratedFontInstance[];
 };
 
 type RoleDependencyOptions = FontRegistryInputs & {
@@ -102,9 +105,9 @@ function _findCuratedInstance(
   options: Readonly<{
     role: Readonly<ResolvedTypeStyle>;
     rolePath: string;
-    curatedInstances: typeof CURATED_FONT_INSTANCES;
+    curatedInstances: readonly CuratedFontInstance[];
   }>,
-): (typeof CURATED_FONT_INSTANCES)[number] {
+): CuratedFontInstance {
   const style = options.role.fontStyle ?? "normal";
   const instance = options.curatedInstances.find((candidate) => {
     return (
@@ -126,7 +129,7 @@ function _findCuratedInstance(
 
 function _getCuratedRoleDependencies(
   options: Readonly<
-    RoleDependencyOptions & { curatedInstances: typeof CURATED_FONT_INSTANCES }
+    RoleDependencyOptions & { curatedInstances: readonly CuratedFontInstance[] }
   >,
 ): RoleDependencyResult {
   const { role, rolePath, scopePath, overrideIds, slotId, curatedInstances } =
@@ -170,7 +173,8 @@ export function getFontDependenciesFromTypeStyle(
   options: Readonly<RoleDependencyOptions>,
 ): RoleDependencyResult {
   const registry = options.registry ?? VIDEO_FONT_REGISTRY;
-  const curatedInstances = options.curatedInstances ?? CURATED_FONT_INSTANCES;
+  const curatedInstances =
+    options.curatedInstances ?? CuratedFontInstances.all;
   const font = registry[options.role.fontId];
   if (!font) {
     throw new VideoThemeError([

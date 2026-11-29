@@ -6,10 +6,7 @@ import {
 } from "../../scripts/fonts/fixtures/FontOracle";
 import { getTextRunFromText } from "../../src/textMetrics/getTextRunFromText";
 import { getTextPresentationFromRun } from "../../src/textMetrics/theme/getTextPresentationFromRun";
-import {
-  CURATED_FONT_INSTANCES,
-  getFallbacksFromFontInstance,
-} from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import type {
   TextStyle,
   TextTransform,
@@ -96,7 +93,7 @@ async function _verify(style: TextStyle, text: string): Promise<void> {
  * painted runs against Chrome's independent CSS transform.
  */
 export async function verifyTextTransforms(): Promise<void> {
-  const instance = CURATED_FONT_INSTANCES.find((candidate) => {
+  const instance = CuratedFontInstances.all.find((candidate) => {
     return (
       candidate.fontId === "figtreeStudio" && candidate.instanceId === "700"
     );
@@ -107,7 +104,7 @@ export async function verifyTextTransforms(): Promise<void> {
         profile: "generic",
         font: instance.font,
         metricsSha256: instance.metricsSha256,
-        fallbacks: getFallbacksFromFontInstance(instance),
+        fallbacks: CuratedFontInstances.getFallbacks(instance),
         fontSize: 26,
         lineHeight: 52,
         tracking: 0.52,

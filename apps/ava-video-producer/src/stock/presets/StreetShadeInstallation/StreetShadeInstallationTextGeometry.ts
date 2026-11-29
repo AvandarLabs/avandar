@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -152,7 +152,7 @@ export function getShadeTimelineFromTheme(
   theme: ResolvedVideoTheme,
 ): ShadeFramePose[] {
   const { motion } = theme.semantic;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(motion);
   const stagger = scaleStagger(FOOTPRINT_STAGGER_FRAMES);
   const revealAuthored = motion.reveal.duration ?? motion.panel;
   const anchors = getShadeInstallationAnchors(input);

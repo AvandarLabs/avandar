@@ -1,4 +1,4 @@
-import { getFontFamilyFromTextSource } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import type { TextRun, TextStyle } from "../textMetrics.types";
 import type { ThemeTextStyle } from "./theme.types";
 
@@ -43,53 +43,11 @@ export type TextPresentation =
       spans: TextPresentationSpan[];
     };
 
-/**
- * Supplies identical shaping settings and positioned source spans for HTML
- * and SVG. Generic consumers paint these spans at the run's baseline.
- * HTML spans use bottom positioning at that baseline, with alphabetic
- * end trimming. Positioned spans suppress inherited letter spacing because
- * their x positions already include tracking. SVG consumers translate the
- * complete span group for anchors instead of anchoring individual tspans.
- * Generic round stroke joins keep every corner inside the half-stroke ink
- * envelope used by slot bounds. Callers cannot substitute unmeasured joins.
- * Classic consumers keep their existing attributes and markup unchanged.
- */
-export function getTextPresentationFromRun({
-  style,
-  run,
-}: Readonly<{
-  style: Readonly<ThemeTextStyle>;
-  run?: Readonly<TextRun>;
-}>): TextPresentation {
-  if (style.profile === "classic") {
-    return { profile: "classic", attributes: {} };
-  }
-  if (run && !_hasMatchingStyle({ style, run })) {
-    throw new Error("Measured run does not match its presentation style");
-  }
-  return {
-    profile: "generic",
-    attributes: _getAttributes(style),
-    spans: (run?.graphemes ?? []).map((grapheme) => {
-      return {
-        text: grapheme.text,
-        start: grapheme.start,
-        end: grapheme.end,
-        x: grapheme.x,
-        y: 0,
-        fontFamily: getFontFamilyFromTextSource(grapheme.source),
-        fontWeight: grapheme.source.weight,
-        letterSpacing: 0,
-      };
-    }),
-  };
-}
-
 function _getAttributes(
   style: Readonly<TextStyle>,
 ): TextPresentationAttributes {
   return {
-    fontFamily: getFontFamilyFromTextSource({
+    fontFamily: CuratedFontInstances.getFontFamilyFromTextSource({
       fontId: style.font.fontId,
       instanceId: style.font.instanceId,
       weight: style.font.weight,
@@ -132,4 +90,48 @@ function _hasMatchingStyle({
     run.source.assetSha256 === style.font.assetSha256 &&
     run.source.metricsSha256 === style.metricsSha256
   );
+}
+
+/**
+ * Supplies identical shaping settings and positioned source spans for HTML
+ * and SVG. Generic consumers paint these spans at the run's baseline.
+ * HTML spans use bottom positioning at that baseline, with alphabetic
+ * end trimming. Positioned spans suppress inherited letter spacing because
+ * their x positions already include tracking. SVG consumers translate the
+ * complete span group for anchors instead of anchoring individual tspans.
+ * Generic round stroke joins keep every corner inside the half-stroke ink
+ * envelope used by slot bounds. Callers cannot substitute unmeasured joins.
+ * Classic consumers keep their existing attributes and markup unchanged.
+ */
+export function getTextPresentationFromRun({
+  style,
+  run,
+}: Readonly<{
+  style: Readonly<ThemeTextStyle>;
+  run?: Readonly<TextRun>;
+}>): TextPresentation {
+  if (style.profile === "classic") {
+    return { profile: "classic", attributes: {} };
+  }
+  if (run && !_hasMatchingStyle({ style, run })) {
+    throw new Error("Measured run does not match its presentation style");
+  }
+  return {
+    profile: "generic",
+    attributes: _getAttributes(style),
+    spans: (run?.graphemes ?? []).map((grapheme) => {
+      return {
+        text: grapheme.text,
+        start: grapheme.start,
+        end: grapheme.end,
+        x: grapheme.x,
+        y: 0,
+        fontFamily: CuratedFontInstances.getFontFamilyFromTextSource(
+          grapheme.source,
+        ),
+        fontWeight: grapheme.source.weight,
+        letterSpacing: 0,
+      };
+    }),
+  };
 }

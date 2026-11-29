@@ -188,21 +188,16 @@ function _clearOneBallotSlot(
   staticObstacles: readonly BallotObstacle[],
   context: Readonly<BallotTallyContext>,
 ): TextSlot {
-  if (STATIC_SLOT_IDS.has(slot.slotId)) {
-    return _clearStaticBallotSlot(
-      slot as WrappedTextSlot,
-      context.theme,
-      staticObstacles,
-    );
+  if (STATIC_SLOT_IDS.has(slot.slotId) && slot.policy !== "single-line") {
+    return _clearStaticBallotSlot(slot, context.theme, staticObstacles);
   }
   const [group, rawIndex] = slot.fieldPath;
-  if (group === "ballots" && typeof rawIndex === "number") {
-    return clearBallotPaperSlot(
-      slot as WrappedTextSlot,
-      rawIndex,
-      tallyBands,
-      context,
-    );
+  if (
+    group === "ballots" &&
+    typeof rawIndex === "number" &&
+    slot.policy !== "single-line"
+  ) {
+    return clearBallotPaperSlot(slot, rawIndex, tallyBands, context);
   }
   const columnIndex =
     group === "projects" && typeof rawIndex === "number"

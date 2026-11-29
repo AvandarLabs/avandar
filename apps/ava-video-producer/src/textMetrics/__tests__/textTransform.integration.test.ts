@@ -21,7 +21,7 @@ function _style(textTransform: TextTransform): TextStyle {
   return result.value;
 }
 
-for (const [transform, original, display] of [
+const TRANSFORM_DISPLAY_CASES = [
   ["none", "e\u0301 ß", "é ß"],
   ["uppercase", "e\u0301 straße ↦12", "É STRASSE ↦12"],
   ["lowercase", "É STRASSE ↦12", "é strasse ↦12"],
@@ -33,7 +33,9 @@ for (const [transform, original, display] of [
     "foo.bar foo:bar foo’bar foo·bar foo_bar 12abc _foo",
     "Foo.Bar Foo:Bar Foo’bar Foo·bar Foo_bar 12abc _foo",
   ],
-] as const) {
+] as const;
+
+TRANSFORM_DISPLAY_CASES.forEach(([transform, original, display]) => {
   test(`${transform} measures ${JSON.stringify(original)} as its display sequence`, () => {
     const style = _style(transform);
     const result = getTextRunFromText({ text: original, style });
@@ -59,7 +61,7 @@ for (const [transform, original, display] of [
       display,
     );
   });
-}
+});
 
 test("expanded uppercase glyphs share source offsets without splitting across lines", () => {
   const style = _style("uppercase");

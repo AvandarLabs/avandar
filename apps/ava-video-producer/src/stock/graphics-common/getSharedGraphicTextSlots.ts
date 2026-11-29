@@ -168,7 +168,7 @@ function _getPillBaseline(
     return pill.textBaseline;
   }
   const run = getTextRunFromText({ text: slot.text, style: style.value });
-  const ink = run.ok ? run.value.inkBounds : null;
+  const ink = run.ok ? run.value.inkBounds : undefined;
   const offset =
     alignment === "ink" && ink
       ? -(ink.yMin + ink.yMax) / 2

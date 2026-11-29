@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -104,7 +104,7 @@ export function getWeaveTimelineFromTheme(
   theme: ResolvedVideoTheme,
 ): WeaveFramePose[] {
   const { motion } = theme.semantic;
-  const scales = createVideoMotionScalesFromTokens(motion);
+  const scales = makeVideoMotionScalesFromTokens(motion);
   const staggerList = scales.scaleStagger(motion.stagger.list);
   const passStep = scales.scale(24);
   const revealAuthoredFrames = motion.reveal.duration ?? motion.panel;

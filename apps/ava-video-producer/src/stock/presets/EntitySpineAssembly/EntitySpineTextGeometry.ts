@@ -120,14 +120,14 @@ export function getSpineGroupStartY(
   );
 }
 
-/** Returns the summed numeric value for an entity, or `null` when missing. */
+/** Returns the summed value for an entity, or `undefined` when absent. */
 export function getEntityAggregateSum(
   input: Readonly<Input>,
   entityId: string,
-): number | null {
+): number | undefined {
   const rows = input.observations.filter(propEq("entityId", entityId));
   if (rows.length === 0) {
-    return null;
+    return undefined;
   }
   return rows.reduce((sum, row) => {
     return sum + row.value;

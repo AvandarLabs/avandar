@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import {
   getStockLabelSlot,
@@ -187,7 +187,7 @@ function _getUnsupportedGeometry({
 > {
   const travel = getChartMotionProgressBounds(theme, "travel");
   const arrival = getChartMotionProgressBounds(theme, "entrance");
-  const motion = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const motion = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const curveKind =
     travel.minimum < 0 || travel.maximum > 1 ? "travel" : "entrance";
   const hasOvershoot =
@@ -344,7 +344,7 @@ function _withFocusClearance(
   const focused = context.input.criteria.findIndex((row) => {
     return row.id === context.input.focusCriterionId;
   });
-  const motion = createVideoMotionScalesFromTokens(
+  const motion = makeVideoMotionScalesFromTokens(
     context.theme.semantic.motion,
   );
   // An unfinished row arrival can move its underline toward the static caption.

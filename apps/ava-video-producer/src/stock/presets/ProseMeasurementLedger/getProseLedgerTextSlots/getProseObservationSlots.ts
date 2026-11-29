@@ -99,8 +99,8 @@ function _getRoundedCardBounds(
 
 function _clampValueAtOrigin(
   valueSlot: WrappedTextSlot,
-  originPaint: TextBounds | null,
-  movingPaint: TextBounds | null,
+  originPaint: TextBounds | undefined,
+  movingPaint: TextBounds | undefined,
 ): WrappedTextSlot {
   if (!originPaint) {
     return valueSlot;

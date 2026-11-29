@@ -9,8 +9,8 @@ import type {
  * children.
  */
 export const ArgumentTextSlotsContext = createContext<
-  readonly TextSlot[] | null
->(null);
+  readonly TextSlot[] | undefined
+>(undefined);
 /**
  * Checked authored geometry for PremiseHeading, PremiseStrip and deck labels.
  */

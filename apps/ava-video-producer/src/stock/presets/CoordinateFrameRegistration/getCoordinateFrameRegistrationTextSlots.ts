@@ -204,40 +204,42 @@ function _ledgerSlots(
       : []),
   ];
 }
-function _paint(slot: TextSlot): TextBounds | null {
+function _paint(slot: TextSlot): TextBounds | undefined {
   const measured = getStockTextLayoutFromSlot({
     ...slot,
     availableBounds: undefined,
     unsupportedGeometry: undefined,
   });
   if (!measured.ok || measured.value.profile === "classic") {
-    return null;
+    return undefined;
   }
   const layout = measured.value.layout;
   const baseline = layout.lines[0]?.baseline ?? 0;
   const stroke = (slot.role.strokeWidth ?? 0) / 2;
-  return getUnionFromBounds(
-    layout.lines.flatMap((line) => {
-      const ink = line.run.inkBounds;
-      if (!ink) {
-        return [];
-      }
-      const offset =
-        slot.anchor === "middle"
-          ? line.run.advance / 2
-          : slot.anchor === "end"
-            ? line.run.advance
-            : 0;
-      return [
-        getBoundsFromEdges({
-          xMin: slot.x - offset + ink.xMin - stroke,
-          xMax: slot.x - offset + ink.xMax + stroke,
-          yMin: slot.y + line.baseline - baseline + ink.yMin - stroke,
-          yMax: slot.y + line.baseline - baseline + ink.yMax + stroke,
-          round: true,
-        }),
-      ];
-    }),
+  return (
+    getUnionFromBounds(
+      layout.lines.flatMap((line) => {
+        const ink = line.run.inkBounds;
+        if (!ink) {
+          return [];
+        }
+        const offset =
+          slot.anchor === "middle"
+            ? line.run.advance / 2
+            : slot.anchor === "end"
+              ? line.run.advance
+              : 0;
+        return [
+          getBoundsFromEdges({
+            xMin: slot.x - offset + ink.xMin - stroke,
+            xMax: slot.x - offset + ink.xMax + stroke,
+            yMin: slot.y + line.baseline - baseline + ink.yMin - stroke,
+            yMax: slot.y + line.baseline - baseline + ink.yMax + stroke,
+            round: true,
+          }),
+        ];
+      }),
+    ) ?? undefined
   );
 }
 function _withReferenceClearance(
@@ -439,7 +441,7 @@ function _legacyNeighbors(
 function _availableBounds(
   region: NonNullable<TextSlot["availableBounds"]>,
   relation: RegistrationClearance,
-  bounds: ReadonlyMap<string, TextBounds | null>,
+  bounds: ReadonlyMap<string, TextBounds | undefined>,
 ): NonNullable<TextSlot["availableBounds"]> {
   const edges = (
     ids: readonly string[] | undefined,

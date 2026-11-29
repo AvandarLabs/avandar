@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getChartMotionProgressBounds } from "../legacy/getChartCounterRange";
 import { ExpectedSheetShared } from "./ExpectedSheet/ExpectedSheetShared";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
@@ -85,7 +85,7 @@ export function getExpectationSheetMinimumY(
   const y = ExpectationGeometry.stationY(index);
   const state = getExpectationState(input.tests[index]);
   const progress = getChartMotionProgressBounds(theme, "travel");
-  const scale = createVideoMotionScalesFromTokens(theme.semantic.motion).scale;
+  const scale = makeVideoMotionScalesFromTokens(theme.semantic.motion).scale;
   const separation = state === "match" ? 0 : 39 * Math.max(0, progress.maximum);
   if (input.sheetMotion === "hinge") {
     return (

@@ -64,7 +64,7 @@ function _buildWrittenValue({
   return graphemes.slice(0, Math.ceil(writing * graphemes.length)).join("");
 }
 function _getJournalIdSlot(
-  slots: readonly TextSlot[] | null,
+  slots: readonly TextSlot[] | undefined,
   side: Props["side"],
   showIdentifier: boolean,
 ) {

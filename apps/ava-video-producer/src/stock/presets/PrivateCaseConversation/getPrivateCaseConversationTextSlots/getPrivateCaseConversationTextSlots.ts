@@ -264,6 +264,6 @@ export function getPrivateCaseConversationTextSlots({
     baseSlots,
     getPrivateCaseClearanceRelations(input),
   ).map((slot, index) => {
-    return _clearOneSlot(slot as WrappedTextSlot, specs[index], context);
+    return _clearOneSlot(slot, specs[index], context);
   });
 }

@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
@@ -51,7 +51,7 @@ function _samplePose(
   theme: ResolvedVideoTheme,
   frame: number,
 ): ColdChainFramePose {
-  const { scaleStagger } = createVideoMotionScalesFromTokens(
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
   const chipFrames = theme.semantic.motion.chip;

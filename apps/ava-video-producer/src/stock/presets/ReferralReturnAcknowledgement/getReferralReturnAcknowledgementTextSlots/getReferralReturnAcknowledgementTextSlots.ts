@@ -199,11 +199,6 @@ export function getReferralReturnAcknowledgementTextSlots({
     baseSlots,
     getReturnClearanceRelations(input),
   ).map((slot) => {
-    return _clearOneReturnSlot(
-      slot as WrappedTextSlot,
-      bandsById,
-      context,
-      ledgerObstacles,
-    );
+    return _clearOneReturnSlot(slot, bandsById, context, ledgerObstacles);
   });
 }

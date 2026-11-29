@@ -6,17 +6,14 @@ import { isDefined, promiseMapSequential, propEq } from "@avandar/utils";
 import { FontOracle } from "../../scripts/fonts/fixtures/FontOracle";
 import { GenericLiteralDataText } from "../../src/stock/primitives/LiteralDataText/GenericLiteralDataText";
 import { getLiteralTextRunFromText } from "../../src/textMetrics/literalDataText/getLiteralTextRunFromText";
-import {
-  CURATED_FONT_INSTANCES,
-  getFallbacksFromFontInstance,
-} from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import { VideoFonts } from "../../src/videoTheme/videoFontRegistry/VideoFonts";
 import type {
   TextRun,
   TextStyle,
 } from "../../src/textMetrics/textMetrics.types";
 
-type PrimaryFontInstance = (typeof CURATED_FONT_INSTANCES)[number];
+type PrimaryFontInstance = (typeof CuratedFontInstances.all)[number];
 
 type LiteralCombination = {
   instance: PrimaryFontInstance;
@@ -47,7 +44,7 @@ function _buildLiteralStyle({
     profile: "generic",
     font: instance.font,
     metricsSha256: instance.metricsSha256,
-    fallbacks: getFallbacksFromFontInstance(instance),
+    fallbacks: CuratedFontInstances.getFallbacks(instance),
     fontSize,
     lineHeight: fontSize * 2,
     tracking: fontSize * 0.02,
@@ -101,7 +98,7 @@ function _assertMarkerRectangles({
   });
   observed.rectangles.forEach((rectangle, index) => {
     const glyph = markerGlyphs[index];
-    const source = CURATED_FONT_INSTANCES.find((candidate) => {
+    const source = CuratedFontInstances.all.find((candidate) => {
       return (
         candidate.fontId === glyph.source.fontId &&
         candidate.instanceId === glyph.source.instanceId
@@ -146,7 +143,8 @@ function _assertSpansAndRaster({
   });
   // Existing font oracle policy: outward device rounding plus one raster
   // pixel for hinting. Numeric advances and rect coordinates use 1/64px.
-  const ink = run.inkBounds!;
+  const ink = run.inkBounds;
+  assert.ok(ink, `${label}: expected measured ink bounds`);
   assert.ok(observed.raster.xMin >= Math.floor(ink.xMin) - 1);
   assert.ok(observed.raster.xMax <= Math.ceil(ink.xMax) + 1);
   assert.ok(
@@ -199,7 +197,7 @@ async function _verifyLiteralCombination({
 export async function verifyLiteralDataText(): Promise<void> {
   const destination = ".temp/feat-video-producer-font-system/literal-data";
   await fs.mkdir(destination, { recursive: true });
-  const combinations = CURATED_FONT_INSTANCES.filter(
+  const combinations = CuratedFontInstances.all.filter(
     propEq("role", "primary"),
   ).flatMap((instance) => {
     return SAMPLE_FONT_SIZES.flatMap((fontSize) => {

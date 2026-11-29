@@ -140,7 +140,7 @@ export type StockTextLayout = Readonly<{
         /** Union of primary and legal witnesses in line-box coordinates. */
         envelope?: Readonly<{
           bounds: TextBounds;
-          inkBounds: TextBounds | null;
+          inkBounds?: TextBounds;
           width: number;
           height: number;
         }>;

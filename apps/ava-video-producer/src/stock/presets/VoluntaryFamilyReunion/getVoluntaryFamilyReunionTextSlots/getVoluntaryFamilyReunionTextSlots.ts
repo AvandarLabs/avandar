@@ -250,11 +250,10 @@ export function getVoluntaryFamilyReunionTextSlots({
     }),
     getReunionClearanceRelations(input),
   ).map((slot) => {
-    const wrapped = slot as WrappedTextSlot;
-    const meta = context.metaById.get(wrapped.slotId);
+    const meta = context.metaById.get(slot.slotId);
     if (meta?.memberGlobalIndex !== undefined) {
       return clearReunionMemberSlot({
-        slot: wrapped,
+        slot,
         theme: context.theme,
         timeline: context.timeline,
         staticOuterObstacles: context.staticOuterObstacles,
@@ -263,6 +262,6 @@ export function getVoluntaryFamilyReunionTextSlots({
         globalIndex: meta.memberGlobalIndex,
       });
     }
-    return _clearStaticOrCardSlot(wrapped, meta, context);
+    return _clearStaticOrCardSlot(slot, meta, context);
   });
 }

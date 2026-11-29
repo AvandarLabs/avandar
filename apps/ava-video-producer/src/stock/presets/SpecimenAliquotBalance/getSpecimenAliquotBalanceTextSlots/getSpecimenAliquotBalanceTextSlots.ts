@@ -226,6 +226,6 @@ export function getSpecimenAliquotBalanceTextSlots({
     baseSlots,
     getSpecimenClearanceRelations(input),
   ).map((slot) => {
-    return _clearSpecimenSlot(slot as WrappedTextSlot, clearContext);
+    return _clearSpecimenSlot(slot, clearContext);
   });
 }

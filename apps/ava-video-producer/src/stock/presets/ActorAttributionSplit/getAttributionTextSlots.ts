@@ -195,7 +195,7 @@ function _withSharedStampClearance(
     245 + 245 * progress.maximum + AttributionGeometry.stamp.height + 0.5;
   return slots.map((slot) => {
     const paint =
-      slot.slotId === "copy.example" ? getStockTextPaint(slot) : null;
+      slot.slotId === "copy.example" ? getStockTextPaint(slot) : undefined;
     if (
       !paint ||
       !slot.availableBounds ||

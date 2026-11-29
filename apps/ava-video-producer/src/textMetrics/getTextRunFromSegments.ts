@@ -1,10 +1,11 @@
+import { isDefined, prop } from "@avandar/utils";
 import { getBoundsFromEdges } from "./getBoundsFromEdges";
-import { getSourceFromStyle } from "./getGlyphFromStyle";
 import {
   getMeasuredGraphemeFromSegment,
   type MeasuredGrapheme,
 } from "./getMeasuredGraphemeFromSegment";
 import { getSegmentsFromText, type TextSegment } from "./getSegmentsFromText";
+import { getSourceFromStyle } from "./getSourceFromStyle";
 import { getUnionFromBounds } from "./getUnionFromBounds";
 import { TEXT_METRICS_ALGORITHM_VERSION } from "./textMetrics.constants";
 import type {
@@ -38,11 +39,9 @@ function _getGeometry(
 ): Pick<TextRun, "advance" | "inkBounds" | "bounds"> {
   const last = graphemes.at(-1);
   const advance = last ? last.x + last.advance : 0;
-  const inkBounds = getUnionFromBounds(
-    graphemes.flatMap((grapheme) => {
-      return grapheme.inkBounds ? [grapheme.inkBounds] : [];
-    }),
-  );
+  const inkBounds =
+    getUnionFromBounds(graphemes.map(prop("inkBounds")).filter(isDefined)) ??
+    undefined;
   return {
     advance,
     inkBounds,

@@ -139,7 +139,7 @@ function _prepareClusterObstacles(
   const liftedPaints = new Map<number, StockObstacleBox>();
   options.slots.forEach((slot) => {
     const match = slot.slotId.match(LIFTED_SLOT_PATTERN);
-    const paint = match ? getStockTextPaint(slot) : null;
+    const paint = match ? getStockTextPaint(slot) : undefined;
     if (match && paint) {
       liftedPaints.set(Number(match[1]), paint);
     }

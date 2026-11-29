@@ -1,15 +1,17 @@
-import { getFallbacksFromFontInstance } from "../videoFontRegistry/CuratedFontInstances";
+/**
+ * Asset descriptors, fallback lookup, and deterministic comparators shared by
+ * typography dependency extraction and canonical manifest hashing.
+ */
+import {
+  CuratedFontInstances,
+  type CuratedFontInstance,
+} from "../videoFontRegistry/CuratedFontInstances";
 import { VideoThemeError } from "../VideoThemeError";
 import type {
   FontAssetDependency,
   FontInstanceDigest,
   FontRoleBinding,
 } from "../typographyDependencies.types";
-/**
- * Asset descriptors, fallback lookup, and deterministic comparators shared by
- * typography dependency extraction and canonical manifest hashing.
- */
-import type { CURATED_FONT_INSTANCES } from "../videoFontRegistry/CuratedFontInstances";
 import type {
   BundledVideoFont,
   VideoFontId,
@@ -96,7 +98,7 @@ export function makeDigestFromFontAsset(
 
 /** Builds a local asset descriptor for one curated static font instance. */
 export function makeAssetFromCuratedInstance(
-  instance: (typeof CURATED_FONT_INSTANCES)[number],
+  instance: CuratedFontInstance,
 ): FontAssetDependency {
   const publicPath = instance.assetPath.startsWith("public/")
     ? instance.assetPath.slice("public/".length)
@@ -148,11 +150,11 @@ export function getFallbackAssetsFromCuratedInstance(
   options: Readonly<{
     fontId: string;
     instanceId: string;
-    curatedInstances: typeof CURATED_FONT_INSTANCES;
+    curatedInstances: readonly CuratedFontInstance[];
   }>,
 ): { assets: FontAssetDependency[]; digests: FontInstanceDigest[] } {
   const assetByKey = new Map<string, FontAssetDependency>();
-  getFallbacksFromFontInstance(options).forEach(({ binding }) => {
+  CuratedFontInstances.getFallbacks(options).forEach(({ binding }) => {
     const matched = options.curatedInstances.find((candidate) => {
       return (
         candidate.fontId === binding.fallbackFontId &&

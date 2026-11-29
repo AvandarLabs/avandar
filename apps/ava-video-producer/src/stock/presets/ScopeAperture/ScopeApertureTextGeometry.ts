@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -207,7 +207,7 @@ function _getTopicPoseAtFrame(
   contraction: number,
 ): ScopeTopicFramePose[] {
   const { motion } = theme.semantic;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(motion);
   const revealDuration = motion.reveal.duration ?? motion.panel;
   const step = scaleStagger(motion.stagger.list);
   const excludedFade = _getRevealProgress(theme, frame, 96, 24);

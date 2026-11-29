@@ -218,6 +218,6 @@ export function getStormwaterStorageSpillTextSlots({
     }),
     getStormwaterClearanceRelations(input),
   ).map((slot) => {
-    return _clearStormwaterSlot(slot as WrappedTextSlot, context);
+    return _clearStormwaterSlot(slot, context);
   });
 }

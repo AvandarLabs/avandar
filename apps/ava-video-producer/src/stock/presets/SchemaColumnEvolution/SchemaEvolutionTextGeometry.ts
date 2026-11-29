@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
@@ -122,7 +122,7 @@ function _getTempoDiagnostic(
   if (!includeExpansionTempo && !includeLaterTempo) {
     return undefined;
   }
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const expansionOverruns =
     includeExpansionTempo &&
     EXPANSION_START_FRAME + scales.scale(EXPANSION_DURATION_FRAMES) >

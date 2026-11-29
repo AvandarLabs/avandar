@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionEasingProgressFromTheme";
 import { getRoutePointFromProgress } from "../../../primitives/RoutePath/getRoutePointFromProgress";
@@ -128,7 +128,7 @@ export function getConvoyTimelineFromTheme(
   theme: ResolvedVideoTheme,
 ): ConvoyFramePose[] {
   const { motion } = theme.semantic;
-  const motionScales = createVideoMotionScalesFromTokens(motion);
+  const motionScales = makeVideoMotionScalesFromTokens(motion);
   const shapeScales = makeVideoShapeScalesFromSemanticTokens(theme.semantic);
   const blocked = getConvoyRouteFromRole({ input, role: "blocked" }).points;
   const detour = getConvoyRouteFromRole({ input, role: "detour" }).points;

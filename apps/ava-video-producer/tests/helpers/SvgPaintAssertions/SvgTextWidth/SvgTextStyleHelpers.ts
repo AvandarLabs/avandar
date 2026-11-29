@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { getTextStyleFromTypeStyle } from "../../../../src/textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import {
-  CURATED_FONT_INSTANCES,
-  getFallbacksFromFontInstance,
-} from "../../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
 import {
   VIDEO_FONT_REGISTRY,
   VIDEO_FONT_SCHEMA_IDS,
@@ -76,7 +73,7 @@ function _findCuratedFontId(fontFamily: string): string | undefined {
   if (!normalized) {
     return undefined;
   }
-  const instance = CURATED_FONT_INSTANCES.find((candidate) => {
+  const instance = CuratedFontInstances.all.find((candidate) => {
     return candidate.font.provenance.familyName === normalized;
   });
   if (instance) {
@@ -216,7 +213,7 @@ function _getFiguresFromSvg({
 function _buildCuratedStyle(
   options: Readonly<CuratedStyleBuildOptions>,
 ): TextStyle {
-  const instance = CURATED_FONT_INSTANCES.find((candidate) => {
+  const instance = CuratedFontInstances.all.find((candidate) => {
     return (
       candidate.fontId === options.fontId &&
       candidate.font.weight === options.fontWeight &&
@@ -231,7 +228,7 @@ function _buildCuratedStyle(
     profile: "generic",
     font: instance.font,
     metricsSha256: instance.metricsSha256,
-    fallbacks: getFallbacksFromFontInstance(instance),
+    fallbacks: CuratedFontInstances.getFallbacks(instance),
     fontSize: options.fontSize,
     lineHeight: options.fontSize * 1.3,
     tracking: options.letterSpacing,

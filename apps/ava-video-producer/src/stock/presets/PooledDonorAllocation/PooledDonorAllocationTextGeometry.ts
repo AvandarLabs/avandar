@@ -1,5 +1,5 @@
-import { prop, propEq } from "@avandar/utils";
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { prop } from "@avandar/utils";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -50,8 +50,8 @@ export type AllocationTokenPlacement = {
 export type AllocationTokenPose = {
   donorIndex: number;
   unitIndex: number;
-  requestId: string | null;
-  earmarkedRequestId: string | null;
+  requestId: string | undefined;
+  earmarkedRequestId: string | undefined;
   mark: string;
   x: number;
   y: number;
@@ -214,10 +214,15 @@ export function getAllocationTokenPlacement(
   index: number,
 ): AllocationTokenPlacement {
   const token = identities[index];
-  const destinations = [...input.requests.map(prop("id")), null];
-  const groupIndex = destinations.indexOf(token.requestId);
+  const destinations: Array<string | undefined> = [
+    ...input.requests.map(prop("id")),
+    undefined,
+  ];
+  const groupIndex = destinations.indexOf(token.requestId ?? undefined);
   const counts = destinations.map((id) => {
-    return identities.filter(propEq("requestId", id)).length;
+    return identities.filter((candidate) => {
+      return (candidate.requestId ?? undefined) === id;
+    }).length;
   });
   const precedingColumns = counts.slice(0, groupIndex).reduce((sum, count) => {
     return sum + Math.min(7, count);
@@ -263,7 +268,7 @@ export function getAllocationScaledStagger(
   theme: ResolvedVideoTheme,
   authoredFrames: number,
 ): number {
-  return createVideoMotionScalesFromTokens(theme.semantic.motion).scaleStagger(
+  return makeVideoMotionScalesFromTokens(theme.semantic.motion).scaleStagger(
     authoredFrames,
   );
 }

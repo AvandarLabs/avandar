@@ -226,7 +226,7 @@ export function hasVisibleLocationText(slot: Readonly<TextSlot>): boolean {
 
 /** Converts one painted slot into a plain obstacle box when non-empty. */
 export function toPlainLocationTextObstacle(
-  paint: Readonly<StockObstacleBox> | null,
+  paint: Readonly<StockObstacleBox> | undefined,
   motion?: "reveal",
 ): LocationObstacle[] {
   return paint

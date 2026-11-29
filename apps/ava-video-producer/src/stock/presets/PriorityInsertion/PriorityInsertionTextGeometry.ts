@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -126,7 +126,7 @@ export function getPriorityTimelineFromTheme(
   theme: ResolvedVideoTheme,
 ): PriorityFramePose[] {
   const { motion } = theme.semantic;
-  const scales = createVideoMotionScalesFromTokens(motion);
+  const scales = makeVideoMotionScalesFromTokens(motion);
   const staggerList = scales.scaleStagger(motion.stagger.list);
   const insertionIndex = input.queue.findIndex(
     propEq("id", input.insertBeforeId),

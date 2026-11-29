@@ -1,21 +1,10 @@
 import { getIssuesFromTextStyle } from "./getIssuesFromTextStyle";
+import { getSourceFromStyle } from "./getSourceFromStyle";
 import type {
   FontGlyphMetrics,
   FontMetricRecord,
 } from "./FontMetricRecord.types";
 import type { Result, TextFontSource, TextStyle } from "./textMetrics.types";
-
-/** Record identity used by measured runs and exact source-face render spans. */
-export function getSourceFromStyle(style: Readonly<TextStyle>): TextFontSource {
-  return {
-    fontId: style.font.fontId,
-    instanceId: style.font.instanceId,
-    weight: style.font.weight,
-    assetSha256: style.font.assetSha256,
-    metricsSha256: style.metricsSha256,
-    algorithmVersion: style.font.algorithmVersion,
-  };
-}
 
 /** Exact selected glyph record for the pure run calculation. */
 export type SelectedGlyph = {
@@ -24,19 +13,18 @@ export type SelectedGlyph = {
   source: TextFontSource;
 };
 
+type FallbackEntry = NonNullable<TextStyle["fallbacks"]>[number];
+
 function _getGlyph(
   font: Readonly<FontMetricRecord>,
   codepoint: number,
   figures: TextStyle["figures"],
 ): FontGlyphMetrics | undefined {
   const variant = font.numericVariants[figures ?? "normal"]?.glyphs[codepoint];
-  if (variant || (codepoint >= 48 && codepoint <= 57)) {
-    return variant;
-  }
-  return font.glyphs[codepoint];
+  return variant || (codepoint >= 48 && codepoint <= 57)
+    ? variant
+    : font.glyphs[codepoint];
 }
-
-type FallbackEntry = NonNullable<TextStyle["fallbacks"]>[number];
 
 function _isMatchingFallback({ font, binding }: FallbackEntry): boolean {
   return (

@@ -28,7 +28,7 @@ const INTER_THEME = makeThemeFromSource(
   makeStageThemeSource({ fontId: "inter" }),
 );
 
-test("standalone storyboardSchema validates Classic plans without a theme", () => {
+test("standalone storyboardSchema accepts Classic plans without a theme", () => {
   assert.equal(
     storyboardSchema.safeParse(makeStoryboardPlanFixture({ narration: [] }))
       .success,
@@ -36,7 +36,7 @@ test("standalone storyboardSchema validates Classic plans without a theme", () =
   );
 });
 
-test("preflight validates tilted-window headlines at HEADLINE_BOX width", () => {
+test("preflight rejects tilted-window headlines wider than HEADLINE_BOX", () => {
   const shot = {
     id: "win-1",
     scene: "tilted-window",
@@ -57,7 +57,7 @@ test("preflight validates tilted-window headlines at HEADLINE_BOX width", () => 
   }, /win-1:/);
 });
 
-test("preflight validates themed stock shot headings in addition to stock input", () => {
+test("preflight accepts fitting stock shot headings and rejects overflowing ones", () => {
   const base = {
     id: "stock-1",
     scene: "stock",

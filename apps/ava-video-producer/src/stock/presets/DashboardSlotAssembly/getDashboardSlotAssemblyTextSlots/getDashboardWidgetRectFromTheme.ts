@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionEasingProgressFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../DashboardSlotAssembly.schema";
@@ -99,7 +99,7 @@ export function getDashboardWidgetRectFromTheme(
     });
   const slot = _getDockedSlotRect(input, widgetIndex, supportingPosition);
   const loose = _getLooseRect(input, widgetIndex);
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const progress = getMotionEasingProgressFromTheme({
     theme,
     kind: "travel",

@@ -19,6 +19,11 @@ import type {
 } from "../../textMetrics/FontMetricRecord.types";
 import type { TextFontSource } from "../../textMetrics/textMetrics.types";
 
+/** Manifest-verified curated static font instance paired with its metrics. */
+export type CuratedFontInstance = Readonly<
+  (typeof manifest.instances)[number] & { font: Readonly<FontMetricRecord> }
+>;
+
 const RECORDS = [
   figtreeStudio400,
   figtreeStudio500,
@@ -36,84 +41,86 @@ const RECORDS = [
   controlSymbols400,
 ] as FontMetricRecord[];
 
-/**
- * Exact static instances for theme, loading and presentation consumers.
- * Metadata is generated with the assets; browser code never reads the disk.
- */
-export const CURATED_FONT_INSTANCES: ReadonlyArray<
-  Readonly<
-    (typeof manifest.instances)[number] & { font: Readonly<FontMetricRecord> }
-  >
-> = manifest.instances.map((instance) => {
-  const font = RECORDS.find((record) => {
-    return (
-      record.fontId === instance.fontId &&
-      record.instanceId === instance.instanceId
-    );
-  });
-  if (!font || font.assetSha256 !== instance.assetSha256) {
-    throw new Error(
-      `Missing exact font metric record: ${instance.fontId}/${instance.instanceId}`,
-    );
-  }
-  return { ...instance, font };
-});
-
-/**
- * Explicit fallback routes for measured runs, such as an arrow absent from
- * the primary face. The returned records bind actual fallback weights.
- */
-export function getFallbacksFromFontInstance({
-  fontId,
-  instanceId,
-}: Readonly<{ fontId: string; instanceId: string }>): ReadonlyArray<
-  Readonly<{
-    binding: Readonly<FontMetricFallbackBinding>;
-    font: Readonly<FontMetricRecord>;
-  }>
-> {
-  return manifest.fallbackBindings
-    .filter((binding) => {
-      return binding.fontId === fontId && binding.instanceId === instanceId;
-    })
-    .map((binding) => {
-      const instance = CURATED_FONT_INSTANCES.find((candidate) => {
-        return (
-          candidate.fontId === binding.fallbackFontId &&
-          candidate.instanceId === binding.fallbackInstanceId
-        );
-      });
-      if (
-        !instance ||
-        instance.assetSha256 !== binding.assetSha256 ||
-        instance.metricsSha256 !== binding.metricsSha256
-      ) {
-        throw new Error(
-          `Missing exact fallback record: ${binding.fallbackFontId}/${binding.fallbackInstanceId}`,
-        );
-      }
-      return { binding, font: instance.font };
+const CURATED_FONT_INSTANCES: readonly CuratedFontInstance[] =
+  manifest.instances.map((instance) => {
+    const font = RECORDS.find((record) => {
+      return (
+        record.fontId === instance.fontId &&
+        record.instanceId === instance.instanceId
+      );
     });
-}
-
-/** Gets a measured glyph's exact family alias for HTML/SVG presentation. */
-export function getFontFamilyFromTextSource(
-  source: Readonly<TextFontSource>,
-): string {
-  const instance = CURATED_FONT_INSTANCES.find((candidate) => {
-    return (
-      candidate.fontId === source.fontId &&
-      candidate.instanceId === source.instanceId &&
-      candidate.font.weight === source.weight &&
-      candidate.assetSha256 === source.assetSha256 &&
-      candidate.metricsSha256 === source.metricsSha256 &&
-      candidate.font.algorithmVersion === source.algorithmVersion
-    );
+    if (!font || font.assetSha256 !== instance.assetSha256) {
+      throw new Error(
+        `Missing exact font metric record: ${instance.fontId}/${instance.instanceId}`,
+      );
+    }
+    return { ...instance, font };
   });
-  if (!instance) {
-    throw new Error(
-      `Unregistered measured source: ${source.fontId}/${source.instanceId}`,
-    );
-  }
-  return `'${instance.font.provenance.familyName}'`;
-}
+
+/**
+ * Exact manifest-backed static font instances, fallback lookups, and CSS
+ * family aliases bundled with the producer so browser and Node callers never
+ * read metric files from disk. Use it for theme hashing, font loading, text
+ * measurement, and HTML/SVG presentation.
+ */
+export const CuratedFontInstances = {
+  /** Exact static instances paired with their verified metric records. */
+  all: CURATED_FONT_INSTANCES,
+
+  /**
+   * Explicit fallback routes for measured runs, such as an arrow absent from
+   * the primary face. The returned records bind actual fallback weights.
+   */
+  getFallbacks: ({
+    fontId,
+    instanceId,
+  }: Readonly<{ fontId: string; instanceId: string }>): ReadonlyArray<
+    Readonly<{
+      binding: Readonly<FontMetricFallbackBinding>;
+      font: Readonly<FontMetricRecord>;
+    }>
+  > => {
+    return manifest.fallbackBindings
+      .filter((binding) => {
+        return binding.fontId === fontId && binding.instanceId === instanceId;
+      })
+      .map((binding) => {
+        const instance = CURATED_FONT_INSTANCES.find((candidate) => {
+          return (
+            candidate.fontId === binding.fallbackFontId &&
+            candidate.instanceId === binding.fallbackInstanceId
+          );
+        });
+        if (
+          !instance ||
+          instance.assetSha256 !== binding.assetSha256 ||
+          instance.metricsSha256 !== binding.metricsSha256
+        ) {
+          throw new Error(
+            `Missing exact fallback record: ${binding.fallbackFontId}/${binding.fallbackInstanceId}`,
+          );
+        }
+        return { binding, font: instance.font };
+      });
+  },
+
+  /** Gets a measured glyph's exact family alias for HTML/SVG presentation. */
+  getFontFamilyFromTextSource: (source: Readonly<TextFontSource>): string => {
+    const instance = CURATED_FONT_INSTANCES.find((candidate) => {
+      return (
+        candidate.fontId === source.fontId &&
+        candidate.instanceId === source.instanceId &&
+        candidate.font.weight === source.weight &&
+        candidate.assetSha256 === source.assetSha256 &&
+        candidate.metricsSha256 === source.metricsSha256 &&
+        candidate.font.algorithmVersion === source.algorithmVersion
+      );
+    });
+    if (!instance) {
+      throw new Error(
+        `Unregistered measured source: ${source.fontId}/${source.instanceId}`,
+      );
+    }
+    return `'${instance.font.provenance.familyName}'`;
+  },
+};

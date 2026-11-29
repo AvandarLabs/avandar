@@ -91,7 +91,7 @@ export function createCacheNeighbor(
 
 /** Selects one checked wrapped text slot from the provider list. */
 export function getCheckedCacheWrappedSlot(
-  slots: readonly TextSlot[] | null,
+  slots: readonly TextSlot[] | undefined,
   slotId: string,
 ): CheckedWrappedTextSlotContext {
   if (!slots) {

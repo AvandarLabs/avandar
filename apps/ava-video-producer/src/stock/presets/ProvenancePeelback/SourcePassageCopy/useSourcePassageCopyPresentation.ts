@@ -29,7 +29,7 @@ type Presentation = {
 };
 
 function _getOptionalCheckedSlot(
-  slots: readonly TextSlot[] | null,
+  slots: readonly TextSlot[] | undefined,
   slotId: string,
 ): CheckedWrappedTextSlotContext {
   if (!slots) {

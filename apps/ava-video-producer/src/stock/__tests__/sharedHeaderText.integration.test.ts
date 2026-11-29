@@ -146,7 +146,7 @@ test("empty and space-only pills retain valid cap-centered geometry without ink"
     const result = getStockTextLayoutFromSlot(slot);
     assert.equal(slot.y, 64.55);
     assert.ok(result.ok && result.value.profile === "generic");
-    assert.equal(result.value.layout.inkBounds, null);
+    assert.equal(result.value.layout.inkBounds, undefined);
     assert.equal(result.value.layout.lines.length, text ? 1 : 0);
   }
 });

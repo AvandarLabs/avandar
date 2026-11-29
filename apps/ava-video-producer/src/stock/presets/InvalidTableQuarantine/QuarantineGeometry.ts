@@ -85,7 +85,7 @@ function _getVerdictPaintBounds(
 export function getQuarantineVerdictBounds(
   input: Input,
   strokeWidth: number,
-): Readonly<{ top: number; bottom: number; left: number }> | null {
+): Readonly<{ top: number; bottom: number; left: number }> | undefined {
   const states = [
     ...(input.showAttempt ? [QuarantineVerdicts[input.attempt.outcome]] : []),
     ...(input.reload.performed ? [QuarantineVerdicts.completed] : []),
@@ -110,5 +110,5 @@ export function getQuarantineVerdictBounds(
           }),
         ),
       }
-    : null;
+    : undefined;
 }

@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
@@ -224,7 +224,7 @@ export function getMarketTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): MarketFramePose[] {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const stagger24 = scales.scaleStagger(24);
   const shopperAt108 = _getShopperPose(input, theme, 108, stagger24);
   return LOOP_FRAMES.map((frame) => {

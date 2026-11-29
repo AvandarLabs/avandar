@@ -105,7 +105,7 @@ function _getJournalIdBounds(
   const paint = getStockTextPaint(base);
   const overlapsStampY =
     isCommit &&
-    paint !== null &&
+    paint !== undefined &&
     paint.yMax + PROPOSAL_WITHDRAWAL_DY >=
       COMMIT_STAMP_Y - COMMIT_STAMP_RADIUS &&
     paint.yMin <= COMMIT_STAMP_Y + COMMIT_STAMP_RADIUS;

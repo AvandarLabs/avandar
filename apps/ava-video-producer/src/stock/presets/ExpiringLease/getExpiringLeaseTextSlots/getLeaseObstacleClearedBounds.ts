@@ -36,10 +36,10 @@ function _getDistanceToInterval(
 
 function _getConstantAxisSpan(
   query: Readonly<CapsuleAxisQuery>,
-): SpanRange | null {
+): SpanRange | undefined {
   const { aStart, bStart, bEnd, radius, bandStart, bandEnd } = query;
   if (bandEnd <= aStart - radius || bandStart >= aStart + radius) {
-    return null;
+    return undefined;
   }
   const deltaAxis = _getDistanceToInterval(aStart, bandStart, bandEnd);
   const chord = Math.sqrt(Math.max(0, radius * radius - deltaAxis * deltaAxis));
@@ -51,7 +51,7 @@ function _getConstantAxisSpan(
 
 function _getCapsuleSpanOverInterval(
   query: Readonly<CapsuleAxisQuery>,
-): SpanRange | null {
+): SpanRange | undefined {
   if (query.aStart === query.aEnd) {
     return _getConstantAxisSpan(query);
   }
@@ -66,7 +66,7 @@ function _getCapsuleSpanOverInterval(
   const tMin = Math.max(0, (bandStart - radius - a0) / deltaAxis);
   const tMax = Math.min(1, (bandEnd + radius - a0) / deltaAxis);
   if (tMin > tMax) {
-    return null;
+    return undefined;
   }
   const tangentShift =
     (radius * Math.abs(deltaCross)) / Math.hypot(deltaAxis, deltaCross);

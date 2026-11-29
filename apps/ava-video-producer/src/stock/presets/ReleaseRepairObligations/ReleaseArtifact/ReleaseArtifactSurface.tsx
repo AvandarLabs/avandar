@@ -31,7 +31,7 @@ type Props = {
 const GUIDE_CORNER = 3;
 
 function _getHeaderSlots(
-  slots: readonly TextSlot[] | null,
+  slots: readonly TextSlot[] | undefined,
   artifactX: number,
 ): CheckedWrappedTextSlotContext[] {
   if (!slots) {

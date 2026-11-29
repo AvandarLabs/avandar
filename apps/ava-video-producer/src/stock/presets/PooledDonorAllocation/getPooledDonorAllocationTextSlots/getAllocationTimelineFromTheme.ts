@@ -130,8 +130,8 @@ function _getSingleTokenPose(
   return {
     donorIndex: token.donorIndex,
     unitIndex: token.unitIndex,
-    requestId: token.requestId,
-    earmarkedRequestId: token.donor.earmarkedRequestId,
+    requestId: token.requestId ?? undefined,
+    earmarkedRequestId: token.donor.earmarkedRequestId ?? undefined,
     mark: token.donor.mark,
     x: _mix(slide, pooledX, place.targetX),
     y: _getAllocatedY(allocation, pooledY, place.corridorY, place.targetY),

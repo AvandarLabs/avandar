@@ -216,11 +216,7 @@ export function getSchoolTransitionRehearsalTextSlots({
     getRehearsalClearanceRelations(input),
   ).map((slot) => {
     return ACTION_SLOT_IDS.has(slot.slotId)
-      ? clearRehearsalPracticeStripSlot(slot as WrappedTextSlot, stripContext)
-      : _clearStaticRehearsalSlot(
-          slot as WrappedTextSlot,
-          theme,
-          sceneObstacles,
-        );
+      ? clearRehearsalPracticeStripSlot(slot, stripContext)
+      : _clearStaticRehearsalSlot(slot, theme, sceneObstacles);
   });
 }

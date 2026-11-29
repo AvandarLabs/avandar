@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getStockSlotLineBounds } from "../../primitives/getStockSlotLineBounds";
@@ -154,7 +154,7 @@ function _getStatementPose(
   splitTravel: number,
 ): ConflictStatementPose {
   const { motion } = theme.semantic;
-  const { scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(motion);
   const arrival = getMotionEasingProgressFromTheme({
     theme,
     kind: "reveal",

@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { getPreservedTextLayout } from "../../../textMetrics/getPreservedTextLayout";
+import { getPreservedTextLayoutFromText } from "../../../textMetrics/getPreservedTextLayoutFromText";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import {
@@ -162,8 +162,9 @@ export function getSentenceGlyphsFromMeasuredLayout({
 
 /**
  * Computes UTF-16 positioned sentence glyphs for `ProseMeasurementLedger`.
- * Curated themes measure complete line runs via `getPreservedTextLayout`;
- * classic themes and un-themed calls retain frozen conservative widths.
+ * Curated themes measure complete line runs via
+ * `getPreservedTextLayoutFromText`; classic themes and un-themed calls retain
+ * frozen conservative widths.
  */
 export function getSentenceGlyphsFromInput(
   input: Readonly<Input>,
@@ -181,7 +182,7 @@ export function getSentenceGlyphsFromInput(
   if (!resolved.ok || resolved.value.profile === "classic") {
     return _getClassicSentenceGlyphs(sanitized.originalText);
   }
-  const measured = getPreservedTextLayout({
+  const measured = getPreservedTextLayoutFromText({
     text: sanitized.displayText,
     style: { ...resolved.value, lineHeight: SENTENCE_LINE_STEP },
     constraints: {

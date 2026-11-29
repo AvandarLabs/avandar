@@ -9,23 +9,23 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DemoTheme } from "../../gallery/HelperGallery/demos/DemoTheme";
-import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
-import { makeResolvedVideoThemeFromLibrary } from "../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
-import { makeResolvedVideoThemeFromSource } from "../makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { DemoTheme } from "../../../gallery/HelperGallery/demos/DemoTheme";
+import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
+import { makeResolvedVideoThemeFromLibrary } from "../../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
+import { makeResolvedVideoThemeFromSource } from "../../makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   BUILT_IN_VIDEO_THEME_IDS,
   BUILT_IN_VIDEO_THEMES,
-} from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { TextContrast } from "../TextContrast/TextContrast";
+} from "../../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { TextContrast } from "../../TextContrast/TextContrast";
 import {
   VIDEO_FONT_IDS,
   VIDEO_FONT_REGISTRY,
   type VideoFontId,
-} from "../videoFontRegistry/VideoFonts";
-import { VideoThemeProvider } from "../VideoThemeProvider/VideoThemeProvider";
-import { getScopedVideoThemeSource } from "../VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
-import type { ResolvedTypeStyle } from "../videoTheme.types";
+} from "../../videoFontRegistry/VideoFonts";
+import { VideoThemeProvider } from "../../VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import type { ResolvedTypeStyle } from "../../videoTheme.types";
 
 type RoleGenericStyleCheck = {
   themeId: string;
@@ -93,34 +93,37 @@ function _assertRoleGenericStyle({
   }
 }
 
+function DemoThemeProbe({
+  onCapture,
+}: Readonly<{ onCapture: (entries: Map<string, unknown>) => void }>) {
+  onCapture(new Map(Object.entries(DemoTheme.useDemoThemeStyle())));
+  return null;
+}
+
 function _getDemoFontsForTheme(themeId: string): {
   bodyFont: string;
   monoFont: string;
 } {
-  let captured: Record<string, unknown> = {};
-  function Probe() {
-    captured = DemoTheme.useDemoThemeStyle() as Record<string, unknown>;
-    return null;
-  }
+  let captured = new Map<string, unknown>();
   renderToStaticMarkup(
     createElement(VideoThemeProvider, {
       source: { library: BUILT_IN_VIDEO_THEMES, themeId },
-      children: createElement(Probe),
+      children: createElement(DemoThemeProbe, {
+        onCapture: (entries) => {
+          captured = entries;
+        },
+      }),
     }),
   );
   return {
-    bodyFont: String(captured["--demo-font"] ?? ""),
-    monoFont: String(captured["--demo-mono"] ?? ""),
+    bodyFont: String(captured.get("--demo-font") ?? ""),
+    monoFont: String(captured.get("--demo-mono") ?? ""),
   };
 }
 
 test("built-in studio themes are registered and extend classic", () => {
-  assert.ok(
-    (BUILT_IN_VIDEO_THEME_IDS as readonly string[]).includes("figtree-studio"),
-  );
-  assert.ok(
-    (BUILT_IN_VIDEO_THEME_IDS as readonly string[]).includes("inter-studio"),
-  );
+  assert.ok(BUILT_IN_VIDEO_THEME_IDS.includes("figtree-studio"));
+  assert.ok(BUILT_IN_VIDEO_THEME_IDS.includes("inter-studio"));
   assert.equal(BUILT_IN_VIDEO_THEMES.get("figtree-studio")?.extends, "classic");
   assert.equal(BUILT_IN_VIDEO_THEMES.get("inter-studio")?.extends, "classic");
 });
@@ -170,16 +173,13 @@ test("studio numeric roles request tabular figures supported by their measured f
     });
     const numericRoles = [
       ...NUMERIC_GRAPHIC_ROLES.map((name) => {
-        return [`text.graphic.${name}`, theme.semantic.text.graphic[name]] as [
-          string,
-          ResolvedTypeStyle,
-        ];
+        return [
+          `text.graphic.${name}`,
+          theme.semantic.text.graphic[name],
+        ] as const;
       }),
       ...NUMERIC_STAGE_ROLES.map((name) => {
-        return [`text.stage.${name}`, theme.semantic.text.stage[name]] as [
-          string,
-          ResolvedTypeStyle,
-        ];
+        return [`text.stage.${name}`, theme.semantic.text.stage[name]] as const;
       }),
     ];
     numericRoles.forEach(([rolePath, role]) => {

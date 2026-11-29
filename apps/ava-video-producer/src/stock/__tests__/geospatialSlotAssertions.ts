@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { getFontFamilyFromTextSource } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import type { StockTextLayout } from "../contracts/stockTextLayout/stockTextLayout.types";
 /** Checks report lines, positions and font sources against generic SVG. */
 export function assertGeospatialSlotPaint(
@@ -44,7 +44,7 @@ export function assertGeospatialSlotPaint(
         measured.slot.policy === "single-line"
           ? (pose?.y ?? measured.slot.y)
           : (pose?.y ?? measured.slot.y) + line.baseline - baseline,
-        getFontFamilyFromTextSource(glyph.source),
+        CuratedFontInstances.getFontFamilyFromTextSource(glyph.source),
         glyph.source.weight,
         0,
         glyph.text,

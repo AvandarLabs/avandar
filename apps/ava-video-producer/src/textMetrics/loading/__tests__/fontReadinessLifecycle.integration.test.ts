@@ -6,10 +6,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act, createElement, createRef, useImperativeHandle } from "react";
-import { FACE, MONO, TYPE } from "../../../fonts";
 import { getFontDependenciesFromFixedComposition } from "../../../showcase/fontDependencies/hostFontDependencyHelpers";
 import { postToParentGallery } from "../../../showcase/postToParentGallery";
 import { usePlayerPlayListener } from "../../../showcase/usePlayerPlayListener";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { areFontAssetsLoadedInDocument } from "../fontCacheHelpers";
 import { waitForProductFontReadiness } from "../waitForProductFontReadiness";
@@ -50,6 +50,8 @@ function GatedPlayerProbe({
   onPlay,
 }: Readonly<GatedPlayerProbeProps>): ReactNode {
   useImperativeHandle(player, () => {
+    // Minimal PlayerRef test double: usePlayerPlayListener only calls
+    // addEventListener and removeEventListener on the ref.
     return {
       addEventListener: (event: string, listener: () => void) => {
         const set = handle.listeners.get(event) ?? new Set();
@@ -291,7 +293,17 @@ test("Remotion mode keeps children mounted while delayRender holds frame capture
   }
 });
 
-test("importing src/fonts exports pure family constants", () => {
-  assert.equal(FACE, "Figtree");
-  assert.ok(TYPE.includes("Figtree") && MONO.includes("monospace"));
+test("importing src/fonts exports registry stacks without fetching or registering fonts", async () => {
+  const harness = createFontGateHarness();
+  try {
+    const fonts = await import("../../../fonts");
+    assert.equal(fonts.FACE, "Figtree");
+    assert.equal(fonts.TYPE, VIDEO_FONT_REGISTRY.figtree.stack);
+    assert.equal(fonts.MONO, VIDEO_FONT_REGISTRY.systemMono.stack);
+    assert.equal(harness.fetchCount(), 0);
+    assert.deepEqual(harness.getHandles(), []);
+    assert.deepEqual(Array.from(document.fonts), []);
+  } finally {
+    await harness.cleanup();
+  }
 });

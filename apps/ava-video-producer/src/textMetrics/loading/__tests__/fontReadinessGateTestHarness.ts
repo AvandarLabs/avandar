@@ -88,6 +88,8 @@ function _createFakeFontFaceClass(): typeof FontFace {
       return this;
     }
   }
+  // Minimal JSDOM test double: the loader only reads family, weight, style,
+  // and load() rather than the full DOM FontFace interface.
   return FakeFontFace as typeof FontFace;
 }
 
@@ -99,8 +101,9 @@ function _installDomGlobals(
 ): { remotion_delayRenderHandles: number[] } {
   const { browser, fetchStub } = options;
   const addedFaces: FontFaceLike[] = [];
+  const delayRenderHandles: number[] = [];
   const scope = Object.assign(browser.window, {
-    remotion_delayRenderHandles: [] as number[],
+    remotion_delayRenderHandles: delayRenderHandles,
     remotion_delayRenderTimeouts: {},
   });
   Object.defineProperty(browser.window.document, "fonts", {

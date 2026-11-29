@@ -1,3 +1,4 @@
+import { isDefined, prop } from "@avandar/utils";
 import { getBoundsFromEdges } from "./getBoundsFromEdges";
 import { getCachedTextCalculation } from "./getCachedTextCalculation";
 import { getIssuesFromLayoutConstraints } from "./getIssuesFromLayoutConstraints";
@@ -7,7 +8,7 @@ import {
   getParagraphsFromText,
   type TextParagraph,
 } from "./getParagraphsFromText";
-import { getPreservedTextLayout } from "./getPreservedTextLayout";
+import { getPreservedTextLayoutFromText } from "./getPreservedTextLayoutFromText";
 import { getTextLayoutFromLines } from "./getTextLayoutFromLines";
 import { getUnionFromBounds } from "./getUnionFromBounds";
 import {
@@ -18,8 +19,8 @@ import { isFiniteTextBounds } from "./isFiniteTextBounds";
 import { TEXT_METRICS_LIMITS } from "./textMetrics.constants";
 import type {
   Result,
-  TextIssue,
   TextBounds,
+  TextIssue,
   TextLayout,
   TextLayoutConstraints,
   TextStyle,
@@ -31,29 +32,29 @@ type LayoutOptions = {
   constraints: Readonly<TextLayoutConstraints>;
 };
 
+type LayoutState = {
+  wrapped: WrappedTextLine[];
+  issues: TextIssue[];
+  knownLineCount: number;
+  knownBounds?: TextBounds;
+};
+
 function _getCountIssue(paragraphs: readonly TextParagraph[]): TextIssue[] {
-  const count = paragraphs.reduce((total, paragraph) => {
+  const graphemeCount = paragraphs.reduce((total, paragraph) => {
     return total + paragraph.segments.length;
   }, 0);
-  if (count > TEXT_METRICS_LIMITS.graphemes) {
+  if (graphemeCount > TEXT_METRICS_LIMITS.graphemes) {
     return [
       {
         reason: "limit-exceeded",
         field: "graphemes",
         available: TEXT_METRICS_LIMITS.graphemes,
-        required: count,
+        required: graphemeCount,
       },
     ];
   }
   return [];
 }
-
-type LayoutState = {
-  wrapped: WrappedTextLine[];
-  issues: TextIssue[];
-  knownLineCount: number;
-  knownBounds: TextBounds | null;
-};
 
 function _getFiniteMaximum(values: readonly number[]): number {
   return Math.max(0, ...values.filter(Number.isFinite));
@@ -61,7 +62,7 @@ function _getFiniteMaximum(values: readonly number[]): number {
 
 function _getKnownCandidates(
   state: Readonly<LayoutState>,
-  bounds: Readonly<TextBounds> | null,
+  bounds: Readonly<TextBounds> | undefined,
   lineCount: number,
   lineHeight: number,
 ): TextBounds[] {
@@ -89,13 +90,13 @@ function _getKnownCandidates(
 
 function _appendKnownGeometry(
   state: LayoutState,
-  bounds: Readonly<TextBounds> | null,
+  bounds: Readonly<TextBounds> | undefined,
   lineCount: number,
   lineHeight: number,
 ): void {
   const candidates = _getKnownCandidates(state, bounds, lineCount, lineHeight);
   const finite = candidates.filter(isFiniteTextBounds);
-  const combined = getUnionFromBounds(finite);
+  const combined = getUnionFromBounds(finite) ?? undefined;
   state.knownLineCount += lineCount;
   if (
     finite.length !== candidates.length ||
@@ -104,16 +105,10 @@ function _appendKnownGeometry(
     state.issues.push({
       reason: "invalid-input",
       field: "geometry",
-      requiredWidth: _getFiniteMaximum(
-        candidates.map((candidate) => {
-          return candidate.width;
-        }),
-      ),
+      requiredWidth: _getFiniteMaximum(candidates.map(prop("width"))),
       requiredHeight: _getFiniteMaximum([
         lineHeight,
-        ...candidates.map((candidate) => {
-          return candidate.height;
-        }),
+        ...candidates.map(prop("height")),
       ]),
       requiredLines: state.knownLineCount,
     });
@@ -142,29 +137,35 @@ function _appendParagraph(
       options.style.lineHeight,
     );
     state.wrapped.push(...result.value);
-  } else {
-    const bounds = getUnionFromBounds(
+    return;
+  }
+  const bounds =
+    getUnionFromBounds(
       result.issues.flatMap((issue) => {
         const known = issue.requiredBounds ?? issue.knownBounds;
         return known ? [known] : [];
       }),
-    );
-    const count = Math.max(
-      1,
-      ...result.issues.map((issue) => {
-        return issue.requiredLines ?? 0;
-      }),
-    );
-    _appendKnownGeometry(state, bounds, count, options.style.lineHeight);
-    state.issues.push(...result.issues);
-  }
+    ) ?? undefined;
+  const requiredLineCount = Math.max(
+    1,
+    ...result.issues.map((issue) => {
+      return issue.requiredLines ?? 0;
+    }),
+  );
+  _appendKnownGeometry(
+    state,
+    bounds,
+    requiredLineCount,
+    options.style.lineHeight,
+  );
+  state.issues.push(...result.issues);
 }
 
 function _getKnownIssues(state: Readonly<LayoutState>): TextIssue[] {
   return state.issues.map((issue) => {
     return {
       ...issue,
-      knownBounds: state.knownBounds ?? undefined,
+      knownBounds: state.knownBounds,
       requiredWidth: Math.max(
         issue.requiredWidth ?? 0,
         state.knownBounds?.width ?? 0,
@@ -184,7 +185,7 @@ function _getLayout({
   constraints,
 }: Readonly<LayoutOptions>): Result<TextLayout> {
   if (constraints.preserveTokens) {
-    return getPreservedTextLayout({ text, style, constraints });
+    return getPreservedTextLayoutFromText({ text, style, constraints });
   }
   const paragraphs = getParagraphsFromText({
     textTransform: style.textTransform,
@@ -199,7 +200,6 @@ function _getLayout({
     wrapped: [],
     issues: [],
     knownLineCount: 0,
-    knownBounds: null,
   };
   paragraphs.forEach((paragraph) => {
     _appendParagraph(state, paragraph, { text, style, constraints });
@@ -223,18 +223,20 @@ export function getTextLayoutFromText(
   options: Readonly<LayoutOptions>,
 ): Result<TextLayout> {
   const { text, style, constraints } = options;
+  const textLengthIssue: TextIssue | undefined =
+    text.length > TEXT_METRICS_LIMITS.textLength
+      ? {
+          reason: "limit-exceeded",
+          field: "textLength",
+          available: TEXT_METRICS_LIMITS.textLength,
+          required: text.length,
+        }
+      : undefined;
   const issues = [
     ...getIssuesFromTextStyle(style),
     ...getIssuesFromLayoutConstraints(constraints),
-  ];
-  if (text.length > TEXT_METRICS_LIMITS.textLength) {
-    issues.push({
-      reason: "limit-exceeded",
-      field: "textLength",
-      available: TEXT_METRICS_LIMITS.textLength,
-      required: text.length,
-    });
-  }
+    textLengthIssue,
+  ].filter(isDefined);
   if (issues.length) {
     return { ok: false, issues };
   }

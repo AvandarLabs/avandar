@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getIssuesFromTextStyle } from "../getIssuesFromTextStyle";
 import { getTextBoundsFromRun } from "../getTextBoundsFromRun";
 import { getTextRunFromSegments } from "../getTextRunFromSegments";
@@ -27,6 +28,27 @@ function _getLimitIssue(
       ]
     : [];
 }
+
+function _buildRunWithUnderlines(baseRun: Readonly<TextRun>): Result<TextRun> {
+  const underlines = getLiteralUnderlinesFromRun(baseRun);
+  if (!underlines.ok) {
+    return underlines;
+  }
+  const inkBounds =
+    getUnionFromBounds([
+      ...(baseRun.inkBounds ? [baseRun.inkBounds] : []),
+      ...underlines.value.map(prop("bounds")),
+    ]) ?? undefined;
+  const run: TextRun = { ...baseRun, inkBounds };
+  return {
+    ok: true,
+    value: {
+      ...run,
+      bounds: getTextBoundsFromRun({ run, anchor: "start", baseline: 0 }),
+    },
+  };
+}
+
 /**
  * Measures the actual single-line marker display with raw source identity.
  * Literal data preserves case, while figures, tracking, exact source faces,
@@ -50,8 +72,8 @@ export function getLiteralTextRunFromText({
     return { ok: false, issues: inputIssues };
   }
   const segments = getLiteralSegmentsFromText(text);
-  const glyphCount = segments.reduce((count, segment) => {
-    return count + Array.from(segment.text).length;
+  const glyphCount = segments.reduce((totalGraphemes, segment) => {
+    return totalGraphemes + Array.from(segment.text).length;
   }, 0);
   const limitIssues = _getLimitIssue("graphemes", glyphCount);
   if (limitIssues.length) {
@@ -62,25 +84,5 @@ export function getLiteralTextRunFromText({
     style: literalStyle,
     segments,
   });
-  if (!result.ok) {
-    return result;
-  }
-  const underlines = getLiteralUnderlinesFromRun(result.value);
-  if (!underlines.ok) {
-    return underlines;
-  }
-  const inkBounds = getUnionFromBounds([
-    ...(result.value.inkBounds ? [result.value.inkBounds] : []),
-    ...underlines.value.map(({ bounds }) => {
-      return bounds;
-    }),
-  ]);
-  const run = { ...result.value, inkBounds };
-  return {
-    ok: true,
-    value: {
-      ...run,
-      bounds: getTextBoundsFromRun({ run, anchor: "start", baseline: 0 }),
-    },
-  };
+  return result.ok ? _buildRunWithUnderlines(result.value) : result;
 }

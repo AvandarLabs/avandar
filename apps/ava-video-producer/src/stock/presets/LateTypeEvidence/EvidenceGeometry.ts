@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getChartMotionProgressBounds } from "../legacy/getChartCounterRange";
 import { TRANSFER_CUE, RESOLVED_CUE } from "./evidenceTiming";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
@@ -39,7 +39,7 @@ export function getEvidenceTransferLimitation(
     return "motion.travel.easing";
   }
   const motion = theme.semantic.motion;
-  const scales = createVideoMotionScalesFromTokens(motion);
+  const scales = makeVideoMotionScalesFromTokens(motion);
   const finish =
     TRANSFER_CUE +
     (input.values.length - 1) * scales.scaleStagger(motion.stagger.list) +

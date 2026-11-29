@@ -165,7 +165,7 @@ export function getSurveillanceReportingBackfillTextSlots({
     staticBaseSlots,
     getBackfillClearanceRelations(input),
   ).map((slot) => {
-    return _clearStaticSlot(slot as WrappedTextSlot, clearContext);
+    return _clearStaticSlot(slot, clearContext);
   });
   const tokenSlots = getBackfillTokenSlots({
     theme,

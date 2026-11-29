@@ -169,7 +169,7 @@ test("applies tabular-nums and tnum feature settings on curated faces", () => {
   );
 });
 
-test("normalizes decomposed NFC text and supports fallback faces and supplied style or theme", () => {
+test("measures decomposed NFD text to the same width as precomposed NFC text", () => {
   const decomposed = SvgTextWidth.fromText({
     text: "Cafe\u0301",
     fontSize: 16,
@@ -183,6 +183,9 @@ test("normalizes decomposed NFC text and supports fallback faces and supplied st
     fontWeight: 600,
   });
   assert.equal(decomposed, precomposed);
+});
+
+test("measures explicit style and theme inputs identically to getTextRunFromText", () => {
   const style = _makeStyle("inter", "600", 18, { tracking: 0.5 });
   const run = getTextRunFromText({ text: "Metrics ✓", style });
   assert.ok(run.ok);
@@ -198,6 +201,9 @@ test("normalizes decomposed NFC text and supports fallback faces and supplied st
     SvgTextWidth.fromText({ text: "code 01", fontSize: 14, theme }),
     monoRun.value.advance,
   );
+});
+
+test("measures curated symbol fallback glyphs to positive width", () => {
   const symbolWidth = SvgTextWidth.fromText({
     text: "✓",
     fontSize: 16,

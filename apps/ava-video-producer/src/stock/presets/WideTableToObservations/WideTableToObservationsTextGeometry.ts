@@ -1,5 +1,5 @@
 import { isNonNullish, propEq } from "@avandar/utils";
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../primitives/getMotionEasingProgressFromTheme";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
@@ -58,7 +58,7 @@ type StripPoseOptions = {
   rootVisible: boolean;
   staggerList: number;
   revealAuthoredFrames: number;
-  orderedValues: ReadonlyArray<number | null>;
+  orderedValues: ReadonlyArray<number | undefined>;
   subjectIndex: number;
   measureIndex: number;
 };
@@ -92,14 +92,14 @@ function _getProgress(
   });
 }
 
-function _getOrderedValues(input: Readonly<Input>): Array<number | null> {
+function _getOrderedValues(input: Readonly<Input>): Array<number | undefined> {
   return input.measures.flatMap((measure) => {
     return input.subjects.map((subject) => {
       const cell = subject.values.find(propEq("measureId", measure.id));
       if (!cell) {
         throw new Error(`Missing subject measurement: ${measure.id}`);
       }
-      return cell.value;
+      return cell.value ?? undefined;
     });
   });
 }
@@ -144,7 +144,7 @@ function _createStripPose(options: Readonly<StripPoseOptions>): WideStripPose {
   } = options;
   const sourceIndex = measureIndex * 2 + subjectIndex;
   const isOmitted =
-    orderedValues[sourceIndex] === null &&
+    orderedValues[sourceIndex] === undefined &&
     input.missingPolicy === "omit-with-ledger";
   const outputIndex =
     input.missingPolicy === "retain-missing-row"
@@ -178,7 +178,7 @@ export function countWideTableOmittedCells(input: Readonly<Input>): number {
         return (
           total +
           subject.values.filter(({ value }) => {
-            return value === null;
+            return !isNonNullish(value);
           }).length
         );
       }, 0)
@@ -222,7 +222,7 @@ export function getWideTableTimelineFromTheme(
   theme: ResolvedVideoTheme,
 ): WideTableFramePose[] {
   const { motion } = theme.semantic;
-  const scales = createVideoMotionScalesFromTokens(motion);
+  const scales = makeVideoMotionScalesFromTokens(motion);
   const staggerList = scales.scaleStagger(motion.stagger.list);
   const revealAuthoredFrames = motion.reveal.duration ?? motion.panel;
   const orderedValues = _getOrderedValues(input);

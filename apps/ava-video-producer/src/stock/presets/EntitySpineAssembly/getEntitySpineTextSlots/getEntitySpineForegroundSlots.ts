@@ -239,7 +239,7 @@ export function getEntitySpineForegroundSlots({
         entityIndex: number;
         sum: number;
       } => {
-        return entry.sum !== null;
+        return entry.sum !== undefined;
       },
     );
   const groupSlots = activeEntities.map((entry, activeIndex) => {

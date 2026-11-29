@@ -8,36 +8,37 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { getFontDependenciesFromFilm } from "../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
+import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import {
   makeMixedStoryboardFilm,
   makeMixedStoryboardPlan,
   OVERFLOW_EXPORT_BODY,
   OVERFLOW_FORK_INPUT,
-} from "../../src/showcase/textFit/__tests__/filmTextFit.fixtures";
+} from "../../../src/showcase/textFit/__tests__/filmTextFit.fixtures";
 import {
   makeChoiceTestTheme,
   makeCompactCaptionTestTheme,
-} from "../../src/showcase/textFit/__tests__/filmTextFit.themeFixtures";
-import { getFilmTextFitReport } from "../../src/showcase/textFit/getFilmTextFitReport";
-import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
-import { TextFitPreflightError } from "../../src/showcase/textFit/TextFitPreflightError";
-import { storyboardSchema } from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
-import { readPlanStructure } from "../lib/planHelpers/planHelpers";
-import { renderMotionRequests } from "../motion/renderMotionRequests";
-import { makeCaptionFilesFromRequest } from "../showcase/makeCaptionFilesFromRequest/makeCaptionFilesFromRequest";
-import { renderFilm } from "../showcase/renderFilm";
-import { ShowcaseFilms } from "../showcase/ShowcaseFilms/ShowcaseFilms";
-import { preview } from "./preview/preview";
-import { runPictureRender } from "./render/runPictureRender";
-import { validate } from "./validate";
-import type { Film } from "../../src/showcase/showcase.types";
-import type { FilmTextFitIssue } from "../../src/showcase/textFit/filmTextFit.types";
-import type { Storyboard } from "../../src/storyboard/schema/schema";
-import type { VideoThemeSnapshot } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import type { MotionRequest } from "../MotionRequests/MotionRequests";
+} from "../../../src/showcase/textFit/__tests__/filmTextFit.themeFixtures";
+import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
+import { getStockRequestTextFitReport } from "../../../src/showcase/textFit/getStockRequestTextFitReport";
+import { TextFitPreflightError } from "../../../src/showcase/textFit/TextFitPreflightError";
+import { storyboardSchema } from "../../../src/storyboard/schema/storyboardSchema/storyboardSchema";
+import { readPlanStructure } from "../../lib/planHelpers/planHelpers";
+import { renderMotionRequests } from "../../motion/renderMotionRequests";
+import { makeCaptionFilesFromRequest } from "../../showcase/makeCaptionFilesFromRequest/makeCaptionFilesFromRequest";
+import { renderFilm } from "../../showcase/renderFilm";
+import { ShowcaseFilms } from "../../showcase/ShowcaseFilms/ShowcaseFilms";
+import { preview } from "../preview/preview";
+import { runPictureRender } from "../render/runPictureRender";
+import { validate } from "../validate";
+import type { Film } from "../../../src/showcase/showcase.types";
+import type { FilmTextFitIssue } from "../../../src/showcase/textFit/filmTextFit.types";
+import type { Storyboard } from "../../../src/storyboard/schema/schema";
+import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import type { MotionRequest } from "../../MotionRequests/MotionRequests";
 
 const OVERFLOWING_CHOICE_PATCH = (
+  // Fixture JSON body is known to contain options.theme.patch.
   JSON.parse(OVERFLOW_EXPORT_BODY) as {
     options: { theme: { patch: Record<string, unknown> } };
   }
@@ -60,17 +61,16 @@ function _pickDiagnostic(issue: Readonly<FilmTextFitIssue>): {
 async function _capturePreflightError(
   action: () => Promise<unknown>,
 ): Promise<TextFitPreflightError> {
-  let caught: unknown;
   try {
     await action();
   } catch (error) {
-    caught = error;
+    assert.ok(
+      error instanceof TextFitPreflightError,
+      `Expected TextFitPreflightError, got ${String(error)}`,
+    );
+    return error;
   }
-  assert.ok(
-    caught instanceof TextFitPreflightError,
-    `Expected TextFitPreflightError, got ${String(caught)}`,
-  );
-  return caught;
+  assert.fail("Expected TextFitPreflightError, but action succeeded");
 }
 
 function _makeFailingEntryActions(
@@ -186,6 +186,8 @@ test("standalone stock render preflight rejects an overflowing request before st
   const renderError = await _capturePreflightError(() => {
     return renderMotionRequests([
       {
+        // Preflight only reads entry id and loopFrames before rejecting; the
+        // remaining registry fields are never reached on this early error path.
         entry: {
           id: "decision-fork",
           loopFrames: 180,

@@ -93,8 +93,8 @@ export type TextGrapheme = {
   end: number;
   x: number;
   advance: number;
-  glyphId: number | null;
-  inkBounds: TextBounds | null;
+  glyphId?: number;
+  inkBounds?: TextBounds;
   source: TextFontSource;
 };
 
@@ -115,7 +115,7 @@ export type TextRun = {
   ascender: number;
   descender: number;
   capHeight: number;
-  inkBounds: TextBounds | null;
+  inkBounds?: TextBounds;
   bounds: TextBounds;
   source: TextFontSource;
   algorithmVersion: string;
@@ -154,7 +154,7 @@ export type TextLayout = {
   fontSize: number;
   lines: TextLayoutLine[];
   bounds: TextBounds;
-  inkBounds: TextBounds | null;
+  inkBounds?: TextBounds;
   width: number;
   height: number;
   algorithmVersion: string;

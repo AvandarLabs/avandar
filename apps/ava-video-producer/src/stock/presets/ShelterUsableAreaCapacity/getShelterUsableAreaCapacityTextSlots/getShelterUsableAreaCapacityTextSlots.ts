@@ -184,15 +184,11 @@ export function getShelterUsableAreaCapacityTextSlots({
   ).map((slot) => {
     const [group, rawIndex] = slot.fieldPath;
     if (group === "floorTiles" && typeof rawIndex === "number") {
-      return clearShelterTileSlot(
-        slot as WrappedTextSlot,
-        rawIndex,
-        tileContext,
-      );
+      return clearShelterTileSlot(slot, rawIndex, tileContext);
     }
     const obstacles = SHELTER_REVEALED_SLOT_IDS.has(slot.slotId)
       ? revealedObstacles
       : allObstacles;
-    return _clearStaticShelterSlot(slot as WrappedTextSlot, theme, obstacles);
+    return _clearStaticShelterSlot(slot, theme, obstacles);
   });
 }

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getCachedTextCalculation } from "../../../textMetrics/getCachedTextCalculation";
 import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
 import { getTextLayoutFromLines } from "../../../textMetrics/getTextLayoutFromLines";
@@ -9,76 +10,6 @@ import type {
 } from "../../../textMetrics/textMetrics.types";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
-
-/**
- * Reserves full integer paint for getDotMatrixTextSlots and
- * getStatusCycleTextSlots, whose validated targets are at most 100. Anchored,
- * line-box and ink extrema cover themed overshoot without frame sampling.
- */
-export function getInterfaceCounterEnvelope({
-  slot,
-  theme,
-  maximum,
-  kind,
-  unit = "",
-}: Readonly<{
-  slot: SingleLineTextSlot;
-  theme: ResolvedVideoTheme;
-  maximum: number;
-  kind: "reveal" | "travel";
-  unit?: string;
-}>): readonly string[] | undefined {
-  const style = getTextStyleFromTypeStyle({
-    role: slot.role,
-    sizePx: slot.fontSize,
-    defaultLineHeight: 1.3,
-  });
-  if (!style.ok || style.value.profile === "classic") {
-    return undefined;
-  }
-  const motion = theme.semantic.motion;
-  const easing =
-    motion.easingProfile === "authored"
-      ? motion[kind].easing
-      : motion.easingProfiles[motion.easingProfile];
-  if (!easing) {
-    throw new Error(`${slot.item}/${slot.slotId}: invalid-input counterRange`);
-  }
-  const ordinates =
-    "powerInOut" in easing ? [0, 1] : [0, 1, easing[1], easing[3]];
-  const minimum = Math.round(maximum * Math.min(...ordinates));
-  const upper = Math.round(maximum * Math.max(...ordinates));
-  return _getCachedWitnesses(slot, minimum, upper, unit, style.value);
-}
-
-function _getWitnesses(
-  slot: SingleLineTextSlot,
-  texts: readonly string[],
-  style: Parameters<typeof getTextRunFromText>[0]["style"],
-): readonly string[] {
-  const entries = texts.map((text) => {
-    const run = getTextRunFromText({ text, style });
-    if (!run.ok) {
-      return { text, scores: null };
-    }
-    return { text, scores: _getScores(slot, run.value, style) };
-  });
-  const unsupported = entries.find((entry) => {
-    return !entry.scores;
-  });
-  if (unsupported) {
-    return [unsupported.text];
-  }
-  return [
-    ...new Set(
-      Array.from({ length: 14 }, (_, index) => {
-        return entries.reduce((best, entry) => {
-          return entry.scores![index] > best.scores![index] ? entry : best;
-        }).text;
-      }),
-    ),
-  ];
-}
 
 function _getScores(
   slot: SingleLineTextSlot,
@@ -115,13 +46,45 @@ function _getScores(
   ];
 }
 
+function _getWitnesses(
+  slot: SingleLineTextSlot,
+  texts: readonly string[],
+  style: Parameters<typeof getTextRunFromText>[0]["style"],
+): string[] {
+  const entries = texts.map((text) => {
+    const run = getTextRunFromText({ text, style });
+    if (!run.ok) {
+      return { text, scores: undefined };
+    }
+    return { text, scores: _getScores(slot, run.value, style) };
+  });
+  const unsupported = entries.find((entry) => {
+    return !entry.scores;
+  });
+  if (unsupported) {
+    return [unsupported.text];
+  }
+  return [
+    ...new Set(
+      Array.from({ length: 14 }, (_, index) => {
+        return entries.reduce((best, entry) => {
+          return (entry.scores?.[index] ?? -Infinity) >
+            (best.scores?.[index] ?? -Infinity)
+            ? entry
+            : best;
+        }).text;
+      }),
+    ),
+  ];
+}
+
 function _getCachedWitnesses(
   slot: SingleLineTextSlot,
   minimum: number,
   maximum: number,
   unit: string,
   style: TextStyle,
-): readonly string[] {
+): string[] {
   const cached = getCachedTextCalculation({
     namespace: "interface-counter-envelope",
     input: {
@@ -134,9 +97,7 @@ function _getCachedWitnesses(
       source: style.font.assetSha256,
       metrics: style.metricsSha256,
       features: style.features,
-      fallbacks: style.fallbacks?.map((fallback) => {
-        return fallback.binding;
-      }),
+      fallbacks: style.fallbacks?.map(prop("binding")),
     },
     calculate: () => {
       const texts = Array.from(
@@ -154,4 +115,45 @@ function _getCachedWitnesses(
     );
   }
   return cached.value;
+}
+
+/**
+ * Reserves full integer paint for getDotMatrixTextSlots and
+ * getStatusCycleTextSlots, whose validated targets are at most 100. Anchored,
+ * line-box and ink extrema cover themed overshoot without frame sampling.
+ */
+export function getInterfaceCounterEnvelope({
+  slot,
+  theme,
+  maximum,
+  kind,
+  unit = "",
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  theme: ResolvedVideoTheme;
+  maximum: number;
+  kind: "reveal" | "travel";
+  unit?: string;
+}>): string[] | undefined {
+  const style = getTextStyleFromTypeStyle({
+    role: slot.role,
+    sizePx: slot.fontSize,
+    defaultLineHeight: 1.3,
+  });
+  if (!style.ok || style.value.profile === "classic") {
+    return undefined;
+  }
+  const motion = theme.semantic.motion;
+  const easing =
+    motion.easingProfile === "authored"
+      ? motion[kind].easing
+      : motion.easingProfiles[motion.easingProfile];
+  if (!easing) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input counterRange`);
+  }
+  const ordinates =
+    "powerInOut" in easing ? [0, 1] : [0, 1, easing[1], easing[3]];
+  const minimum = Math.round(maximum * Math.min(...ordinates));
+  const upper = Math.round(maximum * Math.max(...ordinates));
+  return _getCachedWitnesses(slot, minimum, upper, unit, style.value);
 }

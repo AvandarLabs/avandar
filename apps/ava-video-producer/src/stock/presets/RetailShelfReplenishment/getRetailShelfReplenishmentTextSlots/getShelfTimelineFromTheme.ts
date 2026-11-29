@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionEasingProgressFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../RetailShelfReplenishment.schema";
@@ -286,7 +286,7 @@ export function getShelfTimelineFromTheme(
   input: Readonly<Input>,
   theme: ResolvedVideoTheme,
 ): ShelfFramePose[] {
-  const { scaleStagger } = createVideoMotionScalesFromTokens(
+  const { scaleStagger } = makeVideoMotionScalesFromTokens(
     theme.semantic.motion,
   );
   const unitIndices = _createUnitIndices(input);

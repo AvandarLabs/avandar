@@ -57,7 +57,7 @@ function _getMeasurement(
           yMin: -glyph.bounds.yMax * scale,
           yMax: -glyph.bounds.yMin * scale,
         })
-      : null;
+      : undefined;
   return {
     ok: true,
     value: {
@@ -66,7 +66,7 @@ function _getMeasurement(
         x,
         advance,
         inkBounds,
-        glyphId: isTab ? null : glyph.glyphId,
+        glyphId: isTab ? undefined : glyph.glyphId,
         source,
       },
       ascender: font.ascender * scale,

@@ -10,10 +10,7 @@ import { getLiteralTextRunFromText } from "../../textMetrics/literalDataText/get
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import {
-  CURATED_FONT_INSTANCES,
-  getFallbacksFromFontInstance,
-} from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
+import { CuratedFontInstances } from "../../videoTheme/videoFontRegistry/CuratedFontInstances";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
@@ -228,14 +225,14 @@ test("literal representation keeps extended graphemes atomic and maps every ECMA
   );
 });
 test("every admitted primary weight closes the complete literal marker repertoire without implicit fallback", () => {
-  for (const instance of CURATED_FONT_INSTANCES.filter(({ role }) => {
+  for (const instance of CuratedFontInstances.all.filter(({ role }) => {
     return role === "primary";
   })) {
     const style: TextStyle = {
       profile: "generic",
       font: instance.font,
       metricsSha256: instance.metricsSha256,
-      fallbacks: getFallbacksFromFontInstance(instance),
+      fallbacks: CuratedFontInstances.getFallbacks(instance),
       fontSize: 20,
       lineHeight: 40,
       tracking: 1,
@@ -256,7 +253,7 @@ test("every admitted primary weight closes the complete literal marker repertoir
     );
     assert.ok(
       result.value.graphemes.every(({ glyphId }) => {
-        return glyphId !== null;
+        return glyphId !== undefined;
       }),
     );
     assert.ok(result.value.inkBounds && result.value.inkBounds.yMax > 0);

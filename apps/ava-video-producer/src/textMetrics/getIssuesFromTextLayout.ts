@@ -1,9 +1,10 @@
+import { isDefined, prop } from "@avandar/utils";
 import type {
   TextIssue,
   TextLayout,
   TextLayoutConstraints,
-  TextStyle,
   TextRun,
+  TextStyle,
 } from "./textMetrics.types";
 
 type LayoutValidationOptions = {
@@ -26,41 +27,42 @@ function _getGeometryIssues({
   style,
   constraints,
 }: Readonly<LayoutValidationOptions>): TextIssue[] {
-  const issues: TextIssue[] = [];
-  if (layout.lines.length > constraints.maxLines) {
-    issues.push({
-      reason: "line-overflow",
-      available: constraints.maxLines,
-      required: layout.lines.length,
-    });
-  }
-  layout.lines.forEach(({ run, start, end }) => {
-    const required = _getRequiredLineHeight(run);
-    if (required > style.lineHeight) {
-      issues.push({
-        reason: "line-overlap",
-        start,
-        end,
-        available: style.lineHeight,
-        required,
-      });
-    }
-  });
-  if (layout.width > constraints.width) {
-    issues.push({
-      reason: "word-overflow",
-      available: constraints.width,
-      required: layout.width,
-    });
-  }
-  if (constraints.height !== undefined && layout.height > constraints.height) {
-    issues.push({
-      reason: "height-overflow",
-      available: constraints.height,
-      required: layout.height,
-    });
-  }
-  return issues;
+  const candidates: Array<TextIssue | undefined> = [
+    layout.lines.length > constraints.maxLines
+      ? {
+          reason: "line-overflow",
+          available: constraints.maxLines,
+          required: layout.lines.length,
+        }
+      : undefined,
+    ...layout.lines.map(({ run, start, end }) => {
+      const required = _getRequiredLineHeight(run);
+      return required > style.lineHeight
+        ? {
+            reason: "line-overlap" as const,
+            start,
+            end,
+            available: style.lineHeight,
+            required,
+          }
+        : undefined;
+    }),
+    layout.width > constraints.width
+      ? {
+          reason: "word-overflow",
+          available: constraints.width,
+          required: layout.width,
+        }
+      : undefined,
+    constraints.height !== undefined && layout.height > constraints.height
+      ? {
+          reason: "height-overflow",
+          available: constraints.height,
+          required: layout.height,
+        }
+      : undefined,
+  ];
+  return candidates.filter(isDefined);
 }
 
 /** Reports line, ink and height failures without expanding line boxes. */
@@ -72,9 +74,7 @@ export function getIssuesFromTextLayout(
     ![
       layout.width,
       layout.height,
-      ...layout.lines.map(({ baseline }) => {
-        return baseline;
-      }),
+      ...layout.lines.map(prop("baseline")),
     ].every(Number.isFinite)
   ) {
     return [{ reason: "invalid-input", field: "geometry" }];

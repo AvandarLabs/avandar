@@ -14,7 +14,7 @@ export type VideoMotionScales = Readonly<{
  * Gives renderers and pure layout certificates the same themed duration and
  * stagger operations, for example when checking whether two motions coexist.
  */
-export function createVideoMotionScalesFromTokens(
+export function makeVideoMotionScalesFromTokens(
   motion: Pick<ResolvedVideoSemantic["motion"], "tempo" | "staggerScale">,
 ): VideoMotionScales {
   const scale = (frames: number) => {

@@ -37,20 +37,24 @@ function _getLine(
   };
 }
 
-function _getInkBounds(lines: readonly TextLayoutLine[]): TextBounds | null {
-  return getUnionFromBounds(
-    lines.flatMap(({ run, baseline }) => {
-      return run.inkBounds
-        ? [
-            getBoundsFromEdges({
-              xMin: run.inkBounds.xMin,
-              xMax: run.inkBounds.xMax,
-              yMin: run.inkBounds.yMin + baseline,
-              yMax: run.inkBounds.yMax + baseline,
-            }),
-          ]
-        : [];
-    }),
+function _getInkBounds(
+  lines: readonly TextLayoutLine[],
+): TextBounds | undefined {
+  return (
+    getUnionFromBounds(
+      lines.flatMap(({ run, baseline }) => {
+        return run.inkBounds
+          ? [
+              getBoundsFromEdges({
+                xMin: run.inkBounds.xMin,
+                xMax: run.inkBounds.xMax,
+                yMin: run.inkBounds.yMin + baseline,
+                yMax: run.inkBounds.yMax + baseline,
+              }),
+            ]
+          : [];
+      }),
+    ) ?? undefined
   );
 }
 
@@ -60,7 +64,7 @@ function _getBlockBounds({
   lineHeight,
 }: Readonly<{
   lines: readonly TextLayoutLine[];
-  inkBounds: TextBounds | null;
+  inkBounds?: TextBounds;
   lineHeight: number;
 }>): TextBounds {
   return getBoundsFromEdges({

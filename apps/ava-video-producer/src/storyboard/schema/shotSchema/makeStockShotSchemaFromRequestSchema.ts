@@ -43,8 +43,12 @@ type StockShotSchema = z.ZodObject<
   z.core.$strict
 >;
 
-/** Builds a stock shot schema for structural or Classic stock validation. */
-export function makeStockShotSchema(
+/**
+ * Builds a strict stock shot schema from a stock request schema, forwarding
+ * validation issues from the inner request parser. Used by `shotSchema` and
+ * `shotStructureSchema` to validate stock shots in strict and structural modes.
+ */
+export function makeStockShotSchemaFromRequestSchema(
   stockSchema: typeof stockRequestSchema | typeof stockRequestStructureSchema,
 ): StockShotSchema {
   return z.strictObject({

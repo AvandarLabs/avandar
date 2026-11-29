@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getUncertifiedMotionEasingFromTheme } from "../../primitives/getUncertifiedMotionEasingFromTheme";
 import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
@@ -140,7 +140,7 @@ export function getProseObservationTempoDiagnostic(
   theme: ResolvedVideoTheme,
   neighbors: readonly TextSlotIdentity[],
 ): ProseLedgerDiagnostic | undefined {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const descentEnd =
     DESCENT_START_OFFSET + scales.scale(DESCENT_DURATION_FRAMES);
   const movingFadeEnd =

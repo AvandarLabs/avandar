@@ -19,7 +19,9 @@ const result: ReturnType<typeof spawnSync> = spawnSync(
     "--test",
     "--test-concurrency=1",
     ...process.argv.slice(2),
-    "tests/font-oracle/fontOracle.integration.test.ts",
+    "tests/font-oracle/fontOracleRepertoire.integration.test.ts",
+    "tests/font-oracle/fontOraclePlacement.integration.test.ts",
+    "tests/font-oracle/fontOracleVerticals.integration.test.ts",
   ],
   { stdio: "inherit" },
 );

@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { getMotionEasingProgressFromTheme } from "../../../primitives/getMotionEasingProgressFromTheme";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../RecipientConfirmedHandover.schema";
@@ -53,7 +53,7 @@ function _getUnitPose(
   unitIndex: number,
 ): HandoverUnitPose {
   const content = input.contents[contentIndex];
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const ordinal =
     input.contents.slice(0, contentIndex).reduce((sum, item) => {
       return sum + item.selectedUnits;
@@ -150,7 +150,7 @@ function _getRecipientHand({
   previous,
   product,
 }: Readonly<RecipientHandOptions>): { handX: number; handY: number } {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const release = _getProgress(
     theme,
     "entrance",
@@ -188,7 +188,7 @@ function _getRecipientAtFrame(
   selections: readonly SelectionItem[],
   frame: number,
 ): RecipientPose {
-  const scales = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const scales = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const ordinal = Math.max(
     0,
     Math.min(selections.length - 1, Math.floor((frame - 30) / 14)),

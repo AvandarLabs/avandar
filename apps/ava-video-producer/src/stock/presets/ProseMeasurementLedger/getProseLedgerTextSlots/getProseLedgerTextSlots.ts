@@ -113,10 +113,10 @@ export function getProseLedgerTextSlots({
   ];
   const cleared = withStockTextClearance(ordered, _buildRelations());
   const clearedSentence = cleared[2];
-  const underlineResult =
-    clearedSentence.policy === "single-line"
-      ? { slot: clearedSentence, underlinedBottomY: undefined }
-      : applyProseSentenceUnderlineBounds(clearedSentence, input);
+  const underlineResult = applyProseSentenceUnderlineBounds(
+    clearedSentence,
+    input,
+  );
   return cleared.map((slot, index) => {
     if (index === 2) {
       return underlineResult.slot;

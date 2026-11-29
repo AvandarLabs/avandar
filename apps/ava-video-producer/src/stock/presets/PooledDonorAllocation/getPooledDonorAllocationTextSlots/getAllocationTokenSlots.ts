@@ -28,12 +28,12 @@ type TokenPoseClearanceOptions = {
   context: Readonly<AllocationBuildContext>;
   tokenIndex: number;
   baseEdges: Readonly<StockBoundsEdges>;
-  paint: Readonly<StockObstacleBox> | null;
+  paint: Readonly<StockObstacleBox> | undefined;
   includeSelfBadge: boolean;
 };
 
 function _getCircleChordEdges(
-  paint: Readonly<StockObstacleBox> | null,
+  paint: Readonly<StockObstacleBox> | undefined,
   innerRadius: number,
 ): StockBoundsEdges {
   const maxAbsY = paint
@@ -67,7 +67,7 @@ function _getLaterTokenObstacles(
       yMax: deltaY + outerRadius,
     };
     const badgeBox: StockObstacleBox =
-      other.earmarkedRequestId === null
+      other.earmarkedRequestId === undefined
         ? {
             xMin: deltaX - 4,
             xMax: deltaX + 4,
@@ -100,7 +100,7 @@ function _clearTokenSlotAcrossPoses(
     const self = pose.tokens[tokenIndex];
     const selfBadge: StockObstacleBox[] = includeSelfBadge
       ? [
-          self.earmarkedRequestId === null
+          self.earmarkedRequestId === undefined
             ? { xMin: -4, xMax: 4, yMin: 9, yMax: 17 }
             : { xMin: -7, xMax: 7, yMin: 8, yMax: 20 },
         ]
@@ -187,7 +187,7 @@ function _buildTokenOrdinalSlot(
 ): SingleLineTextSlot[] {
   const { input, theme, timeline, metrics } = context;
   const token = timeline[0].tokens[tokenIndex];
-  if (token.earmarkedRequestId === null) {
+  if (token.earmarkedRequestId === undefined) {
     return [];
   }
   const ordinal =

@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import { makeVideoShapeScalesFromSemanticTokens } from "../../../videoTheme/makeVideoShapeScalesFromSemanticTokens/makeVideoShapeScalesFromSemanticTokens";
 import {
   getStockTextPaint,
@@ -213,7 +213,7 @@ function _getGateClearedSlot(
     };
   }
   const motion = context.theme.semantic.motion;
-  const { scale, scaleStagger } = createVideoMotionScalesFromTokens(motion);
+  const { scale, scaleStagger } = makeVideoMotionScalesFromTokens(motion);
   const rise = getDecisionEntranceRange(context.theme);
   const index = Number(slot.fieldPath[1]);
   const isCoexisting =

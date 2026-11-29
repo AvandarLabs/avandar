@@ -112,7 +112,7 @@ for (const font of ["figtreeStudio", "inter", "jetbrainsMono"]) {
               exhaustive.flatMap((layout) => {
                 return layout.layout.inkBounds ? [layout.layout.inkBounds] : [];
               }),
-            ),
+            ) ?? undefined,
           );
         }
       }
@@ -155,9 +155,10 @@ test("bounded counter witness cache isolates callers and invalidates actual metr
   });
   assert.ok(slot && slot.policy === "single-line");
   const options = { slot, theme, maximum: 64, kind: "reveal" as const };
-  const first = getInterfaceCounterEnvelope(options)!;
+  const first = getInterfaceCounterEnvelope(options);
+  assert.ok(first);
   const expected = [...first];
-  (first as string[])[0] = "corrupted caller";
+  first[0] = "corrupted caller";
   assert.deepEqual(getInterfaceCounterEnvelope(options), expected);
   assert.deepEqual(getInterfaceCounterEnvelope({ ...options, maximum: 0 }), [
     "0",

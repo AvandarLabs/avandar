@@ -1,4 +1,4 @@
-import { createVideoMotionScalesFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/createVideoMotionScalesFromTokens";
+import { makeVideoMotionScalesFromTokens } from "../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionScalesFromTokens";
 import type {
   EasingValue,
   ResolvedVideoTheme,
@@ -82,7 +82,7 @@ export function getMotionEasingProgressFromTheme(
   options: Readonly<MotionRampProgressOptions>,
 ): number {
   const { theme, kind, frame, startFrame, authoredFrames } = options;
-  const { scale } = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const { scale } = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   const duration = scale(authoredFrames);
   if (duration <= 0) {
     return 1;
@@ -96,6 +96,6 @@ export function getMotionRampEndFrameFromTheme(
   options: Readonly<MotionRampEndFrameOptions>,
 ): number {
   const { theme, startFrame, authoredFrames } = options;
-  const { scale } = createVideoMotionScalesFromTokens(theme.semantic.motion);
+  const { scale } = makeVideoMotionScalesFromTokens(theme.semantic.motion);
   return Math.ceil(startFrame + scale(authoredFrames));
 }

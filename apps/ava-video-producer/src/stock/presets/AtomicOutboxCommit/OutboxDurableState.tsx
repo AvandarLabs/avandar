@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 type Props = { input: Input; frame: number; accent: string };
 
 function _getOptionalIdSlot(
-  slots: readonly TextSlot[] | null,
+  slots: readonly TextSlot[] | undefined,
   showIdentifier: boolean,
 ) {
   if (!slots) {

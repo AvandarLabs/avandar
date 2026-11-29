@@ -265,6 +265,6 @@ export function getSavedSeedSeasonReturnTextSlots({
     baseSlots,
     getSeedClearanceRelations(input),
   ).map((slot) => {
-    return _clearOneSeedSlot(slot as WrappedTextSlot, theme, obstacles);
+    return _clearOneSeedSlot(slot, theme, obstacles);
   });
 }

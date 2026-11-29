@@ -6,6 +6,7 @@ import "../../../../scripts/yaml/registerYaml";
 import "../../../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { identity } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -23,10 +24,6 @@ const INTER_NORMAL_THEME = makeThemeFromSource(
 const FIGTREE_THEME = makeThemeFromSource(
   makeStageThemeSource({ fontId: "figtreeStudio" }),
 );
-
-function _identity(value: number): number {
-  return value;
-}
 
 test("counter range envelope covers wider proportional intermediate digits", () => {
   const role = INTER_NORMAL_THEME.semantic.text.stage.figure;
@@ -155,7 +152,7 @@ test("GraphEdgeLabel renders curated cap-centered SVG without central baseline",
       null,
       createElement(GraphEdgeLabel, {
         tokens: FIGTREE_THEME.semantic,
-        scales: { stroke: _identity, corner: _identity, wash: _identity },
+        scales: { stroke: identity, corner: identity, wash: identity },
         scene: FIGTREE_THEME.semantic.color.scene,
         edge: { id: "e1", from: "a", to: "b", label: "API" },
         fontSizes: FIGTREE_THEME.mantine.fontSizes,
