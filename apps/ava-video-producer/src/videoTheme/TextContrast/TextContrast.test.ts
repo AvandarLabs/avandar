@@ -97,7 +97,7 @@ test("every avandar text role meets AA on a light ground", () => {
   );
 });
 
-test("every figtree-studio text role meets AA on its dark and light grounds", () => {
+test("every figtree-studio text role meets AA on its dark ground", () => {
   assert.deepEqual(
     _failures({
       themeId: "figtree-studio",
@@ -105,6 +105,9 @@ test("every figtree-studio text role meets AA on its dark and light grounds", ()
     }),
     [],
   );
+});
+
+test("every figtree-studio text role meets AA on a light ground", () => {
   assert.deepEqual(
     _failures({
       themeId: "figtree-studio",
@@ -114,7 +117,7 @@ test("every figtree-studio text role meets AA on its dark and light grounds", ()
   );
 });
 
-test("every inter-studio text role meets AA on its dark and light grounds", () => {
+test("every inter-studio text role meets AA on its dark ground", () => {
   assert.deepEqual(
     _failures({
       themeId: "inter-studio",
@@ -122,6 +125,9 @@ test("every inter-studio text role meets AA on its dark and light grounds", () =
     }),
     [],
   );
+});
+
+test("every inter-studio text role meets AA on a light ground", () => {
   assert.deepEqual(
     _failures({
       themeId: "inter-studio",

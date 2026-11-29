@@ -40,7 +40,8 @@ function _countThemeLiteralsFromSource({
   if (fileName.endsWith(".css")) {
     return {
       ...EMPTY_COUNTS,
-      css: countCssThemeLiteralsFromSource(source, {
+      css: countCssThemeLiteralsFromSource({
+        source,
         isChromeStylesheet: fileName.startsWith("showcase/"),
       }),
     };

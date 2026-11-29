@@ -1,4 +1,5 @@
 import { getValueAtPath } from "../../../src/videoTheme/getValueAtPath";
+import { SentinelFontMarkup } from "./SentinelFontMarkup";
 import { SentinelThemeData } from "./SentinelThemeData";
 
 type MatchesOptions = {
@@ -203,13 +204,6 @@ function _findClassicTypeValues(markup: string): string[] {
     }),
   ];
 }
-/**
- * The classic values a markup string still holds, one line each: colours, SVG
- * and CSS stroke widths, radii, dash steps, opacity steps, font weights,
- * tracking, and type sizes on SVG text. Text whose first child is a `<tspan>`
- * is `FitText` or a measured layout, whose size is content checked against
- * glyph widths, so its size is not flagged.
- */
 function _findClassicValuesInMarkup({
   markup,
   checks = {},
@@ -241,12 +235,6 @@ function _findClassicValuesInMarkup({
 function _isOpacityFinding(finding: string): boolean {
   return /opacity/.test(finding);
 }
-/**
- * The classic values an item draws over its sample frames. An animated
- * opacity can pass through an opacity step on one frame by chance, so an
- * opacity finding counts only when the next frame holds it too: a constant
- * holds, a fade moves on.
- */
 function _findClassicValuesAcrossFrames(
   options: Readonly<{
     frames: readonly number[];
@@ -275,45 +263,6 @@ function _findClassicValuesAcrossFrames(
     ),
   ];
 }
-/** Classic font family declarations still present in rendered markup. */
-function _findClassicFontFamiliesInMarkup(markup: string): string[] {
-  const markers = SentinelThemeData.CLASSIC_FONT_FAMILY_MARKERS;
-  const familyValues = [
-    ...markup.matchAll(/font-family="([^"]+)"/g),
-    ...markup.matchAll(/font-family:([^;"']+)/g),
-  ].map((match) => {
-    return match[1]!;
-  });
-  return [
-    ...new Set(
-      familyValues.flatMap((value) => {
-        return markers
-          .filter((marker) => {
-            return value.includes(marker);
-          })
-          .map((marker) => {
-            return `font-family ${marker}`;
-          });
-      }),
-    ),
-  ];
-}
-
-/** Positioned `<tspan>` coordinate pairs extracted from rendered SVG markup. */
-function _getSvgTspanPositionsFromMarkup(
-  markup: string,
-): Array<Readonly<{ x: number; y: number }>> {
-  return [...markup.matchAll(/<tspan\b([^>]*)>/g)].flatMap((match) => {
-    const attrs = match[1] ?? "";
-    const xMatch = attrs.match(/\bx="(-?[\d.]+)"/);
-    const yMatch = attrs.match(/\by="(-?[\d.]+)"/);
-    if (!xMatch || !yMatch) {
-      return [];
-    }
-    return [{ x: Number(xMatch[1]), y: Number(yMatch[1]) }];
-  });
-}
-
 /** Finds classic theme values still present in sentinel-rendered samples. */
 export const SentinelVideoTheme = {
   /**
@@ -332,9 +281,11 @@ export const SentinelVideoTheme = {
    */
   findClassicValuesAcrossFrames: _findClassicValuesAcrossFrames,
   /** Classic font family markers still present in rendered markup. */
-  findClassicFontFamiliesInMarkup: _findClassicFontFamiliesInMarkup,
+  findClassicFontFamiliesInMarkup:
+    SentinelFontMarkup.findClassicFontFamiliesInMarkup,
   /** Positioned `<tspan>` `(x, y)` coordinates extracted from SVG markup. */
-  getSvgTspanPositionsFromMarkup: _getSvgTspanPositionsFromMarkup,
+  getSvgTspanPositionsFromMarkup:
+    SentinelFontMarkup.getSvgTspanPositionsFromMarkup,
   /** Builds a valid sparse curated-font sentinel patch for per-role checks. */
   makeCuratedFontSentinelPatch: SentinelThemeData.makeCuratedFontSentinelPatch,
   /** The patch every sentinel test renders under. */

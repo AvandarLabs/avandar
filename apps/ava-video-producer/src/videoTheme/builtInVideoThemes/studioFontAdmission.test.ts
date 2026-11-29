@@ -27,6 +27,13 @@ import { VideoThemeProvider } from "../VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
 import type { ResolvedTypeStyle } from "../videoTheme.types";
 
+type RoleGenericStyleCheck = {
+  themeId: string;
+  rolePath: string;
+  role: ResolvedTypeStyle;
+  expectedFontId: VideoFontId;
+};
+
 const STUDIO_THEMES = [
   { id: "figtree-studio", primaryFontId: "figtreeStudio" },
   { id: "inter-studio", primaryFontId: "inter" },
@@ -64,12 +71,7 @@ function _assertRoleGenericStyle({
   rolePath,
   role,
   expectedFontId,
-}: Readonly<{
-  themeId: string;
-  rolePath: string;
-  role: ResolvedTypeStyle;
-  expectedFontId: VideoFontId;
-}>): void {
+}: Readonly<RoleGenericStyleCheck>): void {
   assert.equal(role.fontId, expectedFontId, `${themeId}:${rolePath}`);
   assert.equal(
     role.fontFamily,
@@ -112,7 +114,7 @@ function _getDemoFontsForTheme(themeId: string): {
   };
 }
 
-test("built-in studio themes are registered and admitted in the font picker", () => {
+test("built-in studio themes are registered and extend classic", () => {
   assert.ok(
     (BUILT_IN_VIDEO_THEME_IDS as readonly string[]).includes("figtree-studio"),
   );
@@ -121,12 +123,15 @@ test("built-in studio themes are registered and admitted in the font picker", ()
   );
   assert.equal(BUILT_IN_VIDEO_THEMES.get("figtree-studio")?.extends, "classic");
   assert.equal(BUILT_IN_VIDEO_THEMES.get("inter-studio")?.extends, "classic");
+});
+
+test("video font registry admits the three curated studio faces", () => {
   (["figtreeStudio", "inter", "jetbrainsMono"] as const).forEach((fontId) => {
     assert.ok(VIDEO_FONT_IDS.includes(fontId), `picker admits ${fontId}`);
   });
 });
 
-test("studio themes resolve every graphic and stage role to their studio primary and JetBrains Mono code faces", () => {
+test("studio themes resolve every graphic and stage role to their primary and code faces", () => {
   STUDIO_THEMES.forEach(({ id, primaryFontId }) => {
     const theme = makeResolvedVideoThemeFromLibrary({
       library: BUILT_IN_VIDEO_THEMES,
@@ -163,15 +168,18 @@ test("studio numeric roles request tabular figures supported by their measured f
       library: BUILT_IN_VIDEO_THEMES,
       themeId: id,
     });
-    const numericRoles: ReadonlyArray<readonly [string, ResolvedTypeStyle]> = [
+    const numericRoles = [
       ...NUMERIC_GRAPHIC_ROLES.map((name) => {
-        return [
-          `text.graphic.${name}`,
-          theme.semantic.text.graphic[name],
-        ] as const;
+        return [`text.graphic.${name}`, theme.semantic.text.graphic[name]] as [
+          string,
+          ResolvedTypeStyle,
+        ];
       }),
       ...NUMERIC_STAGE_ROLES.map((name) => {
-        return [`text.stage.${name}`, theme.semantic.text.stage[name]] as const;
+        return [`text.stage.${name}`, theme.semantic.text.stage[name]] as [
+          string,
+          ResolvedTypeStyle,
+        ];
       }),
     ];
     numericRoles.forEach(([rolePath, role]) => {
@@ -193,11 +201,16 @@ test("studio numeric roles request tabular figures supported by their measured f
   });
 });
 
-test("studio themes resolve stage helpers, fixed films, and nested scopes to admitted measured faces", () => {
+test("studio themes resolve stage helper demo fonts to admitted measured faces", () => {
   STUDIO_THEMES.forEach(({ id, primaryFontId }) => {
     const demoFonts = _getDemoFontsForTheme(id);
     assert.equal(demoFonts.bodyFont, VIDEO_FONT_REGISTRY[primaryFontId].stack);
     assert.equal(demoFonts.monoFont, VIDEO_FONT_REGISTRY.jetbrainsMono.stack);
+  });
+});
+
+test("studio themes resolve fixed films to admitted primary and code faces", () => {
+  STUDIO_THEMES.forEach(({ id, primaryFontId }) => {
     (["demo", "motion-lab", "title-study"] as const).forEach((filmId) => {
       const filmTheme = makeResolvedVideoThemeFromLibrary({
         library: BUILT_IN_VIDEO_THEMES,
@@ -208,6 +221,11 @@ test("studio themes resolve stage helpers, fixed films, and nested scopes to adm
       assert.equal(stage.wordmark.fontId, primaryFontId);
       assert.equal(stage.command.fontId, "jetbrainsMono");
     });
+  });
+});
+
+test("studio themes preserve admitted measured faces across nested override scopes", () => {
+  STUDIO_THEMES.forEach(({ id, primaryFontId }) => {
     const nested = makeResolvedVideoThemeFromSource(
       getScopedVideoThemeSource({
         outer: {
@@ -223,7 +241,7 @@ test("studio themes resolve stage helpers, fixed films, and nested scopes to adm
   });
 });
 
-test("studio themes meet WCAG AA text contrast on both dark and light grounds", () => {
+test("studio themes meet WCAG AA text contrast on dark and light grounds", () => {
   STUDIO_THEMES.forEach(({ id }) => {
     [false, true].forEach((isLightGround) => {
       const theme = makeResolvedVideoThemeFromLibrary({

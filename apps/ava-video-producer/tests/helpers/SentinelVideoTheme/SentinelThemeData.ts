@@ -136,10 +136,8 @@ const SENTINEL_THEME: VideoThemePatch = {
     },
   },
 };
-/** Admitted curated font families with distinct advances for font sentinels. */
-export type CuratedSentinelFontId = "figtreeStudio" | "inter" | "jetbrainsMono";
+type CuratedSentinelFontId = "figtreeStudio" | "inter" | "jetbrainsMono";
 
-/** Classic legacy font face markers forbidden in curated sentinel output. */
 const CLASSIC_FONT_FAMILY_MARKERS = [
   "Arial",
   "Courier New",
@@ -148,13 +146,19 @@ const CLASSIC_FONT_FAMILY_MARKERS = [
   "SFMono-Regular",
 ] as const;
 
-type CuratedRolePatchOptions = Readonly<{
+type CuratedRolePatchOptions = {
   primary?: CuratedSentinelFontId;
   code?: CuratedSentinelFontId;
   weight?: 400 | 500 | 600 | 700;
   lineHeightKey?: "md" | "lg" | "sm" | "122";
   numeric?: "normal" | "tabular-nums";
-}>;
+};
+
+type CuratedGraphicRolesPatch = {
+  data: Record<string, string>;
+  label: Record<string, string>;
+  code: Record<string, string>;
+};
 
 function _buildCuratedGraphicRoles({
   lineHeightRef,
@@ -162,7 +166,7 @@ function _buildCuratedGraphicRoles({
 }: Readonly<{
   lineHeightRef: string;
   numeric: "normal" | "tabular-nums";
-}>) {
+}>): CuratedGraphicRolesPatch {
   return {
     data: {
       family: "$atomic.fontFamily.primary",
@@ -189,13 +193,8 @@ function _buildCuratedGraphicRoles({
   };
 }
 
-/**
- * Builds a valid sparse curated-font sentinel patch that switches primary/code
- * faces, supported weights, line height, and figure mode independently per test
- * so no invalid combined sentinel occurs.
- */
 function _makeCuratedFontSentinelPatch(
-  options: CuratedRolePatchOptions,
+  options: Readonly<CuratedRolePatchOptions>,
 ): VideoThemePatch {
   const {
     primary = "inter",

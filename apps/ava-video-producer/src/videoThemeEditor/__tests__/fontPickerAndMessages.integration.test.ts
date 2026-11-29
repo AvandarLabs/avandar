@@ -46,7 +46,7 @@ const STUDIO_TEST_THEME: VideoThemeDocument = {
 
 const STUDIO_LIBRARY = makeVideoThemeLibraryFromDocuments([STUDIO_TEST_THEME]);
 
-test("font picker admits curated studio faces by default and filters unadmitted faces when gated", () => {
+test("font picker admits curated studio faces by default", () => {
   const options = getFontPickerOptionsFromRegistry({ kind: "fontFamily" });
   assert.deepEqual(options.map(prop("fontId")), [
     "figtree",
@@ -61,6 +61,9 @@ test("font picker admits curated studio faces by default and filters unadmitted 
     return option.fontId === "figtree";
   });
   assert.match(figtree?.label ?? "", /Classic.*stage only/i);
+});
+
+test("font picker filters unadmitted faces when explicitly gated", () => {
   const classicOnly = getFontPickerOptionsFromRegistry({
     kind: "fontFamily",
     admittedFontIds: ["figtree", "arial", "courier", "systemMono"],

@@ -31,7 +31,7 @@ export function FontReadinessGate({
     return children;
   }
   if (mode === "remotion") {
-    return null;
+    return readiness.status === "error" ? null : children;
   }
   if (readiness.status === "error") {
     return (

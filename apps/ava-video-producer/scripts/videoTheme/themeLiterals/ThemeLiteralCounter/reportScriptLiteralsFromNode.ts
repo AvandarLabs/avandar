@@ -1,10 +1,8 @@
 import ts from "typescript";
+import { isAuthoredFixedSlotSizeProperty } from "./isAuthoredFixedSlotSizeProperty";
 import { LiteralPatterns } from "./LiteralPatterns";
 import { LiteralSourceHelpers } from "./LiteralSourceHelpers";
-import {
-  isAuthoredFixedSlotSizeProperty,
-  reportFontGuardLiteralsFromNode,
-} from "./reportFontGuardLiteralsFromNode";
+import { reportFontGuardLiteralsFromNode } from "./reportFontGuardLiteralsFromNode";
 import { reportMotionLiteralsFromCall } from "./reportMotionLiteralsFromCall/reportMotionLiteralsFromCall";
 import { reportTextLiteralsFromElement } from "./reportTextLiteralsFromElement";
 import {

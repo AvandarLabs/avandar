@@ -412,6 +412,26 @@
           }
         }
       }
+    },
+    "sealed-handoff": {
+      "other": {
+        "video": {
+          "semantic": {
+            "text": {
+              "graphic": {
+                "data": {
+                  "family": "$atomic.fontFamily.primary",
+                  "size": "$fontSizes.3xs",
+                  "weight": "$atomic.fontWeight.regular",
+                  "letterSpacing": "$atomic.letterSpacing.headline",
+                  "numeric": "tabular-nums",
+                  "color": "$color.text"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

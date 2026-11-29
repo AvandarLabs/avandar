@@ -267,6 +267,30 @@ test("document readiness stays false until verified face loads into document", a
   }
 });
 
+test("Remotion mode keeps children mounted while delayRender holds frame capture until fonts load", async () => {
+  const harness = createFontGateHarness();
+  const asset = makeTestFontAsset();
+  let release = () => {};
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  harness.setFetchBehavior({ status: 200, gate });
+  try {
+    await harness.renderGate({
+      mode: "remotion",
+      assets: [asset],
+      requestKey: "remotion-sync-mount",
+    });
+    assert.equal(harness.getHandles().length, 1);
+    assert.equal(harness.container.textContent, "ready-frame");
+    release();
+    await _flushMicrotasks();
+    assert.equal(harness.getHandles().length, 0);
+  } finally {
+    await harness.cleanup();
+  }
+});
+
 test("importing src/fonts exports pure family constants", () => {
   assert.equal(FACE, "Figtree");
   assert.ok(TYPE.includes("Figtree") && MONO.includes("monospace"));

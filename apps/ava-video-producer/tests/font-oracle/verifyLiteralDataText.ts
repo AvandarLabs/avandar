@@ -10,125 +10,210 @@ import {
   CURATED_FONT_INSTANCES,
   getFallbacksFromFontInstance,
 } from "../../src/videoTheme/videoFontRegistry/CuratedFontInstances";
-import type { TextStyle } from "../../src/textMetrics/textMetrics.types";
+import type {
+  LiteralTextRun,
+  TextStyle,
+} from "../../src/textMetrics/textMetrics.types";
+
+type PrimaryFontInstance = (typeof CURATED_FONT_INSTANCES)[number];
+
+type LiteralCombination = {
+  instance: PrimaryFontInstance;
+  fontSize: number;
+  value: string;
+};
+
+type LiteralObservation = Awaited<ReturnType<typeof FontOracle.literal>>;
+
+type AssertCombinationOptions = {
+  combination: Readonly<LiteralCombination>;
+  run: Readonly<LiteralTextRun>;
+  observed: Readonly<LiteralObservation>;
+};
+
+const SAMPLE_FONT_SIZES = [12, 32] as const;
+const SAMPLE_VALUES = [
+  " ",
+  " \t\r\n\u00a0",
+  "a e\u0301\t\r\n\u00a001",
+] as const;
+
+function _buildLiteralStyle({
+  instance,
+  fontSize,
+}: Readonly<{ instance: PrimaryFontInstance; fontSize: number }>): TextStyle {
+  return {
+    profile: "generic",
+    font: instance.font,
+    metricsSha256: instance.metricsSha256,
+    fallbacks: getFallbacksFromFontInstance(instance),
+    fontSize,
+    lineHeight: fontSize * 2,
+    tracking: fontSize * 0.02,
+    figures: "tabular",
+    textTransform: "none",
+  };
+}
+
+function _renderLiteralMarkup({
+  combination,
+  style,
+  run,
+}: Readonly<{
+  combination: Readonly<LiteralCombination>;
+  style: Readonly<TextStyle>;
+  run: Readonly<LiteralTextRun>;
+}>): string {
+  const { instance, fontSize, value } = combination;
+  return renderToStaticMarkup(
+    createElement(GenericLiteralDataText, {
+      value,
+      x: 0,
+      y: 0,
+      highlight: "#ff0000",
+      role: {
+        fontId: instance.fontId as "inter",
+        fontFamily: "unused",
+        fontSize,
+        fontWeight: instance.font.weight,
+        color: "#000000",
+        alpha: 1,
+      },
+      style,
+      run,
+    }),
+  );
+}
+
+function _assertMarkerRectangles({
+  combination,
+  run,
+  observed,
+}: Readonly<AssertCombinationOptions>): void {
+  const { fontSize, value } = combination;
+  assert.equal(observed.rectangles.length, value === " " ? 1 : 5);
+  const markerGlyphs = run.graphemes.filter((glyph) => {
+    return /\s/u.test(value.slice(glyph.start, glyph.end));
+  });
+  observed.rectangles.forEach((rectangle, index) => {
+    const glyph = markerGlyphs[index];
+    const source = CURATED_FONT_INSTANCES.find((candidate) => {
+      return (
+        candidate.fontId === glyph.source.fontId &&
+        candidate.instanceId === glyph.source.instanceId
+      );
+    })!.font;
+    assert.ok(Math.abs(rectangle.x - glyph.x) <= 1 / 64);
+    assert.ok(Math.abs(rectangle.width - glyph.advance) <= 1 / 64);
+    assert.ok(
+      Math.abs(
+        rectangle.y +
+          (source.underline!.position * fontSize) / source.unitsPerEm,
+      ) <=
+        1 / 64,
+    );
+    assert.ok(
+      Math.abs(
+        rectangle.height -
+          (source.underline!.thickness * fontSize) / source.unitsPerEm,
+      ) <=
+        1 / 64,
+    );
+  });
+}
+
+function _assertSpansAndRaster({
+  combination,
+  run,
+  observed,
+}: Readonly<AssertCombinationOptions>): void {
+  const { instance, fontSize } = combination;
+  const label = `${instance.fontId}/${instance.instanceId}/${fontSize}`;
+  assert.equal(
+    observed.widths.length,
+    run.graphemes.length,
+    `${label}: observed span count mismatch`,
+  );
+  observed.widths.forEach((width, index) => {
+    assert.ok(
+      Math.abs(width - run.graphemes[index].advance) <= 1 / 64,
+      `${label} glyph${index}: native${width} measured${run.graphemes[index].advance}`,
+    );
+  });
+  // Existing font oracle policy: outward device rounding plus one raster
+  // pixel for hinting. Numeric advances and rect coordinates use 1/64px.
+  const ink = run.inkBounds!;
+  assert.ok(observed.raster.xMin >= Math.floor(ink.xMin) - 1);
+  assert.ok(observed.raster.xMax <= Math.ceil(ink.xMax) + 1);
+  assert.ok(
+    observed.raster.yMin >= Math.floor(ink.yMin) - 1,
+    JSON.stringify({
+      font: instance.fontId,
+      weight: instance.instanceId,
+      fontSize,
+      raster: observed.raster,
+      ink,
+    }),
+  );
+  assert.ok(observed.raster.yMax <= Math.ceil(ink.yMax) + 1);
+  assert.ok(
+    observed.raster.yMax > 0,
+    "underline pixels must actually paint below the baseline",
+  );
+}
+
+async function _verifyLiteralCombination({
+  combination,
+  previewIndex,
+}: Readonly<{
+  combination: Readonly<LiteralCombination>;
+  previewIndex: number;
+}>): Promise<string | undefined> {
+  const { instance, fontSize, value } = combination;
+  const style = _buildLiteralStyle({ instance, fontSize });
+  const measured = getLiteralTextRunFromText({ text: value, style });
+  assert.ok(measured.ok, JSON.stringify(measured));
+  const markup = _renderLiteralMarkup({
+    combination,
+    style,
+    run: measured.value,
+  });
+  const observed = await FontOracle.literal(markup);
+  _assertMarkerRectangles({ combination, run: measured.value, observed });
+  _assertSpansAndRaster({ combination, run: measured.value, observed });
+  const isPreview =
+    fontSize === 32 && instance.instanceId === "700" && value.startsWith("a");
+  if (!isPreview) {
+    return undefined;
+  }
+  return `<g transform="translate(0 ${-220 + previewIndex * 110})"><text x="0" y="-48" font-family="sans-serif" font-size="16">${instance.font.provenance.familyName} / 700</text>${markup}</g>`;
+}
 
 /** Verifies 72 source/size/content combinations, including underline ink. */
 export async function verifyLiteralDataText(): Promise<void> {
-  let combinations = 0;
-  const previews: string[] = [];
   const destination = ".temp/feat-video-producer-font-system/literal-data";
   await fs.mkdir(destination, { recursive: true });
-  for (const instance of CURATED_FONT_INSTANCES.filter(({ role }) => {
+  const combinations = CURATED_FONT_INSTANCES.filter(({ role }) => {
     return role === "primary";
-  })) {
-    for (const fontSize of [12, 32]) {
-      for (const value of [" ", " \t\r\n\u00a0", "a e\u0301\t\r\n\u00a001"]) {
-        combinations += 1;
-        const style: TextStyle = {
-          profile: "generic",
-          font: instance.font,
-          metricsSha256: instance.metricsSha256,
-          fallbacks: getFallbacksFromFontInstance(instance),
-          fontSize,
-          lineHeight: fontSize * 2,
-          tracking: fontSize * 0.02,
-          figures: "tabular",
-          textTransform: "none",
-        };
-        const measured = getLiteralTextRunFromText({ text: value, style });
-        assert.ok(measured.ok, JSON.stringify(measured));
-        const markup = renderToStaticMarkup(
-          createElement(GenericLiteralDataText, {
-            value,
-            x: 0,
-            y: 0,
-            highlight: "#ff0000",
-            role: {
-              fontId: instance.fontId as "inter",
-              fontFamily: "unused",
-              fontSize,
-              fontWeight: instance.font.weight,
-              color: "#000000",
-              alpha: 1,
-            },
-            style,
-            run: measured.value,
-          }),
-        );
-        if (
-          fontSize === 32 &&
-          instance.instanceId === "700" &&
-          value.startsWith("a")
-        ) {
-          previews.push(
-            `<g transform="translate(0 ${-220 + previews.length * 110})"><text x="0" y="-48" font-family="sans-serif" font-size="16">${instance.font.provenance.familyName} / 700</text>${markup}</g>`,
-          );
-        }
-        const observed = await FontOracle.literal(markup);
-        assert.equal(observed.rectangles.length, value === " " ? 1 : 5);
-        const markerGlyphs = measured.value.graphemes.filter((glyph) => {
-          return /\s/u.test(value.slice(glyph.start, glyph.end));
-        });
-        observed.rectangles.forEach((rectangle, index) => {
-          const glyph = markerGlyphs[index];
-          const source = CURATED_FONT_INSTANCES.find((candidate) => {
-            return (
-              candidate.fontId === glyph.source.fontId &&
-              candidate.instanceId === glyph.source.instanceId
-            );
-          })!.font;
-          assert.ok(Math.abs(rectangle.x - glyph.x) <= 1 / 64);
-          assert.ok(Math.abs(rectangle.width - glyph.advance) <= 1 / 64);
-          assert.ok(
-            Math.abs(
-              rectangle.y +
-                (source.underline!.position * fontSize) / source.unitsPerEm,
-            ) <=
-              1 / 64,
-          );
-          assert.ok(
-            Math.abs(
-              rectangle.height -
-                (source.underline!.thickness * fontSize) / source.unitsPerEm,
-            ) <=
-              1 / 64,
-          );
-        });
-        assert.equal(
-          observed.widths.length,
-          measured.value.graphemes.length,
-          `${instance.fontId}/${instance.instanceId}/${fontSize}: observed span count mismatch`,
-        );
-        observed.widths.forEach((width, index) => {
-          assert.ok(
-            Math.abs(width - measured.value.graphemes[index].advance) <= 1 / 64,
-            `${instance.fontId}/${instance.instanceId}/${fontSize} glyph${index}: native${width} measured${measured.value.graphemes[index].advance}`,
-          );
-        });
-        // Existing font oracle policy: outward device rounding plus one raster
-        // pixel for hinting. Numeric advances and rect coordinates use 1/64px.
-        const ink = measured.value.inkBounds!;
-        assert.ok(observed.raster.xMin >= Math.floor(ink.xMin) - 1);
-        assert.ok(observed.raster.xMax <= Math.ceil(ink.xMax) + 1);
-        assert.ok(
-          observed.raster.yMin >= Math.floor(ink.yMin) - 1,
-          JSON.stringify({
-            font: instance.fontId,
-            weight: instance.instanceId,
-            fontSize,
-            raster: observed.raster,
-            ink,
-          }),
-        );
-        assert.ok(observed.raster.yMax <= Math.ceil(ink.yMax) + 1);
-        assert.ok(
-          observed.raster.yMax > 0,
-          "underline pixels must actually paint below the baseline",
-        );
-      }
-    }
-  }
-  assert.equal(combinations, 72);
+  }).flatMap((instance) => {
+    return SAMPLE_FONT_SIZES.flatMap((fontSize) => {
+      return SAMPLE_VALUES.map((value) => {
+        return { instance, fontSize, value };
+      });
+    });
+  });
+  const previews = await combinations.reduce<Promise<string[]>>(
+    async (pendingPreviews, combination) => {
+      const collected = await pendingPreviews;
+      const preview = await _verifyLiteralCombination({
+        combination,
+        previewIndex: collected.length,
+      });
+      return preview ? [...collected, preview] : collected;
+    },
+    Promise.resolve([]),
+  );
+  assert.equal(combinations.length, 72);
   assert.equal(previews.length, 3);
   await FontOracle.literal(
     previews.join(""),

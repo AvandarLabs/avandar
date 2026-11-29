@@ -24,17 +24,19 @@ const { TitleStudy } = await import("../compositions/TitleStudy");
 const { HelperComposition } =
   await import("../gallery/HelperGallery/HelperPlayer/HelperComposition");
 
+type RenderStockUnderThemeOptions = {
+  request: StockRequest;
+  themeId: "figtree-studio" | "inter-studio";
+  patches?: readonly VideoThemePatch[];
+  frame?: number;
+};
+
 function _renderStockUnderTheme({
   request,
   themeId,
   patches = [],
   frame = 90,
-}: Readonly<{
-  request: StockRequest;
-  themeId: "figtree-studio" | "inter-studio";
-  patches?: readonly VideoThemePatch[];
-  frame?: number;
-}>): string {
+}: Readonly<RenderStockUnderThemeOptions>): string {
   return renderToStaticMarkup(
     <VideoThemeProvider
       source={{
@@ -47,6 +49,15 @@ function _renderStockUnderTheme({
     </VideoThemeProvider>,
   );
 }
+
+test("sentinel markup detector catches HTML entity-encoded quoted classic inline font families", () => {
+  const encodedMarkup =
+    '<div style="color:#fff;font-family:&#x27;Figtree&#x27;, sans-serif">x</div>';
+  assert.deepEqual(
+    SentinelVideoTheme.findClassicFontFamiliesInMarkup(encodedMarkup),
+    ["font-family Figtree"],
+  );
+});
 
 test("raw graphic text and code roles emit zero classic font families under studio sentinels", () => {
   const figtreeMarkup = _renderStockUnderTheme({
