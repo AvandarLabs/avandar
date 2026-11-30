@@ -36,5 +36,3 @@ export const Route = createFileRoute("/_auth/$workspaceSlug")({
 function WorkspaceRootLayout() {
   return <RootLayout mode="workspace" />;
 }
-
-export const WorkspaceRootRouteAPI = Route;
