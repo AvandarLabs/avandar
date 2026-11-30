@@ -342,6 +342,71 @@ test("selecting an overflowing measured face shows fit diagnostics, marks previe
   }
 });
 
+test("switching to JetBrains Mono in a motion modal marks background cards stale without crashing the page", async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => {
+    pageErrors.push(error);
+  });
+  await page.goto("/motion.html?theme=figtree-studio");
+  await page
+    .getByRole("button", { name: /^Explore / })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("tab", { name: "Design tokens" }).click();
+  await expect(dialog.locator(".dialog-canvas svg").first()).toBeAttached();
+  const primaryRow = dialog
+    .getByRole("region", { name: "Look and feel" })
+    .locator('[data-token-path="atomic.fontFamily.primary"]');
+  await primaryRow
+    .getByRole("combobox", { name: "Font face · Primary" })
+    .click();
+  await page
+    .getByRole("option", { name: /^JetBrains Mono \(Measured/ })
+    .click();
+  await expect(dialog.locator('[data-editor-fit-alert="true"]')).toBeVisible();
+  await expect(dialog.locator('[data-stale-preview="true"]')).toBeVisible();
+  await expect(
+    page.locator('.motion-card [data-card-fit-stale="true"]').first(),
+  ).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test("changing graphic font family on the Avandar theme updates the open motion modal without crashing background cards", async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => {
+    pageErrors.push(error);
+  });
+  await page.goto("/motion.html?theme=avandar");
+  await page
+    .getByRole("button", { name: /^Explore / })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("tab", { name: "Design tokens" }).click();
+  await expect(dialog.getByRole("combobox", { name: "Theme" })).toHaveValue(
+    "Avandar (built-in)",
+  );
+  const graphicFontRow = dialog
+    .getByRole("region", { name: "Look and feel" })
+    .locator('[data-token-path="atomic.fontFamily.arial"]');
+  await graphicFontRow
+    .getByRole("combobox", { name: "Font face · Classic Arial (graphic)" })
+    .click();
+  await page.getByRole("option", { name: /^Inter \(Measured/ }).click();
+  await expect(
+    dialog.locator('.dialog-canvas svg text[style*="Avandar Screen"]').first(),
+  ).toBeAttached({ timeout: 15000 });
+  await expect(
+    page.locator('.motion-card svg text[style*="Avandar Screen"]').first(),
+  ).toBeAttached({ timeout: 15000 });
+  expect(pageErrors).toEqual([]);
+});
+
 test("save as new theme writes a theme file, and saving it in place then editing shows no changed-on-disk notice", async ({
   page,
 }) => {

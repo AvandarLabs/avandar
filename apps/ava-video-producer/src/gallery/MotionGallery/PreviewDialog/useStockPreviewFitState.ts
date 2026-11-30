@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { useDocumentFontReadiness } from "../../../textMetrics/loading/useDocumentFontReadiness";
 import { ThemeDrafts } from "../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
@@ -42,18 +42,32 @@ type StockFitContext = {
 const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
 
 function useStockFitContext(
-  options: Readonly<{ presetId: string; request: Readonly<StockRequest> }>,
+  options: Readonly<{
+    presetId: string;
+    request: Readonly<StockRequest>;
+    isDeferred?: boolean;
+  }>,
 ): StockFitContext {
-  const { presetId, request } = options;
+  const { presetId, request, isDeferred = false } = options;
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
+  const themeInputs = useMemo(() => {
+    return { library, themeId, validDraft, hasIssues };
+  }, [library, themeId, validDraft, hasIssues]);
+  const deferredThemeInputs = useDeferredValue(themeInputs);
+  const activeInputs = isDeferred ? deferredThemeInputs : themeInputs;
   const snapshot = useMemo(() => {
     return ThemeDrafts.toSnapshot({
-      library,
-      themeId,
-      draft: validDraft,
+      library: activeInputs.library,
+      themeId: activeInputs.themeId,
+      draft: activeInputs.validDraft,
       itemId: presetId,
     });
-  }, [library, themeId, validDraft, presetId]);
+  }, [
+    activeInputs.library,
+    activeInputs.themeId,
+    activeInputs.validDraft,
+    presetId,
+  ]);
   const identity = useMemo(() => {
     return getStockPreviewFitIdentityFromSnapshot({
       presetId,
@@ -67,7 +81,7 @@ function useStockFitContext(
     themeSource: identity.themeSource,
     themeHash: identity.themeHash,
     dependencies: identity.dependencies,
-    hasIssues,
+    hasIssues: activeInputs.hasIssues,
   };
 }
 
@@ -95,10 +109,14 @@ function useStockLastValidFrame(
  * previews keep stale-labeled last frames and export identities match delivery.
  */
 export function useStockPreviewFitState(
-  options: Readonly<{ presetId: string; request: Readonly<StockRequest> }>,
+  options: Readonly<{
+    presetId: string;
+    request: Readonly<StockRequest>;
+    isDeferred?: boolean;
+  }>,
 ): StockPreviewFitState {
-  const { presetId, request } = options;
-  const context = useStockFitContext({ presetId, request });
+  const { presetId, request, isDeferred = false } = options;
+  const context = useStockFitContext({ presetId, request, isDeferred });
   const contentKey = useMemo(() => {
     return JSON.stringify(request);
   }, [request]);

@@ -4,6 +4,7 @@ import { getValueAtPath } from "../../videoTheme/getValueAtPath";
 import { makeDraftThemeTargetFromLibrary } from "../../videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
 import { TokenCatalog } from "../../videoTheme/tokenCatalog/TokenCatalog/TokenCatalog";
 import { getDocumentPathFromTokenPath } from "../getDocumentPathFromTokenPath/getDocumentPathFromTokenPath";
+import { isRecord } from "../isRecord";
 import { type ThemeDraft, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
 import { getTokenOverrideStateFromContext as _getOverrideState } from "./getTokenOverrideStateFromContext";
 import {
@@ -36,7 +37,10 @@ export const ESSENTIAL_TOKEN_PATHS = [
   "color.text",
   "atomic.fontFamily.primary",
   "atomic.fontFamily.code",
+  "atomic.fontFamily.arial",
+  "atomic.fontFamily.courier",
   "atomic.fontFamily.figtree",
+  "atomic.fontFamily.systemMono",
   "stroke.default",
   "stroke.scale",
   "corner.panel",
@@ -267,10 +271,34 @@ function _groupTokenRows(rows: readonly TokenRow[]): readonly TokenRowGroup[] {
     return { group, rows: grouped };
   });
 }
-/** The Essentials rows, in their fixed order. */
+function _isEssentialFontRowIncluded(
+  rows: readonly TokenRow[],
+  row: Readonly<TokenRow>,
+): boolean {
+  if (!row.path.startsWith("atomic.fontFamily.")) {
+    return true;
+  }
+  if (row.overrideState !== "none") {
+    return true;
+  }
+  const reference = `$${row.path}`;
+  return rows.some((candidate) => {
+    return (
+      candidate.definition.kind === "typeStyle" &&
+      isRecord(candidate.value) &&
+      candidate.value.family === reference
+    );
+  });
+}
+/**
+ * The Essentials rows, in their fixed order, keeping only font family tokens
+ * referenced by a text role or explicitly edited in the active scope.
+ */
 function _getEssentialRows(rows: readonly TokenRow[]): readonly TokenRow[] {
   return ESSENTIAL_TOKEN_PATHS.flatMap((path) => {
-    return rows.filter(propEq("path", path));
+    return rows.filter((row) => {
+      return row.path === path && _isEssentialFontRowIncluded(rows, row);
+    });
   });
 }
 /**

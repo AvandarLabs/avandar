@@ -8,7 +8,11 @@ import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { ThemeExportState } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
 import { FilmThemeMessages } from "../../showcase/FilmThemeMessages/FilmThemeMessages";
-import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
+import {
+  BUILT_IN_VIDEO_THEMES,
+  makeVideoThemeLibraryFromDocuments,
+} from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { getFontPickerOptionsFromRegistry } from "../controls/getFontPickerOptionsFromRegistry";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
@@ -117,6 +121,88 @@ test("primary and code atomic font rows surface in Essentials with accurate scop
   });
   assert.match(primaryScope, /1 graphic role and 1 stage role/);
   assert.match(primaryScope, /roles pointing elsewhere stay unchanged/);
+});
+
+test("avandar surfaces graphic font family tokens in Essentials before stage fonts so motion font edits update graphic roles", () => {
+  const resolved = DraftThemeResolution.makeDraftThemeResultFromDraft({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "avandar",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+  });
+  assert.equal(resolved.ok, true);
+  if (!resolved.ok) {
+    return;
+  }
+  const rows = TokenRows.listTokenRows({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "avandar",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+    merged: resolved.merged,
+    theme: resolved.theme,
+  });
+  const essentialFontPaths = TokenRows.getEssentialRows(rows)
+    .map(prop("path"))
+    .filter((path) => {
+      return path.startsWith("atomic.fontFamily.");
+    });
+  assert.deepEqual(essentialFontPaths, [
+    "atomic.fontFamily.arial",
+    "atomic.fontFamily.courier",
+    "atomic.fontFamily.figtree",
+    "atomic.fontFamily.systemMono",
+  ]);
+  const updatedDraft = ThemeDrafts.setTokenInDraft({
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+    tokenPath: "atomic.fontFamily.arial",
+    value: "inter",
+  });
+  const updatedSnapshot = ThemeDrafts.toSnapshot({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "avandar",
+    draft: updatedDraft,
+    itemId: "network-graph",
+  });
+  const fitReport = getStockRequestTextFitReport({
+    request: { preset: "network-graph", schemaVersion: 1 },
+    theme: updatedSnapshot,
+    revision: "avandar-inter",
+    item: "network-graph",
+    overrideIds: ["stock-network-graph"],
+  });
+  assert.equal(fitReport.ok, true);
+});
+
+test("studio themes hide unlinked legacy font tokens from Essentials", () => {
+  const resolved = DraftThemeResolution.makeDraftThemeResultFromDraft({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+  });
+  assert.equal(resolved.ok, true);
+  if (!resolved.ok) {
+    return;
+  }
+  const rows = TokenRows.listTokenRows({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+    merged: resolved.merged,
+    theme: resolved.theme,
+  });
+  const essentialFontPaths = TokenRows.getEssentialRows(rows)
+    .map(prop("path"))
+    .filter((path) => {
+      return path.startsWith("atomic.fontFamily.");
+    });
+  assert.deepEqual(essentialFontPaths, [
+    "atomic.fontFamily.primary",
+    "atomic.fontFamily.code",
+  ]);
 });
 
 test("DraftThemeResolution flags unsupported curated font weight as a role capability issue", () => {
