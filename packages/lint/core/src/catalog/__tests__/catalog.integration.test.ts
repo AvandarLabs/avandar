@@ -9,7 +9,7 @@ describe("canonical catalog", () => {
   it("includes every inventory ID once with unique documentation slugs", () => {
     const catalog = loadRuleCatalog();
     const expected = Object.entries({
-      common: 24,
+      common: 25,
       ts: 59,
       css: 1,
       sql: 7,
