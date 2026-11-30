@@ -8,7 +8,7 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defaultExclude, defineConfig } from "vitest/config";
-import { VitestOptimizeBarrels } from "./scripts/vitest-optimize-barrels/VitestOptimizeBarrels";
+import { VitestOptimizeBarrels } from "./tests/plugins/VitestOptimizeBarrels/VitestOptimizeBarrels";
 import type * as VitePluginAvaPluginsModule from "./scripts/vite-plugin-ava-plugins/vitePluginAvaPlugins";
 import type { ViteUserConfig } from "vitest/config";
 
