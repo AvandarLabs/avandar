@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * Guards the path a hosted agent reply takes: the user reads it with real
  * values, the stored thread keeps what the model wrote, and every later

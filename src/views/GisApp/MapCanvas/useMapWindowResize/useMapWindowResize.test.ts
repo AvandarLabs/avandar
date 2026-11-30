@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * Behavioral tests for resizing a live MapLibre map when its viewport or
  * canvas container changes size, including when a docked drawer shrinks the

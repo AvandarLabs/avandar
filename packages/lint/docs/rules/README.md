@@ -46,6 +46,7 @@ A rule page states, in this order:
 | [property-helper-callbacks](property-helper-callbacks.md) | avlint-ts-012 |
 | [single-line-doc-comment](single-line-doc-comment.md) | avlint-common-002 |
 | [straight-line-object-construction](straight-line-object-construction.md) | avlint-ts-013 |
+| [test-dom-environment-directive](test-dom-environment-directive.md) | avlint-ts-059 |
 | [top-level-function-declaration](top-level-function-declaration.md) | avlint-ts-006 |
 
 ## Rules without a page

@@ -118,7 +118,8 @@
     {
       "files": ["**/*.{ts,tsx}"],
       "rules": {
-        "avandar/export-key-jsdoc": "error"
+        "avandar/export-key-jsdoc": "error",
+        "avandar/test-dom-environment-directive": "error"
       }
     },
     {

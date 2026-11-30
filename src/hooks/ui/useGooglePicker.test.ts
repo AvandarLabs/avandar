@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Component, createElement } from "react";

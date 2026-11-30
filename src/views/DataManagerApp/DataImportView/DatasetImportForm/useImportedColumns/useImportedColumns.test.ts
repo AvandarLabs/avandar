@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { renderHook } from "@/test-utils";
 import { useImportedColumns } from "./useImportedColumns";

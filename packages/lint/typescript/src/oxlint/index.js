@@ -12,6 +12,7 @@ import propertyHelperCallbacks from "./rules/property-helper-callbacks.js";
 import requireDisableReason from "./rules/require-disable-reason.js";
 import singleLineShortJsdoc from "./rules/single-line-short-jsdoc.js";
 import straightLineObjectConstruction from "./rules/straight-line-object-construction.js";
+import testDomEnvironmentDirective from "./rules/test-dom-environment-directive.js";
 import topLevelFunctionDeclarations from "./rules/top-level-function-declarations.js";
 
 /**
@@ -35,6 +36,7 @@ const plugin = eslintCompatPlugin({
     "optional-array-candidates": optionalArrayCandidates,
     "error-class-suffix": errorClassSuffix,
     "require-disable-reason": requireDisableReason,
+    "test-dom-environment-directive": testDomEnvironmentDirective,
   },
 });
 export default plugin;

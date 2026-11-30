@@ -522,6 +522,9 @@ importers:
       googleapis:
         specifier: ^154.0.0
         version: 154.1.0
+      happy-dom:
+        specifier: ^20.9.0
+        version: 20.9.0
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0

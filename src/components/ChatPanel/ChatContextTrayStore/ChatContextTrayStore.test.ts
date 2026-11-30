@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /** Behavioral tests for the chat context tray's localStorage slot. */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ChatContextTrayStore } from "./ChatContextTrayStore";

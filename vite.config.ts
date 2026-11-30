@@ -8,8 +8,10 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defaultExclude, defineConfig } from "vitest/config";
+import { classifyFrontendTestFiles } from "./scripts/vitest-test-classifier/vitestTestClassifier";
 import { VitestOptimizeBarrels } from "./tests/plugins/VitestOptimizeBarrels/VitestOptimizeBarrels";
 import type * as VitePluginAvaPluginsModule from "./scripts/vite-plugin-ava-plugins/vitePluginAvaPlugins";
+import type { PluginOption } from "vite";
 import type { ViteUserConfig } from "vitest/config";
 
 // Read rather than import package.json so this does not depend on
@@ -33,6 +35,75 @@ const reactWithLinguiMacro = () => {
       plugins: ["@lingui/babel-plugin-lingui-macro"],
     },
   });
+};
+
+// In test mode, skip running Babel on files that do not import Lingui macros.
+// Vite's esbuild handles TypeScript and React automatic JSX natively, so only
+// files referencing `@lingui/` need the slower Babel macro pass.
+const reactWithLinguiMacroForTests = (): PluginOption[] => {
+  return reactWithLinguiMacro().map((plugin) => {
+    if (plugin.name !== "vite:react-babel" || !plugin.transform) {
+      return plugin;
+    }
+    const originalTransform = plugin.transform;
+    return {
+      ...plugin,
+      transform(code, id, options) {
+        if (!code.includes("@lingui/")) {
+          return null;
+        }
+        return typeof originalTransform === "function"
+          ? originalTransform.call(this, code, id, options)
+          : originalTransform.handler.call(this, code, id, options);
+      },
+    };
+  });
+};
+
+const createFrontendTestProjects = (
+  repoRootDir: string,
+): NonNullable<NonNullable<ViteUserConfig["test"]>["projects"]> => {
+  const classified = classifyFrontendTestFiles(repoRootDir);
+  // `scripts/test-runners/runFrontendTests.ts` executes `node-shared` and
+  // `dom-shared` with `--no-isolate`, and `node-isolated` and `dom-isolated`
+  // with default per-file fork isolation.
+  const projectDefinitions = [
+    {
+      name: "node-shared",
+      environment: "node",
+      setupFiles: "./tests/vitest.node.setup.ts",
+      include: [...classified["node-shared"]],
+    },
+    {
+      name: "node-isolated",
+      environment: "node",
+      setupFiles: "./tests/vitest.node.setup.ts",
+      include: [...classified["node-isolated"]],
+    },
+    {
+      name: "dom-shared",
+      environment: "./tests/vitestReusableHappyDomEnv.mjs",
+      setupFiles: "./tests/vitest.dom.shared.setup.ts",
+      include: [...classified["dom-shared"]],
+    },
+    {
+      name: "dom-isolated",
+      environment: "happy-dom",
+      setupFiles: "./tests/vitest.setup.ts",
+      include: [...classified["dom-isolated"]],
+    },
+  ];
+
+  return projectDefinitions
+    .filter((definition) => {
+      return definition.include.length > 0;
+    })
+    .map((definition) => {
+      return {
+        extends: true,
+        test: definition,
+      };
+    });
 };
 
 // Loads `vitePluginAvaPlugins` through Vite's module runner rather than a
@@ -104,7 +175,7 @@ export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
       mode === "test"
         ? [
             VitestOptimizeBarrels.createPlugin(import.meta.dirname),
-            reactWithLinguiMacro(),
+            ...reactWithLinguiMacroForTests(),
             lingui(),
           ]
         : [
@@ -264,9 +335,7 @@ export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
     publicDir: "public",
     test: {
       globals: true,
-      environment: "jsdom",
       globalSetup: "./tests/vitest.globalSetup.ts",
-      setupFiles: "./tests/vitest.setup.ts",
       exclude: [
         ...defaultExclude,
         "tests/e2e/**/*.spec.ts",
@@ -276,6 +345,14 @@ export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
         "packages/**",
         "**/*.executed.test.ts",
       ],
+      ...(mode === "test"
+        ? {
+            // Partition pure tests into shared non-isolated workers and keep
+            // tests with module mocks, env/global mutations, or explicit
+            // environment overrides in isolated workers.
+            projects: createFrontendTestProjects(import.meta.dirname),
+          }
+        : {}),
     },
   };
 });

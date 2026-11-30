@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /** Behavioral tests for the reset payload built from live thread messages. */
 import { useThreadRuntime } from "@assistant-ui/react";
 import { useRouterState } from "@tanstack/react-router";

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** Tests per-dataset DuckDB operation leases and snapshot ownership. */
 
 import { afterEach, describe, expect, it } from "vitest";

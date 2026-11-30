@@ -67,7 +67,7 @@ it("resolves the catalog export from the packed tarball", () => {
       { cwd: directory, encoding: "utf8" },
     );
     expect(result.status, result.stderr).toBe(0);
-    expect(Number(result.stdout)).toBe(91);
+    expect(Number(result.stdout)).toBe(92);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

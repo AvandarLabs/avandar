@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * A results grid reads a per-period cell with the same period labels and
  * value formatting as the record page's period table.

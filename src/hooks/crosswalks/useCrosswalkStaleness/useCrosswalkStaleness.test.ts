@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { useCrosswalkStaleness } from "@/hooks/crosswalks/useCrosswalkStaleness/useCrosswalkStaleness";

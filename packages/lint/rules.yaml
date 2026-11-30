@@ -284,6 +284,17 @@ rules:
       - 3
     owner: lint
     boundary: Reports any class extending `Error` or a class named `*Error` without the suffix; renames module-private class declarations whose references all stay in the file; exported classes, string contracts, reflective names and collisions are reported without a fix
+  - id: avlint-ts-059
+    slug: test-dom-environment-directive
+    title: Frontend `.ts` tests that use DOM globals declare the happy-dom environment
+    scope: Frontend `.test.ts` files
+    applicability:
+      - typescript
+    repair: safe
+    phases:
+      - 3
+    owner: lint
+    boundary: Unresolved read of a closed set of browser-only globals in a frontend `.test.ts` file with no Vitest environment directive; typeof probes, shadowed names and node-overlapping globals are ignored; inserts the directive as the first line
   - id: avlint-common-003
     slug: no-em-dashes
     title: No em dashes

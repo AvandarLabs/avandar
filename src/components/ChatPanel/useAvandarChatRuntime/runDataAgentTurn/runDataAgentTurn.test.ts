@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { definePlugin } from "@avandar/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
