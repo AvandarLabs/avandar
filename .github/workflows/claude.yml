@@ -176,6 +176,11 @@ jobs:
         # Checks
         --allowedTools "Bash(pnpm type-check:*),Bash(pnpm lint:*),Bash(pnpm test:*),Bash(pnpm format:*)"
         --allowedTools "Bash(pnpm exec tsc:*),Bash(pnpm exec vitest:*),Bash(pnpm exec oxlint:*)"
+        # Sandbox diagnostics. findmnt lists the mounts Claude Code's sandbox
+        # sets up for each Bash command, such as folders it makes read-only.
+        # It takes no file path, so the checkout-only read limit on grep and
+        # cat does not stop it, and it cannot change anything.
+        --allowedTools "Bash(findmnt:*)"
         # Generators and Lingui catalogs (ava new only, never ava supabase)
         --allowedTools "Bash(pnpm new:component:*),Bash(pnpm new:route:*),Bash(pnpm build:ava-cli:*),Bash(ava new:*)"
         --allowedTools "Bash(pnpm i18n:extract:*),Bash(pnpm i18n:compile:*)"
