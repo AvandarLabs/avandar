@@ -165,8 +165,8 @@ jobs:
       # its e, r, and w commands, so it can replace text but not run commands
       # or touch other files.
       INTERNAL_ARGS: |
-        # Git: rename, undo, and sync with other @claude jobs
-        --allowedTools "Bash(git mv:*),Bash(git restore:*),Bash(git reset:*)"
+        # Git: rename, delete, undo, and sync with other @claude jobs
+        --allowedTools "Bash(git mv:*),Bash(git rm:*),Bash(git restore:*),Bash(git reset:*)"
         --allowedTools "Bash(claude-sync-branch),Bash(git fetch origin),Bash(git rebase --continue),Bash(git rebase --abort),Bash(git merge:*)"
         # Files. Edit(./**) covers Edit and Write inside the checkout and
         # nowhere else. The env scrub turns off the action's acceptEdits mode,
@@ -201,7 +201,8 @@ jobs:
         For find-and-replace across files, run claude-replace [--fixed]
         <pattern> <replacement> [<pathspec>...], which edits every tracked file
         that matches, then review git diff. For a single file, sed --sandbox -i
-        also works. Plain sed, git grep, and xargs are not allowed.
+        also works. To move or rename files, use git mv. To delete tracked
+        files, use git rm. Plain rm, sed, git grep, and xargs are not allowed.
       FORK_PROMPT: >-
         This PR comes from a fork, so you are read-only: you can review code and
         answer questions, but you cannot edit files, commit, push, or run
