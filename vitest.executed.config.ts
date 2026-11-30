@@ -5,18 +5,16 @@ import { defineConfig } from "vitest/config";
  * Vitest project for tests that execute real SQL. Separate from the default
  * jsdom project because DuckDB cannot run under jsdom.
  *
- * This does not reuse `./tests/vitest.setup.ts`: that file touches DOM
- * globals (`window.matchMedia`, `window.ResizeObserver`, jest-dom matchers,
- * React Testing Library cleanup) that do not exist under `environment:
- * "node"`. Instead `./tests/vitest.executed.setup.ts` carries over only the
- * runtime-independent parts, loading `.env.development` and defining the
- * `toHaveSameMembers` matcher, so a later executed test can still use them.
+ * Environment variables from `.env.development` are loaded once in
+ * `./tests/vitest.globalSetup.ts`, and `./tests/vitest.executed.setup.ts`
+ * registers the runtime-independent `toHaveSameMembers` matcher.
  */
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
     environment: "node",
+    globalSetup: "./tests/vitest.globalSetup.ts",
     setupFiles: "./tests/vitest.executed.setup.ts",
     include: ["**/*.executed.test.ts"],
     exclude: ["node_modules/**", "apps/**", "packages/**", "tests/e2e/**"],
