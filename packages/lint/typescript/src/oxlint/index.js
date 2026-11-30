@@ -11,6 +11,7 @@ import privateHelperPrefix from "./rules/private-helper-prefix.js";
 import propertyHelperCallbacks from "./rules/property-helper-callbacks.js";
 import singleLineShortJsdoc from "./rules/single-line-short-jsdoc.js";
 import straightLineObjectConstruction from "./rules/straight-line-object-construction.js";
+import testDomEnvironmentDirective from "./rules/test-dom-environment-directive.js";
 import topLevelFunctionDeclarations from "./rules/top-level-function-declarations.js";
 
 /**
@@ -33,6 +34,7 @@ const plugin = eslintCompatPlugin({
     "straight-line-object-construction": straightLineObjectConstruction,
     "optional-array-candidates": optionalArrayCandidates,
     "error-class-suffix": errorClassSuffix,
+    "test-dom-environment-directive": testDomEnvironmentDirective,
   },
 });
 export default plugin;

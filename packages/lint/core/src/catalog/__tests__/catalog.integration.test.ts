@@ -10,7 +10,7 @@ describe("canonical catalog", () => {
     const catalog = loadRuleCatalog();
     const expected = Object.entries({
       common: 24,
-      ts: 58,
+      ts: 59,
       css: 1,
       sql: 7,
     }).flatMap(([namespace, count]) => {

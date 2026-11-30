@@ -106,6 +106,25 @@ when the gate matches.
   detection. Package entry points and import-map aliases retain their existing
   resolver checks; extension repair is not proven by the native detector.
 
+### Phase: Vitest isolation classifier
+
+- **Gate:** the diff adds or changes a `*.test.ts(x)` file outside `apps/`,
+  `packages/`, and `tests/e2e/`, or changes
+  `scripts/vitest-test-classifier/`. Skip otherwise.
+- **Rule 1:** a test that introduces a new reason to need a fresh module graph
+  (a new storage library, a new global it mutates, a mock helper in a shared
+  fixture) must add that pattern to `DIRECT_ISOLATION_PATTERN` or
+  `IMPORTED_MOCK_PATTERN` in
+  `scripts/vitest-test-classifier/vitestTestClassifier.ts`, with a case in
+  `vitestTestClassifier.test.ts`. Otherwise the file runs in a shared
+  `--no-isolate` pool and leaks state into unrelated files.
+- **Rule 2:** a test file that is not isolated must not depend on module-level
+  singleton state set by another file. Flag a shared-pool test that reads a
+  store, cache, or registry it did not create or reset, unless the file has
+  `// @vitest-isolate`.
+- **Not a finding:** a missing `// @vitest-environment happy-dom` line. The
+  `avandar/test-dom-environment-directive` lint rule reports and autofixes it.
+
 ### Phase: model directory layout
 
 - **Gate:** the diff touches any file under `shared/models/` or
