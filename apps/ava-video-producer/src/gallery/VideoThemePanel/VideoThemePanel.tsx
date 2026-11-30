@@ -2,10 +2,14 @@ import { useRef, useState } from "react";
 import { reloadThenFocus } from "../../videoThemeEditor/ThemeBar/themeBarHelpers/themeBarHelpers";
 import { VideoThemeEditor } from "../../videoThemeEditor/VideoThemeEditor/VideoThemeEditor";
 import { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
-import { ThemePanelHeader } from "./ThemePanelHeader";
+import { ThemePanelFitReport, ThemePanelHeader } from "./ThemePanelHeader";
 import css from "./VideoThemePanel.module.css";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
-import type { ThemeEditScope } from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import type { ProposedFitFixEvaluation } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
+import type {
+  ThemeDraft,
+  ThemeEditScope,
+} from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import type { EditorItem } from "../../videoThemeEditor/VideoThemeEditor/EditorToolbar/EditorToolbar";
 import type { ReactNode } from "react";
 
@@ -15,6 +19,7 @@ type Props = Readonly<{
   item: EditorItem;
   usedTokens: readonly string[];
   currentFitIssues?: readonly FilmTextFitIssue[];
+  evaluateDraft?: (candidateDraft: ThemeDraft) => ProposedFitFixEvaluation;
 }>;
 
 /**
@@ -26,6 +31,7 @@ export function VideoThemePanel({
   item,
   usedTokens,
   currentFitIssues = EMPTY_FIT_ISSUES,
+  evaluateDraft,
 }: Props): ReactNode {
   const gallery = useGalleryVideoTheme();
   const [scope, setScope] = useState<ThemeEditScope>({ kind: "theme" });
@@ -47,12 +53,20 @@ export function VideoThemePanel({
         scope={scope}
         item={item}
         usedTokens={usedTokens}
+        currentFitIssues={currentFitIssues}
         header={
           <ThemePanelHeader
             gallery={gallery}
             barRef={barRef}
-            currentFitIssues={currentFitIssues}
             onReloadTheme={reloadTheme}
+          />
+        }
+        fitReport={
+          <ThemePanelFitReport
+            gallery={gallery}
+            scope={scope}
+            currentFitIssues={currentFitIssues}
+            evaluateDraft={evaluateDraft}
           />
         }
         onDraftChange={gallery.setDraft}

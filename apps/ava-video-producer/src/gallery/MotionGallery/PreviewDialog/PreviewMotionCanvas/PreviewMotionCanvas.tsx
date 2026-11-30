@@ -4,6 +4,7 @@ import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/Vi
 import css from "./PreviewMotionCanvas.module.css";
 import { StockPreviewStatus } from "./StockPreviewStatus/StockPreviewStatus";
 import type { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
+import type { ProposedFitFix } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type { StockPreviewFitState } from "../useStockPreviewFitState";
 import type { ReactNode } from "react";
 
@@ -11,6 +12,8 @@ type Props = {
   fitState: StockPreviewFitState;
   frame: number;
   usage: ReturnType<typeof useObservedTokenUsage>;
+  proposedFixes?: readonly ProposedFitFix[];
+  onApplyFix?: (fix: ProposedFitFix) => void;
 };
 
 /**
@@ -21,12 +24,18 @@ export function PreviewMotionCanvas({
   fitState,
   frame,
   usage,
+  proposedFixes,
+  onApplyFix,
 }: Readonly<Props>): ReactNode {
   const { renderedFrame, isPreviewStale } = fitState;
   return (
     <div className={css.previewMotionCanvasDialogStage}>
       <div className={css.previewMotionCanvasDialogCanvas}>
-        <StockPreviewStatus fitState={fitState} />
+        <StockPreviewStatus
+          fitState={fitState}
+          proposedFixes={proposedFixes}
+          onApplyFix={onApplyFix}
+        />
         {isPreviewStale ? (
           <p
             className={css.previewMotionCanvasStale}

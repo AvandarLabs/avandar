@@ -22,15 +22,15 @@
 }
 
 .motionCardPreviewCardFitBlocked {
-  align-items: center;
+  align-items: flex-end;
   background: var(--atlas-color-still-placeholder);
   color: var(--atlas-color-still-placeholder-text);
   display: flex;
-  font-size: var(--atlas-font-size-12);
+  font-size: var(--atlas-font-size-13);
   font-weight: var(--atlas-font-weight-500);
   inset: 0;
   justify-content: center;
-  padding: var(--atlas-space-12);
+  padding: var(--atlas-space-16);
   position: absolute;
   text-align: center;
 }

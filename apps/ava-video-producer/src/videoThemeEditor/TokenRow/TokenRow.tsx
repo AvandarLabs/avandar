@@ -4,9 +4,11 @@ import { TokenControl } from "../TokenControl";
 import { useTokenEditor } from "../TokenEditorContext";
 import { TokenRows } from "../TokenRows/TokenRows";
 import { type TokenRow } from "../TokenRows/TokenRows.types";
+import { getFitIssuesForTokenRow } from "./getFitIssuesForTokenRow";
 import { getFontFamilyScopeFromRows } from "./getFontFamilyScopeFromRows";
 import { ItemOverrideNote } from "./ItemOverrideNote/ItemOverrideNote";
 import css from "./TokenRow.module.css";
+import { TokenRowFitIssue } from "./TokenRowFitIssue/TokenRowFitIssue";
 import { TokenRowHeader } from "./TokenRowHeader/TokenRowHeader";
 import { TokenRowIssue } from "./TokenRowIssue/TokenRowIssue";
 import { useTokenRowLabel } from "./useTokenRowLabel";
@@ -44,6 +46,12 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
     issues: editor.issues,
     tokenPath: row.path,
   });
+  const fitGuidance = getFitIssuesForTokenRow({
+    row,
+    rows: editor.rows,
+    fitIssues: editor.fitIssues,
+  });
+  const hasProblem = issue !== undefined || fitGuidance !== undefined;
   const isInherited =
     editor.scope.kind === "item" && row.overrideState === "none";
   const scopeLabel =
@@ -57,8 +65,13 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
   });
   return (
     <div
-      className={clsx(css.tokenRow, isInherited && css.tokenRowInherited)}
+      className={clsx(
+        css.tokenRow,
+        isInherited && css.tokenRowInherited,
+        hasProblem && css.tokenRowHasIssue,
+      )}
       data-token-path={row.path}
+      data-token-has-issue={hasProblem ? "true" : undefined}
     >
       <TokenRowHeader
         row={row}
@@ -67,7 +80,7 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
         hasIssue={issue !== undefined}
       />
       {row.itemOverride ? <ItemOverrideNote label={label} /> : null}
-      <RowIssueContext.Provider value={issue !== undefined}>
+      <RowIssueContext.Provider value={hasProblem}>
         <TokenControl row={row} label={label} />
       </RowIssueContext.Provider>
       <p className={css.tokenRowMeta}>
@@ -75,6 +88,9 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
       </p>
       {issue ? (
         <TokenRowIssue issue={issue} kind={row.definition.kind} />
+      ) : null}
+      {!issue && fitGuidance ? (
+        <TokenRowFitIssue guidance={fitGuidance} />
       ) : null}
     </div>
   );

@@ -211,3 +211,37 @@ test("makeCatalogFitFixturesFromContracts emits defaultInput plus every declared
   });
   assert.equal(fixtures[0].check(), true);
 });
+
+test("makeCatalogFitFixturesFromContracts excludes legacy CJK, emoji, and Greek stress fixtures when requested", () => {
+  const library = makeVideoThemeLibraryFromDocuments([]);
+  const allFixtures = makeCatalogFitFixturesFromContracts({
+    library,
+    themeId: "figtree-studio",
+    draft: EMPTY_THEME_DRAFT,
+    revision: "rev-all",
+    contracts: {
+      "paired-contrast": stockContracts["paired-contrast"],
+      "journal-receipts": stockContracts["journal-receipts"],
+    },
+  });
+  const supportedOnly = makeCatalogFitFixturesFromContracts({
+    library,
+    themeId: "figtree-studio",
+    draft: EMPTY_THEME_DRAFT,
+    revision: "rev-supported",
+    excludeLegacyScriptStressFixtures: true,
+    contracts: {
+      "paired-contrast": stockContracts["paired-contrast"],
+      "journal-receipts": stockContracts["journal-receipts"],
+    },
+  });
+  const allIds = allFixtures.map(prop("id"));
+  const supportedIds = supportedOnly.map(prop("id"));
+  assert.ok(allIds.includes("paired-contrast:dense"));
+  assert.ok(allIds.includes("journal-receipts:changed"));
+  assert.ok(!supportedIds.includes("paired-contrast:dense"));
+  assert.ok(!supportedIds.includes("journal-receipts:changed"));
+  assert.ok(supportedIds.includes("paired-contrast:default"));
+  assert.ok(supportedIds.includes("paired-contrast:minimum"));
+  assert.ok(supportedIds.includes("journal-receipts:default"));
+});

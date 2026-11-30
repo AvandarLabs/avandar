@@ -10,6 +10,7 @@ import { isReducedMotionPreferred } from "../../isReducedMotionPreferred";
 import { PreviewMotionCanvas } from "../PreviewMotionCanvas/PreviewMotionCanvas";
 import { PreviewPlaybackControls } from "../PreviewPlaybackControls/PreviewPlaybackControls";
 import type { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
+import type { ProposedFitFix } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type { StockPreviewFitState } from "../useStockPreviewFitState";
 
 type Props = {
@@ -17,6 +18,8 @@ type Props = {
   initialPlaying: boolean;
   loopFrames: number;
   usage: ReturnType<typeof useObservedTokenUsage>;
+  proposedFixes?: readonly ProposedFitFix[];
+  onApplyFix?: (fix: ProposedFitFix) => void;
 };
 
 function usePlayingUnlessReducedMotion(
@@ -50,6 +53,8 @@ export function PreviewMotionStage({
   initialPlaying,
   loopFrames,
   usage,
+  proposedFixes,
+  onApplyFix,
 }: Readonly<Props>): ReactNode {
   const [playing, setPlaying] = usePlayingUnlessReducedMotion(initialPlaying);
   const [frame, setFrame] = useFrames({
@@ -58,7 +63,13 @@ export function PreviewMotionStage({
   });
   return (
     <>
-      <PreviewMotionCanvas fitState={fitState} frame={frame} usage={usage} />
+      <PreviewMotionCanvas
+        fitState={fitState}
+        frame={frame}
+        usage={usage}
+        proposedFixes={proposedFixes}
+        onApplyFix={onApplyFix}
+      />
       <PreviewPlaybackControls
         playing={playing}
         setPlaying={setPlaying}

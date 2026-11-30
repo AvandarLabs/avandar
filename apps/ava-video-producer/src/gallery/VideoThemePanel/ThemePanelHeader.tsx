@@ -1,40 +1,37 @@
 import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
 import { FitReportPanel } from "../../videoThemeEditor/FitReportPanel/FitReportPanel";
 import { FontFitStatus } from "../../videoThemeEditor/FontFitStatus/FontFitStatus";
+import { useProposedFitFixes } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/useProposedFitFixes";
 import { ChangedOnDiskBanner } from "../../videoThemeEditor/ThemeBar/ChangedOnDiskBanner/ChangedOnDiskBanner";
 import { ThemeBar } from "../../videoThemeEditor/ThemeBar/ThemeBar";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
+import type { ProposedFitFixEvaluation } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
+import type {
+  ThemeDraft,
+  ThemeEditScope,
+} from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import type { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
 import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type HeaderProps = Readonly<{
   gallery: ReturnType<typeof useGalleryVideoTheme>;
   barRef: RefObject<HTMLDivElement | null>;
-  currentFitIssues: readonly FilmTextFitIssue[];
   onReloadTheme: () => void;
 }>;
 
-/**
- * The theme bar, changed-on-disk banner, current-item fit diagnostics, and
- * revision-keyed background catalog fit report above the editor rows.
- */
+type FitReportProps = Readonly<{
+  gallery: ReturnType<typeof useGalleryVideoTheme>;
+  scope: ThemeEditScope;
+  currentFitIssues: readonly FilmTextFitIssue[];
+  evaluateDraft?: (candidateDraft: ThemeDraft) => ProposedFitFixEvaluation;
+}>;
+
+/** The theme bar and changed-on-disk banner pinned above the editor toolbar. */
 export function ThemePanelHeader({
   gallery,
   barRef,
-  currentFitIssues,
   onReloadTheme,
-}: Props): ReactNode {
-  const catalogReport = useCatalogFitReport({
-    library: gallery.library,
-    themeId: gallery.themeId,
-    draft: gallery.validDraft,
-    hasCapabilityIssues: gallery.hasIssues,
-  });
-  const savePolicy = FontFitStatus.getThemeSavePolicy({
-    hasCapabilityIssues: gallery.hasIssues,
-    currentItemFitIssues: currentFitIssues,
-    catalogFailedCount: catalogReport.failed,
-  });
+}: HeaderProps): ReactNode {
   return (
     <>
       <ThemeBar
@@ -51,11 +48,6 @@ export function ThemePanelHeader({
           return void gallery.copyThemeJson();
         }}
       />
-      <FitReportPanel
-        currentFitIssues={currentFitIssues}
-        catalogReport={catalogReport}
-        savePolicy={savePolicy}
-      />
       {gallery.isChangedOnDisk ? (
         <ChangedOnDiskBanner
           onKeep={gallery.keepDraft}
@@ -64,5 +56,47 @@ export function ThemePanelHeader({
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Current-item text-fit diagnostics, save warning, and background catalog
+ * summary rendered unpinned below the sticky theme header so alerts never clip.
+ */
+export function ThemePanelFitReport({
+  gallery,
+  scope,
+  currentFitIssues,
+  evaluateDraft,
+}: FitReportProps): ReactNode {
+  const catalogReport = useCatalogFitReport({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.validDraft,
+    hasCapabilityIssues: gallery.hasIssues,
+  });
+  const savePolicy = FontFitStatus.getThemeSavePolicy({
+    hasCapabilityIssues: gallery.hasIssues,
+    currentItemFitIssues: currentFitIssues,
+    catalogFailedCount: catalogReport.failed,
+  });
+  const proposedFixes = useProposedFitFixes({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.draft,
+    scope,
+    issues: currentFitIssues,
+    evaluateDraft,
+  });
+  return (
+    <FitReportPanel
+      currentFitIssues={currentFitIssues}
+      catalogReport={catalogReport}
+      savePolicy={savePolicy}
+      proposedFixes={proposedFixes}
+      onApplyFix={(fix) => {
+        gallery.setDraft(fix.draft);
+      }}
+    />
   );
 }

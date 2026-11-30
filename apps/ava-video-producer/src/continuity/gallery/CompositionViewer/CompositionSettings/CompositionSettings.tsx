@@ -99,16 +99,20 @@ export function CompositionSettings({
   tab,
   onTabChange,
 }: Readonly<Props>): ReactNode {
+  const { hasIssues, draftIssueCount } = useGalleryVideoTheme();
   const { isScene, exportTheme, theme } = useCompositionDraftTheme({
     selected,
     player,
     appearance,
   });
+  const capabilityCount = draftIssueCount ?? (hasIssues ? 1 : 0);
+  const tokenIssueCount = theme.fitIssues.length + capabilityCount;
   return (
     <div {..._makeCompositionDataAttributes(theme)}>
       <AtlasPanelTabs
         tab={tab}
         onTabChange={onTabChange}
+        tokenIssueCount={isScene ? 0 : tokenIssueCount}
         details={
           <CompositionSettingsDetails
             id={selected.id}

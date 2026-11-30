@@ -84,6 +84,7 @@ export function useCatalogFitReport(
           themeId,
           draft,
           revision,
+          excludeLegacyScriptStressFixtures: true,
         }),
       });
       startTransition(() => {

@@ -350,6 +350,9 @@ test("switching to JetBrains Mono in a motion modal marks background cards stale
     pageErrors.push(error);
   });
   await page.goto("/motion.html?theme=figtree-studio");
+  await expect(page.locator(".motion-card svg").first()).toBeAttached({
+    timeout: 15000,
+  });
   await page
     .getByRole("button", { name: /^Explore / })
     .first()
@@ -366,11 +369,39 @@ test("switching to JetBrains Mono in a motion modal marks background cards stale
   await page
     .getByRole("option", { name: /^JetBrains Mono \(Measured/ })
     .click();
-  await expect(dialog.locator('[data-editor-fit-alert="true"]')).toBeVisible();
+  await expect(dialog.locator('[data-editor-fit-alert="true"]')).toContainText(
+    "How to fix:",
+  );
+  await expect(
+    dialog.locator('[data-editor-fit-alert="true"] [data-proposed-fix]'),
+  ).toHaveCount(3);
+  await expect(primaryRow).toHaveAttribute("data-token-has-issue", "true");
+  await expect(
+    primaryRow.locator('[data-token-fit-guidance="true"]'),
+  ).toContainText("How to fix:");
+  await expect(
+    dialog.locator('[data-catalog-fit-report="true"]'),
+  ).not.toContainText(/shipped catalog fixtures|arbitrary user content/i);
   await expect(dialog.locator('[data-stale-preview="true"]')).toBeVisible();
   await expect(
     page.locator('.motion-card [data-card-fit-stale="true"]').first(),
   ).toBeVisible();
+  await dialog.getByRole("tab", { name: "Details" }).click();
+  await expect(
+    dialog.locator('[data-tokens-error-badge="true"]'),
+  ).toBeVisible();
+  await dialog
+    .locator('[data-text-fit-error="true"]')
+    .getByRole("button", { name: /Apply fix: Increase line spacing/ })
+    .click();
+  await expect(dialog.locator('[data-text-fit-error="true"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-tokens-error-badge="true"]')).toHaveCount(
+    0,
+  );
+  await expect(dialog.locator('[data-stale-preview="true"]')).toHaveCount(0);
+  await expect(
+    dialog.locator('.dialog-canvas svg text[style*="Avandar Circuit"]').first(),
+  ).toBeAttached({ timeout: 15000 });
   expect(pageErrors).toEqual([]);
 });
 

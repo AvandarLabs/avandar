@@ -1,7 +1,15 @@
 import { clsx } from "clsx";
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
+import { useProposedFitFixes } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/useProposedFitFixes";
+import {
+  ThemeDrafts,
+  type ThemeDraft,
+  type ThemeEditScope,
+} from "../../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { useRememberedPanelTab } from "../../../AtlasLayout/AtlasPanelTabs/useRememberedPanelTab";
+import { useGalleryVideoTheme } from "../../../GalleryVideoTheme/useGalleryVideoTheme";
 import {
   useStockPreviewFitState,
   type StockPreviewFitState,
@@ -9,8 +17,10 @@ import {
 import { MotionPreviewTabs } from "./MotionPreviewTabs";
 import css from "./PreviewDialogContent.module.css";
 import { PreviewMotionStage } from "./PreviewMotionStage";
+import type { FilmTextFitIssue } from "../../../../showcase/textFit/filmTextFit.types";
 import type { StockRequest } from "../../../../stock/contracts/StockContract.types";
 import type { StockPresetId } from "../../../../stock/stockEntry";
+import type { ProposedFitFix } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type { ContentDraft } from "../../ContentControls/ContentDraftModule/ContentDraftModule";
 import type { Preset } from "../../Preset.types";
 
@@ -47,6 +57,53 @@ function _makeDialogDataAttributes(
   };
 }
 
+const WHOLE_THEME_SCOPE: ThemeEditScope = { kind: "theme" };
+
+function useStockProposedFixes(
+  options: Readonly<{
+    presetId: StockPresetId;
+    request: StockRequest;
+    issues: readonly FilmTextFitIssue[];
+  }>,
+) {
+  const { presetId, request, issues } = options;
+  const gallery = useGalleryVideoTheme();
+  const evaluateDraft = useCallback(
+    (candidateDraft: ThemeDraft) => {
+      const snapshot = ThemeDrafts.toSnapshot({
+        library: gallery.library,
+        themeId: gallery.themeId,
+        draft: candidateDraft,
+        itemId: presetId,
+      });
+      const report = getStockRequestTextFitReport({
+        request,
+        theme: snapshot,
+        revision: "proposed-fix-check",
+        item: presetId,
+        overrideIds: [presetId],
+      });
+      return { ok: report.ok, issueCount: report.issues.length };
+    },
+    [gallery.library, gallery.themeId, presetId, request],
+  );
+  const proposedFixes = useProposedFitFixes({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.draft,
+    scope: WHOLE_THEME_SCOPE,
+    issues,
+    evaluateDraft,
+  });
+  const applyFix = useCallback(
+    (fix: ProposedFitFix) => {
+      gallery.setDraft(fix.draft);
+    },
+    [gallery],
+  );
+  return { evaluateDraft, proposedFixes, applyFix };
+}
+
 /**
  * Remounts for each motion to isolate playback, pending exports, fit status,
  * and the editor's scope.
@@ -68,6 +125,11 @@ export function PreviewDialogContent({
     } as StockRequest;
   }, [preset.id, contentState.resolvedInput]);
   const fitState = useStockPreviewFitState({ presetId: preset.id, request });
+  const { evaluateDraft, proposedFixes, applyFix } = useStockProposedFixes({
+    presetId: preset.id,
+    request,
+    issues: fitState.fitReport.issues,
+  });
   return (
     <div
       className={clsx("dialog-layout", tab === "tokens" && "is-token-panel")}
@@ -79,6 +141,8 @@ export function PreviewDialogContent({
           initialPlaying={initialPlaying}
           loopFrames={preset.loopFrames}
           usage={usage}
+          proposedFixes={proposedFixes}
+          onApplyFix={applyFix}
         />
       </div>
       <MotionPreviewTabs
@@ -88,6 +152,7 @@ export function PreviewDialogContent({
         isFitReady={fitState.isReady}
         usedTokens={usage.paths}
         currentFitIssues={fitState.fitReport.issues}
+        evaluateDraft={evaluateDraft}
       />
     </div>
   );

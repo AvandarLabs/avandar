@@ -6,10 +6,12 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { propEq } from "@avandar/utils";
+import { objectEntries, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DemoTheme } from "../../../gallery/HelperGallery/demos/DemoTheme";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { stockContracts } from "../../../stock/registry/stockContracts";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromLibrary } from "../../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { makeResolvedVideoThemeFromSource } from "../../makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -25,6 +27,8 @@ import {
 } from "../../videoFontRegistry/VideoFonts";
 import { VideoThemeProvider } from "../../VideoThemeProvider/VideoThemeProvider";
 import { getScopedVideoThemeSource } from "../../VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { VideoThemeSnapshots } from "../../VideoThemeSnapshots/VideoThemeSnapshots";
+import type { StockRequest } from "../../../stock/contracts/StockContract.types";
 import type { ResolvedTypeStyle } from "../../videoTheme.types";
 
 type RoleGenericStyleCheck = {
@@ -240,6 +244,75 @@ test("studio themes preserve admitted measured faces across nested override scop
     );
     assert.equal(nested.semantic.text.graphic.data.fontId, primaryFontId);
     assert.equal(nested.semantic.text.graphic.code.fontId, "jetbrainsMono");
+  });
+});
+
+const KNOWN_SVG_OVERLAP_PRESETS = new Set([
+  "aid-cargo-mode-handoff",
+  "argument-bridge",
+  "component-material-return",
+  "compute-capacity-consolidation",
+  "contact-window-overlap",
+  "disclosure-aperture",
+  "environmental-observation-gaps",
+  "gis-layer-intersection-tally",
+  "journal-receipts",
+  "linked-parameter-rehearsal",
+  "outreach-household-revisits",
+  "person-led-support-calendar",
+  "pooled-donor-allocation",
+  "portable-work-transfer",
+  "practice-to-work-sample",
+  "private-case-conversation",
+  "public-works-measurement-check",
+  "qualify-apparent-conflict",
+  "referral-return-acknowledgement",
+  "report-page-bind",
+  "resident-budget-ballots",
+  "school-cost-satchel",
+  "school-transition-rehearsal",
+  "shared-workshop-booking",
+  "term-limited-revenue-share",
+  "wide-table-to-observations",
+]);
+
+test("studio themes pass every geometry-clean default stock preset with zero font-metric regressions", () => {
+  const entries = objectEntries(stockContracts);
+  STUDIO_THEMES.forEach(({ id }) => {
+    const unexpectedFailures: string[] = [];
+    const unexpectedlyPassing: string[] = [];
+    entries.forEach(([presetId, contract]) => {
+      const snapshot = VideoThemeSnapshots.fromLibrary({
+        library: BUILT_IN_VIDEO_THEMES,
+        themeId: id,
+      });
+      const report = getStockRequestTextFitReport({
+        request: {
+          preset: presetId,
+          schemaVersion: 1,
+          input: contract.defaultInput,
+        } as StockRequest,
+        theme: snapshot,
+        revision: "studio-admission",
+        item: presetId,
+        overrideIds: [presetId],
+      });
+      const isKnownOverlap = KNOWN_SVG_OVERLAP_PRESETS.has(presetId);
+      if (!isKnownOverlap && !report.ok) {
+        unexpectedFailures.push(
+          `${presetId}: ${report.issues[0]?.slotId} (${report.issues[0]?.reason})`,
+        );
+      }
+      if (isKnownOverlap && report.ok) {
+        unexpectedlyPassing.push(presetId);
+      }
+    });
+    assert.deepEqual(unexpectedFailures, [], `${id} unexpected failures`);
+    assert.deepEqual(
+      unexpectedlyPassing,
+      [],
+      `${id} resolved known overlaps (remove from KNOWN_SVG_OVERLAP_PRESETS)`,
+    );
   });
 });
 

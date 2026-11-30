@@ -3,17 +3,21 @@
 }
 
 .previewMotionCanvasDialogCanvas {
+  align-content: start;
   composes: dialog-canvas from global;
   display: grid;
-  gap: var(--atlas-space-6);
+  gap: var(--atlas-space-8);
 }
 
 .previewMotionCanvasStale {
-  background: var(--mantine-color-yellow-light, var(--atlas-color-warning-bg));
-  border: var(--atlas-border-1) solid
-    var(--mantine-color-yellow-outline, var(--atlas-color-warning-border));
-  border-radius: var(--atlas-radius-4);
-  font-size: var(--mantine-font-size-xs, var(--atlas-font-size-12));
-  margin: 0;
-  padding: var(--atlas-space-6) var(--atlas-space-8);
+  background: var(--atlas-color-warning-banner-bg);
+  border: var(--atlas-border-1) solid var(--atlas-color-warning-banner-border);
+  border-radius: var(--atlas-radius-6);
+  color: var(--atlas-color-warning-banner-ink);
+  font-size: var(--atlas-font-size-13);
+  line-height: 1.45;
+  margin: var(--atlas-space-12) var(--atlas-space-16) 0;
+  padding: var(--atlas-space-10) var(--atlas-space-12);
+  position: relative;
+  z-index: var(--atlas-layer-2);
 }

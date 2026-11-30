@@ -1,0 +1,71 @@
+.proposedFitFixesRoot {
+  display: grid;
+  gap: var(--atlas-space-6);
+  margin-top: var(--atlas-space-4);
+}
+
+.proposedFitFixesHeading {
+  color: var(--mantine-color-red-9);
+  font-size: var(--atlas-font-size-12);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.proposedFitFixesList {
+  display: grid;
+  gap: var(--atlas-space-6);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.proposedFitFixesItem {
+  align-items: center;
+  background: var(--paper);
+  border: var(--atlas-border-1) solid var(--line);
+  border-radius: var(--atlas-radius-6);
+  color: var(--ink);
+  display: flex;
+  gap: var(--atlas-space-10);
+  justify-content: space-between;
+  padding: var(--atlas-space-8) var(--atlas-space-10);
+}
+
+.proposedFitFixesBody {
+  display: grid;
+  gap: var(--atlas-space-2);
+  min-width: 0;
+}
+
+.proposedFitFixesTitle {
+  color: var(--ink);
+  font-size: var(--atlas-font-size-13);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.proposedFitFixesDescription {
+  color: var(--muted);
+  font-size: var(--atlas-font-size-12);
+  line-height: 1.4;
+}
+
+.proposedFitFixesButton {
+  background: var(--ink);
+  border: var(--atlas-border-1) solid var(--ink);
+  border-radius: var(--atlas-radius-5);
+  color: var(--paper);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+  font-size: var(--atlas-font-size-12);
+  font-weight: 600;
+  line-height: 1.2;
+  padding: var(--atlas-space-6) var(--atlas-space-10);
+  white-space: nowrap;
+}
+
+.proposedFitFixesButton:focus-visible {
+  outline: var(--atlas-border-2) solid var(--ava-primary-7);
+  outline-offset: var(--atlas-space-2);
+}

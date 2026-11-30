@@ -1,20 +1,29 @@
 .stockPreviewStatusFitAlert {
+  align-content: start;
   background: var(--mantine-color-red-light, var(--atlas-color-danger-bg));
   border: var(--atlas-border-1) solid
     var(--mantine-color-red-outline, var(--atlas-color-danger-border));
-  border-radius: var(--atlas-radius-4);
+  border-radius: var(--atlas-radius-6);
+  color: var(--mantine-color-red-9);
   display: grid;
-  font-size: var(--mantine-font-size-xs, var(--atlas-font-size-12));
-  gap: var(--atlas-space-4);
-  padding: var(--atlas-space-8);
+  font-size: var(--atlas-font-size-14);
+  gap: var(--atlas-space-8);
+  line-height: 1.5;
+  margin: var(--atlas-space-16);
+  padding: var(--atlas-space-16);
+  position: relative;
+  z-index: var(--atlas-layer-2);
 }
 
 .stockPreviewStatusLoading {
-  background: var(--mantine-color-yellow-light, var(--atlas-color-warning-bg));
-  border: var(--atlas-border-1) solid
-    var(--mantine-color-yellow-outline, var(--atlas-color-warning-border));
-  border-radius: var(--atlas-radius-4);
-  font-size: var(--mantine-font-size-xs, var(--atlas-font-size-12));
-  margin: 0;
-  padding: var(--atlas-space-6) var(--atlas-space-8);
+  background: var(--atlas-color-warning-banner-bg);
+  border: var(--atlas-border-1) solid var(--atlas-color-warning-banner-border);
+  border-radius: var(--atlas-radius-6);
+  color: var(--atlas-color-warning-banner-ink);
+  font-size: var(--atlas-font-size-13);
+  line-height: 1.45;
+  margin: var(--atlas-space-12) var(--atlas-space-16) 0;
+  padding: var(--atlas-space-10) var(--atlas-space-12);
+  position: relative;
+  z-index: var(--atlas-layer-2);
 }

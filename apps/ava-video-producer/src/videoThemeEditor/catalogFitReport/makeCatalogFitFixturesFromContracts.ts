@@ -2,6 +2,7 @@ import { objectEntries } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
+import { hasUnsupportedLegacyStressScript } from "./hasUnsupportedLegacyStressScript";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type { CatalogFitFixture } from "./catalogFitReport.types";
@@ -17,6 +18,8 @@ type MakeCatalogFixturesOptions = {
   themeId: string;
   draft: ThemeDraft;
   revision: string;
+  /** Omits declared CJK, Greek, and emoji legacy stress fixtures. */
+  excludeLegacyScriptStressFixtures?: boolean;
   contracts?: Readonly<
     Partial<Record<StockPresetKey, (typeof stockContracts)[StockPresetKey]>>
   >;
@@ -75,7 +78,13 @@ function _makeFixtureCheck(
 export function makeCatalogFitFixturesFromContracts(
   options: Readonly<MakeCatalogFixturesOptions>,
 ): CatalogFitFixture[] {
-  const { library, themeId, draft, revision } = options;
+  const {
+    library,
+    themeId,
+    draft,
+    revision,
+    excludeLegacyScriptStressFixtures = false,
+  } = options;
   const entries: readonly StockContractEntry[] = options.contracts
     ? objectEntries(options.contracts).flatMap(([presetId, contract]) => {
         return contract ? ([[presetId, contract]] as const) : [];
@@ -91,17 +100,24 @@ export function makeCatalogFitFixturesFromContracts(
       draft,
       revision,
     });
-    const declaredFixtures = contract.fixtures.map((fixture) => {
-      return _makeFixtureCheck({
-        presetId,
-        fixtureId: fixture.id,
-        input: fixture.input,
-        library,
-        themeId,
-        draft,
-        revision,
+    const declaredFixtures = contract.fixtures
+      .filter((fixture) => {
+        return (
+          !excludeLegacyScriptStressFixtures ||
+          !hasUnsupportedLegacyStressScript(fixture.input)
+        );
+      })
+      .map((fixture) => {
+        return _makeFixtureCheck({
+          presetId,
+          fixtureId: fixture.id,
+          input: fixture.input,
+          library,
+          themeId,
+          draft,
+          revision,
+        });
       });
-    });
     return [defaultFixture, ...declaredFixtures];
   });
 }

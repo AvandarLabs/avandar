@@ -16,6 +16,7 @@ export type GalleryVideoThemeValue = VideoThemeDraftState &
      */
     galleryTheme: ResolvedVideoTheme;
     hasIssues: boolean;
+    draftIssueCount?: number;
     copyThemeJson: () => Promise<void>;
   }>;
 

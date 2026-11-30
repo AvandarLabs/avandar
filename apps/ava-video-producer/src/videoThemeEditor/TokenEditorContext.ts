@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { type TokenRow } from "./TokenRows/TokenRows.types";
+import type { FilmTextFitIssue } from "../showcase/textFit/filmTextFit.types";
 import type {
   ResolvedVideoTheme,
   VideoThemeIssue,
@@ -13,6 +14,7 @@ export type TokenEditorContextValue = Readonly<{
   rows: readonly TokenRow[];
   theme: ResolvedVideoTheme;
   issues: readonly VideoThemeIssue[];
+  fitIssues: readonly FilmTextFitIssue[];
   /** Six-digit theme colours offered by colour pickers. */
   swatches: readonly string[];
   /** The previewed item, when the host has one. */

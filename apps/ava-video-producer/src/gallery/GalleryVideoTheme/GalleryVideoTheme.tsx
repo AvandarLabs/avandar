@@ -78,9 +78,17 @@ export function GalleryVideoTheme({ children }: Readonly<Props>): ReactNode {
       validDraft: valid.draft,
       galleryTheme: draftTheme.theme,
       hasIssues: !valid.isValid,
+      draftIssueCount: draftTheme.issues.length,
       copyThemeJson,
     };
-  }, [state, valid.draft, valid.isValid, draftTheme.theme, copyThemeJson]);
+  }, [
+    state,
+    valid.draft,
+    valid.isValid,
+    draftTheme.theme,
+    draftTheme.issues.length,
+    copyThemeJson,
+  ]);
   return (
     <FontHostProvider config={GALLERY_FONT_HOST}>
       <GalleryVideoThemeContext.Provider value={value}>

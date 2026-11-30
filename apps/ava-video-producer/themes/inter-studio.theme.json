@@ -13,7 +13,8 @@
       "atomic": {
         "fontFamily": {
           "primary": "inter",
-          "code": "jetbrainsMono"
+          "code": "jetbrainsMono",
+          "compact": "figtreeStudio"
         },
         "letterSpacing": {
           "wordReveal": -0.045
@@ -424,6 +425,26 @@
                   "size": "$fontSizes.3xs",
                   "weight": "$atomic.fontWeight.regular",
                   "letterSpacing": "$atomic.letterSpacing.headline",
+                  "numeric": "tabular-nums",
+                  "color": "$color.text"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "publication-snapshot-slice": {
+      "other": {
+        "video": {
+          "semantic": {
+            "text": {
+              "graphic": {
+                "data": {
+                  "family": "$atomic.fontFamily.compact",
+                  "size": "$fontSizes.3xs",
+                  "weight": "$atomic.fontWeight.regular",
+                  "lineHeight": "$lineHeights.md",
                   "numeric": "tabular-nums",
                   "color": "$color.text"
                 }

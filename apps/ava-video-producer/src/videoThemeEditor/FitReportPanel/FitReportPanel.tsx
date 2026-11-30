@@ -4,12 +4,15 @@ import css from "./FitReportPanel.module.css";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type { CatalogFitSnapshot } from "../catalogFitReport/catalogFitReport.types";
 import type { ThemeSavePolicy } from "../FontFitStatus/FontFitStatus.types";
+import type { ProposedFitFix } from "../FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type { ReactNode } from "react";
 
 type Props = {
   currentFitIssues: readonly FilmTextFitIssue[];
   catalogReport: CatalogFitSnapshot;
   savePolicy: ThemeSavePolicy;
+  proposedFixes?: readonly ProposedFitFix[];
+  onApplyFix?: (fix: ProposedFitFix) => void;
 };
 
 const MAX_DISPLAYED_ISSUES = 3;
@@ -22,6 +25,8 @@ export function FitReportPanel({
   currentFitIssues,
   catalogReport,
   savePolicy,
+  proposedFixes,
+  onApplyFix,
 }: Readonly<Props>): ReactNode {
   const diagnostics = currentFitIssues
     .slice(0, MAX_DISPLAYED_ISSUES)
@@ -32,7 +37,12 @@ export function FitReportPanel({
   }
   return (
     <div className={css.fitReportPanel}>
-      <CurrentFitDiagnostics diagnostics={diagnostics} />
+      <CurrentFitDiagnostics
+        diagnostics={diagnostics}
+        totalCount={currentFitIssues.length}
+        proposedFixes={proposedFixes}
+        onApplyFix={onApplyFix}
+      />
       {savePolicy.hasFitWarning && savePolicy.warningMessage ? (
         <p
           className={css.fitReportPanelWarning}
@@ -49,7 +59,7 @@ export function FitReportPanel({
           aria-live="polite"
           data-catalog-fit-report="true"
         >
-          {`Shipped catalog fixtures: ${catalogReport.checked} checked · ${catalogReport.pending} pending · ${catalogReport.failed} failed (arbitrary user content is not pre-tested).`}
+          {FontFitStatus.formatCatalogSummary(catalogReport)}
         </p>
       ) : null}
     </div>

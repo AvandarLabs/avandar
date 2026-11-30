@@ -7,8 +7,13 @@ import test from "node:test";
 import { noop } from "@avandar/utils";
 import { makeCompositionThemeStateFromReplies } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/makeCompositionThemeStateFromReplies";
 import { mergeCompositionAcknowledgement } from "../../continuity/gallery/CompositionViewer/useCompositionTheme/receiveCompositionPlayerReply";
+import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { createCatalogFitRunner } from "../catalogFitReport/createCatalogFitRunner";
+import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
+import { EMPTY_THEME_DRAFT } from "../ThemeDrafts/ThemeDrafts";
+import { getFitIssuesForTokenRow } from "../TokenRow/getFitIssuesForTokenRow";
+import { TokenRows } from "../TokenRows/TokenRows";
 import type { ReceivedThemeAcknowledgement } from "../../continuity/gallery/CompositionViewer/ThemeExportState/ThemeExportState";
 import type {
   DraftRevisionIdentity,
@@ -348,4 +353,139 @@ test("background catalog report cancels superseded revisions and removes stale j
   assert.deepEqual(seenRevisions, ["rev-new"]);
   assert.equal(runner.getSnapshot().failed, 0);
   assert.equal(runner.getPendingJobCount(), 0);
+});
+
+test("formatFitDiagnostic explains what went wrong, why, and how to fix line-overlap, overflow, and missing characters in plain language", () => {
+  const lineOverlap = FontFitStatus.formatFitDiagnostic({
+    ...OVERFLOW_ISSUE,
+    tokenPath: "text.graphic.label",
+    reason: "line-overlap",
+    message: "line-overlap (jetbrainsMono/400)",
+    required: 18.5,
+    available: 18.2,
+  });
+  assert.match(lineOverlap.headline, /too tight|line/i);
+  assert.match(lineOverlap.why, /18\.5.*18\.2/);
+  assert.match(lineOverlap.howToFix, /compact font|line height/i);
+
+  const overflow = FontFitStatus.formatFitDiagnostic(OVERFLOW_ISSUE);
+  assert.match(overflow.headline, /too wide|fit/i);
+  assert.match(overflow.howToFix, /narrower font|text size|shorten/i);
+
+  const coverage = FontFitStatus.formatFitDiagnostic(COVERAGE_ISSUE);
+  assert.match(coverage.headline, /missing a character/i);
+  assert.match(coverage.howToFix, /font|remove/i);
+});
+
+test("catalog summary and save warning use plain non-engineering copy without fixture or pre-tested jargon", () => {
+  const pendingSummary = FontFitStatus.formatCatalogSummary({
+    revision: "r1",
+    total: 100,
+    checked: 40,
+    pending: 60,
+    failed: 3,
+    failedIds: ["a", "b", "c"],
+    isComplete: false,
+  });
+  assert.doesNotMatch(
+    pendingSummary,
+    /shipped|fixture|arbitrary user content|pre-tested/i,
+  );
+  assert.match(pendingSummary, /40 of 100/);
+
+  const doneSummary = FontFitStatus.formatCatalogSummary({
+    revision: "r1",
+    total: 100,
+    checked: 100,
+    pending: 0,
+    failed: 4,
+    failedIds: ["a", "b", "c", "d"],
+    isComplete: true,
+  });
+  assert.doesNotMatch(
+    doneSummary,
+    /shipped|fixture|arbitrary user content|pre-tested/i,
+  );
+  assert.match(doneSummary, /96 of 100/);
+  assert.match(doneSummary, /4/);
+
+  const warning = FontFitStatus.getThemeSavePolicy({
+    hasCapabilityIssues: false,
+    currentItemFitIssues: [OVERFLOW_ISSUE],
+    catalogFailedCount: 4,
+  });
+  assert.doesNotMatch(warning.warningMessage ?? "", /fixture|coverage/i);
+  assert.match(
+    warning.warningMessage ?? "",
+    /^Text won't fit in 4 built-in animation examples\./,
+  );
+  assert.match(warning.warningMessage ?? "", /save this theme/i);
+});
+
+test("getFitIssuesForTokenRow highlights both the offending text style and its linked Look-and-feel font picker row", () => {
+  const resolved = DraftThemeResolution.makeDraftThemeResultFromDraft({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+  });
+  assert.equal(resolved.ok, true);
+  if (!resolved.ok) {
+    return;
+  }
+  const rows = TokenRows.listTokenRows({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+    merged: resolved.merged,
+    theme: resolved.theme,
+  });
+  const fitIssues: FilmTextFitIssue[] = [
+    {
+      ...OVERFLOW_ISSUE,
+      tokenPath: "text.graphic.eyebrow",
+      reason: "line-overlap",
+      required: 18.5,
+      available: 18.2,
+    },
+    {
+      ...OVERFLOW_ISSUE,
+      slotId: "nodes.0.label",
+      field: "input.nodes.0.label",
+      tokenPath: "text.graphic.label",
+      reason: "line-overlap",
+      required: 23.8,
+      available: 23.4,
+    },
+  ];
+  const primaryRow = rows.find((row) => {
+    return row.path === "atomic.fontFamily.primary";
+  })!;
+  const codeRow = rows.find((row) => {
+    return row.path === "atomic.fontFamily.code";
+  })!;
+  const labelRow = rows.find((row) => {
+    return row.path === "text.graphic.label";
+  })!;
+  const primaryGuidance = getFitIssuesForTokenRow({
+    row: primaryRow,
+    rows,
+    fitIssues,
+  });
+  assert.ok(primaryGuidance);
+  assert.equal(primaryGuidance.issueCount, 2);
+  assert.match(primaryGuidance.howToFix, /compact font|line height/i);
+  assert.equal(
+    getFitIssuesForTokenRow({ row: codeRow, rows, fitIssues }),
+    undefined,
+  );
+  const labelGuidance = getFitIssuesForTokenRow({
+    row: labelRow,
+    rows,
+    fitIssues,
+  });
+  assert.ok(labelGuidance);
+  assert.equal(labelGuidance.issueCount, 1);
+  assert.match(labelGuidance.howToFix, /line height|font/i);
 });

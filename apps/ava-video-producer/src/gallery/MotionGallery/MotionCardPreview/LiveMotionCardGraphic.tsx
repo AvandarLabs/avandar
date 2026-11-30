@@ -61,7 +61,9 @@ export function LiveMotionCardGraphic({
           fontReadiness.status === "error" ? "true" : undefined
         }
       >
-        {!fitReport.ok ? "Text fit blocked" : "Font unavailable"}
+        {!fitReport.ok
+          ? "Preview paused: text doesn't fit"
+          : "Preview paused: font unavailable"}
       </span>
     );
   }
