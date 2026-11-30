@@ -1,5 +1,5 @@
 /* oxlint-disable import/extensions -- Node needs source extensions. */
-import { buildDiagnosticMessage } from "./buildDiagnosticMessage.ts";
+import { buildDiagnosticMessage } from "./buildDiagnosticMessage/buildDiagnosticMessage.ts";
 
 /** Rule page anchor shared by both engines' `require-disable-reason` rules. */
 export const REQUIRE_DISABLE_REASON_DOCUMENTATION_URL: string =
@@ -8,9 +8,9 @@ export const REQUIRE_DISABLE_REASON_DOCUMENTATION_URL: string =
 /**
  * Builds the avlint-common-025 diagnostic for the disabled rule names.
  * Use it, for example, with the names from
- * `getAvandarRulesMissingDisableReason` in either engine's rule.
+ * `getAvandarRulesMissingDisableReasonFromComment` in either engine's rule.
  */
-export function buildMissingDisableReasonMessage(
+export function buildMissingDisableReasonMessageFromRuleNames(
   ruleNames: readonly string[],
 ): string {
   const ruleList = ruleNames

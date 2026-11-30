@@ -1,6 +1,6 @@
 import {
-  buildMissingDisableReasonMessage,
-  getAvandarRulesMissingDisableReason,
+  buildMissingDisableReasonMessageFromRuleNames,
+  getAvandarRulesMissingDisableReasonFromComment,
   REQUIRE_DISABLE_REASON_DOCUMENTATION_URL,
 } from "@avandar/lint/diagnostics";
 import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
@@ -20,14 +20,14 @@ const rule = {
   },
   createOnce: (context) => {
     const checkComment = (comment) => {
-      const ruleNames = getAvandarRulesMissingDisableReason({
+      const ruleNames = getAvandarRulesMissingDisableReasonFromComment({
         comment: comment.value,
         engine: "native",
       });
       if (ruleNames.length > 0) {
         context.report({
           loc: comment.loc,
-          message: buildMissingDisableReasonMessage(ruleNames),
+          message: buildMissingDisableReasonMessageFromRuleNames(ruleNames),
         });
       }
     };

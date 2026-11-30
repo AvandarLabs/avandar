@@ -6,8 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../..");
 const DIAGNOSTIC_COUNT: number = 100;
-const DOCUMENTATION_PATH: string = "packages/lint/docs/rules/README.md";
-const VARIANTS: readonly string[] = ["detailed", "terse-path", "terse-metadata"];
 
 let directory: string = "";
 
@@ -37,7 +35,10 @@ function _runAgentLint({
         },
         {
           name: "variant",
-          specifier: join(import.meta.dirname, "agentOutputVariants.fixtures.js"),
+          specifier: join(
+            import.meta.dirname,
+            "agentOutputVariants.fixtures.js",
+          ),
         },
       ],
       rules: Object.fromEntries(
@@ -89,23 +90,25 @@ afterAll(() => {
  */
 describe("agent diagnostic output", () => {
   it("selects the terse message with a path as the smallest complete format", () => {
-    const outputs = VARIANTS.map((variant) => {
-      const lines = _getVariantOutput(variant);
-      return {
-        variant,
-        bytes: Buffer.byteLength(lines.join("\n")),
-        isComplete:
-          lines.length === DIAGNOSTIC_COUNT &&
-          lines.every((line) => {
-            return (
-              line.includes("Avandar rule disables need a reason") &&
-              line.includes("avandar/error-class-suffix") &&
-              line.includes("` -- <why this exception is valid>`") &&
-              line.includes(DOCUMENTATION_PATH)
-            );
-          }),
-      };
-    });
+    const outputs = ["detailed", "terse-path", "terse-metadata"].map(
+      (variant) => {
+        const lines = _getVariantOutput(variant);
+        return {
+          variant,
+          bytes: Buffer.byteLength(lines.join("\n")),
+          isComplete:
+            lines.length === DIAGNOSTIC_COUNT &&
+            lines.every((line) => {
+              return (
+                line.includes("Avandar rule disables need a reason") &&
+                line.includes("avandar/error-class-suffix") &&
+                line.includes("` -- <why this exception is valid>`") &&
+                line.includes("packages/lint/docs/rules/README.md")
+              );
+            }),
+        };
+      },
+    );
     const [detailed, tersePath, terseMetadata] = outputs;
     expect(
       outputs.map(({ variant, isComplete }) => {

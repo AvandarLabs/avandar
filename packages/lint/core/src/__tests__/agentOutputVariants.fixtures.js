@@ -1,6 +1,6 @@
 import {
   buildDiagnosticMessage,
-  getAvandarRulesMissingDisableReason,
+  getAvandarRulesMissingDisableReasonFromComment,
 } from "@avandar/lint/diagnostics";
 
 const DOCUMENTATION_PATH = "packages/lint/docs/rules/README.md";
@@ -20,7 +20,7 @@ function _createVariantRule({ message, documentationUrl }) {
     },
     createOnce: (context) => {
       const checkComment = (comment) => {
-        const rules = getAvandarRulesMissingDisableReason({
+        const rules = getAvandarRulesMissingDisableReasonFromComment({
           comment: comment.value,
           engine: "native",
         });

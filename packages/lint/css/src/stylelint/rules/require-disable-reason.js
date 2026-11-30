@@ -1,13 +1,13 @@
 import {
-  buildMissingDisableReasonMessage,
-  getAvandarRulesMissingDisableReason,
+  buildMissingDisableReasonMessageFromRuleNames,
+  getAvandarRulesMissingDisableReasonFromComment,
   REQUIRE_DISABLE_REASON_DOCUMENTATION_URL,
 } from "@avandar/lint/diagnostics";
 import stylelint from "stylelint";
 
 const ruleName = "avandar/require-disable-reason";
 const messages = stylelint.utils.ruleMessages(ruleName, {
-  missing: buildMissingDisableReasonMessage,
+  missing: buildMissingDisableReasonMessageFromRuleNames,
 });
 
 /** Reports Stylelint disables of `avandar/*` rules without a reason. */
@@ -22,7 +22,7 @@ function rule(primary) {
       return;
     }
     root.walkComments((comment) => {
-      const ruleNames = getAvandarRulesMissingDisableReason({
+      const ruleNames = getAvandarRulesMissingDisableReasonFromComment({
         comment: comment.text,
         engine: "css",
       });

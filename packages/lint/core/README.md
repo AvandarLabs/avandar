@@ -29,9 +29,9 @@ Exports:
 - `@avandar/lint/coverage`: `collectCoverage`,
   `createCoverageSummariesFromOutcomes`, and exact-file engine contracts.
 - `@avandar/lint/diagnostics`: `buildDiagnosticMessage` builds the shared
-  terse diagnostic text, `getAvandarRulesMissingDisableReason` finds
+  terse diagnostic text, `getAvandarRulesMissingDisableReasonFromComment` finds
   `avandar/*` disable directives without a meaningful ` -- reason`,
-  `buildMissingDisableReasonMessage` and
+  `buildMissingDisableReasonMessageFromRuleNames` and
   `REQUIRE_DISABLE_REASON_DOCUMENTATION_URL` back both engines'
   `require-disable-reason` rules, and diagnostic types.
 - `@avandar/lint/metadata`: `getRuleMetadataFromIdentity` creates canonical

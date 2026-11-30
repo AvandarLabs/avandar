@@ -23,11 +23,14 @@ it.each([
   "a { color: red; } /* stylelint-disable-line avandar/canonical-block-comments -- */\n",
   "/* stylelint-disable-next-line avandar/canonical-block-comments -- ; */\na { color: red; }\n",
   "/*\n  stylelint-disable avandar/canonical-block-comments\n  --\n*/\n",
-])("reports an Avandar disable without a meaningful reason: %j", async (code) => {
-  expect(await _getReports(code)).toEqual([
-    `1 ${RULE}: ${_buildMessage("`avandar/canonical-block-comments`")}`,
-  ]);
-});
+])(
+  "reports an Avandar disable without a meaningful reason: %j",
+  async (code) => {
+    expect(await _getReports(code)).toEqual([
+      `1 ${RULE}: ${_buildMessage("`avandar/canonical-block-comments`")}`,
+    ]);
+  },
+);
 
 it("names every Avandar rule and skips other rules", async () => {
   expect(

@@ -28,7 +28,7 @@ const AVANDAR_RULE_PATTERN: RegExp = /^avandar\/[a-z\d]+(?:-[a-z\d]+)*/;
  * its delimiters. Non-directive comments and disables naming no Avandar rule
  * return `[]`.
  */
-export function getAvandarRulesMissingDisableReason({
+export function getAvandarRulesMissingDisableReasonFromComment({
   comment,
   engine,
 }: Readonly<{ comment: string; engine: DisableDirectiveEngine }>): string[] {
