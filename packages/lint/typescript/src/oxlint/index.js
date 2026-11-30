@@ -9,6 +9,7 @@ import nestedArrowFunctions from "./rules/nested-arrow-functions.js";
 import optionalArrayCandidates from "./rules/optional-array-candidates.js";
 import privateHelperPrefix from "./rules/private-helper-prefix.js";
 import propertyHelperCallbacks from "./rules/property-helper-callbacks.js";
+import requireDisableReason from "./rules/require-disable-reason.js";
 import singleLineShortJsdoc from "./rules/single-line-short-jsdoc.js";
 import straightLineObjectConstruction from "./rules/straight-line-object-construction.js";
 import topLevelFunctionDeclarations from "./rules/top-level-function-declarations.js";
@@ -33,6 +34,7 @@ const plugin = eslintCompatPlugin({
     "straight-line-object-construction": straightLineObjectConstruction,
     "optional-array-candidates": optionalArrayCandidates,
     "error-class-suffix": errorClassSuffix,
+    "require-disable-reason": requireDisableReason,
   },
 });
 export default plugin;

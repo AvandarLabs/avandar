@@ -67,7 +67,31 @@ it("resolves the catalog export from the packed tarball", () => {
       { cwd: directory, encoding: "utf8" },
     );
     expect(result.status, result.stderr).toBe(0);
-    expect(Number(result.stdout)).toBe(90);
+    expect(Number(result.stdout)).toBe(91);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}, 30000);
+
+it("resolves the diagnostics export from the packed tarball", () => {
+  const directory = mkdtempSync(join(tmpdir(), "avandar-lint-pack-"));
+  try {
+    installPublicPackages({ directory: directory, names: ["core"] });
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `import { getAvandarRulesMissingDisableReason } from '@avandar/lint/diagnostics';
+         console.log(JSON.stringify(getAvandarRulesMissingDisableReason({
+           comment: ' eslint-disable avandar/error-class-suffix --',
+           engine: 'native',
+         })));`,
+      ],
+      { cwd: directory, encoding: "utf8" },
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual(["avandar/error-class-suffix"]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

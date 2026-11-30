@@ -4,6 +4,7 @@ export default {
   plugins: ["stylelint-order", "@avandar/lint-css/stylelint"],
   rules: {
     "avandar/canonical-block-comments": true,
+    "avandar/require-disable-reason": true,
     "at-rule-no-unknown": [
       true,
       {

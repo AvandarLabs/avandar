@@ -1,0 +1,30 @@
+# Oxlint phase 4 lint benchmark
+
+First run is cold; warm samples follow without cache eviction. Durations are
+wall-clock milliseconds of `pnpm lint`. A failed lint run is not a passing
+performance baseline. A batch stops for profiling when its warm median adds
+both more than 25 percent and more than 2 seconds to the preceding baseline.
+
+`pnpm lint:benchmark` records into `oxlint-phase-3.md`, so phase 4 rows are
+copied here from its JSON output.
+
+## Lint samples
+
+| Label | Cold ms | Warm 1 | Warm 2 | Warm 3 | Warm 4 | Warm 5 | Warm median ms | Exit codes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| phase-4-diagnostic-contract-first | 10677 | 9636 | 9484 | 9639 | 9815 | 9962 | 9639 | 0, 0, 0, 0, 0, 0 |
+| phase-4-before-diagnostic-contract | 13546 | 11025 | 10217 | 10098 | 10260 | 10202 | 10217 | 0, 0, 0, 0, 0, 0 |
+| phase-4-diagnostic-contract | 13352 | 10547 | 9578 | 9636 | 9610 | 9526 | 9610 | 0, 0, 0, 0, 0, 0 |
+
+## Diagnostic contract batch
+
+The batch enables `avandar/require-disable-reason` in Oxlint and Stylelint.
+Against the last phase 3 row, `phase-3-complete` at 7,678 ms, the first sample
+adds 1,961 ms (25.5 percent): above the percentage threshold but below the
+2-second one, so within the stop rule. Machine load differed from the phase 3
+session, so the same session then measured the configuration with both rules
+removed (`phase-4-before-diagnostic-contract`) and enabled again
+(`phase-4-diagnostic-contract`). The enabled median is 607 ms faster than the
+disabled one, which is run-to-run noise: one comment pass per file adds no
+measurable cost. Use `phase-4-diagnostic-contract` at 9,610 ms as the
+preceding baseline for the next phase 4 batch.
