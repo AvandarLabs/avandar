@@ -14,7 +14,10 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     "\n  eslint-disable avandar/error-class-suffix\n  --\n",
   ])("reports a native disable without a meaningful reason: %j", (comment) => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({ comment, engine: "native" }),
+      getAvandarRulesMissingDisableReasonFromComment({
+        comment,
+        engine: "native",
+      }),
     ).toEqual(["avandar/error-class-suffix"]);
   });
 
@@ -34,7 +37,10 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     " stylelint-disable avandar/canonical-block-comments",
   ])("accepts a comment that needs no reason or has one: %j", (comment) => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({ comment, engine: "native" }),
+      getAvandarRulesMissingDisableReasonFromComment({
+        comment,
+        engine: "native",
+      }),
     ).toEqual([]);
   });
 
@@ -43,14 +49,18 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     " eslint-disable avandar/error-class-suffix--no separator space",
   ])("names only the rule when a separator is malformed: %j", (comment) => {
     expect(
-      getAvandarRulesMissingDisableReasonFromComment({ comment, engine: "native" }),
+      getAvandarRulesMissingDisableReasonFromComment({
+        comment,
+        engine: "native",
+      }),
     ).toEqual(["avandar/error-class-suffix"]);
   });
 
   it("splits native rule names on spaces as well as commas", () => {
     expect(
       getAvandarRulesMissingDisableReasonFromComment({
-        comment: " oxlint-disable-next-line no-console avandar/error-class-suffix",
+        comment:
+          " oxlint-disable-next-line no-console avandar/error-class-suffix",
         engine: "native",
       }),
     ).toEqual(["avandar/error-class-suffix"]);
@@ -86,9 +96,15 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     ["eslint-disable avandar/canonical-block-comments", false],
     ["stylelint-disable color-named", false],
     ["stylelint-disable avandar/canonical-block-comments --- Vendor", false],
-  ])("reports the rule only for a Stylelint disable without a meaningful reason: %j", (comment, isMissing) => {
-    expect(
-      getAvandarRulesMissingDisableReasonFromComment({ comment, engine: "css" }),
-    ).toEqual(isMissing ? ["avandar/canonical-block-comments"] : []);
-  });
+  ])(
+    "reports the rule only for a Stylelint disable without a meaningful reason: %j",
+    (comment, isMissing) => {
+      expect(
+        getAvandarRulesMissingDisableReasonFromComment({
+          comment,
+          engine: "css",
+        }),
+      ).toEqual(isMissing ? ["avandar/canonical-block-comments"] : []);
+    },
+  );
 });
