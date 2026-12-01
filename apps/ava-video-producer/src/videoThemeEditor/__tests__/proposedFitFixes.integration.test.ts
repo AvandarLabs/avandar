@@ -3,13 +3,23 @@ import test from "node:test";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import {
+  buildIncrementalCatalogSnapshot,
+  getChangedOverrideItemIds,
+} from "../catalogFitReport/catalogIncrementalHelpers";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
+import {
+  createProposedCapabilityFixesFromIssues,
+  findLinkedCapabilityIssueForRow,
+  formatCapabilityDiagnostic,
+} from "../FontFitStatus/capabilityIssues/capabilityIssueGuidance";
 import { createProposedFitFixesFromIssues } from "../FontFitStatus/proposedFitFixes/createProposedFitFixesFromIssues";
 import {
   EMPTY_THEME_DRAFT,
   ThemeDrafts,
   type ThemeDraft,
 } from "../ThemeDrafts/ThemeDrafts";
+import { TokenRows } from "../TokenRows/TokenRows";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type {
   StockPresetId,
@@ -261,4 +271,116 @@ test("missing-glyph skips ineffective fixes when live evaluation shows no improv
       return !/Figtree Studio/i.test(fix.title);
     }),
   );
+});
+
+test("stage-only font capability errors format plainly, highlight the linked font row, and offer verified Apply fix options", () => {
+  const library = makeVideoThemeLibraryFromDocuments([]);
+  const brokenDraft = ThemeDrafts.setTokenInDraft({
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+    tokenPath: "atomic.fontFamily.arial",
+    value: "figtree",
+  });
+  const resolved = DraftThemeResolution.makeDraftThemeResultFromDraft({
+    library,
+    themeId: "avandar",
+    draft: brokenDraft,
+    scope: { kind: "theme" },
+  });
+  assert.equal(resolved.ok, false);
+  if (resolved.ok) {
+    return;
+  }
+  const formatted = formatCapabilityDiagnostic(resolved.issues[0]);
+  assert.match(formatted.headline, /cannot be used for motion graphics/i);
+  assert.match(formatted.howToFix, /measured font|Figtree Studio|Inter|Arial/i);
+
+  const baseResult = DraftThemeResolution.makeDraftThemeResultFromDraft({
+    library,
+    themeId: "avandar",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+  });
+  assert.equal(baseResult.ok, true);
+  if (!baseResult.ok) {
+    return;
+  }
+  const rows = TokenRows.listTokenRows({
+    library,
+    themeId: "avandar",
+    draft: brokenDraft,
+    scope: { kind: "theme" },
+    merged: resolved.merged,
+    theme: baseResult.theme,
+  });
+  const arialRow = rows.find((row) => {
+    return row.path === "atomic.fontFamily.arial";
+  });
+  assert.ok(arialRow);
+  const linkedIssue = findLinkedCapabilityIssueForRow({
+    row: arialRow,
+    rows,
+    issues: resolved.issues,
+  });
+  assert.ok(linkedIssue);
+
+  const fixes = createProposedCapabilityFixesFromIssues({
+    library,
+    themeId: "avandar",
+    draft: brokenDraft,
+    scope: { kind: "theme" },
+    issues: resolved.issues,
+  });
+  assert.ok(fixes.length >= 2 && fixes.length <= 3);
+  fixes.forEach((fix) => {
+    const check = DraftThemeResolution.makeDraftThemeResultFromDraft({
+      library,
+      themeId: "avandar",
+      draft: fix.draft,
+      scope: { kind: "theme" },
+    });
+    assert.equal(check.ok, true, fix.title);
+  });
+});
+
+test("getChangedOverrideItemIds detects only items whose override changed", () => {
+  const prev = {
+    "network-graph": {
+      other: { video: { semantic: { color: { accent: "#111111" } } } },
+    },
+    "decision-fork": {
+      other: { video: { semantic: { color: { accent: "#222222" } } } },
+    },
+  };
+  const next = {
+    "network-graph": {
+      other: { video: { semantic: { color: { accent: "#333333" } } } },
+    },
+    "decision-fork": {
+      other: { video: { semantic: { color: { accent: "#222222" } } } },
+    },
+  };
+  assert.deepEqual(
+    getChangedOverrideItemIds({ previousOverrides: prev, nextOverrides: next }),
+    ["network-graph"],
+  );
+  const merged = buildIncrementalCatalogSnapshot({
+    previousSnapshot: {
+      revision: "rev-1",
+      total: 869,
+      checked: 869,
+      pending: 0,
+      failed: 2,
+      failedIds: ["network-graph:default", "decision-fork:dense"],
+      isComplete: true,
+    },
+    updatedPresetIds: ["network-graph"],
+    updatedFailedIds: [],
+    revision: "rev-2",
+  });
+  assert.equal(merged.revision, "rev-2");
+  assert.equal(merged.failed, 1);
+  assert.deepEqual(merged.failedIds, ["decision-fork:dense"]);
+  assert.equal(merged.checked, 869);
+  assert.equal(merged.pending, 0);
 });

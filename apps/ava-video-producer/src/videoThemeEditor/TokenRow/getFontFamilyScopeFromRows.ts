@@ -8,6 +8,28 @@ function _pluralizeRoleCount(
   return `${options.count} ${options.surface} ${noun}`;
 }
 
+function _buildUnusedPrefix(
+  options: Readonly<{
+    linkedRoles: readonly TokenRow[];
+    usedTokens?: readonly string[];
+    itemName?: string;
+  }>,
+): string {
+  if (!options.usedTokens || options.usedTokens.length === 0) {
+    return "";
+  }
+  if (options.linkedRoles.length === 0) {
+    return "";
+  }
+  const usedSet = new Set(options.usedTokens);
+  const hasUsedRole = options.linkedRoles.some((role) => {
+    return usedSet.has(role.path);
+  });
+  return hasUsedRole
+    ? ""
+    : `Not used by ${(options.itemName ?? "this preview").toLowerCase()}. `;
+}
+
 /**
  * Summarizes which semantic text roles point at an atomic `fontFamily` token
  * so editing one atomic entry never implies changing roles pointing elsewhere.
@@ -17,6 +39,8 @@ export function getFontFamilyScopeFromRows(
     rows: readonly TokenRow[];
     tokenPath: string;
     scopeLabel: string;
+    usedTokens?: readonly string[];
+    itemName?: string;
   }>,
 ): string {
   const reference = `$${options.tokenPath}`;
@@ -41,7 +65,12 @@ export function getFontFamilyScopeFromRows(
       ? [_pluralizeRoleCount({ count: stageCount, surface: "stage" })]
       : []),
   ];
+  const unusedPrefix = _buildUnusedPrefix({
+    linkedRoles,
+    usedTokens: options.usedTokens,
+    itemName: options.itemName,
+  });
   return parts.length === 0
-    ? `Scope: ${options.scopeLabel}. No text roles currently point here; roles pointing elsewhere stay unchanged.`
-    : `Scope: ${options.scopeLabel}. Linked to ${parts.join(" and ")}; roles pointing elsewhere stay unchanged.`;
+    ? `${unusedPrefix}Scope: ${options.scopeLabel}. No text roles currently point here; roles pointing elsewhere stay unchanged.`
+    : `${unusedPrefix}Scope: ${options.scopeLabel}. Linked to ${parts.join(" and ")}; roles pointing elsewhere stay unchanged.`;
 }

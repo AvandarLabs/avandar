@@ -3,6 +3,7 @@ import { VideoTokenUsageContext } from "../../../../videoTheme/TokenUsage/TokenU
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import css from "./PreviewMotionCanvas.module.css";
 import { StockPreviewStatus } from "./StockPreviewStatus/StockPreviewStatus";
+import type { VideoThemeIssue } from "../../../../videoTheme/videoTheme.types";
 import type { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
 import type { ProposedFitFix } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type { StockPreviewFitState } from "../useStockPreviewFitState";
@@ -12,6 +13,8 @@ type Props = {
   fitState: StockPreviewFitState;
   frame: number;
   usage: ReturnType<typeof useObservedTokenUsage>;
+  capabilityIssues?: readonly VideoThemeIssue[];
+  capabilityFixes?: readonly ProposedFitFix[];
   proposedFixes?: readonly ProposedFitFix[];
   onApplyFix?: (fix: ProposedFitFix) => void;
 };
@@ -24,6 +27,8 @@ export function PreviewMotionCanvas({
   fitState,
   frame,
   usage,
+  capabilityIssues,
+  capabilityFixes,
   proposedFixes,
   onApplyFix,
 }: Readonly<Props>): ReactNode {
@@ -33,6 +38,8 @@ export function PreviewMotionCanvas({
       <div className={css.previewMotionCanvasDialogCanvas}>
         <StockPreviewStatus
           fitState={fitState}
+          capabilityIssues={capabilityIssues}
+          capabilityFixes={capabilityFixes}
           proposedFixes={proposedFixes}
           onApplyFix={onApplyFix}
         />
@@ -42,8 +49,8 @@ export function PreviewMotionCanvas({
             role="status"
             data-stale-preview="true"
           >
-            Stale preview: showing the last valid frame until the current draft
-            fits and its fonts finish loading.
+            Showing the last working preview until the issue above is fixed or
+            fonts finish loading.
           </p>
         ) : null}
         {renderedFrame ? (

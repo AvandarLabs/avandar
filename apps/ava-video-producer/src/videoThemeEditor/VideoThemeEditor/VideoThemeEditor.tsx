@@ -62,6 +62,7 @@ function useEditorView(
     draft,
     scope,
     item,
+    usedTokens,
     currentFitIssues,
     onDraftChange,
   });
@@ -162,6 +163,7 @@ function useEditorRows({
   draft,
   scope,
   item,
+  usedTokens,
   currentFitIssues,
   onDraftChange,
 }: Pick<
@@ -171,6 +173,7 @@ function useEditorRows({
   | "draft"
   | "scope"
   | "item"
+  | "usedTokens"
   | "currentFitIssues"
   | "onDraftChange"
 >) {
@@ -204,6 +207,7 @@ function useEditorRows({
     issues: draftTheme.issues,
     fitIssues: currentFitIssues,
     item,
+    usedTokens,
     onDraftChange,
   });
   return { rows, context };
@@ -241,7 +245,9 @@ export function VideoThemeEditor(options: Props): ReactNode {
           />
         </div>
         {fitReport}
-        {filters.query ? null : <EssentialsGroup rows={rows} />}
+        {filters.query ? null : (
+          <EssentialsGroup rows={rows} surface={item?.surface} />
+        )}
         <TierSwitch filters={filters} onFiltersChange={setFilters} />
         <TokenSections
           rows={visibleRows}

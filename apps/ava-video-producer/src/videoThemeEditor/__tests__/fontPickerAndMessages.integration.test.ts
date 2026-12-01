@@ -243,6 +243,66 @@ test("DraftThemeResolution flags unsupported curated font weight as a role capab
   );
 });
 
+test("graphic font pickers exclude stage-only legacy fonts unless currently selected", () => {
+  const graphicOptions = getFontPickerOptionsFromRegistry({
+    kind: "fontFamily",
+    requireGraphicMeasured: true,
+  });
+  assert.deepEqual(graphicOptions.map(prop("fontId")), [
+    "arial",
+    "courier",
+    "figtreeStudio",
+    "inter",
+    "jetbrainsMono",
+  ]);
+  const withInvalidCurrent = getFontPickerOptionsFromRegistry({
+    kind: "fontFamily",
+    requireGraphicMeasured: true,
+    currentValue: "figtree",
+  });
+  assert.ok(withInvalidCurrent.some(propEq("fontId", "figtree")));
+});
+
+test("single-motion Essentials hide stage-only fonts and flag unused graphic font pickers", () => {
+  const resolved = DraftThemeResolution.makeDraftThemeResultFromDraft({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "avandar",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+  });
+  assert.equal(resolved.ok, true);
+  if (!resolved.ok) {
+    return;
+  }
+  const rows = TokenRows.listTokenRows({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "avandar",
+    draft: EMPTY_THEME_DRAFT,
+    scope: { kind: "theme" },
+    merged: resolved.merged,
+    theme: resolved.theme,
+  });
+  const motionEssentialFonts = TokenRows.getEssentialRows(rows, {
+    surface: "graphic",
+  })
+    .map(prop("path"))
+    .filter((path) => {
+      return path.startsWith("atomic.fontFamily.");
+    });
+  assert.deepEqual(motionEssentialFonts, [
+    "atomic.fontFamily.arial",
+    "atomic.fontFamily.courier",
+  ]);
+  const unusedCourierNote = getFontFamilyScopeFromRows({
+    rows,
+    tokenPath: "atomic.fontFamily.courier",
+    scopeLabel: "Whole theme",
+    usedTokens: ["text.graphic.label", "text.graphic.eyebrow"],
+    itemName: "this motion",
+  });
+  assert.match(unusedCourierNote, /Not used by this motion/i);
+});
+
 test("FilmThemeMessages.parseVideoThemeSnapshot preserves optional expectedTypographySignature", () => {
   const parsed = FilmThemeMessages.parseVideoThemeSnapshot({
     themeId: "classic",

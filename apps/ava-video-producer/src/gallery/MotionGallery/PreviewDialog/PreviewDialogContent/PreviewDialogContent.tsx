@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
+import { useProposedCapabilityFixes } from "../../../../videoThemeEditor/FontFitStatus/capabilityIssues/useProposedCapabilityFixes";
 import { useProposedFitFixes } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/useProposedFitFixes";
 import {
   ThemeDrafts,
@@ -20,6 +21,7 @@ import { PreviewMotionStage } from "./PreviewMotionStage";
 import type { FilmTextFitIssue } from "../../../../showcase/textFit/filmTextFit.types";
 import type { StockRequest } from "../../../../stock/contracts/StockContract.types";
 import type { StockPresetId } from "../../../../stock/stockEntry";
+import type { VideoThemeIssue } from "../../../../videoTheme/videoTheme.types";
 import type { ProposedFitFix } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type { ContentDraft } from "../../ContentControls/ContentDraftModule/ContentDraftModule";
 import type { Preset } from "../../Preset.types";
@@ -58,21 +60,21 @@ function _makeDialogDataAttributes(
 }
 
 const WHOLE_THEME_SCOPE: ThemeEditScope = { kind: "theme" };
+const EMPTY_CAPABILITY_ISSUES: readonly VideoThemeIssue[] = [];
 
-function useStockProposedFixes(
+function useStockDraftEvaluator(
   options: Readonly<{
     presetId: StockPresetId;
     request: StockRequest;
-    issues: readonly FilmTextFitIssue[];
   }>,
 ) {
-  const { presetId, request, issues } = options;
-  const gallery = useGalleryVideoTheme();
-  const evaluateDraft = useCallback(
+  const { presetId, request } = options;
+  const { library, themeId } = useGalleryVideoTheme();
+  return useCallback(
     (candidateDraft: ThemeDraft) => {
       const snapshot = ThemeDrafts.toSnapshot({
-        library: gallery.library,
-        themeId: gallery.themeId,
+        library,
+        themeId,
         draft: candidateDraft,
         itemId: presetId,
       });
@@ -85,8 +87,28 @@ function useStockProposedFixes(
       });
       return { ok: report.ok, issueCount: report.issues.length };
     },
-    [gallery.library, gallery.themeId, presetId, request],
+    [library, themeId, presetId, request],
   );
+}
+
+function useStockProposedFixes(
+  options: Readonly<{
+    presetId: StockPresetId;
+    request: StockRequest;
+    issues: readonly FilmTextFitIssue[];
+  }>,
+) {
+  const { presetId, request, issues } = options;
+  const gallery = useGalleryVideoTheme();
+  const capabilityIssues = gallery.draftIssues ?? EMPTY_CAPABILITY_ISSUES;
+  const capabilityFixes = useProposedCapabilityFixes({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.draft,
+    scope: gallery.draftIssueScope ?? WHOLE_THEME_SCOPE,
+    issues: capabilityIssues,
+  });
+  const evaluateDraft = useStockDraftEvaluator({ presetId, request });
   const proposedFixes = useProposedFitFixes({
     library: gallery.library,
     themeId: gallery.themeId,
@@ -101,7 +123,13 @@ function useStockProposedFixes(
     },
     [gallery],
   );
-  return { evaluateDraft, proposedFixes, applyFix };
+  return {
+    evaluateDraft,
+    proposedFixes,
+    capabilityIssues,
+    capabilityFixes,
+    applyFix,
+  };
 }
 
 /**
@@ -125,7 +153,13 @@ export function PreviewDialogContent({
     } as StockRequest;
   }, [preset.id, contentState.resolvedInput]);
   const fitState = useStockPreviewFitState({ presetId: preset.id, request });
-  const { evaluateDraft, proposedFixes, applyFix } = useStockProposedFixes({
+  const {
+    evaluateDraft,
+    proposedFixes,
+    capabilityIssues,
+    capabilityFixes,
+    applyFix,
+  } = useStockProposedFixes({
     presetId: preset.id,
     request,
     issues: fitState.fitReport.issues,
@@ -141,6 +175,8 @@ export function PreviewDialogContent({
           initialPlaying={initialPlaying}
           loopFrames={preset.loopFrames}
           usage={usage}
+          capabilityIssues={capabilityIssues}
+          capabilityFixes={capabilityFixes}
           proposedFixes={proposedFixes}
           onApplyFix={applyFix}
         />

@@ -78,15 +78,18 @@ export function GalleryVideoTheme({ children }: Readonly<Props>): ReactNode {
       validDraft: valid.draft,
       galleryTheme: draftTheme.theme,
       hasIssues: !valid.isValid,
-      draftIssueCount: draftTheme.issues.length,
+      draftIssueCount: valid.issues.length,
+      draftIssues: valid.issues,
+      draftIssueScope: valid.issueScope,
       copyThemeJson,
     };
   }, [
     state,
     valid.draft,
     valid.isValid,
+    valid.issues,
+    valid.issueScope,
     draftTheme.theme,
-    draftTheme.issues.length,
     copyThemeJson,
   ]);
   return (

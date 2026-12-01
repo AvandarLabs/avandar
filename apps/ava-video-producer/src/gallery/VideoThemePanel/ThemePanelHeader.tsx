@@ -1,10 +1,12 @@
 import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
 import { FitReportPanel } from "../../videoThemeEditor/FitReportPanel/FitReportPanel";
+import { useProposedCapabilityFixes } from "../../videoThemeEditor/FontFitStatus/capabilityIssues/useProposedCapabilityFixes";
 import { FontFitStatus } from "../../videoThemeEditor/FontFitStatus/FontFitStatus";
 import { useProposedFitFixes } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/useProposedFitFixes";
 import { ChangedOnDiskBanner } from "../../videoThemeEditor/ThemeBar/ChangedOnDiskBanner/ChangedOnDiskBanner";
 import { ThemeBar } from "../../videoThemeEditor/ThemeBar/ThemeBar";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
+import type { VideoThemeIssue } from "../../videoTheme/videoTheme.types";
 import type { ProposedFitFixEvaluation } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type {
   ThemeDraft,
@@ -12,6 +14,8 @@ import type {
 } from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import type { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
 import type { ReactNode, RefObject } from "react";
+
+const EMPTY_CAPABILITY_ISSUES: readonly VideoThemeIssue[] = [];
 
 type HeaderProps = Readonly<{
   gallery: ReturnType<typeof useGalleryVideoTheme>;
@@ -80,6 +84,15 @@ export function ThemePanelFitReport({
     currentItemFitIssues: currentFitIssues,
     catalogFailedCount: catalogReport.failed,
   });
+  const capabilityIssues = gallery.draftIssues ?? EMPTY_CAPABILITY_ISSUES;
+  const capabilityScope = gallery.draftIssueScope ?? scope;
+  const capabilityFixes = useProposedCapabilityFixes({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.draft,
+    scope: capabilityScope,
+    issues: capabilityIssues,
+  });
   const proposedFixes = useProposedFitFixes({
     library: gallery.library,
     themeId: gallery.themeId,
@@ -91,9 +104,11 @@ export function ThemePanelFitReport({
   return (
     <FitReportPanel
       currentFitIssues={currentFitIssues}
+      capabilityIssues={capabilityIssues}
       catalogReport={catalogReport}
       savePolicy={savePolicy}
       proposedFixes={proposedFixes}
+      capabilityFixes={capabilityFixes}
       onApplyFix={(fix) => {
         gallery.setDraft(fix.draft);
       }}

@@ -9,6 +9,7 @@ import { useFrames } from "../../galleryClockHelpers";
 import { isReducedMotionPreferred } from "../../isReducedMotionPreferred";
 import { PreviewMotionCanvas } from "../PreviewMotionCanvas/PreviewMotionCanvas";
 import { PreviewPlaybackControls } from "../PreviewPlaybackControls/PreviewPlaybackControls";
+import type { VideoThemeIssue } from "../../../../videoTheme/videoTheme.types";
 import type { useObservedTokenUsage } from "../../../../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
 import type { ProposedFitFix } from "../../../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type { StockPreviewFitState } from "../useStockPreviewFitState";
@@ -18,6 +19,8 @@ type Props = {
   initialPlaying: boolean;
   loopFrames: number;
   usage: ReturnType<typeof useObservedTokenUsage>;
+  capabilityIssues?: readonly VideoThemeIssue[];
+  capabilityFixes?: readonly ProposedFitFix[];
   proposedFixes?: readonly ProposedFitFix[];
   onApplyFix?: (fix: ProposedFitFix) => void;
 };
@@ -53,6 +56,8 @@ export function PreviewMotionStage({
   initialPlaying,
   loopFrames,
   usage,
+  capabilityIssues,
+  capabilityFixes,
   proposedFixes,
   onApplyFix,
 }: Readonly<Props>): ReactNode {
@@ -67,6 +72,8 @@ export function PreviewMotionStage({
         fitState={fitState}
         frame={frame}
         usage={usage}
+        capabilityIssues={capabilityIssues}
+        capabilityFixes={capabilityFixes}
         proposedFixes={proposedFixes}
         onApplyFix={onApplyFix}
       />

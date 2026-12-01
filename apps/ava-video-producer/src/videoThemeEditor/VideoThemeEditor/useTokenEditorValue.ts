@@ -25,6 +25,7 @@ type TokenEditorValueOptions = Readonly<{
   issues: readonly VideoThemeIssue[];
   fitIssues?: readonly FilmTextFitIssue[];
   item?: EditorItem;
+  usedTokens?: readonly string[];
   onDraftChange: (draft: ThemeDraft) => void;
 }>;
 /** The context `VideoThemeEditor` gives its controls; tightly coupled to it. */
@@ -39,6 +40,7 @@ export function useTokenEditorValue(
     issues,
     fitIssues = EMPTY_FIT_ISSUES,
     item,
+    usedTokens,
     onDraftChange,
   } = options;
   const swatches = useMemo(() => {
@@ -60,6 +62,7 @@ export function useTokenEditorValue(
       fitIssues,
       swatches,
       item,
+      usedTokens,
       setToken: (tokenPath, value) => {
         return onDraftChange(
           ThemeDrafts.setTokenInDraft({ draft, scope, tokenPath, value }),
@@ -85,6 +88,7 @@ export function useTokenEditorValue(
     fitIssues,
     swatches,
     item,
+    usedTokens,
     onDraftChange,
   ]);
 }

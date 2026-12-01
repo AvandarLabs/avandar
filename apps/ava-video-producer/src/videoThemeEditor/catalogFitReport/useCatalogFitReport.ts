@@ -1,9 +1,15 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResolution";
+import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
+import {
+  buildIncrementalCatalogSnapshot,
+  getChangedOverrideItemIds,
+  selectChangedStockContracts,
+} from "./catalogIncrementalHelpers";
 import { createCatalogFitRunner } from "./createCatalogFitRunner";
 import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
-import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import type {
   CatalogFitRunner,
   CatalogFitSnapshot,
@@ -16,6 +22,19 @@ type CatalogFitReportOptions = {
   hasCapabilityIssues: boolean;
 };
 
+type RevisionInfo = Readonly<{
+  revision: string;
+  themeBaseKey: string;
+}>;
+
+type CompletedCatalogRun = Readonly<{
+  themeBaseKey: string;
+  overrides: ThemeDraft["overrides"];
+  snapshot: CatalogFitSnapshot;
+}>;
+
+const CATALOG_CHECK_DEBOUNCE_MS = 250;
+
 const IDLE_SNAPSHOT: CatalogFitSnapshot = {
   revision: "",
   total: 0,
@@ -26,9 +45,9 @@ const IDLE_SNAPSHOT: CatalogFitSnapshot = {
   isComplete: true,
 };
 
-function _buildRevisionKey(
+function _buildRevisionInfo(
   options: Readonly<CatalogFitReportOptions>,
-): string | undefined {
+): RevisionInfo | undefined {
   if (options.hasCapabilityIssues) {
     return undefined;
   }
@@ -41,60 +60,193 @@ function _buildRevisionKey(
   if (!result.ok) {
     return undefined;
   }
+  const isBuiltInDraft =
+    options.themeId in BUILT_IN_VIDEO_THEMES &&
+    !ThemeDrafts.isThemeDraftEmpty(options.draft);
+  const themeBaseKey = `${options.themeId}:${result.theme.hash}:${isBuiltInDraft ? "1" : "0"}`;
   const overrideKeys = Object.keys(options.draft.overrides).sort();
   const overridesPayload = overrideKeys.map((itemId) => {
     return [itemId, options.draft.overrides[itemId]];
   });
-  return `${options.themeId}:${result.theme.hash}:${JSON.stringify(overridesPayload)}`;
+  return {
+    themeBaseKey,
+    revision: `${themeBaseKey}:${JSON.stringify(overridesPayload)}`,
+  };
+}
+
+function _tryIncrementalSnapshot(
+  options: Readonly<{
+    completed: CompletedCatalogRun | undefined;
+    revisionInfo: RevisionInfo;
+    library: VideoThemeLibrary;
+    themeId: string;
+    draft: ThemeDraft;
+  }>,
+): CatalogFitSnapshot | undefined {
+  const { completed, revisionInfo, library, themeId, draft } = options;
+  if (
+    !completed ||
+    !completed.snapshot.isComplete ||
+    completed.themeBaseKey !== revisionInfo.themeBaseKey
+  ) {
+    return undefined;
+  }
+  const changedIds = getChangedOverrideItemIds({
+    previousOverrides: completed.overrides,
+    nextOverrides: draft.overrides,
+  });
+  if (changedIds.length === 0) {
+    return { ...completed.snapshot, revision: revisionInfo.revision };
+  }
+  const contracts = selectChangedStockContracts(changedIds);
+  if (!contracts) {
+    return undefined;
+  }
+  const fixtures = makeCatalogFitFixturesFromContracts({
+    library,
+    themeId,
+    draft,
+    revision: revisionInfo.revision,
+    excludeLegacyScriptStressFixtures: true,
+    contracts,
+  });
+  const updatedFailedIds = fixtures.flatMap((fixture) => {
+    return fixture.check() ? [] : [fixture.id];
+  });
+  return buildIncrementalCatalogSnapshot({
+    previousSnapshot: completed.snapshot,
+    updatedPresetIds: changedIds,
+    updatedFailedIds,
+    revision: revisionInfo.revision,
+  });
+}
+
+function _runCatalogCheckPass(
+  options: Readonly<{
+    runner: CatalogFitRunner;
+    completedRef: { current: CompletedCatalogRun | undefined };
+    activeRunMetaRef: {
+      current:
+        | Readonly<{
+            themeBaseKey: string;
+            overrides: ThemeDraft["overrides"];
+          }>
+        | undefined;
+    };
+    revisionInfo: RevisionInfo;
+    library: VideoThemeLibrary;
+    themeId: string;
+    draft: ThemeDraft;
+    onSnapshot: (next: CatalogFitSnapshot) => void;
+  }>,
+): void {
+  const {
+    runner,
+    completedRef,
+    activeRunMetaRef,
+    revisionInfo,
+    library,
+    themeId,
+    draft,
+    onSnapshot,
+  } = options;
+  const meta = {
+    themeBaseKey: revisionInfo.themeBaseKey,
+    overrides: draft.overrides,
+  };
+  const incremental = _tryIncrementalSnapshot({
+    completed: completedRef.current,
+    revisionInfo,
+    library,
+    themeId,
+    draft,
+  });
+  if (incremental) {
+    completedRef.current = { ...meta, snapshot: incremental };
+    onSnapshot(incremental);
+    return;
+  }
+  activeRunMetaRef.current = meta;
+  const initialSnapshot = runner.start({
+    revision: revisionInfo.revision,
+    fixtures: makeCatalogFitFixturesFromContracts({
+      library,
+      themeId,
+      draft,
+      revision: revisionInfo.revision,
+      excludeLegacyScriptStressFixtures: true,
+    }),
+  });
+  if (initialSnapshot.isComplete) {
+    completedRef.current = { ...meta, snapshot: initialSnapshot };
+  }
+  onSnapshot(initialSnapshot);
 }
 
 /**
- * Schedules non-blocking background text-fit checks across shipped stock
- * defaults and declared fixtures with effective per-item overrides, keyed by
- * draft revision so superseded runs cancel cleanly.
+ * Schedules debounced, non-blocking background text-fit checks across shipped
+ * motions with effective per-item overrides. When only a single item's
+ * override changes, re-checks only that item's fixtures and merges the result.
  */
 export function useCatalogFitReport(
   options: Readonly<CatalogFitReportOptions>,
 ): CatalogFitSnapshot {
   const { library, themeId, draft, hasCapabilityIssues } = options;
-  const revision = useMemo(() => {
-    return _buildRevisionKey({ library, themeId, draft, hasCapabilityIssues });
+  const revisionInfo = useMemo(() => {
+    return _buildRevisionInfo({ library, themeId, draft, hasCapabilityIssues });
   }, [library, themeId, draft, hasCapabilityIssues]);
   const [snapshot, setSnapshot] = useState<CatalogFitSnapshot>(IDLE_SNAPSHOT);
   const runnerRef = useRef<CatalogFitRunner | undefined>(undefined);
+  const completedRef = useRef<CompletedCatalogRun | undefined>(undefined);
+  const activeRunMetaRef = useRef<
+    | Readonly<{ themeBaseKey: string; overrides: ThemeDraft["overrides"] }>
+    | undefined
+  >(undefined);
   useEffect(
     function runCatalogFitChecks() {
       runnerRef.current ??= createCatalogFitRunner({
         chunkSize: 3,
         onUpdate: (updated) => {
+          if (updated.isComplete && activeRunMetaRef.current) {
+            completedRef.current = {
+              ...activeRunMetaRef.current,
+              snapshot: { ...updated },
+            };
+          }
           startTransition(() => {
             setSnapshot({ ...updated });
           });
         },
       });
       const runner = runnerRef.current;
-      if (!revision) {
-        runner.cancel();
+      runner.cancel();
+      if (!revisionInfo) {
         return;
       }
-      const initialSnapshot = runner.start({
-        revision,
-        fixtures: makeCatalogFitFixturesFromContracts({
+      const timerId = window.setTimeout(() => {
+        _runCatalogCheckPass({
+          runner,
+          completedRef,
+          activeRunMetaRef,
+          revisionInfo,
           library,
           themeId,
           draft,
-          revision,
-          excludeLegacyScriptStressFixtures: true,
-        }),
-      });
-      startTransition(() => {
-        setSnapshot(initialSnapshot);
-      });
+          onSnapshot: (next) => {
+            startTransition(() => {
+              setSnapshot(next);
+            });
+          },
+        });
+      }, CATALOG_CHECK_DEBOUNCE_MS);
       return () => {
+        window.clearTimeout(timerId);
         runner.cancel();
       };
     },
-    [revision, library, themeId, draft],
+    [revisionInfo, library, themeId, draft],
   );
-  return revision && snapshot.revision === revision ? snapshot : IDLE_SNAPSHOT;
+  return revisionInfo && snapshot.revision === revisionInfo.revision
+    ? snapshot
+    : IDLE_SNAPSHOT;
 }

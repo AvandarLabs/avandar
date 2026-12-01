@@ -422,18 +422,83 @@ test("changing graphic font family on the Avandar theme updates the open motion 
   await expect(dialog.getByRole("combobox", { name: "Theme" })).toHaveValue(
     "Avandar (built-in)",
   );
-  const graphicFontRow = dialog
-    .getByRole("region", { name: "Look and feel" })
-    .locator('[data-token-path="atomic.fontFamily.arial"]');
+  const lookAndFeel = dialog.getByRole("region", { name: "Look and feel" });
+  await expect(
+    lookAndFeel.locator('[data-token-path="atomic.fontFamily.figtree"]'),
+  ).toHaveCount(0);
+  await expect(
+    lookAndFeel.locator('[data-token-path="atomic.fontFamily.systemMono"]'),
+  ).toHaveCount(0);
+  const graphicFontRow = lookAndFeel.locator(
+    '[data-token-path="atomic.fontFamily.arial"]',
+  );
   await graphicFontRow
-    .getByRole("combobox", { name: "Font face · Classic Arial (graphic)" })
+    .getByRole("combobox", { name: "Font face · Animation text (main)" })
     .click();
+  await expect(page.getByRole("option", { name: /stage only/i })).toHaveCount(
+    0,
+  );
   await page.getByRole("option", { name: /^Inter \(Measured/ }).click();
   await expect(
     dialog.locator('.dialog-canvas svg text[style*="Avandar Screen"]').first(),
   ).toBeAttached({ timeout: 15000 });
   await expect(
     page.locator('.motion-card svg text[style*="Avandar Screen"]').first(),
+  ).toBeAttached({ timeout: 15000 });
+  expect(pageErrors).toEqual([]);
+});
+
+test("stored stage-only font drafts show capability error cards and one-click Apply fix recovery", async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => {
+    pageErrors.push(error);
+  });
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "video-theme-draft:v1:avandar",
+      JSON.stringify({
+        baseHash: "",
+        draft: {
+          patch: {
+            other: {
+              video: { atomic: { fontFamily: { arial: "figtree" } } },
+            },
+          },
+          overrides: {},
+        },
+      }),
+    );
+  });
+  await page.goto("/motion.html?theme=avandar");
+  await page
+    .getByRole("button", { name: /^Explore / })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("tab", { name: "Design tokens" }).click();
+  await expect(dialog.locator('[data-capability-error="true"]')).toContainText(
+    "This font cannot be used for motion graphics",
+  );
+  await expect(
+    dialog.locator('[data-editor-capability-alert="true"]'),
+  ).toContainText("How to fix:");
+  const graphicFontRow = dialog
+    .getByRole("region", { name: "Look and feel" })
+    .locator('[data-token-path="atomic.fontFamily.arial"]');
+  await expect(graphicFontRow).toHaveAttribute("data-token-has-issue", "true");
+  await dialog
+    .locator('[data-capability-error="true"]')
+    .getByRole("button", { name: /Apply fix: Switch font to Figtree Studio/ })
+    .click();
+  await expect(dialog.locator('[data-capability-error="true"]')).toHaveCount(0);
+  await expect(
+    dialog.locator('[data-editor-capability-alert="true"]'),
+  ).toHaveCount(0);
+  await expect(dialog.locator('[data-stale-preview="true"]')).toHaveCount(0);
+  await expect(
+    dialog.locator('.dialog-canvas svg text[style*="Avandar Grove"]').first(),
   ).toBeAttached({ timeout: 15000 });
   expect(pageErrors).toEqual([]);
 });

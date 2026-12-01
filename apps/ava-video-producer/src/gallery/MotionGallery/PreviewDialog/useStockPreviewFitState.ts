@@ -1,7 +1,12 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { useDocumentFontReadiness } from "../../../textMetrics/loading/useDocumentFontReadiness";
-import { ThemeDrafts } from "../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import {
+  EMPTY_THEME_DRAFT,
+  ThemeDrafts,
+  type ThemeDraft,
+} from "../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import { useGalleryVideoTheme } from "../../GalleryVideoTheme/useGalleryVideoTheme";
 import {
   advanceStockPreviewFrame,
@@ -40,6 +45,65 @@ type StockFitContext = {
 };
 
 const EMPTY_FONT_ASSETS: FontDependencies["assets"] = [];
+const OTHER_ITEM_OVERRIDES: ThemeDraft["overrides"] = { __other__: {} };
+const MAX_CACHED_FIT_REPORTS = 256;
+const STOCK_FIT_REPORT_CACHE = new Map<string, FilmTextFitReport>();
+
+function _getCachedStockFitReport(
+  options: Readonly<{
+    cacheKey: string;
+    request: Readonly<StockRequest>;
+    snapshot: VideoThemeSnapshot;
+    requestKey: string;
+    presetId: string;
+    outerOverrideIds: string[];
+  }>,
+): FilmTextFitReport {
+  const {
+    cacheKey,
+    request,
+    snapshot,
+    requestKey,
+    presetId,
+    outerOverrideIds,
+  } = options;
+  const cached = STOCK_FIT_REPORT_CACHE.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+  const report = getStockRequestTextFitReport({
+    request,
+    theme: snapshot,
+    revision: requestKey,
+    item: presetId,
+    overrideIds: outerOverrideIds,
+  });
+  if (STOCK_FIT_REPORT_CACHE.size >= MAX_CACHED_FIT_REPORTS) {
+    STOCK_FIT_REPORT_CACHE.clear();
+  }
+  STOCK_FIT_REPORT_CACHE.set(cacheKey, report);
+  return report;
+}
+
+function _buildScopedDraft(
+  options: Readonly<{
+    presetId: string;
+    themePatch: ThemeDraft["patch"];
+    itemOverride: ThemeDraft["patch"] | undefined;
+    hasBuiltInDraft: boolean;
+  }>,
+): ThemeDraft {
+  const { presetId, themePatch, itemOverride, hasBuiltInDraft } = options;
+  if (itemOverride !== undefined) {
+    return { patch: themePatch, overrides: { [presetId]: itemOverride } };
+  }
+  return {
+    patch: themePatch,
+    overrides: hasBuiltInDraft
+      ? OTHER_ITEM_OVERRIDES
+      : EMPTY_THEME_DRAFT.overrides,
+  };
+}
 
 function useStockFitContext(
   options: Readonly<{
@@ -50,22 +114,41 @@ function useStockFitContext(
 ): StockFitContext {
   const { presetId, request, isDeferred = false } = options;
   const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
+  const themePatch = validDraft.patch;
+  const itemOverride = validDraft.overrides[presetId];
+  const hasBuiltInDraft =
+    themeId in BUILT_IN_VIDEO_THEMES &&
+    !ThemeDrafts.isThemeDraftEmpty(validDraft);
   const themeInputs = useMemo(() => {
-    return { library, themeId, validDraft, hasIssues };
-  }, [library, themeId, validDraft, hasIssues]);
+    return {
+      library,
+      themeId,
+      themePatch,
+      itemOverride,
+      hasBuiltInDraft,
+      hasIssues,
+    };
+  }, [library, themeId, themePatch, itemOverride, hasBuiltInDraft, hasIssues]);
   const deferredThemeInputs = useDeferredValue(themeInputs);
   const activeInputs = isDeferred ? deferredThemeInputs : themeInputs;
   const snapshot = useMemo(() => {
     return ThemeDrafts.toSnapshot({
       library: activeInputs.library,
       themeId: activeInputs.themeId,
-      draft: activeInputs.validDraft,
+      draft: _buildScopedDraft({
+        presetId,
+        themePatch: activeInputs.themePatch,
+        itemOverride: activeInputs.itemOverride,
+        hasBuiltInDraft: activeInputs.hasBuiltInDraft,
+      }),
       itemId: presetId,
     });
   }, [
     activeInputs.library,
     activeInputs.themeId,
-    activeInputs.validDraft,
+    activeInputs.themePatch,
+    activeInputs.itemOverride,
+    activeInputs.hasBuiltInDraft,
     presetId,
   ]);
   const identity = useMemo(() => {
@@ -122,12 +205,14 @@ export function useStockPreviewFitState(
   }, [request]);
   const requestKey = `${presetId}:${context.themeHash}:${context.dependencies.filmFontSignature}:${contentKey}`;
   const fitReport = useMemo(() => {
-    return getStockRequestTextFitReport({
+    const cacheKey = `${requestKey}|${context.outerOverrideIds.join(",")}`;
+    return _getCachedStockFitReport({
+      cacheKey,
       request,
-      theme: context.snapshot,
-      revision: requestKey,
-      item: presetId,
-      overrideIds: context.outerOverrideIds,
+      snapshot: context.snapshot,
+      requestKey,
+      presetId,
+      outerOverrideIds: context.outerOverrideIds,
     });
   }, [
     request,

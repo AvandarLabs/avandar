@@ -1,8 +1,8 @@
 import { clsx } from "clsx";
+import { findLinkedCapabilityIssueForRow } from "../FontFitStatus/capabilityIssues/capabilityIssueGuidance";
 import { RowIssueContext } from "../RowIssueContext/RowIssueContext";
 import { TokenControl } from "../TokenControl";
 import { useTokenEditor } from "../TokenEditorContext";
-import { TokenRows } from "../TokenRows/TokenRows";
 import { type TokenRow } from "../TokenRows/TokenRows.types";
 import { getFitIssuesForTokenRow } from "./getFitIssuesForTokenRow";
 import { getFontFamilyScopeFromRows } from "./getFontFamilyScopeFromRows";
@@ -21,6 +21,8 @@ function _getRowDescription(
     row: TokenRow;
     rows: readonly TokenRow[];
     scopeLabel: string;
+    usedTokens?: readonly string[];
+    itemName?: string;
   }>,
 ): string {
   if (!options.row.path.startsWith("atomic.fontFamily.")) {
@@ -30,6 +32,8 @@ function _getRowDescription(
     rows: options.rows,
     tokenPath: options.row.path,
     scopeLabel: options.scopeLabel,
+    usedTokens: options.usedTokens,
+    itemName: options.itemName,
   });
 }
 
@@ -42,9 +46,10 @@ function _getRowDescription(
 export function TokenRow({ row }: Readonly<Props>): ReactNode {
   const editor = useTokenEditor();
   const label = useTokenRowLabel()(row);
-  const issue = TokenRows.findTokenRowIssue({
+  const issue = findLinkedCapabilityIssueForRow({
+    row,
+    rows: editor.rows,
     issues: editor.issues,
-    tokenPath: row.path,
   });
   const fitGuidance = getFitIssuesForTokenRow({
     row,
@@ -62,6 +67,8 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
     row,
     rows: editor.rows,
     scopeLabel,
+    usedTokens: editor.usedTokens,
+    itemName: editor.item?.name,
   });
   return (
     <div

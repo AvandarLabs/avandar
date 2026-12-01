@@ -3,10 +3,10 @@ import { CustomScaleKeys } from "../CustomScaleKeys/CustomScaleKeys";
 import { type TokenRow } from "../TokenRows/TokenRows.types";
 
 const CLASSIC_FONT_ROW_LABELS: Readonly<Record<string, string>> = {
-  "atomic.fontFamily.arial": "Classic Arial (graphic)",
-  "atomic.fontFamily.courier": "Classic Courier (graphic)",
-  "atomic.fontFamily.figtree": "Classic Figtree (stage)",
-  "atomic.fontFamily.systemMono": "Classic System Mono (stage)",
+  "atomic.fontFamily.arial": "Animation text (main)",
+  "atomic.fontFamily.courier": "Animation labels & code",
+  "atomic.fontFamily.figtree": "Full-video titles & captions",
+  "atomic.fontFamily.systemMono": "Full-video commands & code",
 };
 
 /**

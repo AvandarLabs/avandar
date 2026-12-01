@@ -274,6 +274,7 @@ function _groupTokenRows(rows: readonly TokenRow[]): readonly TokenRowGroup[] {
 function _isEssentialFontRowIncluded(
   rows: readonly TokenRow[],
   row: Readonly<TokenRow>,
+  surface?: "graphic" | "composition",
 ): boolean {
   if (!row.path.startsWith("atomic.fontFamily.")) {
     return true;
@@ -282,22 +283,34 @@ function _isEssentialFontRowIncluded(
     return true;
   }
   const reference = `$${row.path}`;
-  return rows.some((candidate) => {
+  const linked = rows.filter((candidate) => {
     return (
       candidate.definition.kind === "typeStyle" &&
       isRecord(candidate.value) &&
       candidate.value.family === reference
     );
   });
+  if (surface === "graphic") {
+    return linked.some((candidate) => {
+      return candidate.definition.surface === "graphic";
+    });
+  }
+  return linked.length > 0;
 }
 /**
  * The Essentials rows, in their fixed order, keeping only font family tokens
- * referenced by a text role or explicitly edited in the active scope.
+ * referenced by relevant text roles or explicitly edited in the active scope.
  */
-function _getEssentialRows(rows: readonly TokenRow[]): readonly TokenRow[] {
+function _getEssentialRows(
+  rows: readonly TokenRow[],
+  options?: Readonly<{ surface?: "graphic" | "composition" }>,
+): readonly TokenRow[] {
   return ESSENTIAL_TOKEN_PATHS.flatMap((path) => {
     return rows.filter((row) => {
-      return row.path === path && _isEssentialFontRowIncluded(rows, row);
+      return (
+        row.path === path &&
+        _isEssentialFontRowIncluded(rows, row, options?.surface)
+      );
     });
   });
 }

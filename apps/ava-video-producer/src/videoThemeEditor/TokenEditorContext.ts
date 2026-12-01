@@ -19,6 +19,8 @@ export type TokenEditorContextValue = Readonly<{
   swatches: readonly string[];
   /** The previewed item, when the host has one. */
   item?: EditorItem;
+  /** Token paths observed while rendering the active preview. */
+  usedTokens?: readonly string[];
   setToken: (tokenPath: string, value: unknown) => void;
   setCustomValue: (request: CustomValueRequest) => void;
   resetToken: (tokenPath: string) => void;

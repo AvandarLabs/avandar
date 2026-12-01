@@ -13,6 +13,8 @@ type FontPickerOptions = {
   admittedFontIds?: readonly VideoFontId[];
   themeFontIds?: readonly VideoFontId[];
   currentValue?: string;
+  /** Restricts choices to measured fonts compatible with motion graphics. */
+  requireGraphicMeasured?: boolean;
 };
 
 function _formatCuratedFontLabel(fontId: VideoFontId): string {
@@ -67,9 +69,15 @@ export function getFontPickerOptionsFromRegistry(
   const themeFonts = new Set<VideoFontId>(options.themeFontIds ?? []);
   const currentId = _getFontIdFromCurrentValue(options.currentValue);
   return VIDEO_FONT_SCHEMA_IDS.filter((fontId) => {
-    return (
-      admitted.has(fontId) || themeFonts.has(fontId) || fontId === currentId
-    );
+    const isAdmitted =
+      admitted.has(fontId) || themeFonts.has(fontId) || fontId === currentId;
+    if (!isAdmitted) {
+      return false;
+    }
+    if (options.requireGraphicMeasured && fontId !== currentId) {
+      return VIDEO_FONT_REGISTRY[fontId].measured;
+    }
+    return true;
   }).map((fontId) => {
     const font = VIDEO_FONT_REGISTRY[fontId];
     return {

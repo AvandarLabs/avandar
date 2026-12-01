@@ -131,6 +131,7 @@ export function CompositionSettings({
                 id: selected.id,
                 scopeLabel: "This composition only",
                 name: "This composition",
+                surface: "composition",
               }}
               usedTokens={theme.usedTokens}
               currentFitIssues={theme.fitIssues}

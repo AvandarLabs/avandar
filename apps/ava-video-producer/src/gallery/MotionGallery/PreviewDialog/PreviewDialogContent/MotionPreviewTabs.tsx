@@ -48,6 +48,7 @@ export function MotionPreviewTabs({
             id: detailsProps.preset.id,
             scopeLabel: "This motion only",
             name: "This motion",
+            surface: "graphic",
           }}
           usedTokens={usedTokens}
           currentFitIssues={currentFitIssues}
