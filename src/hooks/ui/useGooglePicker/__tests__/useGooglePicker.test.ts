@@ -6,7 +6,7 @@ import {
   makeTestGoogleToken,
   pickerBoundaryWrapper,
   pickerTestWrapper,
-} from "@/hooks/ui/__tests__/useGooglePicker.fixtures";
+} from "@/hooks/ui/useGooglePicker/__tests__/useGooglePicker.fixtures";
 import { renderHook, waitFor } from "@/test-utils";
 import type {
   GooglePickerAPI,
@@ -63,13 +63,13 @@ describe("useGooglePicker", () => {
 
   async function _renderPicker(
     options: Parameters<
-      typeof import("@/hooks/ui/useGooglePicker").useGooglePicker
+      typeof import("@/hooks/ui/useGooglePicker/useGooglePicker").useGooglePicker
     >[0] = {},
   ): Promise<ReturnType<typeof makeRecordingPickerAPI>> {
     const harness = makeRecordingPickerAPI();
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
 
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker");
+    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
     renderHook(
       () => {
         return useGooglePicker(options);
@@ -135,7 +135,7 @@ describe("useGooglePicker", () => {
     vi.stubEnv("VITE_GOOGLE_PICKER_APP_ID", "");
     const harness = makeRecordingPickerAPI();
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker");
+    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
 
     try {
       renderHook(
@@ -159,7 +159,7 @@ describe("useGooglePicker", () => {
   it("adds a My Drive, a Shared with me and a Shared drives tab", async () => {
     const harness = makeRecordingPickerAPI();
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker");
+    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
 
     renderHook(
       () => {
@@ -189,7 +189,7 @@ describe("useGooglePicker", () => {
     harness.pickerAPI.DocsView =
       undefined as unknown as GooglePickerAPI["DocsView"];
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker");
+    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
 
     renderHook(
       () => {

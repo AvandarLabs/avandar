@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { IconBrandGoogleDrive } from "@tabler/icons-react";
 import { useCallback } from "react";
 import { APIClient } from "@/clients/APIClient";
-import { useGooglePicker } from "@/hooks/ui/useGooglePicker";
+import { useGooglePicker } from "@/hooks/ui/useGooglePicker/useGooglePicker";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { ConnectorRow } from "@/views/DataManagerApp/DataImportView/ConnectorRow/ConnectorRow";

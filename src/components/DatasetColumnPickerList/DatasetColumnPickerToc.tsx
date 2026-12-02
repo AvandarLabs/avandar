@@ -1,12 +1,11 @@
 import { Button, Stack } from "@mantine/core";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { ReactNode } from "react";
 
 type Props = {
   datasets: readonly Dataset.T[] | undefined;
-  activeDatasetHeading: DatasetId | undefined;
-  onSelectDataset: (datasetId: DatasetId) => void;
+  activeDatasetHeading: Dataset.Id | undefined;
+  onSelectDataset: (datasetId: Dataset.Id) => void;
 };
 
 /** Table of contents sidebar buttons for jumping between dataset groups. */

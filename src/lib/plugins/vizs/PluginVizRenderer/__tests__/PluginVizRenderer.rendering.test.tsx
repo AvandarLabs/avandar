@@ -1,5 +1,5 @@
 import { definePlugin } from "@avandar/plugin-sdk";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import {
   afterEach,
   beforeAll,
@@ -14,27 +14,23 @@ import {
   addBundledTestPlugin,
   addTestPluginWithBars,
   CASE_CHARTS,
-  COLUMNS,
-  DATA,
   makeCaseBarsFromRows,
   makeDotsConfig,
   makePluginVizConfig,
   makeSampleRows,
   MESSAGES,
 } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRenderer.fixtures";
-import { PluginVizRenderer } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizRenderer";
+import { PluginVizRendererTestChart } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRendererTestChart";
 import { PLUGIN_VIZ_COMPONENT_ROW_LIMIT } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizRenderer.constants";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type {
   PluginCodeModule,
   PluginIndexEntry,
 } from "@/lib/plugins/PluginIndex.types";
+import type { PluginVizRendererTestChartProps } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRendererTestChart";
 import type { PluginVizTransform } from "@avandar/plugin-sdk";
-import type { UnknownDataFrame } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return { entries: [] as unknown[] };
@@ -104,23 +100,11 @@ function _addPluginWithBars(transform: PluginVizTransform): string {
   return addTestPluginWithBars(mocks.entries, transform);
 }
 
-type ChartOptions = {
-  vizConfig: AvaVizConfig.Plugin;
-  columns?: readonly QueryResult.ColumnWithId[];
-  data?: UnknownDataFrame;
-  isTruncated?: boolean;
-};
+type ChartOptions = Omit<PluginVizRendererTestChartProps, "queryClient">;
 
 function _renderChart(options: ChartOptions): ReturnType<typeof render> {
   return render(
-    <QueryClientProvider client={queryClient}>
-      <PluginVizRenderer
-        columns={options.columns ?? COLUMNS}
-        data={options.data ?? DATA}
-        vizConfig={options.vizConfig}
-        isTruncated={options.isTruncated}
-      />
-    </QueryClientProvider>,
+    <PluginVizRendererTestChart queryClient={queryClient} {...options} />,
   );
 }
 

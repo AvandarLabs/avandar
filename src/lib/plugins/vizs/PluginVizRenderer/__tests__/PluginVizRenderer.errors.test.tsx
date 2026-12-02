@@ -1,5 +1,5 @@
 import { definePlugin } from "@avandar/plugin-sdk";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import {
   afterEach,
   beforeAll,
@@ -14,9 +14,7 @@ import {
   addBundledTestPlugin,
   addTestPluginWithBars,
   CaseRings,
-  COLUMNS,
   CrashingChart,
-  DATA,
   makeDotsConfig,
   makePluginVizConfig,
   makeRingsConfig,
@@ -25,20 +23,18 @@ import {
   TwoRowCrashingChart,
   UnlabelledCrashingRings,
 } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRenderer.fixtures";
-import { PluginVizRenderer } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizRenderer";
+import { PluginVizRendererTestChart } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRendererTestChart";
 import { render, screen } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
-import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type {
   PluginCodeModule,
   PluginIndexEntry,
 } from "@/lib/plugins/PluginIndex.types";
+import type { PluginVizRendererTestChartProps } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRendererTestChart";
 import type {
   PluginVizTransform,
   PluginVizTransformResult,
 } from "@avandar/plugin-sdk";
-import type { UnknownDataFrame } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return { entries: [] as unknown[] };
@@ -108,28 +104,12 @@ function _addPluginWithBars(transform: PluginVizTransform): string {
   return addTestPluginWithBars(mocks.entries, transform);
 }
 
-type ChartOptions = {
-  vizConfig: AvaVizConfig.Plugin;
-  columns?: readonly QueryResult.ColumnWithId[];
-  data?: UnknownDataFrame;
-  isTruncated?: boolean;
-};
-
-function _makeChartElement(options: ChartOptions): JSX.Element {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <PluginVizRenderer
-        columns={options.columns ?? COLUMNS}
-        data={options.data ?? DATA}
-        vizConfig={options.vizConfig}
-        isTruncated={options.isTruncated}
-      />
-    </QueryClientProvider>
-  );
-}
+type ChartOptions = Omit<PluginVizRendererTestChartProps, "queryClient">;
 
 function _renderChart(options: ChartOptions): ReturnType<typeof render> {
-  return render(_makeChartElement(options));
+  return render(
+    <PluginVizRendererTestChart queryClient={queryClient} {...options} />,
+  );
 }
 
 describe("PluginVizRenderer: errors and truncation", () => {
@@ -277,7 +257,13 @@ describe("PluginVizRenderer: errors and truncation", () => {
     const { rerender } = _renderChart({ vizConfig });
     await screen.findByText("Case dots couldn't render");
 
-    rerender(_makeChartElement({ vizConfig, data: makeSampleRows(3) }));
+    rerender(
+      <PluginVizRendererTestChart
+        queryClient={queryClient}
+        vizConfig={vizConfig}
+        data={makeSampleRows(3)}
+      />,
+    );
 
     expect(await screen.findByTestId("case-dots")).toBeInTheDocument();
   });
@@ -295,9 +281,10 @@ describe("PluginVizRenderer: errors and truncation", () => {
     await screen.findByText("Case rings couldn't render");
 
     rerender(
-      _makeChartElement({
-        vizConfig: makeRingsConfig(pluginId, { labelColumn: REGION_ID }),
-      }),
+      <PluginVizRendererTestChart
+        queryClient={queryClient}
+        vizConfig={makeRingsConfig(pluginId, { labelColumn: REGION_ID })}
+      />,
     );
 
     expect(await screen.findByTestId("case-rings")).toBeInTheDocument();
@@ -317,7 +304,12 @@ describe("PluginVizRenderer: errors and truncation", () => {
     const { rerender } = _renderChart({ vizConfig: makeDotsConfig(pluginId) });
     await screen.findByText("Case dots couldn't render");
 
-    rerender(_makeChartElement({ vizConfig: makeRingsConfig(pluginId) }));
+    rerender(
+      <PluginVizRendererTestChart
+        queryClient={queryClient}
+        vizConfig={makeRingsConfig(pluginId)}
+      />,
+    );
 
     expect(await screen.findByTestId("case-rings")).toBeInTheDocument();
   });

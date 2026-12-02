@@ -2,10 +2,8 @@ import { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
 import { validateCombineExpression } from "@/lib/crosswalks/validateCombineExpression/validateCombineExpression";
-import {
-  getReadColumnNames,
-  splitCrosswalkDatasets,
-} from "./splitCrosswalkDatasets";
+import { getReadColumnNames } from "./getReadColumnNames";
+import { splitCrosswalkDatasets } from "./splitCrosswalkDatasets";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";

@@ -46,7 +46,9 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 
 // The real list reads two backend clients. This stand-in offers each column
 // as a button and reports it the way the real list does.
-vi.mock("@/components/DatasetColumnPickerList", () => {
+vi.mock(
+  "@/components/DatasetColumnPickerList/DatasetColumnPickerList",
+  () => {
   return {
     DatasetColumnPickerList: ({
       onChange,

@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Divider, Stack, Text } from "@mantine/core";
-import { DatasetColumnPickerList } from "@/components/DatasetColumnPickerList";
+import { DatasetColumnPickerList } from "@/components/DatasetColumnPickerList/DatasetColumnPickerList";
 import type { DatasetWithColumns } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 

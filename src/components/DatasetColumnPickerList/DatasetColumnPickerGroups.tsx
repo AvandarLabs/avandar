@@ -1,9 +1,9 @@
 import { SegmentedControl } from "@avandar/ui";
 import { Divider, Flex, ScrollArea, Stack, Title } from "@mantine/core";
 import { Fragment } from "react";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { DatasetColumnItemGroup } from "@/components/datasetColumnPicker/useDatasetColumnPicker";
+import type { DatasetColumnItemGroup } from "@/components/DatasetColumnPickerList/useDatasetColumnPicker";
 import type { SegmentedControlProps } from "@avandar/ui";
 import type { ReactNode, RefObject } from "react";
 
@@ -12,7 +12,7 @@ type Props = {
   controlledValue: DatasetColumn.Id;
   onChange: (value: DatasetColumn.Id) => void;
   scrollViewportRef: RefObject<HTMLDivElement | null>;
-  datasetHeadingRefs: RefObject<Record<DatasetId, HTMLHeadingElement>>;
+  datasetHeadingRefs: RefObject<Record<Dataset.Id, HTMLHeadingElement>>;
   onScrollPositionChange: () => void;
   segmentedControlProps?: Omit<SegmentedControlProps<DatasetColumn.Id>, "data">;
 };

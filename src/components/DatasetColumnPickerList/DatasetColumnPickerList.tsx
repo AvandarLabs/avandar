@@ -1,14 +1,14 @@
 import { Group } from "@mantine/core";
-import { DatasetColumnPickerGroups } from "@/components/datasetColumnPicker/DatasetColumnPickerGroups";
-import { DatasetColumnPickerToc } from "@/components/datasetColumnPicker/DatasetColumnPickerToc";
-import { useDatasetColumnPicker } from "@/components/datasetColumnPicker/useDatasetColumnPicker";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import { DatasetColumnPickerGroups } from "@/components/DatasetColumnPickerList/DatasetColumnPickerGroups";
+import { DatasetColumnPickerToc } from "@/components/DatasetColumnPickerList/DatasetColumnPickerToc";
+import { useDatasetColumnPicker } from "@/components/DatasetColumnPickerList/useDatasetColumnPicker";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { SegmentedControlProps } from "@avandar/ui";
 
 type Props = {
   /** The IDs of the datasets that we can select columns from */
-  datasetIds: readonly DatasetId[];
+  datasetIds: readonly Dataset.Id[];
   value?: DatasetColumn.Id;
   defaultValue?: DatasetColumn.Id;
   onChange?: (value: DatasetColumn.Id) => void;

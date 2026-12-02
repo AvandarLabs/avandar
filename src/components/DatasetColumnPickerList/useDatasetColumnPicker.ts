@@ -14,28 +14,33 @@ import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { useOnBecomesDefined } from "@/lib/hooks/useOnBecomesDefined";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type {
-  DatasetId,
-  DatasetWithColumns,
-} from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { SegmentedControlItem } from "@avandar/ui";
 import type { RefObject } from "react";
 
+/**
+ * A dataset paired with the segmented-control items built from its selectable
+ * columns, consumed by `DatasetColumnPickerGroups`.
+ */
 export type DatasetColumnItemGroup = {
   dataset: Dataset.T;
   items: Array<SegmentedControlItem<DatasetColumn.Id>>;
 };
 
+/**
+ * Selection, scroll-sync refs, and handlers returned by
+ * `useDatasetColumnPicker` for `DatasetColumnPickerList`, its table of
+ * contents, and its scrollable column groups.
+ */
 export type DatasetColumnPickerState = {
   datasets: readonly Dataset.T[] | undefined;
   datasetColumnItems: readonly DatasetColumnItemGroup[];
   controlledValue: DatasetColumn.Id;
   setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
-  activeDatasetHeading: DatasetId | undefined;
+  activeDatasetHeading: Dataset.Id | undefined;
   scrollViewportRef: RefObject<HTMLDivElement | null>;
-  datasetHeadingRefs: RefObject<Record<DatasetId, HTMLHeadingElement>>;
-  onSelectDatasetToc: (datasetId: DatasetId) => void;
+  datasetHeadingRefs: RefObject<Record<Dataset.Id, HTMLHeadingElement>>;
+  onSelectDatasetToc: (datasetId: Dataset.Id) => void;
   onScrollPositionChange: () => void;
 };
 
@@ -62,11 +67,11 @@ function _findReplacementColumn(
 }
 
 function _findClosestHeadingId(
-  headingMap: Record<DatasetId, HTMLHeadingElement>,
+  headingMap: Record<Dataset.Id, HTMLHeadingElement>,
   topOfScrollArea: number,
-): DatasetId | undefined {
+): Dataset.Id | undefined {
   const best = objectEntries(headingMap).reduce<
-    { datasetId: DatasetId; distance: number } | undefined
+    { datasetId: Dataset.Id; distance: number } | undefined
   >((closest, [datasetId, node]) => {
     const distance = Math.abs(node.getBoundingClientRect().y - topOfScrollArea);
     if (!closest || distance < closest.distance) {
@@ -78,11 +83,11 @@ function _findClosestHeadingId(
 }
 
 function useDatasetColumnGroups(
-  datasetIds: readonly DatasetId[],
+  datasetIds: readonly Dataset.Id[],
   excludeColumns: readonly DatasetColumn.Id[] | undefined,
 ): {
   datasets: readonly Dataset.T[] | undefined;
-  datasetsWithColumns: readonly DatasetWithColumns[];
+  datasetsWithColumns: readonly Dataset.WithColumns[];
   datasetColumnItems: readonly DatasetColumnItemGroup[];
 } {
   const workspace = useCurrentWorkspace();
@@ -94,7 +99,7 @@ function useDatasetColumnGroups(
     ...where("dataset_id", "in", datasets?.map(prop("id")) ?? []),
     useQueryOptions: { enabled: !!datasets },
   });
-  const datasetsWithColumns: readonly DatasetWithColumns[] = useMemo(() => {
+  const datasetsWithColumns: readonly Dataset.WithColumns[] = useMemo(() => {
     if (!datasets || !datasetColumns) {
       return [];
     }
@@ -145,11 +150,11 @@ function useAdvanceExcludedSelection(
 }
 
 function _selectDatasetFromToc(params: {
-  datasetId: DatasetId;
+  datasetId: Dataset.Id;
   scrollViewport: HTMLDivElement | null;
   datasetHeading: HTMLHeadingElement | undefined;
   datasetColumnItems: readonly DatasetColumnItemGroup[];
-  setActiveDatasetHeading: (datasetId: DatasetId | undefined) => void;
+  setActiveDatasetHeading: (datasetId: Dataset.Id | undefined) => void;
   setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
 }): void {
   if (params.scrollViewport && params.datasetHeading) {
@@ -165,7 +170,7 @@ function _selectDatasetFromToc(params: {
 }
 
 type UseDatasetColumnPickerParams = {
-  datasetIds: readonly DatasetId[];
+  datasetIds: readonly Dataset.Id[];
   value?: DatasetColumn.Id;
   defaultValue?: DatasetColumn.Id;
   onChange?: (value: DatasetColumn.Id) => void;
@@ -174,16 +179,16 @@ type UseDatasetColumnPickerParams = {
 
 function _createPickerHandlers(params: {
   scrollViewportRef: RefObject<HTMLDivElement | null>;
-  datasetHeadingRefs: RefObject<Record<DatasetId, HTMLHeadingElement>>;
+  datasetHeadingRefs: RefObject<Record<Dataset.Id, HTMLHeadingElement>>;
   datasetColumnItems: readonly DatasetColumnItemGroup[];
-  setActiveDatasetHeading: (datasetId: DatasetId | undefined) => void;
+  setActiveDatasetHeading: (datasetId: Dataset.Id | undefined) => void;
   setSelectedValue: (nextColumnId: DatasetColumn.Id) => void;
 }): Pick<
   DatasetColumnPickerState,
   "onSelectDatasetToc" | "onScrollPositionChange"
 > {
   return {
-    onSelectDatasetToc: (datasetId: DatasetId): void => {
+    onSelectDatasetToc: (datasetId: Dataset.Id): void => {
       _selectDatasetFromToc({
         datasetId,
         scrollViewport: params.scrollViewportRef.current,
@@ -208,10 +213,10 @@ export function useDatasetColumnPicker(
 ): DatasetColumnPickerState {
   const [controlledValue, setSelectedValue] = useUncontrolled(params);
   const [activeDatasetHeading, setActiveDatasetHeading] = useState<
-    DatasetId | undefined
+    Dataset.Id | undefined
   >();
   const scrollViewportRef = useRef<HTMLDivElement>(null);
-  const datasetHeadingRefs = useRef<Record<DatasetId, HTMLHeadingElement>>({});
+  const datasetHeadingRefs = useRef<Record<Dataset.Id, HTMLHeadingElement>>({});
   const { datasets, datasetsWithColumns, datasetColumnItems } =
     useDatasetColumnGroups(params.datasetIds, params.excludeColumns);
 

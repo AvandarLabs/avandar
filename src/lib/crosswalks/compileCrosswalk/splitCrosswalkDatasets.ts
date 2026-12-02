@@ -1,12 +1,10 @@
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
-import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraftLayout } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
 import type {
   CompileCrosswalkOptions,
   CrosswalkProblem,
-  DraftFills,
 } from "./compileCrosswalk.types";
 
 /** The Ava types DuckDB stacks into one column, when they differ. */
@@ -82,22 +80,6 @@ function _partitionPresentDatasets(
     }
   });
   return { datasets, missing };
-}
-
-/** Lowercased names of the dataset columns a layout's fills read. */
-export function getReadColumnNames(fills: DraftFills): Set<string> {
-  return new Set(
-    fills.flatMap(([, fill]) => {
-      if (fill.kind === "column") {
-        return [fill.sourceColumn.toLowerCase()];
-      }
-      return fill.kind === "expression"
-        ? CrosswalkMapping.getCombineColumnNames(fill.sql).map((name) => {
-            return name.toLowerCase();
-          })
-        : [];
-    }),
-  );
 }
 
 /**
