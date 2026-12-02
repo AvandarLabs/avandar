@@ -94,9 +94,9 @@ async function _removeCopyFolder(
 }
 
 async function _deleteDatasetsAddedFromListings(
-  admin: AdminClient,
-  listingIds: readonly string[],
+  options: Readonly<{ admin: AdminClient; listingIds: readonly string[] }>,
 ): Promise<void> {
+  const { admin, listingIds } = options;
   const { data: sources, error: sourcesError } = await admin
     .from("datasets__open_data")
     .select("dataset_id")
@@ -141,7 +141,7 @@ async function _deleteFixtures(admin: AdminClient): Promise<void> {
   const listingIds = listings.map((listing) => {
     return listing.id;
   });
-  await _deleteDatasetsAddedFromListings(admin, listingIds);
+  await _deleteDatasetsAddedFromListings({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {
       await _removeCopyFolder(admin, listing.parquet_cache_folder_path);
@@ -182,9 +182,9 @@ async function _uploadCopyParts(options: {
 }
 
 async function _insertSeededListingColumns(
-  admin: AdminClient,
-  listingId: string,
+  options: Readonly<{ admin: AdminClient; listingId: string }>,
 ): Promise<void> {
+  const { admin, listingId } = options;
   const { error: columnsError } = await admin
     .from("data_catalog_listings__relation_columns")
     .insert([
@@ -252,7 +252,7 @@ async function _seedListingWithCopy(admin: AdminClient): Promise<void> {
   if (listingError) {
     throw new Error(`e2e listing insert: ${listingError.message}`);
   }
-  await _insertSeededListingColumns(admin, listingId);
+  await _insertSeededListingColumns({ admin, listingId });
 }
 
 /** Finds the seeded listing in the open data catalog and opens it. */

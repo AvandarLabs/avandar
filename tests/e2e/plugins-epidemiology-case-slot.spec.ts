@@ -238,11 +238,7 @@ async function _expectTableCounts(
   });
   const bodyRows = table.locator("tbody tr");
   await expect(bodyRows).toHaveCount(expectedCounts.length);
-  for (const [rowIndex, expectedRowCounts] of expectedCounts.entries()) {
-    await expect(bodyRows.nth(rowIndex).getByRole("cell")).toHaveText(
-      expectedRowCounts,
-    );
-  }
+  await expect(bodyRows.getByRole("cell")).toHaveText(expectedCounts.flat());
 }
 
 /**

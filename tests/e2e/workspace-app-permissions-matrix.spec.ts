@@ -131,9 +131,9 @@ async function _assertSignedInRouteAccess(
 }
 
 function _registerAppRouteMatrixTests(
-  app: AppType,
-  route: WorkspaceAppRouteCase,
+  options: Readonly<{ app: AppType; route: WorkspaceAppRouteCase }>,
 ): void {
+  const { app, route } = options;
   const roleCases = [
     {
       title: `denies ${route.label} when member lacks ${app} viewer`,
@@ -184,7 +184,7 @@ test.describe("workspace app route permission matrix", () => {
   Permissions.RestrictableApps.forEach((app) => {
     const route = _appRouteForType(app);
     if (route) {
-      _registerAppRouteMatrixTests(app, route);
+      _registerAppRouteMatrixTests({ app, route });
     }
   });
 

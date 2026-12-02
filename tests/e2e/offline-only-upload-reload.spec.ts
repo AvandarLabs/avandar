@@ -18,43 +18,33 @@ const IDB_NAME = "keyval-store";
 const IDB_STORE = "keyval";
 const PERSISTED_CACHE_KEY = "avandar-react-query-cache";
 
-function _readIdbCacheStringInBrowser([
+async function _browserCacheContainsDataset([
   dbName,
   storeName,
   cacheKey,
-]: readonly [string, string, string]): Promise<string | undefined> {
-  return new Promise<string | undefined>((resolve, reject) => {
-    const openRequest = indexedDB.open(dbName);
-    openRequest.onerror = () => {
-      return reject(openRequest.error);
-    };
-    openRequest.onsuccess = () => {
-      const db = openRequest.result;
-      if (!db.objectStoreNames.contains(storeName)) {
-        resolve(undefined);
-        return;
-      }
-      const getRequest = db
-        .transaction(storeName, "readonly")
-        .objectStore(storeName)
-        .get(cacheKey);
-      getRequest.onerror = () => {
-        return reject(getRequest.error);
+  datasetId,
+]: readonly [string, string, string, string]): Promise<boolean> {
+  const awaitRequest = <TResult>(
+    request: IDBRequest<TResult>,
+  ): Promise<TResult> => {
+    return new Promise((resolve, reject) => {
+      request.onerror = () => {
+        return reject(request.error);
       };
-      getRequest.onsuccess = () => {
-        resolve(
-          typeof getRequest.result === "string" ? getRequest.result : undefined,
-        );
+      request.onsuccess = () => {
+        return resolve(request.result);
       };
-    };
-  });
-}
-
-function _persistedCacheContainsDataset(
-  rawCache: string | undefined,
-  datasetId: string,
-): boolean {
-  const persisted = rawCache !== undefined ? JSON.parse(rawCache) : undefined;
+    });
+  };
+  const db = await awaitRequest(indexedDB.open(dbName));
+  if (!db.objectStoreNames.contains(storeName)) {
+    return false;
+  }
+  const rawCache = await awaitRequest(
+    db.transaction(storeName, "readonly").objectStore(storeName).get(cacheKey),
+  );
+  const persisted =
+    typeof rawCache === "string" ? JSON.parse(rawCache) : undefined;
   const queries: Array<{
     queryKey: unknown;
     state: { data: unknown };
@@ -81,12 +71,13 @@ async function _waitForPersistedWorkspaceDataset(
 ): Promise<void> {
   await expect
     .poll(
-      async () => {
-        const rawCache = await options.page.evaluate(
-          _readIdbCacheStringInBrowser,
-          [IDB_NAME, IDB_STORE, PERSISTED_CACHE_KEY] as const,
-        );
-        return _persistedCacheContainsDataset(rawCache, options.datasetId);
+      () => {
+        return options.page.evaluate(_browserCacheContainsDataset, [
+          IDB_NAME,
+          IDB_STORE,
+          PERSISTED_CACHE_KEY,
+          options.datasetId,
+        ] as const);
       },
       { timeout: MEDIUM_WAIT },
     )

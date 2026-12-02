@@ -32,15 +32,35 @@ async function _expectCardLinksEveryDataset(
   await expect(
     card.getByRole("heading", { name: "Datasets it includes" }),
   ).toBeVisible();
-  for (const datasetName of MOZAMBIQUE_DATASET_NAMES) {
-    await expect(
-      card.getByRole("link", { name: datasetName, exact: true }),
-    ).toHaveAttribute(
-      "href",
-      makeDatasetPageUrlPatternFromWorkspaceSlug(options.workspaceSlug),
+  const datasetPageUrlPattern = makeDatasetPageUrlPatternFromWorkspaceSlug(
+    options.workspaceSlug,
+  );
+  const expectedLinks = MOZAMBIQUE_DATASET_NAMES.map((datasetName) => {
+    return {
+      name: datasetName,
+      href: expect.stringMatching(datasetPageUrlPattern),
+    };
+  });
+  await expect
+    .poll(
+      async () => {
+        const cardLinks = await card.getByRole("link").evaluateAll((links) => {
+          return links.map((link) => {
+            return {
+              name: (link.textContent ?? "").replace(/\s+/g, " ").trim(),
+              href: link.getAttribute("href") ?? "",
+            };
+          });
+        });
+        return cardLinks.filter((link) => {
+          return MOZAMBIQUE_DATASET_NAMES.some((datasetName) => {
+            return link.name === datasetName;
+          });
+        });
+      },
       { timeout: MEDIUM_WAIT },
-    );
-  }
+    )
+    .toEqual(expect.arrayContaining(expectedLinks));
 }
 
 /**
@@ -51,11 +71,25 @@ async function _expectCardLinksEveryDataset(
  */
 async function _expectDataSourcesListsEveryDataset(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Data Sources", exact: true }).click();
-  for (const datasetName of MOZAMBIQUE_DATASET_NAMES) {
-    await expect(page.getByRole("link", { name: datasetName })).toBeVisible({
-      timeout: LONG_WAIT,
-    });
-  }
+  await expect
+    .poll(
+      async () => {
+        const linkTexts = await page
+          .getByRole("link")
+          .filter({ visible: true })
+          .allTextContents();
+        const normalizedTexts = linkTexts.map((text) => {
+          return text.replace(/\s+/g, " ").trim();
+        });
+        return MOZAMBIQUE_DATASET_NAMES.filter((datasetName) => {
+          return !normalizedTexts.some((linkText) => {
+            return linkText.includes(datasetName);
+          });
+        });
+      },
+      { timeout: LONG_WAIT },
+    )
+    .toEqual([]);
 }
 
 test.describe("Mozambique plugin", () => {

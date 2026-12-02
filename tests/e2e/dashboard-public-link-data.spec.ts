@@ -233,11 +233,22 @@ test.describe("public dashboard link", () => {
         await expect(
           chartTable.getByRole("columnheader", { name: RENAMED_COLUMN_NAME }),
         ).toBeVisible({ timeout: LONG_WAIT });
-        for (const county of EXPECTED_COUNTIES) {
-          await expect(
-            chartTable.getByRole("gridcell", { name: county, exact: true }),
-          ).toBeVisible();
-        }
+        await expect
+          .poll(async () => {
+            const cellTexts = await chartTable
+              .getByRole("gridcell")
+              .filter({ visible: true })
+              .allTextContents();
+            const visibleValues = new Set(
+              cellTexts.map((text) => {
+                return text.trim();
+              }),
+            );
+            return EXPECTED_COUNTIES.filter((county) => {
+              return !visibleValues.has(county);
+            });
+          })
+          .toEqual([]);
         await expect(
           visitorPage.getByText("This query could not run"),
         ).toHaveCount(0);
