@@ -21,14 +21,12 @@ function _unmappedCharRatio(text: string): number {
   return unmapped / text.length;
 }
 
+type PdfTextContentItem = Awaited<
+  ReturnType<PDFPageProxy["getTextContent"]>
+>["items"][number];
+
 function _extractSortedTextItems(
-  rawItems: ReadonlyArray<{
-    str?: string;
-    transform?: number[];
-    width?: number;
-    height?: number;
-    fontName?: string;
-  }>,
+  rawItems: readonly PdfTextContentItem[],
 ): TextItem[] {
   return rawItems
     .flatMap((rawItem) => {

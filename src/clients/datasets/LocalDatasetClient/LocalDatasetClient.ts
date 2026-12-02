@@ -3,6 +3,10 @@ import { createDexieCrudClient } from "@/clients/dexie/createDexieCrudClient/cre
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { LocalDatasetParsers } from "@/models/LocalDataset/LocalDatasetParsers";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
+import type {
+  InsertLocalDatasetFn,
+  LocalDatasetMutationRecord,
+} from "@/clients/datasets/LocalDatasetClient/localDatasetMutations.types";
 
 export {
   dropLocalDatasetData,
@@ -15,10 +19,11 @@ export const LocalDatasetClient = createUsableServiceClient(
     db: AvaDexie.DB,
     modelName: "LocalDataset",
     parsers: LocalDatasetParsers,
-    mutations: ({ logger }) => {
-      return createLocalDatasetMutations(logger, (options) => {
+    mutations: ({ logger }): LocalDatasetMutationRecord => {
+      const insertLocalDataset: InsertLocalDatasetFn = (options) => {
         return LocalDatasetClient.insert(options);
-      });
+      };
+      return createLocalDatasetMutations(logger, insertLocalDataset);
     },
   }),
   {

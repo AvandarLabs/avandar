@@ -38,7 +38,9 @@ function _getOrderByColumnName(
 }
 
 function _isPlainAggregation(
-  aggregation: PartialStructuredQuery["aggregations"][string],
+  aggregation:
+    | PartialStructuredQuery["aggregations"][QueryColumn.Id]
+    | undefined,
 ): boolean {
   return (
     aggregation === undefined ||

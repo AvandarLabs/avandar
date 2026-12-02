@@ -27,7 +27,7 @@ function _responseShape(
     : "fixed_options_single";
 }
 
-type ClarificationDbTable = typeof AvaDexie.DB.clarificationAuditEntries;
+type ClarificationDbTable = typeof AvaDexie.DB.ClarificationAuditEntry;
 
 async function _recordClarificationShown(
   dbTable: ClarificationDbTable,

@@ -28,7 +28,7 @@ function _renderPredicateByOperator(options: {
   rule: QueryFilterRule;
   parts: ReturnType<typeof getFilterPredicateParts>;
   dataType: AvaDataType.T | undefined;
-}): SqlFragment {
+}): SqlFragment | undefined {
   const { rule, parts, dataType } = options;
   const makeLiteral = (value: string | number | boolean): unknown => {
     return QueryFilterValue.makeLiteral({ value, dataType });

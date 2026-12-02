@@ -75,9 +75,7 @@ function _groupTagsByUserId(
 function _mapMembershipToProfile(
   membership: {
     user_id: string;
-    user_profile:
-      | Parameters<typeof UserProfileDBReadToModelReadSchema.parse>[0]
-      | null;
+    user_profile: ({ user_id: string } & Record<string, unknown>) | null;
     role_groups: { id: string; name: string; is_builtin: boolean } | null;
   },
   sessionUser: { id: string; email?: string },

@@ -182,7 +182,7 @@ export const NOTES: ConceptAttributeColumn = {
   valueShape: "list",
 };
 
-export const NICKNAME: ConceptAttributeColumn = {
+export const NICKNAME = {
   kind: "dataset_column",
   attributeId: "attr-nickname" as ConceptAttribute.Id,
   attributeName: "nickname",
@@ -192,7 +192,7 @@ export const NICKNAME: ConceptAttributeColumn = {
   columnDataType: "varchar",
   valuePickerRuleType: "first",
   valueShape: "single",
-};
+} as const satisfies ConceptAttributeColumn;
 
 /** Normalizes DuckDB bigint and list wrappers into plain JS values. */
 export function normalizeConceptRow(

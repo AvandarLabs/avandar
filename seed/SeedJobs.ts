@@ -19,7 +19,7 @@ type SeedWorkspaceUser = {
 async function _addSeedWorkspaceUser(
   options: Readonly<{
     dbClient: SeedJobContext["dbClient"];
-    workspaceId: Workspace.Id;
+    workspaceId: string;
     user: Readonly<SeedWorkspaceUser>;
   }>,
 ): Promise<void> {
@@ -60,7 +60,7 @@ async function _addSeedWorkspaceUser(
 async function _addSeedWorkspaceMembers(
   options: Readonly<{
     workspace: Readonly<SeedWorkspace>;
-    workspaceId: Workspace.Id;
+    workspaceId: string;
     dbClient: SeedJobContext["dbClient"];
     helpers: SeedJobContext["helpers"];
   }>,

@@ -20,135 +20,36 @@ import { mergeParquetBlobs as mergeParquetBlobsWithClient } from "@/clients/Duck
 import { previewParquetBlob as previewParquetBlobWithClient } from "@/clients/DuckDbClient/previewParquetBlob/previewParquetBlob";
 import { projectParquetBlob as projectParquetBlobWithClient } from "@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import type { SniffCsvOptions } from "@/clients/DuckDbClient/csvParse/sniffCsvFile";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbColumnSchema,
-  DuckDbCsvSniffResult,
   DuckDbLoadCsvResult,
-  DuckDbLoadParquetResult,
   DuckDbLoadXlsxResult,
-  DuckDbStructuredQuery,
   UnknownRow,
 } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type {
+  DuckDbClientInstance,
+  DuckDbLoadMethods,
+  DuckDbParquetMethods,
+  DuckDbQueryMethods,
+  DuckDbTableMethods,
+} from "@/clients/DuckDbClient/duckDbClientMethods.types";
+import type {
   DuckDbClientOperations,
-  DuckDbLoadParquetOptions,
   DuckDbRunRawQuery,
   RawQueryOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
-import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 import type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
-import type * as duckdb from "@duckdb/duckdb-wasm";
 
-type TableNameLeaseOptions = Readonly<{
-  tableName: string;
-  datasetDuckDbLease?: DatasetDuckDbLease;
-}>;
-
-/** Table introspection and drop methods on the DuckDB client. */
-export type DuckDbTableMethods = {
-  getTableNames: () => Promise<string[]>;
-  getViewNames: () => Promise<string[]>;
-  hasTable: (tableName: string) => Promise<boolean>;
-  hasView: (viewName: string) => Promise<boolean>;
-  getTableOrViewNames: () => Promise<string[]>;
-  hasTableOrView: (tableNameOrViewName: string) => Promise<boolean>;
-  getTableRowCount: (options: TableNameLeaseOptions) => Promise<number>;
-  getTableSchema: (
-    options: TableNameLeaseOptions,
-  ) => Promise<DuckDbColumnSchema[]>;
-  dropTableViewAndFile: (
-    options: Readonly<{
-      tableOrViewName: string;
-      datasetDuckDbLease?: DatasetDuckDbLease;
-    }>,
-  ) => Promise<void>;
-};
-
-/** File loading methods on the DuckDB client. */
-export type DuckDbLoadMethods = {
-  sniffCsv: (options: Readonly<SniffCsvOptions>) => Promise<{
-    csvSniff: DuckDbCsvSniffResult;
-    columns: DuckDbColumnSchema[];
-    previewRows: UnknownRow[];
-  }>;
-  loadCsv: (
-    options: Readonly<DuckDbLoadCsvOptions>,
-  ) => Promise<DuckDbLoadCsvResult>;
-  loadXlsx: (
-    options: Readonly<DuckDbLoadXlsxOptions>,
-  ) => Promise<DuckDbLoadXlsxResult>;
-  loadParquet: (
-    options: Readonly<DuckDbLoadParquetOptions>,
-  ) => Promise<DuckDbLoadParquetResult>;
-};
-
-/** Parquet blob transform and export methods on the DuckDB client. */
-export type DuckDbParquetMethods = {
-  projectParquetBlob: (
-    options: Readonly<{
-      columns: readonly string[];
-      datasetDuckDbLease: DatasetDuckDbLease;
-      parquetBlob: Blob;
-    }>,
-  ) => Promise<Blob>;
-  mergeParquetBlobs: (
-    options: Readonly<{
-      datasetDuckDbLease: DatasetDuckDbLease;
-      parquetBlobs: readonly Blob[];
-    }>,
-  ) => Promise<Blob>;
-  previewParquetBlob: (
-    options: Readonly<{ parquetBlob: Blob; maxPreviewRows: number }>,
-  ) => Promise<{ columns: DuckDbColumnSchema[]; previewRows: UnknownRow[] }>;
-  exportTableAsParquet: (
-    tableOrViewName: string,
-    conn?: duckdb.AsyncDuckDBConnection,
-  ) => Promise<Blob>;
-};
-
-/** Raw, paged, and structured query methods on the DuckDB client. */
-export type DuckDbQueryMethods = {
-  runRawQuery: DuckDbRunRawQuery;
-  getPage: <T extends UnknownRow>(
-    options: Omit<
-      DuckDbStructuredQuery & { pageSize: number; pageNum: number },
-      "limit" | "offset"
-    >,
-  ) => Promise<QueryResult.Page<T>>;
-  forEachQueryPage: <T extends UnknownRow>(
-    options: Readonly<{
-      query: Omit<DuckDbStructuredQuery, "limit" | "offset"> & {
-        pageSize?: number;
-      };
-      callback: (page: QueryResult.Page<T>) => void | Promise<void>;
-    }>,
-  ) => Promise<{ numPages: number; numRows: number }>;
-  runStructuredQuery: <RowObject extends UnknownRow>(
-    options: Readonly<DuckDbStructuredQuery>,
-  ) => Promise<QueryResult.T<RowObject>>;
-};
-
-/** Lifecycle and connection methods on the DuckDB client. */
-export type DuckDbLifecycleMethods = {
-  initialize: () => Promise<void>;
-  ensureSpatial: () => Promise<boolean>;
-  ensureExcel: () => Promise<boolean>;
-  getSpatialAvailability: () => DuckDbSpatialAvailability;
-  subscribeSpatialAvailability: (listener: () => void) => () => void;
-  withConnection: <T>(
-    callback: (conn: duckdb.AsyncDuckDBConnection) => Promise<T>,
-  ) => Promise<T>;
-};
-
-/** Full public interface of the browser DuckDB client. */
-export type DuckDbClientInstance = DuckDbLifecycleMethods &
-  DuckDbTableMethods &
-  DuckDbLoadMethods &
-  DuckDbParquetMethods &
-  DuckDbQueryMethods;
+export type {
+  DuckDbClientInstance,
+  DuckDbLifecycleMethods,
+  DuckDbLoadMethods,
+  DuckDbParquetMethods,
+  DuckDbQueryMethods,
+  DuckDbTableMethods,
+} from "@/clients/DuckDbClient/duckDbClientMethods.types";
 
 async function _runWithDatasetLease<Result>(
   options: Readonly<{
@@ -303,8 +204,14 @@ export function createDuckDbLoadMethods(
     sniffCsv: async (options) => {
       return await sniffCsvFile({ ...options, client: getOperations() });
     },
-    loadCsv: _createLeasedLoader(getOperations, loadCsvIntoDuckDb),
-    loadXlsx: _createLeasedLoader(getOperations, loadXlsxIntoDuckDb),
+    loadCsv: _createLeasedLoader<DuckDbLoadCsvOptions, DuckDbLoadCsvResult>(
+      getOperations,
+      loadCsvIntoDuckDb,
+    ),
+    loadXlsx: _createLeasedLoader<DuckDbLoadXlsxOptions, DuckDbLoadXlsxResult>(
+      getOperations,
+      loadXlsxIntoDuckDb,
+    ),
     loadParquet: _createLeasedLoader(getOperations, loadParquetIntoDuckDb),
   };
 }

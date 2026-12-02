@@ -36,11 +36,11 @@ export function makeDashboardGadget(
 }
 
 /** Default dataset gadget matching `ALIASES[0]`. */
-export const DATASET: AgentGadgetContext = {
+export const DATASET = {
   kind: "dataset",
   ref: { gadgetType: "dataset", gadgetId: DATASET_ID, subId: null },
   name: "US deaths",
-};
+} as const satisfies AgentGadgetContext;
 
 /**
  * A stand-in for the conversation's vault: `redactSql` swaps each quoted
