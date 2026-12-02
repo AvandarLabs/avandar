@@ -205,10 +205,8 @@ describe("camelCaseKeys", () => {
 
     it("does not recurse into custom-prototype instances used as property values", () => {
       const boxProto = { tag: "Box" };
-      const box = Object.assign(
-        Object.create(boxProto) as { readonly value: number },
-        { value: 1 },
-      );
+      const box = { value: 1 };
+      Object.setPrototypeOf(box, boxProto);
       const input = { boxed_box: box };
 
       const result = camelCaseKeys(input, { deep: true });

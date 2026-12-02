@@ -139,9 +139,9 @@ describe("createWebLogger", () => {
       const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
       const logger = createWebLogger({ enabled: true });
 
-      function callerUnderReview(): void {
+      const callerUnderReview = (): void => {
         logger.warn("test");
-      }
+      };
       callerUnderReview();
 
       const firstArg = spy.mock.calls[0]![0] as string;
@@ -163,9 +163,9 @@ describe("createWebLogger", () => {
       const spy = vi.spyOn(console, "log").mockImplementation(() => {});
       const logger = createWebLogger({ enabled: true });
 
-      function logCallerUnderReview(): void {
+      const logCallerUnderReview = (): void => {
         logger.log("test");
-      }
+      };
       logCallerUnderReview();
 
       const firstArg = spy.mock.calls[0]![0] as string;

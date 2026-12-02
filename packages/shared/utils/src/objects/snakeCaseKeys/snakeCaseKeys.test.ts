@@ -205,10 +205,8 @@ describe("snakeCaseKeys", () => {
 
     it("does not recurse into custom-prototype instances used as property values", () => {
       const boxProto = { tag: "Box" };
-      const box = Object.assign(
-        Object.create(boxProto) as { readonly value: number },
-        { value: 1 },
-      );
+      const box = { value: 1 };
+      Object.setPrototypeOf(box, boxProto);
       const input = { boxedBox: box };
 
       const result = snakeCaseKeys(input, { deep: true });

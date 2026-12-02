@@ -98,10 +98,8 @@ describe("traverse", () => {
     };
 
     const { callback, nodes } = _makeCollector();
-    const instance = Object.assign(
-      Object.create(exampleProto) as { a: number },
-      { a: 1 },
-    );
+    const instance = { a: 1 };
+    Object.setPrototypeOf(instance, exampleProto);
 
     traverse(instance, callback);
 
