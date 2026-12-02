@@ -25,22 +25,17 @@ type Props = Readonly<{
  * after the slot, so a screen reader tells it apart from other slots'
  * buttons.
  */
-export function RemoveDataSlotBindingButton({
-  pluginName,
-  slotTitle,
-  binding,
-  onRemoved,
-}: Props): JSX.Element {
+export function RemoveDataSlotBindingButton(props: Props): JSX.Element {
   const { t } = useLingui();
   const [deleteBinding] = PluginDataSlotBindingClient.useDelete({
     queriesToInvalidate: [PluginDataSlotBindingClient.QueryKeys.getAll()],
     onSuccess: () => {
-      notifySuccess(t`Removed the records for ${slotTitle}`);
-      onRemoved();
+      notifySuccess(t`Removed the records for ${props.slotTitle}`);
+      props.onRemoved();
     },
     onError: (error) => {
       notifyError({
-        title: t`Could not remove the records for ${slotTitle}`,
+        title: t`Could not remove the records for ${props.slotTitle}`,
         message: error.message,
       });
     },
@@ -50,19 +45,19 @@ export function RemoveDataSlotBindingButton({
       size="compact-sm"
       variant="subtle"
       color="danger"
-      aria-label={t`Remove the records for ${slotTitle}`}
+      aria-label={t`Remove the records for ${props.slotTitle}`}
       onClick={() => {
         modals.openConfirmModal({
-          title: t`Remove the records for ${slotTitle}?`,
+          title: t`Remove the records for ${props.slotTitle}?`,
           children: (
             <Text size="sm">
-              {t`${pluginName} stops reading them until someone chooses records again.`}
+              {t`${props.pluginName} stops reading them until someone chooses records again.`}
             </Text>
           ),
           labels: { confirm: t`Remove`, cancel: t`Cancel` },
           confirmProps: { color: "danger" },
           onConfirm: () => {
-            deleteBinding({ id: binding.id });
+            deleteBinding({ id: props.binding.id });
           },
         });
       }}

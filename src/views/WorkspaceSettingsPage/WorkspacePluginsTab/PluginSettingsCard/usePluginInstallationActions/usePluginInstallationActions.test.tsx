@@ -60,48 +60,52 @@ vi.mock(
     return { openUninstallPluginModal: mocks.openUninstallPluginModal };
   },
 );
+function _createFakeQuery() {
+  const state: QueryState = {
+    operation: "select",
+    payload: {},
+    filters: [],
+  };
+  const query = {
+    select: () => {
+      return query;
+    },
+    update: (payload: DatabaseRow) => {
+      state.operation = "update";
+      state.payload = payload;
+      return query;
+    },
+    delete: () => {
+      state.operation = "delete";
+      return query;
+    },
+    eq: (column: string, value: unknown) => {
+      state.filters.push([column, value]);
+      return query;
+    },
+    range: () => {
+      return query;
+    },
+    overrideTypes: () => {
+      return query;
+    },
+    single: () => {
+      return query;
+    },
+    throwOnError: () => {
+      return Promise.resolve({ data: _runQuery(state) });
+    },
+  };
+  return query;
+}
+
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: {
       db: () => {
         return {
           from: () => {
-            const state: QueryState = {
-              operation: "select",
-              payload: {},
-              filters: [],
-            };
-            const query = {
-              select: () => {
-                return query;
-              },
-              update: (payload: DatabaseRow) => {
-                state.operation = "update";
-                state.payload = payload;
-                return query;
-              },
-              delete: () => {
-                state.operation = "delete";
-                return query;
-              },
-              eq: (column: string, value: unknown) => {
-                state.filters.push([column, value]);
-                return query;
-              },
-              range: () => {
-                return query;
-              },
-              overrideTypes: () => {
-                return query;
-              },
-              single: () => {
-                return query;
-              },
-              throwOnError: () => {
-                return Promise.resolve({ data: _runQuery(state) });
-              },
-            };
-            return query;
+            return _createFakeQuery();
           },
         };
       },
@@ -188,14 +192,12 @@ function Harness(): ReactNode {
   );
 }
 
-function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
-  return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-}
-
 async function _renderAfterFirstLoad(): Promise<void> {
-  render(<Harness />, { wrapper: QueryWrapper });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <Harness />
+    </QueryClientProvider>,
+  );
   await waitFor(() => {
     expect(screen.queryByText(/loading/)).toBeNull();
   });
