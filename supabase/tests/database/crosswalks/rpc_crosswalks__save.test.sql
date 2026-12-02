@@ -5,8 +5,9 @@
  * layouts, dataset memberships, and mappings in one transaction. Only a
  * Data Sources editor can call it; every refusal raises a stable `hint`
  * and changes nothing. Ids stay stable across saves, a dropped layout
- * takes its mappings with it, and a membership whose dataset the caller
- * cannot view survives every save.
+ * takes its mappings with it, a membership whose dataset the caller
+ * cannot view survives every save, and so does a layout that holds only
+ * such datasets, with its mappings.
  */
 begin;
 
@@ -144,8 +145,8 @@ where
     else 'Global Editor'
   end;
 
--- Two Kings months, Queens, a restricted Bronx list the editor cannot
--- view, and a dataset in another workspace.
+-- Two Kings months, Queens, restricted Bronx and Staten Island lists the
+-- editor cannot view, and a dataset in another workspace.
 insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type, is_restricted)
 values
   ('c4450001-0000-4000-8000-000000000001'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000001-0000-4000-8000-000000000001'::uuid, 'c4300001-0000-4000-8000-000000000001'::uuid, 'Kings line list 2026-03', 'csv_file'::public.datasets__source_type, false),
@@ -154,7 +155,8 @@ values
   ('c4450004-0000-4000-8000-000000000004'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000001-0000-4000-8000-000000000001'::uuid, 'c4300001-0000-4000-8000-000000000001'::uuid, 'Bronx line list', 'csv_file'::public.datasets__source_type, true),
   ('c4450005-0000-4000-8000-000000000005'::uuid, 'c4100002-0000-4000-8000-000000000002'::uuid, 'c4000004-0000-4000-8000-000000000004'::uuid, 'c4300004-0000-4000-8000-000000000004'::uuid, 'Other workspace list', 'csv_file'::public.datasets__source_type, false),
   ('c4450006-0000-4000-8000-000000000006'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000001-0000-4000-8000-000000000001'::uuid, 'c4300001-0000-4000-8000-000000000001'::uuid, 'Kings and Queens (combined)', 'virtual'::public.datasets__source_type, false),
-  ('c4450007-0000-4000-8000-000000000007'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000001-0000-4000-8000-000000000001'::uuid, 'c4300001-0000-4000-8000-000000000001'::uuid, 'Another combined dataset', 'virtual'::public.datasets__source_type, false)
+  ('c4450007-0000-4000-8000-000000000007'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000001-0000-4000-8000-000000000001'::uuid, 'c4300001-0000-4000-8000-000000000001'::uuid, 'Another combined dataset', 'virtual'::public.datasets__source_type, false),
+  ('c4450008-0000-4000-8000-000000000008'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000001-0000-4000-8000-000000000001'::uuid, 'c4300001-0000-4000-8000-000000000001'::uuid, 'Staten Island line list', 'csv_file'::public.datasets__source_type, true)
 on conflict (id) do nothing;
 
 insert into public.data_dictionaries (id, workspace_id, owner_id, owner_profile_id, name)
@@ -190,7 +192,7 @@ values ('c4720009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-0
 insert into public.crosswalks__mappings (id, workspace_id, crosswalk_id, layout_id, column_id, fill, status)
 values ('c4730009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700002-0000-4000-8000-000000000002'::uuid, 'c4710009-0000-4000-8000-000000000009'::uuid, 'c4720009-0000-4000-8000-000000000009'::uuid, '{"version":1,"kind":"column","source_column":"id","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'confirmed');
 
-select plan (66);
+select plan (90);
 
 -- 1.
 select has_function (
@@ -699,34 +701,48 @@ select results_eq (
   'memberships keep their ids, the moved one changed layout, and the hidden one survived'
 );
 
--- 53. Dropping the layout that holds the hidden membership would delete
--- it, so the save is refused.
+-- 53. The editor moves Kings 2026-03 to the reference layout, so layout
+-- two is left holding only the Bronx dataset they cannot open, and leaves
+-- layout two out. It is kept as stored, with its mappings.
 select is (
   pg_temp.save (
     p_layouts => pg_temp.base_layouts () - 2 - 1,
     p_datasets => '[{"dataset_id":"c4450001-0000-4000-8000-000000000001","layout_id":"c4710001-0000-4000-8000-000000000001"},{"dataset_id":"c4450002-0000-4000-8000-000000000002","layout_id":"c4710001-0000-4000-8000-000000000001"},{"dataset_id":"c4450003-0000-4000-8000-000000000003","layout_id":"c4710001-0000-4000-8000-000000000001"}]'::jsonb,
     p_mappings => jsonb_build_array(pg_temp.base_mappings () -> 0)
   ),
-  'dataset_not_readable',
-  'a layout holding a dataset the caller cannot view cannot be dropped'
+  'no error',
+  'a layout left holding only a dataset the caller cannot view is kept when the save leaves it out'
 );
 reset role;
 
 -- 54.
 select is (
   format(
-    'layouts=%s bronx=%s',
+    'layouts=%s status=%s bronx=%s kings_march=%s mappings=%s',
     (select count(*) from public.crosswalks__layouts where crosswalk_id = 'c4700001-0000-4000-8000-000000000001'::uuid),
-    (select layout_id from public.crosswalks__datasets where crosswalk_id = 'c4700001-0000-4000-8000-000000000001'::uuid and dataset_id = 'c4450004-0000-4000-8000-000000000004'::uuid)
+    (select status from public.crosswalks__layouts where id = 'c4710002-0000-4000-8000-000000000002'::uuid),
+    (select layout_id from public.crosswalks__datasets where crosswalk_id = 'c4700001-0000-4000-8000-000000000001'::uuid and dataset_id = 'c4450004-0000-4000-8000-000000000004'::uuid),
+    (select layout_id from public.crosswalks__datasets where crosswalk_id = 'c4700001-0000-4000-8000-000000000001'::uuid and dataset_id = 'c4450001-0000-4000-8000-000000000001'::uuid),
+    (select string_agg(id::text, ',' order by id) from public.crosswalks__mappings where layout_id = 'c4710002-0000-4000-8000-000000000002'::uuid)
   ),
-  'layouts=2 bronx=c4710002-0000-4000-8000-000000000002',
-  'the refused save kept the layout and the hidden membership'
+  'layouts=2 status=review bronx=c4710002-0000-4000-8000-000000000002 kings_march=c4710001-0000-4000-8000-000000000001 mappings=c4730002-0000-4000-8000-000000000002,c4730003-0000-4000-8000-000000000003,c4730005-0000-4000-8000-000000000005',
+  'the editor''s dataset moved, and the kept layout holds the hidden membership, its status, and its mappings'
 );
 
--- Later saves, from the state above: layouts one (the reference) and two,
--- columns case_number, sex, and onset, and the Bronx membership on layout two.
--- Layout three comes back holding Kings 2026-03, and the next save drops it
--- again, moving that dataset to the reference layout.
+-- The Bronx dataset's owner moves it onto the reference layout, the way
+-- their own save would, so layout two is empty and the editor sees it
+-- again in the saves below.
+update public.crosswalks__datasets
+set layout_id = 'c4710001-0000-4000-8000-000000000001'::uuid
+where
+  crosswalk_id = 'c4700001-0000-4000-8000-000000000001'::uuid and
+  dataset_id = 'c4450004-0000-4000-8000-000000000004'::uuid;
+
+-- Later saves, from the state above: layouts one (the reference, which
+-- also holds the Bronx membership) and two (now empty), and columns
+-- case_id, sex, and onset. Layout three comes back holding Kings 2026-03,
+-- and the next save drops it again, moving that dataset to the reference
+-- layout.
 
 -- 55.
 select is (
@@ -887,6 +903,441 @@ select is (
   'a column at position 10000 and a pad of 64 are accepted'
 );
 reset role;
+
+-- Hidden layouts. Two more crosswalks, written as the table owner the way
+-- the owner's own saves would leave them. In "Hidden layouts" the editor
+-- sees the reference (Queens), a Kings 2026-03 layout, and a layout Kings
+-- 2026-04 shares with the restricted Staten Island list. A fourth layout
+-- holds only the restricted Bronx list, so the editor cannot see it. It
+-- and its mappings were last updated long ago, so any write would show.
+-- In "Hidden reference" the reference itself holds only Staten Island.
+insert into public.crosswalks (id, workspace_id, owner_id, owner_profile_id, name)
+values
+  ('c4700004-0000-4000-8000-000000000004'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000002-0000-4000-8000-000000000002'::uuid, 'c4300002-0000-4000-8000-000000000002'::uuid, 'Hidden layouts'),
+  ('c4700005-0000-4000-8000-000000000005'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4000002-0000-4000-8000-000000000002'::uuid, 'c4300002-0000-4000-8000-000000000002'::uuid, 'Hidden reference');
+
+insert into public.crosswalks__columns (id, workspace_id, crosswalk_id, name, position, data_type, entry_id)
+values
+  ('c4720011-0000-4000-8000-000000000011'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'case_id', 0, 'varchar', null),
+  ('c4720012-0000-4000-8000-000000000012'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'sex', 1, 'varchar', 'c4600001-0000-4000-8000-000000000001'::uuid),
+  ('c4720013-0000-4000-8000-000000000013'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'onset', 2, 'date', null),
+  ('c4720021-0000-4000-8000-000000000021'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700005-0000-4000-8000-000000000005'::uuid, 'case_id', 0, 'varchar', null);
+
+insert into public.crosswalks__layouts (id, workspace_id, crosswalk_id, signature, column_names, is_reference, status, updated_at)
+values
+  ('c4710011-0000-4000-8000-000000000011'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'l1.0000000000000011', array['case_id', 'sex', 'onset'], true, 'mapped', default),
+  ('c4710012-0000-4000-8000-000000000012'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'l1.0000000000000012', array['BX_CASE', 'BX_SEX'], false, 'review', '2020-01-01T00:00:00Z'),
+  ('c4710013-0000-4000-8000-000000000013'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'l1.0000000000000013', array['CaseNo', 'GENDER'], false, 'to_do', default),
+  ('c4710014-0000-4000-8000-000000000014'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'l1.0000000000000014', array['caseno', 'gender'], false, 'to_do', default),
+  ('c4710021-0000-4000-8000-000000000021'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700005-0000-4000-8000-000000000005'::uuid, 'l1.0000000000000021', array['STATEN_CASE'], true, 'mapped', default),
+  ('c4710022-0000-4000-8000-000000000022'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700005-0000-4000-8000-000000000005'::uuid, 'l1.0000000000000022', array['case_id'], false, 'to_do', default);
+
+insert into public.crosswalks__datasets (workspace_id, crosswalk_id, dataset_id, layout_id)
+values
+  ('c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4450003-0000-4000-8000-000000000003'::uuid, 'c4710011-0000-4000-8000-000000000011'::uuid),
+  ('c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4450004-0000-4000-8000-000000000004'::uuid, 'c4710012-0000-4000-8000-000000000012'::uuid),
+  ('c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4450001-0000-4000-8000-000000000001'::uuid, 'c4710013-0000-4000-8000-000000000013'::uuid),
+  ('c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4450002-0000-4000-8000-000000000002'::uuid, 'c4710014-0000-4000-8000-000000000014'::uuid),
+  ('c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4450008-0000-4000-8000-000000000008'::uuid, 'c4710014-0000-4000-8000-000000000014'::uuid),
+  ('c4100001-0000-4000-8000-000000000001'::uuid, 'c4700005-0000-4000-8000-000000000005'::uuid, 'c4450008-0000-4000-8000-000000000008'::uuid, 'c4710021-0000-4000-8000-000000000021'::uuid),
+  ('c4100001-0000-4000-8000-000000000001'::uuid, 'c4700005-0000-4000-8000-000000000005'::uuid, 'c4450003-0000-4000-8000-000000000003'::uuid, 'c4710022-0000-4000-8000-000000000022'::uuid);
+
+insert into public.crosswalks__mappings (id, workspace_id, crosswalk_id, layout_id, column_id, fill, status, confidence, reason, updated_at)
+values
+  ('c4730011-0000-4000-8000-000000000011'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4710011-0000-4000-8000-000000000011'::uuid, 'c4720011-0000-4000-8000-000000000011'::uuid, '{"version":1,"kind":"column","source_column":"case_id","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'confirmed', null, null, default),
+  ('c4730012-0000-4000-8000-000000000012'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4710012-0000-4000-8000-000000000012'::uuid, 'c4720011-0000-4000-8000-000000000011'::uuid, '{"version":1,"kind":"column","source_column":"BX_CASE","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'confirmed', null, null, '2020-01-01T00:00:00Z'),
+  ('c4730013-0000-4000-8000-000000000013'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4710012-0000-4000-8000-000000000012'::uuid, 'c4720012-0000-4000-8000-000000000012'::uuid, '{"version":1,"kind":"column","source_column":"BX_SEX","convert":null,"code_list_id":"c4500001-0000-4000-8000-000000000001","holds_labels":false}'::jsonb, 'confirmed', null, null, '2020-01-01T00:00:00Z'),
+  ('c4730014-0000-4000-8000-000000000014'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4710013-0000-4000-8000-000000000013'::uuid, 'c4720011-0000-4000-8000-000000000011'::uuid, '{"version":1,"kind":"column","source_column":"CaseNo","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'suggested', 0.9, 'name_and_type', default),
+  ('c4730015-0000-4000-8000-000000000015'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700004-0000-4000-8000-000000000004'::uuid, 'c4710014-0000-4000-8000-000000000014'::uuid, 'c4720011-0000-4000-8000-000000000011'::uuid, '{"version":1,"kind":"column","source_column":"caseno","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'suggested', 0.8, 'similar_layout', default),
+  ('c4730021-0000-4000-8000-000000000021'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700005-0000-4000-8000-000000000005'::uuid, 'c4710021-0000-4000-8000-000000000021'::uuid, 'c4720021-0000-4000-8000-000000000021'::uuid, '{"version":1,"kind":"column","source_column":"STATEN_CASE","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'confirmed', null, null, default),
+  ('c4730022-0000-4000-8000-000000000022'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700005-0000-4000-8000-000000000005'::uuid, 'c4710022-0000-4000-8000-000000000022'::uuid, 'c4720021-0000-4000-8000-000000000021'::uuid, '{"version":1,"kind":"column","source_column":"case_id","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'suggested', 0.95, 'name_and_type', default);
+
+-- Payloads for "Hidden layouts", as the editor's browser would send them:
+-- index 0 the reference, 1 the Kings 2026-03 layout, 2 the shared layout.
+create function pg_temp.hidden_columns () returns jsonb language sql as $$
+  select '[
+    {"id":"c4720011-0000-4000-8000-000000000011","name":"case_id","position":0,"data_type":"varchar","entry_id":null},
+    {"id":"c4720012-0000-4000-8000-000000000012","name":"sex","position":1,"data_type":"varchar","entry_id":"c4600001-0000-4000-8000-000000000001"},
+    {"id":"c4720013-0000-4000-8000-000000000013","name":"onset","position":2,"data_type":"date","entry_id":null}
+  ]'::jsonb;
+$$;
+
+create function pg_temp.hidden_layouts () returns jsonb language sql as $$
+  select '[
+    {"id":"c4710011-0000-4000-8000-000000000011","signature":"l1.0000000000000011","column_names":["case_id","sex","onset"],"is_reference":true,"status":"mapped"},
+    {"id":"c4710013-0000-4000-8000-000000000013","signature":"l1.0000000000000013","column_names":["CaseNo","GENDER"],"is_reference":false,"status":"to_do"},
+    {"id":"c4710014-0000-4000-8000-000000000014","signature":"l1.0000000000000014","column_names":["caseno","gender"],"is_reference":false,"status":"to_do"}
+  ]'::jsonb;
+$$;
+
+create function pg_temp.hidden_datasets () returns jsonb language sql as $$
+  select '[
+    {"dataset_id":"c4450003-0000-4000-8000-000000000003","layout_id":"c4710011-0000-4000-8000-000000000011"},
+    {"dataset_id":"c4450001-0000-4000-8000-000000000001","layout_id":"c4710013-0000-4000-8000-000000000013"},
+    {"dataset_id":"c4450002-0000-4000-8000-000000000002","layout_id":"c4710014-0000-4000-8000-000000000014"}
+  ]'::jsonb;
+$$;
+
+create function pg_temp.hidden_mappings () returns jsonb language sql as $$
+  select '[
+    {"id":"c4730011-0000-4000-8000-000000000011","layout_id":"c4710011-0000-4000-8000-000000000011","column_id":"c4720011-0000-4000-8000-000000000011","fill":{"version":1,"kind":"column","source_column":"case_id","convert":null,"code_list_id":null,"holds_labels":false},"status":"confirmed","confidence":null,"reason":null},
+    {"id":"c4730014-0000-4000-8000-000000000014","layout_id":"c4710013-0000-4000-8000-000000000013","column_id":"c4720011-0000-4000-8000-000000000011","fill":{"version":1,"kind":"column","source_column":"CaseNo","convert":null,"code_list_id":null,"holds_labels":false},"status":"suggested","confidence":0.9,"reason":"name_and_type"},
+    {"id":"c4730015-0000-4000-8000-000000000015","layout_id":"c4710014-0000-4000-8000-000000000014","column_id":"c4720011-0000-4000-8000-000000000011","fill":{"version":1,"kind":"column","source_column":"caseno","convert":null,"code_list_id":null,"holds_labels":false},"status":"suggested","confidence":0.8,"reason":"similar_layout"}
+  ]'::jsonb;
+$$;
+
+-- Saves "Hidden layouts", by default as the editor with the payload above.
+create function pg_temp.save_hidden (
+  p_columns jsonb default pg_temp.hidden_columns (),
+  p_layouts jsonb default pg_temp.hidden_layouts (),
+  p_datasets jsonb default pg_temp.hidden_datasets (),
+  p_mappings jsonb default pg_temp.hidden_mappings (),
+  p_user_id uuid default 'c4000002-0000-4000-8000-000000000002'::uuid
+) returns text language sql as $$
+  select pg_temp.save (
+    p_settings => pg_temp.base_settings () || '{"name":"Hidden layouts"}'::jsonb,
+    p_columns => p_columns,
+    p_layouts => p_layouts,
+    p_datasets => p_datasets,
+    p_mappings => p_mappings,
+    p_user_id => p_user_id,
+    p_crosswalk_id => 'c4700004-0000-4000-8000-000000000004'::uuid
+  );
+$$;
+
+-- Saves "Hidden reference" as the editor: the Queens layout, its one
+-- mapping, and the given reference flag on it.
+create function pg_temp.save_hidden_reference (p_is_reference boolean) returns text language sql as $$
+  select pg_temp.save (
+    p_settings => pg_temp.base_settings () || '{"name":"Hidden reference"}'::jsonb,
+    p_columns => '[{"id":"c4720021-0000-4000-8000-000000000021","name":"case_id","position":0,"data_type":"varchar","entry_id":null}]'::jsonb,
+    p_layouts => jsonb_build_array(jsonb_build_object(
+      'id', 'c4710022-0000-4000-8000-000000000022',
+      'signature', 'l1.0000000000000022',
+      'column_names', jsonb_build_array('case_id'),
+      'is_reference', p_is_reference,
+      'status', case when p_is_reference then 'mapped' else 'to_do' end
+    )),
+    p_datasets => '[{"dataset_id":"c4450003-0000-4000-8000-000000000003","layout_id":"c4710022-0000-4000-8000-000000000022"}]'::jsonb,
+    p_mappings => '[{"id":"c4730022-0000-4000-8000-000000000022","layout_id":"c4710022-0000-4000-8000-000000000022","column_id":"c4720021-0000-4000-8000-000000000021","fill":{"version":1,"kind":"column","source_column":"case_id","convert":null,"code_list_id":null,"holds_labels":false},"status":"suggested","confidence":0.95,"reason":"name_and_type"}]'::jsonb,
+    p_crosswalk_id => 'c4700005-0000-4000-8000-000000000005'::uuid
+  );
+$$;
+
+-- The hidden layout, its mappings, and its membership as they are now.
+create temporary table cw_hidden_layout_before as
+select signature, column_names, is_reference, status::text as status, updated_at
+from public.crosswalks__layouts
+where id = 'c4710012-0000-4000-8000-000000000012'::uuid;
+
+create temporary table cw_hidden_mappings_before as
+select id, column_id, fill, status::text as status, updated_at
+from public.crosswalks__mappings
+where layout_id = 'c4710012-0000-4000-8000-000000000012'::uuid;
+
+create temporary table cw_hidden_membership_before as
+select id, layout_id
+from public.crosswalks__datasets
+where
+  crosswalk_id = 'c4700004-0000-4000-8000-000000000004'::uuid and
+  dataset_id = 'c4450004-0000-4000-8000-000000000004'::uuid;
+
+-- 67.
+select is (
+  pg_temp.save_hidden (),
+  'no error',
+  'an editor saves a crosswalk that leaves out a layout holding only a dataset they cannot open'
+);
+reset role;
+
+-- 68.
+select results_eq (
+  $q$
+    select signature, column_names, is_reference, status::text, updated_at
+    from public.crosswalks__layouts
+    where id = 'c4710012-0000-4000-8000-000000000012'::uuid
+  $q$,
+  $q$ select signature, column_names, is_reference, status, updated_at from cw_hidden_layout_before $q$,
+  'the hidden layout keeps its signature, columns, reference flag, status, and updated_at'
+);
+
+-- 69.
+select results_eq (
+  $q$
+    select id, column_id, fill, status::text, updated_at
+    from public.crosswalks__mappings
+    where layout_id = 'c4710012-0000-4000-8000-000000000012'::uuid
+    order by id
+  $q$,
+  $q$ select * from cw_hidden_mappings_before order by id $q$,
+  'the hidden layout''s mappings keep their ids, columns, fills, statuses, and updated_at'
+);
+
+-- 70.
+select results_eq (
+  $q$
+    select id, layout_id
+    from public.crosswalks__datasets
+    where
+      crosswalk_id = 'c4700004-0000-4000-8000-000000000004'::uuid and
+      dataset_id = 'c4450004-0000-4000-8000-000000000004'::uuid
+  $q$,
+  $q$ select * from cw_hidden_membership_before $q$,
+  'the hidden membership keeps its id and layout'
+);
+
+-- 71.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => jsonb_set(
+      jsonb_set(pg_temp.hidden_layouts (), '{1,signature}', '"l1.0000000000000014"'),
+      '{2,signature}',
+      '"l1.0000000000000013"'
+    )
+  ),
+  'no error',
+  'a save swaps the signatures of two layouts the editor can see'
+);
+reset role;
+
+-- 72.
+select ok (
+  (
+    select signature = 'l1.0000000000000012' and updated_at = '2020-01-01T00:00:00Z'::timestamptz
+    from public.crosswalks__layouts
+    where id = 'c4710012-0000-4000-8000-000000000012'::uuid
+  ),
+  'the swap neither parks nor touches the hidden layout'
+);
+
+-- 73.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => pg_temp.hidden_layouts () || '[{"id":"c4710012-0000-4000-8000-000000000012","signature":"l1.0000000000000012","column_names":["BX_CASE","BX_SEX"],"is_reference":false,"status":"review"}]'::jsonb
+  ),
+  'dataset_not_readable',
+  'a save cannot name a layout the editor cannot see'
+);
+reset role;
+
+-- 74.
+select is (
+  pg_temp.save_hidden (
+    p_mappings => pg_temp.hidden_mappings () || '[{"id":"c4730012-0000-4000-8000-000000000012","layout_id":"c4710013-0000-4000-8000-000000000013","column_id":"c4720013-0000-4000-8000-000000000013","fill":{"version":1,"kind":"empty"},"status":"confirmed","confidence":null,"reason":null}]'::jsonb
+  ),
+  'dataset_not_readable',
+  'a save cannot reuse the id of a hidden layout''s mapping'
+);
+reset role;
+
+-- 75.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => pg_temp.hidden_layouts () || '[{"id":"c4710019-0000-4000-8000-000000000019","signature":"l1.0000000000000012","column_names":["bx_case","bx_sex"],"is_reference":false,"status":"to_do"}]'::jsonb
+  ),
+  'layout_used_by_unreadable_dataset',
+  'a new layout cannot take the signature of a layout the editor cannot see'
+);
+reset role;
+
+-- 76.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => jsonb_set(
+      jsonb_set(
+        jsonb_set(jsonb_set(pg_temp.hidden_layouts (), '{0,is_reference}', 'false'), '{0,status}', '"to_do"'),
+        '{1,is_reference}',
+        'true'
+      ),
+      '{1,status}',
+      '"mapped"'
+    )
+  ),
+  'crosswalk_has_hidden_layouts',
+  'the reference cannot move while a layout is hidden'
+);
+reset role;
+
+-- 77.
+select is (
+  pg_temp.save_hidden (p_columns => pg_temp.hidden_columns () - 0, p_mappings => '[]'::jsonb),
+  'crosswalk_has_hidden_layouts',
+  'a column a hidden layout fills cannot be removed'
+);
+reset role;
+
+-- 78.
+select is (
+  pg_temp.save_hidden (p_columns => jsonb_set(pg_temp.hidden_columns (), '{1,entry_id}', 'null')),
+  'crosswalk_has_hidden_layouts',
+  'the entry of a column a hidden layout translates through a code list cannot change'
+);
+reset role;
+
+-- 79.
+select is (
+  pg_temp.save_hidden (
+    p_columns => jsonb_set(pg_temp.hidden_columns (), '{0,name}', '"case_number"') || '[{"id":"c4720014-0000-4000-8000-000000000014","name":"county","position":3,"data_type":"varchar","entry_id":null}]'::jsonb
+  ),
+  'no error',
+  'columns can be renamed and added while a layout is hidden'
+);
+reset role;
+
+-- 80.
+select is (
+  format(
+    'name=%s hidden_columns=%s',
+    (select name from public.crosswalks__columns where id = 'c4720011-0000-4000-8000-000000000011'::uuid),
+    (select string_agg(column_id::text, ',' order by column_id) from public.crosswalks__mappings where layout_id = 'c4710012-0000-4000-8000-000000000012'::uuid)
+  ),
+  'name=case_number hidden_columns=c4720011-0000-4000-8000-000000000011,c4720012-0000-4000-8000-000000000012',
+  'the hidden layout''s mappings keep their columns through the rename'
+);
+
+-- 81. The editor drops the Kings 2026-03 layout and moves that dataset to
+-- the reference.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => pg_temp.hidden_layouts () - 1,
+    p_datasets => '[
+      {"dataset_id":"c4450003-0000-4000-8000-000000000003","layout_id":"c4710011-0000-4000-8000-000000000011"},
+      {"dataset_id":"c4450001-0000-4000-8000-000000000001","layout_id":"c4710011-0000-4000-8000-000000000011"},
+      {"dataset_id":"c4450002-0000-4000-8000-000000000002","layout_id":"c4710014-0000-4000-8000-000000000014"}
+    ]'::jsonb,
+    p_mappings => pg_temp.hidden_mappings () - 1
+  ),
+  'no error',
+  'a save drops a layout the editor can see while a hidden one exists'
+);
+reset role;
+
+-- 82.
+select is (
+  format(
+    'kings_layout=%s kings_mapping=%s hidden_layout=%s',
+    (select count(*) from public.crosswalks__layouts where id = 'c4710013-0000-4000-8000-000000000013'::uuid),
+    (select count(*) from public.crosswalks__mappings where id = 'c4730014-0000-4000-8000-000000000014'::uuid),
+    (select count(*) from public.crosswalks__layouts where id = 'c4710012-0000-4000-8000-000000000012'::uuid)
+  ),
+  'kings_layout=0 kings_mapping=0 hidden_layout=1',
+  'the dropped layout went with its mapping, and the hidden one stayed'
+);
+
+-- 83. The owner sees the Bronx layout and sends it whole, and drops the
+-- shared layout.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => jsonb_build_array(
+      pg_temp.hidden_layouts () -> 0,
+      '{"id":"c4710012-0000-4000-8000-000000000012","signature":"l1.0000000000000012","column_names":["BX_CASE","BX_SEX"],"is_reference":false,"status":"review"}'::jsonb
+    ),
+    p_datasets => '[
+      {"dataset_id":"c4450003-0000-4000-8000-000000000003","layout_id":"c4710011-0000-4000-8000-000000000011"},
+      {"dataset_id":"c4450001-0000-4000-8000-000000000001","layout_id":"c4710011-0000-4000-8000-000000000011"},
+      {"dataset_id":"c4450004-0000-4000-8000-000000000004","layout_id":"c4710012-0000-4000-8000-000000000012"}
+    ]'::jsonb,
+    p_mappings => jsonb_build_array(pg_temp.hidden_mappings () -> 0) || '[
+      {"id":"c4730012-0000-4000-8000-000000000012","layout_id":"c4710012-0000-4000-8000-000000000012","column_id":"c4720011-0000-4000-8000-000000000011","fill":{"version":1,"kind":"column","source_column":"BX_CASE","convert":null,"code_list_id":null,"holds_labels":false},"status":"confirmed","confidence":null,"reason":null},
+      {"id":"c4730013-0000-4000-8000-000000000013","layout_id":"c4710012-0000-4000-8000-000000000012","column_id":"c4720012-0000-4000-8000-000000000012","fill":{"version":1,"kind":"column","source_column":"BX_SEX","convert":null,"code_list_id":"c4500001-0000-4000-8000-000000000001","holds_labels":false},"status":"confirmed","confidence":null,"reason":null}
+    ]'::jsonb,
+    p_user_id => 'c4000001-0000-4000-8000-000000000001'::uuid
+  ),
+  'no error',
+  'the owner, who can open every dataset, saves the crosswalk without the shared layout'
+);
+reset role;
+
+-- 84.
+select is (
+  format(
+    'shared_layout=%s shared_mapping=%s datasets=%s',
+    (select count(*) from public.crosswalks__layouts where id = 'c4710014-0000-4000-8000-000000000014'::uuid),
+    (select count(*) from public.crosswalks__mappings where id = 'c4730015-0000-4000-8000-000000000015'::uuid),
+    (select string_agg(dataset_id::text, ',' order by dataset_id) from public.crosswalks__datasets where crosswalk_id = 'c4700004-0000-4000-8000-000000000004'::uuid)
+  ),
+  'shared_layout=0 shared_mapping=0 datasets=c4450001-0000-4000-8000-000000000001,c4450003-0000-4000-8000-000000000003,c4450004-0000-4000-8000-000000000004',
+  'nothing is kept for a caller who sees every dataset'
+);
+
+-- 85.
+select is (
+  pg_temp.save_hidden_reference (false),
+  'no error',
+  'a save with no reference succeeds when the reference is hidden'
+);
+reset role;
+
+-- 86.
+select is (
+  format(
+    'reference=%s mapping=%s',
+    (select id from public.crosswalks__layouts where crosswalk_id = 'c4700005-0000-4000-8000-000000000005'::uuid and is_reference),
+    (select count(*) from public.crosswalks__mappings where id = 'c4730021-0000-4000-8000-000000000021'::uuid)
+  ),
+  'reference=c4710021-0000-4000-8000-000000000021 mapping=1',
+  'the hidden reference stays the reference, with its mapping'
+);
+
+-- 87.
+select is (
+  pg_temp.save_hidden_reference (true),
+  'crosswalk_has_hidden_layouts',
+  'a visible layout cannot become a second reference beside a hidden one'
+);
+reset role;
+
+-- The empty crosswalk from test 44 gets two layouts, the first the
+-- reference.
+insert into public.crosswalks__layouts (id, workspace_id, crosswalk_id, signature, column_names, is_reference, status)
+values
+  ('c4710031-0000-4000-8000-000000000031'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700003-0000-4000-8000-000000000003'::uuid, 'l1.0000000000000031', array['zip'], true, 'mapped'),
+  ('c4710032-0000-4000-8000-000000000032'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700003-0000-4000-8000-000000000003'::uuid, 'l1.0000000000000032', array['zip_code'], false, 'to_do');
+
+-- 88.
+select is (
+  pg_temp.save (
+    p_settings => pg_temp.base_settings () || '{"name":"Empty for now"}'::jsonb,
+    p_columns => '[]'::jsonb,
+    p_layouts => '[
+      {"id":"c4710032-0000-4000-8000-000000000032","signature":"l1.0000000000000032","column_names":["zip_code"],"is_reference":true,"status":"mapped"},
+      {"id":"c4710033-0000-4000-8000-000000000033","signature":"l1.0000000000000031","column_names":["zip"],"is_reference":false,"status":"to_do"}
+    ]'::jsonb,
+    p_datasets => '[]'::jsonb,
+    p_mappings => '[]'::jsonb,
+    p_crosswalk_id => 'c4700003-0000-4000-8000-000000000003'::uuid
+  ),
+  'no error',
+  'a save drops the reference layout, makes another the reference, and gives a new layout the dropped one''s signature'
+);
+reset role;
+
+-- 89.
+select is (
+  (select string_agg(id::text || ':' || signature || ':' || is_reference::text, ',' order by id) from public.crosswalks__layouts where crosswalk_id = 'c4700003-0000-4000-8000-000000000003'::uuid),
+  'c4710032-0000-4000-8000-000000000032:l1.0000000000000032:true,c4710033-0000-4000-8000-000000000033:l1.0000000000000031:false',
+  'the dropped reference is gone and its signature moved to the new layout'
+);
+
+-- 90.
+select ok (
+  not exists (
+    select 1
+    from unnest(array[
+      'public.crosswalks__get_preserved_layout_ids(uuid, jsonb)',
+      'public.crosswalks__check_preserved_layouts(uuid, jsonb, jsonb, jsonb, uuid[])',
+      'public.crosswalks__check_preserved_layout_edits(uuid, jsonb, jsonb, uuid[])',
+      'public.crosswalks__check_reference_layout(jsonb, uuid[])',
+      'public.crosswalks__check_datasets(uuid, jsonb, jsonb)',
+      'public.crosswalks__write_layouts(uuid, uuid, jsonb, uuid[])',
+      'public.crosswalks__delete_left_out_layouts(uuid, jsonb, uuid[])',
+      'public.crosswalks__write_mappings(uuid, uuid, jsonb, jsonb)'
+    ]) as f (signature)
+    cross join unnest(array['anon', 'authenticated', 'service_role']) as r (role_name)
+    where has_function_privilege(r.role_name, f.signature, 'execute')
+  ),
+  'no Data API role can call the save''s helpers directly'
+);
 
 select * from finish ();
 

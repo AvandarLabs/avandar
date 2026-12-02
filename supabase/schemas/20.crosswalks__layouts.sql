@@ -2,7 +2,9 @@
  * One set of column names that one or more of a crosswalk's datasets
  * share. Datasets of one layout are mapped once, together. Exactly one
  * layout of a crosswalk with layouts is the reference, whose columns seed
- * the combined dataset's. Select-only for signed-in users; written by
+ * the combined dataset's. A row follows its datasets: a Data Sources viewer
+ * reads it only when it holds no dataset or one they can view
+ * (`23.rls.crosswalks__layouts_and_mappings.sql`). Written only by
  * `rpc_crosswalks__save`.
  */
 create table public.crosswalks__layouts (
@@ -51,16 +53,6 @@ select
   insert,
 update,
 delete on table public.crosswalks__layouts to service_role;
-
-create policy "Data Sources viewers can select crosswalk layouts" on public.crosswalks__layouts for
-select
-  to authenticated using (
-    public.util__auth_user_meets_min_app_role (
-      public.crosswalks__layouts.workspace_id,
-      'data_sources'::public.app_type,
-      'viewer'::public.role_level
-    )
-  );
 
 create trigger tr__crosswalks__layouts__set_updated_at before
 update on public.crosswalks__layouts for each row
