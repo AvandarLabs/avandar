@@ -9,6 +9,28 @@ import type { ReactNode } from "react";
 
 type Props = { withinPortal: boolean; layout: SettingsColumnsLayout };
 
+type DataExplorerDispatch = ReturnType<
+  typeof DataExplorerStateManager.useContext
+>[1];
+
+function _createManualQueryHandlers(
+  dispatch: DataExplorerDispatch,
+): ManualQueryFormHandlers {
+  return {
+    onSetDataSource: (dataSource, options) => {
+      dispatch.setDataSource({ dataSource, options });
+    },
+    onSetColumns: dispatch.setColumns,
+    onSetColumnAggregation: dispatch.setColumnAggregation,
+    onSetOrderByColumn: dispatch.setOrderByColumn,
+    onSetOrderByDirection: dispatch.setOrderByDirection,
+    onSetLimit: dispatch.setLimit,
+    onSetFilters: ({ filters }) => {
+      dispatch.setFilters(filters);
+    },
+  };
+}
+
 /**
  * Renders the manual query form on the Data Explorer's own state: it reads
  * the query from `DataExplorerStateManager`, keeps the selected source's
@@ -36,20 +58,6 @@ export function DataExplorerManualQueryForm({
     [dispatch, sourceKey, loaded.columns, loaded.isReady],
   );
 
-  const handlers: ManualQueryFormHandlers = {
-    onSetDataSource: (dataSource, options) => {
-      dispatch.setDataSource({ dataSource, options });
-    },
-    onSetColumns: dispatch.setColumns,
-    onSetColumnAggregation: dispatch.setColumnAggregation,
-    onSetOrderByColumn: dispatch.setOrderByColumn,
-    onSetOrderByDirection: dispatch.setOrderByDirection,
-    onSetLimit: dispatch.setLimit,
-    onSetFilters: ({ filters }) => {
-      dispatch.setFilters(filters);
-    },
-  };
-
   return (
     <ManualQueryFormView
       query={query}
@@ -57,7 +65,7 @@ export function DataExplorerManualQueryForm({
         sourceCatalog ?? { sourceKey, status: "loading", columns: [] }
       }
       isStructuredQueryInSync={isStructuredQueryInSync}
-      handlers={handlers}
+      handlers={_createManualQueryHandlers(dispatch)}
       withinPortal={withinPortal}
       layout={layout}
     />

@@ -1,6 +1,6 @@
 import { makeObject, prop } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Box, Stack, Text } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
+import { Box } from "@mantine/core";
 import { QueryBuilderMantine } from "@react-querybuilder/mantine";
 import { useCallback, useMemo } from "react";
 import { QueryBuilder } from "react-querybuilder";
@@ -14,6 +14,7 @@ import { FilterFieldSelector } from "@/views/DataExplorerApp/QueryForm/QueryFilt
 import { FilterOperatorSelector } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterOperatorSelector/FilterOperatorSelector";
 import { FilterRemoveAction } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterRemoveAction/FilterRemoveAction";
 import { FilterValueEditorControl } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterValueEditorControl/FilterValueEditorControl";
+import { NoFilterableColumns } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/NoFilterableColumns";
 import { useFilterTreeState } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/useFilterTreeState/useFilterTreeState";
 import classes from "./QueryFiltersField.module.css";
 import type { QueryFilterColumnTypes } from "$/models/queries/StructuredQuery/QueryFilter.types";
@@ -39,6 +40,17 @@ type FilterableColumns = {
   filterableColumns: readonly QueryColumn.T[];
   columnTypes: QueryFilterColumnTypes;
   fields: Field[];
+};
+
+const CONTROL_ELEMENTS = {
+  fieldSelector: FilterFieldSelector,
+  operatorSelector: FilterOperatorSelector,
+  combinatorSelector: FilterCombinatorSelector,
+  valueEditor: FilterValueEditorControl,
+  addRuleAction: FilterAddAction,
+  addGroupAction: FilterAddAction,
+  removeRuleAction: FilterRemoveAction,
+  removeGroupAction: FilterRemoveAction,
 };
 
 /**
@@ -74,33 +86,7 @@ function useFilterableColumns(
   return { filterableColumns, columnTypes, fields };
 }
 
-/** Says why there is nothing to filter on. */
-function NoFilterableColumns({
-  hasColumns,
-}: Readonly<{ hasColumns: boolean }>): ReactNode {
-  return (
-    <Stack gap="xs">
-      <Text size="sm" c="neutral.6">
-        {hasColumns ? (
-          <Trans>Fields that keep every value cannot be filtered on.</Trans>
-        ) : (
-          <Trans>Select a data source to add filters.</Trans>
-        )}
-      </Text>
-    </Stack>
-  );
-}
-
-/**
- * Recursive filter UI for the manual query form. Wraps `react-querybuilder`
- * with our own controls and holds the tree locally while the user edits, so
- * typing neither remounts the row nor runs a query per keystroke.
- */
-export function QueryFiltersField({
-  columns,
-  value,
-  onChange,
-}: Props): ReactNode {
+function useQueryFiltersBuilderConfig(columnTypes: QueryFilterColumnTypes) {
   const { t } = useLingui();
 
   // Every prop `QueryBuilder` receives is memoized: it fans them out to each
@@ -119,12 +105,6 @@ export function QueryFiltersField({
       addGroup: { label: t`+ Group` },
     };
   }, [t]);
-
-  const { filterableColumns, columnTypes, fields } =
-    useFilterableColumns(columns);
-
-  const { query, matchCaseById, onQueryChange, commitNow, setMatchCase } =
-    useFilterTreeState({ value, columnTypes, onChange });
 
   const getOperators = useCallback(
     (field: string) => {
@@ -145,6 +125,26 @@ export function QueryFiltersField({
     },
     [columnTypes],
   );
+
+  return { combinators, translations, getOperators, getDefaultOperator };
+}
+
+/**
+ * Recursive filter UI for the manual query form. Wraps `react-querybuilder`
+ * with our own controls and holds the tree locally while the user edits, so
+ * typing neither remounts the row nor runs a query per keystroke.
+ */
+export function QueryFiltersField({
+  columns,
+  value,
+  onChange,
+}: Props): ReactNode {
+  const { filterableColumns, columnTypes, fields } =
+    useFilterableColumns(columns);
+  const { combinators, translations, getOperators, getDefaultOperator } =
+    useQueryFiltersBuilderConfig(columnTypes);
+  const { query, matchCaseById, onQueryChange, commitNow, setMatchCase } =
+    useFilterTreeState({ value, columnTypes, onChange });
 
   const context: FilterControlsContext = useMemo(() => {
     return { columnTypes, matchCaseById, setMatchCase, commitNow };
@@ -175,16 +175,7 @@ export function QueryFiltersField({
             onQueryChange(nextLibraryGroup as LibraryGroup);
           }}
           context={context}
-          controlElements={{
-            fieldSelector: FilterFieldSelector,
-            operatorSelector: FilterOperatorSelector,
-            combinatorSelector: FilterCombinatorSelector,
-            valueEditor: FilterValueEditorControl,
-            addRuleAction: FilterAddAction,
-            addGroupAction: FilterAddAction,
-            removeRuleAction: FilterRemoveAction,
-            removeGroupAction: FilterRemoveAction,
-          }}
+          controlElements={CONTROL_ELEMENTS}
         />
       </QueryBuilderMantine>
     </Box>

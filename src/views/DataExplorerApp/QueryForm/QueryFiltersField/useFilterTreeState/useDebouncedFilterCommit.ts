@@ -37,31 +37,13 @@ type DebouncedFilterCommit = {
   setLastCommitted: (value: StructuredQuery.FilterGroup) => void;
 };
 
-/**
- * Owns when an edited filter tree is sent upward.
- *
- * Typing is debounced so a query does not run per keystroke, and every other
- * edit commits at once. Both paths convert the library's tree into our shape
- * against the newest `columnTypes` and `onChange`, which a debounced commit
- * cannot capture at schedule time without going stale.
- */
-export function useDebouncedFilterCommit({
-  columnTypes,
-  onChange,
-  initialValue,
-}: Options): DebouncedFilterCommit {
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const committedRef = useRef<StructuredQuery.FilterGroup>(initialValue);
+type DebouncedTimer = {
+  cancel: () => void;
+  schedule: (callback: () => void) => void;
+};
 
-  // Latest-value refs. A commit scheduled 300ms ago must still convert against
-  // the current column types and call the current handler, so neither can be
-  // captured in the timer's closure.
-  const columnTypesRef = useRef(columnTypes);
-  const onChangeRef = useRef(onChange);
-  useEffect(function trackLatestCommitInputs() {
-    columnTypesRef.current = columnTypes;
-    onChangeRef.current = onChange;
-  });
+function useDebouncedCommitTimer(): DebouncedTimer {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(function clearTimerOnUnmount() {
     return () => {
@@ -71,12 +53,72 @@ export function useDebouncedFilterCommit({
     };
   }, []);
 
-  const cancelPendingCommit = useCallback(() => {
+  const cancel = useCallback(() => {
     if (timerRef.current !== undefined) {
       clearTimeout(timerRef.current);
       timerRef.current = undefined;
     }
   }, []);
+
+  const schedule = useCallback(
+    (callback: () => void) => {
+      cancel();
+      timerRef.current = setTimeout(() => {
+        timerRef.current = undefined;
+        callback();
+      }, COMMIT_DEBOUNCE_MS);
+    },
+    [cancel],
+  );
+
+  return { cancel, schedule };
+}
+
+function useLatestCommitInputs(
+  columnTypes: QueryFilterColumnTypes,
+  onChange: Options["onChange"],
+) {
+  // Latest-value refs. A commit scheduled 300ms ago must still convert against
+  // the current column types and call the current handler, so neither can be
+  // captured in the timer's closure.
+  const columnTypesRef = useRef(columnTypes);
+  const onChangeRef = useRef(onChange);
+  useEffect(function trackLatestCommitInputs() {
+    columnTypesRef.current = columnTypes;
+    onChangeRef.current = onChange;
+  });
+  return { columnTypesRef, onChangeRef };
+}
+
+function useCommittedBaseline(initialValue: StructuredQuery.FilterGroup) {
+  const committedRef = useRef<StructuredQuery.FilterGroup>(initialValue);
+  const getLastCommitted = useCallback(() => {
+    return committedRef.current;
+  }, []);
+  const setLastCommitted = useCallback((value: StructuredQuery.FilterGroup) => {
+    committedRef.current = value;
+  }, []);
+  return { getLastCommitted, setLastCommitted };
+}
+
+/**
+ * Owns when an edited filter tree is sent upward.
+ *
+ * Typing is debounced so a query does not run per keystroke, and every other
+ * edit commits at once. Both paths convert the library's tree into our shape
+ * against the newest `columnTypes` and `onChange`, which a debounced commit
+ * cannot capture at schedule time without going stale.
+ */
+export function useDebouncedFilterCommit(
+  options: Options,
+): DebouncedFilterCommit {
+  const { cancel: cancelPendingCommit, schedule } = useDebouncedCommitTimer();
+  const { columnTypesRef, onChangeRef } = useLatestCommitInputs(
+    options.columnTypes,
+    options.onChange,
+  );
+  const baseline = useCommittedBaseline(options.initialValue);
+  const { setLastCommitted } = baseline;
 
   const commitNow = useCallback(
     (
@@ -89,10 +131,10 @@ export function useDebouncedFilterCommit({
         columnTypes: columnTypesRef.current,
         matchCaseById,
       });
-      committedRef.current = internal;
+      setLastCommitted(internal);
       onChangeRef.current(internal);
     },
-    [cancelPendingCommit],
+    [cancelPendingCommit, columnTypesRef, onChangeRef, setLastCommitted],
   );
 
   const commitSoon = useCallback(
@@ -100,28 +142,17 @@ export function useDebouncedFilterCommit({
       nextLibraryGroup: LibraryGroup,
       matchCaseById: Readonly<Record<string, boolean>>,
     ) => {
-      cancelPendingCommit();
-      timerRef.current = setTimeout(() => {
-        timerRef.current = undefined;
+      schedule(() => {
         commitNow(nextLibraryGroup, matchCaseById);
-      }, COMMIT_DEBOUNCE_MS);
+      });
     },
-    [cancelPendingCommit, commitNow],
+    [commitNow, schedule],
   );
-
-  const getLastCommitted = useCallback(() => {
-    return committedRef.current;
-  }, []);
-
-  const setLastCommitted = useCallback((value: StructuredQuery.FilterGroup) => {
-    committedRef.current = value;
-  }, []);
 
   return {
     commitNow,
     commitSoon,
     cancelPendingCommit,
-    getLastCommitted,
-    setLastCommitted,
+    ...baseline,
   };
 }

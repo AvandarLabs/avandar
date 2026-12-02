@@ -11,12 +11,9 @@ type Props = ActionProps;
  * Remove buttons. A ghost icon rather than a solid blue block, so removing a
  * rule does not outweigh the rule itself.
  */
-export function FilterRemoveAction({
-  ruleOrGroup,
-  handleOnClick,
-}: Props): ReactNode {
+export function FilterRemoveAction(props: Props): ReactNode {
   const { t } = useLingui();
-  const isGroup = "combinator" in ruleOrGroup;
+  const isGroup = "combinator" in props.ruleOrGroup;
   return (
     <ActionIcon
       variant="subtle"
@@ -24,7 +21,7 @@ export function FilterRemoveAction({
       size="md"
       aria-label={isGroup ? t`Remove group` : t`Remove condition`}
       onClick={(event) => {
-        handleOnClick(event);
+        props.handleOnClick(event);
       }}
       className={classes.filterRemoveAction}
     >
