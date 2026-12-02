@@ -5,8 +5,8 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
  * Formats a 1-based custom role group name for
  * `buildInitialCustomRoleGroupName`.
  */
-function _formatCustomRoleGroupName(n: number): string {
-  return `Custom Role Group ${String(n)}`;
+function _formatCustomRoleGroupName(roleNumber: number): string {
+  return `Custom Role Group ${String(roleNumber)}`;
 }
 
 /**

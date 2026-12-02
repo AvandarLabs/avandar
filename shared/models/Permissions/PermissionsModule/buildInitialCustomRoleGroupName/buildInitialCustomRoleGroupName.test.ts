@@ -5,6 +5,45 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001" as WorkspaceId;
 
+function _createCountHeadMock(nonBuiltinCount: number | null) {
+  return {
+    eq() {
+      return {
+        eq() {
+          return {
+            async throwOnError() {
+              return { count: nonBuiltinCount, data: null, error: null };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+function _createNameLookupMock(isNameTaken: (name: string) => boolean) {
+  return {
+    eq() {
+      return {
+        eq(_column: string, name: string) {
+          return {
+            maybeSingle() {
+              return {
+                async throwOnError() {
+                  return {
+                    data: isNameTaken(name) ? { id: "existing" } : null,
+                    error: null,
+                  };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
 /** Minimal chain mock matching `buildInitialCustomRoleGroupName` queries. */
 function _createMockRoleGroupsDb(options: {
   nonBuiltinCount: number | null;
@@ -19,47 +58,9 @@ function _createMockRoleGroupsDb(options: {
         select(columns: string, opts?: { count?: string; head?: boolean }) {
           const isCountHead =
             columns === "*" && opts?.count === "exact" && opts?.head === true;
-          if (isCountHead) {
-            return {
-              eq() {
-                return {
-                  eq() {
-                    return {
-                      async throwOnError() {
-                        return {
-                          count: options.nonBuiltinCount,
-                          data: null,
-                          error: null,
-                        };
-                      },
-                    };
-                  },
-                };
-              },
-            };
-          }
-          return {
-            eq() {
-              return {
-                eq(_column: string, name: string) {
-                  return {
-                    maybeSingle() {
-                      return {
-                        async throwOnError() {
-                          return {
-                            data: options.isNameTaken(name)
-                              ? { id: "existing" }
-                              : null,
-                            error: null,
-                          };
-                        },
-                      };
-                    },
-                  };
-                },
-              };
-            },
-          };
+          return isCountHead
+            ? _createCountHeadMock(options.nonBuiltinCount)
+            : _createNameLookupMock(options.isNameTaken);
         },
       };
     },

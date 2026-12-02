@@ -108,6 +108,17 @@ function _compareInViewOrder(left: NamedField, right: NamedField): number {
   );
 }
 
+function _findUniqueColumnSuffix(
+  requestedName: string,
+  takenNames: ReadonlySet<string>,
+  suffix: number,
+): string {
+  const candidate = `${requestedName}_${suffix}`;
+  return takenNames.has(candidate.toLowerCase())
+    ? _findUniqueColumnSuffix(requestedName, takenNames, suffix + 1)
+    : candidate;
+}
+
 /**
  * `<name>`, or `<name>_2`, `<name>_3`, and so on when an earlier column took
  * it. `takenNames` holds lowercased names. The result keeps the field's
@@ -119,13 +130,7 @@ function _getUniqueColumnName(
   if (!options.takenNames.has(options.requestedName.toLowerCase())) {
     return options.requestedName;
   }
-  let suffix = 2;
-  while (
-    options.takenNames.has(`${options.requestedName}_${suffix}`.toLowerCase())
-  ) {
-    suffix += 1;
-  }
-  return `${options.requestedName}_${suffix}`;
+  return _findUniqueColumnSuffix(options.requestedName, options.takenNames, 2);
 }
 
 function _getViewColumnNames(

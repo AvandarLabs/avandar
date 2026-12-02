@@ -65,7 +65,11 @@ async function _getRowCount(
 
 async function _getRows(
   http: Readonly<OpenDataHttp>,
-  args: Readonly<{ baseUrl: string; socrataDatasetId: string; maxRows: number }>,
+  args: Readonly<{
+    baseUrl: string;
+    socrataDatasetId: string;
+    maxRows: number;
+  }>,
 ): Promise<string> {
   const root = _trimTrailingSlash(args.baseUrl);
   const url = `${root}/resource/${args.socrataDatasetId}.csv?%24limit=${args.maxRows}`;
