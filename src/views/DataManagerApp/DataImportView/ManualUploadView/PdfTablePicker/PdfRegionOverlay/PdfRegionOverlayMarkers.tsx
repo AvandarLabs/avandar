@@ -8,7 +8,7 @@ import type {
 import type { ReactNode } from "react";
 
 type Props = {
-  preview: DragPreviewRect | null;
+  preview: DragPreviewRect | undefined;
   markers: readonly PdfPoint[];
   mapping: Parameters<typeof pdfPointToCss>[1];
 };

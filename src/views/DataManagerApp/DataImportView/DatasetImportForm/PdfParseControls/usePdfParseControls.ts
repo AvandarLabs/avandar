@@ -6,7 +6,7 @@ import {
   OBSERVATION_HEADER,
 } from "@/workers/pdfSniff/combineRegions/combineRegions";
 import { resolveOutputMode } from "@/workers/pdfSniff/resolveOutputMode/resolveOutputMode";
-import type { PdfOutputMode } from "$/models/datasets/PdfFileDataset/PdfFileDataset.types";
+import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDataset";
 import type {
   DataSourceMetadata,
   PdfDataSourceMetadata,
@@ -28,8 +28,8 @@ type UsePdfParseControlsInput = {
 
 type PdfParseControlsState = {
   regions: readonly PdfRegion[];
-  activeRegionId: string | null;
-  setActiveRegionId: Dispatch<SetStateAction<string | null>>;
+  activeRegionId: string | undefined;
+  setActiveRegionId: Dispatch<SetStateAction<string | undefined>>;
   focusedProvenance: { page: number; bbox: BBox } | undefined;
   setFocusedProvenance: Dispatch<
     SetStateAction<{ page: number; bbox: BBox } | undefined>
@@ -38,7 +38,7 @@ type PdfParseControlsState = {
   resolution: ReturnType<typeof resolveOutputMode>;
   copy: ReturnType<typeof getOutputModeCopy>;
   onRegionsChange: (nextRegions: readonly PdfRegion[]) => void;
-  onOutputModeChange: (mode: PdfOutputMode) => void;
+  onOutputModeChange: (mode: PdfFileDataset.T["outputMode"]) => void;
   applyReviewedTable: (
     table: ExtractedTable,
     parseOptionsPatch?: Partial<PdfDataSourceMetadata["parseOptions"]>,
@@ -83,7 +83,7 @@ function _mergeReviewedTable(options: {
   };
 }
 
-function _resolveModeAndCopy(options: {
+function _buildOutputModeState(options: {
   metadata: PdfDataSourceMetadata;
   regions: readonly PdfRegion[];
   i18n: I18n;
@@ -131,13 +131,14 @@ export function usePdfParseControls(
   const { i18n } = useLingui();
   const loadResult = metadata.datasetLoadResult;
   const regions = metadata.parseOptions.regions ?? [];
-  const [activeRegionId, setActiveRegionId] = useState<string | null>(
-    loadResult.tables[0]?.regionId ?? null,
+  const [activeRegionId, setActiveRegionId] = useState<string | undefined>(
+    loadResult.tables[0]?.regionId,
   );
-  const [focusedProvenance, setFocusedProvenance] = useState<
-    { page: number; bbox: BBox } | undefined
-  >();
-  const { resolution, copy } = _resolveModeAndCopy({ metadata, regions, i18n });
+  const [focusedProvenance, setFocusedProvenance] = useState<{
+    page: number;
+    bbox: BBox;
+  }>();
+  const modeState = _buildOutputModeState({ metadata, regions, i18n });
   const reparseWithPatch = (
     patch: Partial<PdfDataSourceMetadata["parseOptions"]>,
   ): void => {
@@ -155,8 +156,7 @@ export function usePdfParseControls(
     activeTable: loadResult.tables.find((table) => {
       return table.regionId === activeRegionId;
     }),
-    resolution,
-    copy,
+    ...modeState,
     onRegionsChange: (nextRegions) => {
       reparseWithPatch({ regions: nextRegions });
     },

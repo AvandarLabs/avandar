@@ -11,32 +11,28 @@ type Props = {
 };
 
 /** Region name input and remove button at the top of a PdfRegionCard. */
-export function PdfRegionCardHeader({
-  label,
-  onRename,
-  onRemove,
-}: Props): ReactNode {
+export function PdfRegionCardHeader(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
 
   return (
     <Group justify="space-between" wrap="nowrap">
       <TextInput
         size="xs"
-        aria-label={t`Name of ${label}`}
-        value={label}
+        aria-label={t`Name of ${props.label}`}
+        value={props.label}
         onChange={(event) => {
-          onRename(event.currentTarget.value);
+          props.onRename(event.currentTarget.value);
         }}
         className={css.nameInput}
       />
       <ActionIcon
         variant="subtle"
         color="red"
-        aria-label={t`Remove ${label}`}
+        aria-label={t`Remove ${props.label}`}
         onClick={(event) => {
           // Stop click propagation so removing does not re-select this card.
           event.stopPropagation();
-          onRemove();
+          props.onRemove();
         }}
       >
         <IconTrash size={16} />

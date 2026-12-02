@@ -11,11 +11,8 @@ type Props = {
 };
 
 /** Summary review banner and region-level alert notes above PdfReviewGrid. */
-export function PdfReviewGridAlerts({
-  flaggedRowCount,
-  totalRowCount,
-  regionFlags,
-}: Readonly<Props>): ReactNode {
+export function PdfReviewGridAlerts(props: Readonly<Props>): ReactNode {
+  const { flaggedRowCount, regionFlags } = props;
   const { t } = useLingui();
 
   return (
@@ -24,8 +21,8 @@ export function PdfReviewGridAlerts({
         <Alert variant="light" color="yellow" icon={<IconAlertTriangle />}>
           <Text size="sm">
             {flaggedRowCount === 1
-              ? t`${flaggedRowCount} of ${totalRowCount} rows needs review. We matched these values to their labels by position, and these were close calls. Check them against the page.`
-              : t`${flaggedRowCount} of ${totalRowCount} rows need review. We matched these values to their labels by position, and these were close calls. Check them against the page.`}
+              ? t`${flaggedRowCount} of ${props.totalRowCount} rows needs review. We matched these values to their labels by position, and these were close calls. Check them against the page.`
+              : t`${flaggedRowCount} of ${props.totalRowCount} rows need review. We matched these values to their labels by position, and these were close calls. Check them against the page.`}
           </Text>
         </Alert>
       ) : null}

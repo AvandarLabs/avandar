@@ -7,7 +7,7 @@ import { PdfRegionListPanel } from "./PdfRegionListPanel";
 import { PdfRegionPagePanel } from "./PdfRegionPagePanel";
 import { usePdfRegionAssist } from "./usePdfRegionAssist";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { Highlight } from "../PdfPagePreview";
+import type { Highlight } from "../PdfPagePreview/PdfPagePreview";
 import type { RegionClassification } from "@/workers/pdfSniff/classifyRegion/classifyRegion";
 import type {
   BBox,
@@ -31,7 +31,7 @@ type Props = {
   /** What extraction produced, one per region. */
   tables: readonly ExtractedTable[];
   classifications: Readonly<Record<string, RegionClassification>>;
-  activeRegionId: string | null;
+  activeRegionId: string | undefined;
   focusedProvenance?: { page: number; bbox: BBox } | undefined;
   workspaceId: Workspace.Id;
   userId: string | undefined;
@@ -90,7 +90,7 @@ function usePdfPageDisplayState(
 function usePdfPageHighlights(options: {
   regions: readonly PdfRegion[];
   pageIndex: number;
-  activeRegionId: string | null;
+  activeRegionId: string | undefined;
   focusedProvenance?: { page: number; bbox: BBox };
 }): readonly Highlight[] {
   const { regions, pageIndex, activeRegionId, focusedProvenance } = options;

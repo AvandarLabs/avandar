@@ -1,13 +1,15 @@
 import { Radio, Stack, Text } from "@mantine/core";
-import type { PdfOutputMode } from "$/models/datasets/PdfFileDataset/PdfFileDataset.types";
+import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDataset";
 import type { getOutputModeCopy } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy";
 import type { ReactNode } from "react";
 
+type OutputMode = PdfFileDataset.T["outputMode"];
+
 type Props = {
   copy: ReturnType<typeof getOutputModeCopy>;
-  mode: PdfOutputMode;
+  mode: OutputMode;
   isKeepAvailable: boolean;
-  onModeChange: (mode: PdfOutputMode) => void;
+  onModeChange: (mode: OutputMode) => void;
 };
 
 /** Output-shape radio group (natural vs observations) for PDF extraction. */
@@ -24,7 +26,7 @@ export function PdfOutputModeControl({
         label={copy.groupLabel}
         value={mode}
         onChange={(value) => {
-          onModeChange(value as PdfOutputMode);
+          onModeChange(value as OutputMode);
         }}
       >
         <Stack gap={4} mt={4}>

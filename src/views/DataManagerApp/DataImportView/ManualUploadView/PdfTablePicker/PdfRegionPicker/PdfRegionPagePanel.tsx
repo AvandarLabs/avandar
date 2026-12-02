@@ -1,7 +1,7 @@
 import { Box, Pagination, Stack } from "@mantine/core";
-import { PdfPagePreview } from "../PdfPagePreview";
+import { PdfPagePreview } from "../PdfPagePreview/PdfPagePreview";
 import { PdfRegionOverlay } from "../PdfRegionOverlay/PdfRegionOverlay";
-import type { Highlight } from "../PdfPagePreview";
+import type { Highlight } from "../PdfPagePreview/PdfPagePreview";
 import type { usePdfAxisCalibration } from "../usePdfAxisCalibration";
 import type { BBox } from "@/workers/pdfSniff/pdfSniff.types";
 import type { ReactNode } from "react";

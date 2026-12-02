@@ -15,12 +15,14 @@ type Props = {
 /** Editable table cell inside PdfReviewGrid with optional review tooltip. */
 export function PdfReviewGridCell(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const columnLabel = props.columnHeader ?? t`column ${props.columnIndex + 1}`;
+  const labels = {
+    columnLabel: props.columnHeader ?? t`column ${props.columnIndex + 1}`,
+  };
   const input = (
     <TextInput
       size="xs"
       variant="unstyled"
-      aria-label={t`Row ${props.rowIndex + 1}, ${columnLabel}`}
+      aria-label={t`Row ${props.rowIndex + 1}, ${labels.columnLabel}`}
       value={props.value}
       error={Boolean(props.flagDetail)}
       onChange={(event) => {

@@ -15,7 +15,7 @@ type Props = {
   regions: readonly PdfRegion[];
   tables: readonly ExtractedTable[];
   classifications: Readonly<Record<string, RegionClassification>>;
-  activeRegionId: string | null;
+  activeRegionId: string | undefined;
   assistStatuses: Readonly<Record<string, AssistStatus>>;
   isOnline: boolean;
   calibration: ReturnType<typeof usePdfAxisCalibration>;

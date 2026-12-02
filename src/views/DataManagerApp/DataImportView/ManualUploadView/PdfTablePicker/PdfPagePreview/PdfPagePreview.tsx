@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Box, Loader, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import css from "./PdfPagePreview.module.css";
-import { renderPdfPageOnCanvas } from "./renderPdfPageToCanvas";
+import { renderPdfPageOnCanvas } from "./renderPdfPageOnCanvas";
 import type { BBox } from "@/workers/pdfSniff/pdfSniff.types";
 import type { ReactNode, RefObject } from "react";
 

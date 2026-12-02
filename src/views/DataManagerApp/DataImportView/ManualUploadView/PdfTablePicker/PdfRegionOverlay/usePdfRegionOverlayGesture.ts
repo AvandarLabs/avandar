@@ -88,7 +88,7 @@ type OverlayGestureInput = {
 
 type OverlayGestureState = {
   surfaceRef: RefObject<HTMLDivElement | null>;
-  preview: DragPreviewRect | null;
+  preview: DragPreviewRect | undefined;
   getMapping: () => Mapping;
   onPointerDown: (event: ReactPointerEvent) => void;
   onPointerMove: (event: ReactPointerEvent) => void;
@@ -134,8 +134,8 @@ export function usePdfRegionOverlayGesture(
   input: OverlayGestureInput,
 ): OverlayGestureState {
   const surfaceRef = useRef<HTMLDivElement | null>(null);
-  const startRef = useRef<PdfPoint | null>(null);
-  const [preview, setPreview] = useState<DragPreviewRect | null>(null);
+  const startRef = useRef<PdfPoint | undefined>(undefined);
+  const [preview, setPreview] = useState<DragPreviewRect>();
 
   const getMapping = (): Mapping => {
     return {
@@ -151,7 +151,7 @@ export function usePdfRegionOverlayGesture(
     getMapping,
     onPointerDown: (event) => {
       startRef.current = _toLocalPoint(event, surfaceRef.current);
-      setPreview(null);
+      setPreview(undefined);
     },
     onPointerMove: (event) => {
       const start = startRef.current;
@@ -164,8 +164,8 @@ export function usePdfRegionOverlayGesture(
     },
     onPointerUp: (event) => {
       const start = startRef.current;
-      startRef.current = null;
-      setPreview(null);
+      startRef.current = undefined;
+      setPreview(undefined);
       if (start) {
         _finishPointerGesture({
           ...input,

@@ -1,4 +1,5 @@
 import type { Highlight } from "./PdfPagePreview";
+import type { loadPdfDocument } from "@/workers/pdfSniff/loadPdfDocument/loadPdfDocument";
 
 /** Ceiling on the device pixel ratio the page bitmap is drawn at. */
 const MAX_PIXEL_RATIO = 3;
@@ -48,21 +49,9 @@ function _paintHighlights(options: {
   });
 }
 
-async function _loadPdfDocForPreview(file: File): Promise<{
-  getPage: (pageNumber: number) => Promise<{
-    rotate: number;
-    getViewport: (params: { scale: number; rotation: number }) => {
-      width: number;
-      height: number;
-    };
-    render: (params: {
-      canvas: HTMLCanvasElement;
-      canvasContext: CanvasRenderingContext2D;
-      viewport: { width: number; height: number };
-    }) => { promise: Promise<void> };
-  }>;
-  destroy: () => Promise<void>;
-}> {
+async function _loadPdfDocForPreview(
+  file: File,
+): ReturnType<typeof loadPdfDocument> {
   const [pdfjs, { loadPdfDocument }] = await Promise.all([
     import("pdfjs-dist/legacy/build/pdf.mjs"),
     import("@/workers/pdfSniff/loadPdfDocument/loadPdfDocument"),
@@ -72,9 +61,7 @@ async function _loadPdfDocForPreview(file: File): Promise<{
     import.meta.url,
   ).href;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  return (await loadPdfDocument(bytes)) as unknown as ReturnType<
-    typeof _loadPdfDocForPreview
-  >;
+  return loadPdfDocument(bytes);
 }
 
 /**

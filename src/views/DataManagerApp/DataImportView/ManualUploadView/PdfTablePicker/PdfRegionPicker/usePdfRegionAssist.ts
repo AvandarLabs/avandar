@@ -25,7 +25,7 @@ type AssistCopy = {
   signInRequired: string;
   unreachable: string;
   skipMessage: (reason: RegionAssistSkipReason) => string;
-  addedRows: (count: number) => string;
+  addedRows: (outcome: Readonly<{ addedRowCount: number }>) => string;
 };
 
 function useAssistCopy(): AssistCopy {
@@ -33,8 +33,8 @@ function useAssistCopy(): AssistCopy {
   return {
     signInRequired: t`You need to be signed in to ask the assistant. Kept the rule-based results.`,
     unreachable: t`Could not reach the assistant. Kept the rule-based results.`,
-    addedRows: (count) => {
-      return t`Added ${count} rows from the assistant. Check them before saving.`;
+    addedRows: (outcome) => {
+      return t`Added ${outcome.addedRowCount} rows from the assistant. Check them before saving.`;
     },
     skipMessage: (reason) => {
       return match(reason)
@@ -86,7 +86,7 @@ async function _executeRegionAssist(options: {
     input.onAssistApplied({ table: outcome.table, llmModel: outcome.llmModel });
     setStatus(region.id, {
       isRunning: false,
-      message: copy.addedRows(outcome.addedRowCount),
+      message: copy.addedRows(outcome),
     });
   } catch {
     setStatus(region.id, { isRunning: false, message: copy.unreachable });
