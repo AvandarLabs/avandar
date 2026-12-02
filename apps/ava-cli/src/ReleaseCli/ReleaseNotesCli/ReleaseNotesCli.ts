@@ -83,9 +83,12 @@ async function _promptForReleasedVersion(
 }
 
 function _reportPublishOutcome(
-  releaseTag: string,
-  outcome: PublishReleaseNotesOutcome,
+  options: Readonly<{
+    releaseTag: string;
+    outcome: PublishReleaseNotesOutcome;
+  }>,
 ): void {
+  const { releaseTag, outcome } = options;
   match(outcome)
     .with({ kind: "tag-not-found" }, () => {
       throw new Error(
@@ -143,7 +146,7 @@ async function _runReleaseNotes(
     update: args.update,
   });
 
-  _reportPublishOutcome(releaseTag, outcome);
+  _reportPublishOutcome({ releaseTag, outcome });
 }
 
 /**

@@ -175,15 +175,15 @@ async function _generateNotesOrFail(
 }
 
 function _publishGeneratedNotes(
-  options: Readonly<{
+  args: Readonly<{
     git: ReleaseCommands;
     releaseTag: string;
     notes: string;
     dryRun: boolean;
-    update?: boolean;
+    options: PublishReleaseNotesOptions;
   }>,
 ): PublishReleaseNotesOutcome {
-  const { git, releaseTag, notes, dryRun, update } = options;
+  const { git, releaseTag, notes, dryRun, options } = args;
   if (notes.trim().length === 0) {
     return { kind: "no-changes" };
   }
@@ -193,7 +193,7 @@ function _publishGeneratedNotes(
 
   const createResult = git.mutate(
     "gh",
-    _buildPublishArgs({ releaseTag, notes, update }),
+    _buildPublishArgs({ releaseTag, notes, update: options.update }),
   );
   if (!createResult.ok) {
     return {
@@ -217,13 +217,18 @@ export async function publishReleaseNotes(
   git: ReleaseCommands,
   options: PublishReleaseNotesOptions,
 ): Promise<PublishReleaseNotesOutcome> {
-  const { releaseTag, dryRun, fetchImpl, update } = options;
+  const { releaseTag, dryRun, fetchImpl } = options;
   const headRevision = options.headRevision ?? releaseTag;
+  const skipExistenceChecks = options.skipExistenceChecks ?? false;
 
   git.tryGit(["fetch", "--quiet", "--tags", "origin"]);
 
-  if (!(options.skipExistenceChecks ?? false)) {
-    const existingOutcome = _checkExistingRelease({ git, releaseTag, update });
+  if (!skipExistenceChecks) {
+    const existingOutcome = _checkExistingRelease({
+      git,
+      releaseTag,
+      update: options.update,
+    });
     if (existingOutcome !== undefined) {
       return existingOutcome;
     }
@@ -252,6 +257,6 @@ export async function publishReleaseNotes(
     releaseTag,
     notes: generated.notes,
     dryRun,
-    update,
+    options,
   });
 }

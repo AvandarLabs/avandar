@@ -224,10 +224,13 @@ function _isTOMLSectionHeaderLine(line: string): boolean {
 }
 
 function _upsertVerifyJwtLineInSection(
-  lines: string[],
-  sectionStart: number,
-  sectionEnd: number,
+  options: Readonly<{
+    lines: string[];
+    sectionStart: number;
+    sectionEnd: number;
+  }>,
 ): void {
+  const { lines, sectionStart, sectionEnd } = options;
   const sectionBody = lines.slice(sectionStart + 1, sectionEnd);
   const verifyJWTRelativeIndex = sectionBody.findIndex((line) => {
     return /^\s*verify_jwt\s*=/.test(line);
@@ -289,7 +292,7 @@ export function setEdgeFunctionVerifyJWTInConfigTOML(options: {
       ? lines.length
       : sectionStart + 1 + nextSectionRelativeIndex;
 
-  _upsertVerifyJwtLineInSection(lines, sectionStart, sectionEnd);
+  _upsertVerifyJwtLineInSection({ lines, sectionStart, sectionEnd });
 
   const endsWithNewline = /\r?\n$/.test(content);
   const out = lines.join(eol);

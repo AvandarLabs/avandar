@@ -8,7 +8,7 @@ const { version } = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
-export default defineConfig({
+export const tsup = defineConfig({
   entry: ["src/main.ts"],
   tsconfig: "tsconfig.build.json",
   format: ["cjs"],

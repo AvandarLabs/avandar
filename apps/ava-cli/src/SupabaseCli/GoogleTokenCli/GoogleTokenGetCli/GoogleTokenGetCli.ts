@@ -85,10 +85,13 @@ async function _loadTokenRowsOrLogError(
 }
 
 function _printGoogleTokenDetails(
-  rows: readonly GoogleTokenRow[],
-  newest: GoogleTokenRow,
-  email: string,
+  options: Readonly<{
+    rows: readonly GoogleTokenRow[];
+    newest: GoogleTokenRow;
+    email: string;
+  }>,
 ): void {
+  const { rows, newest, email } = options;
   if (rows.length > 1) {
     printWarn(
       `${rows.length} rows match ${email}, one per Avandar user that ` +
@@ -145,7 +148,7 @@ export async function runGoogleTokenGet(
     return;
   }
 
-  _printGoogleTokenDetails(rows, newest, email);
+  _printGoogleTokenDetails({ rows, newest, email });
 }
 
 /** Print the stored Google refresh token for one connected account. */

@@ -80,9 +80,9 @@ function _splitStatements(contents: string): string[] {
 }
 
 function _findNonStorageStatements(
-  filename: string,
-  contents: string,
+  options: Readonly<{ filename: string; contents: string }>,
 ): string[] {
+  const { filename, contents } = options;
   return _splitStatements(contents)
     .filter((statement) => {
       return !STORAGE_SCHEMA_PATTERN.test(statement);
@@ -94,9 +94,9 @@ function _findNonStorageStatements(
 }
 
 function _findNonIdempotentStatements(
-  filename: string,
-  contents: string,
+  options: Readonly<{ filename: string; contents: string }>,
 ): string[] {
+  const { filename, contents } = options;
   const statements = _splitStatements(contents);
   const droppedPolicies = new Set(
     statements.flatMap((statement) => {
@@ -127,9 +127,9 @@ function _findNonIdempotentStatements(
 }
 
 function _findStorageProblems(
-  filename: string,
-  snapshot: MigrationsSnapshot,
+  options: Readonly<{ filename: string; snapshot: MigrationsSnapshot }>,
 ): string[] {
+  const { filename, snapshot } = options;
   const contents = snapshot.newMigrationContents[filename] ?? "";
   if (!filename.includes(STORAGE_MARKER)) {
     return [
@@ -146,8 +146,8 @@ function _findStorageProblems(
       : [
           `${filename} is not listed in [db.seed] sql_paths in supabase/config.toml, so it will not be replayed. Fix: add "./migrations/${filename}" to sql_paths, positioned after any file whose policies it narrows.`,
         ]),
-    ..._findNonStorageStatements(filename, contents),
-    ...(isSeeded ? _findNonIdempotentStatements(filename, contents) : []),
+    ..._findNonStorageStatements({ filename, contents }),
+    ...(isSeeded ? _findNonIdempotentStatements({ filename, contents }) : []),
   ];
 }
 
@@ -173,7 +173,7 @@ export function checkStorageConventions(
     });
 
   const problems = storageMigrations.flatMap((filename) => {
-    return _findStorageProblems(filename, snapshot);
+    return _findStorageProblems({ filename, snapshot });
   });
 
   return makeMigrationCheckResult({

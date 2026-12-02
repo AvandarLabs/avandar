@@ -36,9 +36,12 @@ function _padTableCellValue({
 }
 
 function _buildPrintableColumns(
-  rows: ReadonlyArray<Record<string, string>>,
-  headerKeys: readonly string[],
+  options: Readonly<{
+    rows: ReadonlyArray<Record<string, string>>;
+    headerKeys: readonly string[];
+  }>,
 ): PrintableColumn[] {
+  const { rows, headerKeys } = options;
   const columnMeta: Record<string, PrintableColumn> = {};
   rows.forEach((row) => {
     headerKeys.forEach((header) => {
@@ -70,21 +73,19 @@ function _buildPrintableColumns(
 }
 
 function _printTable(
-  rows: ReadonlyArray<Record<string, string>>,
-  {
-    emptyMessage = "Table is empty.",
-    headers,
-  }: {
+  options: Readonly<{
+    rows: ReadonlyArray<Record<string, string>>;
     emptyMessage?: string;
     headers?: string[];
-  } = {},
+  }>,
 ): void {
+  const { rows, emptyMessage = "Table is empty.", headers } = options;
   if (rows.length === 0) {
     Acclimate.log(`|yellow|${emptyMessage}`);
     return;
   }
   const headerKeys = headers ?? Object.keys(rows[0]!);
-  const columnsToPrint = _buildPrintableColumns(rows, headerKeys);
+  const columnsToPrint = _buildPrintableColumns({ rows, headerKeys });
 
   const fullHeaderString = columnsToPrint
     .map(({ label, width }) => {
@@ -148,7 +149,8 @@ export async function runCustomerList({
         };
       });
 
-    _printTable(formattedCustomers, {
+    _printTable({
+      rows: formattedCustomers,
       emptyMessage: "No customers found.",
       headers: ["#", "id", "createdAt", "name", "email"],
     });

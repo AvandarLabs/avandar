@@ -24,9 +24,9 @@ type PackageTemplateSpec = Readonly<{
 }>;
 
 function _buildPackageTemplateSpecs(
-  outputDir: string,
-  packageType: PackageType,
+  options: Readonly<{ outputDir: string; packageType: PackageType }>,
 ): readonly PackageTemplateSpec[] {
+  const { outputDir, packageType } = options;
   const srcDir = `${outputDir}/src`;
   return [
     {
@@ -69,7 +69,7 @@ function _writePackageTemplates(
     PACKAGE_NAME: packageName,
     PACKAGE_TYPE: packageType,
   };
-  _buildPackageTemplateSpecs(outputDir, packageType).forEach((fileSpec) => {
+  _buildPackageTemplateSpecs({ outputDir, packageType }).forEach((fileSpec) => {
     writeFileFromTemplate({
       templateDir: TEMPLATES_DIR,
       params: templateParams,
