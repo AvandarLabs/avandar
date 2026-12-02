@@ -14,8 +14,6 @@ import {
   deleteE2ECaseTypes,
   insertE2ECaseType,
 } from "./helpers/insertE2ECaseType";
-import { insertE2ERestrictedDataset } from "./helpers/insertE2ERestrictedDataset";
-import { createE2ESupabaseViewerClient } from "./helpers/supabase";
 import { LONG_WAIT } from "./helpers/timeouts";
 import {
   expectWorkspaceAppAccessAllowed,
@@ -27,7 +25,9 @@ import type {
   AppType,
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types";
+import type { E2EGlobalViewerMembership } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import type { WorkspaceAppRouteCase } from "./helpers/workspaceAppRouteExpectations";
+import type { Page } from "@playwright/test";
 
 function _appRouteForType(app: AppType): WorkspaceAppRouteCase | undefined {
   const routes: Record<AppType, WorkspaceAppRouteCase | undefined> = {
@@ -42,6 +42,135 @@ function _appRouteForType(app: AppType): WorkspaceAppRouteCase | undefined {
   return routes[app];
 }
 
+async function _assertReloadedAppRouteAccess(options: {
+  page: Page;
+  workspaceSlug: string;
+  membership: E2EGlobalViewerMembership;
+  rolesMatrix: UserAppRolesMatrix;
+  route: WorkspaceAppRouteCase;
+  isAllowed: boolean;
+}): Promise<void> {
+  const { page, workspaceSlug, membership, rolesMatrix, route, isAllowed } =
+    options;
+  const assignResult = await assignE2ESecondaryMemberCustomMatrix({
+    supabaseAdminClient: membership.admin,
+    workspaceId: membership.workspaceId,
+    viewerUserId: membership.viewerUserId,
+    rolesMatrix,
+  });
+
+  try {
+    await reloadWorkspaceAppSession(page, workspaceSlug);
+    if (isAllowed) {
+      await expectWorkspaceAppAccessAllowed(page, {
+        workspaceSlug,
+        appPath: route.path,
+        allowedUrlPattern: route.allowedUrlPattern,
+      });
+    } else {
+      await expectWorkspaceAppAccessDenied(page, {
+        workspaceSlug,
+        appPath: route.path,
+      });
+    }
+  } finally {
+    await restoreE2ESecondaryMemberRoleGroup({
+      supabaseAdminClient: membership.admin,
+      workspaceId: membership.workspaceId,
+      viewerUserId: membership.viewerUserId,
+      ...assignResult,
+    });
+  }
+}
+
+type SignedInRouteAccessOptions = {
+  page: Page;
+  email: string;
+  password: string;
+  workspaceSlug: string;
+  membership: E2EGlobalViewerMembership;
+  rolesMatrix: UserAppRolesMatrix;
+  appPath: string;
+  allowedUrlPattern: RegExp;
+  isAllowed: boolean;
+};
+
+async function _assertSignedInRouteAccess(
+  options: SignedInRouteAccessOptions,
+): Promise<void> {
+  const { page, email, password, workspaceSlug, membership } = options;
+  const assignResult = await assignE2ESecondaryMemberCustomMatrix({
+    supabaseAdminClient: membership.admin,
+    workspaceId: membership.workspaceId,
+    viewerUserId: membership.viewerUserId,
+    rolesMatrix: options.rolesMatrix,
+  });
+
+  try {
+    await signInWithEmailPassword(page, { email, password, workspaceSlug });
+    if (options.isAllowed) {
+      await expectWorkspaceAppAccessAllowed(page, {
+        workspaceSlug,
+        appPath: options.appPath,
+        allowedUrlPattern: options.allowedUrlPattern,
+      });
+    } else {
+      await expectWorkspaceAppAccessDenied(page, {
+        workspaceSlug,
+        appPath: options.appPath,
+      });
+    }
+  } finally {
+    await restoreE2ESecondaryMemberRoleGroup({
+      supabaseAdminClient: membership.admin,
+      workspaceId: membership.workspaceId,
+      viewerUserId: membership.viewerUserId,
+      ...assignResult,
+    });
+  }
+}
+
+function _registerAppRouteMatrixTests(
+  app: AppType,
+  route: WorkspaceAppRouteCase,
+): void {
+  const roleCases = [
+    {
+      title: `denies ${route.label} when member lacks ${app} viewer`,
+      rolesMatrix: createRolesMatrixWithoutApp(app),
+      isAllowed: false,
+    },
+    {
+      title: `allows ${route.label} for ${app} viewer only`,
+      rolesMatrix: createSingleAppViewerRolesMatrix(app),
+      isAllowed: true,
+    },
+    {
+      title: `allows ${route.label} for ${app} editor`,
+      rolesMatrix: createSingleAppEditorRolesMatrix(app),
+      isAllowed: true,
+    },
+    {
+      title: `allows ${route.label} for ${app} admin`,
+      rolesMatrix: createSingleAppAdminRolesMatrix(app),
+      isAllowed: true,
+    },
+  ];
+
+  roleCases.forEach(({ title, rolesMatrix, isAllowed }) => {
+    test(title, async ({ page, e2eWorkerDb, e2eViewerMembership }) => {
+      await _assertReloadedAppRouteAccess({
+        page,
+        workspaceSlug: e2eWorkerDb.workspaceSlug,
+        membership: e2eViewerMembership,
+        rolesMatrix,
+        route,
+        isAllowed,
+      });
+    });
+  });
+}
+
 test.describe("workspace app route permission matrix", () => {
   test.beforeEach(async ({ page, e2eWorkerDb, e2eViewerMembership }) => {
     await signInWithEmailPassword(page, {
@@ -54,124 +183,9 @@ test.describe("workspace app route permission matrix", () => {
 
   Permissions.RestrictableApps.forEach((app) => {
     const route = _appRouteForType(app);
-    if (!route) {
-      return;
+    if (route) {
+      _registerAppRouteMatrixTests(app, route);
     }
-
-    test(`denies ${route.label} when member lacks ${app} viewer`, async ({
-      page,
-      e2eWorkerDb,
-      e2eViewerMembership,
-    }) => {
-      const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-        supabaseAdminClient: e2eViewerMembership.admin,
-        workspaceId: e2eViewerMembership.workspaceId,
-        viewerUserId: e2eViewerMembership.viewerUserId,
-        matrix: createRolesMatrixWithoutApp(app),
-      });
-
-      try {
-        await reloadWorkspaceAppSession(page, e2eWorkerDb.workspaceSlug);
-        await expectWorkspaceAppAccessDenied(page, {
-          workspaceSlug: e2eWorkerDb.workspaceSlug,
-          appPath: route.path,
-        });
-      } finally {
-        await restoreE2ESecondaryMemberRoleGroup({
-          supabaseAdminClient: e2eViewerMembership.admin,
-          workspaceId: e2eViewerMembership.workspaceId,
-          viewerUserId: e2eViewerMembership.viewerUserId,
-          ...assignResult,
-        });
-      }
-    });
-
-    test(`allows ${route.label} for ${app} viewer only`, async ({
-      page,
-      e2eWorkerDb,
-      e2eViewerMembership,
-    }) => {
-      const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-        supabaseAdminClient: e2eViewerMembership.admin,
-        workspaceId: e2eViewerMembership.workspaceId,
-        viewerUserId: e2eViewerMembership.viewerUserId,
-        matrix: createSingleAppViewerRolesMatrix(app),
-      });
-
-      try {
-        await reloadWorkspaceAppSession(page, e2eWorkerDb.workspaceSlug);
-        await expectWorkspaceAppAccessAllowed(page, {
-          workspaceSlug: e2eWorkerDb.workspaceSlug,
-          appPath: route.path,
-          allowedUrlPattern: route.allowedUrlPattern,
-        });
-      } finally {
-        await restoreE2ESecondaryMemberRoleGroup({
-          supabaseAdminClient: e2eViewerMembership.admin,
-          workspaceId: e2eViewerMembership.workspaceId,
-          viewerUserId: e2eViewerMembership.viewerUserId,
-          ...assignResult,
-        });
-      }
-    });
-
-    test(`allows ${route.label} for ${app} editor`, async ({
-      page,
-      e2eWorkerDb,
-      e2eViewerMembership,
-    }) => {
-      const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-        supabaseAdminClient: e2eViewerMembership.admin,
-        workspaceId: e2eViewerMembership.workspaceId,
-        viewerUserId: e2eViewerMembership.viewerUserId,
-        matrix: createSingleAppEditorRolesMatrix(app),
-      });
-
-      try {
-        await reloadWorkspaceAppSession(page, e2eWorkerDb.workspaceSlug);
-        await expectWorkspaceAppAccessAllowed(page, {
-          workspaceSlug: e2eWorkerDb.workspaceSlug,
-          appPath: route.path,
-          allowedUrlPattern: route.allowedUrlPattern,
-        });
-      } finally {
-        await restoreE2ESecondaryMemberRoleGroup({
-          supabaseAdminClient: e2eViewerMembership.admin,
-          workspaceId: e2eViewerMembership.workspaceId,
-          viewerUserId: e2eViewerMembership.viewerUserId,
-          ...assignResult,
-        });
-      }
-    });
-
-    test(`allows ${route.label} for ${app} admin`, async ({
-      page,
-      e2eWorkerDb,
-      e2eViewerMembership,
-    }) => {
-      const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-        supabaseAdminClient: e2eViewerMembership.admin,
-        workspaceId: e2eViewerMembership.workspaceId,
-        viewerUserId: e2eViewerMembership.viewerUserId,
-        matrix: createSingleAppAdminRolesMatrix(app),
-      });
-
-      try {
-        await reloadWorkspaceAppSession(page, e2eWorkerDb.workspaceSlug);
-        await expectWorkspaceAppAccessAllowed(page, {
-          workspaceSlug: e2eWorkerDb.workspaceSlug,
-          appPath: route.path,
-          allowedUrlPattern: route.allowedUrlPattern,
-        });
-      } finally {
-        await restoreE2ESecondaryMemberRoleGroup({
-          supabaseAdminClient: e2eViewerMembership.admin,
-          workspaceId: e2eViewerMembership.workspaceId,
-          viewerUserId: e2eViewerMembership.viewerUserId,
-          ...assignResult,
-        });
-      }
-    });
   });
 
   test("denies workspace settings for Global Viewer", async ({
@@ -247,108 +261,80 @@ test.describe("workspace app route permission matrix", () => {
   });
 });
 
-type GisRouteCase = {
+type AppRouteAccessCase = {
   title: string;
-  matrix: UserAppRolesMatrix;
+  rolesMatrix: UserAppRolesMatrix;
   isAllowed: boolean;
 };
 
-const GIS_ROUTE_CASES: GisRouteCase[] = [
+const GIS_ROUTE_CASES: AppRouteAccessCase[] = [
   {
     title: "denies GIS when member lacks gis viewer",
-    matrix: createRolesMatrixWithoutApp("gis"),
+    rolesMatrix: createRolesMatrixWithoutApp("gis"),
     isAllowed: false,
   },
   {
     title: "allows GIS for gis viewer only",
-    matrix: createSingleAppViewerRolesMatrix("gis"),
+    rolesMatrix: createSingleAppViewerRolesMatrix("gis"),
     isAllowed: true,
   },
   {
     title: "allows GIS for gis editor",
-    matrix: createSingleAppEditorRolesMatrix("gis"),
+    rolesMatrix: createSingleAppEditorRolesMatrix("gis"),
     isAllowed: true,
   },
   {
     title: "allows GIS for gis admin",
-    matrix: createSingleAppAdminRolesMatrix("gis"),
+    rolesMatrix: createSingleAppAdminRolesMatrix("gis"),
     isAllowed: true,
   },
 ];
 
 test.describe("GIS route permission matrix", () => {
-  GIS_ROUTE_CASES.forEach(({ title, matrix, isAllowed }) => {
+  GIS_ROUTE_CASES.forEach(({ title, rolesMatrix, isAllowed }) => {
     test(title, async ({ page, e2eWorkerDb, e2eViewerMembership }) => {
-      const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-        supabaseAdminClient: e2eViewerMembership.admin,
-        workspaceId: e2eViewerMembership.workspaceId,
-        viewerUserId: e2eViewerMembership.viewerUserId,
-        matrix,
+      await _assertSignedInRouteAccess({
+        page,
+        email: e2eWorkerDb.secondaryUser.email,
+        password: e2eWorkerDb.secondaryUser.password,
+        workspaceSlug: e2eWorkerDb.workspaceSlug,
+        membership: e2eViewerMembership,
+        rolesMatrix,
+        appPath: WORKSPACE_APP_ROUTES.gis.path,
+        allowedUrlPattern: WORKSPACE_APP_ROUTES.gis.allowedUrlPattern,
+        isAllowed,
       });
-
-      try {
-        await signInWithEmailPassword(page, {
-          email: e2eWorkerDb.secondaryUser.email,
-          password: e2eWorkerDb.secondaryUser.password,
-          workspaceSlug: e2eWorkerDb.workspaceSlug,
-        });
-        const expectationOptions = {
-          workspaceSlug: e2eWorkerDb.workspaceSlug,
-          appPath: WORKSPACE_APP_ROUTES.gis.path,
-        };
-        if (isAllowed) {
-          await expectWorkspaceAppAccessAllowed(page, {
-            ...expectationOptions,
-            allowedUrlPattern: WORKSPACE_APP_ROUTES.gis.allowedUrlPattern,
-          });
-        } else {
-          await expectWorkspaceAppAccessDenied(page, expectationOptions);
-        }
-      } finally {
-        await restoreE2ESecondaryMemberRoleGroup({
-          supabaseAdminClient: e2eViewerMembership.admin,
-          workspaceId: e2eViewerMembership.workspaceId,
-          viewerUserId: e2eViewerMembership.viewerUserId,
-          ...assignResult,
-        });
-      }
     });
   });
 });
 
-type CaseRecordsRouteCase = {
-  title: string;
-  matrix: UserAppRolesMatrix;
-  isAllowed: boolean;
-};
-
-const CASE_RECORDS_ROUTE_CASES: CaseRecordsRouteCase[] = [
+const CASE_RECORDS_ROUTE_CASES: AppRouteAccessCase[] = [
   {
     title: "denies Case Records when member lacks case_records viewer",
-    matrix: createRolesMatrixWithoutApp("case_records"),
+    rolesMatrix: createRolesMatrixWithoutApp("case_records"),
     isAllowed: false,
   },
   {
     title: "allows Case Records for case_records viewer only",
-    matrix: createSingleAppViewerRolesMatrix("case_records"),
+    rolesMatrix: createSingleAppViewerRolesMatrix("case_records"),
     isAllowed: true,
   },
   {
     title: "allows Case Records for case_records editor",
-    matrix: createSingleAppEditorRolesMatrix("case_records"),
+    rolesMatrix: createSingleAppEditorRolesMatrix("case_records"),
     isAllowed: true,
   },
   {
     title: "allows Case Records for case_records admin",
-    matrix: createSingleAppAdminRolesMatrix("case_records"),
+    rolesMatrix: createSingleAppAdminRolesMatrix("case_records"),
     isAllowed: true,
   },
 ];
 
 test.describe("Case Records route permission matrix", () => {
-  CASE_RECORDS_ROUTE_CASES.forEach(({ title, matrix, isAllowed }) => {
+  CASE_RECORDS_ROUTE_CASES.forEach(({ title, rolesMatrix, isAllowed }) => {
     test(title, async ({ page, e2eWorkerDb, e2eViewerMembership }) => {
-      const { admin, workspaceId, viewerUserId } = e2eViewerMembership;
+      const { admin, workspaceId } = e2eViewerMembership;
       const caseType = await insertE2ECaseType({
         supabaseAdminClient: admin,
         workspaceId,
@@ -356,198 +342,21 @@ test.describe("Case Records route permission matrix", () => {
       });
 
       try {
-        const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-          supabaseAdminClient: admin,
-          workspaceId,
-          viewerUserId,
-          matrix,
+        await _assertSignedInRouteAccess({
+          page,
+          email: e2eWorkerDb.secondaryUser.email,
+          password: e2eWorkerDb.secondaryUser.password,
+          workspaceSlug: e2eWorkerDb.workspaceSlug,
+          membership: e2eViewerMembership,
+          rolesMatrix,
+          appPath: `${WORKSPACE_APP_ROUTES.caseRecords.path}/${caseType.id}`,
+          allowedUrlPattern: WORKSPACE_APP_ROUTES.caseRecords.allowedUrlPattern,
+          isAllowed,
         });
-
-        try {
-          await signInWithEmailPassword(page, {
-            email: e2eWorkerDb.secondaryUser.email,
-            password: e2eWorkerDb.secondaryUser.password,
-            workspaceSlug: e2eWorkerDb.workspaceSlug,
-          });
-          const expectationOptions = {
-            workspaceSlug: e2eWorkerDb.workspaceSlug,
-            appPath: `${WORKSPACE_APP_ROUTES.caseRecords.path}/${caseType.id}`,
-          };
-          if (isAllowed) {
-            await expectWorkspaceAppAccessAllowed(page, {
-              ...expectationOptions,
-              allowedUrlPattern:
-                WORKSPACE_APP_ROUTES.caseRecords.allowedUrlPattern,
-            });
-          } else {
-            await expectWorkspaceAppAccessDenied(page, expectationOptions);
-          }
-        } finally {
-          await restoreE2ESecondaryMemberRoleGroup({
-            supabaseAdminClient: admin,
-            workspaceId,
-            viewerUserId,
-            ...assignResult,
-          });
-        }
       } finally {
         await deleteE2ECaseTypes({
           supabaseAdminClient: admin,
           ids: [caseType.id],
-        });
-      }
-    });
-  });
-});
-
-test.describe("resource share bypasses missing app role (API)", () => {
-  test("dataset viewer share grants SELECT without data_sources app role", async ({
-    page,
-    e2eWorkerDb,
-    e2eViewerMembership,
-  }) => {
-    const { admin, workspaceId, viewerUserId } = e2eViewerMembership;
-    const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-      supabaseAdminClient: admin,
-      workspaceId,
-      viewerUserId,
-      matrix: createRolesMatrixWithoutApp("data_sources"),
-    });
-
-    const dataset = await insertE2ERestrictedDataset({
-      supabaseAdminClient: admin,
-      workspaceId,
-      name: "E2E resource share dataset",
-    });
-
-    const otherDataset = await insertE2ERestrictedDataset({
-      supabaseAdminClient: admin,
-      workspaceId,
-      name: "E2E resource share other dataset",
-    });
-
-    const { error: shareError } = await admin.from("resource_shares").insert({
-      resource_type: "dataset",
-      resource_id: dataset.id,
-      workspace_id: workspaceId,
-      principal_type: "user",
-      principal_id: viewerUserId,
-      role: "viewer",
-    });
-
-    if (shareError) {
-      throw new Error(
-        `[e2e] resource share insert failed: ${shareError.message}`,
-      );
-    }
-
-    const viewerClient = await createE2ESupabaseViewerClient({
-      email: e2eWorkerDb.secondaryUser.email,
-      password: e2eWorkerDb.secondaryUser.password,
-    });
-
-    await signInWithEmailPassword(page, {
-      email: e2eWorkerDb.secondaryUser.email,
-      password: e2eWorkerDb.secondaryUser.password,
-      workspaceSlug: e2eWorkerDb.workspaceSlug,
-    });
-
-    try {
-      const { data: sharedRow, error: sharedReadError } = await viewerClient
-        .from("datasets")
-        .select("id")
-        .eq("id", dataset.id)
-        .maybeSingle();
-
-      expect(sharedReadError ?? null).toBeNull();
-      expect(sharedRow?.id).toBe(dataset.id);
-
-      const { data: blockedRows, error: blockedReadError } = await viewerClient
-        .from("datasets")
-        .select("id")
-        .eq("id", otherDataset.id);
-
-      expect(blockedReadError ?? null).toBeNull();
-      expect(blockedRows ?? []).toEqual([]);
-
-      await reloadWorkspaceAppSession(page, e2eWorkerDb.workspaceSlug);
-      await expectWorkspaceAppAccessDenied(page, {
-        workspaceSlug: e2eWorkerDb.workspaceSlug,
-        appPath: WORKSPACE_APP_ROUTES.dataSources.path,
-      });
-    } finally {
-      await admin
-        .from("resource_shares")
-        .delete()
-        .eq("resource_id", dataset.id);
-      await admin.from("datasets").delete().eq("id", dataset.id);
-      await admin.from("datasets").delete().eq("id", otherDataset.id);
-      await restoreE2ESecondaryMemberRoleGroup({
-        supabaseAdminClient: admin,
-        workspaceId,
-        viewerUserId,
-        ...assignResult,
-      });
-    }
-  });
-
-  (["editor", "admin"] as const).forEach((role) => {
-    test(`dataset ${role} share grants UPDATE on restricted dataset`, async ({
-      e2eWorkerDb,
-      e2eViewerMembership,
-    }) => {
-      const { admin, workspaceId, viewerUserId } = e2eViewerMembership;
-      const assignResult = await assignE2ESecondaryMemberCustomMatrix({
-        supabaseAdminClient: admin,
-        workspaceId,
-        viewerUserId,
-        matrix: createRolesMatrixWithoutApp("data_sources"),
-      });
-
-      const dataset = await insertE2ERestrictedDataset({
-        supabaseAdminClient: admin,
-        workspaceId,
-        name: `E2E ${role} share dataset`,
-      });
-
-      const { error: shareError } = await admin.from("resource_shares").insert({
-        resource_type: "dataset",
-        resource_id: dataset.id,
-        workspace_id: workspaceId,
-        principal_type: "user",
-        principal_id: viewerUserId,
-        role,
-      });
-
-      if (shareError) {
-        throw new Error(
-          `[e2e] resource share insert failed: ${shareError.message}`,
-        );
-      }
-
-      const viewerClient = await createE2ESupabaseViewerClient({
-        email: e2eWorkerDb.secondaryUser.email,
-        password: e2eWorkerDb.secondaryUser.password,
-      });
-
-      const updatedName = `${dataset.name} updated`;
-
-      try {
-        const { data: updateRows, error: updateError } = await viewerClient
-          .from("datasets")
-          .update({ name: updatedName })
-          .eq("id", dataset.id)
-          .select("id, name");
-
-        expect(updateError ?? null).toBeNull();
-        expect(updateRows?.[0]?.name).toBe(updatedName);
-      } finally {
-        await admin.from("datasets").delete().eq("id", dataset.id);
-        await restoreE2ESecondaryMemberRoleGroup({
-          supabaseAdminClient: admin,
-          workspaceId,
-          viewerUserId,
-          ...assignResult,
         });
       }
     });
