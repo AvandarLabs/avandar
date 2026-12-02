@@ -110,6 +110,44 @@ function usePdfDashboardRender(
   };
 }
 
+async function _executeDirectPdfExport(options: {
+  element: HTMLDivElement;
+  filename: string;
+  title: string;
+  onExported: (durationMs: number) => void;
+  onClose: () => void;
+  setIsExporting: Dispatch<SetStateAction<boolean>>;
+  copy: {
+    downloaded: string;
+    errorTitle: string;
+    errorMessage: string;
+  };
+}): Promise<void> {
+  options.setIsExporting(true);
+  try {
+    await runTimedExport({
+      runExport: async () => {
+        await PdfExport.captureAndDownloadPdf({
+          element: options.element,
+          filename: options.filename,
+          title: options.title,
+        });
+      },
+      onExported: options.onExported,
+    });
+    notifySuccess(options.copy.downloaded);
+    options.onClose();
+  } catch (error: unknown) {
+    console.error(error);
+    notifyError({
+      title: options.copy.errorTitle,
+      message: options.copy.errorMessage,
+    });
+  } finally {
+    options.setIsExporting(false);
+  }
+}
+
 function useDirectPdfExport(
   options: Readonly<DirectPdfExportOptions>,
 ): () => Promise<void> {
@@ -128,29 +166,19 @@ function useDirectPdfExport(
       notifyError({ title: t`Dashboard not ready`, message: t`Try again.` });
       return;
     }
-    setIsExporting(true);
-    try {
-      await runTimedExport({
-        runExport: async () => {
-          await PdfExport.captureAndDownloadPdf({
-            element,
-            filename,
-            title: dashboard.name || t`Untitled dashboard`,
-          });
-        },
-        onExported,
-      });
-      notifySuccess(t`PDF downloaded.`);
-      onClose();
-    } catch (error: unknown) {
-      console.error(error);
-      notifyError({
-        title: t`Couldn't export PDF`,
-        message: t`Please try again. The PDF was not created.`,
-      });
-    } finally {
-      setIsExporting(false);
-    }
+    await _executeDirectPdfExport({
+      element,
+      filename,
+      title: dashboard.name || t`Untitled dashboard`,
+      onExported,
+      onClose,
+      setIsExporting,
+      copy: {
+        downloaded: t`PDF downloaded.`,
+        errorTitle: t`Couldn't export PDF`,
+        errorMessage: t`Please try again. The PDF was not created.`,
+      },
+    });
   }, [
     dashboard.name,
     filename,
@@ -160,6 +188,52 @@ function useDirectPdfExport(
     setIsExporting,
     t,
   ]);
+}
+
+function useExportPdfModalCallbacks(dashboard: Dashboard.T) {
+  const logPdfExported = usePdfExportedLogger(dashboard);
+  // Each path reports its own mode, and both are memoized rather than inlined
+  // so the callbacks stay stable across renders.
+  const onDirectExported = useCallback(
+    (durationMs: number): void => {
+      logPdfExported({ durationMs, mode: "direct" });
+    },
+    [logPdfExported],
+  );
+  const onAnnotatedExported = useCallback(
+    (durationMs: number): void => {
+      logPdfExported({ durationMs, mode: "annotated" });
+    },
+    [logPdfExported],
+  );
+  return { onDirectExported, onAnnotatedExported };
+}
+
+function useExportPdfModalState(props: Readonly<Props>) {
+  const [step, setStep] = useState<Step>("choose");
+  const renderContainerRef = useRef<HTMLDivElement | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const render = usePdfDashboardRender(props.dashboard);
+  const { onDirectExported, onAnnotatedExported } = useExportPdfModalCallbacks(
+    props.dashboard,
+  );
+  const onDirectExport = useDirectPdfExport({
+    dashboard: props.dashboard,
+    filename: render.filename,
+    onClose: props.onClose,
+    onExported: onDirectExported,
+    renderContainerRef,
+    setIsExporting,
+  });
+  return {
+    step,
+    setStep,
+    renderContainerRef,
+    isExporting,
+    render,
+    onAnnotatedExported,
+    onDirectExport,
+  };
 }
 
 /**
@@ -176,68 +250,41 @@ function useDirectPdfExport(
  * using `<PuckPageRender>` directly (not the Puck editor frame), so the
  * editor chrome doesn't show up in the snapshot.
  */
-export function ExportPdfModal({
-  dashboard,
-  onClose,
-}: Readonly<Props>): ReactNode {
+export function ExportPdfModal(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const [step, setStep] = useState<Step>("choose");
-  const renderContainerRef = useRef<HTMLDivElement | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
-  const render = usePdfDashboardRender(dashboard);
-  const logPdfExported = usePdfExportedLogger(dashboard);
-  // Each path reports its own mode, and both are memoized rather than inlined
-  // so the callbacks below stay stable across renders.
-  const onDirectExported = useCallback(
-    (durationMs: number): void => {
-      logPdfExported({ durationMs, mode: "direct" });
-    },
-    [logPdfExported],
-  );
-  const onAnnotatedExported = useCallback(
-    (durationMs: number): void => {
-      logPdfExported({ durationMs, mode: "annotated" });
-    },
-    [logPdfExported],
-  );
-  const onDirectExport = useDirectPdfExport({
-    dashboard,
-    filename: render.filename,
-    onClose,
-    onExported: onDirectExported,
-    renderContainerRef,
-    setIsExporting,
-  });
+  const state = useExportPdfModalState(props);
   const hiddenRender = (
     <HiddenDashboardRender
-      avaPageMetadata={render.avaPageMetadata}
-      puckConfig={render.puckConfig}
-      puckData={render.puckData}
-      renderContainerRef={renderContainerRef}
+      avaPageMetadata={state.render.avaPageMetadata}
+      puckConfig={state.render.puckConfig}
+      puckData={state.render.puckData}
+      renderContainerRef={state.renderContainerRef}
     />
   );
-
-  return step === "choose" ? (
-    <PdfExportChoice
-      hiddenRender={hiddenRender}
-      isExporting={isExporting}
-      onAnnotate={() => {
-        setStep("annotate");
-      }}
-      onClose={onClose}
-      onDirectExport={onDirectExport}
-    />
-  ) : (
+  if (state.step === "choose") {
+    return (
+      <PdfExportChoice
+        hiddenRender={hiddenRender}
+        isExporting={state.isExporting}
+        onAnnotate={() => {
+          state.setStep("annotate");
+        }}
+        onClose={props.onClose}
+        onDirectExport={state.onDirectExport}
+      />
+    );
+  }
+  return (
     <PdfAnnotationStep
-      filename={render.filename}
+      filename={state.render.filename}
       hiddenRender={hiddenRender}
       onBack={() => {
-        setStep("choose");
+        state.setStep("choose");
       }}
-      onClose={onClose}
-      onExported={onAnnotatedExported}
-      sourceElement={renderContainerRef.current ?? undefined}
-      title={dashboard.name || t`Untitled dashboard`}
+      onClose={props.onClose}
+      onExported={state.onAnnotatedExported}
+      sourceElement={state.renderContainerRef.current ?? undefined}
+      title={props.dashboard.name || t`Untitled dashboard`}
     />
   );
 }
