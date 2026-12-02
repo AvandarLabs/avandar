@@ -10,6 +10,7 @@ import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpe
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { RefObject } from "react";
 
+/** Default cluster selection fixture for ClusterFeatureTable tests. */
 export const TEST_CLUSTER_SELECTION: ClusterSelection = {
   sourceId: "ava-map-source-clinics",
   clusterId: 42,
@@ -18,6 +19,7 @@ export const TEST_CLUSTER_SELECTION: ClusterSelection = {
   layerId: "ava-map-layer-clinics",
 };
 
+/** Builds a minimal point GeoJSON feature with an id and display name. */
 export function createTestClusterFeature(
   id: number,
   name: string,
@@ -63,6 +65,7 @@ export function createTestLayerWithColumns(
   };
 }
 
+/** Creates a mocked MapLibre map ref backed by `getClusterLeaves`. */
 export function createTestClusterMapRef(
   getClusterLeaves: (
     clusterId: number,

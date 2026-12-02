@@ -14,11 +14,21 @@ import { usePlaceTool } from "@/views/GisApp/places/usePlaceTool";
 import { MapShell } from "@/views/GisApp/shell/MapShell/MapShell";
 import { useGisAppLayerActions } from "@/views/GisApp/useGisAppLayerActions";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 
 type Props = { app: GisAppState };
 
-function useGisAppMapShellState(app: GisAppState) {
+type GisAppMapShellState = {
+  layerActions: ReturnType<typeof useGisAppLayerActions>;
+  placeTool: ReturnType<typeof usePlaceTool>;
+  mapSurfaceRef: RefObject<HTMLDivElement | null>;
+  isExportOpen: boolean;
+  setIsExportOpen: Dispatch<SetStateAction<boolean>>;
+  isFeatureListOpen: boolean;
+  onOpenExport: () => void;
+};
+
+function useGisAppMapShellState(app: GisAppState): GisAppMapShellState {
   const layerActions = useGisAppLayerActions(app);
   const placeTool = usePlaceTool(app);
   const mapSurfaceRef = useRef<HTMLDivElement>(null);

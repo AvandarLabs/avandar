@@ -207,7 +207,19 @@ type GestureResult = {
   lastCreatedAnnotationId: AvaMapConfig.AnnotationFeatureId | undefined;
 };
 
-function useToolVertexState(mapToolMode: MapToolMode) {
+type ToolVertexState = {
+  vertices: Vertex[];
+  setVertices: Dispatch<SetStateAction<Vertex[]>>;
+  invalidRingStatus: string | undefined;
+  setInvalidRingStatus: Dispatch<SetStateAction<string | undefined>>;
+  lastCreatedAnnotationId: AvaMapConfig.AnnotationFeatureId | undefined;
+  setLastCreatedAnnotationId: Dispatch<
+    SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
+  >;
+  verticesRef: RefObject<Vertex[]>;
+};
+
+function useToolVertexState(mapToolMode: MapToolMode): ToolVertexState {
   const [vertices, setVertices] = useState<Vertex[]>([]);
   const [invalidRingStatus, setInvalidRingStatus] = useState<string>();
   const [vertexToolKey, setVertexToolKey] = useState(() => {

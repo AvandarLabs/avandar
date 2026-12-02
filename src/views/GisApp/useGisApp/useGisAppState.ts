@@ -193,7 +193,33 @@ export type GisAppState = ReturnType<typeof useGisAppMapCallbacks> &
   GisAppFeatureList &
   GisAppStateExtras;
 
-function useGisAppUiState(editor: ReturnType<typeof useAvaMapEditor>) {
+type GisAppUiState = {
+  selection: ReturnType<typeof useGisAppLayerSelection>;
+  featureInspector: ReturnType<typeof useFeatureInspector>;
+  chrome: ReturnType<typeof useGisAppChrome>;
+  layerPanel: ReturnType<typeof useLayerPanelPage>;
+  inspectorFocus: ReturnType<typeof useGisAppInspectorFocus>;
+  inspectorNavigation: ReturnType<typeof useGisAppInspectorNavigation>;
+  editingTextFeatureId: AvaMapConfig.AnnotationFeatureId | undefined;
+  setEditingTextFeatureId: Dispatch<
+    SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
+  >;
+  toolMode: ReturnType<typeof useGisAppToolMode>;
+  featureList: GisAppFeatureList;
+  placeToolState: PlaceToolState;
+  textOverlayTarget: AnnotationTextOverlayTarget | undefined;
+  hiddenAnnotationFeatureIds: AvaMapConfig.AnnotationFeatureId[];
+};
+
+type GisAppCanvasRuntime = {
+  rendering: ReturnType<typeof useGisAppRendering>;
+  callbacks: ReturnType<typeof useGisAppMapCallbacks>;
+  canvas: ReturnType<typeof useGisAppCanvas>;
+};
+
+function useGisAppUiState(
+  editor: ReturnType<typeof useAvaMapEditor>,
+): GisAppUiState {
   const selection = useGisAppLayerSelection(editor.mapConfig);
   const featureInspector = useFeatureInspector();
   const chrome = useGisAppChrome();
@@ -241,9 +267,9 @@ function useGisAppCanvasRuntime(
     avaMap: AvaMap.T;
     jitterSalt: string;
     editor: ReturnType<typeof useAvaMapEditor>;
-    ui: ReturnType<typeof useGisAppUiState>;
+    ui: GisAppUiState;
   }>,
-) {
+): GisAppCanvasRuntime {
   const { avaMap, jitterSalt, editor, ui } = options;
   const rendering = useGisAppRendering({
     avaMap,

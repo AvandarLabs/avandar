@@ -7,6 +7,7 @@ import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { MapLayerQueryState } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData";
 import type { Mock } from "vitest";
 
+/** Mock query responses configured for point-layer tests. */
 export type MockPointLayerQueryOptions = Readonly<{
   runSpatialQueryMock: Mock;
   mappableRowCount: number;

@@ -7,7 +7,7 @@ import {
   UNIT_SQUARE,
   wrapperForHook,
 } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.testHelpers";
+import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const {

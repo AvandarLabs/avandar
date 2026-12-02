@@ -14,12 +14,16 @@ export type ExportRectMm = Readonly<{
   height: number;
 }>;
 
-/** Page background and text ink, hardcoded regardless of the app theme. */
+/** Page background hex color, hardcoded regardless of the app theme. */
 export const EXPORT_PDF_PAGE_BACKGROUND = "#ffffff";
+
+/** Text and stroke ink hex color, hardcoded regardless of the app theme. */
 export const EXPORT_PDF_INK_COLOR = "#111111";
 
-/** Font sizes, in points, for the header title and every other band. */
+/** Header title font size, in points. */
 export const EXPORT_PDF_TITLE_FONT_SIZE_PT = 16;
+
+/** Body font size, in points, used for every non-title PDF band. */
 export const EXPORT_PDF_BODY_FONT_SIZE_PT = 9;
 
 /** Vertical gap between stacked text lines within a band, in millimetres. */

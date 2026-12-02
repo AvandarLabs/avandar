@@ -10,7 +10,7 @@ import {
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
 const { MapLayerData } =
-  await import("@/views/GisApp/layers/useMapLayersData/MapLayerData");
+  await import("@/views/GisApp/layers/MapLayerData/MapLayerData");
 
 describe("MapLayerData.isQueryable", () => {
   it("is true for a layer with a source and a resolvable binding", () => {

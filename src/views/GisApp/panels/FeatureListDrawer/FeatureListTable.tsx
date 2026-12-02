@@ -47,7 +47,16 @@ function _getRowKeys(
   );
 }
 
-function useSortedFeatureListRows(list: MapLayerFeatureList) {
+type SortedFeatureListRows = {
+  sort: MapLayerFeatureListSort | undefined;
+  rows: MapLayerFeatureList["rows"];
+  rowKeys: ReadonlyMap<MapLayerFeatureList["rows"][number], number>;
+  onSort: (key: string) => void;
+};
+
+function useSortedFeatureListRows(
+  list: MapLayerFeatureList,
+): SortedFeatureListRows {
   const [sort, setSort] = useState(() => {
     return _getDefaultSort(list);
   });

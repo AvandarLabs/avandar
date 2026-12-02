@@ -1,6 +1,6 @@
 import { hashKey, useQueries } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { MapLayerData } from "@/views/GisApp/layers/useMapLayersData/MapLayerData";
+import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import { useDuckDbSpatialAvailability } from "@/views/GisApp/useDuckDbSpatialAvailability";
 import { isSpatialMapLayerBinding, runMapLayerQuery } from "./runMapLayerQuery";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";

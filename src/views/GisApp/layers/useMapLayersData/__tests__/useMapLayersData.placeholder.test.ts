@@ -17,7 +17,7 @@ import {
   getSpatialFeatures,
   mockPointLayerQueries,
   neverSettles,
-} from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.testHelpers";
+} from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { runSpatialQueryMock, spatialAvailability } = vi.hoisted(() => {

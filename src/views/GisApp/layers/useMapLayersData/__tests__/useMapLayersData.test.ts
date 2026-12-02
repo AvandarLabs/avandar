@@ -9,7 +9,7 @@ import {
   EMPTY_MAP_OVERLAY,
   wrapperForHook,
 } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.testHelpers";
+import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 

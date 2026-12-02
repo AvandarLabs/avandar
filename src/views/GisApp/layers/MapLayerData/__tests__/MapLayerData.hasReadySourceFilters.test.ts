@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { MapLayerData } from "@/views/GisApp/layers/useMapLayersData/MapLayerData";
+import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
 describe("MapLayerData.hasReadySourceFilters", () => {

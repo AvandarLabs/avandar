@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
-import { ClassificationEditor } from "./ClassificationEditor";
+import { ClassificationEditor } from "../ClassificationEditor";
 import {
   createGraduatedLayer,
   withGraduatedColor,

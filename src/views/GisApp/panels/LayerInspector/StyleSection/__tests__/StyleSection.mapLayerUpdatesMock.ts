@@ -8,38 +8,45 @@ type SymbologyChange = {
   valueColumn?: QueryColumn.T;
 };
 
+function _isStandardLayer(layer: MapLayer.T): layer is MapLayer.Standard {
+  return layer.sensitivity.mode !== "aggregateOnly";
+}
+
 function _applySymbologyType(
   defaultColumnId: QueryColumn.Id,
   options: { layer: MapLayer.T; change: SymbologyChange },
 ): MapLayer.T {
   const { layer, change } = options;
-  const baseSymbology = layer.symbology as Extract<
-    MapLayer.Symbology,
-    { type: "circle" }
-  >;
-  if (change.nextType === "circle") {
-    return {
-      ...layer,
-      symbology: change.remembered ?? {
-        type: "circle",
-        radius: 6,
-        color: baseSymbology.color,
-        stroke: baseSymbology.stroke,
-      },
-    } as MapLayer.T;
+  if (!_isStandardLayer(layer)) {
+    return layer;
   }
-  return {
-    ...layer,
-    symbology: change.remembered ?? {
-      type: "proportionalSymbol",
-      value: change.valueColumn?.id ?? defaultColumnId,
-      minRadius: 4,
-      maxRadius: 24,
-      scale: "sqrt",
-      color: baseSymbology.color,
-      stroke: baseSymbology.stroke,
-    },
-  } as MapLayer.T;
+  if (
+    layer.symbology.type !== "circle" &&
+    layer.symbology.type !== "proportionalSymbol"
+  ) {
+    return layer;
+  }
+  const { color, stroke } = layer.symbology;
+  if (change.nextType === "circle") {
+    const circleSymbology: MapLayer.Symbology =
+      change.remembered?.type === "circle"
+        ? change.remembered
+        : { type: "circle", radius: 6, color, stroke };
+    return { ...layer, symbology: circleSymbology };
+  }
+  const symbolSymbology: MapLayer.Symbology =
+    change.remembered?.type === "proportionalSymbol"
+      ? change.remembered
+      : {
+          type: "proportionalSymbol",
+          value: change.valueColumn?.id ?? defaultColumnId,
+          minRadius: 4,
+          maxRadius: 24,
+          scale: "sqrt",
+          color,
+          stroke,
+        };
+  return { ...layer, symbology: symbolSymbology };
 }
 
 function _patchSymbology(

@@ -3,7 +3,7 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { getMantineSelectDropdown } from "@/test-utils/pickMantineSelectOption";
-import { ClassificationEditor } from "./ClassificationEditor";
+import { ClassificationEditor } from "../ClassificationEditor";
 import {
   createColumn,
   createDatasetColumn,

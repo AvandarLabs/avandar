@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 vi.mock("@mantine/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mantine/core")>();
   const { createSensitivityMantineMock } =
-    await import("@/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.testMocks");
+    await import("@/views/GisApp/panels/LayerInspector/SensitivitySection/__tests__/SensitivitySection.testMocks");
   return createSensitivityMantineMock(actual);
 });
 

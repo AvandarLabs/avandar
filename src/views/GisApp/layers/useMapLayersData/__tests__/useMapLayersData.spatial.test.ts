@@ -13,7 +13,7 @@ import {
   createPolygonFilterLayer,
   createSpatialEnvelopeResult,
   mockPointLayerQueries,
-} from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.testHelpers";
+} from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Workspace } from "$/models/Workspace/Workspace";

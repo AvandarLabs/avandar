@@ -8,7 +8,7 @@ import { MapToolCluster } from "@/views/GisApp/shell/MapToolCluster/MapToolClust
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 import type { createFakeMap } from "@/views/GisApp/shell/MapToolCluster/AnnotateMapTool/annotateMapToolHarness";
 import type { MapToolMode } from "@/views/GisApp/tools/MapToolMode.types";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 type TextAnnotation = Extract<AvaMapConfig.AnnotationFeature, { kind: "text" }>;
 
@@ -98,7 +98,23 @@ function _findTextFeature(
   return feature?.kind === "text" ? feature : undefined;
 }
 
-function useAnnotateHarnessState(props: Readonly<Props>) {
+type AnnotateHarnessState = {
+  config: AvaMapConfig.T;
+  setConfig: Dispatch<SetStateAction<AvaMapConfig.T>>;
+  mapToolMode: MapToolMode;
+  setMapToolMode: Dispatch<SetStateAction<MapToolMode>>;
+  setSelectedFeatureId: Dispatch<
+    SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
+  >;
+  editingFeature: TextAnnotation | undefined;
+  setEditingTextFeatureId: Dispatch<
+    SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
+  >;
+  gestures: ReturnType<typeof useMapToolGestures>;
+  selectedFeature: AvaMapConfig.AnnotationFeature | undefined;
+};
+
+function useAnnotateHarnessState(props: Readonly<Props>): AnnotateHarnessState {
   const [config, setConfig] = useState(
     props.initialConfig ?? AvaMapConfig.makeEmpty(),
   );

@@ -89,6 +89,7 @@ function _createFakeMapInstance(
   } as unknown as MapLibreMap;
 }
 
+/** Builds an in-memory MapLibre map stub that dispatches pointer events. */
 export function createFakeMap(): {
   map: MapLibreMap;
   dragPan: {

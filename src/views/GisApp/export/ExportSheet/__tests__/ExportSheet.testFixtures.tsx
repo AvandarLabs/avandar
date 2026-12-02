@@ -8,11 +8,15 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { RenderResult } from "@testing-library/react";
 import type { ComponentProps } from "react";
 
+/** Config updater callback passed to `ExportSheet.onConfigChange`. */
 export type ExportSheetConfigUpdate = (
   config: AvaMapConfig.T,
 ) => AvaMapConfig.T;
+
+/** Props accepted by the `ExportSheet` component. */
 export type ExportSheetProps = ComponentProps<typeof ExportSheet>;
 
+/** Partial fixture overrides supported by `createExportSheetProps`. */
 export type ExportSheetOverrides = Partial<{
   onConfigChange: (update: ExportSheetConfigUpdate) => void;
   mapName: string;
@@ -36,6 +40,7 @@ export function createBaseExportConfig(): AvaMapConfig.T {
   });
 }
 
+/** Creates an area layer configured with aggregate-only sensitivity. */
 export function createAggregateOnlyLayer(): MapLayer.T {
   return MapLayer.withSensitivity(MapLayer.createArea("GBV service points"), {
     mode: "aggregateOnly",
@@ -95,6 +100,7 @@ function _buildExportConfig(overrides: ExportSheetOverrides): AvaMapConfig.T {
   return config;
 }
 
+/** Builds default `ExportSheet` props merged with test overrides. */
 export function createExportSheetProps(
   overrides: ExportSheetOverrides,
 ): ExportSheetProps {
@@ -123,6 +129,7 @@ export function createExportSheetProps(
   };
 }
 
+/** Renders `ExportSheet` with merged test prop overrides. */
 export function renderExportSheet(
   overrides: ExportSheetOverrides,
 ): RenderResult {

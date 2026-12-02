@@ -8,7 +8,7 @@ import {
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
 const { MapLayerData } =
-  await import("@/views/GisApp/layers/useMapLayersData/MapLayerData");
+  await import("@/views/GisApp/layers/MapLayerData/MapLayerData");
 
 describe("MapLayerData.getQueryKeyFromMapLayer", () => {
   it("changes when the source changes", () => {

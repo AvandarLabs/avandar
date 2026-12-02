@@ -15,22 +15,33 @@ import type {
   MapViewerSource,
 } from "@/views/GisApp/MapViewer/MapViewer.types";
 
+/** Fixed workspace ID shared across MapViewer unit tests. */
 export const MAP_VIEWER_WORKSPACE_ID =
   "00000000-0000-4000-8000-0000000000aa" as Workspace.Id;
+
+/** Fixed map ID shared across MapViewer unit tests. */
 export const MAP_VIEWER_MAP_ID =
   "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id;
+
+/** Deterministic jitter salt stubbed into MapViewer unit tests. */
 export const MAP_VIEWER_JITTER_SALT = "map-secret-salt";
+
+/** Default display configuration for interactive MapViewer tests. */
 export const MAP_VIEWER_DISPLAY: MapViewerDisplay = {
   camera: { type: "saved" },
   heightPx: 400,
   showLegend: true,
   isInteractive: true,
 };
+
+/** Live-mode MapViewer source fixture backed by the test workspace. */
 export const MAP_VIEWER_LIVE_SOURCE: MapViewerSource = {
   type: "live",
   mapId: MAP_VIEWER_MAP_ID,
   workspaceId: MAP_VIEWER_WORKSPACE_ID,
 };
+
+/** Snapshot-mode MapViewer source fixture for published dashboard tests. */
 export const MAP_VIEWER_SNAPSHOT_SOURCE: MapViewerSource = {
   type: "snapshot",
   mapId: MAP_VIEWER_MAP_ID,
@@ -38,6 +49,7 @@ export const MAP_VIEWER_SNAPSHOT_SOURCE: MapViewerSource = {
   snapshotRevision: "00000000-0000-4000-8000-0000000000e1",
 };
 
+/** Builds a test `AvaMap.T` containing the supplied layers. */
 export function createTestViewerMap(layers: readonly MapLayer.T[]): AvaMap.T {
   return Model.make("AvaMap", {
     id: MAP_VIEWER_MAP_ID,
@@ -55,6 +67,7 @@ export function createTestViewerMap(layers: readonly MapLayer.T[]): AvaMap.T {
   });
 }
 
+/** Builds a minimal `useAvaMapRender` return stub for MapViewer tests. */
 export function createTestViewerRendering(
   hasDrawnDisputedFeature = false,
 ): unknown {
@@ -69,6 +82,7 @@ export function createTestViewerRendering(
   };
 }
 
+/** Renders `MapViewer` inside a fresh non-retrying QueryClientProvider. */
 export function renderMapViewer(
   source: MapViewerSource,
   display: MapViewerDisplay = MAP_VIEWER_DISPLAY,
@@ -84,6 +98,7 @@ export function renderMapViewer(
   );
 }
 
+/** Builds a single-layer `MapSnapshot` containing one point feature. */
 export function createTestMapSnapshot(
   layer: MapLayer.T,
   point: GeoJSON.Point,
