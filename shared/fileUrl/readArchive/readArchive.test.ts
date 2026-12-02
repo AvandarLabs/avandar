@@ -9,7 +9,7 @@ function _text(value: string): Uint8Array {
 /** A ustar archive of regular files. Names must be under 100 bytes. */
 function _tar(files: Record<string, Uint8Array>): Uint8Array {
   const chunks: Uint8Array[] = [];
-  for (const [name, bytes] of Object.entries(files)) {
+  Object.entries(files).forEach(([name, bytes]) => {
     const header = new Uint8Array(512);
     const nameBytes = strToU8(name);
     header.set(nameBytes, 0);
@@ -17,10 +17,9 @@ function _tar(files: Record<string, Uint8Array>): Uint8Array {
     header.set(strToU8(sizeOctal), 124);
     header[156] = "0".charCodeAt(0);
     header.set(strToU8("ustar"), 257);
-    let checksum = 32 * 8;
-    for (const byte of header) {
-      checksum += byte;
-    }
+    const checksum = header.reduce((sum, byte) => {
+      return sum + byte;
+    }, 32 * 8);
     header.set(strToU8(checksum.toString(8).padStart(6, "0")), 148);
     header[154] = 0;
     header[155] = 0x20;
@@ -29,17 +28,16 @@ function _tar(files: Record<string, Uint8Array>): Uint8Array {
     if (remainder !== 0) {
       chunks.push(new Uint8Array(512 - remainder));
     }
-  }
+  });
   chunks.push(new Uint8Array(1024));
   const total = chunks.reduce((sum, chunk) => {
     return sum + chunk.byteLength;
   }, 0);
   const archive = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
+  chunks.reduce((offset, chunk) => {
     archive.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+    return offset + chunk.byteLength;
+  }, 0);
   return archive;
 }
 
