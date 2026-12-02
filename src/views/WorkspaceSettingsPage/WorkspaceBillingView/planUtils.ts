@@ -143,6 +143,62 @@ function _getFeaturePlanType(
   return undefined;
 }
 
+function _makeSeatBasedPlan(params: {
+  product: AvaPolarProduct;
+  basePlanName: string;
+  featurePlan: FeaturePlan;
+  price: Extract<AvaPolarProduct["prices"][number], { amountType: "seat_based" }>;
+}): SubscriptionPlan | undefined {
+  const { product, basePlanName, featurePlan, price } = params;
+  const firstTier = price.seatTiers[0];
+  const { recurringInterval } = product;
+  if (
+    !firstTier ||
+    (recurringInterval !== "month" && recurringInterval !== "year")
+  ) {
+    return undefined;
+  }
+  const { pricePerSeat } = firstTier;
+  return {
+    priceType: "seat_based" as const,
+    polarProductId: product.id,
+    isArchived: product.isArchived,
+    description: product.description ?? "",
+    planFullName: product.name,
+    planBaseName: basePlanName,
+    metadata: product.metadata,
+    pricePerSeat,
+    normalizedPricePerSeatPerMonth:
+      pricePerSeat / 100 / (recurringInterval === "year" ? 12 : 1),
+    priceCurrency: price.priceCurrency,
+    planInterval: recurringInterval,
+    featurePlan,
+  };
+}
+
+function _makeCustomPlan(params: {
+  product: AvaPolarProduct;
+  basePlanName: string;
+  featurePlan: FeaturePlan;
+}): SubscriptionPlan | undefined {
+  const { product, basePlanName, featurePlan } = params;
+  const { recurringInterval } = product;
+  if (recurringInterval !== "month" && recurringInterval !== "year") {
+    return undefined;
+  }
+  return {
+    priceType: "custom" as const,
+    polarProductId: product.id,
+    isArchived: product.isArchived,
+    description: product.description ?? "",
+    planFullName: product.name,
+    planBaseName: basePlanName,
+    planInterval: recurringInterval,
+    metadata: product.metadata,
+    featurePlan,
+  };
+}
+
 /**
  * Converts a Polar product to a SubscriptionPlan.
  * @param product - The Polar product to convert.
@@ -152,38 +208,26 @@ function _getFeaturePlanType(
 export function makeSubscriptionPlanFromPolarProduct(
   product: AvaPolarProduct,
 ): SubscriptionPlan | undefined {
-  const {
-    name,
-    prices,
-    description,
-    isArchived,
-    recurringInterval,
-    id: polarProductId,
-  } = product;
   const basePlanName = getBasePlanName(product.name);
   const featurePlan = _getFeaturePlanType(product);
-
   if (!featurePlan) {
     return undefined;
   }
 
   // Free plans are native (no Polar checkout) so we don't need a Polar
-  // price to render the Free card. Polar has deprecated
-  // `LegacyRecurringProductPriceFree` and now ships some free recurring
-  // products without any price object, which would otherwise cause the
-  // product to be dropped below.
+  // price to render the Free card.
   if (featurePlan.type === "free") {
     return {
       priceType: "free" as const,
-      polarProductId,
-      isArchived,
-      description: description ?? "",
-      planFullName: name,
+      polarProductId: product.id,
+      isArchived: product.isArchived,
+      description: product.description ?? "",
+      planFullName: product.name,
       featurePlan,
     };
   }
 
-  const firstPrice = prices[0];
+  const firstPrice = product.prices[0];
   if (!firstPrice) {
     return undefined;
   }
@@ -192,65 +236,19 @@ export function makeSubscriptionPlanFromPolarProduct(
     .with({ amountType: "free" }, () => {
       return {
         priceType: "free" as const,
-        polarProductId,
-        isArchived,
-        description: description ?? "",
-        planFullName: name,
+        polarProductId: product.id,
+        isArchived: product.isArchived,
+        description: product.description ?? "",
+        planFullName: product.name,
         planBaseName: basePlanName,
         featurePlan,
       };
     })
     .with({ amountType: "custom" }, () => {
-      if (
-        !recurringInterval ||
-        (recurringInterval !== "month" && recurringInterval !== "year")
-      ) {
-        return undefined;
-      }
-
-      return {
-        priceType: "custom" as const,
-        polarProductId,
-        isArchived,
-        description: description ?? "",
-        planFullName: name,
-        planBaseName: basePlanName,
-        planInterval: recurringInterval,
-        metadata: product.metadata,
-        featurePlan,
-      };
+      return _makeCustomPlan({ product, basePlanName, featurePlan });
     })
     .with({ amountType: "seat_based" }, (price) => {
-      const { seatTiers, priceCurrency } = price;
-
-      // Avandar plans don't have more than one tier
-      const firstTier = seatTiers[0];
-      if (!firstTier) {
-        return undefined;
-      }
-      if (
-        !recurringInterval ||
-        (recurringInterval !== "month" && recurringInterval !== "year")
-      ) {
-        return undefined;
-      }
-
-      const { pricePerSeat } = firstTier;
-      return {
-        priceType: "seat_based" as const,
-        polarProductId,
-        isArchived,
-        description: description ?? "",
-        planFullName: name,
-        planBaseName: basePlanName,
-        metadata: product.metadata,
-        pricePerSeat,
-        normalizedPricePerSeatPerMonth:
-          pricePerSeat / 100 / (recurringInterval === "year" ? 12 : 1),
-        priceCurrency,
-        planInterval: recurringInterval,
-        featurePlan,
-      };
+      return _makeSeatBasedPlan({ product, basePlanName, featurePlan, price });
     })
     .exhaustive();
 }

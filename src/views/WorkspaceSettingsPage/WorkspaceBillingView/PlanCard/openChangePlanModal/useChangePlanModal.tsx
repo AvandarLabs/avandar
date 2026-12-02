@@ -37,14 +37,8 @@ type OpenChangePlanModalOptions = {
   currentPlan: SubscriptionPlan;
 };
 
-/**
- * @returns A function that opens the change plan modal.
- */
-export function useChangePlanModal(): (
-  options: OpenChangePlanModalOptions,
-) => void {
+function useUpdateSubscriptionMutation(errorMsg: string) {
   const { t } = useLingui();
-  const user = useCurrentUser();
   const [sendUpdateSubscriptionRequest] = useMutation({
     mutationFn: async ({
       newPlan,
@@ -55,12 +49,8 @@ export function useChangePlanModal(): (
     }) => {
       await APIClient.patch({
         route: "subscriptions/:subscriptionId/product",
-        pathParams: {
-          subscriptionId: currentSubscriptionId,
-        },
-        body: {
-          newPolarProductId: newPlan.polarProductId,
-        },
+        pathParams: { subscriptionId: currentSubscriptionId },
+        body: { newPolarProductId: newPlan.polarProductId },
       });
     },
     onSuccess: () => {
@@ -71,12 +61,17 @@ export function useChangePlanModal(): (
       Logger.error("There was an error updating the subscription", {
         errorMessage: error.message,
       });
-      notifyError(
-        t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`,
-      );
+      notifyError(errorMsg);
     },
     queriesToInvalidate: getPlanChangeQueriesToInvalidate(),
   });
+  return sendUpdateSubscriptionRequest;
+}
+
+function useChangePlanMutations() {
+  const { t } = useLingui();
+  const errorMsg = t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`;
+  const sendUpdateSubscriptionRequest = useUpdateSubscriptionMutation(errorMsg);
   const [convertToNativeFree, isConvertingToNativeFree] =
     SubscriptionClient.useCreateFreeSubscription({
       onSuccess: () => {
@@ -87,23 +82,23 @@ export function useChangePlanModal(): (
         Logger.error("There was an error converting to native free", {
           errorMessage: error.message,
         });
-        notifyError(
-          t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`,
-        );
+        notifyError(errorMsg);
       },
       queriesToInvalidate: getPlanChangeQueriesToInvalidate(),
     });
+  return {
+    sendUpdateSubscriptionRequest,
+    convertToNativeFree,
+    isConvertingToNativeFree,
+  };
+}
 
-  const openChangePlanModal = ({
-    workspaceId,
-    newPlan,
-    currentPlan,
-    currentSubscriptionId,
-  }: OpenChangePlanModalOptions) => {
-    const newLevel = _featurePlanTypeToLevel(newPlan.featurePlan.type);
-    const currentLevel = _featurePlanTypeToLevel(currentPlan.featurePlan.type);
-    const isUpgradingPlan = newLevel > currentLevel;
-    const isNativeFreeDowngrade = newPlan.priceType === "free";
+function useChangePlanModalLabels() {
+  const { t } = useLingui();
+  return (newPlan: SubscriptionPlan, currentPlan: SubscriptionPlan) => {
+    const isUpgradingPlan =
+      _featurePlanTypeToLevel(newPlan.featurePlan.type) >
+      _featurePlanTypeToLevel(currentPlan.featurePlan.type);
     const newPlanName = newPlan.featurePlan.metadata.featurePlanName;
     const newPlanSubType =
       newPlan.priceType === "seat_based"
@@ -113,51 +108,63 @@ export function useChangePlanModal(): (
         : newPlan.priceType === "custom"
           ? t`Pay What You Want`
           : t`Free`;
+    const titleText = isUpgradingPlan
+      ? t`Upgrading plan to ${newPlanName} (${newPlanSubType})`
+      : t`Changing plan to ${newPlanName} (${newPlanSubType})`;
+    const confirmLabel =
+      newPlan.priceType === "custom"
+        ? t`Go to billing portal`
+        : newPlan.priceType === "free"
+          ? t`Switch to Free plan`
+          : t`Update subscription`;
+    return { titleText, confirmLabel, cancelLabel: t`Cancel` };
+  };
+}
 
+/**
+ * @returns A function that opens the change plan modal.
+ */
+export function useChangePlanModal(): (
+  options: OpenChangePlanModalOptions,
+) => void {
+  const user = useCurrentUser();
+  const buildLabels = useChangePlanModalLabels();
+  const mutations = useChangePlanMutations();
+
+  return (options: OpenChangePlanModalOptions) => {
+    const { workspaceId, newPlan, currentPlan, currentSubscriptionId } =
+      options;
+    const { titleText, confirmLabel, cancelLabel } = buildLabels(
+      newPlan,
+      currentPlan,
+    );
     const modalId = modals.openConfirmModal({
       title: (
         <Text size="xl" fw={600} span>
-          {isUpgradingPlan
-            ? t`Upgrading plan to ${newPlanName} (${newPlanSubType})`
-            : t`Changing plan to ${newPlanName} (${newPlanSubType})`}
+          {titleText}
         </Text>
       ),
-      labels: {
-        confirm:
-          newPlan.priceType === "custom"
-            ? t`Go to billing portal`
-            : isNativeFreeDowngrade
-              ? t`Switch to Free plan`
-              : t`Update subscription`,
-        cancel: t`Cancel`,
-      },
+      labels: { confirm: confirmLabel, cancel: cancelLabel },
       closeOnConfirm: false,
       size: "xxl",
       children: <ChangePlanModalContents newPlan={newPlan} />,
       onConfirm: () => {
         if (newPlan.priceType === "custom" && user) {
           goToBillingPortal({ userId: user.id });
-        } else if (isNativeFreeDowngrade) {
-          convertToNativeFree({ workspaceId });
+        } else if (newPlan.priceType === "free") {
+          mutations.convertToNativeFree({ workspaceId });
         } else {
-          sendUpdateSubscriptionRequest({
+          mutations.sendUpdateSubscriptionRequest({
             newPlan,
             currentSubscriptionId,
           });
         }
         modals.updateModal({
           modalId,
-          confirmProps: {
-            loading: true,
-            disabled: true,
-          },
+          confirmProps: { loading: true, disabled: true },
         });
       },
-      confirmProps: {
-        loading: isConvertingToNativeFree,
-      },
+      confirmProps: { loading: mutations.isConvertingToNativeFree },
     });
   };
-
-  return openChangePlanModal;
 }
