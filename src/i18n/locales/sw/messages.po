@@ -743,6 +743,7 @@ msgid "is not between"
 msgstr "haipo kati ya"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
 msgid "Expand"
 msgstr "Panua"
 
@@ -1702,6 +1703,10 @@ msgstr "Bado hakuna data"
 msgid "Go to Privacy log"
 msgstr "Nenda kwenye kumbukumbu ya faragha"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Search tables and views"
+msgstr "Tafuta jedwali na mionekano"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect.tsx
@@ -2323,6 +2328,10 @@ msgstr "Pima umbali na eneo"
 msgid "Filter data"
 msgstr "Chuja data"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Collapse Postgres"
+msgstr "Kunja Postgres"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetail.tsx
 msgid "Add to workspace"
 msgstr "Ongeza kwenye eneo la kazi"
@@ -2875,6 +2884,10 @@ msgstr "{0}, na {remainingCount} zaidi zinazotaja ukurasa na hati"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValuesTable.tsx
 msgid "Not in the list"
 msgstr "Haipo kwenye orodha"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Connect to a database"
+msgstr "Unganisha kwenye hifadhidata"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/PdfRegionPicker.tsx
 msgid "The assistant read nothing we could use. Kept the rule-based results."
@@ -4239,6 +4252,10 @@ msgstr "Vipengele vyake vimeondolewa kwenye workspace hii."
 msgid "Made from"
 msgstr "Imetengenezwa kutoka"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Expand Postgres"
+msgstr "Panua Postgres"
+
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryHeader.tsx
 msgid "Updated {updatedDate}"
 msgstr "Imesasishwa {updatedDate}"
@@ -4988,6 +5005,7 @@ msgstr "Usaidizi wa jiometri bado unapakuliwa. Hii inaweza kuchukua muda kwa "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal.tsx
@@ -5382,10 +5400,6 @@ msgstr "ni isiyozidi"
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Per year"
 msgstr "Kwa mwaka"
-
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
-msgid "Use a database"
-msgstr "Tumia hifadhidata"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is"
@@ -6910,6 +6924,7 @@ msgid "Apply every global filter on the dashboard."
 msgstr "Tumia kila kichujio cha kimataifa kwenye dashibodi."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
 msgid "Collapse"
 msgstr "Punguza"
 
@@ -7490,6 +7505,10 @@ msgstr "ni kweli"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
 msgid "URL"
 msgstr "URL"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+msgid "db.example.org"
+msgstr "db.example.org"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
@@ -10700,6 +10719,13 @@ msgstr "{code} - ukanda wa kaskazini wa UTM {0}"
 msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "Baadhi ya plugins hazikuweza kupakiwa. Pakia upya ukurasa ili ujaribu "
 "tena."
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "No tables or views were found in this database. Check that the database "
+"user has permission to read the schemas you want to import."
+msgstr "Hakuna jedwali au mionekano iliyopatikana kwenye hifadhidata hii. "
+"Hakikisha kuwa mtumiaji wa hifadhidata ana ruhusa ya kusoma skima "
+"unazotaka kuleta."
 
 #. placeholder {0}: concept.name
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
@@ -14493,6 +14519,10 @@ msgstr "Asante kwa nia yako!"
 msgid "Case type"
 msgstr "Aina ya kesi"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Loading preview..."
+msgstr "Inapakia onyesho la kukagua..."
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Dashboard tile"
 msgstr "Kigae cha dashibodi"
@@ -15436,6 +15466,10 @@ msgstr "Ni uwanja gani unapaswa kutumika kama jina la {singularConceptName}?"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Delete {name}"
 msgstr "Futa {name}"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Loading tables and views..."
+msgstr "Inapakia jedwali na mionekano..."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "You need Case Records editor access to assign a record."

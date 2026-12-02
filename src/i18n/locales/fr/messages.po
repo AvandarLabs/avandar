@@ -751,6 +751,7 @@ msgid "is not between"
 msgstr "n'est pas compris entre"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
 msgid "Expand"
 msgstr "Développer"
 
@@ -1724,6 +1725,10 @@ msgstr "Aucune donnée pour le moment"
 msgid "Go to Privacy log"
 msgstr "Accéder au journal de confidentialité"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Search tables and views"
+msgstr "Rechercher dans les tables et les vues"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect.tsx
@@ -2354,6 +2359,10 @@ msgstr "Mesurer la distance et la surface"
 msgid "Filter data"
 msgstr "Filtrer les données"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Collapse Postgres"
+msgstr "Réduire Postgres"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetail.tsx
 msgid "Add to workspace"
 msgstr "Ajouter à l'espace de travail"
@@ -2912,6 +2921,10 @@ msgstr "{0}, et {remainingCount} autres nommant la page et le document"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ColumnValuesTable.tsx
 msgid "Not in the list"
 msgstr "Absent de la liste"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Connect to a database"
+msgstr "Se connecter à une base de données"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/PdfRegionPicker.tsx
 msgid "The assistant read nothing we could use. Kept the rule-based results."
@@ -4292,6 +4305,10 @@ msgstr "Ses fonctionnalités sont supprimées de cet espace de travail."
 msgid "Made from"
 msgstr "Créé à partir de"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Expand Postgres"
+msgstr "Développer Postgres"
+
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryHeader.tsx
 msgid "Updated {updatedDate}"
 msgstr "Mis à jour le {updatedDate}"
@@ -5051,6 +5068,7 @@ msgstr "La prise en charge de la géométrie est en cours de téléchargement. C
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal.tsx
@@ -5450,10 +5468,6 @@ msgstr "est inférieur ou égal à"
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Per year"
 msgstr "Par an"
-
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
-msgid "Use a database"
-msgstr "Utiliser une base de données"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is"
@@ -7002,6 +7016,7 @@ msgid "Apply every global filter on the dashboard."
 msgstr "Appliquer chaque filtre global sur le tableau de bord."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
 msgid "Collapse"
 msgstr "Réduire"
 
@@ -7587,6 +7602,10 @@ msgstr "est vrai"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
 msgid "URL"
 msgstr "URL"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+msgid "db.example.org"
+msgstr "db.example.org"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
@@ -10835,6 +10854,14 @@ msgstr "{code} - zone nord UTM {0}"
 msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "Certains plugins n’ont pas pu être chargés. Rechargez la page pour "
 "réessayer."
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "No tables or views were found in this database. Check that the database "
+"user has permission to read the schemas you want to import."
+msgstr "Aucune table ni aucune vue n’a été trouvée dans cette base de données. "
+"Vérifiez que l’utilisateur de la base de données dispose des "
+"autorisations nécessaires pour lire les schémas que vous souhaitez "
+"importer."
 
 #. placeholder {0}: concept.name
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
@@ -14683,6 +14710,10 @@ msgstr "Merci de votre intérêt !"
 msgid "Case type"
 msgstr "Type de dossier"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Loading preview..."
+msgstr "Chargement de l’aperçu..."
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Dashboard tile"
 msgstr "Vignette du tableau de bord"
@@ -15636,6 +15667,10 @@ msgstr "Quel champ doit être utilisé comme nom d'un {singularConceptName} ?"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Delete {name}"
 msgstr "Supprimer {name}"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+msgid "Loading tables and views..."
+msgstr "Chargement des tables et des vues..."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "You need Case Records editor access to assign a record."

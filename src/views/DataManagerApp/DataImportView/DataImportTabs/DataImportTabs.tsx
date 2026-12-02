@@ -86,9 +86,11 @@ export function DataImportTabs({
         },
         "connectors-view": () => {
           return (
-            <Stack gap="xl">
-              <GoogleSheetsImportView onSaveSuccess={onSaveSuccess} />
-              <PostgresConnectorImportView onSaveSuccess={onSaveSuccess} />
+            <Stack gap="lg">
+              <Stack gap="sm">
+                <GoogleSheetsImportView onSaveSuccess={onSaveSuccess} />
+                <PostgresConnectorImportView onSaveSuccess={onSaveSuccess} />
+              </Stack>
               <ConnectorsAdvisory />
             </Stack>
           );

@@ -151,11 +151,15 @@ export function resetPostgresConnectorImportViewMocks(): void {
 
 /** Fills the required connection fields and submits the form. */
 export async function connectThroughForm(): Promise<void> {
+  // A text box, since the saved-database picker is also labeled "Database".
+  // Awaited because the form lives inside a Collapse disclosure.
+  const databaseInput = await screen.findByRole("textbox", {
+    name: /^database$/i,
+  });
   fireEvent.change(screen.getByLabelText(/^host$/i), {
     target: { value: "db.example.org" },
   });
-  // A text box, since the saved-database picker is also labeled "Database".
-  fireEvent.change(screen.getByRole("textbox", { name: /^database$/i }), {
+  fireEvent.change(databaseInput, {
     target: { value: "reporting" },
   });
   fireEvent.change(screen.getByLabelText(/^username$/i), {

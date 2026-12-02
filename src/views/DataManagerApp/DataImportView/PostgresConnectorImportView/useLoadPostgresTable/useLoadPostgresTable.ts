@@ -1,7 +1,7 @@
 import { useMutation } from "@avandar/query-hooks";
 import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DatabaseConnectionClient } from "@/clients/connections/DatabaseConnectionClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { Logger } from "@/utils/Logger";
@@ -54,12 +54,17 @@ export type PostgresTableLoad = {
 
   /**
    * The connection currently in play - an existing saved connection, or
-   * `undefined` while no connection is selected/open yet. `"new"` means the
-   * inline connection form is open (either because there are no saved
-   * connections yet, or the user picked "+ New database").
+   * `undefined` while collapsed with no connection selected yet. `"new"` means
+   * the inline connection form is open.
    */
   selectedConnectionId: DatabaseConnection.Id | "new" | undefined;
   onSelectConnection: (id: DatabaseConnection.Id | "new") => void;
+
+  /**
+   * Clears the active selection and cancels in-flight requests, returning the
+   * connector to its collapsed idle state.
+   */
+  onClearSelection: () => void;
 
   /**
    * Submits the connection form. Also the "test" - a successful response
@@ -199,18 +204,23 @@ export function useLoadPostgresTable(): PostgresTableLoad {
     [latestListRequest, listRelations],
   );
 
+  const hasAutoSelectedRef = useRef(false);
+
   // Defaults the picker to the most-recently-verified saved connection, and
   // eagerly lists its tables, so a returning user sees the table picker
-  // without an extra click.
+  // without an extra click. When no databases are saved yet, the connector
+  // stays collapsed until the user explicitly opens the form.
   useEffect(
     function selectMostRecentConnectionOnLoad() {
-      if (selectedConnectionId !== undefined || !savedConnections) {
+      if (
+        hasAutoSelectedRef.current ||
+        selectedConnectionId !== undefined ||
+        !savedConnections ||
+        savedConnections.length === 0
+      ) {
         return;
       }
-      if (savedConnections.length === 0) {
-        setSelectedConnectionId("new");
-        return;
-      }
+      hasAutoSelectedRef.current = true;
       const mostRecent = _getMostRecentConnection(savedConnections);
       if (mostRecent) {
         setSelectedConnectionId(mostRecent.connection.id);
@@ -299,6 +309,17 @@ export function useLoadPostgresTable(): PostgresTableLoad {
     ],
   );
 
+  const onClearSelection = useCallback(() => {
+    setSelectedConnectionId(undefined);
+    setConnectionError(undefined);
+    setRelations(undefined);
+    setSelectedRelationId(undefined);
+    setDataSourceMetadata(undefined);
+    latestListRequest.forget();
+    latestPreviewRequest.forget();
+    latestSubmitRequest.forget();
+  }, [latestListRequest, latestPreviewRequest, latestSubmitRequest]);
+
   const onSubmitConnectionForm = useCallback(
     (values: PostgresConnectionFormValues) => {
       submitConnectionForm(latestSubmitRequest.claim(values));
@@ -362,6 +383,7 @@ export function useLoadPostgresTable(): PostgresTableLoad {
     isLoadingSavedConnections,
     selectedConnectionId,
     onSelectConnection,
+    onClearSelection,
     onSubmitConnectionForm,
     isTestingConnection,
     connectionError,
