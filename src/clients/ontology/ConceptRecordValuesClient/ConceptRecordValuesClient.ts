@@ -15,7 +15,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ConceptRecordValues } from "@/clients/ontology/ConceptRecordValuesClient/ConceptRecordValuesClient.types";
 import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import type { ServiceClient } from "@avandar/clients";
-import type { WithLogger } from "@avandar/logger";
+import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
 
 type ConceptRecordValuesClientQueries = {
@@ -70,6 +70,57 @@ function _assertColumnsMatch(
   }
 }
 
+async function _fetchConceptRecordValues(
+  clientLogger: ILogger,
+  params: Parameters<
+    ConceptRecordValuesClientQueries["getConceptRecordValues"]
+  >[0],
+): Promise<ConceptRecordValues[]> {
+  const logger = clientLogger.appendName("getConceptRecordValues");
+  const externalIds = removeDuplicates(params.externalIds);
+  if (externalIds.length === 0) {
+    return [];
+  }
+  if (externalIds.length > MAX_RESTRICTED_EXTERNAL_IDS) {
+    throw new Error(
+      `Cannot read ${externalIds.length} records at once. At most ` +
+        `${MAX_RESTRICTED_EXTERNAL_IDS} may be read.`,
+    );
+  }
+  const viewName = RelationRef.toTableName({
+    kind: "concept",
+    id: params.conceptId,
+  });
+  // The planner reads the case type's fields again for the query, so the
+  // two reads run side by side and the result's columns are checked
+  // against the ones this read named.
+  const [{ attributeColumns }, { data, columns }] = await Promise.all([
+    getConceptAttributeColumnsFromConceptId(params.conceptId),
+    WorkspaceQuerySession.runQuery({
+      workspaceId: params.workspaceId,
+      rawSql: `SELECT * FROM ${quoteSqlIdentifier(viewName)}`,
+      // The keys travel as data. The planner reads only these records
+      // into the spine, so the view computes their rows alone.
+      conceptSpineRestrictions: [{ conceptId: params.conceptId, externalIds }],
+    }),
+  ]);
+  _assertColumnsMatch({
+    resultColumnNames: columns.map((column) => {
+      return column.name;
+    }),
+    attributeColumns,
+  });
+  logger.log("Read record values", {
+    conceptId: params.conceptId,
+    recordCount: data.length,
+  });
+  return makeConceptRecordValuesFromRows({
+    rows: data,
+    attributeColumns,
+    externalIds,
+  });
+}
+
 function _createConceptRecordValuesClient(): WithLogger<
   WithQueryHooks<
     IConceptRecordValuesClient,
@@ -80,55 +131,10 @@ function _createConceptRecordValuesClient(): WithLogger<
   const baseClient = createServiceClient("ConceptRecordValuesClient");
   return withLogger(baseClient, (clientLogger) => {
     const queries: ConceptRecordValuesClientQueries = {
-      getConceptRecordValues: async (params) => {
-        const logger = clientLogger.appendName("getConceptRecordValues");
-        const externalIds = removeDuplicates(params.externalIds);
-        if (externalIds.length === 0) {
-          return [];
-        }
-        if (externalIds.length > MAX_RESTRICTED_EXTERNAL_IDS) {
-          throw new Error(
-            `Cannot read ${externalIds.length} records at once. At most ` +
-              `${MAX_RESTRICTED_EXTERNAL_IDS} may be read.`,
-          );
-        }
-        const viewName = RelationRef.toTableName({
-          kind: "concept",
-          id: params.conceptId,
-        });
-        // The planner reads the case type's fields again for the query, so the
-        // two reads run side by side and the result's columns are checked
-        // against the ones this read named.
-        const [{ attributeColumns }, { data, columns }] = await Promise.all([
-          getConceptAttributeColumnsFromConceptId(params.conceptId),
-          WorkspaceQuerySession.runQuery({
-            workspaceId: params.workspaceId,
-            rawSql: `SELECT * FROM ${quoteSqlIdentifier(viewName)}`,
-            // The keys travel as data. The planner reads only these records
-            // into the spine, so the view computes their rows alone.
-            conceptSpineRestrictions: [
-              { conceptId: params.conceptId, externalIds },
-            ],
-          }),
-        ]);
-        _assertColumnsMatch({
-          resultColumnNames: columns.map((column) => {
-            return column.name;
-          }),
-          attributeColumns,
-        });
-        logger.log("Read record values", {
-          conceptId: params.conceptId,
-          recordCount: data.length,
-        });
-        return makeConceptRecordValuesFromRows({
-          rows: data,
-          attributeColumns,
-          externalIds,
-        });
+      getConceptRecordValues: (params) => {
+        return _fetchConceptRecordValues(clientLogger, params);
       },
     };
-
     return withQueryHooks(
       { ...baseClient, ...queries },
       { queryFns: ["getConceptRecordValues"], mutationFns: [] },

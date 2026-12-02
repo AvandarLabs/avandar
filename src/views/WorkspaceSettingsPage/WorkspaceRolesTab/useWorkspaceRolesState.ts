@@ -176,14 +176,14 @@ function _submitRoleGroupEditor({
       workspaceId,
       roleGroupId: editorState.editingGroup.id,
       name: trimmedName,
-      matrix: editorState.matrixDraft,
+      roleMatrix: editorState.matrixDraft,
     });
     return;
   }
   createGroup({
     workspaceId,
     name: trimmedName,
-    matrix: editorState.matrixDraft,
+    roleMatrix: editorState.matrixDraft,
   });
 }
 

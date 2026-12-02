@@ -44,12 +44,12 @@ export function assertDexieColumnsAreIndexed(
   dbTable: Table,
   columnNames: readonly string[],
 ): void {
-  for (const columnName of columnNames) {
+  columnNames.forEach((columnName) => {
     if (!dexieColumnIsIndexed(dbTable, columnName)) {
       throw new Error(
         `Dexie table "${tableName}": column "${columnName}" is not indexed. ` +
           `Only indexed columns are supported for this operation.`,
       );
     }
-  }
+  });
 }
