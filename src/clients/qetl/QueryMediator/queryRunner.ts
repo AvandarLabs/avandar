@@ -12,6 +12,7 @@ import {
   probeRelationCache,
 } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
+import { alignVirtualSourcesWithDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/alignVirtualSourcesWithDefinitions/alignVirtualSourcesWithDefinitions";
 import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -199,10 +200,15 @@ async function _acquireRelations(
     datasetIds: cachedRelations.map(prop("datasetId")),
     onRelationFetched: options.queryOptions.onRelationFetched,
   });
-  const relationSources =
-    uncachedDatasetIds.length > 0
-      ? await getRelationSources(uncachedDatasetIds)
-      : [];
+  // A virtual source runs its definition's SQL, the SQL both probes compared
+  // against, even when its own cached record still holds other SQL.
+  const relationSources = alignVirtualSourcesWithDefinitions({
+    relationSources:
+      uncachedDatasetIds.length > 0
+        ? await getRelationSources(uncachedDatasetIds)
+        : [],
+    definitionByDatasetId: options.definitionByDatasetId,
+  });
   const fetchedRelationBytes = await RelationLoading.fetchRelationBytes({
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
     growFromColumnsByDatasetId,

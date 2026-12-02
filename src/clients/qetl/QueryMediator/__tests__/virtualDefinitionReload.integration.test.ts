@@ -219,6 +219,21 @@ describe("QueryMediator virtual dataset definition", () => {
     expect(loadParquetMock).toHaveBeenCalledTimes(2);
   });
 
+  it("acquires with the definition's SQL once, even when the virtual record read disagrees", async () => {
+    // The definitions read already holds the edited SQL while the virtual
+    // record read acquisition makes is still cached with the old SQL.
+    _editVirtualSql(SQL_AFTER_EDIT);
+    virtualDatasetGetAllMock.mockResolvedValue([
+      { datasetId: VIRTUAL_ID, rawSql: SQL_BEFORE_EDIT },
+    ]);
+
+    await _runQuery();
+    await _runQuery();
+
+    expect(_getAcquiredSql()).toEqual([SQL_AFTER_EDIT]);
+    expect(loadParquetMock).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps serving a loaded virtual dataset whose SQL is unchanged", async () => {
     await _runQuery();
     await _runQuery();

@@ -6,7 +6,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 
 /** The definition kind a virtual dataset's cached rows are keyed by. */
-const VIRTUAL_SQL_DEFINITION_KIND = "virtual_sql";
+export const VIRTUAL_SQL_DEFINITION_KIND = "virtual_sql";
 
 /**
  * A virtual dataset's defining SQL as the definition its cached rows are
