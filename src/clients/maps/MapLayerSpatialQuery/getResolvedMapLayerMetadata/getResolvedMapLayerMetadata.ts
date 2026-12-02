@@ -177,6 +177,60 @@ function _getAggregationMeasure(
   return QueryColumn.getDerivedColumnName(queryColumn);
 }
 
+function _getQueryColumnDenominator(
+  options: Readonly<ResolveOptions>,
+  binding: AggregatingBinding | undefined,
+  columnId: QueryColumn.Id,
+): ResolvedDenominator | MapLayerRebindRequired {
+  if (binding?.type === "aggregatePointsToBoundaries") {
+    return createRebindRequired(
+      "unsupportedNormalizationDenominator",
+      columnId,
+    );
+  }
+  const column = options.layer.source.queryColumns.find(
+    propEq("id", columnId),
+  );
+  if (!column) {
+    return createRebindRequired("missingSourceColumn", columnId);
+  }
+  if (!QueryColumn.isNumeric(column)) {
+    return createRebindRequired("normalizationDenominatorNotNumeric", columnId);
+  }
+  return {
+    type: "queryColumn",
+    columnName: QueryColumn.getDerivedColumnName(column),
+  };
+}
+
+function _getBoundaryDenominator(
+  options: Readonly<ResolveOptions>,
+  binding: AggregatingBinding | undefined,
+  columnId: DatasetColumn.Id,
+): ResolvedDenominator | MapLayerRebindRequired {
+  const boundary =
+    binding && "boundary" in binding ? binding.boundary : undefined;
+  if (!boundary) {
+    return createRebindRequired(
+      "unsupportedNormalizationDenominator",
+      columnId,
+    );
+  }
+  const column = findBoundaryColumn(
+    options.datasetColumns,
+    boundary.datasetId,
+    columnId,
+  );
+  if (!column) {
+    return createRebindRequired("missingBoundaryDenominatorColumn", columnId);
+  }
+  const queryColumn = QueryColumn.makeFromDatasetColumn(column);
+  if (!QueryColumn.isNumeric(queryColumn)) {
+    return createRebindRequired("normalizationDenominatorNotNumeric", columnId);
+  }
+  return { type: "boundaryColumn", columnName: column.name };
+}
+
 /** Resolves the optional denominator used by graduated symbology. */
 function _getNormalizationDenominator(
   options: Readonly<ResolveOptions>,
@@ -191,106 +245,36 @@ function _getNormalizationDenominator(
   }
   const { denominator } = normalization;
   if (denominator.type === "queryColumn") {
-    if (binding?.type === "aggregatePointsToBoundaries") {
-      return createRebindRequired(
-        "unsupportedNormalizationDenominator",
-        denominator.column,
-      );
-    }
-    const column = options.layer.source.queryColumns.find(
-      propEq("id", denominator.column),
-    );
-    if (!column) {
-      return createRebindRequired("missingSourceColumn", denominator.column);
-    }
-    if (!QueryColumn.isNumeric(column)) {
-      return createRebindRequired(
-        "normalizationDenominatorNotNumeric",
-        denominator.column,
-      );
-    }
-    return {
-      type: "queryColumn",
-      columnName: QueryColumn.getDerivedColumnName(column),
-    };
+    return _getQueryColumnDenominator(options, binding, denominator.column);
   }
-  const boundary =
-    binding && "boundary" in binding ? binding.boundary : undefined;
-  if (!boundary) {
-    return createRebindRequired(
-      "unsupportedNormalizationDenominator",
-      denominator.column,
-    );
-  }
-  const column = findBoundaryColumn(
-    options.datasetColumns,
-    boundary.datasetId,
-    denominator.column,
-  );
-  if (!column) {
-    return createRebindRequired(
-      "missingBoundaryDenominatorColumn",
-      denominator.column,
-    );
-  }
-  const queryColumn = QueryColumn.makeFromDatasetColumn(column);
-  if (!QueryColumn.isNumeric(queryColumn)) {
-    return createRebindRequired(
-      "normalizationDenominatorNotNumeric",
-      denominator.column,
-    );
-  }
-  return { type: "boundaryColumn", columnName: column.name };
+  return _getBoundaryDenominator(options, binding, denominator.column);
 }
 
-/** Resolves persisted layer references against current workspace metadata. */
-export function getResolvedMapLayerMetadata(
-  options: Readonly<ResolveOptions>,
-): MapLayerMetadataResolution {
+function _resolveSourceColumnNames(
+  layer: MapLayer.T,
+): Map<QueryColumn.Id, string> | MapLayerRebindRequired {
   const sourceColumnNames = new Map(
-    options.layer.source.queryColumns.map((column) => {
+    layer.source.queryColumns.map((column) => {
       return [column.id, QueryColumn.getDerivedColumnName(column)];
     }),
   );
   const missingSourceColumnId = _getRequiredSourceColumnIds(
-    options.layer.geoBinding,
+    layer.geoBinding,
   ).find((columnId) => {
     return !sourceColumnNames.has(columnId);
   });
   if (missingSourceColumnId) {
     return createRebindRequired("missingSourceColumn", missingSourceColumnId);
   }
-  const aggregatingBinding = _getAggregatingBinding(options.layer);
-  const binding = _getBoundaryBinding(options.layer);
-  const normalizationDenominator = _getNormalizationDenominator(
-    options,
-    aggregatingBinding,
-  );
-  if (
-    normalizationDenominator &&
-    normalizationDenominator.type === "rebindRequired"
-  ) {
-    return normalizationDenominator;
-  }
-  const disputedStatusColumn = getDisputedStatusColumn(options, binding);
-  if (disputedStatusColumn && disputedStatusColumn.type === "rebindRequired") {
-    return disputedStatusColumn;
-  }
-  const aggregationMeasure = aggregatingBinding
-    ? _getAggregationMeasure(options.layer, aggregatingBinding)
-    : undefined;
-  if (typeof aggregationMeasure !== "string" && aggregationMeasure) {
-    return aggregationMeasure;
-  }
+  return sourceColumnNames;
+}
+
+function _resolveBoundaryOrRebind(
+  options: Readonly<ResolveOptions>,
+  binding: BoundaryBinding | undefined,
+): ResolvedBoundarySource | MapLayerMetadataResolution | undefined {
   if (!binding) {
-    return {
-      type: "resolved",
-      sourceColumnNames,
-      boundary: undefined,
-      aggregationMeasureColumnName: aggregationMeasure,
-      normalizationDenominator,
-      disputedStatusColumn,
-    };
+    return undefined;
   }
   const source = options.layer.source.dataSource;
   if (!Model.isOfModelType(source, "Dataset")) {
@@ -299,12 +283,42 @@ export function getResolvedMapLayerMetadata(
       source?.id ?? "unbound",
     );
   }
-  const boundary = _getResolvedBoundary(
+  return _getResolvedBoundary(
     binding,
     options.datasets,
     options.datasetColumns,
   );
-  if ("type" in boundary) {
+}
+
+/** Resolves persisted layer references against current workspace metadata. */
+export function getResolvedMapLayerMetadata(
+  options: Readonly<ResolveOptions>,
+): MapLayerMetadataResolution {
+  const sourceColumnNames = _resolveSourceColumnNames(options.layer);
+  if (!(sourceColumnNames instanceof Map)) {
+    return sourceColumnNames;
+  }
+  const aggregatingBinding = _getAggregatingBinding(options.layer);
+  const binding = _getBoundaryBinding(options.layer);
+  const normalizationDenominator = _getNormalizationDenominator(
+    options,
+    aggregatingBinding,
+  );
+  if (normalizationDenominator?.type === "rebindRequired") {
+    return normalizationDenominator;
+  }
+  const disputedStatusColumn = getDisputedStatusColumn(options, binding);
+  if (disputedStatusColumn?.type === "rebindRequired") {
+    return disputedStatusColumn;
+  }
+  const aggregationMeasure = aggregatingBinding
+    ? _getAggregationMeasure(options.layer, aggregatingBinding)
+    : undefined;
+  if (typeof aggregationMeasure !== "string" && aggregationMeasure) {
+    return aggregationMeasure;
+  }
+  const boundary = _resolveBoundaryOrRebind(options, binding);
+  if (boundary && "type" in boundary) {
     return boundary;
   }
   return {
