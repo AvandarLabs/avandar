@@ -66,7 +66,7 @@ type ExecuteBillingActionParams = {
   userId: User.Id;
   email: string;
   router: ReturnType<typeof useRouter>;
-  updateErrorMsg: string;
+  getUpdateErrorMessage: () => string;
   createFreeSub: (args: { workspaceId: Workspace.Id }) => void;
   setIsLoadingCheckoutPage: (loading: boolean) => void;
   openChangePlanModal: ReturnType<typeof useChangePlanModal>;
@@ -75,10 +75,10 @@ type ExecuteBillingActionParams = {
 async function _executeBillingAction(
   params: ExecuteBillingActionParams,
 ): Promise<void> {
-  const { options, billingAction, updateErrorMsg } = params;
+  const { options, billingAction, getUpdateErrorMessage } = params;
   await match(billingAction)
     .with({ type: "billing_error" }, () => {
-      notifyError(updateErrorMsg);
+      notifyError(getUpdateErrorMessage());
     })
     .with({ type: "create_native_free" }, () => {
       params.createFreeSub({ workspaceId: options.workspaceId });
@@ -105,13 +105,13 @@ async function _executeBillingAction(
           currentSubscriptionId: subId,
         });
       } else {
-        notifyError(updateErrorMsg);
+        notifyError(getUpdateErrorMessage());
       }
     })
     .exhaustive();
 }
 
-function useCreateFreeSubMutation(updateErrorMsg: string) {
+function useCreateFreeSubMutation(getUpdateErrorMessage: () => string) {
   const { t } = useLingui();
   return SubscriptionClient.useCreateFreeSubscription({
     onSuccess: () => {
@@ -119,7 +119,7 @@ function useCreateFreeSubMutation(updateErrorMsg: string) {
       notifySuccess(t`You're on the Free plan`);
     },
     onError: () => {
-      notifyError(updateErrorMsg);
+      notifyError(getUpdateErrorMessage());
     },
     queriesToInvalidate: getPlanChangeQueriesToInvalidate(),
   });
@@ -134,9 +134,12 @@ export function useSelectPlanAction(options: Options): Result {
   });
   const openChangePlanModal = useChangePlanModal();
   const [isLoadingCheckoutPage, setIsLoadingCheckoutPage] = useState(false);
-  const updateErrorMsg = t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`;
-  const [createFreeSub, isCreatingFreeSub] =
-    useCreateFreeSubMutation(updateErrorMsg);
+  const getUpdateErrorMessage = (): string => {
+    return t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`;
+  };
+  const [createFreeSub, isCreatingFreeSub] = useCreateFreeSubMutation(
+    getUpdateErrorMessage,
+  );
 
   const onSelectPlan = async (): Promise<void> => {
     if (!userProfile) {
@@ -150,7 +153,7 @@ export function useSelectPlanAction(options: Options): Result {
       userId: userProfile.userId,
       email: userProfile.email,
       router,
-      updateErrorMsg,
+      getUpdateErrorMessage,
       createFreeSub,
       setIsLoadingCheckoutPage,
       openChangePlanModal,

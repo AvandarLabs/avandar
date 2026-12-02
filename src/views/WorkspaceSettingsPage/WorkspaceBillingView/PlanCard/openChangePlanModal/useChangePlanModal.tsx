@@ -37,7 +37,7 @@ type OpenChangePlanModalOptions = {
   currentPlan: SubscriptionPlan;
 };
 
-function useUpdateSubscriptionMutation(errorMsg: string) {
+function useUpdateSubscriptionMutation(getUpdateErrorMessage: () => string) {
   const { t } = useLingui();
   const [sendUpdateSubscriptionRequest] = useMutation({
     mutationFn: async ({
@@ -61,7 +61,7 @@ function useUpdateSubscriptionMutation(errorMsg: string) {
       Logger.error("There was an error updating the subscription", {
         errorMessage: error.message,
       });
-      notifyError(errorMsg);
+      notifyError(getUpdateErrorMessage());
     },
     queriesToInvalidate: getPlanChangeQueriesToInvalidate(),
   });
@@ -70,8 +70,12 @@ function useUpdateSubscriptionMutation(errorMsg: string) {
 
 function useChangePlanMutations() {
   const { t } = useLingui();
-  const errorMsg = t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`;
-  const sendUpdateSubscriptionRequest = useUpdateSubscriptionMutation(errorMsg);
+  const getUpdateErrorMessage = (): string => {
+    return t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`;
+  };
+  const sendUpdateSubscriptionRequest = useUpdateSubscriptionMutation(
+    getUpdateErrorMessage,
+  );
   const [convertToNativeFree, isConvertingToNativeFree] =
     SubscriptionClient.useCreateFreeSubscription({
       onSuccess: () => {
@@ -82,7 +86,7 @@ function useChangePlanMutations() {
         Logger.error("There was an error converting to native free", {
           errorMessage: error.message,
         });
-        notifyError(errorMsg);
+        notifyError(getUpdateErrorMessage());
       },
       queriesToInvalidate: getPlanChangeQueriesToInvalidate(),
     });

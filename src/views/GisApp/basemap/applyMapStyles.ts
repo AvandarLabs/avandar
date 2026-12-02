@@ -2,13 +2,19 @@ import { mapSemanticColors } from "@/views/GisApp/basemap/mapColors";
 import type { LayerSpecification, Map as MapLibreMap } from "maplibre-gl";
 
 type PaintPropertyName = Parameters<MapLibreMap["setPaintProperty"]>[1];
+type PaintPropertyEntry = readonly [
+  layerId: string,
+  property: PaintPropertyName,
+  color: string,
+];
 
-const EXACT_LAYER_PAINT_PROPERTIES: ReadonlyArray<
-  readonly [layerId: string, property: PaintPropertyName, color: string]
-> = [
+const WATER_LAYER_PAINT_PROPERTIES: readonly PaintPropertyEntry[] = [
   ["water", "fill-color", mapSemanticColors.water],
   ["waterway", "line-color", mapSemanticColors.waterway],
   ["ocean", "fill-color", mapSemanticColors.ocean],
+];
+
+const LAND_AND_ROAD_PAINT_PROPERTIES: readonly PaintPropertyEntry[] = [
   ["landcover", "fill-color", mapSemanticColors.landcover],
   ["road-motorway", "line-color", mapSemanticColors.roadMotorway],
   ["road-trunk", "line-color", mapSemanticColors.roadTrunk],
@@ -24,12 +30,27 @@ const EXACT_LAYER_PAINT_PROPERTIES: ReadonlyArray<
   ["forest", "fill-color", mapSemanticColors.forest],
   ["wood", "fill-color", mapSemanticColors.wood],
   ["vegetation", "fill-color", mapSemanticColors.landuse],
+];
+
+const EXTRUSION_AND_ADMIN_PAINT_PROPERTIES: readonly PaintPropertyEntry[] = [
   ["building-extrusion", "fill-color", mapSemanticColors.buildingExtrusion],
   ["admin-boundary", "line-color", mapSemanticColors.adminBoundary],
   ["admin-fill", "fill-color", mapSemanticColors.adminFill],
 ];
 
+function _applyPaintEntries(
+  map: MapLibreMap,
+  entries: readonly PaintPropertyEntry[],
+): void {
+  entries.forEach(([layerId, property, color]) => {
+    if (map.getLayer(layerId)) {
+      map.setPaintProperty(layerId, property, color);
+    }
+  });
+}
+
 function _applyExactLayerStyles(map: MapLibreMap): void {
+  _applyPaintEntries(map, WATER_LAYER_PAINT_PROPERTIES);
   const backgroundLayer = map.getLayer("background");
   if (backgroundLayer && backgroundLayer.type === "background") {
     map.setPaintProperty(
@@ -38,11 +59,7 @@ function _applyExactLayerStyles(map: MapLibreMap): void {
       mapSemanticColors.background,
     );
   }
-  EXACT_LAYER_PAINT_PROPERTIES.forEach(([layerId, property, color]) => {
-    if (map.getLayer(layerId)) {
-      map.setPaintProperty(layerId, property, color);
-    }
-  });
+  _applyPaintEntries(map, LAND_AND_ROAD_PAINT_PROPERTIES);
   if (map.getLayer("building")) {
     map.setPaintProperty("building", "fill-color", mapSemanticColors.building);
     map.setPaintProperty(
@@ -51,6 +68,7 @@ function _applyExactLayerStyles(map: MapLibreMap): void {
       mapSemanticColors.buildingOutline,
     );
   }
+  _applyPaintEntries(map, EXTRUSION_AND_ADMIN_PAINT_PROPERTIES);
 }
 
 function _getFallbackRoadColor(layerId: string): string | undefined {

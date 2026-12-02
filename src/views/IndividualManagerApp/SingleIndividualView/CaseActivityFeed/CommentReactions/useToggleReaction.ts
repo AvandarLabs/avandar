@@ -137,9 +137,9 @@ async function _saveReaction(
 async function _commitReactionToggle(options: {
   queryClient: QueryClient;
   change: ReactionChange;
-  errorMessage: string;
+  getErrorMessage: () => string;
 }): Promise<void> {
-  const { queryClient, change, errorMessage } = options;
+  const { queryClient, change, getErrorMessage } = options;
   const queryKey = buildCaseActivityFeedQueryKey(change.comment.individualId);
   await queryClient.cancelQueries({ queryKey });
   _setCachedReaction(
@@ -157,7 +157,7 @@ async function _commitReactionToggle(options: {
     );
   } catch {
     _setCachedReaction(queryClient, queryKey, change, change.myReaction);
-    notifyError(errorMessage);
+    notifyError(getErrorMessage());
   }
   // Settle on the server's state before another toggle is allowed.
   await queryClient.invalidateQueries({ queryKey });
@@ -191,7 +191,9 @@ export function useToggleReaction(options: {
         myReaction,
         nextKind: getNextReactionKind(myReaction?.kind, pickedKind),
       },
-      errorMessage: t`Your reaction could not be saved. Try again.`,
+      getErrorMessage: () => {
+        return t`Your reaction could not be saved. Try again.`;
+      },
     });
     setIsSaving(false);
   };

@@ -12,11 +12,8 @@ type Props = {
 };
 
 /** Single status row rendered by `CaseTypeStatusList`. */
-export function CaseTypeStatusListRow({
-  status,
-  isDefault,
-  recordCount,
-}: Readonly<Props>): ReactNode {
+export function CaseTypeStatusListRow(props: Readonly<Props>): ReactNode {
+  const { status, isDefault } = props;
   return (
     <li className={css.caseTypeStatusListRow}>
       <div className={css.caseTypeStatusListName}>
@@ -43,9 +40,9 @@ export function CaseTypeStatusListRow({
           {status.description}
         </Text>
       ) : null}
-      {recordCount === undefined ? null : (
+      {props.recordCount === undefined ? null : (
         <Text size="sm" c="dimmed" className={css.caseTypeStatusListCount}>
-          <Plural value={recordCount} one="# record" other="# records" />
+          <Plural value={props.recordCount} one="# record" other="# records" />
         </Text>
       )}
     </li>
