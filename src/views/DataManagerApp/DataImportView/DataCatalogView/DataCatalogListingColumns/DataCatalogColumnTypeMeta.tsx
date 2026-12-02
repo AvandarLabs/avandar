@@ -9,12 +9,9 @@ type Props = {
 };
 
 /** Metadata slot beside the Columns heading showing count or check status. */
-export function DataCatalogColumnTypeMeta({
-  columnTypeState,
-  columnCount,
-}: Props): ReactNode {
+export function DataCatalogColumnTypeMeta(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  if (columnTypeState === "checking") {
+  if (props.columnTypeState === "checking") {
     return (
       <Group component="span" gap={6} wrap="nowrap">
         <Loader size={12} color="neutral" />
@@ -22,5 +19,5 @@ export function DataCatalogColumnTypeMeta({
       </Group>
     );
   }
-  return t`${columnCount}`;
+  return t`${props.columnCount}`;
 }

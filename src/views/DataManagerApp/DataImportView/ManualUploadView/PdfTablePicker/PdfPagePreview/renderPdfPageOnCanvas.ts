@@ -1,5 +1,4 @@
 import type { Highlight } from "./PdfPagePreview";
-import type { loadPdfDocument } from "@/workers/pdfSniff/loadPdfDocument/loadPdfDocument";
 
 /** Ceiling on the device pixel ratio the page bitmap is drawn at. */
 const MAX_PIXEL_RATIO = 3;
@@ -49,9 +48,7 @@ function _paintHighlights(options: {
   });
 }
 
-async function _loadPdfDocForPreview(
-  file: File,
-): ReturnType<typeof loadPdfDocument> {
+async function _loadPdfDocForPreview(file: File) {
   const [pdfjs, { loadPdfDocument }] = await Promise.all([
     import("pdfjs-dist/legacy/build/pdf.mjs"),
     import("@/workers/pdfSniff/loadPdfDocument/loadPdfDocument"),
