@@ -1,17 +1,37 @@
 import { Combobox, useCombobox } from "@mantine/core";
 import { forwardRef, useId } from "react";
 import { getMenuMaxHeight } from "@/components/RichText/MentionMenu/MentionMenuList/getMenuMaxHeight";
-import { MentionMenuFooter } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter";
-import { MentionMenuGroups } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups";
+import { MentionMenuDropdown } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuDropdown";
 import classes from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList.module.css";
-import { MentionMenuSearchStatus } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus";
 import { useMentionMenuNavigation } from "@/components/RichText/MentionMenu/MentionMenuList/useMentionMenuNavigation";
 import type { GadgetSearchResult } from "@/clients/gadgets/searchGadgets/searchGadgets";
 import type { MentionMenuGroup } from "@/components/RichText/MentionMenu/buildMentionMenuGroups/buildMentionMenuGroups";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
 
+import type { ComboboxProps } from "@mantine/core";
+
 /** Space kept between the menu and the window's edge. */
 const MENU_VIEWPORT_PADDING = 8;
+
+// Near the bottom of the window the menu flips above the caret, and `size`
+// caps its height to the room left so the groups scroll while the status row
+// and footer stay visible.
+const MENU_MIDDLEWARES: ComboboxProps["middlewares"] = {
+  flip: true,
+  shift: true,
+  size: {
+    padding: MENU_VIEWPORT_PADDING,
+    apply: ({ availableHeight, elements, placement }) => {
+      elements.floating.style.maxHeight = `${getMenuMaxHeight({
+        placement,
+        availableHeight,
+        referenceRect: elements.reference.getBoundingClientRect(),
+        viewportHeight: window.innerHeight,
+        padding: MENU_VIEWPORT_PADDING,
+      })}px`;
+    },
+  },
+};
 
 /** Lets the suggestion plugin forward the editor's key presses. */
 export type MentionMenuListHandle = {
@@ -75,9 +95,6 @@ export const MentionMenuList = forwardRef<
   const { visibleGroups, highlightedItem, buildOptionId, chooseItemById } =
     useMentionMenuNavigation(ref, { ...props, listboxId });
   const rect = props.clientRect?.() ?? null;
-  const hasGadgetGroups = visibleGroups.some((group) => {
-    return group.key !== "people";
-  });
 
   return (
     // The anchor spans the caret's line, so the menu opens below the line or,
@@ -103,51 +120,21 @@ export const MentionMenuList = forwardRef<
         // The anchor is a zero-width line at the caret, which floating-ui
         // can report as detached. The list must show whenever it is mounted.
         hideDetached={false}
-        // Near the bottom of the window the menu flips above the caret, and
-        // `size` caps its height to the room left so the groups scroll
-        // while the status row and footer stay visible.
-        middlewares={{
-          flip: true,
-          shift: true,
-          size: {
-            padding: MENU_VIEWPORT_PADDING,
-            apply: ({ availableHeight, elements, placement }) => {
-              elements.floating.style.maxHeight = `${getMenuMaxHeight({
-                placement,
-                availableHeight,
-                referenceRect: elements.reference.getBoundingClientRect(),
-                viewportHeight: window.innerHeight,
-                padding: MENU_VIEWPORT_PADDING,
-              })}px`;
-            },
-          },
-        }}
+        middlewares={MENU_MIDDLEWARES}
         onOptionSubmit={chooseItemById}
       >
         <Combobox.Target>
           <div className={classes.target} />
         </Combobox.Target>
-        <Combobox.Dropdown className={classes.dropdown}>
-          <MentionMenuSearchStatus
-            isSearching={props.isSearching}
-            searchFailed={props.searchFailed}
-            hasGadgetGroups={hasGadgetGroups}
-          />
-          <MentionMenuGroups
-            listboxId={listboxId}
-            groups={visibleGroups}
-            isSearching={props.isSearching}
-            hasSearchStatus={props.isSearching || props.searchFailed}
-            highlightedItemId={highlightedItem?.id}
-            buildOptionId={buildOptionId}
-          />
-          {highlightedItem?.kind === "gadget" ? (
-            <MentionMenuFooter
-              result={highlightedItem.result}
-              variant={props.variant}
-            />
-          ) : null}
-        </Combobox.Dropdown>
+        <MentionMenuDropdown
+          listboxId={listboxId}
+          visibleGroups={visibleGroups}
+          isSearching={props.isSearching}
+          searchFailed={props.searchFailed}
+          highlightedItem={highlightedItem}
+          buildOptionId={buildOptionId}
+          variant={props.variant}
+        />
       </Combobox>
     </div>
   );
