@@ -1,0 +1,245 @@
+import { propEq } from "@avandar/utils";
+import { useLingui } from "@lingui/react/macro";
+import { useReducer } from "react";
+import { match } from "ts-pattern";
+import { Permissions } from "$/models/Permissions/Permissions";
+import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
+import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { partition } from "@/lib/utils/arrays/partition/partition";
+import { notifyError, notifySuccess } from "@/utils/notifications/notify";
+import type {
+  BuiltinPresetType,
+  UserAppRolesMatrix,
+} from "$/models/Permissions/Permissions.types";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
+
+export type RoleEditorState = {
+  editorOpen: boolean;
+  editingGroup: RoleGroupWithMatrix | undefined;
+  nameDraft: string;
+  matrixDraft: UserAppRolesMatrix;
+  builtinPresetType: BuiltinPresetType;
+};
+
+export type RoleEditorAction =
+  | {
+      type: "openCreate";
+      matrixDraft: UserAppRolesMatrix;
+      builtinPresetType: BuiltinPresetType;
+    }
+  | { type: "openEdit"; group: RoleGroupWithMatrix }
+  | { type: "close" }
+  | { type: "nameChanged"; nameDraft: string }
+  | {
+      type: "matrixChanged";
+      matrixDraft: UserAppRolesMatrix;
+      builtinPresetType: BuiltinPresetType;
+    }
+  | { type: "builtinPresetTypeChanged"; builtinPresetType: BuiltinPresetType };
+
+const INITIAL_EDITOR_STATE: RoleEditorState = {
+  editorOpen: false,
+  editingGroup: undefined,
+  nameDraft: "",
+  matrixDraft: {
+    data_sources: undefined,
+    data_explorer: undefined,
+    dashboards: undefined,
+    gis: undefined,
+    case_types: undefined,
+    case_records: undefined,
+    settings: undefined,
+  },
+  builtinPresetType: "custom",
+};
+
+function _editorReducer(
+  state: RoleEditorState,
+  action: RoleEditorAction,
+): RoleEditorState {
+  return match(action)
+    .with({ type: "openCreate" }, ({ matrixDraft, builtinPresetType }) => {
+      return {
+        editorOpen: true,
+        editingGroup: undefined,
+        nameDraft: "",
+        matrixDraft,
+        builtinPresetType,
+      };
+    })
+    .with({ type: "openEdit" }, ({ group }) => {
+      return {
+        editorOpen: true,
+        editingGroup: group,
+        nameDraft: group.name,
+        matrixDraft: group.roleMatrix,
+        builtinPresetType:
+          Permissions.RolesMatrix.roleGroupPresetTypeFromRoleMatrix(
+            group.roleMatrix,
+          ),
+      };
+    })
+    .with({ type: "close" }, () => {
+      return { ...state, editorOpen: false };
+    })
+    .with({ type: "nameChanged" }, ({ nameDraft }) => {
+      return { ...state, nameDraft };
+    })
+    .with({ type: "matrixChanged" }, ({ matrixDraft, builtinPresetType }) => {
+      return { ...state, matrixDraft, builtinPresetType };
+    })
+    .with({ type: "builtinPresetTypeChanged" }, ({ builtinPresetType }) => {
+      return { ...state, builtinPresetType };
+    })
+    .exhaustive();
+}
+
+function useRoleGroupMutations(
+  workspaceId: Workspace.Id,
+  onSaved: () => void,
+) {
+  const { t } = useLingui();
+  const invalidate = [
+    PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
+  ];
+  const [createGroup, isCreating] = PermissionsClient.useCreateCustomRoleGroup({
+    onSuccess: () => {
+      notifySuccess({ title: t`Role group created` });
+      onSaved();
+    },
+    onError: (error: Error) => {
+      notifyError({ title: t`Create failed`, message: error.message });
+    },
+    queriesToInvalidate: invalidate,
+  });
+  const [updateGroup, isUpdating] = PermissionsClient.useUpdateCustomRoleGroup({
+    onSuccess: () => {
+      notifySuccess({ title: t`Role group updated` });
+      onSaved();
+    },
+    onError: (error: Error) => {
+      notifyError({ title: t`Update failed`, message: error.message });
+    },
+    queriesToInvalidate: invalidate,
+  });
+  const [deleteGroup] = PermissionsClient.useDeleteCustomRoleGroup({
+    onSuccess: () => {
+      notifySuccess({ title: t`Role group deleted` });
+    },
+    onError: (error: Error) => {
+      notifyError({ title: t`Delete failed`, message: error.message });
+    },
+    queriesToInvalidate: invalidate,
+  });
+  return {
+    createGroup,
+    updateGroup,
+    deleteGroup,
+    isSaving: isCreating || isUpdating,
+  };
+}
+
+export type WorkspaceRolesState = {
+  builtins: readonly RoleGroupWithMatrix[];
+  customs: readonly RoleGroupWithMatrix[];
+  roleGroupsLoading: boolean;
+  editorState: RoleEditorState;
+  dispatchEditor: React.Dispatch<RoleEditorAction>;
+  isSaving: boolean;
+  openCreate: () => void;
+  openEdit: (group: RoleGroupWithMatrix) => void;
+  onSaveEditor: () => void;
+  onDeleteGroup: (roleGroupId: string) => void;
+};
+
+function _submitRoleGroupEditor({
+  workspaceId,
+  editorState,
+  createGroup,
+  updateGroup,
+  nameRequiredTitle,
+}: {
+  workspaceId: Workspace.Id;
+  editorState: RoleEditorState;
+  createGroup: ReturnType<typeof useRoleGroupMutations>["createGroup"];
+  updateGroup: ReturnType<typeof useRoleGroupMutations>["updateGroup"];
+  nameRequiredTitle: string;
+}): void {
+  const trimmedName = editorState.nameDraft.trim();
+  if (!trimmedName) {
+    notifyError({ title: nameRequiredTitle });
+    return;
+  }
+  if (editorState.editingGroup) {
+    updateGroup({
+      workspaceId,
+      roleGroupId: editorState.editingGroup.id,
+      name: trimmedName,
+      matrix: editorState.matrixDraft,
+    });
+    return;
+  }
+  createGroup({
+    workspaceId,
+    name: trimmedName,
+    matrix: editorState.matrixDraft,
+  });
+}
+
+function _openCreateRoleGroup(
+  dispatchEditor: React.Dispatch<RoleEditorAction>,
+): void {
+  dispatchEditor({
+    type: "openCreate",
+    matrixDraft:
+      Permissions.RolesMatrix.roleMatrixFromPresetType("global_viewer"),
+    builtinPresetType: "global_viewer",
+  });
+}
+
+/** Loads role groups and manages custom role group CRUD state. */
+export function useWorkspaceRolesState(): WorkspaceRolesState {
+  const { t } = useLingui();
+  const workspace = useCurrentWorkspace();
+  const [editorState, dispatchEditor] = useReducer(
+    _editorReducer,
+    INITIAL_EDITOR_STATE,
+  );
+  const [roleGroups = [], roleGroupsLoading] =
+    PermissionsClient.useGetRoleGroupsWithMatrices({
+      workspaceId: workspace.id,
+    });
+  const { createGroup, updateGroup, deleteGroup, isSaving } =
+    useRoleGroupMutations(workspace.id, () => {
+      dispatchEditor({ type: "close" });
+    });
+  const [builtins, customs] = partition(roleGroups, propEq("isBuiltin", true));
+
+  return {
+    builtins,
+    customs,
+    roleGroupsLoading,
+    editorState,
+    dispatchEditor,
+    isSaving,
+    openCreate: () => {
+      _openCreateRoleGroup(dispatchEditor);
+    },
+    openEdit: (group: RoleGroupWithMatrix) => {
+      dispatchEditor({ type: "openEdit", group });
+    },
+    onSaveEditor: () => {
+      _submitRoleGroupEditor({
+        workspaceId: workspace.id,
+        editorState,
+        createGroup,
+        updateGroup,
+        nameRequiredTitle: t`Name required`,
+      });
+    },
+    onDeleteGroup: (roleGroupId: string) => {
+      deleteGroup({ workspaceId: workspace.id, roleGroupId });
+    },
+  };
+}

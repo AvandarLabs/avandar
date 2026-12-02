@@ -1,6 +1,5 @@
 import { useMutation } from "@avandar/query-hooks";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Stack, Text } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
 import { modals } from "@mantine/modals";
 import { useRef } from "react";
 import { buildWorkspaceInviteRolePayload } from "$/models/Permissions/inviteRolePayload";
@@ -13,49 +12,34 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useFeaturePlanType } from "@/hooks/workspaces/useCurrentSubscriptionType";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifySuccess } from "@/utils/notifications/notify";
-import { WorkspaceBillingView } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/WorkspaceBillingView";
-import { PurchaseSeatsModalContents } from "@/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents";
 import { WorkspaceInviteModalFields } from "@/views/WorkspaceSettingsPage/WorkspaceUsersForm/WorkspaceInviteModalFields";
+import { useOpenSeatLimitModal } from "./useOpenSeatLimitModal";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
 import type { WorkspaceInviteModalFieldsRef } from "@/views/WorkspaceSettingsPage/WorkspaceUsersForm/WorkspaceInviteModalFields";
+import type { RefObject } from "react";
 
-export function useWorkspaceInviteModal({
-  numberOfSeats,
-  roleGroups,
-}: {
-  numberOfSeats: number | undefined;
-  roleGroups: readonly RoleGroupWithMatrix[];
-}): () => void {
-  const { t } = useLingui();
-  const featurePlanType = useFeaturePlanType();
-  const workspace = useCurrentWorkspace();
-  const user = useCurrentUser();
-  const fieldsRef = useRef<WorkspaceInviteModalFieldsRef>(null);
+type SendInviteVariables = {
+  workspaceId: Workspace.Id;
+  email: string;
+  rolesMatrix: UserAppRolesMatrix;
+  userGroupIds: readonly string[];
+};
 
-  const [userGroups = [], userGroupsLoading] =
-    PermissionsClient.useGetUserGroups({
-      workspaceId: workspace.id,
-      useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
-    });
-
+function useSendWorkspaceInviteMutation(
+  workspaceId: Workspace.Id,
+  roleGroups: readonly RoleGroupWithMatrix[],
+) {
   const [sendInvite] = useMutation({
-    mutationFn: (variables: {
-      workspaceId: Workspace.Id;
-      email: string;
-      rolesMatrix: UserAppRolesMatrix;
-      userGroupIds: readonly string[];
-    }) => {
+    mutationFn: (variables: SendInviteVariables) => {
       const payload = buildWorkspaceInviteRolePayload(
         variables.rolesMatrix,
         roleGroups,
       );
       return APIClient.post({
         route: "workspaces/:workspaceId/invite",
-        pathParams: {
-          workspaceId: variables.workspaceId,
-        },
+        pathParams: { workspaceId: variables.workspaceId },
         body: {
           emailToInvite: variables.email,
           roleGroupId: payload.roleGroupId,
@@ -65,47 +49,75 @@ export function useWorkspaceInviteModal({
       });
     },
     queriesToInvalidate: [
-      WorkspaceInviteClient.QueryKeys.getPendingInvites({
-        workspaceId: workspace.id,
-      }),
+      WorkspaceInviteClient.QueryKeys.getPendingInvites({ workspaceId }),
     ],
   });
+  return sendInvite;
+}
 
-  const openInviteModal = (): void => {
+async function _submitWorkspaceInvite({
+  fieldsRef,
+  modalId,
+  workspaceId,
+  sendInviteAsync,
+  successTitle,
+}: {
+  fieldsRef: RefObject<WorkspaceInviteModalFieldsRef | null>;
+  modalId: string;
+  workspaceId: Workspace.Id;
+  sendInviteAsync: (variables: SendInviteVariables) => Promise<unknown>;
+  successTitle: string;
+}): Promise<void> {
+  if (!fieldsRef.current?.validate()) {
+    return;
+  }
+  const { email, rolesMatrix, tagIds } = fieldsRef.current.getState();
+  if (!email) {
+    return;
+  }
+  modals.updateModal({ modalId, confirmProps: { loading: true } });
+  try {
+    await sendInviteAsync({
+      workspaceId,
+      email,
+      rolesMatrix,
+      userGroupIds: tagIds,
+    });
+    notifySuccess({ title: successTitle });
+    modals.close(modalId);
+  } catch {
+    modals.updateModal({ modalId, confirmProps: { loading: false } });
+  }
+}
+
+type OpenInviteFormParams = {
+  workspaceId: Workspace.Id;
+  featurePlanType: string | undefined;
+  roleGroups: readonly RoleGroupWithMatrix[];
+};
+
+function useOpenInviteFormModal(params: OpenInviteFormParams): () => void {
+  const { workspaceId, featurePlanType, roleGroups } = params;
+  const { t } = useLingui();
+  const fieldsRef = useRef<WorkspaceInviteModalFieldsRef>(null);
+  const [userGroups = [], userGroupsLoading] =
+    PermissionsClient.useGetUserGroups({
+      workspaceId,
+      useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
+    });
+  const sendInvite = useSendWorkspaceInviteMutation(workspaceId, roleGroups);
+
+  return (): void => {
     let modalId = "";
-    const submit = async (): Promise<void> => {
-      if (!fieldsRef.current?.validate()) {
-        return;
-      }
-      const {
-        email,
-        rolesMatrix: matrix,
-        tagIds,
-      } = fieldsRef.current.getState();
-      if (!email) {
-        return;
-      }
-      modals.updateModal({
+    const submit = (): void => {
+      void _submitWorkspaceInvite({
+        fieldsRef,
         modalId,
-        confirmProps: { loading: true },
+        workspaceId,
+        sendInviteAsync: sendInvite.async,
+        successTitle: t`Invite sent`,
       });
-      try {
-        await sendInvite.async({
-          workspaceId: workspace.id,
-          email,
-          rolesMatrix: matrix,
-          userGroupIds: tagIds,
-        });
-        notifySuccess({ title: t`Invite sent` });
-        modals.close(modalId);
-      } catch {
-        modals.updateModal({
-          modalId,
-          confirmProps: { loading: false },
-        });
-      }
     };
-
     modalId = modals.openConfirmModal({
       title: t`Invite a member`,
       transitionProps: {
@@ -113,79 +125,62 @@ export function useWorkspaceInviteModal({
           fieldsRef.current?.notifyModalOpened();
         },
       },
-      labels: {
-        confirm: t`Send invite`,
-        cancel: t`Cancel`,
-      },
+      labels: { confirm: t`Send invite`, cancel: t`Cancel` },
       closeOnConfirm: false,
-      onConfirm: () => {
-        void submit();
-      },
+      onConfirm: submit,
       children: (
         <WorkspaceInviteModalFields
           ref={fieldsRef}
           featurePlanType={featurePlanType}
           userGroups={userGroups}
           userGroupsLoading={userGroupsLoading}
-          onPressEnter={() => {
-            void submit();
-          }}
+          onPressEnter={submit}
         />
       ),
     });
   };
+}
+
+/** Opens the workspace invite modal, or a seat-limit modal when at capacity. */
+export function useWorkspaceInviteModal({
+  numberOfSeats,
+  roleGroups,
+}: {
+  numberOfSeats: number | undefined;
+  roleGroups: readonly RoleGroupWithMatrix[];
+}): () => void {
+  const featurePlanType = useFeaturePlanType();
+  const workspace = useCurrentWorkspace();
+  const user = useCurrentUser();
+  const openSeatLimitModal = useOpenSeatLimitModal();
+  const openInviteModal = useOpenInviteFormModal({
+    workspaceId: workspace.id,
+    featurePlanType,
+    roleGroups,
+  });
 
   return (): void => {
     if (numberOfSeats === undefined || workspace.subscription === undefined) {
       return;
     }
-
-    if (
-      !Subscription.canInviteMembers({
+    const canInvite = Subscription.canInviteMembers({
+      subscription: workspace.subscription,
+      numMembersInWorkspace: numberOfSeats,
+    });
+    if (!canInvite) {
+      openSeatLimitModal({
+        featurePlanType,
         subscription: workspace.subscription,
-        numMembersInWorkspace: numberOfSeats,
-      })
-    ) {
-      if (featurePlanType === "free") {
-        return void modals.open({
-          title: t`Seat limit reached`,
-          size: "100%",
-          styles: {
-            content: { height: "100%" },
-          },
-          children: (
-            <Stack>
-              <Text>
-                <Trans>
-                  Your workspace is on the Free plan, which supports up to 2
-                  seats. To invite more team members, upgrade to a paid plan for
-                  unlimited seats.
-                </Trans>
-              </Text>
-
-              <WorkspaceBillingView hideTitle hideIntroText />
-            </Stack>
-          ),
-        });
-      }
-
-      return void modals.open({
-        title: t`Additional seats required`,
-        children: (
-          <PurchaseSeatsModalContents
-            subscription={workspace.subscription!}
-            currentSeatUsage={numberOfSeats}
-            userId={user!.id}
-            onSeatsAdded={() => {
-              setTimeout(() => {
-                openInviteModal();
-              }, 300);
-            }}
-          />
-        ),
+        numberOfSeats,
+        userId: user!.id,
+        onSeatsAdded: () => {
+          setTimeout(() => {
+            openInviteModal();
+          }, 300);
+        },
       });
+      return;
     }
-
     openInviteModal();
   };
 }

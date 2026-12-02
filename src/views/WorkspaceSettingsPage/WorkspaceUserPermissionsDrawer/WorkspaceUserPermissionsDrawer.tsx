@@ -14,6 +14,36 @@ type Props = {
   roleGroups: readonly RoleGroupWithMatrix[];
 };
 
+function useMemberPermissionsDrawerData(
+  isOpen: boolean,
+  member: WorkspaceMemberProfile | null,
+) {
+  const workspace = useCurrentWorkspace();
+  const [remoteMatrix, remoteMatrixLoading] =
+    PermissionsClient.useGetMemberAppRoles({
+      workspaceId: workspace.id,
+      userId: member?.userId,
+      useQueryOptions: { enabled: isOpen && member !== null },
+    });
+  const [userGroups = [], , userGroupsQuery] =
+    PermissionsClient.useGetUserGroups({
+      workspaceId: workspace.id,
+      useQueryOptions: { ...ALWAYS_REFETCH_ON_MOUNT, enabled: isOpen },
+    });
+  return {
+    workspaceId: workspace.id,
+    remoteMatrix,
+    userGroups,
+    // `isFetching`, not `isLoading`: a restored persisted cache renders
+    // immediately while the mount refetch is still in flight, and picking
+    // from a list that is about to change would drop groups the member
+    // should keep.
+    userGroupsFetching: userGroupsQuery.isFetching,
+    isEditorReady:
+      member !== null && !remoteMatrixLoading && remoteMatrix !== undefined,
+  };
+}
+
 /**
  * Provides a drawer for editing a member's role assignments and tags.
  * Use it, for example, when editing a workspace member's access.
@@ -25,25 +55,7 @@ export function WorkspaceUserPermissionsDrawer({
   roleGroups,
 }: Props): JSX.Element | null {
   const { t } = useLingui();
-  const workspace = useCurrentWorkspace();
-
-  const [remoteMatrix, remoteMatrixLoading] =
-    PermissionsClient.useGetMemberAppRoles({
-      workspaceId: workspace.id,
-      userId: member?.userId,
-      useQueryOptions: {
-        enabled: isOpen && member !== null,
-      },
-    });
-
-  const [userGroups = [], , userGroupsQuery] =
-    PermissionsClient.useGetUserGroups({
-      workspaceId: workspace.id,
-      useQueryOptions: { ...ALWAYS_REFETCH_ON_MOUNT, enabled: isOpen },
-    });
-
-  const isEditorReady =
-    member !== null && !remoteMatrixLoading && remoteMatrix !== undefined;
+  const data = useMemberPermissionsDrawerData(isOpen, member);
 
   return (
     <Drawer
@@ -58,22 +70,18 @@ export function WorkspaceUserPermissionsDrawer({
       size="lg"
     >
       {member ? (
-        isEditorReady ? (
+        data.isEditorReady && data.remoteMatrix !== undefined ? (
           <WorkspaceMemberPermissionsEditor
             key={member.userId}
             member={member}
-            initialMatrix={remoteMatrix}
+            initialMatrix={data.remoteMatrix}
             initialTagIds={member.tags.map((tag) => {
               return tag.id;
             })}
-            userGroups={userGroups}
-            // `isFetching`, not `isLoading`: a restored persisted cache
-            // renders immediately while the mount refetch is still in
-            // flight, and picking from a list that is about to change
-            // would drop groups the member should keep.
-            userGroupsFetching={userGroupsQuery.isFetching}
+            userGroups={data.userGroups}
+            userGroupsFetching={data.userGroupsFetching}
             roleGroups={roleGroups}
-            workspaceId={workspace.id}
+            workspaceId={data.workspaceId}
             onClose={onClose}
           />
         ) : (

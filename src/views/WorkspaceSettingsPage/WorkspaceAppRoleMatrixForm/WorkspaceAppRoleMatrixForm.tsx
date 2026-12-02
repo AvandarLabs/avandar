@@ -1,22 +1,17 @@
 import { matchLiteral } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { Radio, SegmentedControl, Stack, Table, Text } from "@mantine/core";
-import { appLabel } from "$/copy/appLabel";
+import { SegmentedControl, Stack } from "@mantine/core";
 import { Permissions } from "$/models/Permissions/Permissions";
-import { RESTRICTABLE_APPS } from "$/models/Permissions/PermissionsModule/RolesMatrixModule/preset-role-matrices";
-import type {
-  RoleLevel,
-  UserAppRolesMatrix,
-} from "$/models/Permissions/Permissions";
+import { WorkspaceAppRoleMatrixTable } from "./WorkspaceAppRoleMatrixTable";
+import type { AppTypeCellValue } from "./WorkspaceAppRoleMatrixRow";
+import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
+import type { RESTRICTABLE_APPS } from "$/models/Permissions/PermissionsModule/RolesMatrixModule/preset-role-matrices";
 
-type AppTypeCellValue = RoleLevel | "none";
-
-const CELL_OPTIONS: readonly AppTypeCellValue[] = [
-  "none",
-  "viewer",
-  "editor",
-  "admin",
-] as const;
+type PresetType =
+  | "global_admin"
+  | "global_editor"
+  | "global_viewer"
+  | "custom";
 
 /** Returns a localized display label for a role-matrix cell value. */
 function useCellValueLabel(): (cell: AppTypeCellValue) => string {
@@ -34,7 +29,7 @@ function useCellValueLabel(): (cell: AppTypeCellValue) => string {
 /** Returns the localized preset-role segmented control options. */
 function usePresetRoleData(): ReadonlyArray<{
   label: string;
-  value: "global_admin" | "global_editor" | "global_viewer" | "custom";
+  value: PresetType;
 }> {
   const { t } = useLingui();
   return [
@@ -47,15 +42,9 @@ function usePresetRoleData(): ReadonlyArray<{
 
 type Props = {
   rolesMatrix: UserAppRolesMatrix;
-  onRolesMatrixChange: (next: UserAppRolesMatrix) => void;
-  builtinPresetTypes:
-    | "global_admin"
-    | "global_editor"
-    | "global_viewer"
-    | "custom";
-  onBuiltinPresetTypeChange: (
-    next: "global_admin" | "global_editor" | "global_viewer" | "custom",
-  ) => void;
+  onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => void;
+  builtinPresetTypes: PresetType;
+  onBuiltinPresetTypeChange: (nextPresetType: PresetType) => void;
   disabled?: boolean;
 };
 
@@ -63,87 +52,43 @@ type Props = {
  * Renders a per-app role matrix editor with preset selection.
  * Use it, for example, when editing a workspace role group's app access.
  */
-export function WorkspaceAppRoleMatrixForm({
-  rolesMatrix,
-  onRolesMatrixChange,
-  builtinPresetTypes,
-  onBuiltinPresetTypeChange,
-  disabled,
-}: Props): JSX.Element {
-  const { t } = useLingui();
+export function WorkspaceAppRoleMatrixForm(props: Props): JSX.Element {
   const presetRoleData = usePresetRoleData();
   const appTypeCellValueToLabel = useCellValueLabel();
+  const onPresetChange = (value: string): void => {
+    const presetType = value as PresetType;
+    props.onBuiltinPresetTypeChange(presetType);
+    if (presetType !== "custom") {
+      props.onRolesMatrixChange(
+        Permissions.RolesMatrix.roleMatrixFromPresetType(presetType),
+      );
+    }
+  };
+  const onSelectCell = (
+    app: (typeof RESTRICTABLE_APPS)[number],
+    cell: AppTypeCellValue,
+  ): void => {
+    props.onBuiltinPresetTypeChange("custom");
+    props.onRolesMatrixChange({
+      ...props.rolesMatrix,
+      [app]: cell === "none" ? undefined : cell,
+    });
+  };
   return (
     <Stack gap="md">
       <SegmentedControl
         data={[...presetRoleData]}
-        value={builtinPresetTypes}
-        onChange={(value) => {
-          onBuiltinPresetTypeChange(
-            value as
-              | "global_admin"
-              | "global_editor"
-              | "global_viewer"
-              | "custom",
-          );
-          if (value !== "custom") {
-            onRolesMatrixChange(
-              Permissions.RolesMatrix.roleMatrixFromPresetType(
-                value as "global_admin" | "global_editor" | "global_viewer",
-              ),
-            );
-          }
-        }}
-        disabled={disabled}
+        value={props.builtinPresetTypes}
+        onChange={onPresetChange}
+        disabled={props.disabled}
         fullWidth
       />
-      <Table withTableBorder withColumnBorders>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{t`App`}</Table.Th>
-            {CELL_OPTIONS.map((cell) => {
-              return (
-                <Table.Th key={cell} ta="center">
-                  <Text size="sm">{appTypeCellValueToLabel(cell)}</Text>
-                </Table.Th>
-              );
-            })}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {RESTRICTABLE_APPS.map((app) => {
-            return (
-              <Table.Tr key={app}>
-                <Table.Td>
-                  <Text size="sm" fw={500}>
-                    {appLabel(app)}
-                  </Text>
-                </Table.Td>
-                {CELL_OPTIONS.map((cell) => {
-                  const appTypeRole = rolesMatrix[app] ?? "none";
-                  const selected = appTypeRole === cell;
-                  return (
-                    <Table.Td key={cell} ta="center">
-                      <Radio
-                        checked={selected}
-                        onChange={() => {
-                          onBuiltinPresetTypeChange("custom");
-                          onRolesMatrixChange({
-                            ...rolesMatrix,
-                            [app]: cell === "none" ? undefined : cell,
-                          });
-                        }}
-                        disabled={disabled}
-                        aria-label={`${appLabel(app)} ${appTypeCellValueToLabel(cell)}`}
-                      />
-                    </Table.Td>
-                  );
-                })}
-              </Table.Tr>
-            );
-          })}
-        </Table.Tbody>
-      </Table>
+      <WorkspaceAppRoleMatrixTable
+        rolesMatrix={props.rolesMatrix}
+        disabled={props.disabled}
+        appTypeCellValueToLabel={appTypeCellValueToLabel}
+        onSelectCell={onSelectCell}
+      />
     </Stack>
   );
 }

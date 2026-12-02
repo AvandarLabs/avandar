@@ -1,0 +1,111 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Button, Group, Stack, Table, Text } from "@mantine/core";
+import { modals } from "@mantine/modals";
+import { IconEdit, IconLock, IconTrash } from "@tabler/icons-react";
+import { useNavigate } from "@tanstack/react-router";
+import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
+import type { ReactNode } from "react";
+
+type Props = {
+  user: WorkspaceMemberProfile;
+  isOwner: boolean;
+  workspaceSlug: string;
+  privateResourceTotal: number;
+  onEdit: (user: WorkspaceMemberProfile) => void;
+  onConfirmRemove: (userId: WorkspaceMemberProfile["userId"]) => void;
+};
+
+function useOpenPrivateResourcesBlockerModal(workspaceSlug: string) {
+  const { t } = useLingui();
+  const navigate = useNavigate();
+
+  return (privateResourceTotal: number): void => {
+    modals.open({
+      title: t`Reassign private resources first`,
+      children: (
+        <Stack gap="sm">
+          <Text size="sm">
+            <Trans>
+              This member owns {privateResourceTotal} private resources. They
+              cannot be removed until someone else owns them. Private content is
+              not visible to workspace admins, so reassign ownership from the
+              Privacy log.
+            </Trans>
+          </Text>
+          <Button
+            leftSection={<IconLock size={16} />}
+            onClick={() => {
+              modals.closeAll();
+              void navigate({
+                to: "/$workspaceSlug/settings/$tabName",
+                params: { workspaceSlug, tabName: "privacy" },
+              });
+            }}
+          >
+            <Trans>Go to Privacy log</Trans>
+          </Button>
+        </Stack>
+      ),
+    });
+  };
+}
+
+function useOnRemoveMemberAction(props: Props): () => void {
+  const { t } = useLingui();
+  const openPrivateBlocker = useOpenPrivateResourcesBlockerModal(
+    props.workspaceSlug,
+  );
+  return (): void => {
+    // A member who still owns resources cannot be removed: owner_id is
+    // ON DELETE NO ACTION. Admins cannot see private ones, so explain it
+    // and point at the fix rather than surfacing a foreign-key error.
+    if (props.privateResourceTotal > 0) {
+      openPrivateBlocker(props.privateResourceTotal);
+      return;
+    }
+    modals.openConfirmModal({
+      title: t`Remove User`,
+      children: t`Are you sure you want to remove this user from the workspace?`,
+      labels: { confirm: t`Remove`, cancel: t`Cancel` },
+      confirmProps: { color: "red" },
+      onConfirm: () => {
+        props.onConfirmRemove(props.user.userId);
+      },
+    });
+  };
+}
+
+/** Renders the admin edit/remove action cell for a workspace member row. */
+export function WorkspaceMemberActionsCell(props: Props): ReactNode {
+  const { t } = useLingui();
+  const onRemoveClick = useOnRemoveMemberAction(props);
+
+  return (
+    <Table.Td>
+      <Group gap="xs">
+        {!props.isOwner ? (
+          <>
+            <IconEdit
+              size={18}
+              style={{ cursor: "pointer" }}
+              aria-label={t`Edit permissions`}
+              onClick={() => {
+                props.onEdit(props.user);
+              }}
+            />
+            <IconTrash
+              size={18}
+              style={{ cursor: "pointer" }}
+              aria-label={t`Remove member`}
+              onClick={onRemoveClick}
+            />
+          </>
+        ) : (
+          <Text size="xs" c="dimmed">
+            <Trans>Owner</Trans>
+          </Text>
+        )}
+      </Group>
+    </Table.Td>
+  );
+}

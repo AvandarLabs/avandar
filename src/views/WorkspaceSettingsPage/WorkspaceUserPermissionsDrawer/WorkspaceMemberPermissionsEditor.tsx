@@ -30,22 +30,31 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Editable member permissions form; mount with `key={member.userId}` so state
- * resets when the selected member changes.
- */
-export function WorkspaceMemberPermissionsEditor({
-  member,
-  initialMatrix,
-  initialTagIds,
-  userGroups,
-  userGroupsFetching,
-  roleGroups,
-  workspaceId,
-  onClose,
-}: Props): JSX.Element {
+function useSaveMemberPermissionsMutation(
+  workspaceId: WorkspaceId,
+  onClose: () => void,
+) {
   const { t } = useLingui();
-  const [matrix, setMatrix] = useState<UserAppRolesMatrix>(initialMatrix);
+  return PermissionsClient.useSaveMemberWorkspaceRoles({
+    onSuccess: () => {
+      notifySuccess({ title: t`Permissions saved` });
+      onClose();
+    },
+    onError: (error: Error) => {
+      notifyError({ title: t`Save failed`, message: error.message });
+    },
+    queriesToInvalidate: [
+      WorkspaceClient.QueryKeys.getUsersForWorkspace({ workspaceId }),
+      PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
+    ],
+  });
+}
+
+function useMemberPermissionsEditorState(props: Props) {
+  const { member, initialMatrix, initialTagIds, roleGroups, workspaceId } =
+    props;
+  const [rolesMatrix, setRolesMatrix] =
+    useState<UserAppRolesMatrix>(initialMatrix);
   const [builtinPresetType, setBuiltinPresetType] = useState<BuiltinPresetType>(
     () => {
       return Permissions.RolesMatrix.roleGroupPresetTypeFromRoleMatrix(
@@ -54,40 +63,45 @@ export function WorkspaceMemberPermissionsEditor({
     },
   );
   const [tagIds, setTagIds] = useState<string[]>([...initialTagIds]);
-
-  const invalidateKeys = [
-    WorkspaceClient.QueryKeys.getUsersForWorkspace({
-      workspaceId,
-    }),
-    PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({
-      workspaceId,
-    }),
-  ];
-
-  const [saveMember, isSaving] = PermissionsClient.useSaveMemberWorkspaceRoles({
-    onSuccess: () => {
-      notifySuccess({ title: t`Permissions saved` });
-      onClose();
+  const [saveMember, isSaving] = useSaveMemberPermissionsMutation(
+    workspaceId,
+    props.onClose,
+  );
+  return {
+    rolesMatrix,
+    builtinPresetType,
+    tagIds,
+    isSaving,
+    setTagIds,
+    setBuiltinPresetType,
+    onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => {
+      setRolesMatrix(nextRolesMatrix);
+      setBuiltinPresetType(
+        Permissions.RolesMatrix.roleGroupPresetTypeFromRoleMatrix(
+          nextRolesMatrix,
+        ),
+      );
     },
-    onError: (error: Error) => {
-      notifyError({
-        title: t`Save failed`,
-        message: error.message,
+    onSave: () => {
+      saveMember({
+        workspaceId,
+        membershipId: member.membershipId,
+        userId: member.userId,
+        targetMatrix: rolesMatrix,
+        userGroupIds: tagIds,
+        knownRoleGroups: [...roleGroups],
       });
     },
-    queriesToInvalidate: invalidateKeys,
-  });
-
-  const onSave = (): void => {
-    saveMember({
-      workspaceId,
-      membershipId: member.membershipId,
-      userId: member.userId,
-      targetMatrix: matrix,
-      userGroupIds: tagIds,
-      knownRoleGroups: [...roleGroups],
-    });
   };
+}
+
+/**
+ * Editable member permissions form; mount with `key={member.userId}` so state
+ * resets when the selected member changes.
+ */
+export function WorkspaceMemberPermissionsEditor(props: Props): JSX.Element {
+  const { t } = useLingui();
+  const state = useMemberPermissionsEditorState(props);
 
   return (
     <Stack gap="lg">
@@ -98,30 +112,23 @@ export function WorkspaceMemberPermissionsEditor({
         </Trans>
       </Text>
       <WorkspaceAppRoleMatrixForm
-        rolesMatrix={matrix}
-        onRolesMatrixChange={(next) => {
-          setMatrix(next);
-          setBuiltinPresetType(
-            Permissions.RolesMatrix.roleGroupPresetTypeFromRoleMatrix(next),
-          );
-        }}
-        builtinPresetTypes={builtinPresetType}
-        onBuiltinPresetTypeChange={(next) => {
-          setBuiltinPresetType(next);
-        }}
-        disabled={isSaving}
+        rolesMatrix={state.rolesMatrix}
+        onRolesMatrixChange={state.onRolesMatrixChange}
+        builtinPresetTypes={state.builtinPresetType}
+        onBuiltinPresetTypeChange={state.setBuiltinPresetType}
+        disabled={state.isSaving}
       />
       <MultiSelect
         label={t`User groups`}
         placeholder={t`Pick user groups for this member`}
-        data={userGroups.map((group: UserGroupRow) => {
+        data={props.userGroups.map((group: UserGroupRow) => {
           return { value: group.id, label: group.name };
         })}
-        value={tagIds}
-        onChange={setTagIds}
-        disabled={userGroupsFetching || isSaving}
+        value={state.tagIds}
+        onChange={state.setTagIds}
+        disabled={props.userGroupsFetching || state.isSaving}
       />
-      <Button loading={isSaving} onClick={onSave}>
+      <Button loading={state.isSaving} onClick={state.onSave}>
         <Trans>Save changes</Trans>
       </Button>
     </Stack>
