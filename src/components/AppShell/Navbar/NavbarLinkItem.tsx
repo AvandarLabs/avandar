@@ -1,6 +1,6 @@
 import { Link } from "@avandar/ui";
-import { Box, Flex, Group, Text } from "@mantine/core";
-import css from "@/components/AppShell/Navbar/Navbar.module.css";
+import { Box } from "@mantine/core";
+import { NavbarLinkContent } from "@/components/AppShell/Navbar/NavbarLinkContent";
 import { OfflineGated } from "@/components/offline/OfflineGated/OfflineGated";
 import { isAppLinkAvailableOffline } from "@/lib/offline/isAppLinkAvailableOffline/isAppLinkAvailableOffline";
 import type { NavbarLink } from "@/config/NavbarLinks/NavbarLinks";
@@ -13,36 +13,13 @@ type Props = {
 
 /** Renders one navbar destination with offline gating when required. */
 export function NavbarLinkItem({
-  item: { link, icon },
+  item,
   isOnline,
   isUtility = false,
 }: Props): JSX.Element {
+  const { link } = item;
   const isOfflineBlocked = !isOnline && !isAppLinkAvailableOffline(link);
-  const label = (
-    <>
-      <Box mr="xs">{icon}</Box>
-      <Text span fw={500}>
-        {link.label()}
-      </Text>
-    </>
-  );
-  const linkContent = (
-    <Flex
-      px={isUtility ? "sm" : "xs"}
-      py="xs"
-      bdrs="md"
-      align="center"
-      className={css.navbarLinkPill}
-    >
-      {isUtility ? (
-        <Group gap={0} wrap="nowrap">
-          {label}
-        </Group>
-      ) : (
-        label
-      )}
-    </Flex>
-  );
+  const linkContent = <NavbarLinkContent item={item} isUtility={isUtility} />;
 
   if (isOfflineBlocked) {
     return (

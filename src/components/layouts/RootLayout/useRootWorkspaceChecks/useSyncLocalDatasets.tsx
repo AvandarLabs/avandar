@@ -15,7 +15,9 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { difference } from "@/lib/utils/arrays/difference/difference";
 import { isEmptyArray, or } from "@/lib/utils/guards/guards";
 import { ResyncDatasetsBlock } from "@/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetsBlock";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 /**
  * This hook handles garbage collection of local datasets. Any datasets in
@@ -61,6 +63,70 @@ function useGarbageDatasetCollection(): void {
   );
 }
 
+async function _findMissingLocalDatasets(
+  datasets: readonly Dataset.T[],
+  workspaceId: Workspace.Id,
+  userId: User.Id,
+): Promise<Dataset.T[]> {
+  const datasetStatuses = await promiseMap(datasets, async (dataset) => {
+    const isInLocalStorage = await LocalDatasetClient.getById({
+      id: dataset.id,
+    });
+
+    if (isInLocalStorage) {
+      return { dataset, isLoaded: true };
+    }
+
+    // If not in local storage, fetch it from cloud object storage and store it
+    // in IndexedDB.
+    try {
+      await LocalDatasetClient.fetchCloudDatasetToLocalStorage({
+        datasetId: dataset.id,
+        workspaceId,
+        userId,
+      });
+
+      return { dataset, isLoaded: true };
+    } catch {
+      return { dataset, isLoaded: false };
+    }
+  });
+
+  return datasetStatuses
+    .filter(propEq("isLoaded", false))
+    .map(prop("dataset"));
+}
+
+function _syncMissingDatasetsModal(
+  missingDatasets: readonly Dataset.T[] | undefined,
+  modalId: string | undefined,
+  setModalId: (nextModalId: string | undefined) => void,
+): void {
+  if (or(missingDatasets, isNullish, isEmptyArray)) {
+    if (modalId) {
+      modals.closeAll();
+    }
+    setModalId(undefined);
+    return;
+  }
+  if (modalId) {
+    modals.updateModal({
+      modalId,
+      children: <ResyncDatasetsBlock datasets={[...missingDatasets]} />,
+    });
+    return;
+  }
+  setModalId(
+    modals.open({
+      title: "Some datasets are missing data",
+      withCloseButton: false,
+      closeOnClickOutside: false,
+      closeOnEscape: false,
+      children: <ResyncDatasetsBlock datasets={[...missingDatasets]} />,
+    }),
+  );
+}
+
 /**
  * Checks that all datasets that require locally-loaded data (i.e. datasets of
  * type `"csv_file"` or `"xlsx_file"`) are available in local storage
@@ -92,39 +158,15 @@ export function useSyncLocalDatasets(): void {
   const [missingDatasets] = useQuery({
     enabled: !!datasets && !!user,
     usePreviousDataAsPlaceholder: true,
-    queryKey: ["missing-datasets", datasets, user],
+    queryKey: ["missing-datasets", datasets, user, workspace.id],
     queryFn: async () => {
       assertIsDefined(datasets);
       assertIsDefined(user);
-
-      // get the locally loaded datasets
-      const datasetStatuses = await promiseMap(datasets, async (dataset) => {
-        const isInLocalStorage = await LocalDatasetClient.getById({
-          id: dataset.id,
-        });
-
-        if (isInLocalStorage) {
-          return { dataset, isLoaded: true };
-        }
-
-        // if not in our local storage, then fetch it from cloud object storage
-        // and store it in IndexedDB.
-        try {
-          await LocalDatasetClient.fetchCloudDatasetToLocalStorage({
-            datasetId: dataset.id,
-            workspaceId: workspace.id,
-            userId: user.id as User.Id,
-          });
-
-          return { dataset, isLoaded: true };
-        } catch {
-          return { dataset, isLoaded: false };
-        }
-      });
-
-      return datasetStatuses
-        .filter(propEq("isLoaded", false))
-        .map(prop("dataset"));
+      return _findMissingLocalDatasets(
+        datasets,
+        workspace.id,
+        user.id as User.Id,
+      );
     },
   });
 
@@ -133,29 +175,7 @@ export function useSyncLocalDatasets(): void {
       // we use queue microtask to ensure that the Mantine ModalsProvider is
       // ready before opening a modal
       queueMicrotask(() => {
-        if (or(missingDatasets, isNullish, isEmptyArray)) {
-          if (modalId) {
-            modals.closeAll();
-          }
-          setModalId(undefined);
-          return;
-        }
-        if (modalId) {
-          modals.updateModal({
-            modalId: modalId,
-            children: <ResyncDatasetsBlock datasets={missingDatasets} />,
-          });
-        } else {
-          setModalId(
-            modals.open({
-              title: "Some datasets are missing data",
-              withCloseButton: false,
-              closeOnClickOutside: false,
-              closeOnEscape: false,
-              children: <ResyncDatasetsBlock datasets={missingDatasets} />,
-            }),
-          );
-        }
+        _syncMissingDatasetsModal(missingDatasets, modalId, setModalId);
       });
     },
     [missingDatasets, modalId],
