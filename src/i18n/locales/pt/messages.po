@@ -746,7 +746,8 @@ msgid "is not between"
 msgstr "não está entre"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Expand"
 msgstr "Expandir"
 
@@ -1709,7 +1710,7 @@ msgstr "Ainda não há dados"
 msgid "Go to Privacy log"
 msgstr "Ir para o registro de privacidade"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "Search tables and views"
 msgstr "Pesquisar tabelas e visualizações"
 
@@ -2337,7 +2338,7 @@ msgstr "Medir distância e área"
 msgid "Filter data"
 msgstr "Filtrar dados"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Collapse Postgres"
 msgstr "Recolher Postgres"
 
@@ -2590,7 +2591,7 @@ msgstr "A cópia publicada ainda atende ao público anterior. Use o botão abaix
 msgid "Hide tutorial"
 msgstr "Ocultar tutorial"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 msgid "Username"
 msgstr "Nome de usuário"
 
@@ -2688,7 +2689,7 @@ msgstr "Dimensionado pelo valor"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
 msgid "Label"
 msgstr "Rótulo"
 
@@ -2895,7 +2896,7 @@ msgstr "{0} e mais {remainingCount}, nomeando a página e o documento"
 msgid "Not in the list"
 msgstr "Não está na lista"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
 msgid "Connect to a database"
 msgstr "Conectar a um banco de dados"
 
@@ -2919,7 +2920,7 @@ msgstr "Remover {valueName}"
 
 #: src/routes/signin.tsx
 #: src/routes/update-password.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 #: src/views/ProfileView/PasswordSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Password"
@@ -3417,7 +3418,7 @@ msgid "Avandar can't import a Google Doc or a Slides deck. Paste a link to a "
 msgstr "O Avandar não pode importar um Google Doc ou uma apresentação do Google "
 "Slides. Cole um link para um arquivo CSV, Excel ou PDF."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Host"
 msgstr "Host"
 
@@ -4109,7 +4110,7 @@ msgstr "Armazenamento"
 msgid "Publish it"
 msgstr "Publicar"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
 msgid "Prod reporting replica"
 msgstr "Réplica de produção para relatórios"
 
@@ -4264,7 +4265,7 @@ msgstr "Os recursos dele foram removidos deste workspace."
 msgid "Made from"
 msgstr "Criado a partir de"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Expand Postgres"
 msgstr "Expandir Postgres"
 
@@ -4589,7 +4590,7 @@ msgstr "Seu workspace está no plano Free, que permite compartilhar ou publicar 
 "um dashboard. Faça upgrade para o plano Starter ou Impact para "
 "compartilhar quantos dashboards quiser."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable"
 msgstr "Desativar"
@@ -5019,7 +5020,7 @@ msgstr "O suporte de geometria ainda está sendo baixado. Isso pode levar um "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal.tsx
@@ -5935,7 +5936,7 @@ msgid "The datasets that use this dictionary failed to load. Please try again "
 msgstr "Os conjuntos de dados que usam este dicionário não foram carregados. "
 "Tente novamente mais tarde ou entre em contato com o suporte."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "Table or view to import"
 msgstr "Tabela ou visualização a importar"
 
@@ -6943,7 +6944,8 @@ msgid "Apply every global filter on the dashboard."
 msgstr "Aplicar todos os filtros globais no painel."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Collapse"
 msgstr "Colapsar"
 
@@ -7411,7 +7413,7 @@ msgstr "Avançar"
 msgid "Fields that come from datasets"
 msgstr "Campos que vêm de conjuntos de dados"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Port"
 msgstr "Porta"
 
@@ -7526,7 +7528,7 @@ msgstr "é verdadeiro"
 msgid "URL"
 msgstr "URL"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "db.example.org"
 msgstr "db.example.org"
 
@@ -7808,7 +7810,7 @@ msgid "Draw a region on the page"
 msgstr "Desenhe uma região na página"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsImportView.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 msgid "Connect"
 msgstr "Conectar"
 
@@ -8404,8 +8406,8 @@ msgstr "Partes deste SQL não puderam ser representadas no formulário Manual. O
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "Database"
 msgstr "Banco de dados"
@@ -9236,7 +9238,7 @@ msgstr "Seu espaço de trabalho está no plano Gratuito, que suporta até 2 "
 msgid "Options (comma-separated, for select modes)"
 msgstr "Opções (separadas por vírgula, para modos de seleção)"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorAccordion.tsx
 msgid "Postgres"
 msgstr "Postgres"
 
@@ -9678,6 +9680,10 @@ msgstr "Conjunto de dados salvo com sucesso!"
 #: src/views/OntologyDesignerApp/ConceptMetaView/index.tsx
 msgid "Attributes"
 msgstr "Atributos"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/PostgresHeaderAction.tsx
+msgid "Loading saved databases"
+msgstr "Carregando bancos de dados salvos"
 
 #: src/views/GisApp/panels/LayerInspector/StyleSection/ClusterControls.tsx
 msgid "Cluster radius"
@@ -10748,7 +10754,7 @@ msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "Não foi possível carregar alguns plugins. Recarregue a página para "
 "tentar novamente."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "No tables or views were found in this database. Check that the database "
 "user has permission to read the schemas you want to import."
 msgstr "Nenhuma tabela ou visualização foi encontrada neste banco de dados. "
@@ -11151,7 +11157,7 @@ msgstr "Multiplicar"
 msgid "{datasetName} is already up to date."
 msgstr "{datasetName} já está atualizado."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 msgid "The database user should ideally have read-only access to the table or "
 "view you plan to import."
 msgstr "O usuário do banco de dados deve, idealmente, ter acesso somente "
@@ -12902,7 +12908,7 @@ msgstr "Pessoas com acesso"
 msgid "Google Sheets"
 msgstr "Google Sheets"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "+ New database"
 msgstr "+ Novo banco de dados"
 
@@ -13083,11 +13089,11 @@ msgstr "O limite de conjuntos de dados do seu plano foi atingido, portanto não 
 msgid "Install"
 msgstr "Instalar"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
 msgstr "Exigir"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorStatus.tsx
 msgid "Import a table or view from a database your organization runs"
 msgstr "Importar uma tabela ou visualização de um banco de dados operado pela "
 "sua organização"
@@ -14567,7 +14573,7 @@ msgstr "Obrigado pelo seu interesse!"
 msgid "Case type"
 msgstr "Tipo de caso"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
 msgid "Loading preview..."
 msgstr "Carregando a prévia..."
 
@@ -14840,8 +14846,8 @@ msgid "Avandar couldn't check your access to the combined dataset. Reload the "
 msgstr "O Avandar não conseguiu verificar seu acesso ao conjunto de dados "
 "combinado. Recarregue a página e tente novamente."
 
-#. placeholder {0}: load.savedConnections?.length ?? 0
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#. placeholder {0}: savedConnections.length
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorStatus.tsx
 msgid "{0, plural, one {# saved database available} other {# saved databases "
 "available}}"
 msgstr "{0, plural, one {# banco de dados salvo disponível} other {# bancos de "
@@ -15515,7 +15521,7 @@ msgstr "Qual campo deve ser usado como nome de um {singularConceptName}?"
 msgid "Delete {name}"
 msgstr "Excluir {name}"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
 msgid "Loading tables and views..."
 msgstr "Carregando tabelas e visualizações..."
 
@@ -16317,7 +16323,7 @@ msgid "The field for {attributeTitle} has the wrong type. It needs: "
 msgstr "O campo de {attributeTitle} tem o tipo incorreto. Ele precisa ser: "
 "{typeLabel}."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "SSL mode"
 msgstr "Modo SSL"
 

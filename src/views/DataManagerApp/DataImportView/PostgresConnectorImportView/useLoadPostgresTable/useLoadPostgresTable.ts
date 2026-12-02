@@ -1,5 +1,5 @@
 import { useMutation } from "@avandar/query-hooks";
-import { propEq } from "@avandar/utils";
+import { isNonEmptyArray, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DatabaseConnectionClient } from "@/clients/connections/DatabaseConnectionClient";
@@ -11,86 +11,20 @@ import { previewPostgresRelation } from "@/views/DataManagerApp/DataImportView/P
 import { testAndSavePostgresConnection } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/testAndSavePostgresConnection";
 import { useLatestRequest } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLatestRequest";
 import type { DatabaseConnection } from "$/models/connections/DatabaseConnection/DatabaseConnection";
-import type { PostgresDatabaseConnection } from "$/models/connections/PostgresDatabaseConnection/PostgresDatabaseConnection";
 import type { PostgresTableDataset } from "$/models/datasets/PostgresTableDataset/PostgresTableDataset";
 import type { PostgresDatabaseConnectionWithDetails } from "@/clients/connections/DatabaseConnectionClient";
 import type { PostgresTableDataSourceMetadata } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
 import type { FileParseOptions } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset";
+import type {
+  PostgresConnectionError,
+  PostgresConnectionFormValues,
+  PostgresTableLoad,
+} from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable.types";
 import type { I18n } from "@lingui/core";
 import type {
   ConnectorErrorCode,
   ConnectorRelation,
 } from "@sbfn/connectors/Connector";
-
-/**
- * The connection form's own fields - never retained once test-and-save
- * succeeds.
- */
-export type PostgresConnectionFormValues = {
-  name: string;
-  host: string;
-  port: number;
-  databaseName: string;
-  username: string;
-  password: string;
-  sslMode: PostgresDatabaseConnection.SslMode;
-};
-
-/**
- * The error shape surfaced inline under the connection form. Retains
- * nothing - the form keeps its own field state.
- */
-export type PostgresConnectionError = {
-  code: ConnectorErrorCode | undefined;
-  title: string;
-  message: string;
-};
-
-/** `useLoadPostgresTable`'s return value: connection/relation/preview state. */
-export type PostgresTableLoad = {
-  /** Every saved Postgres connection in this workspace, for the picker. */
-  savedConnections: PostgresDatabaseConnectionWithDetails[] | undefined;
-  isLoadingSavedConnections: boolean;
-
-  /**
-   * The connection currently in play - an existing saved connection, or
-   * `undefined` while collapsed with no connection selected yet. `"new"` means
-   * the inline connection form is open.
-   */
-  selectedConnectionId: DatabaseConnection.Id | "new" | undefined;
-  onSelectConnection: (id: DatabaseConnection.Id | "new") => void;
-
-  /**
-   * Clears the active selection and cancels in-flight requests, returning the
-   * connector to its collapsed idle state.
-   */
-  onClearSelection: () => void;
-
-  /**
-   * Submits the connection form. Also the "test" - a successful response
-   * is the proof.
-   */
-  onSubmitConnectionForm: (values: PostgresConnectionFormValues) => void;
-  isTestingConnection: boolean;
-  connectionError: PostgresConnectionError | undefined;
-
-  /** The relation (table/view) list for the active connection, once known. */
-  relations: ConnectorRelation[] | undefined;
-  isLoadingRelations: boolean;
-
-  selectedRelationId: string | undefined;
-  onSelectRelation: (relationId: string) => void;
-  isLoadingPreview: boolean;
-
-  previewRows: Array<Record<string, unknown>> | undefined;
-  dataSourceMetadata: PostgresTableDataSourceMetadata | undefined;
-  setDataSourceMetadata: (
-    metadata: PostgresTableDataSourceMetadata | undefined,
-  ) => void;
-
-  isLoadingPostgresTable: boolean;
-  onRequestDataReparse: (parseOptions: FileParseOptions) => Promise<void>;
-};
 
 type ListRelationsVariables = { connectionId: DatabaseConnection.Id };
 
@@ -205,6 +139,9 @@ export function useLoadPostgresTable(): PostgresTableLoad {
   );
 
   const hasAutoSelectedRef = useRef(false);
+  const lastSavedConnectionIdRef = useRef<DatabaseConnection.Id | undefined>(
+    undefined,
+  );
 
   // Defaults the picker to the most-recently-verified saved connection, and
   // eagerly lists its tables, so a returning user sees the table picker
@@ -215,14 +152,14 @@ export function useLoadPostgresTable(): PostgresTableLoad {
       if (
         hasAutoSelectedRef.current ||
         selectedConnectionId !== undefined ||
-        !savedConnections ||
-        savedConnections.length === 0
+        !isNonEmptyArray(savedConnections)
       ) {
         return;
       }
       hasAutoSelectedRef.current = true;
       const mostRecent = _getMostRecentConnection(savedConnections);
       if (mostRecent) {
+        lastSavedConnectionIdRef.current = mostRecent.connection.id;
         setSelectedConnectionId(mostRecent.connection.id);
         requestRelations(mostRecent.connection.id);
       }
@@ -247,10 +184,13 @@ export function useLoadPostgresTable(): PostgresTableLoad {
       if (!latestSubmitRequest.isLatest(variables)) {
         return;
       }
+      const savedConnectionId = result.connectionId as DatabaseConnection.Id;
+      hasAutoSelectedRef.current = true;
+      lastSavedConnectionIdRef.current = savedConnectionId;
       latestListRequest.forget();
       latestPreviewRequest.forget();
       setConnectionError(undefined);
-      setSelectedConnectionId(result.connectionId as DatabaseConnection.Id);
+      setSelectedConnectionId(savedConnectionId);
       setRelations(result.relations);
     },
     onError: (error: unknown, variables) => {
@@ -287,30 +227,7 @@ export function useLoadPostgresTable(): PostgresTableLoad {
     [latestPreviewRequest, previewRelation],
   );
 
-  const onSelectConnection = useCallback(
-    (id: DatabaseConnection.Id | "new") => {
-      setSelectedConnectionId(id);
-      setConnectionError(undefined);
-      setRelations(undefined);
-      setSelectedRelationId(undefined);
-      setDataSourceMetadata(undefined);
-      latestListRequest.forget();
-      latestPreviewRequest.forget();
-      latestSubmitRequest.forget();
-      if (id !== "new") {
-        requestRelations(id);
-      }
-    },
-    [
-      latestListRequest,
-      latestPreviewRequest,
-      latestSubmitRequest,
-      requestRelations,
-    ],
-  );
-
-  const onClearSelection = useCallback(() => {
-    setSelectedConnectionId(undefined);
+  const clearActiveConnectionState = useCallback(() => {
     setConnectionError(undefined);
     setRelations(undefined);
     setSelectedRelationId(undefined);
@@ -319,6 +236,42 @@ export function useLoadPostgresTable(): PostgresTableLoad {
     latestPreviewRequest.forget();
     latestSubmitRequest.forget();
   }, [latestListRequest, latestPreviewRequest, latestSubmitRequest]);
+
+  const onSelectConnection = useCallback(
+    (id: DatabaseConnection.Id | "new") => {
+      hasAutoSelectedRef.current = true;
+      if (id !== "new") {
+        lastSavedConnectionIdRef.current = id;
+      }
+      setSelectedConnectionId(id);
+      clearActiveConnectionState();
+      if (id !== "new") {
+        requestRelations(id);
+      }
+    },
+    [clearActiveConnectionState, requestRelations],
+  );
+
+  const onCancelConnectionForm = useCallback(() => {
+    hasAutoSelectedRef.current = true;
+    if (isNonEmptyArray(savedConnections)) {
+      const rememberedConnection =
+        lastSavedConnectionIdRef.current !== undefined
+          ? savedConnections.find(
+              propEq("connection.id", lastSavedConnectionIdRef.current),
+            )
+          : undefined;
+      const fallbackConnectionId =
+        rememberedConnection?.connection.id ??
+        _getMostRecentConnection(savedConnections)?.connection.id;
+      if (fallbackConnectionId) {
+        onSelectConnection(fallbackConnectionId);
+        return;
+      }
+    }
+    setSelectedConnectionId(undefined);
+    clearActiveConnectionState();
+  }, [clearActiveConnectionState, onSelectConnection, savedConnections]);
 
   const onSubmitConnectionForm = useCallback(
     (values: PostgresConnectionFormValues) => {
@@ -383,7 +336,7 @@ export function useLoadPostgresTable(): PostgresTableLoad {
     isLoadingSavedConnections,
     selectedConnectionId,
     onSelectConnection,
-    onClearSelection,
+    onCancelConnectionForm,
     onSubmitConnectionForm,
     isTestingConnection,
     connectionError,
@@ -399,3 +352,9 @@ export function useLoadPostgresTable(): PostgresTableLoad {
     onRequestDataReparse,
   };
 }
+
+export type {
+  PostgresConnectionError,
+  PostgresConnectionFormValues,
+  PostgresTableLoad,
+} from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable.types";

@@ -132,6 +132,33 @@ export function renderWithProviders(
   });
 }
 
+/** A saved Postgres database stub with one relation (`public.orders`). */
+export function mockSavedReplicaWithOrders(): void {
+  getAllPostgresMock.mockReturnValue([
+    {
+      connection: {
+        id: "20000000-0000-4000-8000-000000000001",
+        name: "Prod reporting replica",
+      },
+      postgres: {
+        host: "db.example.org",
+        port: 5432,
+        databaseName: "reporting",
+        lastVerifiedAt: new Date().toISOString(),
+      },
+    },
+  ]);
+  apiGetMock.mockResolvedValue({
+    relations: [
+      {
+        relationId: "public.orders",
+        label: "public.orders",
+        kind: "table",
+      },
+    ],
+  });
+}
+
 /** Resets every mock to a workspace with no saved databases. */
 export function resetPostgresConnectorImportViewMocks(): void {
   vi.mocked(useCurrentWorkspace).mockReturnValue({

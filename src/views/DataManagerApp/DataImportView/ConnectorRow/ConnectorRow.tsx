@@ -1,5 +1,9 @@
 import { Box, Collapse, Stack, Text } from "@mantine/core";
 import { useId } from "react";
+import {
+  ANIMATION_DURATION_MS,
+  ANIMATION_EASING,
+} from "@/config/Theme/AnimationTheme/AnimationTheme";
 import css from "@/views/DataManagerApp/DataImportView/ConnectorRow/ConnectorRow.module.css";
 import type { ReactNode } from "react";
 
@@ -77,8 +81,8 @@ export function ConnectorRow({
         >
           <Collapse
             expanded={isExpanded}
-            transitionDuration={200}
-            transitionTimingFunction="cubic-bezier(0.16, 1, 0.3, 1)"
+            transitionDuration={ANIMATION_DURATION_MS.normal}
+            transitionTimingFunction={ANIMATION_EASING.out}
           >
             <div className={css.connectorRowPanel}>{children}</div>
           </Collapse>
