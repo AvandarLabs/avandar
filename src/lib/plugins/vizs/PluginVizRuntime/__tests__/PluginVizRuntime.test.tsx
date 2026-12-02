@@ -1,18 +1,21 @@
-import { definePlugin, useT } from "@avandar/plugin-sdk";
+import { definePlugin } from "@avandar/plugin-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  CaseDots,
+  CrashingChart,
+  ERROR_FALLBACK_TEXT,
+  makeCaseBarsFromRows,
+  SAMPLE_VIZ_INPUT,
+  SAMPLE_VIZ_MESSAGES,
+} from "@/lib/plugins/vizs/PluginVizRuntime/__tests__/PluginVizRuntime.fixtures";
 import { PluginVizRuntime } from "@/lib/plugins/vizs/PluginVizRuntime/PluginVizRuntime";
 import { cleanup, render, screen } from "@/test-utils";
 import type { PluginCodeModule } from "@/lib/plugins/PluginIndex.types";
 import type { PluginVizTransformOutcome } from "@/lib/plugins/vizs/PluginVizRuntime/PluginVizRuntime";
 import type {
-  PluginVizComponentProps,
-  PluginVizContext,
   PluginVizDefinition,
-  PluginVizInput,
   PluginVizTransform,
-  PluginVizTransformResult,
 } from "@avandar/plugin-sdk";
-import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => {
   return { size: { width: 640, height: 360 } };
@@ -33,58 +36,6 @@ vi.mock("@/utils/Logger", () => {
   return { Logger: { error: vi.fn() } };
 });
 
-const INPUT: PluginVizInput = {
-  rows: [
-    { region: "North", cases: 3 },
-    { region: "South", cases: 5 },
-  ],
-  columns: [
-    { name: "region", dataType: "varchar" },
-    { name: "cases", dataType: "bigint" },
-  ],
-  settings: { labelColumn: "region" },
-  isTruncated: false,
-};
-
-const MESSAGES = {
-  en: { "series.cases": "Cases", heading: "Cases by region" },
-  es: { "series.cases": "Casos", heading: "Casos por región" },
-};
-
-const ERROR_FALLBACK_TEXT = "Case dots couldn't render";
-
-function _makeCaseBarsFromRows(
-  input: PluginVizInput,
-  context: PluginVizContext,
-): PluginVizTransformResult {
-  return {
-    rows: input.rows.map((row) => {
-      return { region: row.region, cases: row.cases, locale: context.locale };
-    }),
-    chart: {
-      kind: "bar",
-      xColumn: "region",
-      series: [{ column: "cases", label: context.i18n.t("series.cases") }],
-    },
-  };
-}
-
-function CaseDots({ width, height, rows }: PluginVizComponentProps): ReactNode {
-  const t = useT();
-  return (
-    <div
-      data-testid="case-dots"
-      data-size={`${width}x${height}`}
-      data-row-count={rows.length}
-    >
-      {t("heading")}
-    </div>
-  );
-}
-
-function CrashingChart(): ReactNode {
-  throw new Error("chart crashed");
-}
 
 function _runTransform(options: {
   definition: PluginVizDefinition;
@@ -93,8 +44,8 @@ function _runTransform(options: {
   return PluginVizRuntime.runPluginVizTransform({
     definition: options.definition,
     vizId: "case-bars",
-    input: INPUT,
-    messages: MESSAGES,
+    input: SAMPLE_VIZ_INPUT,
+    messages: SAMPLE_VIZ_MESSAGES,
     locale: options.locale ?? "en",
   });
 }
@@ -124,8 +75,8 @@ function _renderComponentView(options: {
     <PluginVizComponentView
       definition={options.definition}
       vizId="case-dots"
-      input={INPUT}
-      messages={MESSAGES}
+      input={SAMPLE_VIZ_INPUT}
+      messages={SAMPLE_VIZ_MESSAGES}
       locale={options.locale ?? "en"}
       pluginName="Case charts"
       errorFallback={<p>{ERROR_FALLBACK_TEXT}</p>}
@@ -135,7 +86,7 @@ function _renderComponentView(options: {
 
 describe("PluginVizRuntime.runPluginVizTransform", () => {
   it("returns a bar config built from the transform's chart spec", () => {
-    expect(_runTransformFunction(_makeCaseBarsFromRows)).toMatchObject({
+    expect(_runTransformFunction(makeCaseBarsFromRows)).toMatchObject({
       status: "ok",
       uiVizConfig: {
         vizType: "bar",
@@ -146,7 +97,7 @@ describe("PluginVizRuntime.runPluginVizTransform", () => {
   });
 
   it("returns the transform's rows to draw", () => {
-    expect(_runTransformFunction(_makeCaseBarsFromRows)).toMatchObject({
+    expect(_runTransformFunction(makeCaseBarsFromRows)).toMatchObject({
       rows: [
         { region: "North", cases: 3 },
         { region: "South", cases: 5 },
@@ -157,7 +108,7 @@ describe("PluginVizRuntime.runPluginVizTransform", () => {
   it("gives the transform a translator for the requested locale", () => {
     expect(
       _runTransform({
-        definition: { transform: _makeCaseBarsFromRows },
+        definition: { transform: makeCaseBarsFromRows },
         locale: "es",
       }),
     ).toMatchObject({ uiVizConfig: { series: [{ label: "Casos" }] } });
@@ -166,7 +117,7 @@ describe("PluginVizRuntime.runPluginVizTransform", () => {
   it("gives the transform the requested locale", () => {
     expect(
       _runTransform({
-        definition: { transform: _makeCaseBarsFromRows },
+        definition: { transform: makeCaseBarsFromRows },
         locale: "es",
       }),
     ).toMatchObject({ rows: [{ locale: "es" }, { locale: "es" }] });
@@ -283,14 +234,14 @@ describe("PluginVizRuntime.runPluginVizTransform", () => {
 describe("PluginVizRuntime.getPluginVizDefinitionFromCodeModule", () => {
   const CODE_MODULE: PluginCodeModule = {
     definition: definePlugin({
-      vizTypes: { "case-bars": { transform: _makeCaseBarsFromRows } },
+      vizTypes: { "case-bars": { transform: makeCaseBarsFromRows } },
     }),
-    messages: MESSAGES,
+    messages: SAMPLE_VIZ_MESSAGES,
   };
 
   it("returns the chart definition the code module declares for the id", () => {
     expect(_getDefinition(CODE_MODULE)).toEqual({
-      transform: _makeCaseBarsFromRows,
+      transform: makeCaseBarsFromRows,
     });
   });
 
@@ -306,7 +257,7 @@ describe("PluginVizRuntime.getPluginVizDefinitionFromCodeModule", () => {
     expect(
       _getDefinition({
         definition: { vizTypes: { "case-bars": {} } },
-        messages: MESSAGES,
+        messages: SAMPLE_VIZ_MESSAGES,
       }),
     ).toBeUndefined();
   });
@@ -321,7 +272,7 @@ describe("PluginVizRuntime.getPluginVizDefinitionFromCodeModule", () => {
             throw new Error("hostile getter");
           },
         },
-        messages: MESSAGES,
+        messages: SAMPLE_VIZ_MESSAGES,
       }),
     ).toBeUndefined();
   });
@@ -334,7 +285,7 @@ describe("PluginVizRuntime.getPluginVizDefinitionFromCodeModule", () => {
           commands: {},
           vizTypes: { "case-bars": { transform: "nope" } },
         },
-        messages: MESSAGES,
+        messages: SAMPLE_VIZ_MESSAGES,
       }),
     ).toBeUndefined();
   });
@@ -393,7 +344,7 @@ describe("PluginVizRuntime.PluginVizComponentView", () => {
 
   it("shows the error fallback for a chart that has no component", () => {
     _renderComponentView({
-      definition: { transform: _makeCaseBarsFromRows },
+      definition: { transform: makeCaseBarsFromRows },
     });
 
     expect(screen.getByText(ERROR_FALLBACK_TEXT)).toBeInTheDocument();

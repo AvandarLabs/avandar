@@ -1,4 +1,3 @@
-import { PluginError } from "@avandar/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
@@ -18,7 +17,7 @@ import type {
   PluginDataSlot,
   PluginManifest,
 } from "@avandar/plugin-manifest/runtime";
-import type { QueryHandle } from "@avandar/plugin-sdk";
+import type { PluginError, QueryHandle } from "@avandar/plugin-sdk";
 import type { MockInstance } from "vitest";
 
 const {
@@ -82,85 +81,20 @@ const { getDataSlotBindingStatus: actualGetStatus } = await vi.importActual<
 const { makeDataSlotApiForInvocation } =
   await import("@/lib/plugins/dataSlots/makeDataSlotApiForInvocation/makeDataSlotApiForInvocation");
 
-const WORKSPACE_ID = "workspace_1" as Workspace.Id;
-const CONCEPT_ID = "concept_cases" as Concept.Id;
-
-const CASES_SLOT: PluginDataSlot = {
-  title: "%slot.cases.title%",
-  required: false,
-  attributes: {
-    onsetDate: {
-      type: "date",
-      title: "%slot.cases.onsetDate%",
-      required: true,
-    },
-    district: {
-      type: "geo.admin2",
-      title: "%slot.cases.district%",
-      required: false,
-    },
-  },
-};
-
-const DATA_SLOTS: PluginManifest["dataSlots"] = { cases: CASES_SLOT };
-
-const INSTALLATION = {
-  id: "installation_1",
-  workspaceId: WORKSPACE_ID,
-} as PluginInstallation.T;
-
-const MANIFEST_MODULE = {
-  manifest: { dataSlots: DATA_SLOTS, permissions: ["data:slots"] },
-} as PluginManifestModule;
-
-const INSTALLED_ROW = {
-  isEnabled: true,
-  grantedPermissions: ["data:slots"],
-} as PluginInstallation.T;
-
-const PLUGIN = {
-  installation: INSTALLATION,
-  manifestModule: MANIFEST_MODULE,
-} as ActivePlugin;
-
-const ONSET_FIELD = {
-  id: "attr_onset",
-  columnName: "Onset date",
-  label: "Onset date",
-  dataType: "timestamp",
-} as const;
-
-const DISTRICT_FIELD = {
-  id: "attr_district",
-  columnName: "District name",
-  label: "District name",
-  dataType: "varchar",
-} as const;
-
-const SOURCE: DataSlotSource = {
-  kind: "concept",
-  conceptId: CONCEPT_ID,
-  name: "Measles cases",
-  fields: [ONSET_FIELD, DISTRICT_FIELD],
-};
-
-function _makeBinding(
-  overrides: Partial<PluginDataSlotBinding.T> = {},
-): PluginDataSlotBinding.T {
-  return {
-    sourceType: "concept",
-    conceptId: CONCEPT_ID,
-    datasetId: undefined,
-    attributeMap: { onsetDate: ONSET_FIELD.id },
-    ...overrides,
-  } as PluginDataSlotBinding.T;
-}
-
-function _makeRows(rowCount: number): Array<{ onsetDate: string }> {
-  return Array.from({ length: rowCount }, () => {
-    return { onsetDate: "2026-01-05" };
-  });
-}
+import {
+  CONCEPT_ID,
+  DISTRICT_FIELD,
+  getQuerySlotError,
+  INSTALLED_ROW,
+  INSTALLATION,
+  makeTestSlotBinding,
+  makeTestSlotRows,
+  MANIFEST_MODULE,
+  ONSET_FIELD,
+  PLUGIN,
+  SOURCE,
+  WORKSPACE_ID,
+} from "@/lib/plugins/dataSlots/makeDataSlotApiForInvocation/__tests__/makeDataSlotApiForInvocation.fixtures";
 
 function _makeApi(): DataSlotInvocationApi {
   return makeDataSlotApiForInvocation({
@@ -169,28 +103,22 @@ function _makeApi(): DataSlotInvocationApi {
   });
 }
 
-async function _getQuerySlotError(slotId: string): Promise<PluginError> {
-  const error = await _makeApi()
-    .querySlot(slotId)
-    .catch((rejection: unknown) => {
-      return rejection;
-    });
-  expect(error).toBeInstanceOf(PluginError);
-  return error as PluginError;
+function _getQuerySlotError(slotId: string): Promise<PluginError> {
+  return getQuerySlotError(_makeApi(), slotId);
 }
 
 let consoleErrorSpy: MockInstance;
 
-describe("makeDataSlotApiForInvocation", () => {
+describe("makeDataSlotApiForInvocation: lifecycle", () => {
   beforeEach(() => {
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {
       return undefined;
     });
     statusMock.mockImplementation(actualGetStatus);
     getInstallationMock.mockResolvedValue(INSTALLED_ROW);
-    getBindingsMock.mockResolvedValue([_makeBinding()]);
+    getBindingsMock.mockResolvedValue([makeTestSlotBinding()]);
     loadSourceMock.mockResolvedValue(SOURCE);
-    runQueryMock.mockResolvedValue({ data: _makeRows(2) });
+    runQueryMock.mockResolvedValue({ data: makeTestSlotRows(2) });
     openModalMock.mockResolvedValue(undefined);
   });
 
@@ -199,208 +127,6 @@ describe("makeDataSlotApiForInvocation", () => {
     vi.restoreAllMocks();
   });
 
-  describe("querySlot", () => {
-    it("rejects a slot id the manifest does not declare with InvalidSlot", async () => {
-      const error = await _getQuerySlotError("deaths");
-
-      expect(error.code).toBe("InvalidSlot");
-    });
-
-    it("rejects a slot id inherited from Object with InvalidSlot", async () => {
-      const error = await _getQuerySlotError("constructor");
-
-      expect(error.code).toBe("InvalidSlot");
-    });
-
-    it("reads only this install's binding for the slot", async () => {
-      await _makeApi().querySlot("cases");
-
-      expect(getBindingsMock).toHaveBeenCalledWith({
-        where: {
-          installation_id: { eq: INSTALLATION.id },
-          slot_id: { eq: "cases" },
-        },
-      });
-    });
-
-    it("rejects a slot with no binding with SlotNotBound", async () => {
-      getBindingsMock.mockResolvedValue([]);
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.code).toBe("SlotNotBound");
-    });
-
-    it("rejects a binding whose source was deleted with SlotBroken", async () => {
-      getBindingsMock.mockResolvedValue([
-        _makeBinding({ conceptId: undefined }),
-      ]);
-      loadSourceMock.mockResolvedValue(undefined);
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.code).toBe("SlotBroken");
-    });
-
-    it("names the attribute and the reason in a SlotBroken message", async () => {
-      getBindingsMock.mockResolvedValue([_makeBinding({ attributeMap: {} })]);
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.message).toBe(
-        'The "cases" data slot cannot be read: "onsetDate" is required and has no field.',
-      );
-    });
-
-    it("keeps workspace field names out of a SlotBroken message", async () => {
-      getBindingsMock.mockResolvedValue([
-        _makeBinding({
-          attributeMap: {
-            onsetDate: DISTRICT_FIELD.id,
-            district: "attr_deleted",
-          },
-        }),
-      ]);
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.message).toBe(
-        'The "cases" data slot cannot be read: "onsetDate" is bound to a field whose type no longer fits; "district" is bound to a field that no longer exists.',
-      );
-    });
-
-    it("rejects a bound source the user cannot read with PermissionDenied", async () => {
-      loadSourceMock.mockResolvedValue(undefined);
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.code).toBe("PermissionDenied");
-    });
-
-    it("rejects a query outside the workspace's relations with PermissionDenied", async () => {
-      runQueryMock.mockRejectedValue(
-        new WorkspaceRelationsDeniedError({
-          workspaceId: WORKSPACE_ID,
-          deniedDatasetIds: ["dataset_other" as Dataset.Id],
-        }),
-      );
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.code).toBe("PermissionDenied");
-    });
-
-    it("rejects a case type whose records the user cannot reach with PermissionDenied", async () => {
-      runQueryMock.mockRejectedValue(
-        new ConceptRelationDeniedError({
-          conceptId: "concept_1" as Concept.Id,
-          deniedDatasetIds: ["dataset_other" as Dataset.Id],
-        }),
-      );
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.code).toBe("PermissionDenied");
-    });
-
-    it("reports any other query failure generically and keeps its text from the plugin", async () => {
-      const queryError = new Error(
-        'Binder Error: column "Onset date" of concept_0b6f4f0e has value "Maria Lopez"',
-      );
-      runQueryMock.mockRejectedValue(queryError);
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.code).toBe("CommandFailed");
-      expect(error.message).toBe("The data slot could not be read.");
-      expect(error.message).not.toMatch(/concept_|Onset date|Maria/);
-    });
-
-    it("logs the original query failure on the host", async () => {
-      const queryError = new Error("DuckDB is not ready");
-      runQueryMock.mockRejectedValue(queryError);
-
-      await _getQuerySlotError("cases");
-
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.any(String),
-        queryError,
-      );
-    });
-
-    it.each([
-      [
-        "loading the source",
-        () => {
-          return loadSourceMock;
-        },
-      ],
-      [
-        "fetching the bindings",
-        () => {
-          return getBindingsMock;
-        },
-      ],
-      [
-        "computing the binding status",
-        () => {
-          return statusMock;
-        },
-      ],
-    ])("reports a failure %s generically", async (_step, getMock) => {
-      getMock().mockImplementation(() => {
-        throw new Error('relation "bindings" row 77');
-      });
-
-      const error = await _getQuerySlotError("cases");
-
-      expect(error.code).toBe("CommandFailed");
-      expect(error.message).toBe("The data slot could not be read.");
-    });
-
-    it("queries one row more than it keeps, in the install's workspace", async () => {
-      await _makeApi().querySlot("cases");
-
-      expect(runQueryMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          workspaceId: WORKSPACE_ID,
-          sql: expect.stringContaining(`LIMIT ${QUERY_SLOT_MAX_ROWS + 1}`),
-        }),
-      );
-    });
-
-    it("names each column by its attribute key, typed by its bound field or its attribute", async () => {
-      const result = await _makeApi().querySlot("cases");
-
-      expect(result.columns).toEqual([
-        { name: "onsetDate", dataType: "timestamp" },
-        { name: "district", dataType: "varchar" },
-      ]);
-    });
-
-    it("counts the rows it read when the slot fits under the limit", async () => {
-      const result = await _makeApi().querySlot("cases");
-
-      expect(result).toMatchObject({ rowCount: 2, isTruncated: false });
-    });
-
-    it("keeps the first rows up to the limit and reports truncation past it", async () => {
-      runQueryMock.mockResolvedValue({
-        data: _makeRows(QUERY_SLOT_MAX_ROWS + 1),
-      });
-      const api = _makeApi();
-
-      const result = await api.querySlot("cases");
-
-      expect(result).toMatchObject({
-        rowCount: QUERY_SLOT_MAX_ROWS,
-        isTruncated: true,
-      });
-      expect(api.getSlotRows(result.queryHandle)).toHaveLength(
-        QUERY_SLOT_MAX_ROWS,
-      );
-    });
-  });
 
   describe("when the plugin is no longer installed", () => {
     it.each([
@@ -492,7 +218,7 @@ describe("makeDataSlotApiForInvocation", () => {
         })
         .mockImplementationOnce(async () => {
           events.push("second start");
-          return { data: _makeRows(1) };
+          return { data: makeTestSlotRows(1) };
         });
       const api = _makeApi();
 
@@ -503,7 +229,7 @@ describe("makeDataSlotApiForInvocation", () => {
       await vi.waitFor(() => {
         expect(events).toEqual(["first start"]);
       });
-      firstQuery.resolve({ data: _makeRows(2) });
+      firstQuery.resolve({ data: makeTestSlotRows(2) });
       await calls;
 
       expect(events).toEqual(["first start", "first end", "second start"]);
@@ -590,7 +316,7 @@ describe("makeDataSlotApiForInvocation", () => {
     it("hands no rows to a query that finished after the host went", async () => {
       runQueryMock.mockImplementation(async () => {
         PluginDrawerStore.clear();
-        return { data: _makeRows(2) };
+        return { data: makeTestSlotRows(2) };
       });
 
       const error = await _getQuerySlotError("cases");
@@ -608,17 +334,17 @@ describe("makeDataSlotApiForInvocation", () => {
   describe("getSlotRows", () => {
     it("keeps only the newest handles readable and still knows the evicted ones", async () => {
       runQueryMock.mockImplementation(async () => {
-        return { data: _makeRows(2) };
+        return { data: makeTestSlotRows(2) };
       });
       const api = _makeApi();
-      const handles: QueryHandle[] = [];
-      for (
-        let callIndex = 0;
-        callIndex <= MAX_LIVE_QUERY_HANDLES;
-        callIndex++
-      ) {
-        handles.push((await api.querySlot("cases")).queryHandle);
-      }
+      const results = await Promise.all(
+        Array.from({ length: MAX_LIVE_QUERY_HANDLES + 1 }, () => {
+          return api.querySlot("cases");
+        }),
+      );
+      const handles = results.map((result) => {
+        return result.queryHandle;
+      });
 
       const [oldestHandle, newestHandle] = [handles[0]!, handles.at(-1)!];
 
@@ -638,7 +364,7 @@ describe("makeDataSlotApiForInvocation", () => {
 
       const { queryHandle } = await api.querySlot("cases");
 
-      expect(api.getSlotRows(queryHandle)).toEqual(_makeRows(2));
+      expect(api.getSlotRows(queryHandle)).toEqual(makeTestSlotRows(2));
     });
 
     it("returns nothing for a handle another invocation's querySlot issued", async () => {
@@ -654,48 +380,4 @@ describe("makeDataSlotApiForInvocation", () => {
     });
   });
 
-  describe("openDataSlotBinding", () => {
-    it("opens the slot's binding modal, which decides what the user may do there", async () => {
-      await _makeApi().openDataSlotBinding("cases");
-
-      expect(openModalMock).toHaveBeenCalledWith({
-        pluginName: "Epidemiology",
-        manifestModule: MANIFEST_MODULE,
-        installation: INSTALLATION,
-        slotId: "cases",
-      });
-    });
-
-    it("resolves only once the binding modal closes", async () => {
-      const modalClosed = Promise.withResolvers<void>();
-      openModalMock.mockReturnValue(modalClosed.promise);
-      const onResolved = vi.fn();
-
-      const opening = _makeApi().openDataSlotBinding("cases").then(onResolved);
-      await vi.waitFor(() => {
-        expect(openModalMock).toHaveBeenCalled();
-      });
-      expect(onResolved).not.toHaveBeenCalled();
-      modalClosed.resolve();
-      await opening;
-
-      expect(onResolved).toHaveBeenCalledTimes(1);
-    });
-
-    it("rejects a slot id the manifest does not declare with InvalidSlot", async () => {
-      await expect(
-        _makeApi().openDataSlotBinding("deaths"),
-      ).rejects.toMatchObject({ code: "InvalidSlot" });
-    });
-
-    it("opens no binding modal for a slot id the manifest does not declare", async () => {
-      await _makeApi()
-        .openDataSlotBinding("deaths")
-        .catch(() => {
-          return undefined;
-        });
-
-      expect(openModalMock).not.toHaveBeenCalled();
-    });
-  });
 });
