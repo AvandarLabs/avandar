@@ -18,9 +18,8 @@
  */
 import { propEq } from "@avandar/utils";
 import { Box } from "@mantine/core";
-import { Fragment, useId, useMemo } from "react";
+import { useId } from "react";
 import {
-  Area,
   CartesianGrid,
   Legend,
   AreaChart as RechartsAreaChart,
@@ -29,21 +28,23 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  buildAreaAxisConfig,
+  buildAreaSeriesSpecs,
+  createAreaGradientElement,
+  createAreaSeriesElement,
+} from "@/lib/ui/viz/axis/buildAreaChartSpec";
 import { getAreaStackingFromLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/getAreaStackingFromLayout";
 import { useAreaChartStyleProps } from "@/lib/ui/viz/axis/useAreaChartStyleProps";
+import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
 import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
-import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
 import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
 import type { AreaSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
+import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
+import type { AreaSeriesRenderSpec } from "@/lib/ui/viz/axis/buildAreaChartSpec";
 import type { AreaLayout } from "@/lib/ui/viz/axis/getAreaStackingFromLayout/getAreaStackingFromLayout";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
-
-const DEFAULT_AREA_COLOR = "var(--mantine-color-blue-6)";
-const DEFAULT_AREA_FILL_OPACITY = 0.6;
-const DEFAULT_AREA_STROKE_WIDTH = 2;
-const DEFAULT_AREA_DOT_RADIUS = 4;
-const DEFAULT_AREA_CURVE = "monotone" as const;
 
 type Props = XYChartProps & {
   /**
@@ -52,6 +53,15 @@ type Props = XYChartProps & {
    * values separately.
    */
   layout?: AreaLayout;
+};
+
+type AreaChartSetup = {
+  allAreas: boolean;
+  labelFormatter: ((label: unknown) => string) | undefined;
+  styleProps: ChartStyleProps;
+  axisConfig: ReturnType<typeof buildAreaAxisConfig>;
+  seriesSpecs: AreaSeriesRenderSpec[];
+  stackOffset: "none" | "expand" | "sign";
 };
 
 const STACK_OFFSET_FOR_LAYOUT: Record<
@@ -64,201 +74,101 @@ const STACK_OFFSET_FOR_LAYOUT: Record<
   split: "sign",
 };
 
-export function AreaChart({
-  data,
-  xAxisKey,
-  series,
-  height = 500,
-  dateColumns,
-  dateFormat = "YYYY-MM-DD",
-  timezone,
-  withLegend = false,
-  chartStyle,
-  layout = "default",
-}: Props): JSX.Element {
-  const isDateAxis = dateColumns?.has(xAxisKey) ?? false;
+const BASE_X_AXIS_PROPS = { padding: X_AXIS_PADDING } as const;
+
+function _formatTooltipValue(value: unknown): string {
+  return formatChartNumber(value);
+}
+
+function useAreaChartSetup(props: Props): AreaChartSetup {
+  const layout = props.layout ?? "default";
   const gradientPrefix = useId();
-
-  const baseXAxisProps = useMemo(() => {
-    return { padding: X_AXIS_PADDING };
-  }, []);
-
-  const tickFormatter = useMemo(() => {
-    if (!isDateAxis) {
-      return undefined;
-    }
-    return (value: unknown): string => {
-      return formatQueryResultDate(value, { format: dateFormat, timezone });
-    };
-  }, [isDateAxis, dateFormat, timezone]);
-
-  const allAreas = series.every(propEq("renderAs", "area"));
-
+  const { tickFormatter, labelFormatter } = useDateAxisFormatters({
+    dateColumns: props.dateColumns,
+    xAxisKey: props.xAxisKey,
+    dateFormat: props.dateFormat ?? "YYYY-MM-DD",
+    timezone: props.timezone,
+  });
+  const allAreas = props.series.every(propEq("renderAs", "area"));
   const styleProps = useAreaChartStyleProps({
-    data,
-    series,
-    chartStyle,
-    xAxisKey,
+    data: props.data,
+    series: props.series,
+    chartStyle: props.chartStyle,
+    xAxisKey: props.xAxisKey,
     tickFormatter,
-    baseXAxisProps,
+    baseXAxisProps: BASE_X_AXIS_PROPS,
     layout,
     allAreas,
   });
-
-  const xLabelText = chartStyle?.xAxis?.label;
-  const yLabelText = chartStyle?.yAxis?.label;
-  const hasXLabel = xLabelText !== undefined && xLabelText !== "";
-  const hasYLabel = yLabelText !== undefined && yLabelText !== "";
-
-  const labelFormatter = useMemo(() => {
-    if (!isDateAxis) {
-      return undefined;
-    }
-    return (label: unknown): string => {
-      return formatQueryResultDate(label, { format: dateFormat, timezone });
-    };
-  }, [isDateAxis, dateFormat, timezone]);
-
-  if (!allAreas) {
-    return renderXYComposite({
-      data,
-      xAxisKey,
-      series,
-      height,
-      withLegend,
-      tooltipProps: { labelFormatter },
-      styleProps,
-      valueFormatter: formatChartNumber,
-      chartStyle,
-    });
-  }
-
-  const areaSeries = series as readonly AreaSeries[];
   // Same value the extent calculation bucketed by, so the drawn stacks
   // and the resolved domain can never disagree.
   const { sharedStackId } = getAreaStackingFromLayout(layout);
-  const stackOffset = STACK_OFFSET_FOR_LAYOUT[layout];
+  const seriesSpecs = allAreas
+    ? buildAreaSeriesSpecs(
+        props.series as readonly AreaSeries[],
+        gradientPrefix,
+        sharedStackId,
+      )
+    : [];
+  const axisConfig = buildAreaAxisConfig({
+    xAxisKey: props.xAxisKey,
+    tickFormatter,
+    styleProps,
+    chartStyle: props.chartStyle,
+  });
+  return {
+    allAreas,
+    labelFormatter,
+    styleProps,
+    axisConfig,
+    seriesSpecs,
+    stackOffset: STACK_OFFSET_FOR_LAYOUT[layout],
+  };
+}
+
+export function AreaChart(props: Props): JSX.Element {
+  const { height = 500, withLegend = false } = props;
+  const setup = useAreaChartSetup(props);
+
+  if (!setup.allAreas) {
+    return renderXYComposite({
+      ...props,
+      height,
+      withLegend,
+      tooltipProps: { labelFormatter: setup.labelFormatter },
+      styleProps: setup.styleProps,
+      valueFormatter: formatChartNumber,
+    });
+  }
+
+  const { styleProps, axisConfig, seriesSpecs, stackOffset } = setup;
+  const chartData = props.data as Array<Record<string, unknown>>;
+  const hasGrid = styleProps.gridProps !== undefined;
+  const showX = styleProps.withXAxis !== false;
+  const showY = styleProps.withYAxis !== false;
 
   return (
     <Box h={height} w="100%">
       <ResponsiveContainer width="100%" height="100%">
         <RechartsAreaChart
-          data={data as Array<Record<string, unknown>>}
-          margin={{
-            top: 10,
-            right: 10,
-            bottom: hasXLabel ? 30 : 0,
-            left: hasYLabel ? 10 : 0,
-          }}
+          data={chartData}
+          margin={axisConfig.margin}
           stackOffset={stackOffset}
         >
           <defs>
-            {areaSeries.map((s, idx) => {
-              const color = s.color ?? DEFAULT_AREA_COLOR;
-              const id = `${gradientPrefix}-${idx}`;
-              const fillOpacity = s.fillOpacity ?? DEFAULT_AREA_FILL_OPACITY;
-              return (
-                <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor={color}
-                    stopOpacity={fillOpacity * 0.4}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor={color}
-                    stopOpacity={fillOpacity * 0.02}
-                  />
-                </linearGradient>
-              );
+            {seriesSpecs.map((spec) => {
+              return createAreaGradientElement(spec.gradient);
             })}
           </defs>
-          {styleProps.gridProps !== undefined ? (
-            <CartesianGrid {...styleProps.gridProps} />
-          ) : null}
-          {styleProps.withXAxis !== false ? (
-            <XAxis
-              dataKey={xAxisKey}
-              padding={X_AXIS_PADDING}
-              tickFormatter={tickFormatter}
-              tick={{ fontSize: 12, fill: "currentColor" }}
-              stroke=""
-              tickLine={false}
-              interval="preserveStartEnd"
-              minTickGap={5}
-              {...styleProps.xAxisProps}
-              label={
-                hasXLabel
-                  ? {
-                      value: xLabelText,
-                      position: "insideBottom",
-                      offset: -10,
-                      fill: chartStyle?.xAxis?.labelColor,
-                    }
-                  : undefined
-              }
-            />
-          ) : null}
-          {styleProps.withYAxis !== false ? (
-            <YAxis
-              tick={{ fontSize: 12, fill: "currentColor" }}
-              stroke=""
-              tickLine={false}
-              {...styleProps.yAxisProps}
-              label={
-                hasYLabel
-                  ? {
-                      value: yLabelText,
-                      angle: -90,
-                      position: "insideLeft",
-                      fill: chartStyle?.yAxis?.labelColor,
-                    }
-                  : undefined
-              }
-            />
-          ) : null}
+          {hasGrid ? <CartesianGrid {...styleProps.gridProps} /> : null}
+          {showX ? <XAxis {...axisConfig.xAxisProps} /> : null}
+          {showY ? <YAxis {...axisConfig.yAxisProps} /> : null}
           {withLegend ? <Legend {...styleProps.legendProps} /> : null}
           <Tooltip
-            labelFormatter={labelFormatter}
-            formatter={(value: unknown) => {
-              return formatChartNumber(value);
-            }}
+            labelFormatter={setup.labelFormatter}
+            formatter={_formatTooltipValue}
           />
-          {areaSeries.map((s, idx) => {
-            const color = s.color ?? DEFAULT_AREA_COLOR;
-            const id = `${gradientPrefix}-${idx}`;
-            const strokeWidth = s.strokeWidth ?? DEFAULT_AREA_STROKE_WIDTH;
-            const showDots = s.withDots ?? true;
-            const curveType = s.curveType ?? DEFAULT_AREA_CURVE;
-            return (
-              <Fragment key={`${s.key}-area`}>
-                <Area
-                  type={curveType}
-                  dataKey={s.key}
-                  name={s.label ?? s.key}
-                  stroke={color}
-                  strokeWidth={strokeWidth}
-                  fill={`url(#${id})`}
-                  stackId={sharedStackId}
-                  dot={
-                    showDots
-                      ? {
-                          r: DEFAULT_AREA_DOT_RADIUS,
-                          fill: color,
-                          strokeWidth: 0,
-                        }
-                      : false
-                  }
-                  activeDot={{
-                    r: 5,
-                    fill: "white",
-                    stroke: color,
-                    strokeWidth: 2,
-                  }}
-                />
-              </Fragment>
-            );
-          })}
+          {seriesSpecs.map(createAreaSeriesElement)}
         </RechartsAreaChart>
       </ResponsiveContainer>
     </Box>

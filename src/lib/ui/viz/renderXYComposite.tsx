@@ -1,12 +1,13 @@
 import { propEq } from "@avandar/utils";
 import { CompositeChart as MantineCompositeChart } from "@mantine/charts";
-import { Label } from "recharts";
+import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { XYSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { CompositeChartSeries } from "@mantine/charts";
 import type { ComponentProps } from "react";
+import type { AreaProps, BarProps, LineProps } from "recharts";
 
 type Props = {
   data: UnknownDataFrame;
@@ -23,6 +24,59 @@ type Props = {
   barGap?: "default" | "none";
 };
 
+function _getCompositeBarProps(
+  series: readonly XYSeries[],
+  seriesName: string,
+): Partial<Omit<BarProps, "ref">> {
+  const found = series.find(propEq("key", seriesName));
+  if (found === undefined || found.renderAs !== "bar") {
+    return {};
+  }
+  return {
+    ...(found.fillOpacity !== undefined
+      ? { fillOpacity: found.fillOpacity }
+      : {}),
+    ...(found.stackId !== undefined ? { stackId: found.stackId } : {}),
+  };
+}
+
+function _getCompositeLineProps(
+  series: readonly XYSeries[],
+  seriesName: string,
+): Partial<Omit<LineProps, "ref">> {
+  const found = series.find(propEq("key", seriesName));
+  if (found === undefined || found.renderAs !== "line") {
+    return {};
+  }
+  return {
+    ...(found.strokeWidth !== undefined
+      ? { strokeWidth: found.strokeWidth }
+      : {}),
+    ...(found.curveType !== undefined ? { type: found.curveType } : {}),
+    ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
+  };
+}
+
+function _getCompositeAreaProps(
+  series: readonly XYSeries[],
+  seriesName: string,
+): Partial<Omit<AreaProps, "ref">> {
+  const found = series.find(propEq("key", seriesName));
+  if (found === undefined || found.renderAs !== "area") {
+    return {};
+  }
+  return {
+    ...(found.strokeWidth !== undefined
+      ? { strokeWidth: found.strokeWidth }
+      : {}),
+    ...(found.fillOpacity !== undefined
+      ? { fillOpacity: found.fillOpacity }
+      : {}),
+    ...(found.curveType !== undefined ? { type: found.curveType } : {}),
+    ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
+  };
+}
+
 /**
  * Renders an XY chart whose series mix `renderAs` types (bar / line /
  * area), via Mantine's CompositeChart. Series-specific settings
@@ -30,126 +84,38 @@ type Props = {
  * applied per-series via the `barProps` / `lineProps` / `areaProps`
  * callbacks.
  */
-export function renderXYComposite({
-  data,
-  xAxisKey,
-  series,
-  height,
-  withLegend,
-  tooltipProps,
-  styleProps,
-  valueFormatter,
-  chartStyle,
-  barGap,
-}: Props): JSX.Element {
+export function renderXYComposite(props: Props): JSX.Element {
+  const { series, styleProps, chartStyle, barGap } = props;
   const compositeSeries: CompositeChartSeries[] = series.map((s) => {
     return { name: s.key, label: s.label, color: s.color, type: s.renderAs };
   });
-
-  // Mantine shares one label fill across both axes. Use Recharts labels to
-  // preserve per-axis colors and reserve their margins.
-  const {
-    styles: _sharedAxisLabelStyle,
-    xAxisLabel: _xAxisLabel,
-    yAxisLabel: _yAxisLabel,
-    xAxisProps,
-    yAxisProps,
-    ...restStyleProps
-  } = styleProps;
-
-  const xLabelText = chartStyle?.xAxis?.label;
-  const yLabelText = chartStyle?.yAxis?.label;
-  const hasXLabel = xLabelText !== undefined && xLabelText !== "";
-  const hasYLabel = yLabelText !== undefined && yLabelText !== "";
+  const { chartMargin, xAxisProps, yAxisProps, restStyleProps } =
+    buildMantineAxisLabelProps(styleProps, chartStyle);
 
   return (
     <MantineCompositeChart
-      h={height}
-      data={data}
-      dataKey={xAxisKey}
+      h={props.height}
+      data={props.data}
+      dataKey={props.xAxisKey}
       series={compositeSeries}
-      withLegend={withLegend}
-      tooltipProps={tooltipProps}
-      valueFormatter={valueFormatter}
+      withLegend={props.withLegend}
+      tooltipProps={props.tooltipProps}
+      valueFormatter={props.valueFormatter}
       barProps={(s) => {
-        const found = series.find(propEq("key", s.name));
-        if (found === undefined || found.renderAs !== "bar") {
-          return {};
-        }
-        return {
-          ...(found.fillOpacity !== undefined
-            ? { fillOpacity: found.fillOpacity }
-            : {}),
-          ...(found.stackId !== undefined ? { stackId: found.stackId } : {}),
-        };
+        return _getCompositeBarProps(series, s.name);
       }}
       lineProps={(s) => {
-        const found = series.find(propEq("key", s.name));
-        if (found === undefined || found.renderAs !== "line") {
-          return {};
-        }
-        return {
-          ...(found.strokeWidth !== undefined
-            ? { strokeWidth: found.strokeWidth }
-            : {}),
-          ...(found.curveType !== undefined ? { type: found.curveType } : {}),
-          ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
-        };
+        return _getCompositeLineProps(series, s.name);
       }}
       areaProps={(s) => {
-        const found = series.find(propEq("key", s.name));
-        if (found === undefined || found.renderAs !== "area") {
-          return {};
-        }
-        return {
-          ...(found.strokeWidth !== undefined
-            ? { strokeWidth: found.strokeWidth }
-            : {}),
-          ...(found.fillOpacity !== undefined
-            ? { fillOpacity: found.fillOpacity }
-            : {}),
-          ...(found.curveType !== undefined ? { type: found.curveType } : {}),
-          ...(found.withDots !== undefined ? { dot: found.withDots } : {}),
-        };
+        return _getCompositeAreaProps(series, s.name);
       }}
       composedChartProps={{
-        margin: {
-          bottom: hasXLabel ? 30 : undefined,
-          left: hasYLabel ? 10 : undefined,
-          right: hasYLabel ? 5 : undefined,
-        },
+        margin: chartMargin,
         ...(barGap === "none" ? { barCategoryGap: 0 } : {}),
       }}
-      xAxisProps={{
-        ...xAxisProps,
-        children: hasXLabel ? (
-          <Label
-            value={xLabelText}
-            position="insideBottom"
-            offset={-20}
-            fontSize={12}
-            fill={chartStyle?.xAxis?.labelColor}
-          />
-        ) : (
-          xAxisProps?.children
-        ),
-      }}
-      yAxisProps={{
-        ...yAxisProps,
-        children: hasYLabel ? (
-          <Label
-            value={yLabelText}
-            position="insideLeft"
-            angle={-90}
-            textAnchor="middle"
-            offset={-5}
-            fontSize={12}
-            fill={chartStyle?.yAxis?.labelColor}
-          />
-        ) : (
-          yAxisProps?.children
-        ),
-      }}
+      xAxisProps={xAxisProps}
+      yAxisProps={yAxisProps}
       {...restStyleProps}
     />
   );
