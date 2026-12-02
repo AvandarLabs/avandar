@@ -6,20 +6,20 @@ import type { ReactNode, Ref } from "react";
 type Props = {
   layerName: string;
   instructionsId: string;
-  handleRef: Ref<HTMLButtonElement>;
+  dragHandleRef: Ref<HTMLButtonElement>;
 };
 
 /** Provides the pointer and keyboard drag handle for a layer row. */
 export function LayerRowDragHandle({
   layerName,
   instructionsId,
-  handleRef,
-}: Props): ReactNode {
+  dragHandleRef,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <button
       type="button"
-      ref={handleRef}
+      ref={dragHandleRef}
       className={css.layerRowDragHandle}
       aria-label={t`Reorder layer ${layerName}`}
       aria-describedby={instructionsId}

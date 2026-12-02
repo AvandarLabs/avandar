@@ -72,60 +72,23 @@ function _renderLayerRow(
 }
 
 /** Maps layer state and actions into ordered layer and annotation rows. */
-export function LayerRows({
-  items,
-  rowIds,
-  viewStates,
-  selectedLayerId,
-  annotations,
-  isAnnotationRowSelected,
-  onStackOrderChange,
-  onSelectLayer,
-  onSelectAnnotationRow,
-  onToggleLayerVisible,
-  onToggleAnnotationsVisible,
-  onMoveAnnotationsByOffset,
-  onRenameLayer,
-  onDuplicateLayer,
-  onZoomToLayer,
-  onDeleteLayer,
-  onOpenFeatureList,
-}: Props): ReactNode {
-  const rowProps: Props = {
-    items,
-    rowIds,
-    viewStates,
-    selectedLayerId,
-    annotations,
-    isAnnotationRowSelected,
-    onStackOrderChange,
-    onSelectLayer,
-    onSelectAnnotationRow,
-    onToggleLayerVisible,
-    onToggleAnnotationsVisible,
-    onMoveAnnotationsByOffset,
-    onRenameLayer,
-    onDuplicateLayer,
-    onZoomToLayer,
-    onDeleteLayer,
-    onOpenFeatureList,
-  };
-  return items.map((item) => {
+export function LayerRows(props: Readonly<Props>): ReactNode {
+  return props.items.map((item) => {
     return match(item)
       .with({ type: "annotations" }, () => {
         return (
           <AnnotationLayerRow
             key="annotations"
-            isVisible={annotations?.isVisible ?? true}
-            isSelected={isAnnotationRowSelected}
-            onSelect={onSelectAnnotationRow}
-            onToggleVisible={onToggleAnnotationsVisible}
-            onMoveByOffset={onMoveAnnotationsByOffset}
+            isVisible={props.annotations?.isVisible ?? true}
+            isSelected={props.isAnnotationRowSelected}
+            onSelect={props.onSelectAnnotationRow}
+            onToggleVisible={props.onToggleAnnotationsVisible}
+            onMoveByOffset={props.onMoveAnnotationsByOffset}
           />
         );
       })
       .with({ type: "layer" }, ({ layer }) => {
-        return _renderLayerRow(layer, rowIds.indexOf(layer.id), rowProps);
+        return _renderLayerRow(layer, props.rowIds.indexOf(layer.id), props);
       })
       .exhaustive();
   });
