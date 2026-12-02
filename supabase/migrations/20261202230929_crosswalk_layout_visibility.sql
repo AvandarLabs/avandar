@@ -255,6 +255,22 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.crosswalks__visible_layout_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select l.id
+  from public.workspace_memberships wm
+  join public.crosswalks c on c.workspace_id = wm.workspace_id
+  join public.crosswalks__layouts l on l.crosswalk_id = c.id
+  where
+    wm.user_id = (select auth.uid ()) and
+    public.crosswalks__can_view_layout (l.id);
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.crosswalks__write_datasets(p_crosswalk_id uuid, p_workspace_id uuid, p_datasets jsonb, p_preserved_layout_ids uuid[])
  RETURNS void
  LANGUAGE plpgsql
@@ -466,7 +482,7 @@ using ((public.util__auth_user_meets_min_app_role(workspace_id, 'data_sources'::
   as permissive
   for select
   to authenticated
-using ((public.util__auth_user_meets_min_app_role(workspace_id, 'data_sources'::public.app_type, 'viewer'::public.role_level) AND public.crosswalks__can_view_layout(layout_id)));
+using ((public.util__auth_user_meets_min_app_role(workspace_id, 'data_sources'::public.app_type, 'viewer'::public.role_level) AND (layout_id IN ( SELECT public.crosswalks__visible_layout_ids() AS crosswalks__visible_layout_ids))));
 
 
 
@@ -482,6 +498,8 @@ revoke all privileges on function public.crosswalks__check_preserved_layouts(p_c
 revoke all privileges on function public.crosswalks__check_reference_layout(p_layouts jsonb, p_preserved_layout_ids uuid[]) from public, anon, authenticated, service_role;
 revoke all privileges on function public.crosswalks__delete_left_out_layouts(p_crosswalk_id uuid, p_layouts jsonb, p_preserved_layout_ids uuid[]) from public, anon, authenticated, service_role;
 revoke all privileges on function public.crosswalks__get_preserved_layout_ids(p_crosswalk_id uuid, p_layouts jsonb) from public, anon, authenticated, service_role;
+revoke all privileges on function public.crosswalks__visible_layout_ids() from public, anon, authenticated, service_role;
+grant EXECUTE on function public.crosswalks__visible_layout_ids() to "authenticated";
 revoke all privileges on function public.crosswalks__write_datasets(p_crosswalk_id uuid, p_workspace_id uuid, p_datasets jsonb, p_preserved_layout_ids uuid[]) from public, anon, authenticated, service_role;
 revoke all privileges on function public.crosswalks__write_layouts(p_crosswalk_id uuid, p_workspace_id uuid, p_layouts jsonb, p_preserved_layout_ids uuid[]) from public, anon, authenticated, service_role;
 revoke all privileges on function public.crosswalks__write_mappings(p_crosswalk_id uuid, p_workspace_id uuid, p_layouts jsonb, p_mappings jsonb) from public, anon, authenticated, service_role;

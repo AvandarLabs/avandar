@@ -48,6 +48,38 @@ from
 grant
 execute on function public.crosswalks__can_view_layout (uuid) to authenticated;
 
+/**
+ * The ids of every crosswalk layout the signed-in user may see, in the
+ * workspaces they belong to. The mapping SELECT policy reads it once per
+ * query as a hashed set, rather than asking `crosswalks__can_view_layout`
+ * for each mapping row.
+ *
+ * SECURITY DEFINER for the same reason as `crosswalks__can_view_layout`.
+ */
+create or replace function public.crosswalks__visible_layout_ids () returns setof uuid language sql stable security definer
+set
+  search_path = '' as $$
+  select l.id
+  from public.workspace_memberships wm
+  join public.crosswalks c on c.workspace_id = wm.workspace_id
+  join public.crosswalks__layouts l on l.crosswalk_id = c.id
+  where
+    wm.user_id = (select auth.uid ()) and
+    public.crosswalks__can_view_layout (l.id);
+$$;
+
+revoke
+execute on function public.crosswalks__visible_layout_ids ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+-- A policy expression runs as the caller, so `authenticated` needs EXECUTE.
+grant
+execute on function public.crosswalks__visible_layout_ids () to authenticated;
+
 -- A viewer never reads the column names or signature of a layout that
 -- holds only datasets they cannot open.
 create policy "Dataset viewers can select their crosswalk layouts" on public.crosswalks__layouts for
@@ -61,8 +93,7 @@ select
     public.crosswalks__can_view_layout (public.crosswalks__layouts.id)
   );
 
--- A mapping is visible exactly when its layout is, so a hidden layout's
--- source columns and fills stay hidden.
+-- A mapping is visible exactly when its layout is. The visible layouts are read once per query, not once per mapping row.
 create policy "Dataset viewers can select their crosswalk mappings" on public.crosswalks__mappings for
 select
   to authenticated using (
@@ -71,5 +102,8 @@ select
       'data_sources'::public.app_type,
       'viewer'::public.role_level
     ) and
-    public.crosswalks__can_view_layout (public.crosswalks__mappings.layout_id)
+    public.crosswalks__mappings.layout_id in (
+      select
+        public.crosswalks__visible_layout_ids ()
+    )
   );

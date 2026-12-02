@@ -331,8 +331,10 @@ select is (
 -- 14.
 select ok (
   has_function_privilege('authenticated', 'public.crosswalks__can_view_layout(uuid)', 'execute') and
-  not has_function_privilege('anon', 'public.crosswalks__can_view_layout(uuid)', 'execute'),
-  'the visibility helper runs in signed-in users'' policies and not for anonymous callers'
+  not has_function_privilege('anon', 'public.crosswalks__can_view_layout(uuid)', 'execute') and
+  has_function_privilege('authenticated', 'public.crosswalks__visible_layout_ids()', 'execute') and
+  not has_function_privilege('anon', 'public.crosswalks__visible_layout_ids()', 'execute'),
+  'the visibility helpers run in signed-in users'' policies and not for anonymous callers'
 );
 
 -- Direct writes, refused by the missing grants whatever the role.
