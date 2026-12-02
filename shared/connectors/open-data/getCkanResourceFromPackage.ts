@@ -40,6 +40,43 @@ function _getHost(url: string): string {
   }
 }
 
+function _assertReadableFormatAndSize(params: {
+  resource: Readonly<CkanResource>;
+  ckanResourceId: string;
+  expectedFormat: string;
+  maxBytes: number;
+}): void {
+  const { resource, ckanResourceId, expectedFormat, maxBytes } = params;
+  const format = resource.format.toLowerCase();
+  if (!READABLE_FORMATS.includes(format)) {
+    throw new OpenDataAcquisitionFailedError({
+      code: "resource-format-unsupported",
+      ckanResourceId,
+      format: resource.format,
+    });
+  }
+
+  if (format !== expectedFormat.toLowerCase()) {
+    throw new OpenDataAcquisitionFailedError({
+      code: "resource-format-changed",
+      ckanResourceId,
+      format: resource.format,
+      expectedFormat,
+    });
+  }
+
+  // An absent size is not a refusal: an older upload can report none, and the
+  // caller's ceiling still applies to the read itself.
+  if (resource.size !== undefined && resource.size > maxBytes) {
+    throw new OpenDataAcquisitionFailedError({
+      code: "resource-too-large",
+      ckanResourceId,
+      sizeInBytes: resource.size,
+      maxBytes,
+    });
+  }
+}
+
 /**
  * Finds the one resource a catalog entry names, and refuses it when it cannot
  * be read.
@@ -101,34 +138,11 @@ export function getCkanResourceFromPackage(params: {
     });
   }
 
-  const format = resource.format.toLowerCase();
-  if (!READABLE_FORMATS.includes(format)) {
-    throw new OpenDataAcquisitionFailedError({
-      code: "resource-format-unsupported",
-      ckanResourceId,
-      format: resource.format,
-    });
-  }
-
-  if (format !== expectedFormat.toLowerCase()) {
-    throw new OpenDataAcquisitionFailedError({
-      code: "resource-format-changed",
-      ckanResourceId,
-      format: resource.format,
-      expectedFormat,
-    });
-  }
-
-  // An absent size is not a refusal: an older upload can report none, and the
-  // caller's ceiling still applies to the read itself.
-  if (resource.size !== undefined && resource.size > maxBytes) {
-    throw new OpenDataAcquisitionFailedError({
-      code: "resource-too-large",
-      ckanResourceId,
-      sizeInBytes: resource.size,
-      maxBytes,
-    });
-  }
-
+  _assertReadableFormatAndSize({
+    resource,
+    ckanResourceId,
+    expectedFormat,
+    maxBytes,
+  });
   return resource;
 }
