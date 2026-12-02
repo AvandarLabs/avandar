@@ -48,6 +48,11 @@ export type CrosswalkDraftT = {
   codesOutputAs: Crosswalk.CodesOutput;
   addsSourceColumn: boolean;
   outputDatasetId: Dataset.Id | undefined;
+  /**
+   * How many layouts hold only datasets the user cannot open. They are not
+   * in `layouts` and the save keeps them as stored. Never saved.
+   */
+  hiddenLayoutCount: number;
   /** In position order, positions 0..n-1. */
   columns: readonly CrosswalkDraftColumn[];
   /** The reference layout first, then by first dataset name. */

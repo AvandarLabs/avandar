@@ -273,6 +273,7 @@ export function makeDraft(
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
+    hiddenLayoutCount: 0,
     columns: [CASE_ID_COLUMN, SEX_COLUMN, ONSET_COLUMN],
     layouts: _layouts(),
     mappings: _mappings(),

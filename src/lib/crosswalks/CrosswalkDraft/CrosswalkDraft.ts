@@ -28,6 +28,7 @@ function makeEmpty(
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
+    hiddenLayoutCount: 0,
     columns: [],
     layouts: [],
     mappings: {},
@@ -173,6 +174,7 @@ function fromContents(
     codesOutputAs: crosswalk.codesOutputAs,
     addsSourceColumn: crosswalk.addsSourceColumn,
     outputDatasetId: crosswalk.outputDatasetId,
+    hiddenLayoutCount: contents.hiddenLayoutCount,
     columns: _toDraftColumns(contents.columns),
     layouts: _toDraftLayouts(contents, nameOf),
     mappings: _toDraftMappings(contents),
@@ -274,6 +276,15 @@ function getReferenceLayout(
   });
 }
 
+/**
+ * Whether the crosswalk's reference is a layout the user cannot see: some
+ * layouts are hidden and none in the draft is the reference. A crosswalk
+ * with layouts always has exactly one reference, so it is one of them.
+ */
+function hasHiddenReference(draft: CrosswalkDraftT): boolean {
+  return draft.hiddenLayoutCount > 0 && getReferenceLayout(draft) === undefined;
+}
+
 /** How one layout fills one column, or undefined when it has no fill yet. */
 function getFill(
   draft: CrosswalkDraftT,
@@ -325,6 +336,7 @@ export const CrosswalkDraft = {
   toSavePayload,
   isSameContent,
   getReferenceLayout,
+  hasHiddenReference,
   getFill,
   getDatasetIds,
   countDatasets,

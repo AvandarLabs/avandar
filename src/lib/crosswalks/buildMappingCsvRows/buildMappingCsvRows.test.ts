@@ -72,6 +72,7 @@ const DRAFT: CrosswalkDraft.T = {
   codesOutputAs: "labels",
   addsSourceColumn: true,
   outputDatasetId: undefined,
+  hiddenLayoutCount: 0,
   columns: [
     {
       id: CASE_ID,

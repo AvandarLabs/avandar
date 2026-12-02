@@ -345,6 +345,7 @@ function _singleLayoutDraft(options: {
     codesOutputAs: "labels",
     addsSourceColumn: false,
     outputDatasetId: undefined,
+    hiddenLayoutCount: 0,
     columns: options.columns,
     layouts: [
       {
