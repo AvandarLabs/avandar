@@ -234,17 +234,17 @@ describe("getParquetProjectionClauses, executed", () => {
 
   it("sorts an ordered list in list order, its kept values after", async () => {
     const rows = await _readConverted(
-      `SELECT "SES" AS level, count(*)::INTEGER AS n FROM converted GROUP BY 1 ORDER BY 1`,
+      `SELECT "SES" AS level, count(*)::INTEGER AS row_count FROM converted GROUP BY 1 ORDER BY 1`,
     );
 
     expect(rows).toEqual([
-      { level: "Low", n: 1 },
-      { level: "Lower-middle", n: 1 },
-      { level: "Upper-middle", n: 1 },
-      { level: "High", n: 1 },
-      { level: "Unknown", n: 1 },
-      { level: "7", n: 1 },
-      { level: null, n: 1 },
+      { level: "Low", row_count: 1 },
+      { level: "Lower-middle", row_count: 1 },
+      { level: "Upper-middle", row_count: 1 },
+      { level: "High", row_count: 1 },
+      { level: "Unknown", row_count: 1 },
+      { level: "7", row_count: 1 },
+      { level: null, row_count: 1 },
     ]);
   });
 

@@ -83,18 +83,18 @@ async function _getCsvLoadResult(
   };
 }
 
+type LoadCsvIntoDuckDbOptions = DuckDbLoadCsvOptions & {
+  client: DuckDbClientOperations;
+  datasetDuckDbLease: DatasetDuckDbLease;
+};
+
 /**
  * Transcodes a CSV to parquet and loads it as the dataset's bare table.
  *
  * The caller must already hold the dataset's DuckDB lease.
  */
 export async function loadCsvIntoDuckDb(
-  options: Readonly<
-    DuckDbLoadCsvOptions & {
-      client: DuckDbClientOperations;
-      datasetDuckDbLease: DatasetDuckDbLease;
-    }
-  >,
+  options: Readonly<LoadCsvIntoDuckDbOptions>,
 ): Promise<DuckDbLoadCsvResult> {
   const { client } = options;
   const csvStagingFile = `${options.tableName}__loadCsv_src`;

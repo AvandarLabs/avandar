@@ -29,13 +29,10 @@ export function inferQuoteCharFromSniffAndProbeTexts(options: {
     return quoteFromSniff;
   }
 
-  for (const text of options.probeTexts) {
-    if (text.includes('"')) {
-      return DEFAULT_CSV_QUOTE_CHAR;
-    }
-  }
-
-  return undefined;
+  const hasDoubleQuote = options.probeTexts.some((text) => {
+    return text.includes('"');
+  });
+  return hasDoubleQuote ? DEFAULT_CSV_QUOTE_CHAR : undefined;
 }
 
 async function _blobSliceToUtf8Text(blob: Blob): Promise<string> {
@@ -51,17 +48,16 @@ async function _readCsvQuoteProbeTexts(file: File): Promise<string[]> {
     return [];
   }
 
-  const texts: string[] = [];
-  for (const fraction of CSV_QUOTE_PROBE_OFFSET_FRACTIONS) {
-    const start = Math.min(
-      Math.floor(file.size * fraction),
-      Math.max(0, file.size - 1),
-    );
-    const chunk = file.slice(start, start + CSV_QUOTE_PROBE_CHUNK_SIZE);
-    texts.push(await _blobSliceToUtf8Text(chunk));
-  }
-
-  return texts;
+  return await Promise.all(
+    CSV_QUOTE_PROBE_OFFSET_FRACTIONS.map(async (fraction) => {
+      const start = Math.min(
+        Math.floor(file.size * fraction),
+        Math.max(0, file.size - 1),
+      );
+      const chunk = file.slice(start, start + CSV_QUOTE_PROBE_CHUNK_SIZE);
+      return await _blobSliceToUtf8Text(chunk);
+    }),
+  );
 }
 
 /**
