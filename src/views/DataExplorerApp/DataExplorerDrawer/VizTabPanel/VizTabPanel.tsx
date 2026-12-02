@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import { Stack, Text } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { VizSettingsFormBody } from "@/components/VisualizationContainer/VizSettingsForm/VizSettingsFormBody/VizSettingsFormBody";
+import { VizTabEmptyState } from "@/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabEmptyState";
 import css from "@/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.module.css";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -29,56 +30,46 @@ type Props = {
  * by a column, a note above the settings says so, since the series list
  * still shows the one series the split came from.
  */
-export function VizTabPanel({
-  columns,
-  data,
-  vizConfig,
-  splitColumnName,
-  onVizConfigChange,
-}: Props): ReactNode {
-  if (columns.length === 0) {
+export function VizTabPanel(props: Props): ReactNode {
+  if (props.columns.length === 0) {
     return (
-      <Stack gap={4} className={css.emptyState}>
-        <Text size="sm" fw={600} c="neutral.7">
-          <Trans>Run a query to configure a chart.</Trans>
-        </Text>
-        <Text size="xs" c="neutral.6">
+      <VizTabEmptyState
+        title={<Trans>Run a query to configure a chart.</Trans>}
+        description={
           <Trans>
             Chart settings appear once the query returns some columns.
           </Trans>
-        </Text>
-      </Stack>
+        }
+      />
     );
   }
 
-  if (vizConfig.vizType === "table") {
+  if (props.vizConfig.vizType === "table") {
     return (
-      <Stack gap={4} className={css.emptyState}>
-        <Text size="sm" fw={600} c="neutral.7">
-          <Trans>Table view has no chart settings.</Trans>
-        </Text>
-        <Text size="xs" c="neutral.6">
+      <VizTabEmptyState
+        title={<Trans>Table view has no chart settings.</Trans>}
+        description={
           <Trans>Pick a chart type above to configure one.</Trans>
-        </Text>
-      </Stack>
+        }
+      />
     );
   }
 
   return (
     <>
-      {splitColumnName === undefined ? null : (
+      {props.splitColumnName === undefined ? null : (
         <Text size="xs" c="neutral.6" className={css.splitNote}>
           <Trans>
-            Drawn as one series per {splitColumnName}. Colors are set for you.
-            Adding a second series turns this off.
+            Drawn as one series per {props.splitColumnName}. Colors are set for
+            you. Adding a second series turns this off.
           </Trans>
         </Text>
       )}
       <VizSettingsFormBody
-        columns={columns}
-        data={data}
-        vizConfig={vizConfig}
-        onVizConfigChange={onVizConfigChange}
+        columns={props.columns}
+        data={props.data}
+        vizConfig={props.vizConfig}
+        onVizConfigChange={props.onVizConfigChange}
         layout="columns"
       />
     </>

@@ -20,6 +20,61 @@ type Props = {
   onSaveSuccess: () => void;
 };
 
+function _createVirtualDatasetColumns(columns: readonly QueryResult.Column[]) {
+  return columns.map((col, idx) => {
+    return {
+      original_name: col.name,
+      name: col.name,
+      description: "",
+      original_data_type: col.dataType,
+      detected_data_type: DuckDbDataTypeUtils.fromDatasetColumnType(
+        col.dataType,
+      ),
+      column_idx: idx,
+      data_type: col.dataType,
+    };
+  });
+}
+
+function useSaveAsNewDatasetForm(
+  props: Pick<Props, "columns" | "rawSql" | "onSaveSuccess">,
+) {
+  const { t } = useLingui();
+  const workspace = useCurrentWorkspace();
+  const [saveNewDataset, isSavingNewDataset] =
+    DatasetClient.useInsertVirtualDataset({
+      queryToInvalidate: DatasetClient.QueryKeys.getAll(),
+      onSuccess: () => {
+        props.onSaveSuccess();
+        notifySuccess(t`Dataset saved successfully!`);
+      },
+      onError: (error) => {
+        notifyError(t`Error saving dataset: ${error.message}`);
+      },
+    });
+  const form = useForm({
+    initialValues: { datasetName: "" },
+    validate: {
+      datasetName: (value) => {
+        return value.trim().length === 0
+          ? t`Dataset name is required`
+          : undefined;
+      },
+    },
+  });
+  const onSubmit = form.onSubmit(async ({ datasetName }) => {
+    await saveNewDataset({
+      datasetId: uuid(),
+      workspaceId: workspace.id,
+      datasetName,
+      datasetDescription: "",
+      columns: _createVirtualDatasetColumns(props.columns),
+      rawSql: props.rawSql,
+    });
+  });
+  return { form, onSubmit, isSavingNewDataset };
+}
+
 export function SaveAsNewDatasetForm({
   queryResultData,
   columns,
@@ -28,59 +83,16 @@ export function SaveAsNewDatasetForm({
   onSaveSuccess,
 }: Props): JSX.Element {
   const { t } = useLingui();
-  const workspace = useCurrentWorkspace();
-  const [saveNewDataset, isSavingNewDataset] =
-    DatasetClient.useInsertVirtualDataset({
-      queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-      onSuccess: () => {
-        onSaveSuccess();
-        notifySuccess(t`Dataset saved successfully!`);
-      },
-      onError: (error) => {
-        notifyError(t`Error saving dataset: ${error.message}`);
-      },
-    });
-  const columnNames = columns.map(prop("name"));
-  const form = useForm({
-    initialValues: {
-      datasetName: "",
-    },
-    validate: {
-      datasetName: (value) => {
-        if (value.trim().length === 0) {
-          return t`Dataset name is required`;
-        }
-        return undefined;
-      },
-    },
+  const { form, onSubmit, isSavingNewDataset } = useSaveAsNewDatasetForm({
+    columns,
+    rawSql,
+    onSaveSuccess,
   });
+  const columnNames = columns.map(prop("name"));
 
   return (
     <Box>
-      <form
-        onSubmit={form.onSubmit(async ({ datasetName }) => {
-          await saveNewDataset({
-            datasetId: uuid(),
-            workspaceId: workspace.id,
-            datasetName,
-            datasetDescription: "",
-            columns: columns.map((col, idx) => {
-              return {
-                original_name: col.name,
-                name: col.name,
-                description: "",
-                original_data_type: col.dataType,
-                detected_data_type: DuckDbDataTypeUtils.fromDatasetColumnType(
-                  col.dataType,
-                ),
-                column_idx: idx,
-                data_type: col.dataType,
-              };
-            }),
-            rawSql,
-          });
-        })}
-      >
+      <form onSubmit={onSubmit}>
         <Stack gap="md">
           <TextInput
             required
