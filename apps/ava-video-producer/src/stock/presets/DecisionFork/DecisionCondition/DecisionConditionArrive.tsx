@@ -1,8 +1,9 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { StockRect } from "../../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DECISION_GEOMETRY, DECISION_TIMING } from "../decisionGeometry";
 import { ForkLabel } from "../ForkLabel/ForkLabel";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getDecisionCardFit } from "../getDecisionTextFit";
 import type { Props as BranchProps } from "../DecisionBranch";
 import type { ReactNode } from "react";
 
@@ -30,6 +31,7 @@ type Props = {
 
 /** Renders the decision condition arrive in authored paint order. */
 export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   return (
     <Arrive
       frame={options.frame}
@@ -46,6 +48,13 @@ export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
       />
       <ForkLabel
         slotId={`branches.${options.index}.condition`}
+        fit={getDecisionCardFit({
+          theme,
+          index: options.index,
+          x: options.x,
+          isSelected: options.isSelected,
+          kind: "condition",
+        })}
         text={options.branch.condition}
         x={options.x}
         y={DECISION_GEOMETRY.condition.baseline}

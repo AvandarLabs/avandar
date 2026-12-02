@@ -23,6 +23,7 @@ export const networkGraphContract: StockContract<
   inputSchema: networkGraphInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: networkGraphStructuralInputSchema,
+    isRenderDriven: true,
     getSlots: getNetworkGraphTextSlots,
   }),
   defaultInput: NETWORK_GRAPH_DEFAULT_INPUT,

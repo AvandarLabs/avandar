@@ -13,12 +13,15 @@ import type { z } from "zod";
 export function createStockTextLayoutContract<Input>({
   structuralSchema,
   getSlots,
+  isRenderDriven,
 }: Readonly<{
   structuralSchema: z.ZodType<Input>;
   getSlots: (context: StockTextSlotContext<Input>) => readonly TextSlot[];
+  isRenderDriven?: boolean;
 }>): StockTextLayoutContract<Input> {
   return {
     structuralSchema,
+    isRenderDriven,
     getSlots: (context) => {
       return getSlots({
         ...context,

@@ -20,4 +20,9 @@ export type StockTextLayoutContract<Input> = Readonly<{
   structuralSchema: z.ZodType<Input>;
   /** Structurally validates raw input before invoking the typed producer. */
   getSlots: (context: StockTextSlotContext<unknown>) => readonly TextSlot[];
+  /**
+   * The renderer reports its own measurements to a text-fit collector, so
+   * drawing never runs `getSlots`. The producer remains only as an oracle.
+   */
+  isRenderDriven?: boolean;
 }>;

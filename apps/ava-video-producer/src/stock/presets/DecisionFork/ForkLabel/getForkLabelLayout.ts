@@ -1,5 +1,6 @@
 import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getDecisionTextGeometrySupport } from "../getDecisionTextGeometrySupport";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextLayout,
@@ -18,6 +19,7 @@ type Options = Readonly<{
   roleStyle: ResolvedTypeStyle;
   slotId?: string;
   context?: TextSlot;
+  fit?: TextFitHint;
 }>;
 const MEASURED_ROLE_FIELDS = [
   "fontId",
@@ -63,7 +65,8 @@ function _doesContextMatch({
       }))
   );
 }
-function _getSlot({
+/** The wrapped slot ForkLabel draws, with the call site's collector hint. */
+export function getForkLabelSlot({
   text,
   x,
   y,
@@ -73,11 +76,12 @@ function _getSlot({
   lineGap,
   roleStyle,
   slotId,
+  fit,
 }: Options): WrappedTextSlot {
   return {
     item: "decision-fork",
     slotId: slotId ?? "label",
-    fieldPath: [],
+    fieldPath: fit?.fieldPath ?? [],
     tokenPath: `text.graphic.${role}`,
     text,
     role: roleStyle,
@@ -88,7 +92,9 @@ function _getSlot({
     maxLines: 256,
     anchor: "middle",
     preserveTokens: { lineGap },
-    unsupportedGeometry: getDecisionTextGeometrySupport(roleStyle),
+    availableBounds: fit?.bounds,
+    unsupportedGeometry:
+      fit?.unsupportedGeometry ?? getDecisionTextGeometrySupport(roleStyle),
   };
 }
 /**
@@ -101,7 +107,7 @@ export function getForkLabelLayout(options: Options): StockTextLayout {
     );
   }
   const measured = getStockTextLayoutFromSlot(
-    options.context ?? _getSlot(options),
+    options.context ?? getForkLabelSlot(options),
   );
   if (!measured.ok) {
     throw new Error(

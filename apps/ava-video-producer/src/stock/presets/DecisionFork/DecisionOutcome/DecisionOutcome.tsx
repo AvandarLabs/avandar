@@ -3,6 +3,7 @@ import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DECISION_GEOMETRY } from "../decisionGeometry";
 import { ForkLabel } from "../ForkLabel/ForkLabel";
+import { getDecisionCardFit } from "../getDecisionTextFit";
 import { OutcomeCard } from "./OutcomeCard";
 import type { Props as BranchProps } from "../DecisionBranch";
 import type { ReactNode } from "react";
@@ -26,6 +27,7 @@ export function DecisionOutcome({
   showUnchosenOutcomes,
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const selected = isSelected
     ? Motion.ramp({
@@ -52,6 +54,11 @@ export function DecisionOutcome({
       <OutcomeCard x={x} fill="none" stroke={accent} strokeOpacity={selected} />
       <ForkLabel
         slotId={index === undefined ? undefined : `branches.${index}.outcome`}
+        fit={
+          index === undefined
+            ? undefined
+            : getDecisionCardFit({ theme, index, x, isSelected, kind: "outcome" })
+        }
         text={branch.outcome}
         x={x}
         y={DECISION_GEOMETRY.outcome.baseline}

@@ -23,6 +23,7 @@ export const metricCounterContract: StockContract<
   inputSchema: metricCounterInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: metricCounterStructuralInputSchema,
+    isRenderDriven: true,
     getSlots: getMetricCounterTextSlots,
   }),
   defaultInput: METRIC_COUNTER_DEFAULT_INPUT,

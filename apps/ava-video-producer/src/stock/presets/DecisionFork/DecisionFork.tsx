@@ -4,7 +4,6 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { DecisionBranches } from "./DecisionBranches";
 import { DECISION_GEOMETRY, getDecisionBranchX } from "./decisionGeometry";
 import { DecisionSecondary } from "./DecisionSecondary";
-import { DecisionTextSlots } from "./DecisionTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { DecisionForkInput } from "./DecisionFork.schema";
 import type { ReactNode } from "react";
@@ -25,8 +24,7 @@ export function DecisionFork({ frame, accent, input }: Props): ReactNode {
   );
   const selectedX = getDecisionBranchX(selectedIndex, input.branches.length);
   return (
-    <DecisionTextSlots input={input}>
-      <g>
+    <g>
         <DecisionBranches
           frame={frame}
           accent={accent}
@@ -47,7 +45,6 @@ export function DecisionFork({ frame, accent, input }: Props): ReactNode {
             text={input.selectionLabel}
           />
         </g>
-      </g>
-    </DecisionTextSlots>
+    </g>
   );
 }

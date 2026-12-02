@@ -1,7 +1,8 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { useDecisionTextSlot } from "../useDecisionTextSlot";
+import { useTextFitCollector } from "../../../textFit/TextFitCollectorContext";
 import { ForkLabelLines } from "./ForkLabelLines";
-import { getForkLabelLayout } from "./getForkLabelLayout";
+import { getForkLabelLayout, getForkLabelSlot } from "./getForkLabelLayout";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -14,6 +15,8 @@ type Props = {
   width?: number;
   fill?: string;
   slotId?: string;
+  /** Local geometry for the collector measurement. */
+  fit?: TextFitHint;
 };
 /**
  * Stable literal-spacing fork lines share pure measured layout with preflight.
@@ -27,6 +30,7 @@ export function ForkLabel({
   width = 168,
   fill,
   slotId,
+  fit,
 }: Readonly<Props>): ReactNode {
   const roleStyle = GraphicThemeHooks.useGraphicTokens().text.graphic[role];
   const fontSize = size ?? roleStyle.fontSize;
@@ -34,8 +38,8 @@ export function ForkLabel({
     name: "DecisionFork",
     props: {},
   });
-  const context = useDecisionTextSlot(slotId);
-  const fitted = getForkLabelLayout({
+  const collector = useTextFitCollector();
+  const options = {
     text,
     x,
     y,
@@ -45,8 +49,13 @@ export function ForkLabel({
     lineGap,
     roleStyle,
     slotId,
-    context,
-  });
+    fit,
+  };
+  const reported = collector?.report(getForkLabelSlot(options));
+  if (reported && !reported.ok) {
+    return null;
+  }
+  const fitted = reported?.value ?? getForkLabelLayout(options);
   return (
     <g aria-label={text}>
       <ForkLabelLines
