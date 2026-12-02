@@ -1,0 +1,70 @@
+import { where } from "@avandar/utils";
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { refreshQueriesAfterVirtualDatasetSave } from "@/views/DataExplorerApp/DataExplorerSaveMenu/refreshQueriesAfterVirtualDatasetSave/refreshQueriesAfterVirtualDatasetSave";
+import { RAW_SQL_KEY_MARKER } from "@/views/DataExplorerApp/useDataQuery/isWorkspaceRawSqlDataQueryKey";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+
+const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
+
+/** The key QETL reads a virtual dataset's `raw_sql` under. */
+const VIRTUAL_RECORDS_KEY = VirtualDatasetClient.QueryKeys.getAll(
+  where("dataset_id", "in", [DATASET_ID]),
+);
+
+/** A data query whose SQL ran before the save. */
+const DATA_QUERY_KEY = [
+  "workspace-auth",
+  { dataSource: undefined },
+  RAW_SQL_KEY_MARKER,
+  `SELECT * FROM "${DATASET_ID}"`,
+];
+
+const UNRELATED_KEY = ["DashboardClient", "getAll"];
+
+function _seedQueryClient(): QueryClient {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(VIRTUAL_RECORDS_KEY, [{ rawSql: "SELECT 1" }]);
+  queryClient.setQueryData(DATA_QUERY_KEY, { data: [] });
+  queryClient.setQueryData(UNRELATED_KEY, []);
+  return queryClient;
+}
+
+describe("refreshQueriesAfterVirtualDatasetSave", () => {
+  it("removes cached virtual dataset records after a save", async () => {
+    const queryClient = _seedQueryClient();
+
+    await refreshQueriesAfterVirtualDatasetSave(queryClient);
+
+    expect(queryClient.getQueryData(VIRTUAL_RECORDS_KEY)).toBeUndefined();
+  });
+
+  it("marks every data query stale after a save", async () => {
+    const queryClient = _seedQueryClient();
+
+    await refreshQueriesAfterVirtualDatasetSave(queryClient);
+
+    expect(queryClient.getQueryState(DATA_QUERY_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it("leaves unrelated queries cached", async () => {
+    const queryClient = _seedQueryClient();
+
+    await refreshQueriesAfterVirtualDatasetSave(queryClient);
+
+    expect(queryClient.getQueryData(UNRELATED_KEY)).toEqual([]);
+    expect(queryClient.getQueryState(UNRELATED_KEY)?.isInvalidated).toBe(false);
+  });
+
+  it("resolves even when marking queries stale fails", async () => {
+    const queryClient = _seedQueryClient();
+    vi.spyOn(queryClient, "invalidateQueries").mockRejectedValue(
+      new Error("invalidation failed"),
+    );
+
+    await expect(
+      refreshQueriesAfterVirtualDatasetSave(queryClient),
+    ).resolves.toBeUndefined();
+  });
+});
