@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getRowNumberedViewName } from "@/clients/DuckDbClient/duckDbSqlText";
 import { buildBucketedListValueSql } from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql";
-import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
+import { withDuckDb } from "../../../../../../../tests/integration/queries/executedDuckDb";
 import type { BucketedListValueSqlOptions } from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql";
 import type { DuckDBConnection } from "@duckdb/node-api";
 

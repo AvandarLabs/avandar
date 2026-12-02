@@ -9,7 +9,7 @@ import {
   makeWorkspaceCacheWrite,
   OTHER_WORKSPACE_PRINCIPAL,
   WORKSPACE_PRINCIPAL,
-} from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache.fixtures";
+} from "@/clients/qetl/RelationCache/DexieRelationCache/__tests__/DexieRelationCache.fixtures";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,

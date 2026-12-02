@@ -1,7 +1,7 @@
 import * as arrow from "apache-arrow";
 import { describe, expect, it, vi } from "vitest";
 import { arrowTableToJS } from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults";
-import { createTableFromColumn } from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults.fixtures";
+import { createTableFromColumn } from "@/clients/DuckDbClient/duckDbArrowResults/__tests__/duckDbArrowResults.fixtures";
 import type { ILogger } from "@avandar/logger";
 
 describe("arrowTableToJS", () => {

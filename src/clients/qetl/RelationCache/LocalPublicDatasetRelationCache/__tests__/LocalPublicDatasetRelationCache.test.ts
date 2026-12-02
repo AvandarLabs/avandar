@@ -17,7 +17,7 @@ import {
   OTHER_SNAPSHOT_REVISION,
   SNAPSHOT_REVISION,
   USER_ID,
-} from "@/clients/qetl/RelationCache/LocalPublicDatasetRelationCache/LocalPublicDatasetRelationCache.fixtures";
+} from "@/clients/qetl/RelationCache/LocalPublicDatasetRelationCache/__tests__/LocalPublicDatasetRelationCache.fixtures";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,

@@ -10,7 +10,7 @@ import {
   TYPED_VIEW,
   TYPED_WORLD,
   withConceptView,
-} from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql.fixtures";
+} from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/__tests__/buildConceptViewSql.fixtures";
 import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";

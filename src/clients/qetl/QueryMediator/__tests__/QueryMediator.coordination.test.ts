@@ -12,9 +12,9 @@ import {
   SECOND_VIRTUAL_DATASET_ID,
   sourceDatasetGetAllMock,
   VIRTUAL_DATASET_ID,
-} from "@/clients/qetl/QueryMediator/QueryMediator.coordination.fixtures";
+} from "@/clients/qetl/QueryMediator/__tests__/QueryMediator.coordination.fixtures";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
-import type { Deferred } from "@/clients/qetl/QueryMediator/QueryMediator.coordination.fixtures";
+import type { Deferred } from "@/clients/qetl/QueryMediator/__tests__/QueryMediator.coordination.fixtures";
 
 let fakeRelationCache = createInMemoryRelationCache();
 

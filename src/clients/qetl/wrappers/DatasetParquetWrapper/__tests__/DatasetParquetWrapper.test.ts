@@ -16,7 +16,7 @@ import {
   waitForImportMock,
   WORKSPACE_ID,
   xlsxSourceGetAllMock,
-} from "@/clients/qetl/wrappers/DatasetParquetWrapper/DatasetParquetWrapper.fixtures";
+} from "@/clients/qetl/wrappers/DatasetParquetWrapper/__tests__/DatasetParquetWrapper.fixtures";
 import { createDatasetParquetWrapper } from "@/clients/qetl/wrappers/DatasetParquetWrapper/DatasetParquetWrapper";
 
 beforeEach(() => {

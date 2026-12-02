@@ -14,9 +14,9 @@ import {
   readPeriods,
   SCORE_PER_MONTH,
   VISITS,
-} from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql.fixtures";
+} from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/__tests__/buildBucketedListValueSql.fixtures";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
-import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
+import { withDuckDb } from "../../../../../../../tests/integration/queries/executedDuckDb";
 
 describe("buildBucketedListValueSql grains, zones, and types", () => {
   it.each(

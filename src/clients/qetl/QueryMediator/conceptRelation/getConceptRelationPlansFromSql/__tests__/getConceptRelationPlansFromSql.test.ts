@@ -19,7 +19,7 @@ import {
   TEMPERATURE_COLUMN,
   TEMPERATURE_MAPPING,
   VISIT_DATE_COLUMN,
-} from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql.fixtures";
+} from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/__tests__/getConceptRelationPlansFromSql.fixtures";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 
 beforeEach(() => {

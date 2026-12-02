@@ -9,7 +9,7 @@ import {
   OTHER_CONCEPT_ID,
   resetConceptPlanMocks,
   RULED_OUT_STATUS_ID,
-} from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql.fixtures";
+} from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/__tests__/getConceptRelationPlansFromSql.fixtures";
 
 beforeEach(() => {
   resetConceptPlanMocks();

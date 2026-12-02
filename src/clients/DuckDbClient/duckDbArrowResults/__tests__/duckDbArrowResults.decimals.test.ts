@@ -6,7 +6,7 @@ import {
   createDecimalTable,
   createPriceMapColumn,
   createTableFromColumn,
-} from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults.fixtures";
+} from "@/clients/DuckDbClient/duckDbArrowResults/__tests__/duckDbArrowResults.fixtures";
 
 describe("arrowTableToJS decimals", () => {
   it("returns a decimal value inside a struct inside a list with its scale applied", () => {

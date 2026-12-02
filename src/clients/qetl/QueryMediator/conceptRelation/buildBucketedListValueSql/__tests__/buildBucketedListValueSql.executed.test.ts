@@ -7,7 +7,7 @@ import {
   buildExpectedPeriods,
   readPeriods,
   SCORE_MONTHS,
-} from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql.fixtures";
+} from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/__tests__/buildBucketedListValueSql.fixtures";
 
 describe("buildBucketedListValueSql", () => {
   it.each([
