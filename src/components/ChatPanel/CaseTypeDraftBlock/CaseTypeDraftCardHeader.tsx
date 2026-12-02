@@ -3,20 +3,20 @@ import { Group, Text } from "@mantine/core";
 import { IconSparkles } from "@tabler/icons-react";
 
 type Props = {
-  sourceCount: number;
+  sourceGroups: readonly unknown[];
 };
 
 /** Header row for a proposed case type draft card. */
 export function CaseTypeDraftCardHeader({
-  sourceCount,
+  sourceGroups,
 }: Readonly<Props>): React.ReactNode {
   const { t } = useLingui();
   const sourceCountLabel =
-    sourceCount === 0
+    sourceGroups.length === 0
       ? t`No datasets`
-      : sourceCount === 1
+      : sourceGroups.length === 1
         ? t`1 dataset`
-        : t`${sourceCount} datasets joined`;
+        : t`${sourceGroups.length} datasets joined`;
 
   return (
     <Group gap="xs" align="center">

@@ -48,18 +48,19 @@ function _onCheckboxValue(
   };
 }
 
+const ALERT_ICON = <IconHeartbeat size={18} />;
+
 /**
  * Renders the consent modal content for medical-data findings.
  * Returns the strict confirmation panel with acknowledgement controls.
  */
-export function MedicalStrictPanel(props: Props): React.ReactNode {
+export function MedicalStrictPanel({
+  confirmationTarget,
+  ...props
+}: Props): React.ReactNode {
   return (
     <>
-      <Alert
-        color="red"
-        icon={<IconHeartbeat size={18} />}
-        title={props.alertTitle}
-      >
+      <Alert color="red" icon={ALERT_ICON} title={props.alertTitle}>
         <Text size="sm">
           <Trans>
             This data appears to contain health or patient information. Sending
@@ -78,13 +79,13 @@ export function MedicalStrictPanel(props: Props): React.ReactNode {
       <Stack gap={4}>
         <Text size="sm" fw={500}>
           <Trans>
-            To confirm, type <Code>{props.confirmationTarget}</Code> below:
+            To confirm, type <Code>{confirmationTarget}</Code> below:
           </Trans>
         </Text>
         <TextInput
           value={props.confirmationPhrase}
           onChange={_onInputValue(props.onConfirmationPhraseChange)}
-          placeholder={props.confirmationTarget}
+          placeholder={confirmationTarget}
           autoComplete="off"
           aria-label={props.phraseAriaLabel}
         />

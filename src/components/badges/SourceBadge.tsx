@@ -50,6 +50,12 @@ const SOURCE_BADGE_VISUALS: Record<
   },
 };
 
+const FALLBACK_SOURCE_BADGE_VISUAL: SourceBadgeVisual = {
+  Icon: IconTable,
+  color: "#999",
+  tooltip: msg`From dataset`,
+};
+
 type Props = {
   sourceType?: DatasetSource.SourceType;
   sourceName?: string;
@@ -67,7 +73,12 @@ export function SourceBadge({
     return undefined;
   }
 
-  const { Icon, color, tooltip } = SOURCE_BADGE_VISUALS[sourceType];
+  const { Icon, color, tooltip } = Object.hasOwn(
+    SOURCE_BADGE_VISUALS,
+    sourceType,
+  )
+    ? SOURCE_BADGE_VISUALS[sourceType]
+    : FALLBACK_SOURCE_BADGE_VISUAL;
   const tooltipText = i18n._(tooltip);
   const label = sourceName ? `${tooltipText} (${sourceName})` : tooltipText;
 

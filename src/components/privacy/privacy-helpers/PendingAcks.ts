@@ -13,7 +13,7 @@ const ACK_TTL_MS = 5 * 60 * 1000;
 
 function _gc(): void {
   const now = Date.now();
-  [...QUEUE.entries()].forEach(([hash, ack]) => {
+  QUEUE.forEach((ack, hash) => {
     if (now > ack.expiresAt) {
       QUEUE.delete(hash);
     }

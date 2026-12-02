@@ -314,14 +314,14 @@ describe("makeDataSlotApiForInvocation: lifecycle", () => {
         return { data: makeTestSlotRows(2) };
       });
       const api = _makeApi();
-      const results = await Promise.all(
-        Array.from({ length: MAX_LIVE_QUERY_HANDLES + 1 }, () => {
-          return api.querySlot("cases");
-        }),
-      );
-      const handles = results.map((result) => {
-        return result.queryHandle;
-      });
+      const handles: QueryHandle[] = [];
+      for (
+        let callIndex = 0;
+        callIndex <= MAX_LIVE_QUERY_HANDLES;
+        callIndex++
+      ) {
+        handles.push((await api.querySlot("cases")).queryHandle);
+      }
 
       const [oldestHandle, newestHandle] = [handles[0]!, handles.at(-1)!];
 
