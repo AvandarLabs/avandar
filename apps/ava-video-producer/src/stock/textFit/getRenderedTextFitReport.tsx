@@ -68,9 +68,11 @@ export function getRenderedTextFitReport({
     snapshot: theme,
     overrideIds: [request.preset],
   });
+  const failures: string[] = [];
   frames.forEach((frame) => {
     collector.setFrame(frame);
-    renderToStaticMarkup(
+    try {
+      renderToStaticMarkup(
       <VideoThemeProvider source={source} element="none">
         <TextFitCollectorContext.Provider value={collector}>
           <StockGraphic
@@ -79,7 +81,31 @@ export function getRenderedTextFitReport({
           />
         </TextFitCollectorContext.Provider>
       </VideoThemeProvider>,
-    );
+      );
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+    }
   });
-  return collector.toReport(revision);
+  const report = collector.toReport(revision);
+  if (report.ok && failures.length > 0) {
+    return {
+      ...report,
+      ok: false,
+      issues: [
+        {
+          item: request.preset,
+          slotId: "render",
+          fieldPath: [],
+          tokenPath: "text.graphic.data",
+          fontId: "",
+          instanceId: "",
+          reason: "invalid-input",
+          message: failures[0],
+          availableWidth: 0,
+          availableLines: 0,
+        },
+      ],
+    };
+  }
+  return report;
 }
