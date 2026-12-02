@@ -8,13 +8,7 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { ConceptNavbar } from "@/views/OntologyDesignerApp/ConceptNavbar";
 import { NewCaseTypeButton } from "@/views/OntologyDesignerApp/NewCaseTypeButton";
 
-/**
- * Case Manager workspace. The index is a card grid; concept and creator
- * routes use a list pane plus a detail outlet.
- */
-export function OntologyDesignerApp(): JSX.Element {
-  const { t } = useLingui();
-  const workspace = useCurrentWorkspace();
+function useOntologyDesignerRouteMode() {
   const matchRoute = useMatchRoute();
   const isCreatorRoute = Boolean(
     matchRoute({ to: "/$workspaceSlug/ontology-designer/concept-creator" }),
@@ -22,12 +16,24 @@ export function OntologyDesignerApp(): JSX.Element {
   const isConceptRoute = Boolean(
     matchRoute({ to: "/$workspaceSlug/ontology-designer/$conceptId" }),
   );
-  const showMasterDetail = isCreatorRoute || isConceptRoute;
   // `$conceptId` also matches the creator's path segment, so the creator is
   // excluded by name. The case type page is an `AppView`, which scrolls its
   // own body so its header band stays put; the creator form still scrolls
   // as a whole.
-  const isCaseTypeRoute = isConceptRoute && !isCreatorRoute;
+  return {
+    showMasterDetail: isCreatorRoute || isConceptRoute,
+    isCaseTypeRoute: isConceptRoute && !isCreatorRoute,
+  };
+}
+
+/**
+ * Case Manager workspace. The index is a card grid; concept and creator
+ * routes use a list pane plus a detail outlet.
+ */
+export function OntologyDesignerApp(): JSX.Element {
+  const { t } = useLingui();
+  const workspace = useCurrentWorkspace();
+  const { showMasterDetail, isCaseTypeRoute } = useOntologyDesignerRouteMode();
   const [concepts, isLoading] = ConceptClient.useGetAll(
     where("workspace_id", "eq", workspace.id),
   );

@@ -32,28 +32,9 @@ export type IndividualSourceMappings = {
   neededColumnsByDatasetId: Record<Dataset.Id, string[]>;
 };
 
-/**
- * Resolves a concept's identifier and label attributes down to the dataset
- * columns they map to, returning everything the staging SQL needs to select
- * external ids and names from those columns.
- */
-export async function resolveIndividualSourceMappings(
-  concept: BuildableConcept,
-): Promise<IndividualSourceMappings> {
-  const entConfig = Concept.bind(concept);
-
-  const identifierAttributes = entConfig.getIdentifierAttributes();
-  const labelAttribute = entConfig.getLabelAttribute();
-  const allAttributes = [...identifierAttributes, labelAttribute];
-
-  const datasetColumnMappings = allAttributes
-    .map((attribute) => {
-      return attribute.mapping.type === "dataset_column"
-        ? attribute.mapping
-        : undefined;
-    })
-    .filter(isDefined);
-
+async function _loadMappingColumnsLookup(
+  datasetColumnMappings: readonly DatasetColumnMapping[],
+): Promise<Record<DatasetColumnMappingId, DatasetColumnRead>> {
   // get all columns that we need to extract values from
   const sourceDatasetColumns = await DatasetColumnClient.getAll(
     where("id", "in", datasetColumnMappings.map(prop("datasetColumnId"))),
@@ -61,7 +42,7 @@ export async function resolveIndividualSourceMappings(
   const columnsById = makeObject(sourceDatasetColumns, { key: "id" });
 
   // map each mapping to its column and table name
-  const mappingColumnsLookup = makeObject(datasetColumnMappings, {
+  return makeObject(datasetColumnMappings, {
     key: "id",
     valueFn: (mapping) => {
       const column = columnsById[mapping.datasetColumnId];
@@ -72,11 +53,29 @@ export async function resolveIndividualSourceMappings(
       return column;
     },
   });
+}
 
-  // Get the dataset columns to use for external IDs and the individual title
-  const identifierMappings = datasetColumnMappings.filter((mapping) => {
-    return identifierAttributes.some(propEq("id", mapping.conceptAttributeId));
-  });
+function _buildNeededColumnsByDatasetId(
+  datasetColumnMappings: readonly DatasetColumnMapping[],
+  mappingColumnsLookup: Record<DatasetColumnMappingId, DatasetColumnRead>,
+): Record<Dataset.Id, string[]> {
+  return objectValuesMap(
+    makeBucketRecord(
+      datasetColumnMappings.map((mapping) => {
+        return mappingColumnsLookup[mapping.id]!;
+      }),
+      { key: "datasetId" },
+    ),
+    (columns) => {
+      return columns.map(prop("name"));
+    },
+  );
+}
+
+function _getLabelMappingOrThrow(
+  datasetColumnMappings: readonly DatasetColumnMapping[],
+  labelAttribute: { id: string; name: string },
+): DatasetColumnMapping {
   const labelMapping = datasetColumnMappings.find((mapping) => {
     return mapping.conceptAttributeId === labelAttribute.id;
   })!;
@@ -88,6 +87,37 @@ export async function resolveIndividualSourceMappings(
         `one value, but its mapping names no value rule.`,
     );
   }
+  return labelMapping;
+}
+
+/**
+ * Resolves a concept's identifier and label attributes down to the dataset
+ * columns they map to, returning everything the staging SQL needs to select
+ * external ids and names from those columns.
+ */
+export async function resolveIndividualSourceMappings(
+  concept: BuildableConcept,
+): Promise<IndividualSourceMappings> {
+  const entConfig = Concept.bind(concept);
+  const identifierAttributes = entConfig.getIdentifierAttributes();
+  const labelAttribute = entConfig.getLabelAttribute();
+  const datasetColumnMappings = [...identifierAttributes, labelAttribute]
+    .map((attribute) => {
+      return attribute.mapping.type === "dataset_column"
+        ? attribute.mapping
+        : undefined;
+    })
+    .filter(isDefined);
+  const mappingColumnsLookup = await _loadMappingColumnsLookup(
+    datasetColumnMappings,
+  );
+  const identifierMappings = datasetColumnMappings.filter((mapping) => {
+    return identifierAttributes.some(propEq("id", mapping.conceptAttributeId));
+  });
+  const labelMapping = _getLabelMappingOrThrow(
+    datasetColumnMappings,
+    labelAttribute,
+  );
   const identifierMappingsByDatasetId = makeObject(identifierMappings, {
     key: "datasetId",
   });
@@ -97,24 +127,15 @@ export async function resolveIndividualSourceMappings(
       identifierMappingsByDatasetId[titleColumn.datasetId]!.id
     ]!;
 
-  const neededColumnsByDatasetId = objectValuesMap(
-    makeBucketRecord(
-      datasetColumnMappings.map((mapping) => {
-        return mappingColumnsLookup[mapping.id]!;
-      }),
-      { key: "datasetId" },
-    ),
-    (columns) => {
-      return columns.map(prop("name"));
-    },
-  );
-
   return {
     identifierMappings,
     labelMapping,
     titleColumn,
     titleDatasetPrimaryKeyColumn,
     mappingColumnsLookup,
-    neededColumnsByDatasetId,
+    neededColumnsByDatasetId: _buildNeededColumnsByDatasetId(
+      datasetColumnMappings,
+      mappingColumnsLookup,
+    ),
   };
 }

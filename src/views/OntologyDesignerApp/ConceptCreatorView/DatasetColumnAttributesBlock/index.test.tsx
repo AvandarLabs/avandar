@@ -156,12 +156,12 @@ describe("DatasetColumnAttributesBlock", () => {
           }}
         />,
       );
-      for (const columnName of ["district", "county"]) {
+      ["district", "county"].forEach((columnName) => {
         fireEvent.click(screen.getByText(`Pick ${columnName}`));
         fireEvent.click(
           screen.getByRole("button", { name: "Add column as a field" }),
         );
-      }
+      });
     }
 
     function _getFieldId(fieldName: string): ConceptAttribute.Id {

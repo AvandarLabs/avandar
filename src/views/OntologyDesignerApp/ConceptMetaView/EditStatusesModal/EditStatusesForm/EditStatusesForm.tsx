@@ -23,21 +23,15 @@ type Props = {
   onSave: (payload: ConceptStatus.SavePayload) => void;
 };
 
-/**
- * Edits a saved case type's statuses. It starts from the saved set, keeps
- * the edits and the replacements for removed statuses, and only offers Save
- * once `ConceptStatus.findSetIssues` finds nothing to fix.
- */
-export function EditStatusesForm({
-  conceptId,
-  savedStatuses,
-  defaultStatusId,
-  recordCounts,
-  isSaving,
-  saveError,
-  onCancel,
-  onSave,
-}: Readonly<Props>): ReactNode {
+function useEditStatusesFormState(options: {
+  conceptId: Concept.Id;
+  savedStatuses: readonly ConceptStatus.T[];
+  defaultStatusId: ConceptStatus.Id;
+  recordCounts: Partial<Record<ConceptStatus.Id, number>>;
+  onSave: (payload: ConceptStatus.SavePayload) => void;
+}) {
+  const { conceptId, savedStatuses, defaultStatusId, recordCounts, onSave } =
+    options;
   const [value, setValue] = useState<ConceptStatus.SetValue>(() => {
     return { statuses: ConceptStatus.toDrafts(savedStatuses), defaultStatusId };
   });
@@ -52,36 +46,58 @@ export function EditStatusesForm({
       savedStatusIds,
       replacements,
     }).length === 0;
+  const onSaveClick = () => {
+    onSave(
+      ConceptStatus.buildSavePayload({
+        conceptId,
+        value,
+        savedStatusIds,
+        replacements,
+      }),
+    );
+  };
+
+  return {
+    value,
+    setValue,
+    replacements,
+    setReplacements,
+    canSave,
+    onSaveClick,
+  };
+}
+
+/**
+ * Edits a saved case type's statuses. It starts from the saved set, keeps
+ * the edits and the replacements for removed statuses, and only offers Save
+ * once `ConceptStatus.findSetIssues` finds nothing to fix.
+ */
+export function EditStatusesForm(props: Readonly<Props>): ReactNode {
+  const form = useEditStatusesFormState(props);
 
   return (
     <Stack gap="md">
       <StatusSetEditor
-        value={value}
-        onChange={setValue}
-        savedStatuses={savedStatuses}
-        recordCounts={recordCounts}
-        replacements={replacements}
-        onReplacementsChange={setReplacements}
+        value={form.value}
+        onChange={form.setValue}
+        savedStatuses={props.savedStatuses}
+        recordCounts={props.recordCounts}
+        replacements={form.replacements}
+        onReplacementsChange={form.setReplacements}
       />
-      <RenameWarning savedStatuses={savedStatuses} statuses={value.statuses} />
-      <SaveErrorCallout saveError={saveError} />
+      <RenameWarning
+        savedStatuses={props.savedStatuses}
+        statuses={form.value.statuses}
+      />
+      <SaveErrorCallout saveError={props.saveError} />
       <Group justify="flex-end" gap="xs">
-        <Button variant="default" onClick={onCancel}>
+        <Button variant="default" onClick={props.onCancel}>
           <Trans>Cancel</Trans>
         </Button>
         <Button
-          loading={isSaving}
-          disabled={!canSave}
-          onClick={() => {
-            onSave(
-              ConceptStatus.buildSavePayload({
-                conceptId,
-                value,
-                savedStatusIds,
-                replacements,
-              }),
-            );
-          }}
+          loading={props.isSaving}
+          disabled={!form.canSave}
+          onClick={form.onSaveClick}
         >
           <Trans>Save statuses</Trans>
         </Button>
