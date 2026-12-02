@@ -1,6 +1,5 @@
-import { Callout } from "@avandar/ui";
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack, Text } from "@mantine/core";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Button, Stack } from "@mantine/core";
 import { IconPlus, IconTableShortcut } from "@tabler/icons-react";
 import { useState } from "react";
 import { AppSlateEmptyState } from "@/components/AppSlateEmptyState/AppSlateEmptyState";
@@ -9,8 +8,10 @@ import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppV
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import { AddDatasetsModal } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsModal";
 import { ChooseDatasetsFooter } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ChooseDatasetsFooter";
+import { HiddenLayoutsNote } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote";
 import { LayoutsTable } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable";
 import { ReferenceLayoutSelect } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect";
+import { UnseededHiddenReference } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference";
 import { useSeedColumns } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/useSeedColumns/useSeedColumns";
 import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkStepProps } from "@/views/DataManagerApp/CrosswalkView/CrosswalkStepBody";
@@ -43,37 +44,6 @@ function NoDatasetsYet(props: Readonly<{ onAdd: () => void }>): ReactNode {
         <Trans>Datasets with the same columns are mapped once, together.</Trans>
       }
       action={<AddDatasetsButton onClick={props.onAdd} />}
-    />
-  );
-}
-
-/**
- * How many layouts hold only datasets the user can't open. They are not
- * listed, and a save leaves them as they are.
- */
-function HiddenLayoutsNote(props: Readonly<{ count: number }>): ReactNode {
-  return (
-    <Text size="sm" c="dimmed">
-      <Plural
-        value={props.count}
-        one="# layout holds only datasets you can't open. It stays as it is when you save."
-        other="# layouts hold only datasets you can't open. They stay as they are when you save."
-      />
-    </Text>
-  );
-}
-
-/** Why Next is unavailable: the hidden reference has no columns yet. */
-function UnseededHiddenReference(): ReactNode {
-  const { t } = useLingui();
-  return (
-    <Callout
-      color="warning"
-      titleOrder={3}
-      titleSize="sm"
-      messageSize="sm"
-      title={t`The reference layout isn't set up yet`}
-      message={t`The reference layout holds only datasets you can't open, and its columns haven't been set up. Ask someone who can open them to continue this crosswalk.`}
     />
   );
 }

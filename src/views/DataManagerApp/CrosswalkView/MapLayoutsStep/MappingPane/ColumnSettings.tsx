@@ -162,11 +162,11 @@ function RemoveColumnButton({
 }: Readonly<Pick<Props, "draft" | "column" | "dispatch">>): ReactNode {
   const { t } = useLingui();
   const columnName = column.name;
-  const isFilledByHiddenLayouts = draft.hiddenLayoutCount > 0;
+  const hasHiddenLayouts = draft.hiddenLayoutCount > 0;
   return (
     <Tooltip
       label={t`Some layouts hold only datasets you can't open and may fill this column, so it can't be removed.`}
-      disabled={!isFilledByHiddenLayouts}
+      disabled={!hasHiddenLayouts}
     >
       <Button
         variant="subtle"
@@ -177,11 +177,11 @@ function RemoveColumnButton({
         disabled={draft.columns.length <= 1}
         // `data-disabled` rather than `disabled`, so the tooltip still
         // explains why on hover and focus.
-        data-disabled={isFilledByHiddenLayouts || undefined}
-        aria-disabled={isFilledByHiddenLayouts || undefined}
+        data-disabled={hasHiddenLayouts || undefined}
+        aria-disabled={hasHiddenLayouts || undefined}
         aria-label={t`Remove column ${columnName}`}
         onClick={(event) => {
-          if (isFilledByHiddenLayouts) {
+          if (hasHiddenLayouts) {
             event.preventDefault();
             return;
           }
