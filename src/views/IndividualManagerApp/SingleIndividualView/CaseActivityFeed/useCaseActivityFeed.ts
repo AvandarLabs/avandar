@@ -151,18 +151,11 @@ function useSeekLinkedComment(options: {
   return isSeeking || currentSeek.isInFlight;
 }
 
-/**
- * A case's feed, oldest entry first, loaded newest page first. When a
- * comment is linked, keeps loading earlier pages until it is present, a
- * page fails, or the page cap is reached.
- */
-export function useCaseActivityFeed(options: {
-  individualId: Individual.Id;
-  kinds: readonly ActivityEvent.Kind[];
-  linkedCommentId: string | undefined;
-}): CaseActivityFeedState {
-  const { individualId, kinds, linkedCommentId } = options;
-  const query = useInfiniteQuery({
+function useCaseActivityInfiniteQuery(
+  individualId: Individual.Id,
+  kinds: readonly ActivityEvent.Kind[],
+) {
+  return useInfiniteQuery({
     queryKey: [...buildCaseActivityFeedQueryKey(individualId), kinds],
     queryFn: (context) => {
       return ActivityEventClient.getCaseActivityPage({
@@ -182,6 +175,20 @@ export function useCaseActivityFeed(options: {
     ...ALWAYS_REFETCH_ON_MOUNT,
     meta: { persist: false },
   });
+}
+
+/**
+ * A case's feed, oldest entry first, loaded newest page first. When a
+ * comment is linked, keeps loading earlier pages until it is present, a
+ * page fails, or the page cap is reached.
+ */
+export function useCaseActivityFeed(options: {
+  individualId: Individual.Id;
+  kinds: readonly ActivityEvent.Kind[];
+  linkedCommentId: string | undefined;
+}): CaseActivityFeedState {
+  const { individualId, kinds, linkedCommentId } = options;
+  const query = useCaseActivityInfiniteQuery(individualId, kinds);
   const { fetchNextPage, isFetchingNextPage, isFetchNextPageError } = query;
   const entries = useMemo(() => {
     return _getEntriesFromData(query.data);

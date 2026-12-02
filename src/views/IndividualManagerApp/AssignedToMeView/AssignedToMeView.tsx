@@ -16,14 +16,7 @@ import { useAssignedRecords } from "@/views/IndividualManagerApp/AssignedToMeVie
 import { groupRecordsByCaseType } from "@/views/IndividualManagerApp/groupRecordsByCaseType/groupRecordsByCaseType";
 import type { ReactNode } from "react";
 
-/**
- * The signed-in user's queue: every record assigned to them, across case
- * types, one section per case type. The header fact is the full count, not
- * the loaded page. Statuses are loaded once for the workspace so a row can
- * show its status dot without a status query per case type.
- */
-export function AssignedToMeView(): ReactNode {
-  const { t } = useLingui();
+function useAssignedToMeData() {
   const workspace = useCurrentWorkspace();
   const userId = useCurrentUser()?.id;
   const assigned = useAssignedRecords(userId, workspace.id);
@@ -49,6 +42,20 @@ export function AssignedToMeView(): ReactNode {
   const groups = useMemo(() => {
     return groupRecordsByCaseType(assigned.records);
   }, [assigned.records]);
+
+  return { assigned, count, conceptsById, statusesById, groups };
+}
+
+/**
+ * The signed-in user's queue: every record assigned to them, across case
+ * types, one section per case type. The header fact is the full count, not
+ * the loaded page. Statuses are loaded once for the workspace so a row can
+ * show its status dot without a status query per case type.
+ */
+export function AssignedToMeView(): ReactNode {
+  const { t } = useLingui();
+  const { assigned, count, conceptsById, statusesById, groups } =
+    useAssignedToMeData();
   const countFact =
     count === undefined || count === null
       ? undefined

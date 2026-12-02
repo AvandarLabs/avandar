@@ -15,23 +15,34 @@ type Props = {
   onPick: (kind: CommentReaction.Kind) => void;
 };
 
-/**
- * The reaction button and its picker. A click toggles your current
- * reaction (Like by default); resting the pointer on the button, or
- * pressing the down arrow on it, opens all six. While a reaction saves,
- * the controls stay focusable and further picks are ignored.
- */
-export function ReactionPicker({
-  currentKind,
-  isSaving,
-  onPick,
-}: Props): ReactNode {
+function useReactionPickerDisplay(
+  currentKind: CommentReaction.Kind | undefined,
+  onPick: (kind: CommentReaction.Kind) => void,
+) {
   const { i18n } = useLingui();
   const picker = useReactionPickerState(onPick);
   const buttonKind = currentKind ?? "like";
   const ButtonIcon = currentKind
     ? COMMENT_REACTION_DISPLAY[currentKind].Icon
     : IconThumbUp;
+  const label = i18n._(COMMENT_REACTION_DISPLAY[buttonKind].label);
+  const onTriggerClick = () => {
+    picker.pick(buttonKind);
+  };
+
+  return { picker, buttonKind, ButtonIcon, label, onTriggerClick };
+}
+
+/**
+ * The reaction button and its picker. A click toggles your current
+ * reaction (Like by default); resting the pointer on the button, or
+ * pressing the down arrow on it, opens all six. While a reaction saves,
+ * the controls stay focusable and further picks are ignored.
+ */
+export function ReactionPicker(props: Props): ReactNode {
+  const { currentKind, isSaving, onPick } = props;
+  const display = useReactionPickerDisplay(currentKind, onPick);
+  const { picker, ButtonIcon } = display;
 
   return (
     <Popover
@@ -53,14 +64,12 @@ export function ReactionPicker({
           aria-busy={isSaving}
           className={clsx(isSaving && classes.saving)}
           leftSection={<ButtonIcon size={13} />}
-          onClick={() => {
-            picker.pick(buttonKind);
-          }}
+          onClick={display.onTriggerClick}
           onMouseEnter={picker.onButtonMouseEnter}
           onMouseLeave={picker.onPointerLeave}
           onKeyDown={picker.onButtonKeyDown}
         >
-          {i18n._(COMMENT_REACTION_DISPLAY[buttonKind].label)}
+          {display.label}
         </Button>
       </Popover.Target>
       <Popover.Dropdown
@@ -71,7 +80,7 @@ export function ReactionPicker({
         <ReactionOptions
           isSaving={isSaving}
           currentKind={currentKind}
-          autoFocusKind={buttonKind}
+          autoFocusKind={display.buttonKind}
           onPick={picker.pick}
         />
       </Popover.Dropdown>

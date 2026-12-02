@@ -1,6 +1,5 @@
 import { NavLinkList } from "@avandar/ui";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack } from "@mantine/core";
+import { useLingui } from "@lingui/react/macro";
 import { StatusDot } from "@/components/caseStatuses/StatusDot/StatusDot";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
@@ -13,19 +12,11 @@ import type { NavLinkProps } from "@avandar/ui";
 import type { ReactNode } from "react";
 
 type Props = {
-  groups: readonly CaseTypeRecordGroup[];
-  conceptsById: ReadonlyMap<Concept.Id, Concept.T>;
+  group: CaseTypeRecordGroup;
+  concept: Concept.T | undefined;
   statusesById: ReadonlyMap<ConceptStatus.Id, ConceptStatus.T>;
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  onShowMore: () => unknown;
 };
 
-/**
- * One row of the queue: the record's name, its status dot when its status is
- * known, and a link to the record. The dot's status name is its accessible
- * name, so color is never the only signal.
- */
 function _makeRecordLink(options: {
   workspaceSlug: string;
   record: Individual.T;
@@ -49,16 +40,15 @@ function _makeRecordLink(options: {
   };
 }
 
-/** One case type's section, listing its loaded records. */
-function AssignedCaseTypeSection({
+/**
+ * One case type's section in `AssignedRecordGroups`, listing its loaded
+ * records with their status dots.
+ */
+export function AssignedCaseTypeSection({
   group,
   concept,
   statusesById,
-}: Readonly<{
-  group: CaseTypeRecordGroup;
-  concept: Concept.T | undefined;
-  statusesById: Props["statusesById"];
-}>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
 
@@ -78,41 +68,5 @@ function AssignedCaseTypeSection({
         })}
       />
     </AppViewSection>
-  );
-}
-
-/** One section per case type, then Show more while another page exists. */
-export function AssignedRecordGroups({
-  groups,
-  conceptsById,
-  statusesById,
-  hasNextPage,
-  isFetchingNextPage,
-  onShowMore,
-}: Readonly<Props>): ReactNode {
-  return (
-    <Stack gap="xl">
-      {groups.map((group) => {
-        return (
-          <AssignedCaseTypeSection
-            key={group.conceptId}
-            group={group}
-            concept={conceptsById.get(group.conceptId)}
-            statusesById={statusesById}
-          />
-        );
-      })}
-      {hasNextPage ? (
-        <Button
-          variant="default"
-          size="compact-sm"
-          w="fit-content"
-          loading={isFetchingNextPage}
-          onClick={onShowMore}
-        >
-          <Trans>Show more</Trans>
-        </Button>
-      ) : null}
-    </Stack>
   );
 }

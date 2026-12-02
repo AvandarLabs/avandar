@@ -39,23 +39,20 @@ function _buildInitials(name: string): string {
     .join("");
 }
 
-/**
- * One comment in a case feed: author, time, body, reactions, and, for the
- * author, edit and delete. Focus returns to the card after either.
- */
-export function CommentCard({
-  comment,
-  reactions,
-  currentUserId,
-  getMemberName,
-  isLoadingMembers = false,
-  mentionCandidates,
-  isHighlighted,
-}: Props): ReactNode {
-  const { t } = useLingui();
-  const articleRef = useRef<HTMLElement>(null);
-  const editing = useCommentEditing(comment, articleRef);
-  const isHighlightVisible = useBriefHighlight(isHighlighted);
+function _getCommentAuthorMeta(options: {
+  comment: Comment.T;
+  currentUserId: User.Id | undefined;
+  getMemberName: (userId: string) => string | undefined;
+  isLoadingMembers: boolean;
+  formerMemberLabel: string;
+}) {
+  const {
+    comment,
+    currentUserId,
+    getMemberName,
+    isLoadingMembers,
+    formerMemberLabel,
+  } = options;
   const memberName = comment.authorUserId
     ? getMemberName(comment.authorUserId)
     : undefined;
@@ -65,43 +62,79 @@ export function CommentCard({
     comment.authorUserId !== undefined;
   const authorName = isAuthorPending
     ? undefined
-    : (memberName ?? t`Former member`);
-  const authorLabelId = `comment-${comment.id}-author`;
+    : (memberName ?? formerMemberLabel);
   const isOwnLiveComment =
     comment.deletedAt === undefined &&
     comment.authorUserId !== undefined &&
     comment.authorUserId === currentUserId;
+  return { authorName, isOwnLiveComment };
+}
+
+function useCommentCardState(props: Readonly<Props>) {
+  const { t } = useLingui();
+  const articleRef = useRef<HTMLElement>(null);
+  const editing = useCommentEditing(props.comment, articleRef);
+  const isHighlightVisible = useBriefHighlight(props.isHighlighted);
+  const { authorName, isOwnLiveComment } = _getCommentAuthorMeta({
+    comment: props.comment,
+    currentUserId: props.currentUserId,
+    getMemberName: props.getMemberName,
+    isLoadingMembers: props.isLoadingMembers ?? false,
+    formerMemberLabel: t`Former member`,
+  });
+
+  return {
+    articleRef,
+    editing,
+    isHighlightVisible,
+    authorName,
+    isOwnLiveComment,
+    authorLabelId: `comment-${props.comment.id}-author`,
+  };
+}
+
+/**
+ * One comment in a case feed: author, time, body, reactions, and, for the
+ * author, edit and delete. Focus returns to the card after either.
+ */
+export function CommentCard(props: Props): ReactNode {
+  const state = useCommentCardState(props);
 
   return (
     <article
-      ref={articleRef}
-      id={`comment-${comment.id}`}
+      ref={state.articleRef}
+      id={`comment-${props.comment.id}`}
       tabIndex={-1}
-      className={clsx(classes.card, isHighlightVisible && classes.highlighted)}
-      aria-labelledby={authorLabelId}
+      className={clsx(
+        classes.card,
+        state.isHighlightVisible && classes.highlighted,
+      )}
+      aria-labelledby={state.authorLabelId}
     >
       <span className={classes.avatar} aria-hidden>
-        {authorName === undefined ? null : _buildInitials(authorName)}
+        {state.authorName === undefined
+          ? null
+          : _buildInitials(state.authorName)}
       </span>
       <div>
         <CommentCardHeader
-          comment={comment}
-          authorName={authorName}
-          authorLabelId={authorLabelId}
-          hasActions={isOwnLiveComment && !editing.isEditing}
-          onEdit={editing.onEdit}
-          onDelete={editing.onDelete}
+          comment={props.comment}
+          authorName={state.authorName}
+          authorLabelId={state.authorLabelId}
+          hasActions={state.isOwnLiveComment && !state.editing.isEditing}
+          onEdit={state.editing.onEdit}
+          onDelete={state.editing.onDelete}
         />
         <CommentCardBody
-          comment={comment}
-          reactions={reactions}
-          currentUserId={currentUserId}
-          getMemberName={getMemberName}
-          mentionCandidates={mentionCandidates}
-          isEditing={editing.isEditing}
-          isSaving={editing.isSaving}
-          onSaveEdit={editing.onSaveEdit}
-          onCancelEdit={editing.onCancelEdit}
+          comment={props.comment}
+          reactions={props.reactions}
+          currentUserId={props.currentUserId}
+          getMemberName={props.getMemberName}
+          mentionCandidates={props.mentionCandidates}
+          isEditing={state.editing.isEditing}
+          isSaving={state.editing.isSaving}
+          onSaveEdit={state.editing.onSaveEdit}
+          onCancelEdit={state.editing.onCancelEdit}
         />
       </div>
     </article>

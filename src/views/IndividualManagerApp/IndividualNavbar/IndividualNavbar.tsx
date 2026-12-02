@@ -50,23 +50,7 @@ type Props = {
   concept: Concept.T;
 };
 
-/**
- * The master pane of the records workspace: one case type's records, each
- * marked with its status, narrowed by a status filter and an assignee filter.
- *
- * The filters always show. Unlike a dataset list, narrowing by status is
- * what this list is for, so it does not wait for the list to grow long. Its
- * state lives here, and this pane stays mounted while the user moves between
- * records, so the filter survives those clicks. The header count is the
- * number of records the filter matches, read with the same filter the rows
- * use.
- */
-export function IndividualNavbar({ concept }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
-  const [pickedStatusIds, setPickedStatusIds] = useState<ConceptStatus.Id[]>(
-    [],
-  );
-  const [assignee, setAssignee] = useState<AssigneeChoice>(ANYONE);
+function useIndividualNavbarLookups(concept: Concept.T) {
   const [members] = WorkspaceClient.useGetUsersForWorkspace({
     workspaceId: concept.workspaceId,
   });
@@ -88,6 +72,17 @@ export function IndividualNavbar({ concept }: Readonly<Props>): ReactNode {
   const statusesById = useMemo(() => {
     return makeIdLookupMap(sortedStatuses);
   }, [sortedStatuses]);
+
+  return { members, membersById, sortedStatuses, statusesById };
+}
+
+function useIndividualNavbarState(concept: Concept.T) {
+  const [pickedStatusIds, setPickedStatusIds] = useState<ConceptStatus.Id[]>(
+    [],
+  );
+  const [assignee, setAssignee] = useState<AssigneeChoice>(ANYONE);
+  const { members, membersById, sortedStatuses, statusesById } =
+    useIndividualNavbarLookups(concept);
   const statusIds = useMemo(() => {
     return filterToKnownStatusIds({
       statusIds: pickedStatusIds,
@@ -95,11 +90,7 @@ export function IndividualNavbar({ concept }: Readonly<Props>): ReactNode {
     });
   }, [pickedStatusIds, sortedStatuses]);
   const [matchingCount] = IndividualClient.useGetCount({
-    ...makeRecordsListWhere({
-      conceptId: concept.id,
-      statusIds,
-      assignee,
-    }),
+    ...makeRecordsListWhere({ conceptId: concept.id, statusIds, assignee }),
     useQueryOptions: { placeholderData: keepPreviousData },
   });
   const records = useConceptIndividuals({
@@ -107,44 +98,75 @@ export function IndividualNavbar({ concept }: Readonly<Props>): ReactNode {
     statusIds,
     assignee,
   });
-  const { parentRef, individualLinks, listHeight } = useVirtualIndividualLinks({
+  const virtualLinks = useVirtualIndividualLinks({
     concept,
     statusesById,
     membersById,
     ...records,
   });
 
+  return {
+    assignee,
+    setAssignee,
+    members,
+    sortedStatuses,
+    statusIds,
+    setPickedStatusIds,
+    matchingCount,
+    records,
+    ...virtualLinks,
+  };
+}
+
+/**
+ * The master pane of the records workspace: one case type's records, each
+ * marked with its status, narrowed by a status filter and an assignee filter.
+ *
+ * The filters always show. Unlike a dataset list, narrowing by status is
+ * what this list is for, so it does not wait for the list to grow long. Its
+ * state lives here, and this pane stays mounted while the user moves between
+ * records, so the filter survives those clicks. The header count is the
+ * number of records the filter matches, read with the same filter the rows
+ * use.
+ */
+export function IndividualNavbar({ concept }: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const state = useIndividualNavbarState(concept);
+
   return (
     <AppListPane
       title={concept.name}
-      count={matchingCount ?? undefined}
+      count={state.matchingCount ?? undefined}
       action={
-        records.isLoading ? (
+        state.records.isLoading ? (
           <Loader size={14} role="status" aria-label={t`Loading records`} />
         ) : null
       }
-      bodyRef={parentRef}
+      bodyRef={state.parentRef}
       filter={
         <Stack gap="xs">
           <StatusFilter
-            statuses={sortedStatuses}
-            selectedStatusIds={statusIds}
-            onChange={setPickedStatusIds}
+            statuses={state.sortedStatuses}
+            selectedStatusIds={state.statusIds}
+            onChange={state.setPickedStatusIds}
           />
           <AssigneeFilter
-            members={members}
-            value={assignee}
-            onChange={setAssignee}
+            members={state.members}
+            value={state.assignee}
+            onChange={state.setAssignee}
           />
         </Stack>
       }
     >
       <IndividualNavbarRows
-        isLoading={records.isLoading}
-        hasRecords={records.allIndividuals.length > 0}
-        emptyMessage={_makeEmptyMessage(statusIds.length > 0, assignee)}
-        links={individualLinks}
-        listHeight={listHeight}
+        isLoading={state.records.isLoading}
+        hasRecords={state.records.allIndividuals.length > 0}
+        emptyMessage={_makeEmptyMessage(
+          state.statusIds.length > 0,
+          state.assignee,
+        )}
+        links={state.individualLinks}
+        listHeight={state.listHeight}
       />
     </AppListPane>
   );

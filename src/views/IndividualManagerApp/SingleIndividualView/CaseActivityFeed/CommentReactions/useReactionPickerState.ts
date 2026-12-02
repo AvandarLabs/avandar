@@ -19,6 +19,79 @@ type ReactionPickerState = {
   onPointerLeave: () => void;
 };
 
+type PickerTimer = {
+  clear: () => void;
+  schedule: (callback: () => void, delayMs: number) => void;
+};
+
+type PickerActionOptions = {
+  timer: PickerTimer;
+  isOpenedByKeyboard: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+  setIsOpenedByKeyboard: (isOpenedByKeyboard: boolean) => void;
+  onPick: (kind: CommentReaction.Kind) => void;
+};
+
+function useReactionPickerTimer(): PickerTimer {
+  const timerRef = useRef<number | undefined>(undefined);
+  const clear = () => {
+    window.clearTimeout(timerRef.current);
+  };
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(timerRef.current);
+    };
+  }, []);
+  const schedule = (callback: () => void, delayMs: number) => {
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(callback, delayMs);
+  };
+  return { clear, schedule };
+}
+
+function _buildPickerActions(options: PickerActionOptions) {
+  const {
+    timer,
+    isOpenedByKeyboard,
+    setIsOpen,
+    setIsOpenedByKeyboard,
+    onPick,
+  } = options;
+  const scheduleOpen = (nextIsOpen: boolean, delayMs: number) => {
+    timer.schedule(() => {
+      setIsOpen(nextIsOpen);
+    }, delayMs);
+  };
+  return {
+    pick: (kind: CommentReaction.Kind) => {
+      timer.clear();
+      setIsOpen(false);
+      onPick(kind);
+    },
+    onButtonMouseEnter: () => {
+      setIsOpenedByKeyboard(false);
+      scheduleOpen(true, OPEN_DELAY_MS);
+    },
+    onButtonKeyDown: (event: KeyboardEvent) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        timer.clear();
+        setIsOpenedByKeyboard(true);
+        setIsOpen(true);
+      }
+    },
+    onPointerEnterPicker: () => {
+      timer.clear();
+    },
+    onPointerLeave: () => {
+      // A picker opened from the keyboard stays until a pick or Escape.
+      if (!isOpenedByKeyboard) {
+        scheduleOpen(false, CLOSE_DELAY_MS);
+      }
+    },
+  };
+}
+
 /**
  * Open state of the reaction picker. Resting the pointer on the button
  * opens it after a delay and leaving closes it after another, unless the
@@ -30,50 +103,18 @@ export function useReactionPickerState(
 ): ReactionPickerState {
   const [isOpen, setIsOpen] = useState(false);
   const [isOpenedByKeyboard, setIsOpenedByKeyboard] = useState(false);
-  const timerRef = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const schedule = (nextIsOpen: boolean, delayMs: number) => {
-    window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
-      setIsOpen(nextIsOpen);
-    }, delayMs);
-  };
+  const timer = useReactionPickerTimer();
 
   return {
     isOpen,
     setIsOpen,
     isOpenedByKeyboard,
-    pick: (kind) => {
-      window.clearTimeout(timerRef.current);
-      setIsOpen(false);
-      onPick(kind);
-    },
-    onButtonMouseEnter: () => {
-      setIsOpenedByKeyboard(false);
-      schedule(true, OPEN_DELAY_MS);
-    },
-    onButtonKeyDown: (event) => {
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        window.clearTimeout(timerRef.current);
-        setIsOpenedByKeyboard(true);
-        setIsOpen(true);
-      }
-    },
-    onPointerEnterPicker: () => {
-      window.clearTimeout(timerRef.current);
-    },
-    onPointerLeave: () => {
-      // A picker opened from the keyboard stays until a pick or Escape.
-      if (!isOpenedByKeyboard) {
-        schedule(false, CLOSE_DELAY_MS);
-      }
-    },
+    ..._buildPickerActions({
+      timer,
+      isOpenedByKeyboard,
+      setIsOpen,
+      setIsOpenedByKeyboard,
+      onPick,
+    }),
   };
 }

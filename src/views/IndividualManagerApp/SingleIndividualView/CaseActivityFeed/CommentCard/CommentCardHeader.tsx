@@ -1,7 +1,8 @@
 import { Trans } from "@lingui/react/macro";
-import { Skeleton, Text, Tooltip, VisuallyHidden } from "@mantine/core";
+import { Text, Tooltip } from "@mantine/core";
 import { CommentActionsMenu } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentActionsMenu";
 import classes from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCard.module.css";
+import { CommentCardAuthor } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardAuthor";
 import { useDateTimeFormatter } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useDateTimeFormatter";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { ReactNode } from "react";
@@ -24,50 +25,46 @@ type Props = {
   onDelete: () => void;
 };
 
-/** A comment's author, time, edited mark, and, for the author, its menu. */
-export function CommentCardHeader({
-  comment,
-  authorName,
-  authorLabelId,
-  hasActions,
-  onEdit,
-  onDelete,
-}: Props): ReactNode {
+function useCommentTimestamps(comment: Comment.T) {
   const timeFormatter = useDateTimeFormatter(TIME_FORMAT);
   const fullFormatter = useDateTimeFormatter(FULL_TIMESTAMP_FORMAT);
   const isDeleted = comment.deletedAt !== undefined;
+  const createdDate = new Date(comment.createdAt);
+
+  return {
+    createdTime: timeFormatter.format(createdDate),
+    createdFull: fullFormatter.format(createdDate),
+    editedFull:
+      comment.editedAt && !isDeleted
+        ? fullFormatter.format(new Date(comment.editedAt))
+        : undefined,
+  };
+}
+
+/** A comment's author, time, edited mark, and, for the author, its menu. */
+export function CommentCardHeader(props: Props): ReactNode {
+  const { comment, authorName, authorLabelId, hasActions, onEdit, onDelete } =
+    props;
+  const timestamps = useCommentTimestamps(comment);
+
   return (
     <div className={classes.header}>
-      <Text id={authorLabelId} size="sm" fw={600}>
-        {authorName === undefined ? (
-          <>
-            <Skeleton
-              component="span"
-              height={12}
-              width={96}
-              display="inline-block"
-              aria-hidden
-            />
-            <VisuallyHidden>
-              <Trans>Loading author</Trans>
-            </VisuallyHidden>
-          </>
-        ) : (
-          authorName
-        )}
-      </Text>
-      <Tooltip label={fullFormatter.format(new Date(comment.createdAt))}>
+      <CommentCardAuthor
+        authorName={authorName}
+        authorLabelId={authorLabelId}
+      />
+      <Tooltip label={timestamps.createdFull}>
         <Text
           size="xs"
           c="dimmed"
           component="time"
           dateTime={comment.createdAt}
         >
-          {timeFormatter.format(new Date(comment.createdAt))}
+          {timestamps.createdTime}
         </Text>
       </Tooltip>
-      {comment.editedAt && !isDeleted ? (
-        <Tooltip label={fullFormatter.format(new Date(comment.editedAt))}>
+      {timestamps.editedFull ? (
+        <Tooltip label={timestamps.editedFull}>
           <Text size="xs" c="dimmed">
             <Trans>edited</Trans>
           </Text>

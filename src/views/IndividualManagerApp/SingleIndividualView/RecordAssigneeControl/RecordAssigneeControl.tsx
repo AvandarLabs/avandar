@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { Skeleton, Text, UnstyledButton, VisuallyHidden } from "@mantine/core";
+import { Text, VisuallyHidden } from "@mantine/core";
+import { AssigneeLoading } from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading";
 import css from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.module.css";
 import { RecordAssigneeMenu } from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeMenu";
 import type { User } from "$/models/User/User";
@@ -41,31 +42,6 @@ function useAssigneeLabel(
     return candidate.userId === assigneeId;
   });
   return member ? member.displayName : t`Former member`;
-}
-
-/**
- * Holds the control's place while the members load. An editor sees the
- * trigger they will get, not yet openable. Everyone else sees a status.
- */
-function AssigneeLoading({
-  canEdit,
-}: Readonly<{ canEdit: boolean }>): ReactNode {
-  const { t } = useLingui();
-  const placeholder = <Skeleton height={14} width={96} aria-hidden />;
-  return canEdit ? (
-    <UnstyledButton
-      className={css.recordAssigneeControlTrigger}
-      aria-label={t`Assigned to`}
-      aria-busy
-      disabled
-    >
-      {placeholder}
-    </UnstyledButton>
-  ) : (
-    <span role="status" aria-label={t`Assigned to`} aria-busy>
-      {placeholder}
-    </span>
-  );
 }
 
 /**
