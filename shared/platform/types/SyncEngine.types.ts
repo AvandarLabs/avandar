@@ -4,12 +4,12 @@
  * On web this is a no-op stub, so web behavior is unchanged. On desktop this
  * is the real outbox-based engine running in Bun main.
  */
-export interface SyncEngine {
+export type SyncEngine = {
   enqueue(mutation: SyncMutation): Promise<void>;
   status(): SyncStatus;
   forceSync(): Promise<void>;
   onStatusChange(callback: (status: SyncStatus) => void): Unsubscribe;
-}
+};
 
 /** One pending row-level mutation queued in the desktop outbox. */
 export type SyncMutation = {
