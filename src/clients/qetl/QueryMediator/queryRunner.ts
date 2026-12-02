@@ -110,7 +110,10 @@ async function _getNeededParquetColumnsForQuery(
 type QueryCatalog = {
   /** Undefined for a `stored` session and for a query that names no dataset. */
   columnReplacements: LoadedColumnReplacements | undefined;
-  /** Each virtual dataset's definition, its storage entries' key. */
+  /**
+   * Each virtual dataset's definition: its storage entries' key, and what its
+   * loaded table must have been built from.
+   */
   definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
 };
 
@@ -121,7 +124,8 @@ type QueryCatalog = {
  * the query-facing columns, and its visitor may hold no grant on the
  * catalog. A query that names no dataset reads nothing either. Every other
  * query reads it, mostly from the query cache, because a view already in
- * DuckDB is only current if its projection still is.
+ * DuckDB is only current if its projection, and a virtual dataset's
+ * definition, still is.
  */
 async function _readQueryCatalog(
   options: Readonly<{
@@ -215,7 +219,8 @@ async function _acquireRelations(
  * tier, or a source acquire, using the columns the query needs. A dataset
  * already in DuckDB is reloaded when its view was built with another
  * projection than the catalog now gives it, for example after a code list
- * it converts with was relabeled.
+ * it converts with was relabeled, or, for a virtual dataset, from SQL other
+ * than its current definition.
  */
 async function _loadQueryRelations(
   options: Readonly<{
@@ -238,6 +243,7 @@ async function _loadQueryRelations(
     queryOptions.queryDependencies,
     neededByDatasetId,
     catalog.columnReplacements?.projectionKeyByDatasetId,
+    catalog.definitionByDatasetId,
   );
   _reportRelationsInHand({
     datasetIds: queryOptions.queryDependencies,
