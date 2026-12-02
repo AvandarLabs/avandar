@@ -192,7 +192,7 @@ values ('c4720009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-0
 insert into public.crosswalks__mappings (id, workspace_id, crosswalk_id, layout_id, column_id, fill, status)
 values ('c4730009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700002-0000-4000-8000-000000000002'::uuid, 'c4710009-0000-4000-8000-000000000009'::uuid, 'c4720009-0000-4000-8000-000000000009'::uuid, '{"version":1,"kind":"column","source_column":"id","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'confirmed');
 
-select plan (90);
+select plan (92);
 
 -- 1.
 select has_function (
@@ -1319,7 +1319,62 @@ select is (
   'the dropped reference is gone and its signature moved to the new layout'
 );
 
--- 90.
+-- The Bronx dataset is shared with the editor partway through their next
+-- save of "Hidden layouts", after the kept layouts are read and before the
+-- memberships are written, the way a share committed by another session
+-- would land. A trigger on the first layout write stands in for that share.
+create function public.cw_test_share_bronx_mid_save () returns trigger language plpgsql as $$
+begin
+  update public.datasets
+  set is_restricted = false
+  where id = 'c4450004-0000-4000-8000-000000000004'::uuid;
+
+  return null;
+end;
+$$;
+
+create trigger cw_test_share_bronx_mid_save
+after update on public.crosswalks__layouts
+for each statement
+execute function public.cw_test_share_bronx_mid_save ();
+
+-- 90. The editor sends only the reference, which holds both datasets they
+-- can open, so the Bronx layout is kept.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => jsonb_build_array(pg_temp.hidden_layouts () -> 0),
+    p_datasets => '[
+      {"dataset_id":"c4450003-0000-4000-8000-000000000003","layout_id":"c4710011-0000-4000-8000-000000000011"},
+      {"dataset_id":"c4450001-0000-4000-8000-000000000001","layout_id":"c4710011-0000-4000-8000-000000000011"}
+    ]'::jsonb,
+    p_mappings => jsonb_build_array(pg_temp.hidden_mappings () -> 0)
+  ),
+  'no error',
+  'an editor saves while the dataset of a kept layout is shared with them'
+);
+reset role;
+
+drop trigger cw_test_share_bronx_mid_save on public.crosswalks__layouts;
+
+-- 91.
+select is (
+  format(
+    'bronx_restricted=%s kept_layout=%s bronx_membership_layout=%s',
+    (select is_restricted from public.datasets where id = 'c4450004-0000-4000-8000-000000000004'::uuid),
+    (select count(*) from public.crosswalks__layouts where id = 'c4710012-0000-4000-8000-000000000012'::uuid),
+    (
+      select layout_id
+      from public.crosswalks__datasets
+      where
+        crosswalk_id = 'c4700004-0000-4000-8000-000000000004'::uuid and
+        dataset_id = 'c4450004-0000-4000-8000-000000000004'::uuid
+    )
+  ),
+  'bronx_restricted=f kept_layout=1 bronx_membership_layout=c4710012-0000-4000-8000-000000000012',
+  'a kept layout keeps its membership when its dataset is shared partway through the save'
+);
+
+-- 92.
 select ok (
   not exists (
     select 1

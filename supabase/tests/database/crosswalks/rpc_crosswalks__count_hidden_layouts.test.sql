@@ -102,7 +102,23 @@ values
   ('c7100001-0000-4000-8000-000000000001'::uuid, 'c7700001-0000-4000-8000-000000000001'::uuid, 'c7450003-0000-4000-8000-000000000003'::uuid, 'c7710003-0000-4000-8000-000000000003'::uuid),
   ('c7100001-0000-4000-8000-000000000001'::uuid, 'c7700001-0000-4000-8000-000000000001'::uuid, 'c7450004-0000-4000-8000-000000000004'::uuid, 'c7710003-0000-4000-8000-000000000003'::uuid);
 
-select plan (8);
+-- A second crosswalk in the same workspace: a reference holding Kings and
+-- its own layout holding only Bronx. Each crosswalk's count must leave out
+-- the other's hidden layout.
+insert into public.crosswalks (id, workspace_id, owner_id, owner_profile_id, name)
+values ('c7700002-0000-4000-8000-000000000002'::uuid, 'c7100001-0000-4000-8000-000000000001'::uuid, 'c7000001-0000-4000-8000-000000000001'::uuid, 'c7300001-0000-4000-8000-000000000001'::uuid, 'Two boroughs');
+
+insert into public.crosswalks__layouts (id, workspace_id, crosswalk_id, signature, column_names, is_reference, status)
+values
+  ('c7710021-0000-4000-8000-000000000021'::uuid, 'c7100001-0000-4000-8000-000000000001'::uuid, 'c7700002-0000-4000-8000-000000000002'::uuid, 'l1.00000000000000c1', array['case_id'], true, 'mapped'),
+  ('c7710022-0000-4000-8000-000000000022'::uuid, 'c7100001-0000-4000-8000-000000000001'::uuid, 'c7700002-0000-4000-8000-000000000002'::uuid, 'l1.00000000000000c2', array['BX_CASE'], false, 'to_do');
+
+insert into public.crosswalks__datasets (workspace_id, crosswalk_id, dataset_id, layout_id)
+values
+  ('c7100001-0000-4000-8000-000000000001'::uuid, 'c7700002-0000-4000-8000-000000000002'::uuid, 'c7450001-0000-4000-8000-000000000001'::uuid, 'c7710021-0000-4000-8000-000000000021'::uuid),
+  ('c7100001-0000-4000-8000-000000000001'::uuid, 'c7700002-0000-4000-8000-000000000002'::uuid, 'c7450002-0000-4000-8000-000000000002'::uuid, 'c7710022-0000-4000-8000-000000000022'::uuid);
+
+select plan (10);
 
 -- 1.
 select has_function (
@@ -159,6 +175,20 @@ select is (
   (select provolatile::text from pg_proc where proname = 'rpc_crosswalks__count_hidden_layouts'),
   's',
   'the function is stable, a read that writes nothing'
+);
+
+-- 9.
+select is (
+  pg_temp.ask ('c7000002-0000-4000-8000-000000000002'::uuid, 'c7700002-0000-4000-8000-000000000002'::uuid),
+  '1',
+  'an editor''s count for a second crosswalk counts only its own hidden layout'
+);
+
+-- 10.
+select is (
+  pg_temp.ask ('c7000002-0000-4000-8000-000000000002'::uuid),
+  '1',
+  'the first crosswalk''s count leaves out the second crosswalk''s hidden layout'
 );
 
 select * from finish ();

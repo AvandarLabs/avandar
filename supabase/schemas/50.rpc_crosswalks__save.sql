@@ -62,7 +62,7 @@ begin
   -- moved out of a dropped layout keeps its membership.
   perform public.crosswalks__write_columns (p_crosswalk_id, v_workspace_id, p_columns);
   perform public.crosswalks__write_layouts (p_crosswalk_id, v_workspace_id, p_layouts, v_preserved_layout_ids);
-  perform public.crosswalks__write_datasets (p_crosswalk_id, v_workspace_id, p_datasets);
+  perform public.crosswalks__write_datasets (p_crosswalk_id, v_workspace_id, p_datasets, v_preserved_layout_ids);
   perform public.crosswalks__delete_left_out_layouts (p_crosswalk_id, p_layouts, v_preserved_layout_ids);
   perform public.crosswalks__write_mappings (p_crosswalk_id, v_workspace_id, p_layouts, p_mappings);
 
@@ -828,12 +828,15 @@ $$;
 /**
  * Deletes the memberships left out whose dataset the caller can view, and
  * upserts the given ones by dataset, so a moved dataset keeps its
- * membership id. A membership the caller cannot view is never deleted.
+ * membership id. A membership the caller cannot view is never deleted, and
+ * neither is one of a kept layout, even if its dataset was shared with the
+ * caller after the kept layouts were read.
  */
 create or replace function public.crosswalks__write_datasets (
   p_crosswalk_id uuid,
   p_workspace_id uuid,
-  p_datasets jsonb
+  p_datasets jsonb,
+  p_preserved_layout_ids uuid[]
 ) returns void language plpgsql
 set
   search_path = '' as $$
@@ -841,6 +844,7 @@ begin
   delete from public.crosswalks__datasets cd
   where
     cd.crosswalk_id = p_crosswalk_id and
+    not (cd.layout_id = any (p_preserved_layout_ids)) and
     not exists (
       select 1
       from jsonb_to_recordset(p_datasets) as d (dataset_id uuid)
@@ -1053,7 +1057,7 @@ from
   service_role;
 
 revoke
-execute on function public.crosswalks__write_datasets (uuid, uuid, jsonb)
+execute on function public.crosswalks__write_datasets (uuid, uuid, jsonb, uuid[])
 from
   public,
   anon,
