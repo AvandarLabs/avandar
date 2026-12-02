@@ -72,10 +72,11 @@ function _upgradeToLatest(
   data: AvaPageGenericData,
   upgradeOnce: (input: AvaPageGenericData) => AvaPageGenericData,
 ): AvaPageData {
-  if (getVersionFromAvaPageData(data) === CURRENT_SCHEMA_VERSION) {
-    return data as AvaPageData;
+  let upgradedData = data;
+  while (getVersionFromAvaPageData(upgradedData) !== CURRENT_SCHEMA_VERSION) {
+    upgradedData = upgradeOnce(upgradedData);
   }
-  return _upgradeToLatest(upgradeOnce(data), upgradeOnce);
+  return upgradedData as AvaPageData;
 }
 
 function _downgradeDataOnce(

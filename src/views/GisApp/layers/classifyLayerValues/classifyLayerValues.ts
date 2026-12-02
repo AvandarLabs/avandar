@@ -32,13 +32,14 @@ function _makeQuantileCuts(
 ): number[] {
   const cuts = Array.from({ length: classCount - 1 }, (_, offset) => {
     const classIndex = offset + 1;
-    const initialCutIndex = Math.ceil(
-      (classIndex * sortedValues.length) / classCount,
-    );
-    const previousValue = sortedValues[initialCutIndex - 1];
-    return sortedValues.find((value, index) => {
-      return index >= initialCutIndex && value !== previousValue;
-    });
+    let cutIndex = Math.ceil((classIndex * sortedValues.length) / classCount);
+    while (
+      cutIndex < sortedValues.length &&
+      sortedValues[cutIndex] === sortedValues[cutIndex - 1]
+    ) {
+      cutIndex += 1;
+    }
+    return cutIndex < sortedValues.length ? sortedValues[cutIndex] : undefined;
   }).filter(isDefined);
   return [...new Set(cuts)];
 }
