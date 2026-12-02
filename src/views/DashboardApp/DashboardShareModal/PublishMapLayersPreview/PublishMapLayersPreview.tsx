@@ -11,7 +11,14 @@ import type { ReactNode } from "react";
 
 type Props = { dashboard: Dashboard.T };
 
-function usePublishMapPreview(dashboard: Dashboard.T) {
+type PublishMapPreview = {
+  hasMaps: boolean;
+  snapshots: Awaited<ReturnType<typeof prepareMapSnapshots>>;
+  isLoading: boolean;
+  isError: boolean;
+};
+
+function usePublishMapPreview(dashboard: Dashboard.T): PublishMapPreview {
   const mapIds = useMemo(() => {
     return DashboardMapBlocks.getMapIds(dashboard.config);
   }, [dashboard.config]);

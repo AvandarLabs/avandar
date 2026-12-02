@@ -62,6 +62,11 @@ function _clampValue(options: {
   return Math.round(options.value);
 }
 
+type WidthChangeHandlers = {
+  onUnitChange: (nextUnit: ContainerMaxWidthUnit) => void;
+  onValueChange: (nextValue: string | number) => void;
+};
+
 function _buildWidthChangeHandlers({
   normalizedUnit,
   readOnly,
@@ -70,7 +75,7 @@ function _buildWidthChangeHandlers({
   normalizedUnit: ContainerMaxWidthUnit;
   readOnly: boolean | undefined;
   onChange: (value: ContainerMaxWidthValue) => void;
-}) {
+}): WidthChangeHandlers {
   return {
     onUnitChange: (nextUnit: ContainerMaxWidthUnit): void => {
       if (readOnly === true) {

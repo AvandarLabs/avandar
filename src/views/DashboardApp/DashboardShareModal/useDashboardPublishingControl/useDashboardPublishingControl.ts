@@ -12,6 +12,7 @@ import type { GeneralAccessValue } from "@/components/permissions/ShareResourceM
 import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { PublishActionKind } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
 import type { SlugValidationState } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation.types";
+import type { Dispatch, SetStateAction } from "react";
 
 type DashboardPublishingControl = SlugValidationState & {
   currentDashboard: Dashboard.T;
@@ -41,7 +42,27 @@ function _buildSlugUpdate(
   return undefined;
 }
 
-function usePublishingFormState(initialDashboard: Dashboard.T) {
+type PublishingFormState = {
+  currentDashboard: Dashboard.T;
+  setCurrentDashboard: Dispatch<SetStateAction<Dashboard.T>>;
+  targetVisibility: Dashboard.Visibility;
+  setTargetVisibility: Dispatch<SetStateAction<Dashboard.Visibility>>;
+  slugInput: string;
+  setSlugInput: Dispatch<SetStateAction<string>>;
+  normalisedSlug: string;
+  publishConfig: PublishSliceConfig.Dashboard;
+  setPublishConfig: Dispatch<SetStateAction<PublishSliceConfig.Dashboard>>;
+};
+
+type PublishingMutations = {
+  publishDashboard: ReturnType<typeof usePublishDashboardMutation>[0];
+  unpublishDashboard: ReturnType<typeof useUnpublishDashboardMutation>[0];
+  isBusy: boolean;
+};
+
+function usePublishingFormState(
+  initialDashboard: Dashboard.T,
+): PublishingFormState {
   const [currentDashboard, setCurrentDashboard] = useState(initialDashboard);
   const [targetVisibility, setTargetVisibility] =
     useState<Dashboard.Visibility>(() => {
@@ -171,9 +192,9 @@ function usePrimaryPublishAction(
 }
 
 function usePublishingMutations(
-  form: ReturnType<typeof usePublishingFormState>,
+  form: PublishingFormState,
   onShareableLimitReached: () => void,
-) {
+): PublishingMutations {
   const [publishDashboard, isPublishing] = usePublishDashboardMutation({
     currentDashboard: form.currentDashboard,
     onPublished: (updatedDashboard) => {

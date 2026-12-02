@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createTestHeadingBlock } from "./PuckMock.helpers";
 import type { ReactElement } from "react";
 
 type PuckMockData = {
@@ -11,18 +12,6 @@ type Props = {
   onChange: (nextData: PuckMockData) => void;
   overrides?: { headerActions?: () => ReactElement };
 };
-
-function _createTestHeadingBlock() {
-  return {
-    type: "HeadingBlock",
-    props: {
-      id: "test-component-1",
-      align: "left",
-      level: 2,
-      text: "Added by test",
-    },
-  };
-}
 
 /** Lightweight Puck stand-in for DashboardEditorView unit tests. */
 export function PuckMock({ data, onChange, overrides }: Props): ReactElement {
@@ -46,7 +35,7 @@ export function PuckMock({ data, onChange, overrides }: Props): ReactElement {
         onClick={() => {
           onChange({
             ...data,
-            content: [...data.content, _createTestHeadingBlock()],
+            content: [...data.content, createTestHeadingBlock()],
           });
         }}
       >
@@ -55,14 +44,4 @@ export function PuckMock({ data, onChange, overrides }: Props): ReactElement {
       <div data-testid="puck-content-count">{String(data.content.length)}</div>
     </div>
   );
-}
-
-/** Stub for Puck's `createUsePuck` factory in editor unit tests. */
-export function createUsePuckMock<T = unknown>(): (
-  selector?: (state: unknown) => T,
-) => T {
-  const state = { appState: { data: { content: [], root: { props: {} } } } };
-  return (selector?: (stateArg: unknown) => T): T => {
-    return (selector ? selector(state) : (state as unknown as T)) as T;
-  };
 }

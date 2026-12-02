@@ -55,7 +55,14 @@ function _createSidebarLayoutFields(
   };
 }
 
-function _computeSidebarLayout(props: SidebarLayoutProps) {
+type SidebarLayout = {
+  gap: ReturnType<typeof getSpacingFromValue>;
+  gridTemplateColumns: string;
+  firstContent: SidebarLayoutProps["sidebar"];
+  secondContent: SidebarLayoutProps["main"];
+};
+
+function _computeSidebarLayout(props: SidebarLayoutProps): SidebarLayout {
   const sidebarSpan = clampSpan(props.sidebarSpan);
   const mainSpan = 12 - sidebarSpan;
   const isLeft = props.sidebarPosition === "left";

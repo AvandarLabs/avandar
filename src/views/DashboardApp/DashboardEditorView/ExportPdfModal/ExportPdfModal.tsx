@@ -190,7 +190,24 @@ function useDirectPdfExport(
   ]);
 }
 
-function useExportPdfModalCallbacks(dashboard: Dashboard.T) {
+type ExportPdfModalCallbacks = {
+  onDirectExported: (durationMs: number) => void;
+  onAnnotatedExported: (durationMs: number) => void;
+};
+
+type ExportPdfModalState = {
+  step: Step;
+  setStep: Dispatch<SetStateAction<Step>>;
+  renderContainerRef: RefObject<HTMLDivElement | null>;
+  isExporting: boolean;
+  render: PdfDashboardRender;
+  onAnnotatedExported: (durationMs: number) => void;
+  onDirectExport: () => Promise<void>;
+};
+
+function useExportPdfModalCallbacks(
+  dashboard: Dashboard.T,
+): ExportPdfModalCallbacks {
   const logPdfExported = usePdfExportedLogger(dashboard);
   // Each path reports its own mode, and both are memoized rather than inlined
   // so the callbacks stay stable across renders.
@@ -209,7 +226,9 @@ function useExportPdfModalCallbacks(dashboard: Dashboard.T) {
   return { onDirectExported, onAnnotatedExported };
 }
 
-function useExportPdfModalState(props: Readonly<Props>) {
+function useExportPdfModalState(
+  props: Readonly<Props>,
+): ExportPdfModalState {
   const [step, setStep] = useState<Step>("choose");
   const renderContainerRef = useRef<HTMLDivElement | null>(null);
   const [isExporting, setIsExporting] = useState(false);

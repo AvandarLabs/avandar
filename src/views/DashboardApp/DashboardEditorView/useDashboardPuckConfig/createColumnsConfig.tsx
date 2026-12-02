@@ -12,7 +12,40 @@ import type {
 } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { I18n } from "@lingui/core";
 
-function _createColumnSlotFields(i18n: I18n) {
+type ColumnSlotKey =
+  | "col1"
+  | "col2"
+  | "col3"
+  | "col4"
+  | "col5"
+  | "col6"
+  | "col7"
+  | "col8"
+  | "col9"
+  | "col10"
+  | "col11"
+  | "col12";
+
+type SpanNumberField = {
+  label: string;
+  type: "number";
+  min: number;
+  max: number;
+  step: number;
+};
+
+type ColumnsLayout = {
+  gap: ReturnType<typeof getSpacingFromValue>;
+  numColumns: number;
+  leftSpan: number;
+  rightSpan: number;
+  numVisibleColumns: number;
+  columnsToRender: Array<ColumnsProps["col1"]>;
+};
+
+function _createColumnSlotFields(
+  i18n: I18n,
+): Record<ColumnSlotKey, { label: string; type: "slot" }> {
   return {
     col1: { label: i18n._(msg`Column 1`), type: "slot" as const },
     col2: { label: i18n._(msg`Column 2`), type: "slot" as const },
@@ -29,7 +62,7 @@ function _createColumnSlotFields(i18n: I18n) {
   };
 }
 
-function _createSpanNumberField(label: string) {
+function _createSpanNumberField(label: string): SpanNumberField {
   return { label, type: "number" as const, min: 1, max: 12, step: 1 };
 }
 
@@ -81,7 +114,7 @@ const DEFAULT_COLUMNS_PROPS: ColumnsProps = {
   col12: [],
 };
 
-function _computeColumnsLayout(props: ColumnsProps) {
+function _computeColumnsLayout(props: ColumnsProps): ColumnsLayout {
   const numColumns = clampNumColumns(props.numColumns);
   const leftSpan = clampSpanWithinColumns({
     numColumns,

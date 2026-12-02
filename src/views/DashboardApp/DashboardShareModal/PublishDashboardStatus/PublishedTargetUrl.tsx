@@ -35,9 +35,16 @@ function _saveEditedVanitySlug(
   options.onCommit();
 }
 
+type PublishedUrlEditState = {
+  isEditingUrl: boolean;
+  onStartEditing: () => void;
+  onSaveEdit: () => void;
+  onCancelEdit: () => void;
+};
+
 function usePublishedUrlEditState(
   vanitySlug: VanitySlugFieldProps | undefined,
-) {
+): PublishedUrlEditState {
   const [isEditingUrl, setIsEditingUrl] = useState(false);
   const slugAtEditStartRef = useRef(vanitySlug?.slugInput ?? "");
 

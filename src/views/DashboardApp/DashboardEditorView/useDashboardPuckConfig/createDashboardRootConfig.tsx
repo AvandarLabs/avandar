@@ -4,6 +4,7 @@ import { DashboardRootPage } from "./DashboardRootPage";
 import type {
   AvaPageConfig,
   AvaPageRootProps,
+  RootPadding,
 } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { useContainerMaxWidthPFieldConfig } from "@/views/DashboardApp/AvaPage/pfields/ContainerMaxWidthPField/useContainerMaxWidthPFieldConfig";
 import type { DashboardDesignTokens } from "@/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens";
@@ -22,14 +23,34 @@ type CreateDashboardRootConfigOptions = {
   >;
 };
 
-function _createBooleanRadioOptions(i18n: I18n) {
+type BooleanRadioOption = { label: string; value: boolean };
+type PaddingSelectOption = { label: string; value: RootPadding };
+type TextFieldConfig = { label: string; type: "text" };
+type BooleanRadioFieldConfig = {
+  label: string;
+  type: "radio";
+  options: BooleanRadioOption[];
+};
+
+type RootHeaderFields = {
+  title: TextFieldConfig;
+  isTitleHidden: BooleanRadioFieldConfig;
+  subtitle: TextFieldConfig;
+  isSubtitleHidden: BooleanRadioFieldConfig;
+  author: TextFieldConfig;
+  isAuthorHidden: BooleanRadioFieldConfig;
+  publishedAt: TextFieldConfig;
+  isPublishedAtHidden: BooleanRadioFieldConfig;
+};
+
+function _createBooleanRadioOptions(i18n: I18n): BooleanRadioOption[] {
   return [
     { label: i18n._(msg`No`), value: false },
     { label: i18n._(msg`Yes`), value: true },
   ];
 }
 
-function _createPaddingSelectOptions(i18n: I18n) {
+function _createPaddingSelectOptions(i18n: I18n): PaddingSelectOption[] {
   return [
     { label: i18n._(msg`None`), value: "none" as const },
     { label: i18n._(msg`Extra small`), value: "xs" as const },
@@ -40,7 +61,7 @@ function _createPaddingSelectOptions(i18n: I18n) {
   ];
 }
 
-function _createRootHeaderFields(i18n: I18n) {
+function _createRootHeaderFields(i18n: I18n): RootHeaderFields {
   const yesNo = _createBooleanRadioOptions(i18n);
   return {
     title: { label: i18n._(msg`Page title`), type: "text" as const },

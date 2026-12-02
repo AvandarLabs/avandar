@@ -11,7 +11,10 @@ type Props = {
   onUpdate: (changes: Partial<LocalFilter | LegacyLocalFilter>) => void;
 };
 
-function useLocalFilterModeOptions() {
+function useLocalFilterModeOptions(): Array<{
+  value: LocalFilter["mode"];
+  label: string;
+}> {
   const { t } = useLingui();
   return [
     { value: "select_single" as const, label: t`Single-select` },

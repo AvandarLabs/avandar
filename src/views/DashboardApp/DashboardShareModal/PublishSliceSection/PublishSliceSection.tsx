@@ -52,7 +52,14 @@ function _buildPublishSliceDatasets(
   });
 }
 
-function usePublishSliceDatasets(dashboard: Dashboard.T) {
+type PublishSliceDatasetsState = {
+  hasConfiguredDatasets: boolean;
+  publishSliceDatasets: readonly PublishSliceDataset[];
+};
+
+function usePublishSliceDatasets(
+  dashboard: Dashboard.T,
+): PublishSliceDatasetsState {
   const workspace = useCurrentWorkspace();
   const datasetIdsFromConfig = useMemo(() => {
     return getDatasetIdsFromDashboardConfig(dashboard.config) as Dataset.Id[];

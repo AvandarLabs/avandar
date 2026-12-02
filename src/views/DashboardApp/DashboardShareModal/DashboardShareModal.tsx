@@ -14,7 +14,7 @@ import { useShareableDashboardLimit } from "@/views/DashboardApp/DashboardShareM
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ShareResourcePublishing } from "@/components/permissions/ShareResourceModal/ShareResourceModal.types";
 import type { ShareableDashboardLimit } from "@/views/DashboardApp/DashboardShareModal/useShareableDashboardLimit/useShareableDashboardLimit";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 type PublishingControl = ReturnType<typeof useDashboardPublishingControl>;
 
@@ -157,9 +157,20 @@ function _getPublishingProps(
   };
 }
 
+type DashboardShareModalState = {
+  canPublishPublicly: boolean;
+  canManageShares: boolean;
+  isLoadingRole: boolean;
+  isUpgradeModalOpened: boolean;
+  setIsUpgradeModalOpened: Dispatch<SetStateAction<boolean>>;
+  publishing: PublishingControl;
+  limit: ShareableDashboardLimit;
+  blocked: PublishBlockedReason;
+};
+
 function useDashboardShareModalState(
   options: Readonly<{ dashboard: Dashboard.T; hasUnsavedChanges: boolean }>,
-) {
+): DashboardShareModalState {
   const { dashboard, hasUnsavedChanges } = options;
   const offline = useOfflineGate();
   const canPublishPublicly = useHasPermission(

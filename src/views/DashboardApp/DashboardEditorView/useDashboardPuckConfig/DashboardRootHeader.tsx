@@ -1,6 +1,6 @@
 import { Box, Stack, Text, Title } from "@mantine/core";
 import type { DashboardDesignTokens } from "@/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 type Tokens = ReturnType<typeof DashboardDesignTokens.get>;
 
@@ -12,7 +12,14 @@ type Props = {
   byline: string | undefined;
 };
 
-function _buildHeaderStyles(tokens: Tokens) {
+type HeaderStyles = {
+  container: CSSProperties;
+  title: CSSProperties;
+  subtitle: CSSProperties;
+  byline: CSSProperties;
+};
+
+function _buildHeaderStyles(tokens: Tokens): HeaderStyles {
   return {
     container: {
       borderLeft: `4px solid ${tokens.accentColor}`,

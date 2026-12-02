@@ -46,7 +46,20 @@ function _setupTerritorySalesMock(
   });
 }
 
-function _mountBlockAndPicker(props: ReturnType<typeof _createProps>) {
+type MountedBlockAndPicker = {
+  client: InstanceType<typeof QueryClient>;
+  view: ReturnType<typeof _renderBlock>;
+  picker: ReturnType<
+    typeof renderHook<
+      ReturnType<typeof useDataVizRuntimeColumnBindings>,
+      unknown
+    >
+  >;
+};
+
+function _mountBlockAndPicker(
+  props: ReturnType<typeof _createProps>,
+): MountedBlockAndPicker {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

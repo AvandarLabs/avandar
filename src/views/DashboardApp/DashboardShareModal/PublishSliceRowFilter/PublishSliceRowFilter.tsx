@@ -43,15 +43,17 @@ function _getRowFilterForKind(
   return undefined;
 }
 
-function useRowFilterKindOptions(columnType: AvaDataType.T) {
+function useRowFilterKindOptions(
+  columnType: AvaDataType.T,
+): Array<{ value: PublishSliceConfig.RowFilter["kind"]; label: string }> {
   const { t } = useLingui();
   return [
-    { value: "enum", label: t`Values` },
+    { value: "enum" as const, label: t`Values` },
     ...(AvaDataType.isNumeric(columnType)
-      ? [{ value: "range_number", label: t`Number range` }]
+      ? [{ value: "range_number" as const, label: t`Number range` }]
       : []),
     ...(AvaDataType.isTemporal(columnType)
-      ? [{ value: "range_date", label: t`Date range` }]
+      ? [{ value: "range_date" as const, label: t`Date range` }]
       : []),
   ];
 }

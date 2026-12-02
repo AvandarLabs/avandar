@@ -91,7 +91,7 @@ type PointerHandlerOptions = {
 function usePointerDownHandler(
   options: PointerHandlerOptions,
   redrawDraft: () => void,
-) {
+): (event: React.PointerEvent<HTMLCanvasElement>) => void {
   const { t } = useLingui();
   const { baseCanvas, displayWidth, draftRef, setStrokes, settings } = options;
   return useCallback(
@@ -129,7 +129,14 @@ function usePointerDownHandler(
   );
 }
 
-function useAnnotationPointerHandlers(options: PointerHandlerOptions) {
+type AnnotationPointerHandlers = Pick<
+  PdfAnnotationCanvasState,
+  "onPointerDown" | "onPointerMove" | "onPointerUp"
+>;
+
+function useAnnotationPointerHandlers(
+  options: PointerHandlerOptions,
+): AnnotationPointerHandlers {
   const { baseCanvas, overlayRef, draftRef, strokes, setStrokes } = options;
   const redrawDraft = useCallback((): void => {
     if (overlayRef.current && baseCanvas) {
@@ -192,6 +199,7 @@ function useRenderAnnotationOverlay(
   );
 }
 
+/** Tool settings, overlay ref, and handlers for the PDF annotation canvas. */
 export type PdfAnnotationCanvasState = {
   tool: PdfAnnotationTool;
   color: string;

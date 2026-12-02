@@ -22,9 +22,22 @@ export type Props = {
   vizType: AvaVizConfig.Type;
 } & DataVizColumnBindingProps;
 
+type DataVizRuntimeBindings = ReturnType<
+  typeof useDataVizRuntimeColumnBindings
+>;
+
+type DataVizBlockQuery = {
+  columnBindings: DataVizRuntimeBindings;
+  localFilters: NonNullable<DataVizRuntimeBindings["runtime"]>["localFilters"];
+  localFilterState: ReturnType<typeof useLocalFilterState>;
+  result: ReturnType<typeof useDataQuery>[0];
+  isLoading: boolean;
+  query: ReturnType<typeof useDataQuery>[2];
+};
+
 function useDataVizBlockQuery(
   props: Readonly<WithPuckProps<Props & { id: string }>>,
-) {
+): DataVizBlockQuery {
   const metadata = useAvaPageMetadata(props.puck);
   const auth = makeQueryAuthFromAvaPageMetadata(metadata);
   const columnBindings = useDataVizRuntimeColumnBindings({ props, auth });

@@ -1,16 +1,16 @@
-import { I18nProvider } from "@lingui/react";
-import { i18n } from "@/i18n/i18n";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { ReactNode } from "react";
 
+/** Mocked server verdict returned by the vanity slug validation hook. */
 export type SlugVerdict = { isValid: true } | { isValid: false; reason: "taken" };
 
+/** Request payload captured by the mocked vanity slug validation hook. */
 export type SlugValidationVariables = {
   slug: string;
   dashboardId: string;
   visibility: Dashboard.Visibility;
 };
 
+/** Builds a minimal `Dashboard.T` fixture with the given visibility flags. */
 export function createTestDashboard(
   visibility: Dashboard.Visibility,
   options: Readonly<{ isRestricted?: boolean }> = {},
@@ -25,10 +25,4 @@ export function createTestDashboard(
     isRestricted: options.isRestricted ?? false,
     config: { content: [], root: {}, zones: {} },
   } as unknown as Dashboard.T;
-}
-
-export function PublishingControlTestWrapper(
-  props: Readonly<{ children: ReactNode }>,
-): ReactNode {
-  return <I18nProvider i18n={i18n}>{props.children}</I18nProvider>;
 }

@@ -5,7 +5,7 @@ import { IconLayoutDashboard } from "@tabler/icons-react";
 import { useState } from "react";
 import { BadgeRow } from "@/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /** How much of a dashboard is readable with no network. */
 export type DashboardOfflineStatus = "full" | "partial" | "none";
@@ -18,7 +18,10 @@ type Props = {
   isOwnedByCurrentUser: boolean;
 };
 
-function _buildCardRootStyles(isHovered: boolean, isClickable: boolean) {
+function _buildCardRootStyles(
+  isHovered: boolean,
+  isClickable: boolean,
+): { root: CSSProperties } {
   return {
     root: {
       cursor: isClickable ? "pointer" : "default",

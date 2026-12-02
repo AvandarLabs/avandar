@@ -13,6 +13,7 @@ import { useVizTypePFieldConfig } from "@/views/DashboardApp/AvaPage/pfields/Viz
 import { DashboardColumnBindingPreparation } from "../../utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { StructuredQueryAuth } from "@/clients/queries/runStructuredQuery/runStructuredQuery.types";
 import type { AvaPageConfig } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { Props as DataVizPBlockProps } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 import type { DataVizConfigMemory } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/makeDataVizPBlockStateFromProps/makeDataVizPBlockStateFromProps";
@@ -103,7 +104,7 @@ function _getDataVizPBlockConfig(
 
 function useDataVizQueryAuth(
   options: Readonly<UseDataVizPBlockConfigOptions>,
-) {
+): StructuredQueryAuth {
   return useMemo(() => {
     return options.workspaceId
       ? { auth: "workspace" as const, workspaceId: options.workspaceId }

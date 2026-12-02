@@ -1,10 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
-import {
-  PublishingControlTestWrapper,
-  createTestDashboard,
-} from "./useDashboardPublishingControl.testFixtures";
+import { PublishingControlTestWrapper } from "./PublishingControlTestWrapper";
+import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   SlugValidationVariables,

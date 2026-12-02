@@ -32,7 +32,17 @@ function _getDisplaySize(baseCanvas: HTMLCanvasElement | null): {
   return { displayWidth, displayHeight: baseCanvas.height * displayScale };
 }
 
-function usePdfAnnotatorState(props: Props) {
+type PdfAnnotatorState = {
+  baseCanvas: HTMLCanvasElement | null | undefined;
+  isCapturing: boolean;
+  displayWidth: number;
+  displayHeight: number;
+  canvasState: ReturnType<typeof usePdfAnnotationCanvasState>;
+  isExporting: boolean;
+  exportPdf: () => Promise<void>;
+};
+
+function usePdfAnnotatorState(props: Props): PdfAnnotatorState {
   const { baseCanvas, isCapturing } = usePdfDashboardCapture(
     props.sourceElement,
   );

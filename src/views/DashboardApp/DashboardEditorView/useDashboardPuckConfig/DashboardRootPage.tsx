@@ -37,10 +37,26 @@ function _resolveContainerMaxWidth(raw: unknown): {
   return { unit: "%", value: 100 };
 }
 
+type RootHeaderData = {
+  title: string;
+  isTitleHidden: boolean;
+  visibleSubtitle: string | undefined;
+  byline: string | undefined;
+  hasHeader: boolean;
+};
+
+type RootLayout = {
+  width: string;
+  maxWidth: number | undefined;
+  py: ReturnType<typeof getRootPaddingValueFromProp>;
+  px: ReturnType<typeof getRootPaddingValueFromProp>;
+  tokens: ReturnType<typeof DashboardDesignTokens.get>;
+};
+
 function _resolveRootHeaderData(
   props: Record<string, unknown>,
   untitledLabel: string,
-) {
+): RootHeaderData {
   const isTitleHidden =
     getBooleanPropFromValue({ props, key: "isTitleHidden" }) ?? false;
   const isSubtitleHidden =
@@ -77,7 +93,7 @@ function _resolveRootHeaderData(
   };
 }
 
-function _resolveRootLayout(rootProps: Record<string, unknown>) {
+function _resolveRootLayout(rootProps: Record<string, unknown>): RootLayout {
   const containerMaxWidth = _resolveContainerMaxWidth(
     (rootProps as Partial<AvaPageRootProps>).containerMaxWidth,
   );

@@ -65,7 +65,20 @@ function _saveLocalFilters(
   }
 }
 
-function useLocalFiltersFieldState(auth: StructuredQueryAuth) {
+type LocalFiltersFieldState = {
+  filters: ReadonlyArray<LocalFilter | LegacyLocalFilter>;
+  filterableColumns: QueryResult.ColumnWithId[];
+  updateFilter: (
+    filterIndex: number,
+    filter: LocalFilter | LegacyLocalFilter,
+  ) => void;
+  removeFilter: (filterIndex: number) => void;
+  addFilter: () => void;
+};
+
+function useLocalFiltersFieldState(
+  auth: StructuredQueryAuth,
+): LocalFiltersFieldState {
   const authoring = useDataVizAuthoring(auth);
   const filters =
     authoring.props.columnBindingVersion === 0

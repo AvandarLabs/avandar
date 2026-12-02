@@ -8,6 +8,7 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
 import type { ManualQueryFormHandlers } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
+import type { Dispatch, SetStateAction } from "react";
 
 export type DashboardManualQueryState = {
   query: StructuredQuery.Partial;
@@ -19,13 +20,28 @@ export type DashboardManualQueryState = {
 };
 
 type ParseSqlFn = ReturnType<typeof useSqlToStructuredQuery>["parseSql"];
+type SqlMappingResult = ReturnType<ParseSqlFn>;
+
+type SyncedSqlMappingState = {
+  rawSql: string;
+  isReady: boolean;
+  parseSql: ParseSqlFn;
+  mapping: SqlMappingResult;
+};
+
+type SyncedSqlMapping = {
+  sqlMapping: SqlMappingResult;
+  isReady: boolean;
+  parseSql: ParseSqlFn;
+  setPreviousSqlMappingState: Dispatch<SetStateAction<SyncedSqlMappingState>>;
+};
 
 function _parseSqlOrEmpty(options: {
   rawSql: string;
   isReady: boolean;
   parseSql: ParseSqlFn;
   previousQuery?: StructuredQuery.Partial;
-}) {
+}): SqlMappingResult {
   if (options.isReady && options.rawSql.trim() !== "") {
     return options.parseSql({
       sql: options.rawSql,
@@ -144,7 +160,7 @@ function _createManualQueryHandlers(
   };
 }
 
-function useSyncedSqlMapping(rawSql: string) {
+function useSyncedSqlMapping(rawSql: string): SyncedSqlMapping {
   const { parseSql, isReady } = useSqlToStructuredQuery();
   const [previousSqlMappingState, setPreviousSqlMappingState] = useState(() => {
     return {

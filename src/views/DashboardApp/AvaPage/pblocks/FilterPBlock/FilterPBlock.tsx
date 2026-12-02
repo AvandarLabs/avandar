@@ -92,7 +92,21 @@ function useRegisterDashboardFilter(props: WithPuckProps<Props>): void {
   );
 }
 
-function useFilterPBlockHandlers(props: WithPuckProps<Props>) {
+type FilterEntry = NonNullable<
+  ReturnType<typeof DashboardFilterStateManager.useState>["filtersById"][string]
+>;
+
+type FilterPBlockHandlers = {
+  value: FilterEntry["value"];
+  options: readonly string[];
+  onSelectMulti: (value: string[]) => void;
+  onContainsChange: (value: string) => void;
+  onSelectSingle: (value: string | null) => void;
+};
+
+function useFilterPBlockHandlers(
+  props: WithPuckProps<Props>,
+): FilterPBlockHandlers {
   const dispatch = DashboardFilterStateManager.useDispatch();
   const { filtersById } = DashboardFilterStateManager.useState();
   const { logFilterChanged, scheduleContainsAnalytics } =

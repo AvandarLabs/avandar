@@ -30,7 +30,8 @@ vi.mock("@puckeditor/core/puck.css", () => {
 
 vi.mock("@puckeditor/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@puckeditor/core")>();
-  const { PuckMock, createUsePuckMock } = await import("./PuckMock");
+  const { PuckMock } = await import("./PuckMock");
+  const { createUsePuckMock } = await import("./PuckMock.helpers");
   return { ...actual, Puck: PuckMock, createUsePuck: createUsePuckMock };
 });
 

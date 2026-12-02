@@ -43,7 +43,14 @@ export type NLQuery = {
 
 type Props = AvaPageFieldProps<NLQuery>;
 
-function useNLQueryFieldState({ value, onChange }: Props) {
+type NLQueryFieldState = {
+  isRunningQuery: boolean;
+  manualState: ReturnType<typeof useDashboardManualQueryState>;
+  onSubmitPrompt: (promptStr: string) => void;
+  onSubmitSql: (nextSql: string) => void;
+};
+
+function useNLQueryFieldState({ value, onChange }: Props): NLQueryFieldState {
   const workspace = useCurrentWorkspace();
   const [generateAndRunQuery, isRunningQuery] = useNLPQuery({
     workspaceId: workspace.id,
