@@ -26,12 +26,12 @@ type UserGroupMutations = {
 
 type UserGroupDraftState = {
   editorOpen: boolean;
-  editing: UserGroupRow | null;
+  editing: UserGroupRow | undefined;
   nameDraft: string;
   colorDraft: string;
   setNameDraft: Dispatch<SetStateAction<string>>;
   setColorDraft: Dispatch<SetStateAction<string>>;
-  openEditor: (row: UserGroupRow | null) => void;
+  openEditor: (row: UserGroupRow | undefined) => void;
   closeEditor: () => void;
 };
 
@@ -41,7 +41,7 @@ type WorkspaceUserGroupsState = {
   groups: UserGroupRow[];
   groupsLoading: boolean;
   openCreate: () => void;
-  openEdit: (row: UserGroupRow | null) => void;
+  openEdit: (row: UserGroupRow) => void;
   onDelete: (userGroupId: UserGroupRow["id"]) => void;
   modalProps: EditorModalProps;
 };
@@ -78,10 +78,10 @@ function useUserGroupMutations(
 
 function useUserGroupDraftState(): UserGroupDraftState {
   const [editorOpen, setEditorOpen] = useState(false);
-  const [editing, setEditing] = useState<UserGroupRow | null>(null);
+  const [editing, setEditing] = useState<UserGroupRow | undefined>(undefined);
   const [nameDraft, setNameDraft] = useState("");
   const [colorDraft, setColorDraft] = useState("#228be6");
-  const openEditor = (row: UserGroupRow | null): void => {
+  const openEditor = (row: UserGroupRow | undefined): void => {
     setEditing(row);
     setNameDraft(row?.name ?? "");
     setColorDraft(row?.color ?? "#228be6");
@@ -148,7 +148,7 @@ function useWorkspaceUserGroupsState(): WorkspaceUserGroupsState {
     groups,
     groupsLoading,
     openCreate: () => {
-      draft.openEditor(null);
+      draft.openEditor(undefined);
     },
     openEdit: draft.openEditor,
     onDelete: (userGroupId: UserGroupRow["id"]) => {

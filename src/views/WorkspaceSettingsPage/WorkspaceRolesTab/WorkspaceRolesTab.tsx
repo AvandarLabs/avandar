@@ -1,15 +1,6 @@
-import { Trans } from "@lingui/react/macro";
-import {
-  Button,
-  Card,
-  Group,
-  LoadingOverlay,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Card, LoadingOverlay, Stack } from "@mantine/core";
 import { BuiltinRoleGroupsSection } from "./BuiltinRoleGroupsSection";
-import { CustomRoleGroupRow } from "./CustomRoleGroupRow";
+import { CustomRoleGroupsSection } from "./CustomRoleGroupsSection";
 import { RoleGroupEditorModal } from "./RoleGroupEditorModal";
 import { useWorkspaceRolesState } from "./useWorkspaceRolesState";
 
@@ -25,37 +16,18 @@ export function WorkspaceRolesTab(): JSX.Element {
       <LoadingOverlay visible={state.roleGroupsLoading} />
       <Stack gap="lg">
         <BuiltinRoleGroupsSection builtins={state.builtins} />
-        <Group justify="space-between">
-          <Title order={4}>
-            <Trans>Custom role groups</Trans>
-          </Title>
-          <Button
-            size="xs"
-            disabled={state.roleGroupsLoading}
-            onClick={state.openCreate}
-          >
-            <Trans>New role group</Trans>
-          </Button>
-        </Group>
-        {state.customs.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            <Trans>No custom groups yet.</Trans>
-          </Text>
-        ) : null}
-        {state.customs.map((roleGroup) => {
-          return (
-            <CustomRoleGroupRow
-              key={roleGroup.id}
-              roleGroup={roleGroup}
-              onEdit={state.openEdit}
-              onDelete={state.onDeleteGroup}
-            />
-          );
-        })}
+        <CustomRoleGroupsSection
+          customs={state.customs}
+          disabled={state.roleGroupsLoading}
+          onCreate={state.openCreate}
+          onEdit={state.openEdit}
+          onDelete={state.onDeleteGroup}
+        />
       </Stack>
       <RoleGroupEditorModal
         editorState={state.editorState}
         isSaving={state.isSaving}
+        isRoleGroupsFetching={state.roleGroupsLoading}
         dispatchEditor={state.dispatchEditor}
         onSave={state.onSaveEditor}
       />

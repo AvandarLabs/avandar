@@ -27,6 +27,9 @@ type Props = {
   /** True while the user-group list is loading *or* refetching. */
   userGroupsFetching: boolean;
   roleGroups: readonly RoleGroupWithMatrix[];
+
+  /** True while the role-group list is loading or refetching. */
+  roleGroupsFetching: boolean;
   workspaceId: WorkspaceId;
   onClose: () => void;
 };
@@ -62,9 +65,28 @@ function useSaveMemberPermissionsMutation(
   });
 }
 
+function _submitMemberPermissions(params: {
+  props: Props;
+  isSaving: boolean;
+  rolesMatrix: UserAppRolesMatrix;
+  tagIds: string[];
+  saveMember: ReturnType<typeof useSaveMemberPermissionsMutation>[0];
+}): void {
+  if (params.props.roleGroupsFetching || params.isSaving) {
+    return;
+  }
+  params.saveMember({
+    workspaceId: params.props.workspaceId,
+    membershipId: params.props.member.membershipId,
+    userId: params.props.member.userId,
+    targetMatrix: params.rolesMatrix,
+    userGroupIds: params.tagIds,
+    knownRoleGroups: [...params.props.roleGroups],
+  });
+}
+
 function useMemberPermissionsEditorState(props: Props): EditorState {
-  const { member, initialMatrix, initialTagIds, roleGroups, workspaceId } =
-    props;
+  const { initialMatrix, initialTagIds, workspaceId } = props;
   const [rolesMatrix, setRolesMatrix] =
     useState<UserAppRolesMatrix>(initialMatrix);
   const [builtinPresetType, setBuiltinPresetType] = useState<BuiltinPresetType>(
@@ -95,13 +117,12 @@ function useMemberPermissionsEditorState(props: Props): EditorState {
       );
     },
     onSave: () => {
-      saveMember({
-        workspaceId,
-        membershipId: member.membershipId,
-        userId: member.userId,
-        targetMatrix: rolesMatrix,
-        userGroupIds: tagIds,
-        knownRoleGroups: [...roleGroups],
+      _submitMemberPermissions({
+        props,
+        isSaving,
+        rolesMatrix,
+        tagIds,
+        saveMember,
       });
     },
   };
@@ -114,6 +135,7 @@ function useMemberPermissionsEditorState(props: Props): EditorState {
 export function WorkspaceMemberPermissionsEditor(props: Props): JSX.Element {
   const { t } = useLingui();
   const state = useMemberPermissionsEditorState(props);
+  const isRoleEditingDisabled = state.isSaving || props.roleGroupsFetching;
 
   return (
     <Stack gap="lg">
@@ -128,7 +150,7 @@ export function WorkspaceMemberPermissionsEditor(props: Props): JSX.Element {
         onRolesMatrixChange={state.onRolesMatrixChange}
         builtinPresetTypes={state.builtinPresetType}
         onBuiltinPresetTypeChange={state.setBuiltinPresetType}
-        disabled={state.isSaving}
+        disabled={isRoleEditingDisabled}
       />
       <MultiSelect
         label={t`User groups`}
@@ -138,9 +160,13 @@ export function WorkspaceMemberPermissionsEditor(props: Props): JSX.Element {
         })}
         value={state.tagIds}
         onChange={state.setTagIds}
-        disabled={props.userGroupsFetching || state.isSaving}
+        disabled={props.userGroupsFetching || isRoleEditingDisabled}
       />
-      <Button loading={state.isSaving} onClick={state.onSave}>
+      <Button
+        loading={state.isSaving}
+        disabled={isRoleEditingDisabled}
+        onClick={state.onSave}
+      >
         <Trans>Save changes</Trans>
       </Button>
     </Stack>

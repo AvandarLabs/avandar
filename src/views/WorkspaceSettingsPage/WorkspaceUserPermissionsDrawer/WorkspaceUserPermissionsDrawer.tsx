@@ -4,7 +4,7 @@ import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { WorkspaceMemberPermissionsEditor } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor";
-import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types";
+import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
@@ -17,11 +17,13 @@ type Props = {
   onClose: () => void;
   member: WorkspaceMemberProfile | null;
   roleGroups: readonly RoleGroupWithMatrix[];
+  roleGroupsFetching: boolean;
 };
 
 type MemberPermissionsDrawerData = {
   workspaceId: Workspace.Id;
   remoteMatrix: UserAppRolesMatrix | undefined;
+  initialTagIds: string[];
   userGroups: UserGroupRow[];
   userGroupsFetching: boolean;
   isEditorReady: boolean;
@@ -46,6 +48,9 @@ function useMemberPermissionsDrawerData(
   return {
     workspaceId: workspace.id,
     remoteMatrix,
+    initialTagIds: (member?.tags ?? []).map((tag) => {
+      return tag.id;
+    }),
     userGroups,
     // `isFetching`, not `isLoading`: a restored persisted cache renders
     // immediately while the mount refetch is still in flight, and picking
@@ -66,6 +71,7 @@ export function WorkspaceUserPermissionsDrawer({
   onClose,
   member,
   roleGroups,
+  roleGroupsFetching,
 }: Props): JSX.Element | null {
   const { t } = useLingui();
   const data = useMemberPermissionsDrawerData(isOpen, member);
@@ -88,12 +94,11 @@ export function WorkspaceUserPermissionsDrawer({
             key={member.userId}
             member={member}
             initialMatrix={data.remoteMatrix}
-            initialTagIds={member.tags.map((tag) => {
-              return tag.id;
-            })}
+            initialTagIds={data.initialTagIds}
             userGroups={data.userGroups}
             userGroupsFetching={data.userGroupsFetching}
             roleGroups={roleGroups}
+            roleGroupsFetching={roleGroupsFetching}
             workspaceId={data.workspaceId}
             onClose={onClose}
           />

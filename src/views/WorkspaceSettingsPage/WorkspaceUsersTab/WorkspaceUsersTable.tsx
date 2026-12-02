@@ -19,6 +19,7 @@ type Props = {
   ownerId: string;
   workspaceSlug: string;
   isAdmin: boolean;
+  isEditMemberDisabled: boolean;
   privateResourceTotalByUserId: Readonly<Record<string, number>>;
   onEditMember: (member: WorkspaceMemberProfile) => void;
   onConfirmRemoveMember: (userId: WorkspaceMemberProfile["userId"]) => void;
@@ -46,6 +47,7 @@ export function WorkspaceUsersTable(props: Props): ReactNode {
               key={user.userId}
               user={user}
               isAdmin={props.isAdmin}
+              isEditDisabled={props.isEditMemberDisabled}
               isOwner={props.ownerId === user.userId}
               workspaceSlug={props.workspaceSlug}
               privateResourceTotal={

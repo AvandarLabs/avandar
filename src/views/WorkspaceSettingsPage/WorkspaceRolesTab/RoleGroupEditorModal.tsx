@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 type Props = {
   editorState: RoleEditorState;
   isSaving: boolean;
+  isRoleGroupsFetching: boolean;
   dispatchEditor: React.Dispatch<RoleEditorAction>;
   onSave: () => void;
 };
@@ -58,7 +59,8 @@ function _buildEditorHandlers(
 /** Modal form for creating or editing a custom role group. */
 export function RoleGroupEditorModal(props: Props): ReactNode {
   const { t } = useLingui();
-  const { editorState, isSaving, onSave } = props;
+  const { editorState, isSaving, isRoleGroupsFetching, onSave } = props;
+  const isDisabled = isSaving || isRoleGroupsFetching;
   const handlers = _buildEditorHandlers(props.dispatchEditor);
   return (
     <Modal
@@ -72,6 +74,7 @@ export function RoleGroupEditorModal(props: Props): ReactNode {
         <TextInput
           label={t`Name`}
           value={editorState.nameDraft}
+          disabled={isDisabled}
           onChange={(e) => {
             handlers.onNameChange(e.currentTarget.value);
           }}
@@ -81,9 +84,9 @@ export function RoleGroupEditorModal(props: Props): ReactNode {
           onRolesMatrixChange={handlers.onRolesMatrixChange}
           builtinPresetTypes={editorState.builtinPresetType}
           onBuiltinPresetTypeChange={handlers.onPresetChange}
-          disabled={isSaving}
+          disabled={isDisabled}
         />
-        <Button loading={isSaving} onClick={onSave}>
+        <Button loading={isSaving} disabled={isDisabled} onClick={onSave}>
           <Trans>Save</Trans>
         </Button>
       </Stack>

@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { useReducer } from "react";
+import { useReducer, useRef } from "react";
 import { match } from "ts-pattern";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
@@ -14,6 +14,7 @@ import type {
 } from "$/models/Permissions/Permissions.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
+import type { RefObject } from "react";
 
 /** Modal draft state for creating or editing a custom role group. */
 export type RoleEditorState = {
@@ -209,6 +210,53 @@ function _openCreateRoleGroup(
   });
 }
 
+type WorkspaceRolesHandlers = Pick<
+  WorkspaceRolesState,
+  "openCreate" | "openEdit" | "onSaveEditor" | "onDeleteGroup"
+>;
+
+function _buildWorkspaceRolesHandlers(params: {
+  workspaceId: Workspace.Id;
+  isRoleGroupsFetchingRef: RefObject<boolean>;
+  isSaving: boolean;
+  editorState: RoleEditorState;
+  dispatchEditor: React.Dispatch<RoleEditorAction>;
+  createGroup: RoleGroupMutations["createGroup"];
+  updateGroup: RoleGroupMutations["updateGroup"];
+  deleteGroup: RoleGroupMutations["deleteGroup"];
+  nameRequiredTitle: string;
+}): WorkspaceRolesHandlers {
+  const { isRoleGroupsFetchingRef, isSaving, dispatchEditor } = params;
+  return {
+    openCreate: () => {
+      if (!isRoleGroupsFetchingRef.current) {
+        _openCreateRoleGroup(dispatchEditor);
+      }
+    },
+    openEdit: (group: RoleGroupWithMatrix) => {
+      if (!isRoleGroupsFetchingRef.current) {
+        dispatchEditor({ type: "openEdit", group });
+      }
+    },
+    onSaveEditor: () => {
+      if (!isRoleGroupsFetchingRef.current && !isSaving) {
+        _submitRoleGroupEditor({
+          workspaceId: params.workspaceId,
+          editorState: params.editorState,
+          createGroup: params.createGroup,
+          updateGroup: params.updateGroup,
+          nameRequiredTitle: params.nameRequiredTitle,
+        });
+      }
+    },
+    onDeleteGroup: (roleGroupId: string) => {
+      if (!isRoleGroupsFetchingRef.current) {
+        params.deleteGroup({ workspaceId: params.workspaceId, roleGroupId });
+      }
+    },
+  };
+}
+
 /** Loads role groups and manages custom role group CRUD state. */
 export function useWorkspaceRolesState(): WorkspaceRolesState {
   const { t } = useLingui();
@@ -222,38 +270,35 @@ export function useWorkspaceRolesState(): WorkspaceRolesState {
       workspaceId: workspace.id,
       useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
     });
+  // Gate on `isFetching` as well so persisted cache does not appear ready
+  // while the mount refetch is still in flight.
+  const isRoleGroupsFetching = roleGroupsLoading || roleGroupsQuery.isFetching;
+  const isRoleGroupsFetchingRef = useRef(isRoleGroupsFetching);
+  isRoleGroupsFetchingRef.current = isRoleGroupsFetching;
   const { createGroup, updateGroup, deleteGroup, isSaving } =
     useRoleGroupMutations(workspace.id, () => {
       dispatchEditor({ type: "close" });
     });
   const [builtins, customs] = partition(roleGroups, propEq("isBuiltin", true));
+  const handlers = _buildWorkspaceRolesHandlers({
+    workspaceId: workspace.id,
+    isRoleGroupsFetchingRef,
+    isSaving,
+    editorState,
+    dispatchEditor,
+    createGroup,
+    updateGroup,
+    deleteGroup,
+    nameRequiredTitle: t`Name required`,
+  });
 
   return {
     builtins,
     customs,
-    // Gate on `isFetching` as well so persisted cache does not appear ready
-    // while the mount refetch is still in flight.
-    roleGroupsLoading: roleGroupsLoading || roleGroupsQuery.isFetching,
+    roleGroupsLoading: isRoleGroupsFetching,
     editorState,
     dispatchEditor,
     isSaving,
-    openCreate: () => {
-      _openCreateRoleGroup(dispatchEditor);
-    },
-    openEdit: (group: RoleGroupWithMatrix) => {
-      dispatchEditor({ type: "openEdit", group });
-    },
-    onSaveEditor: () => {
-      _submitRoleGroupEditor({
-        workspaceId: workspace.id,
-        editorState,
-        createGroup,
-        updateGroup,
-        nameRequiredTitle: t`Name required`,
-      });
-    },
-    onDeleteGroup: (roleGroupId: string) => {
-      deleteGroup({ workspaceId: workspace.id, roleGroupId });
-    },
+    ...handlers,
   };
 }

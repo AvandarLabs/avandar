@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Group, Stack, Table, Text } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Table, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { IconEdit, IconLock, IconTrash } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   user: WorkspaceMemberProfile;
+  isEditDisabled: boolean;
   isOwner: boolean;
   workspaceSlug: string;
   privateResourceTotal: number;
@@ -87,20 +88,29 @@ export function WorkspaceMemberActionsCell(props: Props): ReactNode {
       <Group gap="xs">
         {!props.isOwner ? (
           <>
-            <IconEdit
-              size={18}
-              style={{ cursor: "pointer" }}
+            <ActionIcon
+              variant="subtle"
+              color="neutral"
+              size="sm"
+              disabled={props.isEditDisabled}
               aria-label={t`Edit permissions`}
               onClick={() => {
-                props.onEdit(props.user);
+                if (!props.isEditDisabled) {
+                  props.onEdit(props.user);
+                }
               }}
-            />
-            <IconTrash
-              size={18}
-              style={{ cursor: "pointer" }}
+            >
+              <IconEdit size={18} />
+            </ActionIcon>
+            <ActionIcon
+              variant="subtle"
+              color="neutral"
+              size="sm"
               aria-label={t`Remove member`}
               onClick={onRemoveClick}
-            />
+            >
+              <IconTrash size={18} />
+            </ActionIcon>
           </>
         ) : (
           <Text size="xs" c="dimmed">

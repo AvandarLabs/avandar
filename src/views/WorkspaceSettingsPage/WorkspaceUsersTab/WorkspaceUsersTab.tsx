@@ -96,6 +96,7 @@ function useWorkspaceUsersTabData(): WorkspaceUsersTabData {
   const openInviteModal = useWorkspaceInviteModal({
     numberOfSeats: queries.loadingSeats ? undefined : memberCount,
     roleGroups: queries.roleGroups,
+    isRoleGroupsFetching: queries.isRoleGroupsFetching,
   });
   return {
     workspace,
@@ -116,18 +117,19 @@ function useWorkspaceUsersTabData(): WorkspaceUsersTabData {
 }
 
 type DrawerControl = {
-  drawerMember: WorkspaceMemberProfile | null;
+  drawerMember: WorkspaceMemberProfile | undefined;
   onCloseDrawer: () => void;
   onEditMember: (member: WorkspaceMemberProfile) => void;
 };
 
 function useMemberPermissionsDrawerControl(isBlocked: boolean): DrawerControl {
-  const [drawerMember, setDrawerMember] =
-    useState<WorkspaceMemberProfile | null>(null);
+  const [drawerMember, setDrawerMember] = useState<
+    WorkspaceMemberProfile | undefined
+  >(undefined);
   return {
     drawerMember,
     onCloseDrawer: () => {
-      setDrawerMember(null);
+      setDrawerMember(undefined);
     },
     onEditMember: (member) => {
       if (!isBlocked) {
@@ -148,10 +150,11 @@ export function WorkspaceUsersTab(): JSX.Element | null {
   return (
     <Box w="100%">
       <WorkspaceUserPermissionsDrawer
-        isOpen={drawer.drawerMember !== null}
+        isOpen={drawer.drawerMember !== undefined}
         onClose={drawer.onCloseDrawer}
-        member={drawer.drawerMember}
+        member={drawer.drawerMember ?? null}
         roleGroups={data.roleGroups}
+        roleGroupsFetching={data.isRoleGroupsFetching}
       />
       <LoadingOverlay visible={data.isBusy} zIndex={1000} />
       <Card withBorder p="lg" w="100%" maw="1000px">
@@ -170,6 +173,7 @@ export function WorkspaceUsersTab(): JSX.Element | null {
           ownerId={data.workspace.ownerId}
           workspaceSlug={data.workspace.slug}
           isAdmin={isAdmin}
+          isEditMemberDisabled={data.isRoleGroupsFetching}
           privateResourceTotalByUserId={data.privateResourceTotalByUserId}
           onEditMember={drawer.onEditMember}
           onConfirmRemoveMember={(userId) => {

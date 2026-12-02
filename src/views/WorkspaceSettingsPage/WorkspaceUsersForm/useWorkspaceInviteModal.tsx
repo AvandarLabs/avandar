@@ -16,7 +16,10 @@ import { WorkspaceInviteModalFields } from "@/views/WorkspaceSettingsPage/Worksp
 import { useOpenSeatLimitModal } from "./useOpenSeatLimitModal";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
+import type {
+  RoleGroupWithMatrix,
+  UserGroupRow,
+} from "@/clients/permissions/PermissionsClient";
 import type { WorkspaceInviteModalFieldsRef } from "@/views/WorkspaceSettingsPage/WorkspaceUsersForm/WorkspaceInviteModalFields";
 import type { UseMutationResultTuple } from "@avandar/query-hooks";
 import type { RefObject } from "react";
@@ -30,13 +33,13 @@ type SendInviteVariables = {
 
 function useSendWorkspaceInviteMutation(
   workspaceId: Workspace.Id,
-  roleGroups: readonly RoleGroupWithMatrix[],
+  roleGroupsRef: RefObject<readonly RoleGroupWithMatrix[]>,
 ): UseMutationResultTuple<unknown, SendInviteVariables>[0] {
   const [sendInvite] = useMutation({
     mutationFn: (variables: SendInviteVariables) => {
       const payload = buildWorkspaceInviteRolePayload(
         variables.rolesMatrix,
-        roleGroups,
+        roleGroupsRef.current,
       );
       return APIClient.post({
         route: "workspaces/:workspaceId/invite",
@@ -58,18 +61,20 @@ function useSendWorkspaceInviteMutation(
 
 async function _submitWorkspaceInvite({
   fieldsRef,
+  isRoleGroupsFetchingRef,
   modalId,
   workspaceId,
   sendInviteAsync,
   successTitle,
 }: {
   fieldsRef: RefObject<WorkspaceInviteModalFieldsRef | null>;
+  isRoleGroupsFetchingRef: RefObject<boolean>;
   modalId: string;
   workspaceId: Workspace.Id;
   sendInviteAsync: (variables: SendInviteVariables) => Promise<unknown>;
   successTitle: string;
 }): Promise<void> {
-  if (!fieldsRef.current?.validate()) {
+  if (isRoleGroupsFetchingRef.current || !fieldsRef.current?.validate()) {
     return;
   }
   const { email, rolesMatrix, tagIds } = fieldsRef.current.getState();
@@ -91,65 +96,112 @@ async function _submitWorkspaceInvite({
   }
 }
 
+type OpenInviteConfirmParams = {
+  fieldsRef: RefObject<WorkspaceInviteModalFieldsRef | null>;
+  isRoleGroupsFetchingRef: RefObject<boolean>;
+  workspaceId: Workspace.Id;
+  featurePlanType: string | undefined;
+  userGroups: readonly UserGroupRow[];
+  userGroupsLoading: boolean;
+  sendInviteAsync: (variables: SendInviteVariables) => Promise<unknown>;
+  labels: {
+    title: string;
+    confirm: string;
+    cancel: string;
+    successTitle: string;
+  };
+};
+
+function _openWorkspaceInviteConfirmModal(
+  params: OpenInviteConfirmParams,
+): void {
+  const { fieldsRef, labels } = params;
+  let modalId = "";
+  const submit = (): void => {
+    void _submitWorkspaceInvite({
+      fieldsRef,
+      isRoleGroupsFetchingRef: params.isRoleGroupsFetchingRef,
+      modalId,
+      workspaceId: params.workspaceId,
+      sendInviteAsync: params.sendInviteAsync,
+      successTitle: labels.successTitle,
+    });
+  };
+  modalId = modals.openConfirmModal({
+    title: labels.title,
+    transitionProps: {
+      onEntered: () => {
+        fieldsRef.current?.notifyModalOpened();
+      },
+    },
+    labels: { confirm: labels.confirm, cancel: labels.cancel },
+    closeOnConfirm: false,
+    onConfirm: submit,
+    children: (
+      <WorkspaceInviteModalFields
+        ref={fieldsRef}
+        featurePlanType={params.featurePlanType}
+        userGroups={params.userGroups}
+        userGroupsLoading={params.userGroupsLoading}
+        onPressEnter={submit}
+      />
+    ),
+  });
+}
+
 type OpenInviteFormParams = {
   workspaceId: Workspace.Id;
   featurePlanType: string | undefined;
   roleGroups: readonly RoleGroupWithMatrix[];
+  isRoleGroupsFetching: boolean;
 };
 
 function useOpenInviteFormModal(params: OpenInviteFormParams): () => void {
-  const { workspaceId, featurePlanType, roleGroups } = params;
+  const { workspaceId, featurePlanType, roleGroups, isRoleGroupsFetching } =
+    params;
   const { t } = useLingui();
   const fieldsRef = useRef<WorkspaceInviteModalFieldsRef>(null);
+  const roleGroupsRef = useRef(roleGroups);
+  roleGroupsRef.current = roleGroups;
+  const isRoleGroupsFetchingRef = useRef(isRoleGroupsFetching);
+  isRoleGroupsFetchingRef.current = isRoleGroupsFetching;
   const [userGroups = [], userGroupsLoading] =
     PermissionsClient.useGetUserGroups({
       workspaceId,
       useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
     });
-  const sendInvite = useSendWorkspaceInviteMutation(workspaceId, roleGroups);
+  const sendInvite = useSendWorkspaceInviteMutation(workspaceId, roleGroupsRef);
 
   return (): void => {
-    let modalId = "";
-    const submit = (): void => {
-      void _submitWorkspaceInvite({
-        fieldsRef,
-        modalId,
-        workspaceId,
-        sendInviteAsync: sendInvite.async,
+    _openWorkspaceInviteConfirmModal({
+      fieldsRef,
+      isRoleGroupsFetchingRef,
+      workspaceId,
+      featurePlanType,
+      userGroups,
+      userGroupsLoading,
+      sendInviteAsync: sendInvite.async,
+      labels: {
+        title: t`Invite a member`,
+        confirm: t`Send invite`,
+        cancel: t`Cancel`,
         successTitle: t`Invite sent`,
-      });
-    };
-    modalId = modals.openConfirmModal({
-      title: t`Invite a member`,
-      transitionProps: {
-        onEntered: () => {
-          fieldsRef.current?.notifyModalOpened();
-        },
       },
-      labels: { confirm: t`Send invite`, cancel: t`Cancel` },
-      closeOnConfirm: false,
-      onConfirm: submit,
-      children: (
-        <WorkspaceInviteModalFields
-          ref={fieldsRef}
-          featurePlanType={featurePlanType}
-          userGroups={userGroups}
-          userGroupsLoading={userGroupsLoading}
-          onPressEnter={submit}
-        />
-      ),
     });
   };
 }
 
-/** Opens the workspace invite modal, or a seat-limit modal when at capacity. */
-export function useWorkspaceInviteModal({
-  numberOfSeats,
-  roleGroups,
-}: {
+type WorkspaceInviteModalParams = {
   numberOfSeats: number | undefined;
   roleGroups: readonly RoleGroupWithMatrix[];
-}): () => void {
+  isRoleGroupsFetching?: boolean;
+};
+
+/** Opens the workspace invite modal, or a seat-limit modal when at capacity. */
+export function useWorkspaceInviteModal(
+  params: WorkspaceInviteModalParams,
+): () => void {
+  const { numberOfSeats, roleGroups, isRoleGroupsFetching = false } = params;
   const featurePlanType = useFeaturePlanType();
   const workspace = useCurrentWorkspace();
   const user = useCurrentUser();
@@ -158,10 +210,15 @@ export function useWorkspaceInviteModal({
     workspaceId: workspace.id,
     featurePlanType,
     roleGroups,
+    isRoleGroupsFetching,
   });
 
   return (): void => {
-    if (numberOfSeats === undefined || workspace.subscription === undefined) {
+    if (
+      numberOfSeats === undefined ||
+      isRoleGroupsFetching ||
+      workspace.subscription === undefined
+    ) {
       return;
     }
     const canInvite = Subscription.canInviteMembers({

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   user: WorkspaceMemberProfile;
   isAdmin: boolean;
+  isEditDisabled: boolean;
   isOwner: boolean;
   workspaceSlug: string;
   privateResourceTotal: number;
@@ -37,6 +38,7 @@ export function WorkspaceMemberRow(props: Props): ReactNode {
       {props.isAdmin ? (
         <WorkspaceMemberActionsCell
           user={props.user}
+          isEditDisabled={props.isEditDisabled}
           isOwner={props.isOwner}
           workspaceSlug={props.workspaceSlug}
           privateResourceTotal={props.privateResourceTotal}
