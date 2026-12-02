@@ -4,6 +4,7 @@ import type {
   TextSlotIdentity,
   CheckedWrappedTextSlotContext,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Label = [
@@ -20,12 +21,15 @@ type Props = {
   slotContexts?: ReadonlyArray<
     TextSlotIdentity | CheckedWrappedTextSlotContext
   >;
+  /** Collector hints aligned with `labels`. */
+  fits?: ReadonlyArray<TextFitHint | undefined>;
 };
 
 /** Fixed label slots retain original authored copy and whole graphemes. */
 export function LabelSlots({
   labels,
   slotContexts,
+  fits,
 }: Readonly<Props>): ReactNode {
   return (
     <g>
@@ -38,6 +42,7 @@ export function LabelSlots({
           // react-doctor-disable-next-line no-array-index-as-key
           <FitText key={index}
             slotContext={slotContexts?.[index]}
+            fit={fits?.[index]}
             text={text}
             x={x}
             y={y}

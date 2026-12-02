@@ -1,8 +1,10 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
 import { StockRect } from "../primitives/StockRect";
+import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPillTextSlot } from "./getSharedGraphicTextSlots";
 import { Text } from "./Text";
+import type { TextFitHint } from "../textFit/textFit.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
@@ -14,6 +16,8 @@ type Props = {
   width: number;
   alignment?: "cap" | "ink";
   slotContext?: SingleLineTextSlot;
+  /** Identity for the collector. The pill derives its own bounds. */
+  fit?: Pick<TextFitHint, "slotId" | "fieldPath" | "classicValidation">;
 };
 function _getCheckedPillSlot(
   slot: SingleLineTextSlot,
@@ -42,15 +46,46 @@ export function Pill({
   width,
   alignment,
   slotContext,
+  fit,
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
-  const slot = getPillTextSlot({ theme, x, y, text, width, alignment });
-  const checkedSlot = _getCheckedPillSlot(slot, slotContext);
+  const collector = useTextFitCollector();
+  const slot = getPillTextSlot({
+    theme,
+    x,
+    y,
+    text,
+    width,
+    alignment,
+    identity: fit?.slotId
+      ? {
+          item: collector?.item ?? "graphic",
+          slotId: fit.slotId,
+          fieldPath: fit.fieldPath ?? [],
+          tokenPath: "text.graphic.pill",
+        }
+      : undefined,
+  });
+  const isCollecting = collector !== undefined && slotContext === undefined;
+  const reported = isCollecting
+    ? collector.report({
+        ...slot,
+        item: collector.item,
+        slotId: fit?.slotId ?? `text.graphic.pill:${text}`,
+        fieldPath: fit?.fieldPath ?? [],
+      })
+    : undefined;
+  const checkedSlot = isCollecting
+    ? undefined
+    : _getCheckedPillSlot(slot, slotContext);
   const pill = GraphicThemeHooks.useGraphicProps({
     name: "Pill",
     props: {},
   });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  if (reported && !reported.ok) {
+    return null;
+  }
   return (
     <g>
       <StockRect
@@ -71,6 +106,7 @@ export function Pill({
         fill={color}
         anchor="middle"
         slotContext={checkedSlot}
+        fit={isCollecting ? { skip: true } : undefined}
       >
         {text}
       </Text>

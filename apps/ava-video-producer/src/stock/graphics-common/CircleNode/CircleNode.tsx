@@ -22,6 +22,7 @@ export function CircleNode({
   size = "md",
   radius,
   textSlots,
+  fit,
 }: Readonly<Props>): ReactNode {
   const node = GraphicThemeHooks.useGraphicProps({
     name: "Node",
@@ -38,7 +39,7 @@ export function CircleNode({
         r={node.coreRadius + active * node.coreGrowth}
         fill={accent}
       />
-      <NodeLabels {...{ x, y, label, detail, nodeRadius, node, textSlots }} />
+      <NodeLabels {...{ x, y, label, detail, nodeRadius, node, textSlots, fit }} />
     </Arrive>
   );
 }

@@ -9,6 +9,13 @@ export type NodeLabelTextSlots = Readonly<{
   detail?: SingleLineTextSlot;
 }>;
 
+/** Identity of a node's labels for the text-fit collector. */
+export type NodeFitIdentity = Readonly<{
+  /** Slot id prefix, for example `nodes.2`. */
+  slotIdPrefix: string;
+  fieldPrefix: ReadonlyArray<string | number>;
+}>;
+
 /** Rendering data shared within CircleNode. */
 export type Props = {
   x: number;
@@ -22,6 +29,7 @@ export type Props = {
   size?: NodeSize;
   radius?: number;
   textSlots?: NodeLabelTextSlots;
+  fit?: NodeFitIdentity;
 };
 /** Rendering data shared within CircleNode. */
 export type NodeRingsData = {

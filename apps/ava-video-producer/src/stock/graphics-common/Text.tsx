@@ -1,5 +1,7 @@
 import { getTextStyleFromTypeStyle } from "../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { getSingleLineSlotFromHint } from "../textFit/getSlotFromFitHint";
+import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicText } from "./ClassicText";
 import { GenericText } from "./GenericText";
@@ -9,6 +11,7 @@ import type {
   SingleLineTextSlot,
   StockTextLayout,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../textFit/textFit.types";
 import type { GraphicTextRole } from "./graphicCommon.types";
 import type { ReactNode } from "react";
 
@@ -23,6 +26,8 @@ type Props = {
   anchor?: "start" | "middle" | "end";
   mono?: boolean;
   slotContext?: SingleLineTextSlot;
+  /** Local geometry for the collector measurement. Ignored while drawing. */
+  fit?: TextFitHint;
 };
 
 function _doesContextMatch(
@@ -91,6 +96,7 @@ function _getCheckedLayout(
 function _getMetricStyle(
   effective: ReturnType<typeof getEffectiveStockTextStyle>,
   checkedLayout?: StockTextLayout,
+  hasFit = false,
 ) {
   if (checkedLayout) {
     return checkedLayout.style;
@@ -98,7 +104,7 @@ function _getMetricStyle(
   const metricStyle = getTextStyleFromTypeStyle({
     role: effective.role,
     sizePx: effective.fontSize,
-    defaultLineHeight: 1,
+    defaultLineHeight: hasFit ? 1.3 : 1,
   });
   if (!metricStyle.ok) {
     throw new Error(
@@ -130,8 +136,27 @@ export function Text(props: Readonly<Props>): ReactNode {
     fittedSize,
     mono,
   });
+  const collector = useTextFitCollector();
+  if (collector && !props.slotContext && !props.fit?.skip) {
+    const reported = collector.report(
+      getSingleLineSlotFromHint({
+        item: collector.item,
+        role: effective.role,
+        tokenPath: `text.graphic.${role}`,
+        text: getScalarTextFromChildren(props.children),
+        fontSize: effective.fontSize,
+        x: props.x,
+        y: props.y,
+        anchor,
+        hint: props.fit,
+      }),
+    );
+    if (!reported.ok) {
+      return null;
+    }
+  }
   const checkedLayout = _getCheckedLayout(props, effective);
-  const metricStyle = _getMetricStyle(effective, checkedLayout);
+  const metricStyle = _getMetricStyle(effective, checkedLayout, props.fit !== undefined);
   if (metricStyle.profile === "generic") {
     return (
       <GenericText
@@ -143,7 +168,7 @@ export function Text(props: Readonly<Props>): ReactNode {
             ? checkedLayout.layout.lines[0]?.run
             : undefined
         }
-        slotId={props.slotContext?.slotId}
+        slotId={props.slotContext?.slotId ?? props.fit?.slotId}
       />
     );
   }
