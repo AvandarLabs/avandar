@@ -6,6 +6,7 @@ import { detectDateFormats } from "@/lib/crosswalks/detectDateFormats/detectDate
 import { profileDatasetColumns } from "@/lib/dataDictionaries/profileDatasetColumns/profileDatasetColumns";
 import { useTaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 import { buildLayoutTargets } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/buildLayoutTargets/buildLayoutTargets";
+import { toColumnNameKey } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/toColumnNameKey";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
@@ -58,10 +59,6 @@ const NOTHING_READ: Omit<LayoutValues, "status"> = {
   dateFormatsBySourceColumn: new Map(),
   targets: NO_TARGETS,
 };
-
-function _toNameKey(name: string): string {
-  return name.trim().toLowerCase();
-}
 
 /** The datasets to profile for a layout, or undefined when it has none. */
 function _planRead(
@@ -127,11 +124,11 @@ function _makeRespeller(
 ): (name: string) => string {
   const spellingByKey = new Map(
     columnNames.map((columnName) => {
-      return [_toNameKey(columnName), columnName] as const;
+      return [toColumnNameKey(columnName), columnName] as const;
     }),
   );
   return (name) => {
-    return spellingByKey.get(_toNameKey(name)) ?? name;
+    return spellingByKey.get(toColumnNameKey(name)) ?? name;
   };
 }
 

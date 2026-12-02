@@ -1,11 +1,8 @@
 import { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
+import { toColumnNameKey } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/toColumnNameKey";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
-
-function _toNameKey(name: string): string {
-  return name.trim().toLowerCase();
-}
 
 /**
  * What a layout's columns are matched against: for each column of the
@@ -23,11 +20,11 @@ export function buildLayoutTargets(
 ): CrosswalkMatch.Target[] {
   const profileByName = new Map(
     options.referenceProfiles.map((profile) => {
-      return [_toNameKey(profile.columnName), profile] as const;
+      return [toColumnNameKey(profile.columnName), profile] as const;
     }),
   );
   return options.columns.flatMap((column) => {
-    const referenceProfile = profileByName.get(_toNameKey(column.name));
+    const referenceProfile = profileByName.get(toColumnNameKey(column.name));
     const [profile] = referenceProfile
       ? [referenceProfile]
       : CrosswalkMatch.toNameAndTypeProfiles({
