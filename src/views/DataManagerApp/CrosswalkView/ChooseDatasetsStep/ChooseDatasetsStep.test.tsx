@@ -187,6 +187,43 @@ describe("ChooseDatasetsStep", () => {
     ).toBeInTheDocument();
   });
 
+  it("says how many layouts hold only datasets the user can't open", () => {
+    _renderStep(makeLayoutsDraft({ hiddenLayoutCount: 2 }));
+
+    expect(
+      screen.getByText(
+        "2 layouts hold only datasets you can't open. They stay as they are when you save.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("locks the reference while a layout is hidden, and says why", () => {
+    _renderStep(makeLayoutsDraft({ hiddenLayoutCount: 1 }));
+
+    expect(
+      screen.getByRole("combobox", { name: "Reference layout" }),
+    ).toHaveAttribute("readonly");
+    expect(
+      screen.getByText(
+        "Some layouts hold only datasets you can't open, so the reference can't change.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("stops at a hidden reference whose columns are not set up yet", () => {
+    _renderStep(
+      makeLayoutsDraft({
+        hiddenLayoutCount: 1,
+        layouts: [{ ...KINGS_LAYOUT, status: "to_do" }],
+      }),
+    );
+
+    expect(
+      screen.getByText("The reference layout isn't set up yet"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
   it("seeds the columns and saves on Next, then opens the first layout to map", async () => {
     const flow = _renderStep(makeLayoutsDraft({ isSaved: false }));
 

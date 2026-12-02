@@ -473,6 +473,20 @@ describe("MappingPane", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it("can't remove a column while a layout is hidden", () => {
+    const dispatch = _render({
+      column: ONSET_COLUMN,
+      draft: makeDraft({ hiddenLayoutCount: 1 }),
+    });
+    const remove = screen.getByRole("button", {
+      name: "Remove column rash_onset_date",
+    });
+
+    expect(remove).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(remove);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
   it("keeps showing the entry that governs a column even when it has no code list", () => {
     const entryId = SEX_ENTRY_ID;
     const noListEntry = { ...CONTEXT.entriesById.get(entryId)!, codeLists: [] };

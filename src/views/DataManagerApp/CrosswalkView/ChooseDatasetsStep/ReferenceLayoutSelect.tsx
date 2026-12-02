@@ -51,9 +51,30 @@ function useCoverageText(
 }
 
 /**
+ * Why the reference can't change, or how well it covers the other
+ * datasets when it can.
+ */
+function useReferenceDescription(
+  draft: CrosswalkDraft.T,
+  reference: CrosswalkDraft.Layout | undefined,
+): string | undefined {
+  const { t } = useLingui();
+  const coverageText = useCoverageText(draft, reference);
+  if (CrosswalkDraft.hasHiddenReference(draft)) {
+    return t`The reference layout holds only datasets you can't open, so it isn't listed and can't change.`;
+  }
+  if (draft.hiddenLayoutCount > 0) {
+    return t`Some layouts hold only datasets you can't open, so the reference can't change.`;
+  }
+  return canChangeReference(draft)
+    ? coverageText
+    : t`You confirmed mappings against this layout, so the reference can't change.`;
+}
+
+/**
  * The layout whose columns seed the combined dataset. Once a layout other
- * than the reference is mapped it is read-only, and stays focusable so its
- * description says why.
+ * than the reference is mapped, or a layout is hidden from the user, it is
+ * read-only, and stays focusable so its description says why.
  */
 export function ReferenceLayoutSelect({
   draft,
@@ -63,7 +84,7 @@ export function ReferenceLayoutSelect({
   const { t } = useLingui();
   const nameLayout = useLayoutNamer(datasetsById);
   const reference = CrosswalkDraft.getReferenceLayout(draft);
-  const coverageText = useCoverageText(draft, reference);
+  const description = useReferenceDescription(draft, reference);
   const isLocked = !canChangeReference(draft);
   return (
     <Select
@@ -75,11 +96,7 @@ export function ReferenceLayoutSelect({
       value={reference?.id ?? null}
       allowDeselect={false}
       readOnly={isLocked}
-      description={
-        isLocked
-          ? t`You confirmed mappings against this layout, so the reference can't change.`
-          : coverageText
-      }
+      description={description}
       onChange={(value) => {
         if (value && value !== reference?.id) {
           // The options' values are the layouts' ids.

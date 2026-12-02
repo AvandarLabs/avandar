@@ -1,16 +1,17 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Stack } from "@mantine/core";
+import { Callout } from "@avandar/ui";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Button, Stack, Text } from "@mantine/core";
 import { IconPlus, IconTableShortcut } from "@tabler/icons-react";
 import { useState } from "react";
 import { AppSlateEmptyState } from "@/components/AppSlateEmptyState/AppSlateEmptyState";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
+import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import { AddDatasetsModal } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsModal";
 import { ChooseDatasetsFooter } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ChooseDatasetsFooter";
 import { LayoutsTable } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable";
 import { ReferenceLayoutSelect } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect";
 import { useSeedColumns } from "@/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/useSeedColumns/useSeedColumns";
-import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkStepProps } from "@/views/DataManagerApp/CrosswalkView/CrosswalkStepBody";
 import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
@@ -46,6 +47,37 @@ function NoDatasetsYet(props: Readonly<{ onAdd: () => void }>): ReactNode {
   );
 }
 
+/**
+ * How many layouts hold only datasets the user can't open. They are not
+ * listed, and a save leaves them as they are.
+ */
+function HiddenLayoutsNote(props: Readonly<{ count: number }>): ReactNode {
+  return (
+    <Text size="sm" c="dimmed">
+      <Plural
+        value={props.count}
+        one="# layout holds only datasets you can't open. It stays as it is when you save."
+        other="# layouts hold only datasets you can't open. They stay as they are when you save."
+      />
+    </Text>
+  );
+}
+
+/** Why Next is unavailable: the hidden reference has no columns yet. */
+function UnseededHiddenReference(): ReactNode {
+  const { t } = useLingui();
+  return (
+    <Callout
+      color="warning"
+      titleOrder={3}
+      titleSize="sm"
+      messageSize="sm"
+      title={t`The reference layout isn't set up yet`}
+      message={t`The reference layout holds only datasets you can't open, and its columns haven't been set up. Ask someone who can open them to continue this crosswalk.`}
+    />
+  );
+}
+
 /** The Layouts section: the reference Select, then the layouts table. */
 function LayoutsSection(
   props: Readonly<{
@@ -64,6 +96,13 @@ function LayoutsSection(
       actions={<AddDatasetsButton onClick={props.onAdd} />}
     >
       <Stack gap="lg">
+        {CrosswalkDraft.hasHiddenReference(draft) &&
+        draft.columns.length === 0 ? (
+          <UnseededHiddenReference />
+        ) : null}
+        {draft.hiddenLayoutCount > 0 ? (
+          <HiddenLayoutsNote count={draft.hiddenLayoutCount} />
+        ) : null}
         <ReferenceLayoutSelect
           draft={draft}
           datasetsById={context.datasetsById}
@@ -136,7 +175,7 @@ export function ChooseDatasetsStep({
   return (
     <>
       <AppViewBody>
-        {hasDatasets ? (
+        {hasDatasets || draft.hiddenLayoutCount > 0 ? (
           <LayoutsSection
             draft={draft}
             context={catalog.context}

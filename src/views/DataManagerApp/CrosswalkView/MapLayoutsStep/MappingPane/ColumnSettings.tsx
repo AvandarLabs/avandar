@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Select, Stack, TextInput } from "@mantine/core";
+import { Button, Select, Stack, TextInput, Tooltip } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import { ColumnTypeSelect } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect";
@@ -152,15 +152,56 @@ function EntrySelect({
 }
 
 /**
+ * Remove column. Unavailable for the only column, and while a layout the
+ * user can't open may fill this one, with a tooltip saying why.
+ */
+function RemoveColumnButton({
+  draft,
+  column,
+  dispatch,
+}: Readonly<Pick<Props, "draft" | "column" | "dispatch">>): ReactNode {
+  const { t } = useLingui();
+  const columnName = column.name;
+  const isFilledByHiddenLayouts = draft.hiddenLayoutCount > 0;
+  return (
+    <Tooltip
+      label={t`Some layouts hold only datasets you can't open and may fill this column, so it can't be removed.`}
+      disabled={!isFilledByHiddenLayouts}
+    >
+      <Button
+        variant="subtle"
+        color="danger"
+        size="compact-xs"
+        justify="flex-start"
+        leftSection={<IconTrash size={14} aria-hidden />}
+        disabled={draft.columns.length <= 1}
+        // `data-disabled` rather than `disabled`, so the tooltip still
+        // explains why on hover and focus.
+        data-disabled={isFilledByHiddenLayouts || undefined}
+        aria-disabled={isFilledByHiddenLayouts || undefined}
+        aria-label={t`Remove column ${columnName}`}
+        onClick={(event) => {
+          if (isFilledByHiddenLayouts) {
+            event.preventDefault();
+            return;
+          }
+          dispatch({ type: "column_removed", columnId: column.id });
+        }}
+      >
+        <Trans>Remove column</Trans>
+      </Button>
+    </Tooltip>
+  );
+}
+
+/**
  * The selected column of the combined dataset itself: its name, the type
  * of an ungoverned column (a governed column's type follows its code list
  * and Labels or Codes), the dictionary entry that governs it, and Remove
- * column, unless it is the only column.
+ * column, unless it is the only column or a hidden layout may fill it.
  */
 export function ColumnSettings(props: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
   const { draft, column, context, dispatch } = props;
-  const columnName = column.name;
   return (
     <Stack gap="sm">
       <ColumnNameInput {...props} />
@@ -178,20 +219,7 @@ export function ColumnSettings(props: Readonly<Props>): ReactNode {
         />
       )}
       <EntrySelect {...props} />
-      <Button
-        variant="subtle"
-        color="danger"
-        size="compact-xs"
-        justify="flex-start"
-        leftSection={<IconTrash size={14} aria-hidden />}
-        disabled={draft.columns.length <= 1}
-        aria-label={t`Remove column ${columnName}`}
-        onClick={() => {
-          dispatch({ type: "column_removed", columnId: column.id });
-        }}
-      >
-        <Trans>Remove column</Trans>
-      </Button>
+      <RemoveColumnButton draft={draft} column={column} dispatch={dispatch} />
     </Stack>
   );
 }
