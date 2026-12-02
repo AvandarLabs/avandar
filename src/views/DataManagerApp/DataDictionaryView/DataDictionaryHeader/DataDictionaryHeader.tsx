@@ -33,13 +33,12 @@ function useDictionaryHeaderFacts(
   const updatedDate = formatDate(dictionary.updatedAt, {
     format: "MMM D, YYYY",
   });
+  const entryCount = draft.entries.length;
+  const codeListCount = draft.codeLists.length;
   return [
     t`Dictionary`,
-    plural(draft.entries.length, { one: "# entry", other: "# entries" }),
-    plural(draft.codeLists.length, {
-      one: "# code list",
-      other: "# code lists",
-    }),
+    plural(entryCount, { one: "# entry", other: "# entries" }),
+    plural(codeListCount, { one: "# code list", other: "# code lists" }),
     usedByCount === undefined
       ? undefined
       : plural(usedByCount, {

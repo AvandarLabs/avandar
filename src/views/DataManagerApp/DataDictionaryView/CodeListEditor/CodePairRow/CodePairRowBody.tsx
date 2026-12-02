@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
 import css from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditor.module.css";
-import { CodePairFields } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairFields";
-import type { CodePairRowProps } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow.types";
+import { CodePairFields } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairFields";
+import type { CodePairRowProps } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow.types";
 import type { ReactNode, Ref } from "react";
 
 type Props = CodePairRowProps & {

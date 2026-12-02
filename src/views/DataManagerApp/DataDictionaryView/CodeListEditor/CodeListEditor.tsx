@@ -6,7 +6,7 @@ import { CodePairList } from "@/views/DataManagerApp/DataDictionaryView/CodeList
 import { PairsWorkBothWaysNote } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/PairsWorkBothWaysNote";
 import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/useDictionaryCopy";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
-import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow";
+import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
 import type { ReactNode } from "react";
 
 type Props = {

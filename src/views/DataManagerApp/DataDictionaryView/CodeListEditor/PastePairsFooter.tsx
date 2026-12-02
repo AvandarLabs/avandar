@@ -9,26 +9,26 @@ type Props = {
 };
 
 /** Found-count status and submit controls rendered inside `PastePairsModal`. */
-export function PastePairsFooter({
-  pairCount,
-  onClose,
-  onConfirmAdd,
-}: Readonly<Props>): ReactNode {
+export function PastePairsFooter(props: Readonly<Props>): ReactNode {
   return (
     <Group justify="space-between">
       <Text size="sm" c="dimmed">
         <Plural
-          value={pairCount}
+          value={props.pairCount}
           one="# value found"
           other="# values found"
         />
       </Text>
       <Group gap="sm">
-        <Button variant="default" onClick={onClose}>
+        <Button variant="default" onClick={props.onClose}>
           <Trans>Cancel</Trans>
         </Button>
-        <Button disabled={pairCount === 0} onClick={onConfirmAdd}>
-          <Plural value={pairCount} one="Add # value" other="Add # values" />
+        <Button disabled={props.pairCount === 0} onClick={props.onConfirmAdd}>
+          <Plural
+            value={props.pairCount}
+            one="Add # value"
+            other="Add # values"
+          />
         </Button>
       </Group>
     </Group>

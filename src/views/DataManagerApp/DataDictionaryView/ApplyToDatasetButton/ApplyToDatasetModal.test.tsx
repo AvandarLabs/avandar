@@ -40,7 +40,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
         ];
       },
       useGetEditableIds: () => {
-        return [mockEditableIds.current, false];
+        return [mockEditableIds.current, false, { isFetching: false }];
       },
     },
   };

@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/react/sortable";
-import { CodePairDragHandle } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairDragHandle";
-import { CodePairRowBody } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRowBody";
-import type { CodePairRowProps } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow.types";
+import { CodePairDragHandle } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairDragHandle";
+import { CodePairRowBody } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRowBody";
+import type { CodePairRowProps } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow.types";
 import type { ReactNode } from "react";
 
 type Props = CodePairRowProps;

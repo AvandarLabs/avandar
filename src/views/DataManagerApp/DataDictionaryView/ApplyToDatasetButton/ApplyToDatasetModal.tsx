@@ -46,7 +46,7 @@ export function ApplyToDatasetModal({
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const openApplyFlow = useOpenApplyFlow(dictionary.id);
-  const [datasetId, setDatasetId] = useState<Dataset.Id | null>(null);
+  const [datasetId, setDatasetId] = useState<Dataset.Id | undefined>(undefined);
   const dictionaryName = dictionary.name;
   return (
     <Modal

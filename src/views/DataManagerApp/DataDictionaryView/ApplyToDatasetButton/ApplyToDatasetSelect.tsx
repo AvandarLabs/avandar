@@ -2,14 +2,15 @@ import { where } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Loader, Select } from "@mantine/core";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
 type Props = {
   isOpen: boolean;
-  datasetId: Dataset.Id | null;
-  onChange: (datasetId: Dataset.Id | null) => void;
+  datasetId: Dataset.Id | undefined;
+  onChange: (datasetId: Dataset.Id | undefined) => void;
 };
 
 /**
@@ -25,19 +26,24 @@ function useEditableDatasetOptions(isOpen: boolean): {
     ...where("workspace_id", "eq", workspace.id),
     useQueryOptions: { enabled: isOpen },
   });
-  const [editableIds, isLoadingEditableIds] = DatasetClient.useGetEditableIds({
-    workspaceId: workspace.id,
-    useQueryOptions: { enabled: isOpen },
-  });
-  const editableIdSet = new Set(editableIds);
-  const options = (datasets ?? [])
-    .filter((dataset) => {
-      return editableIdSet.has(dataset.id);
-    })
-    .map((dataset) => {
-      return { value: dataset.id, label: dataset.name };
+  const [editableIds, isLoadingEditableIds, editableIdsQuery] =
+    DatasetClient.useGetEditableIds({
+      workspaceId: workspace.id,
+      useQueryOptions: { ...ALWAYS_REFETCH_ON_MOUNT, enabled: isOpen },
     });
-  return { options, isLoading: isLoadingDatasets || isLoadingEditableIds };
+  const isFetchingEditableIds =
+    isLoadingEditableIds || editableIdsQuery.isFetching;
+  const editableIdSet = new Set(editableIds);
+  const options = isFetchingEditableIds
+    ? []
+    : (datasets ?? [])
+        .filter((dataset) => {
+          return editableIdSet.has(dataset.id);
+        })
+        .map((dataset) => {
+          return { value: dataset.id, label: dataset.name };
+        });
+  return { options, isLoading: isLoadingDatasets || isFetchingEditableIds };
 }
 
 /** A searchable list of the datasets the user can apply a dictionary to. */
@@ -56,10 +62,13 @@ export function ApplyToDatasetSelect({
     <Select
       label={t`Dataset`}
       data={options}
-      value={datasetId}
+      value={datasetId ?? null}
       onChange={(value) => {
-        // The options' values are the datasets' ids.
-        onChange(value as Dataset.Id | null);
+        onChange(
+          options.find((option) => {
+            return option.value === value;
+          })?.value,
+        );
       }}
       searchable
       disabled={isLoading}

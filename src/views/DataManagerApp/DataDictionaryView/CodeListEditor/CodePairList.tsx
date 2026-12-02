@@ -7,7 +7,7 @@ import { CodePairHeader } from "@/views/DataManagerApp/DataDictionaryView/CodeLi
 import { CodePairRows } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRows";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
-import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow";
+import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
 import type { CodePairActions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRows";
 import type { ComponentProps, ReactNode } from "react";
 

@@ -1,9 +1,9 @@
-import { CodePairRowBody } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRowBody";
-import { SortableCodePairRow } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/SortableCodePairRow";
+import { CodePairRowBody } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRowBody";
+import { SortableCodePairRow } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/SortableCodePairRow";
 import type {
   CodePairIssue,
   CodePairRowProps,
-} from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow.types";
+} from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow.types";
 import type { ReactNode } from "react";
 
 type Props = CodePairRowProps;

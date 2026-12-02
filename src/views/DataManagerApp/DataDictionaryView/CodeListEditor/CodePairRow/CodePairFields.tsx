@@ -2,11 +2,11 @@ import { useLingui } from "@lingui/react/macro";
 import { TextInput } from "@mantine/core";
 import { IconArrowsLeftRight } from "@tabler/icons-react";
 import css from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditor.module.css";
-import { CodePairOptions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairOptions";
+import { CodePairOptions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions";
 import type {
   CodePairIssue,
   CodePairRowProps,
-} from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow.types";
+} from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow.types";
 import type { ReactNode } from "react";
 
 type Props = Pick<

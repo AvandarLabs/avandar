@@ -2,7 +2,7 @@ import { ActionIcon } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Checkbox, TagsInput } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
-import type { CodePairRowProps } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow.types";
+import type { CodePairRowProps } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow.types";
 import type { ReactNode } from "react";
 
 type Props = Pick<
