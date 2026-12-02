@@ -5,12 +5,14 @@ import type { UninstallModalCloseReason } from "@/views/WorkspaceSettingsPage/Wo
 import type { PluginInstallation } from "$/models/PluginInstallation/PluginInstallation";
 import type { ReactNode } from "react";
 
+/** Stubbed content dataset row for `UninstallPluginModal` tests. */
 export type UninstallRowStub = {
   datasetId: string;
   name: string;
   canDelete: boolean;
 };
 
+/** Stubbed uninstall result summary for `UninstallPluginModal` tests. */
 export type UninstallOutcomeStub = {
   deletedDatasetIds: string[];
   refusedDatasetIds: string[];

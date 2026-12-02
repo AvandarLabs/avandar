@@ -3,11 +3,13 @@ import { fireEvent, screen } from "@/test-utils";
 import type { PluginDataSlotBinding } from "$/models/PluginDataSlotBinding/PluginDataSlotBinding";
 import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 
+/** Default installed plugin record fixture for install wizard tests. */
 export const WIZARD_INSTALLATION = {
   id: "installation-id",
   pluginId: "avandar.epidemiology",
 };
 
+/** Sample data slot definitions used in install wizard tests. */
 export const WIZARD_DATA_SLOTS = {
   cases: {
     title: "%slot.cases.title%",
@@ -26,6 +28,7 @@ export const WIZARD_DATA_SLOTS = {
   },
 };
 
+/** Sample bundled content items used in install wizard tests. */
 export const WIZARD_CONTENT = [
   {
     id: "provinces",

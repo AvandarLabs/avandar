@@ -101,7 +101,9 @@ vi.mock(
 
 const UNINSTALLING = "installation-mozambique" as PluginInstallation.Id;
 
-function _renderDependents() {
+function _renderDependents(): ReturnType<
+  typeof renderHook<ReturnType<typeof useDatasetDependents>, unknown>
+> {
   return renderHook(
     () => {
       return useDatasetDependents({

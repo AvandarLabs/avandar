@@ -60,7 +60,18 @@ vi.mock(
     return { openUninstallPluginModal: mocks.openUninstallPluginModal };
   },
 );
-function _createFakeQuery() {
+type FakeQuery = {
+  select: () => FakeQuery;
+  update: (payload: DatabaseRow) => FakeQuery;
+  delete: () => FakeQuery;
+  eq: (column: string, value: unknown) => FakeQuery;
+  range: () => FakeQuery;
+  overrideTypes: () => FakeQuery;
+  single: () => FakeQuery;
+  throwOnError: () => Promise<{ data: ReturnType<typeof _runQuery> }>;
+};
+
+function _createFakeQuery(): FakeQuery {
   const state: QueryState = {
     operation: "select",
     payload: {},

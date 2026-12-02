@@ -142,7 +142,7 @@ vi.mock("@/utils/notifications/notify", () => {
 let queryClient: QueryClient;
 let onClose: ReturnType<typeof vi.fn>;
 
-function _makeContentManifest() {
+function _makeContentManifest(): ReturnType<typeof makeWizardManifestModule> {
   return makeWizardManifestModule({
     permissions: [],
     contributes: {

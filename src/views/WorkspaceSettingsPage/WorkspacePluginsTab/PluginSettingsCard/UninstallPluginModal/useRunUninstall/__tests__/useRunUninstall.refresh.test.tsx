@@ -48,7 +48,10 @@ const ROWS: UninstallContentRow[] = [
   },
 ];
 
-function _renderRunUninstall() {
+function _renderRunUninstall(): {
+  queryClient: QueryClient;
+  run: (datasetIds?: readonly Dataset.Id[]) => Promise<void>;
+} {
   const queryClient = new QueryClient();
   const { result } = renderHook(
     () => {

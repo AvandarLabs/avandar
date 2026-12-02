@@ -7,9 +7,13 @@ import type { PluginInstallation } from "$/models/PluginInstallation/PluginInsta
 import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 import type { ReactNode } from "react";
 
+/** Primary bundled plugin ID used in `WorkspacePluginsTab` tests. */
 export const PLUGIN_ID = "avandar.epidemiology";
+
+/** Unbundled/removed plugin ID used to test orphaned installations. */
 export const REMOVED_PLUGIN_ID = "avandar.removed";
 
+/** Manifest overrides providing both data slots and bundled content items. */
 export const DATA_SLOTS_AND_CONTENT_OVERRIDES = {
   permissions: ["data:slots"],
   dataSlots: {

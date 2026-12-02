@@ -75,7 +75,9 @@ async function _flush(): Promise<void> {
   });
 }
 
-function _renderRows() {
+function _renderRows(): ReturnType<
+  typeof renderHook<ReturnType<typeof useUninstallContentRows>, unknown>
+> {
   return renderHook(
     () => {
       return useUninstallContentRows("avandar.mozambique");
