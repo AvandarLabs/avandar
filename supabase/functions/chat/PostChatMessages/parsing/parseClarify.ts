@@ -9,19 +9,21 @@ import type { ChatClarifyRequest } from "$/types/chat.types.ts";
 
 export const MAX_CLARIFICATIONS_PER_QUESTION = 3;
 
+type RawClarifyResponseShape = {
+  kind?: unknown;
+  placeholder?: unknown;
+  options?: unknown;
+  multi?: unknown;
+  query?: unknown;
+  column?: unknown;
+  candidateValues?: unknown;
+  candidateGroups?: unknown;
+};
+
 type RawClarifyArgs = {
   question?: unknown;
   rationale?: unknown;
-  responseShape?: {
-    kind?: unknown;
-    placeholder?: unknown;
-    options?: unknown;
-    multi?: unknown;
-    query?: unknown;
-    column?: unknown;
-    candidateValues?: unknown;
-    candidateGroups?: unknown;
-  };
+  responseShape?: RawClarifyResponseShape;
 };
 
 /**
@@ -60,6 +62,72 @@ function _isCardBuiltInOption(option: string): boolean {
   return CARD_BUILT_IN_OPTIONS.has(normalized);
 }
 
+function _parseFixedOptionsShape(
+  shape: RawClarifyResponseShape,
+): ChatClarifyRequest["responseShape"] | undefined {
+  if (!Array.isArray(shape.options)) {
+    return undefined;
+  }
+  const options = shape.options
+    .filter((option): option is string => {
+      return typeof option === "string" && !_isCardBuiltInOption(option);
+    })
+    .slice(0, 8);
+  if (options.length < 2) {
+    return undefined;
+  }
+  return { kind: "fixed_options", options, multi: shape.multi === true };
+}
+
+function _parseDiscoveryShape(
+  shape: RawClarifyResponseShape,
+): ChatClarifyRequest["responseShape"] | undefined {
+  if (typeof shape.query !== "string" || typeof shape.column !== "string") {
+    return undefined;
+  }
+  const query = shape.query.trim();
+  const column = shape.column.trim();
+  if (!isReadOnlyDiscoveryQuery(query) || column.length === 0) {
+    return undefined;
+  }
+  const candidateGroups = makeDiscoveryCandidateGroupsFromModelOutput(
+    shape.candidateGroups,
+  );
+  return {
+    kind: "discovery",
+    query,
+    column,
+    multi: shape.multi === true,
+    candidateValues: makeDiscoveryCandidateValuesFromModelOutput(
+      shape.candidateValues,
+    ),
+    ...(candidateGroups.length > 0 ? { candidateGroups } : {}),
+  };
+}
+
+function _parseResponseShape(
+  shape: RawClarifyResponseShape,
+): ChatClarifyRequest["responseShape"] | undefined {
+  return match(shape.kind)
+    .with("free_text", (): ChatClarifyRequest["responseShape"] => {
+      return {
+        kind: "free_text",
+        ...(typeof shape.placeholder === "string"
+          ? { placeholder: shape.placeholder.slice(0, 80) }
+          : {}),
+      };
+    })
+    .with("fixed_options", () => {
+      return _parseFixedOptionsShape(shape);
+    })
+    .with("discovery", () => {
+      return _parseDiscoveryShape(shape);
+    })
+    .otherwise(() => {
+      return undefined;
+    });
+}
+
 /** Parses and bounds a model-generated clarification request. */
 export function parseClarify(
   argsJson: string | undefined,
@@ -83,83 +151,23 @@ export function parseClarify(
     return undefined;
   }
 
-  const question = parsed.question.trim();
-  const rationale =
-    typeof parsed.rationale === "string"
-      ? parsed.rationale.trim() || undefined
-      : undefined;
   const shape = parsed.responseShape;
   if (!shape || typeof shape !== "object") {
     return undefined;
   }
+  const responseShape = _parseResponseShape(shape);
+  if (!responseShape) {
+    return undefined;
+  }
 
-  const turnNumber = (priorClarifications + 1) as 1 | 2 | 3;
-  return match(shape.kind)
-    .with("free_text", (): ChatClarifyRequest => {
-      return {
-        question,
-        rationale,
-        responseShape: {
-          kind: "free_text",
-          ...(typeof shape.placeholder === "string"
-            ? { placeholder: shape.placeholder.slice(0, 80) }
-            : {}),
-        },
-        turnNumber,
-      };
-    })
-    .with("fixed_options", (): ChatClarifyRequest | undefined => {
-      if (!Array.isArray(shape.options)) {
-        return undefined;
-      }
-      const options = shape.options
-        .filter((option): option is string => {
-          return typeof option === "string" && !_isCardBuiltInOption(option);
-        })
-        .slice(0, 8);
-      if (options.length < 2) {
-        return undefined;
-      }
-      return {
-        question,
-        rationale,
-        responseShape: {
-          kind: "fixed_options",
-          options,
-          multi: shape.multi === true,
-        },
-        turnNumber,
-      };
-    })
-    .with("discovery", (): ChatClarifyRequest | undefined => {
-      if (typeof shape.query !== "string" || typeof shape.column !== "string") {
-        return undefined;
-      }
-      const query = shape.query.trim();
-      const column = shape.column.trim();
-      if (!isReadOnlyDiscoveryQuery(query) || column.length === 0) {
-        return undefined;
-      }
-      const candidateGroups = makeDiscoveryCandidateGroupsFromModelOutput(
-        shape.candidateGroups,
-      );
-      return {
-        question,
-        rationale,
-        responseShape: {
-          kind: "discovery",
-          query,
-          column,
-          multi: shape.multi === true,
-          candidateValues: makeDiscoveryCandidateValuesFromModelOutput(
-            shape.candidateValues,
-          ),
-          ...(candidateGroups.length > 0 ? { candidateGroups } : {}),
-        },
-        turnNumber,
-      };
-    })
-    .otherwise(() => {
-      return undefined;
-    });
+  const rationale =
+    typeof parsed.rationale === "string"
+      ? parsed.rationale.trim() || undefined
+      : undefined;
+  return {
+    question: parsed.question.trim(),
+    rationale,
+    responseShape,
+    turnNumber: (priorClarifications + 1) as 1 | 2 | 3,
+  };
 }

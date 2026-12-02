@@ -18,6 +18,25 @@ beforeEach(() => {
   loadColumnCodesMock.mockResolvedValue(new Map());
 });
 
+function _selectRowColumns(
+  rows: ReadonlyArray<Record<string, unknown>>,
+  selectedColumns: string | undefined,
+): Array<Record<string, unknown>> {
+  const columnNames = selectedColumns?.split(",").map((name) => {
+    return name.trim();
+  });
+  if (columnNames === undefined) {
+    return [...rows];
+  }
+  return rows.map((row) => {
+    return Object.fromEntries(
+      columnNames.flatMap((name) => {
+        return name in row ? [[name, row[name]]] : [];
+      }),
+    );
+  });
+}
+
 function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   supabaseClient: AvaSupabaseClient;
   queriedTables: string[];
@@ -48,22 +67,8 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
             const rows = (rowsByTable[table] ?? []) as Array<
               Record<string, unknown>
             >;
-            const columnNames = selectedColumns?.split(",").map((name) => {
-              return name.trim();
-            });
             // Answer only the columns the query selects, as PostgREST does.
-            return {
-              data:
-                columnNames === undefined
-                  ? rows
-                  : rows.map((row) => {
-                      return Object.fromEntries(
-                        columnNames.flatMap((name) => {
-                          return name in row ? [[name, row[name]]] : [];
-                        }),
-                      );
-                    }),
-            };
+            return { data: _selectRowColumns(rows, selectedColumns) };
           },
         };
         return chain;
