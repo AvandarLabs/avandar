@@ -5951,6 +5951,11 @@ msgstr "WKT"
 msgid "{0} unmatched source keys"
 msgstr "{0} 个源键未匹配"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "Some layouts hold only datasets you can't open, so the reference can't "
+"change."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
 msgid "Couldn't capture dashboard"
 msgstr "无法捕获仪表板"
@@ -7380,6 +7385,11 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
 msgstr "该文件大于 {limitLabel}，这是 Avandar 从链接下载的最大大小。"
 
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+msgid "Some layouts hold only datasets you can't open and may fill this column, "
+"so it can't be removed."
+msgstr ""
+
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/LimitFields/LimitFields.tsx
 msgid "Maximum rows to return"
 msgstr "最大返回行数"
@@ -8484,6 +8494,11 @@ msgstr "删除工作区"
 #: src/components/ChatPanel/useAvandarChatRuntime/useAvandarChatRuntime.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "我已在数据探索器中应用该查询。"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "The reference layout holds only datasets you can't open, so it isn't "
+"listed and can't change."
+msgstr ""
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " Not published yet."
@@ -10861,6 +10876,10 @@ msgstr "图层查询失败。这通常意味着数据集已发生变化，或在
 msgid "Your name"
 msgstr "您的姓名"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout isn't set up yet"
+msgstr ""
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Disputed status column"
 msgstr "有争议状态列"
@@ -11523,6 +11542,12 @@ msgstr "与 {sharedList} 共享一个代码列表。"
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
 msgid "Form is an approximation"
 msgstr "表单为近似结果"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{count, plural, one {# layout holds only datasets you can't open. It "
+"stays as it is when you save.} other {# layouts hold only datasets you "
+"can't open. They stay as they are when you save.}}"
+msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -12247,6 +12272,12 @@ msgstr "正在加载作者信息"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable {pluginName}?"
 msgstr "禁用 {pluginName}？"
+
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "A dataset you added has the same columns as a layout that holds only "
+"datasets you can't open, so nothing was saved. Remove it and save again, "
+"or ask someone who can open those datasets to add it."
+msgstr ""
 
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 msgid "Ask a question about your data. Type @ to point me at a dashboard, "
@@ -13003,6 +13034,12 @@ msgstr "从点创建等时圈"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar 可以导入 CSV、Excel 和 PDF 文件。"
+
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "Some layouts hold only datasets you can't open, and this change would "
+"affect them, so nothing was saved. Reload the crosswalk to go back to "
+"what was last saved."
+msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -15545,6 +15582,12 @@ msgstr "包括无法加载的数据集"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Select a numeric column"
 msgstr "选择数值列"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout holds only datasets you can't open, and its columns "
+"haven't been set up. Ask someone who can open them to continue this "
+"crosswalk."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Upgrading plan to {newPlanName} ({newPlanSubType})"
