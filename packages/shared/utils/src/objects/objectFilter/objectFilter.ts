@@ -29,12 +29,11 @@ export function objectFilter<T extends UnknownObject>(
   filterFn: (key: keyof T, value: T[keyof T]) => boolean,
 ): T {
   const newObj = {} as T;
-  for (const key in obj) {
-    if (Object.hasOwn(obj, key)) {
-      if (filterFn(key, obj[key])) {
-        newObj[key] = obj[key];
-      }
+  Object.keys(obj).forEach((key) => {
+    const typedKey = key as keyof T;
+    if (filterFn(typedKey, obj[typedKey])) {
+      newObj[typedKey] = obj[typedKey];
     }
-  }
+  });
   return newObj;
 }

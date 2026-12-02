@@ -44,16 +44,16 @@ function _objectToPrettyStringHelper(
   }
 
   const keyValueStrings = objKeys.map((key) => {
-    const val = (value as Record<string, unknown>)[key]! as unknown;
-    if (typeof val === "object" && val !== null) {
-      const valStr = _objectToPrettyStringHelper(val, {
+    const entryValue = (value as Record<string, unknown>)[key]! as unknown;
+    if (typeof entryValue === "object" && entryValue !== null) {
+      const entryStr = _objectToPrettyStringHelper(entryValue, {
         depth: depth + 1,
         formatOptions,
       });
-      return `${indentsAtNextDepth}${key}: ${valStr}`;
+      return `${indentsAtNextDepth}${key}: ${entryStr}`;
     }
 
-    return `${indentsAtNextDepth}${key}: ${unknownToString(val, formatOptions)}`;
+    return `${indentsAtNextDepth}${key}: ${unknownToString(entryValue, formatOptions)}`;
   });
 
   const prettyObjectString = keyValueStrings.join("\n");

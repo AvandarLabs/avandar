@@ -55,15 +55,15 @@ describe("template", () => {
   });
 
   it("converts null to string via unknownToString", () => {
-    const t = template("Value: $val$");
-    expect(t.parse({ val: null })).toBe("Value: null");
+    const t = template("Value: $value$");
+    expect(t.parse({ value: null })).toBe("Value: null");
   });
 
   it("passes unknownToString options to parse", () => {
-    const t = template("Null: $n$ Empty: $e$");
+    const t = template("Null: $nullValue$ Empty: $e$");
     expect(
       t.parse(
-        { n: null, e: "" },
+        { nullValue: null, e: "" },
         { nullString: "N/A", emptyString: "(empty)" },
       ),
     ).toBe("Null: N/A Empty: (empty)");
@@ -80,8 +80,8 @@ describe("template", () => {
   });
 
   it("handles empty string param value", () => {
-    const t = template("Value: $val$");
-    expect(t.parse({ val: "" })).toBe("Value: ");
+    const t = template("Value: $value$");
+    expect(t.parse({ value: "" })).toBe("Value: ");
   });
 
   it("handles array param via unknownToString", () => {

@@ -116,6 +116,66 @@ export type UnknownToStringOptions = {
   formatNumbers?: boolean;
 };
 
+function _formatCollectionToString(
+  value: object,
+  options: UnknownToStringOptions,
+): string | undefined {
+  const {
+    arraySeparator = ";",
+    emptyArrayString = "[]",
+    emptyObjectString = "{}",
+    objectEntriesSeparator = "|",
+  } = options;
+  if (isArray(value)) {
+    if (value.length === 0) {
+      return emptyArrayString;
+    }
+    return value
+      .map((item) => {
+        return unknownToString(item, options);
+      })
+      .join(arraySeparator);
+  }
+  if (value instanceof Map) {
+    const objectAsMap: Record<string, unknown> = {};
+    value.forEach((entryValue, entryKey) => {
+      objectAsMap[String(entryKey)] = entryValue;
+    });
+    return `Map<${unknownToString(objectAsMap, options)}>`;
+  }
+  if (value instanceof Set) {
+    return `Set<${unknownToString([...value.values()], options)}>`;
+  }
+  if (isPlainObject(value)) {
+    if (isEmptyObject(value)) {
+      return emptyObjectString;
+    }
+    return objectEntries(value as UnknownObject)
+      .map(([key, entryValue]) => {
+        return `${String(key)}=${unknownToString(entryValue, options)}`;
+      })
+      .join(objectEntriesSeparator);
+  }
+  return undefined;
+}
+
+function _formatObjectToString(
+  value: object,
+  options: UnknownToStringOptions,
+): string | undefined {
+  const { prettifyObject = false, jsonifyObject = false } = options;
+  if (jsonifyObject && prettifyObject) {
+    return JSON.stringify(value, null, 2);
+  }
+  if (jsonifyObject) {
+    return JSON.stringify(value);
+  }
+  if (prettifyObject) {
+    return objectToPrettyString(value, options);
+  }
+  return _formatCollectionToString(value, options);
+}
+
 /**
  * Converts an unknown value to a string.
  * @param value The value to convert.
@@ -131,99 +191,38 @@ export function unknownToString(
     emptyString = "Empty text",
     booleanTrue = "true",
     booleanFalse = "false",
-    arraySeparator = ";",
-    emptyArrayString = "[]",
-    emptyObjectString = "{}",
-    objectEntriesSeparator = "|",
     asDate = false,
     dateFormat = "YYYY-MM-DDTHH:mm:ssZ",
     dateTimeZone = "local",
-    prettifyObject = false,
-    jsonifyObject = false,
     formatNumbers = true,
   } = options;
 
   if (value === null) {
     return nullString;
   }
-
   if (value === undefined) {
     return undefinedString;
   }
-
   if (value === "") {
     return emptyString;
   }
-
   if (typeof value === "boolean") {
     return value ? booleanTrue : booleanFalse;
   }
-
   if (typeof value === "string" && !asDate) {
     return value;
   }
-
   if (typeof value === "number" && !asDate) {
     return formatNumbers ? Intl.NumberFormat().format(value) : String(value);
   }
-
   if (isDate(value) || (asDate && isValidDateValue(value))) {
     return formatDate(value, { format: dateFormat, zone: dateTimeZone });
   }
-
-  if (typeof value === "object" && value !== null) {
-    if (jsonifyObject && prettifyObject) {
-      return JSON.stringify(value, null, 2);
-    } else if (jsonifyObject) {
-      return JSON.stringify(value);
-    } else if (prettifyObject) {
-      return objectToPrettyString(value, options);
-    }
-
-    if (isArray(value)) {
-      if (value.length === 0) {
-        return emptyArrayString;
-      }
-
-      return value
-        .map((item) => {
-          return unknownToString(item, options);
-        })
-        .join(arraySeparator);
-    }
-
-    if (value instanceof Map) {
-      const objectAsMap: Record<string, unknown> = {};
-      value.forEach((v, k) => {
-        objectAsMap[String(k)] = v;
-      });
-      const keyValuePairs = unknownToString(objectAsMap, options);
-      return `Map<${keyValuePairs}>`;
-    }
-
-    if (value instanceof Set) {
-      const internalValues = [...value.values()];
-      return `Set<${unknownToString(internalValues, options)}>`;
-    }
-
-    if (isPlainObject(value)) {
-      if (isEmptyObject(value)) {
-        return emptyObjectString;
-      }
-
-      if (prettifyObject) {
-        return objectToPrettyString(value, options);
-      }
-
-      const keyValuePairs = objectEntries(value as UnknownObject)
-        .map(([key, v]) => {
-          return `${String(key)}=${unknownToString(v, options)}`;
-        })
-        .join(objectEntriesSeparator);
-
-      return keyValuePairs;
+  if (typeof value === "object") {
+    const formatted = _formatObjectToString(value, options);
+    if (formatted !== undefined) {
+      return formatted;
     }
   }
-
   return String(value);
 }
