@@ -9,7 +9,7 @@ import type {
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types";
 import type { AvaFormRef } from "@/components/forms/AvaForm/AvaForm.types";
-import type { ForwardedRef } from "react";
+import type { Dispatch, ForwardedRef, RefObject, SetStateAction } from "react";
 
 export type WorkspaceInviteModalFieldsRef = {
   getState: () => {
@@ -28,6 +28,17 @@ type Props = {
   onPressEnter: () => void;
 };
 
+type InviteModalFieldsState = {
+  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
+  rolesMatrix: UserAppRolesMatrix;
+  builtinPresetType: BuiltinPresetType;
+  tagIds: string[];
+  segmentedControlKey: number;
+  setTagIds: Dispatch<SetStateAction<string[]>>;
+  setBuiltinPresetType: Dispatch<SetStateAction<BuiltinPresetType>>;
+  onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => void;
+};
+
 function useInviteModalImperativeHandle({
   ref,
   innerFormRef,
@@ -36,11 +47,11 @@ function useInviteModalImperativeHandle({
   onIncrementKey,
 }: {
   ref: ForwardedRef<WorkspaceInviteModalFieldsRef>;
-  innerFormRef: React.RefObject<AvaFormRef<{ email: string }> | null>;
+  innerFormRef: RefObject<AvaFormRef<{ email: string }> | null>;
   rolesMatrix: UserAppRolesMatrix;
   tagIds: string[];
   onIncrementKey: () => void;
-}) {
+}): void {
   useImperativeHandle(ref, (): WorkspaceInviteModalFieldsRef => {
     return {
       getState: () => {
@@ -60,7 +71,7 @@ function useInviteModalImperativeHandle({
 
 function useInviteModalFieldsState(
   ref: ForwardedRef<WorkspaceInviteModalFieldsRef>,
-) {
+): InviteModalFieldsState {
   const innerFormRef = useRef<AvaFormRef<{ email: string }>>(null);
   const [rolesMatrix, setRolesMatrix] = useState<UserAppRolesMatrix>(
     Permissions.RolesMatrix.roleMatrixFromPresetType("global_viewer"),

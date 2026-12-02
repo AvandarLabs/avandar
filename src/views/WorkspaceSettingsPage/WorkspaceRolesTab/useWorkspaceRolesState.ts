@@ -4,6 +4,7 @@ import { useReducer } from "react";
 import { match } from "ts-pattern";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
+import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { partition } from "@/lib/utils/arrays/partition/partition";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
@@ -14,6 +15,7 @@ import type {
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
 
+/** Modal draft state for creating or editing a custom role group. */
 export type RoleEditorState = {
   editorOpen: boolean;
   editingGroup: RoleGroupWithMatrix | undefined;
@@ -22,6 +24,7 @@ export type RoleEditorState = {
   builtinPresetType: BuiltinPresetType;
 };
 
+/** Reducer actions that update the custom role group editor modal state. */
 export type RoleEditorAction =
   | {
       type: "openCreate";
@@ -95,10 +98,17 @@ function _editorReducer(
     .exhaustive();
 }
 
+type RoleGroupMutations = {
+  createGroup: ReturnType<typeof PermissionsClient.useCreateCustomRoleGroup>[0];
+  updateGroup: ReturnType<typeof PermissionsClient.useUpdateCustomRoleGroup>[0];
+  deleteGroup: ReturnType<typeof PermissionsClient.useDeleteCustomRoleGroup>[0];
+  isSaving: boolean;
+};
+
 function useRoleGroupMutations(
   workspaceId: Workspace.Id,
   onSaved: () => void,
-) {
+): RoleGroupMutations {
   const { t } = useLingui();
   const invalidate = [
     PermissionsClient.QueryKeys.getRoleGroupsWithMatrices({ workspaceId }),
@@ -140,6 +150,7 @@ function useRoleGroupMutations(
   };
 }
 
+/** Role groups, loading flag, and editor handlers for WorkspaceRolesTab. */
 export type WorkspaceRolesState = {
   builtins: readonly RoleGroupWithMatrix[];
   customs: readonly RoleGroupWithMatrix[];
@@ -206,9 +217,10 @@ export function useWorkspaceRolesState(): WorkspaceRolesState {
     _editorReducer,
     INITIAL_EDITOR_STATE,
   );
-  const [roleGroups = [], roleGroupsLoading] =
+  const [roleGroups = [], roleGroupsLoading, roleGroupsQuery] =
     PermissionsClient.useGetRoleGroupsWithMatrices({
       workspaceId: workspace.id,
+      useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
     });
   const { createGroup, updateGroup, deleteGroup, isSaving } =
     useRoleGroupMutations(workspace.id, () => {
@@ -219,7 +231,9 @@ export function useWorkspaceRolesState(): WorkspaceRolesState {
   return {
     builtins,
     customs,
-    roleGroupsLoading,
+    // Gate on `isFetching` as well so persisted cache does not appear ready
+    // while the mount refetch is still in flight.
+    roleGroupsLoading: roleGroupsLoading || roleGroupsQuery.isFetching,
     editorState,
     dispatchEditor,
     isSaving,

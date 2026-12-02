@@ -40,7 +40,9 @@ function _buildOwnerOptions({
     });
 }
 
-function useTransferOwnedResourcesMutation(onClose: () => void) {
+function useTransferOwnedResourcesMutation(
+  onClose: () => void,
+): ReturnType<typeof PrivateResourceAdminClient.useTransferAllOwnedResources> {
   const workspace = useCurrentWorkspace();
   const { t } = useLingui();
   return PrivateResourceAdminClient.useTransferAllOwnedResources({

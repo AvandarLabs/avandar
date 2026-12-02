@@ -9,6 +9,7 @@ import { notifySuccess } from "@/utils/notifications/notify";
 import { PurchaseSeatsActions } from "./PurchaseSeatsActions";
 import type { SubscriptionRead } from "$/models/Subscription/Subscription.types";
 import type { UserId } from "$/models/User/User.types";
+import type { UseMutationResultTuple } from "@avandar/query-hooks";
 
 type Props = {
   subscription: SubscriptionRead;
@@ -20,7 +21,7 @@ type Props = {
 function usePurchaseSeatsMutation(
   subscription: SubscriptionRead,
   onSeatsAdded: () => void,
-) {
+): UseMutationResultTuple<unknown, { seatsToAdd: number }> {
   const { t } = useLingui();
   return useMutation({
     mutationFn: (variables: { seatsToAdd: number }) => {

@@ -8,7 +8,7 @@ import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { notifyError } from "@/utils/notifications/notify";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 type Props = {
   workspace: Workspace.WithSubscription;
@@ -16,7 +16,18 @@ type Props = {
   onClose: () => void;
 };
 
-function useDeleteWorkspaceMutation(workspaceId: Workspace.Id) {
+type DeleteWorkspaceModalState = {
+  deleteConfirmName: string;
+  setDeleteConfirmName: Dispatch<SetStateAction<string>>;
+  isDeletingWorkspace: boolean;
+  canDelete: boolean;
+  onCloseModal: () => void;
+  onConfirmDelete: () => void;
+};
+
+function useDeleteWorkspaceMutation(
+  workspaceId: Workspace.Id,
+): ReturnType<typeof WorkspaceClient.useDeleteWorkspace> {
   const { t } = useLingui();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -43,7 +54,7 @@ function useDeleteWorkspaceMutation(workspaceId: Workspace.Id) {
 function useDeleteWorkspaceModalState(
   workspace: Workspace.WithSubscription,
   onClose: () => void,
-) {
+): DeleteWorkspaceModalState {
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [deleteWorkspace, isDeletingWorkspace] = useDeleteWorkspaceMutation(
     workspace.id,

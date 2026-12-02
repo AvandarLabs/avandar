@@ -18,6 +18,7 @@ import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types"
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
 import type { WorkspaceInviteModalFieldsRef } from "@/views/WorkspaceSettingsPage/WorkspaceUsersForm/WorkspaceInviteModalFields";
+import type { UseMutationResultTuple } from "@avandar/query-hooks";
 import type { RefObject } from "react";
 
 type SendInviteVariables = {
@@ -30,7 +31,7 @@ type SendInviteVariables = {
 function useSendWorkspaceInviteMutation(
   workspaceId: Workspace.Id,
   roleGroups: readonly RoleGroupWithMatrix[],
-) {
+): UseMutationResultTuple<unknown, SendInviteVariables>[0] {
   const [sendInvite] = useMutation({
     mutationFn: (variables: SendInviteVariables) => {
       const payload = buildWorkspaceInviteRolePayload(

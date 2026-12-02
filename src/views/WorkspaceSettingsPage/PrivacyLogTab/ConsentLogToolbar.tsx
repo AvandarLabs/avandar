@@ -4,6 +4,7 @@ import { IconDownload, IconTrash } from "@tabler/icons-react";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { ReactNode } from "react";
 
+/** Filter selector value for consent decisions, including "all". */
 export type ConsentFilterValue = "all" | ConsentAuditEntry.T["decision"];
 
 type Props = {
@@ -14,7 +15,10 @@ type Props = {
   onConfirmClear: () => void;
 };
 
-function useDecisionFilterOptions() {
+function useDecisionFilterOptions(): Array<{
+  value: ConsentFilterValue;
+  label: string;
+}> {
   const { t } = useLingui();
   return [
     { value: "all", label: t`All decisions` },

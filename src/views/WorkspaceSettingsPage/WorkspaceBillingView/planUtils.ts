@@ -143,12 +143,26 @@ function _getFeaturePlanType(
   return undefined;
 }
 
+type PolarPlanMeta = {
+  planBaseName: string;
+  metadata: AvaPolarProduct["metadata"];
+};
+
+type SeatBasedPlanResult = Extract<
+  SubscriptionPlan,
+  { priceType: "seat_based" }
+> &
+  PolarPlanMeta;
+
+type CustomPlanResult = Extract<SubscriptionPlan, { priceType: "custom" }> &
+  PolarPlanMeta;
+
 function _makeSeatBasedPlan(params: {
   product: AvaPolarProduct;
   basePlanName: string;
   featurePlan: FeaturePlan;
   price: Extract<AvaPolarProduct["prices"][number], { amountType: "seat_based" }>;
-}) {
+}): SeatBasedPlanResult | undefined {
   const { product, basePlanName, featurePlan, price } = params;
   const firstTier = price.seatTiers[0];
   const { recurringInterval } = product;
@@ -180,7 +194,7 @@ function _makeCustomPlan(params: {
   product: AvaPolarProduct;
   basePlanName: string;
   featurePlan: FeaturePlan;
-}) {
+}): CustomPlanResult | undefined {
   const { product, basePlanName, featurePlan } = params;
   const { recurringInterval } = product;
   if (recurringInterval !== "month" && recurringInterval !== "year") {

@@ -15,6 +15,7 @@ import type {
   PaidSubscriptionPlanGroup,
   SubscriptionPlan,
 } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/SubscriptionPlan.types";
+import type { CSSProperties, Dispatch, SetStateAction } from "react";
 
 type Props = {
   workspaceId: Workspace.Id;
@@ -85,7 +86,20 @@ function _getSelectedPlan(
     : props.planGroup.annualPlan;
 }
 
-function usePlanCardState(props: Props) {
+type PlanCardState = {
+  selectedVariant: FreePlanVariants | PaidPlanVariants;
+  setSelectedVariant: Dispatch<
+    SetStateAction<FreePlanVariants | PaidPlanVariants>
+  >;
+  selectedPlan: SubscriptionPlan;
+  isCurrentSubscribedPlan: boolean;
+  paidPlanDiscount: number | undefined;
+  isRecommended: boolean;
+  onSelectPlan: () => Promise<void>;
+  isLoading: boolean;
+};
+
+function usePlanCardState(props: Props): PlanCardState {
   const [selectedVariant, setSelectedVariant] = useState<
     FreePlanVariants | PaidPlanVariants
   >(_getInitialSelectedVariant(props));
@@ -123,7 +137,7 @@ function usePlanCardState(props: Props) {
   };
 }
 
-function _getPlanCardStyle(isRecommended: boolean) {
+function _getPlanCardStyle(isRecommended: boolean): CSSProperties {
   return {
     flex: 1,
     ...(isRecommended && {
@@ -133,6 +147,7 @@ function _getPlanCardStyle(isRecommended: boolean) {
   };
 }
 
+/** Displays a subscription plan tier, pricing toggle, features, and CTA. */
 export function PlanCard(props: Props): JSX.Element {
   const { t } = useLingui();
   const state = usePlanCardState(props);

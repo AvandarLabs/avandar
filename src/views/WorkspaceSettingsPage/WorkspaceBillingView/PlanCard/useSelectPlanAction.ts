@@ -111,7 +111,9 @@ async function _executeBillingAction(
     .exhaustive();
 }
 
-function useCreateFreeSubMutation(getUpdateErrorMessage: () => string) {
+function useCreateFreeSubMutation(
+  getUpdateErrorMessage: () => string,
+): ReturnType<typeof SubscriptionClient.useCreateFreeSubscription> {
   const { t } = useLingui();
   return SubscriptionClient.useCreateFreeSubscription({
     onSuccess: () => {

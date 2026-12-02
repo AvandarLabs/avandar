@@ -12,7 +12,9 @@ type Props = {
   isWorkspaceOwner: boolean;
 };
 
-function useSaveWorkspaceNameMutation() {
+function useSaveWorkspaceNameMutation(): ReturnType<
+  typeof WorkspaceClient.useUpdate
+> {
   const { t } = useLingui();
   return WorkspaceClient.useUpdate({
     queriesToInvalidate: [

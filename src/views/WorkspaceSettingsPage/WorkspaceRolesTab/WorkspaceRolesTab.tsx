@@ -29,7 +29,11 @@ export function WorkspaceRolesTab(): JSX.Element {
           <Title order={4}>
             <Trans>Custom role groups</Trans>
           </Title>
-          <Button size="xs" onClick={state.openCreate}>
+          <Button
+            size="xs"
+            disabled={state.roleGroupsLoading}
+            onClick={state.openCreate}
+          >
             <Trans>New role group</Trans>
           </Button>
         </Group>

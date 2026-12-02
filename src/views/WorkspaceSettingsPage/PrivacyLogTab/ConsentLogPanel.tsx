@@ -10,6 +10,7 @@ import { ConsentLogTable } from "./ConsentLogTable";
 import { ConsentLogToolbar } from "./ConsentLogToolbar";
 import type { ConsentFilterValue } from "./ConsentLogToolbar";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
+import type { Dispatch, SetStateAction } from "react";
 
 /** Returns localized labels for consent decisions. */
 function useDecisionLabels(): Record<ConsentAuditEntry.T["decision"], string> {
@@ -50,7 +51,26 @@ function _downloadConsentAuditCsv(
   URL.revokeObjectURL(url);
 }
 
-function useConsentLogActions(entries: readonly ConsentAuditEntry.T[]) {
+type ConsentLogActions = {
+  onDownloadCsv: () => void;
+  onConfirmClear: () => void;
+};
+
+type ConsentLogState = {
+  entries: ConsentAuditEntry.T[];
+  filtered: ConsentAuditEntry.T[];
+  isLoading: boolean;
+  filter: ConsentFilterValue;
+  setFilter: Dispatch<SetStateAction<ConsentFilterValue>>;
+  decisionLabels: Record<ConsentAuditEntry.T["decision"], string>;
+  contextLabels: Record<ConsentAuditEntry.T["context"], string>;
+  onDownloadCsv: () => void;
+  onConfirmClear: () => void;
+};
+
+function useConsentLogActions(
+  entries: readonly ConsentAuditEntry.T[],
+): ConsentLogActions {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
   const [clearConsentLog] = ConsentAuditEntryClient.useClearConsentLog({
@@ -85,7 +105,7 @@ function useConsentLogActions(entries: readonly ConsentAuditEntry.T[]) {
   };
 }
 
-function useConsentLogState() {
+function useConsentLogState(): ConsentLogState {
   const workspace = useCurrentWorkspace();
   const [entries = [], isLoading] = ConsentAuditEntryClient.useListConsentLog({
     workspaceId: workspace.id,

@@ -7,8 +7,10 @@ import type {
 import type { RESTRICTABLE_APPS } from "$/models/Permissions/PermissionsModule/RolesMatrixModule/preset-role-matrices";
 import type { ReactNode } from "react";
 
+/** Role level assignable to a single app in the role matrix, or `"none"`. */
 export type AppTypeCellValue = RoleLevel | "none";
 
+/** Ordered radio options rendered for each app row in the role matrix. */
 export const CELL_OPTIONS: readonly AppTypeCellValue[] = [
   "none",
   "viewer",

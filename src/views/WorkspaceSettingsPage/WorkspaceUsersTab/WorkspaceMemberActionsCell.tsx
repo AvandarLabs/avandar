@@ -15,7 +15,9 @@ type Props = {
   onConfirmRemove: (userId: WorkspaceMemberProfile["userId"]) => void;
 };
 
-function useOpenPrivateResourcesBlockerModal(workspaceSlug: string) {
+function useOpenPrivateResourcesBlockerModal(
+  workspaceSlug: string,
+): (privateTotal: number) => void {
   const { t } = useLingui();
   const navigate = useNavigate();
 

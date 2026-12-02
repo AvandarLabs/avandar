@@ -13,7 +13,7 @@ type Props = {
 
 function useDeleteUserGroupConfirm(
   onDelete: (userGroupId: UserGroupRow["id"]) => void,
-) {
+): (userGroupId: UserGroupRow["id"]) => void {
   const { t } = useLingui();
   return (userGroupId: UserGroupRow["id"]) => {
     modals.openConfirmModal({

@@ -4,8 +4,13 @@ import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { WorkspaceMemberPermissionsEditor } from "@/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor";
+import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
-import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type {
+  RoleGroupWithMatrix,
+  UserGroupRow,
+} from "@/clients/permissions/PermissionsClient";
 
 type Props = {
   isOpen: boolean;
@@ -14,10 +19,18 @@ type Props = {
   roleGroups: readonly RoleGroupWithMatrix[];
 };
 
+type MemberPermissionsDrawerData = {
+  workspaceId: Workspace.Id;
+  remoteMatrix: UserAppRolesMatrix | undefined;
+  userGroups: UserGroupRow[];
+  userGroupsFetching: boolean;
+  isEditorReady: boolean;
+};
+
 function useMemberPermissionsDrawerData(
   isOpen: boolean,
   member: WorkspaceMemberProfile | null,
-) {
+): MemberPermissionsDrawerData {
   const workspace = useCurrentWorkspace();
   const [remoteMatrix, remoteMatrixLoading] =
     PermissionsClient.useGetMemberAppRoles({

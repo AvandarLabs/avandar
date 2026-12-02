@@ -16,6 +16,7 @@ import type {
   RoleGroupWithMatrix,
   UserGroupRow,
 } from "@/clients/permissions/PermissionsClient";
+import type { Dispatch, SetStateAction } from "react";
 
 type Props = {
   member: WorkspaceMemberProfile;
@@ -30,10 +31,21 @@ type Props = {
   onClose: () => void;
 };
 
+type EditorState = {
+  rolesMatrix: UserAppRolesMatrix;
+  builtinPresetType: BuiltinPresetType;
+  tagIds: string[];
+  isSaving: boolean;
+  setTagIds: Dispatch<SetStateAction<string[]>>;
+  setBuiltinPresetType: Dispatch<SetStateAction<BuiltinPresetType>>;
+  onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => void;
+  onSave: () => void;
+};
+
 function useSaveMemberPermissionsMutation(
   workspaceId: WorkspaceId,
   onClose: () => void,
-) {
+): ReturnType<typeof PermissionsClient.useSaveMemberWorkspaceRoles> {
   const { t } = useLingui();
   return PermissionsClient.useSaveMemberWorkspaceRoles({
     onSuccess: () => {
@@ -50,7 +62,7 @@ function useSaveMemberPermissionsMutation(
   });
 }
 
-function useMemberPermissionsEditorState(props: Props) {
+function useMemberPermissionsEditorState(props: Props): EditorState {
   const { member, initialMatrix, initialTagIds, roleGroups, workspaceId } =
     props;
   const [rolesMatrix, setRolesMatrix] =

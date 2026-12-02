@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   loadingSeats: boolean;
+  isInviteDisabled?: boolean;
   usedSeats: number;
   maxSeats: number | null | undefined;
   remainingSeats: number | null | undefined;
@@ -16,6 +17,7 @@ type Props = {
 /** Renders seat usage summary and the invite-member action button. */
 export function WorkspaceUsersHeader({
   loadingSeats,
+  isInviteDisabled = false,
   usedSeats,
   maxSeats,
   remainingSeats,
@@ -23,6 +25,7 @@ export function WorkspaceUsersHeader({
   onInvite,
 }: Props): ReactNode {
   const offline = useOfflineGate();
+  const isDisabled = loadingSeats || isInviteDisabled;
   return (
     <Flex justify="space-between" align="center" mb="md">
       {!loadingSeats && maxSeats != null ? (
@@ -43,9 +46,9 @@ export function WorkspaceUsersHeader({
       {isAdmin ? (
         <OfflineGated isBlocked={offline.isBlocked}>
           <Button
-            data-disabled={loadingSeats || offline.isBlocked || undefined}
-            aria-disabled={loadingSeats || offline.isBlocked}
-            disabled={loadingSeats}
+            data-disabled={isDisabled || offline.isBlocked || undefined}
+            aria-disabled={isDisabled || offline.isBlocked}
+            disabled={isDisabled}
             onClick={offline.guard(onInvite)}
           >
             <Trans>Invite member</Trans>

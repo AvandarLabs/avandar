@@ -16,11 +16,40 @@ import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { WorkspaceUserGroupEditorModal } from "./WorkspaceUserGroupEditorModal";
 import { WorkspaceUserGroupRow } from "./WorkspaceUserGroupRow";
 import type { UserGroupRow } from "@/clients/permissions/PermissionsClient";
+import type { ComponentProps, Dispatch, SetStateAction } from "react";
+
+type UserGroupMutations = {
+  saveGroup: ReturnType<typeof PermissionsClient.useSaveUserGroup>[0];
+  isSaving: boolean;
+  deleteGroup: ReturnType<typeof PermissionsClient.useDeleteUserGroup>[0];
+};
+
+type UserGroupDraftState = {
+  editorOpen: boolean;
+  editing: UserGroupRow | null;
+  nameDraft: string;
+  colorDraft: string;
+  setNameDraft: Dispatch<SetStateAction<string>>;
+  setColorDraft: Dispatch<SetStateAction<string>>;
+  openEditor: (row: UserGroupRow | null) => void;
+  closeEditor: () => void;
+};
+
+type EditorModalProps = ComponentProps<typeof WorkspaceUserGroupEditorModal>;
+
+type WorkspaceUserGroupsState = {
+  groups: UserGroupRow[];
+  groupsLoading: boolean;
+  openCreate: () => void;
+  openEdit: (row: UserGroupRow | null) => void;
+  onDelete: (userGroupId: UserGroupRow["id"]) => void;
+  modalProps: EditorModalProps;
+};
 
 function useUserGroupMutations(
   workspaceId: ReturnType<typeof useCurrentWorkspace>["id"],
   onSaved: () => void,
-) {
+): UserGroupMutations {
   const { t } = useLingui();
   const invalidate = [
     PermissionsClient.QueryKeys.getUserGroups({ workspaceId }),
@@ -47,7 +76,7 @@ function useUserGroupMutations(
   return { saveGroup, isSaving, deleteGroup };
 }
 
-function useUserGroupDraftState() {
+function useUserGroupDraftState(): UserGroupDraftState {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<UserGroupRow | null>(null);
   const [nameDraft, setNameDraft] = useState("");
@@ -74,10 +103,10 @@ function useUserGroupDraftState() {
 }
 
 function _buildEditorModalProps(
-  draft: ReturnType<typeof useUserGroupDraftState>,
+  draft: UserGroupDraftState,
   isSaving: boolean,
   onSave: () => void,
-) {
+): EditorModalProps {
   return {
     opened: draft.editorOpen,
     isEditing: Boolean(draft.editing),
@@ -91,7 +120,7 @@ function _buildEditorModalProps(
   };
 }
 
-function useWorkspaceUserGroupsState() {
+function useWorkspaceUserGroupsState(): WorkspaceUserGroupsState {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
   const draft = useUserGroupDraftState();

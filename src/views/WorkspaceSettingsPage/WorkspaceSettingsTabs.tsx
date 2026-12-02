@@ -34,7 +34,7 @@ type Props = {
   onTabChange: (nextTabName: string) => void;
 };
 
-function useNonOwnerTabHeaders() {
+function useNonOwnerTabHeaders(): Record<NonOwnerTabId, string> {
   const { t } = useLingui();
   return {
     general: t`General`,
@@ -47,7 +47,9 @@ function useNonOwnerTabHeaders() {
   };
 }
 
-function _buildNonOwnerTabPanels(workspace: Workspace.WithSubscription) {
+function _buildNonOwnerTabPanels(
+  workspace: Workspace.WithSubscription,
+): Record<NonOwnerTabId, () => ReactNode> {
   return {
     general: () => {
       return (

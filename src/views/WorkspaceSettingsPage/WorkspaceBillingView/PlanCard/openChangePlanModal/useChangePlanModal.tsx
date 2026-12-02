@@ -15,6 +15,7 @@ import { ChangePlanModalContents } from "@/views/WorkspaceSettingsPage/Workspace
 import type { FeaturePlanType } from "$/models/Subscription/Subscription.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { SubscriptionPlan } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/SubscriptionPlan.types";
+import type { UseMutationResultTuple } from "@avandar/query-hooks";
 
 function _featurePlanTypeToLevel(featurePlanType: FeaturePlanType): number {
   return match(featurePlanType)
@@ -37,16 +38,39 @@ type OpenChangePlanModalOptions = {
   currentPlan: SubscriptionPlan;
 };
 
-function useUpdateSubscriptionMutation(getUpdateErrorMessage: () => string) {
+type UpdateSubscriptionVariables = {
+  newPlan: SubscriptionPlan;
+  currentSubscriptionId: string;
+};
+
+type UpdateSubscriptionFn = UseMutationResultTuple<
+  void,
+  UpdateSubscriptionVariables
+>[0];
+
+type ChangePlanMutations = {
+  sendUpdateSubscriptionRequest: UpdateSubscriptionFn;
+  convertToNativeFree: ReturnType<
+    typeof SubscriptionClient.useCreateFreeSubscription
+  >[0];
+  isConvertingToNativeFree: boolean;
+};
+
+type ChangePlanModalLabels = {
+  titleText: string;
+  confirmLabel: string;
+  cancelLabel: string;
+};
+
+function useUpdateSubscriptionMutation(
+  getUpdateErrorMessage: () => string,
+): UpdateSubscriptionFn {
   const { t } = useLingui();
   const [sendUpdateSubscriptionRequest] = useMutation({
     mutationFn: async ({
       newPlan,
       currentSubscriptionId,
-    }: {
-      newPlan: SubscriptionPlan;
-      currentSubscriptionId: string;
-    }) => {
+    }: UpdateSubscriptionVariables) => {
       await APIClient.patch({
         route: "subscriptions/:subscriptionId/product",
         pathParams: { subscriptionId: currentSubscriptionId },
@@ -68,7 +92,7 @@ function useUpdateSubscriptionMutation(getUpdateErrorMessage: () => string) {
   return sendUpdateSubscriptionRequest;
 }
 
-function useChangePlanMutations() {
+function useChangePlanMutations(): ChangePlanMutations {
   const { t } = useLingui();
   const getUpdateErrorMessage = (): string => {
     return t`We were unable to update your subscription. Please contact ${SUPPORT_EMAIL}`;
@@ -97,7 +121,10 @@ function useChangePlanMutations() {
   };
 }
 
-function useChangePlanModalLabels() {
+function useChangePlanModalLabels(): (
+  newPlan: SubscriptionPlan,
+  currentPlan: SubscriptionPlan,
+) => ChangePlanModalLabels {
   const { t } = useLingui();
   return (newPlan: SubscriptionPlan, currentPlan: SubscriptionPlan) => {
     const isUpgradingPlan =

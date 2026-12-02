@@ -19,9 +19,16 @@ type Props = {
   onSave: () => void;
 };
 
+type RoleEditorHandlers = {
+  onClose: () => void;
+  onNameChange: (nameDraft: string) => void;
+  onRolesMatrixChange: (nextRolesMatrix: UserAppRolesMatrix) => void;
+  onPresetChange: (nextPresetType: BuiltinPresetType) => void;
+};
+
 function _buildEditorHandlers(
   dispatchEditor: React.Dispatch<RoleEditorAction>,
-) {
+): RoleEditorHandlers {
   return {
     onClose: () => {
       dispatchEditor({ type: "close" });
