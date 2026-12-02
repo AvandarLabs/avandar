@@ -141,8 +141,8 @@ describe("createBrowserServerApiClient invokeFunction 401 handling", () => {
     fakeDbClient.functions.invoke
       .mockResolvedValueOnce(unauthorized())
       .mockResolvedValueOnce(unauthorized())
-      .mockResolvedValueOnce(ok({ n: 1 }))
-      .mockResolvedValueOnce(ok({ n: 2 }));
+      .mockResolvedValueOnce(ok({ callIndex: 1 }))
+      .mockResolvedValueOnce(ok({ callIndex: 2 }));
     let resolveRefresh: (
       v: ReturnType<typeof refreshedSession>,
     ) => void = () => {};
