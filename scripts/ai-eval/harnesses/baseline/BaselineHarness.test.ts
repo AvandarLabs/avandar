@@ -13,9 +13,12 @@ const { runTurnMock, runEvalSqlMock } = vi.hoisted(() => {
 
 vi.mock("./DenoChatTurnRunner", () => {
   return {
-    DenoChatTurnRunner: class {
-      runTurn = runTurnMock;
-      close(): void {}
+    createDenoChatTurnRunner: () => {
+      return {
+        runTurn: runTurnMock,
+        runExtraction: vi.fn(),
+        close: () => {},
+      };
     },
   };
 });

@@ -63,7 +63,7 @@ function _toConversations(
   questions: readonly EvalQuestion[],
 ): EvalQuestion[][] {
   const conversations: EvalQuestion[][] = [];
-  for (const question of questions) {
+  questions.forEach((question) => {
     const parent = conversations.find((conversation) => {
       return conversation.some((asked) => {
         return asked.id === question.followsId;
@@ -74,7 +74,7 @@ function _toConversations(
     } else {
       conversations.push([question]);
     }
-  }
+  });
   return conversations;
 }
 
@@ -124,8 +124,12 @@ async function _runAll(
 ): Promise<void> {
   const queue = [...conversations];
   const workers = Array.from({ length: concurrency }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      await runOne(next);
+    for (
+      let nextConversation = queue.shift();
+      nextConversation;
+      nextConversation = queue.shift()
+    ) {
+      await runOne(nextConversation);
     }
   });
   await Promise.all(workers);
