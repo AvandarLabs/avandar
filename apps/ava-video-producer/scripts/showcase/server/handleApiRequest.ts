@@ -9,7 +9,7 @@ import {
   THEME_FILE_MAX_BYTES,
   type ThemeStore,
 } from "../createThemeStore/createThemeStore";
-import { handleThemeRequest } from "../handleThemeRequest/handleThemeRequest";
+import { onThemeRequest } from "../handleThemeRequest/handleThemeRequest";
 import {
   type CaptionFilesResult,
   makeCaptionFilesFromRequest,
@@ -348,7 +348,7 @@ async function _onExportJobRequest({
  * captions, and films. It answers the response itself, with a 404 for a path
  * that matches no route.
  */
-export async function handleApiRequest({
+export async function onApiRequest({
   request,
   response,
   pathname,
@@ -361,7 +361,7 @@ export async function handleApiRequest({
 }>): Promise<void> {
   const { themeStore, jobs, media } = context;
   if (
-    await handleThemeRequest({
+    await onThemeRequest({
       req: request,
       res: response,
       pathname,

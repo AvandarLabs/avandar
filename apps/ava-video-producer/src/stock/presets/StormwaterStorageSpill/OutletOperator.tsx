@@ -13,7 +13,7 @@ export function OutletOperator({ frame, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const handleY = Motion.mix({
+  const leverHandleY = Motion.mix({
     t: motion.reveal(frame, 36),
     from: 210,
     to: 185,
@@ -22,7 +22,7 @@ export function OutletOperator({ frame, accent }: Readonly<Props>): ReactNode {
     <g>
       <PersonGlyph x={270} y={185} size={42} role="worker" color={accent} />
       <SketchedShape
-        shape={{ kind: "path", d: `M278 186L302 190L330 ${handleY}` }}
+        shape={{ kind: "path", d: `M278 186L302 190L330 ${leverHandleY}` }}
         profile={tokens.sketch.shape}
         fill="none"
         stroke={accent}
@@ -30,16 +30,22 @@ export function OutletOperator({ frame, accent }: Readonly<Props>): ReactNode {
       />
       <g data-gate="physical">
         <SketchedShape
-          shape={{ kind: "path", d: `M330 230V${handleY}` }}
+          shape={{ kind: "path", d: `M330 230V${leverHandleY}` }}
           profile={tokens.sketch.shape}
           stroke={tokens.color.inactive}
           strokeWidth={scales.stroke(tokens.stroke.heavy)}
         />
       </g>
-      <circle data-hand="contact" cx={330} cy={handleY} r={4} fill={accent} />
+      <circle
+        data-hand="contact"
+        cx={330}
+        cy={leverHandleY}
+        r={4}
+        fill={accent}
+      />
       <g data-handle="contact">
         <SketchedShape
-          shape={{ kind: "circle", cx: 330, cy: handleY, r: 7 }}
+          shape={{ kind: "circle", cx: 330, cy: leverHandleY, r: 7 }}
           profile={tokens.sketch.shape}
           fill="none"
           stroke={tokens.color.highlight}

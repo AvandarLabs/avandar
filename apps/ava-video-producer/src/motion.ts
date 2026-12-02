@@ -32,10 +32,7 @@ type LoopParameters = { frame: number; period: number; offset?: number };
 /** Mirrors Root's frame rate without introducing its composition cycle. */
 const FPS = 30;
 
-function _getCubicFromPoints({
-  first,
-  second,
-}: Readonly<{ first: number; second: number }>) {
+function _getCubicFromPoints(first: number, second: number) {
   const linear = 3 * first;
   const quadratic = 3 * (second - first) - linear;
   const cubic = 1 - linear - quadratic;
@@ -49,13 +46,10 @@ function _getCubicFromPoints({
   };
 }
 
-function _getProgressFromBezierInput({
-  input,
-  curve,
-}: Readonly<{
-  input: number;
-  curve: ReturnType<typeof _getCubicFromPoints>;
-}>): number {
+function _getProgressFromBezierInput(
+  input: number,
+  curve: ReturnType<typeof _getCubicFromPoints>,
+): number {
   let progress = input;
   for (let iteration = 0; iteration < 8; iteration++) {
     const error = curve.value(progress) - input;
@@ -84,8 +78,8 @@ function _getProgressFromBezierInput({
 
 /** CSS cubic-bezier easing with clamped endpoints and interior overshoot. */
 function _bezier({ x1, y1, x2, y2 }: Readonly<BezierParameters>): Easing {
-  const inputCurve = _getCubicFromPoints({ first: x1, second: x2 });
-  const outputCurve = _getCubicFromPoints({ first: y1, second: y2 });
+  const inputCurve = _getCubicFromPoints(x1, x2);
+  const outputCurve = _getCubicFromPoints(y1, y2);
   return (input) => {
     if (input <= 0) {
       return 0;
@@ -93,9 +87,7 @@ function _bezier({ x1, y1, x2, y2 }: Readonly<BezierParameters>): Easing {
     if (input >= 1) {
       return 1;
     }
-    return outputCurve.value(
-      _getProgressFromBezierInput({ input, curve: inputCurve }),
-    );
+    return outputCurve.value(_getProgressFromBezierInput(input, inputCurve));
   };
 }
 
@@ -147,18 +139,21 @@ export const STAGGER = 2;
  */
 export const STAGGER_COLUMN = 0.5;
 
-function _oscillator({
-  time,
-  config: { damping, stiffness, mass },
-}: Readonly<{
-  time: number;
-  config: SpringConfig;
-}>): number {
+function _getSpringMetrics(config: Readonly<SpringConfig>) {
+  const { damping, stiffness, mass } = config;
   const frequency = Math.sqrt(stiffness / mass);
   const dampingRatio = damping / (2 * Math.sqrt(stiffness * mass));
-  if (dampingRatio < 1) {
-    const dampedFrequency =
-      frequency * Math.sqrt(1 - dampingRatio * dampingRatio);
+  const isUnderdamped = dampingRatio < 1;
+  const dampedFrequency = isUnderdamped
+    ? frequency * Math.sqrt(1 - dampingRatio * dampingRatio)
+    : frequency;
+  return { frequency, dampingRatio, isUnderdamped, dampedFrequency };
+}
+
+function _oscillator(time: number, config: Readonly<SpringConfig>): number {
+  const { frequency, dampingRatio, isUnderdamped, dampedFrequency } =
+    _getSpringMetrics(config);
+  if (isUnderdamped) {
     return (
       1 -
       Math.exp(-dampingRatio * frequency * time) *
@@ -171,18 +166,12 @@ function _oscillator({
 }
 
 function _getSettleTimeFromSpring(config: Readonly<SpringConfig>): number {
-  const { damping, stiffness, mass } = config;
-  const frequency = Math.sqrt(stiffness / mass);
-  const dampingRatio = damping / (2 * Math.sqrt(stiffness * mass));
-  const decay = dampingRatio < 1 ? dampingRatio * frequency : frequency;
-  const dampedFrequency =
-    dampingRatio < 1
-      ? frequency * Math.sqrt(1 - dampingRatio * dampingRatio)
-      : frequency;
-  const amplitude =
-    dampingRatio < 1
-      ? Math.sqrt(1 + ((dampingRatio * frequency) / dampedFrequency) ** 2)
-      : 2;
+  const { frequency, dampingRatio, isUnderdamped, dampedFrequency } =
+    _getSpringMetrics(config);
+  const decay = isUnderdamped ? dampingRatio * frequency : frequency;
+  const amplitude = isUnderdamped
+    ? Math.sqrt(1 + ((dampingRatio * frequency) / dampedFrequency) ** 2)
+    : 2;
   return Math.max(1e-3, -Math.log(1e-3 / amplitude) / decay);
 }
 
@@ -196,40 +185,30 @@ export const Motion = {
     if (at + dur === at) {
       return 1;
     }
-    return (
-      0 +
-      (1 - 0) * easing(Math.min(1, Math.max(0, (frame - at) / (at + dur - at))))
-    );
+    const clamped = Math.min(1, Math.max(0, (frame - at) / (at + dur - at)));
+    return 0 + (1 - 0) * easing(clamped);
   },
   /** Numeric interpolation without clamping the supplied progress. */
-  mix: (options: Readonly<BlendParameters<number>>): number => {
-    const { t, from, to } = options;
+  mix: ({ t, from, to }: Readonly<BlendParameters<number>>): number => {
     return from + (to - from) * t;
   },
   /** OKLab token interpolation, clamped and rounded to whole percentages. */
-  mixToken: (options: Readonly<BlendParameters<string>>): string => {
-    const { t, from, to } = options;
+  mixToken: ({ t, from, to }: Readonly<BlendParameters<string>>): string => {
     const percentage = Math.round(Math.min(1, Math.max(0, t)) * 100);
     return `color-mix(in oklab, ${to} ${percentage}%, ${from})`;
   },
   /** Composited entrance opacity, translation, and optional starting scale. */
   enter: (options: Readonly<EntranceParameters>): CSSProperties => {
     const { frame, at, opts = {} } = options;
-    const {
-      dur = DUR.panel,
-      y = 12,
-      x = 0,
-      scale = 1,
-      easing = EASE.out,
-    } = opts;
+    const { dur = DUR.panel, y = 12, x = 0, scale = 1 } = opts;
+    const easing = opts.easing ?? EASE.out;
     const progress = Motion.ramp({ frame, at, dur, easing });
-    const transforms = [
-      `translate(${Motion.mix({ t: progress, from: x, to: 0 }).toFixed(2)}px, ${Motion.mix({ t: progress, from: y, to: 0 }).toFixed(2)}px)`,
-    ];
+    const dx = Motion.mix({ t: progress, from: x, to: 0 }).toFixed(2);
+    const dy = Motion.mix({ t: progress, from: y, to: 0 }).toFixed(2);
+    const transforms = [`translate(${dx}px, ${dy}px)`];
     if (scale !== 1) {
-      transforms.push(
-        `scale(${Motion.mix({ t: progress, from: scale, to: 1 }).toFixed(4)})`,
-      );
+      const scaled = Motion.mix({ t: progress, from: scale, to: 1 }).toFixed(4);
+      transforms.push(`scale(${scaled})`);
     }
     return { opacity: progress, transform: transforms.join(" ") };
   },
@@ -245,10 +224,9 @@ export const Motion = {
     const { frame, at, opts = {} } = options;
     const { dur = DUR.chip, y = 12, x = 0, easing = EASE.out } = opts;
     const progress = Motion.ramp({ frame, at, dur, easing });
-    return {
-      opacity: 1 - progress,
-      transform: `translate(${Motion.mix({ t: progress, from: 0, to: x }).toFixed(2)}px, ${Motion.mix({ t: progress, from: 0, to: y }).toFixed(2)}px)`,
-    };
+    const dx = Motion.mix({ t: progress, from: 0, to: x }).toFixed(2);
+    const dy = Motion.mix({ t: progress, from: 0, to: y }).toFixed(2);
+    return { opacity: 1 - progress, transform: `translate(${dx}px, ${dy}px)` };
   },
   /** Frame-anchored analytical spring, fitted to its requested duration. */
   pop: (options: Readonly<PopParameters>): number => {
@@ -263,27 +241,25 @@ export const Motion = {
     }
     const time =
       (elapsed / durationInFrames) * _getSettleTimeFromSpring(springConfig);
-    return _oscillator({ time, config: springConfig });
+    return _oscillator(time, springConfig);
   },
-  /**
-   * Bell-shaped press returning to exactly 1 outside its eight-frame window.
-   */
+  /** Bell-shaped press returning to 1 outside its eight-frame window. */
   press: (options: Readonly<FrameCue & { depth?: number }>): number => {
     const { frame, at, depth = 0.04 } = options;
     const duration = DUR.press * 2;
     if (frame < at || frame >= at + duration) {
       return 1;
     }
-    const progress = (frame - at) / (duration - 1);
-    return 1 - depth * Math.sin(Math.PI * progress);
+    return 1 - depth * Math.sin(Math.PI * ((frame - at) / (duration - 1)));
   },
   /** Rounded counter rising from zero to its final value. */
   countTo: (
     options: Readonly<FrameCue & { to: number; dur?: number }>,
   ): number => {
     const { frame, at, to, dur = DUR.sheet } = options;
-    const progress = Motion.ramp({ frame, at, dur, easing: EASE.out });
-    return Math.round(0 + (to - 0) * progress);
+    return Math.round(
+      0 + (to - 0) * Motion.ramp({ frame, at, dur, easing: EASE.out }),
+    );
   },
   /** Caret visibility alternating every half-second. */
   caretOn: (frame: number): boolean => {
@@ -294,14 +270,11 @@ export const Motion = {
     options: Readonly<FrameCue & { text: string; cps?: number }>,
   ): string => {
     const { frame, at, text, cps = 28 } = options;
-    if (frame <= at) {
-      return "";
-    }
-    return text.slice(0, Math.floor(((frame - at) / FPS) * cps));
+    return frame <= at
+      ? ""
+      : text.slice(0, Math.floor(((frame - at) / FPS) * cps));
   },
-  /**
-   * Periodic progress, deterministic for positive and negative frame offsets.
-   */
+  /** Periodic progress, deterministic for positive and negative offsets. */
   loopPhase: (options: Readonly<LoopParameters>): number => {
     const { frame, period, offset = 0 } = options;
     if (![frame, period, offset].every(Number.isFinite) || period <= 0) {
@@ -312,21 +285,13 @@ export const Motion = {
     return ((((frame - offset) % period) + period) % period) / period;
   },
   /** Smooth 0..1..0 ambient pulse without an abrupt reset. */
-  wave: (options: Readonly<LoopParameters>): number => {
-    const { frame, period, offset = 0 } = options;
-    return (
-      (1 -
-        Math.cos(Motion.loopPhase({ frame, period, offset }) * Math.PI * 2)) /
-      2
-    );
+  wave: ({ frame, period, offset = 0 }: Readonly<LoopParameters>): number => {
+    const phase = Motion.loopPhase({ frame, period, offset });
+    return (1 - Math.cos(phase * Math.PI * 2)) / 2;
   },
   /** Fade to and from the same ground on both boundary frames of a loop. */
   loopEnvelope: (
-    options: Readonly<{
-      frame: number;
-      duration: number;
-      fadeFrames?: number;
-    }>,
+    options: Readonly<{ frame: number; duration: number; fadeFrames?: number }>,
   ): number => {
     const { frame, duration, fadeFrames = 12 } = options;
     if (
@@ -339,150 +304,94 @@ export const Motion = {
         "Loop envelope requires duration > twice the positive fade length",
       );
     }
-    return (
-      Motion.ramp({ frame, at: 0, dur: fadeFrames, easing: EASE.inOut }) *
-      (1 -
-        Motion.ramp({
-          frame,
-          at: duration - 1 - fadeFrames,
-          dur: fadeFrames,
-          easing: EASE.inOut,
-        }))
-    );
+    const ease = EASE.inOut;
+    const fadeIn = Motion.ramp({ frame, at: 0, dur: fadeFrames, easing: ease });
+    const endAt = duration - 1 - fadeFrames;
+    const fadeOut = Motion.ramp({
+      frame,
+      at: endAt,
+      dur: fadeFrames,
+      easing: ease,
+    });
+    return fadeIn * (1 - fadeOut);
   },
 };
 
-function _hasLegacyArguments<
-  Options extends object,
-  Arguments extends [number, ...unknown[]],
->(values: [Readonly<Options>] | Arguments): values is Arguments {
-  return typeof values[0] === "number";
-}
-
-function _withLegacyArguments<
-  Options extends object,
-  Arguments extends [number, ...unknown[]],
-  Result,
->({
-  named,
-  positional,
-}: {
-  named: (options: Readonly<Options>) => Result;
-  positional: (...values: Arguments) => Result;
-}): (...values: [Readonly<Options>] | Arguments) => Result {
-  return (...values) => {
-    return _hasLegacyArguments(values)
-      ? positional(...values)
-      : named(values[0]);
+function _legacy<Options extends object, Result>(
+  named: (options: Readonly<Options>) => Result,
+) {
+  return <Arguments extends [number, ...unknown[]]>(
+    ...keys: ReadonlyArray<keyof Options>
+  ): ((...values: [Readonly<Options>] | Arguments) => Result) => {
+    return (...values) => {
+      if (typeof values[0] !== "number") {
+        return named(values[0]);
+      }
+      return named(
+        Object.fromEntries(
+          keys.map((key, index) => {
+            return [key, values[index]];
+          }),
+        ) as Readonly<Options>,
+      );
+    };
   };
 }
-/** Compatibility with positional and named easing calls in existing films. */
-export const bezier = _withLegacyArguments({
-  named: Motion.bezier,
-  positional: (x1: number, y1: number, x2: number, y2: number) => {
-    return Motion.bezier({ x1, y1, x2, y2 });
-  },
-});
-/** Compatibility with positional and named progress calls in existing films. */
-export const ramp = _withLegacyArguments({
-  named: Motion.ramp,
-  positional: (frame: number, at: number, dur?: number, easing?: Easing) => {
-    return Motion.ramp({ frame, at, dur, easing });
-  },
-});
-/** Compatibility with positional and named numeric blends in existing films. */
-export const mix = _withLegacyArguments({
-  named: Motion.mix,
-  positional: (t: number, from: number, to: number) => {
-    return Motion.mix({ t, from, to });
-  },
-});
-/** Compatibility with positional and named token blends in existing films. */
-export const mixToken = _withLegacyArguments({
-  named: Motion.mixToken,
-  positional: (t: number, from: string, to: string) => {
-    return Motion.mixToken({ t, from, to });
-  },
-});
-/** Compatibility with positional and named entrances in existing films. */
-export const enter = _withLegacyArguments({
-  named: Motion.enter,
-  positional: (frame: number, at: number, opts?: EntranceOptions) => {
-    return Motion.enter({ frame, at, opts });
-  },
-});
-/** Compatibility with positional and named staggered entrances in films. */
-export const enterAt = _withLegacyArguments({
-  named: Motion.enterAt,
-  positional: (
-    frame: number,
-    at: number,
-    index: number,
-    opts?: EntranceOptions,
-  ) => {
-    return Motion.enterAt({ frame, at, index, opts });
-  },
-});
-/** Compatibility with positional and named departures in existing films. */
-export const leave = _withLegacyArguments({
-  named: Motion.leave,
-  positional: (frame: number, at: number, opts?: EntranceOptions) => {
-    return Motion.leave({ frame, at, opts });
-  },
-});
-/** Compatibility with positional and named spring calls in existing films. */
-export const pop = _withLegacyArguments({
-  named: Motion.pop,
-  positional: (
-    frame: number,
-    at: number,
-    config?: Partial<SpringConfig>,
-    durationInFrames?: number,
-  ) => {
-    return Motion.pop({ frame, at, config, durationInFrames });
-  },
-});
-/** Compatibility with positional and named press calls in existing films. */
-export const press = _withLegacyArguments({
-  named: Motion.press,
-  positional: (frame: number, at: number, depth?: number) => {
-    return Motion.press({ frame, at, depth });
-  },
-});
-/** Compatibility with positional and named counters in existing films. */
-export const countTo = _withLegacyArguments({
-  named: Motion.countTo,
-  positional: (frame: number, at: number, to: number, dur?: number) => {
-    return Motion.countTo({ frame, at, to, dur });
-  },
-});
+/** Legacy positional and named easing helper for existing films. */
+export const bezier = _legacy(Motion.bezier)<[number, number, number, number]>(
+  "x1", "y1", "x2", "y2",
+);
+/** Legacy positional and named progress helper for existing films. */
+export const ramp = _legacy(Motion.ramp)<[number, number, number?, Easing?]>(
+  "frame", "at", "dur", "easing",
+);
+/** Legacy positional and named numeric blend helper for existing films. */
+export const mix = _legacy(Motion.mix)<[number, number, number]>(
+  "t", "from", "to",
+);
+/** Legacy positional and named token blend helper for existing films. */
+export const mixToken = _legacy(Motion.mixToken)<[number, string, string]>(
+  "t", "from", "to",
+);
+/** Legacy positional and named entrance helper for existing films. */
+export const enter = _legacy(Motion.enter)<[number, number, EntranceOptions?]>(
+  "frame", "at", "opts",
+);
+/** Legacy positional and named staggered entrance helper for existing films. */
+export const enterAt = _legacy(Motion.enterAt)<
+  [number, number, number, EntranceOptions?]
+>("frame", "at", "index", "opts");
+/** Legacy positional and named departure helper for existing films. */
+export const leave = _legacy(Motion.leave)<[number, number, EntranceOptions?]>(
+  "frame", "at", "opts",
+);
+/** Legacy positional and named spring helper for existing films. */
+export const pop = _legacy(Motion.pop)<
+  [number, number, Partial<SpringConfig>?, number?]
+>("frame", "at", "config", "durationInFrames");
+/** Legacy positional and named press helper for existing films. */
+export const press = _legacy(Motion.press)<[number, number, number?]>(
+  "frame", "at", "depth",
+);
+/** Legacy positional and named counter helper for existing films. */
+export const countTo = _legacy(Motion.countTo)<
+  [number, number, number, number?]
+>("frame", "at", "to", "dur");
 /** Existing frame-only caret API. */
 export const caretOn = Motion.caretOn;
-/** Compatibility with positional and named typing calls in existing films. */
-export const typed = _withLegacyArguments({
-  named: Motion.typed,
-  positional: (frame: number, at: number, text: string, cps?: number) => {
-    return Motion.typed({ frame, at, text, cps });
-  },
-});
-/** Compatibility with positional and named periodic progress in films. */
-export const loopPhase = _withLegacyArguments({
-  named: Motion.loopPhase,
-  positional: (frame: number, period: number, offset?: number) => {
-    return Motion.loopPhase({ frame, period, offset });
-  },
-});
-/** Compatibility with positional and named periodic pulses in films. */
-export const wave = _withLegacyArguments({
-  named: Motion.wave,
-  positional: (frame: number, period: number, offset?: number) => {
-    return Motion.wave({ frame, period, offset });
-  },
-});
-/** Compatibility with positional and named loop envelopes in films. */
-export const loopEnvelope = _withLegacyArguments({
-  named: Motion.loopEnvelope,
-  positional: (frame: number, duration: number, fadeFrames?: number) => {
-    return Motion.loopEnvelope({ frame, duration, fadeFrames });
-  },
-});
+/** Legacy positional and named typing helper for existing films. */
+export const typed = _legacy(Motion.typed)<[number, number, string, number?]>(
+  "frame", "at", "text", "cps",
+);
+/** Legacy positional and named periodic progress helper for existing films. */
+export const loopPhase = _legacy(Motion.loopPhase)<[number, number, number?]>(
+  "frame", "period", "offset",
+);
+/** Legacy positional and named periodic pulse helper for existing films. */
+export const wave = _legacy(Motion.wave)<[number, number, number?]>(
+  "frame", "period", "offset",
+);
+/** Legacy positional and named loop envelope helper for existing films. */
+export const loopEnvelope = _legacy(Motion.loopEnvelope)<
+  [number, number, number?]
+>("frame", "duration", "fadeFrames");

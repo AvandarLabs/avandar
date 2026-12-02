@@ -107,6 +107,27 @@ function _createClock(): ManualClock {
     },
   };
 }
+function _createFakeEventSourceConstructor(streams: FakeStream[]) {
+  return function FakeEventSource(url: string) {
+    const stream: FakeStream & {
+      addEventListener: (
+        _name: string,
+        handler: FakeStream["onMessage"],
+      ) => void;
+      close: () => void;
+    } = {
+      url,
+      addEventListener: (_name, handler) => {
+        stream.onMessage = handler;
+      },
+      close: () => {
+        stream.isClosed = true;
+      },
+    };
+    streams.push(stream);
+    return stream;
+  };
+}
 /** Installs a fake EventSource, window, and clock for one gallery. */
 function _installGallery({
   streams,
@@ -117,21 +138,7 @@ function _installGallery({
 }>): ManualClock {
   const clock = _createClock();
   Object.assign(globalThis, {
-    EventSource: class {
-      url: string;
-      isClosed?: boolean;
-      onMessage?: FakeStream["onMessage"];
-      constructor(url: string) {
-        this.url = url;
-        streams.push(this);
-      }
-      addEventListener(_name: string, handler: FakeStream["onMessage"]) {
-        this.onMessage = handler;
-      }
-      close() {
-        this.isClosed = true;
-      }
-    },
+    EventSource: _createFakeEventSourceConstructor(streams),
     window: {
       location: { origin, href: `${origin}/productions.html` },
       addEventListener: (_name: string, listener: ReloadListener) => {
