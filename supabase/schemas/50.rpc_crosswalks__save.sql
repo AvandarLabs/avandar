@@ -537,7 +537,10 @@ $$;
  * layout the set leaves out, which a caller who cannot open its datasets
  * never sends. Called only by `rpc_crosswalks__save`.
  */
-create or replace function public.crosswalks__check_reference_layout (p_layouts jsonb, p_preserved_layout_ids uuid[]) returns void language plpgsql
+create or replace function public.crosswalks__check_reference_layout (
+  p_layouts jsonb,
+  p_preserved_layout_ids uuid[]
+) returns void language plpgsql
 set
   search_path = '' as $$
 begin
