@@ -110,52 +110,29 @@ const DATASET = {
 const MODEL_REPLY = "<value 1> had 2 visits.";
 const SHOWN_REPLY = "Doe had 2 visits.";
 
-/**
- * A page whose chart filters on the personal value `Doe` in SQL that cannot
- * be read. The vault then holds `Doe` only as a quoted literal, so its own
- * mask would not hide a bare `Doe` in text. Only keeping the model's text
- * does.
- */
-const PAGE_WITH_DOE: AgentPageContext = {
-  app: "dashboard",
-  dashboard: {
-    id: DASHBOARD_ID,
-    name: "Outbreak",
-    tiles: [
-      {
-        title: "Visits",
-        chartType: "table",
-        sql: `SELECT * FROM t WHERE "last_name" = 'Doe' AND (`,
-      },
-    ],
-  },
-};
+/** Builds a dashboard page fixture, optionally filtering on a value. */
+function _makeDashboardPage(lastNameValue?: string): AgentPageContext {
+  const tiles: Extract<
+    AgentPageContext,
+    { app: "dashboard" }
+  >["dashboard"]["tiles"] = lastNameValue
+    ? [
+        {
+          title: "Visits",
+          chartType: "table",
+          sql: `SELECT * FROM t WHERE "last_name" = '${lastNameValue}' AND (`,
+        },
+      ]
+    : [];
+  return {
+    app: "dashboard",
+    dashboard: { id: DASHBOARD_ID, name: "Outbreak", tiles },
+  };
+}
 
-/**
- * A page whose chart filters on a different personal value. In a new vault
- * `Smith` is `<value 1>`, the number `Doe` had in the vault of the first
- * conversation.
- */
-const PAGE_WITH_SMITH: AgentPageContext = {
-  app: "dashboard",
-  dashboard: {
-    id: DASHBOARD_ID,
-    name: "Outbreak",
-    tiles: [
-      {
-        title: "Visits",
-        chartType: "table",
-        sql: `SELECT * FROM t WHERE "last_name" = 'Smith' AND (`,
-      },
-    ],
-  },
-};
-
-/** A page that holds no personal value at all. */
-const PAGE_WITHOUT_VALUES: AgentPageContext = {
-  app: "dashboard",
-  dashboard: { id: DASHBOARD_ID, name: "Outbreak", tiles: [] },
-};
+const PAGE_WITH_DOE = _makeDashboardPage("Doe");
+const PAGE_WITH_SMITH = _makeDashboardPage("Smith");
+const PAGE_WITHOUT_VALUES = _makeDashboardPage();
 
 type Fixture = {
   adapter: ChatModelAdapter;
