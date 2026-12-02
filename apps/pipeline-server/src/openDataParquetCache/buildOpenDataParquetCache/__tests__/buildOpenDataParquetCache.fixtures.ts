@@ -3,7 +3,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { NodeDuckDb } from "@avandar/etl";
+import { createNodeDuckDb } from "@avandar/etl";
 import { vi } from "vitest";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types";
 import type {
@@ -121,7 +121,7 @@ export async function readUploadedBucket(
   bucketDir: string,
   sql: string,
 ): Promise<readonly unknown[]> {
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     return await db.runRawQuery(
       sql.replace("$copy", `read_parquet('${bucketDir}/*.parquet')`),

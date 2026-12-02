@@ -65,7 +65,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ companion_listings: [] }),
-        next: _row({ companion_listings: [COUNTRY_COMPANION] }),
+        candidate: _row({ companion_listings: [COUNTRY_COMPANION] }),
       }),
     ).toBe(false);
   });
@@ -78,7 +78,7 @@ describe("isListingRowUnchanged", () => {
         stored: _stored({
           companion_listings: [{ joinOn, ...identity, kind }],
         }),
-        next: _row({ companion_listings: [COUNTRY_COMPANION] }),
+        candidate: _row({ companion_listings: [COUNTRY_COMPANION] }),
       }),
     ).toBe(true);
   });
@@ -87,7 +87,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ api_freshness_probe: null }),
-        next: _row({
+        candidate: _row({
           api_freshness_probe: {
             url: "https://data.cityofnewyork.us/abcd-1234",
             token: { kind: "body-sha256" },
@@ -103,7 +103,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ additional_source_metadata: { page_views: 1 } }),
-        next: _row({ additional_source_metadata: { page_views: 2 } }),
+        candidate: _row({ additional_source_metadata: { page_views: 2 } }),
       }),
     ).toBe(true);
   });
@@ -114,7 +114,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ additional_source_metadata: null }),
-        next: _row({ additional_source_metadata: { title: "Trips" } }),
+        candidate: _row({ additional_source_metadata: { title: "Trips" } }),
       }),
     ).toBe(false);
   });
@@ -123,7 +123,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ additional_source_metadata: { title: "Trips" } }),
-        next: _row({ additional_source_metadata: null }),
+        candidate: _row({ additional_source_metadata: null }),
       }),
     ).toBe(true);
   });
@@ -132,7 +132,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ tags: ["taxi"] }),
-        next: _row({ tags: ["taxi", "fhv"] }),
+        candidate: _row({ tags: ["taxi", "fhv"] }),
       }),
     ).toBe(false);
   });
@@ -141,22 +141,22 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ drive_id: null }),
-        next: _row({ drive_id: "6f7e2c1a-0000-4000-8000-000000000001" }),
+        candidate: _row({ drive_id: "6f7e2c1a-0000-4000-8000-000000000001" }),
       }),
     ).toBe(false);
   });
 
   it("treats a row equal to the stored one as unchanged", () => {
-    expect(isListingRowUnchanged({ stored: _stored(), next: _row() })).toBe(
-      true,
-    );
+    expect(
+      isListingRowUnchanged({ stored: _stored(), candidate: _row() }),
+    ).toBe(true);
   });
 
   it("ignores pipeline_run_id and date_of_last_sync", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored(),
-        next: _row({
+        candidate: _row({
           pipeline_run_id: "run-2",
           date_of_last_sync: "2026-10-21T00:00:00.000Z",
         }),
@@ -171,7 +171,7 @@ describe("isListingRowUnchanged", () => {
           ..._stored(),
           date_column_type_last_verified: "2026-10-21T00:00:00.000Z",
         },
-        next: _row({ date_column_type_last_verified: null }),
+        candidate: _row({ date_column_type_last_verified: null }),
       }),
     ).toBe(true);
   });
@@ -180,7 +180,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored(),
-        next: _row({ display_name: "Rodent Inspections (2026)" }),
+        candidate: _row({ display_name: "Rodent Inspections (2026)" }),
       }),
     ).toBe(false);
   });
@@ -189,7 +189,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ date_of_last_update: "2026-10-19T08:30:00+00:00" }),
-        next: _row(),
+        candidate: _row(),
       }),
     ).toBe(true);
   });
@@ -200,7 +200,7 @@ describe("isListingRowUnchanged", () => {
         stored: _stored({
           metadata: { parquet_sha256: "x", table: { row_count: 2, name: "a" } },
         }),
-        next: _row(),
+        candidate: _row(),
       }),
     ).toBe(true);
   });
@@ -209,7 +209,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: { ..._stored(), pipeline_name: null as unknown as string },
-        next: _row(),
+        candidate: _row(),
       }),
     ).toBe(false);
   });
@@ -225,7 +225,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ metadata: JSON.parse(JSON.stringify(metadata)) }),
-        next: _row({ metadata }),
+        candidate: _row({ metadata }),
       }),
     ).toBe(true);
   });
@@ -234,7 +234,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored(),
-        next: _row({ date_of_last_update: "2026-10-19T08:30:01.000Z" }),
+        candidate: _row({ date_of_last_update: "2026-10-19T08:30:01.000Z" }),
       }),
     ).toBe(false);
   });
@@ -243,7 +243,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored(),
-        next: _row({ coverage_start_date: "2020-01-01T00:00:00.000Z" }),
+        candidate: _row({ coverage_start_date: "2020-01-01T00:00:00.000Z" }),
       }),
     ).toBe(false);
   });
@@ -252,7 +252,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored(),
-        next: _row({
+        candidate: _row({
           metadata: { table: { name: "a", row_count: 3 }, parquet_sha256: "x" },
         }),
       }),
@@ -265,7 +265,7 @@ describe("isListingRowUnchanged", () => {
         stored: _stored({
           canonical_urls: ["https://a.test", "https://b.test"],
         }),
-        next: _row({ canonical_urls: ["https://b.test", "https://a.test"] }),
+        candidate: _row({ canonical_urls: ["https://b.test", "https://a.test"] }),
       }),
     ).toBe(false);
   });
@@ -274,7 +274,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ date_of_last_update: "not a date" }),
-        next: _row({ date_of_last_update: "also not a date" }),
+        candidate: _row({ date_of_last_update: "also not a date" }),
       }),
     ).toBe(false);
   });
@@ -283,7 +283,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored({ date_of_last_update: "not a date" }),
-        next: _row({ date_of_last_update: "not a date" }),
+        candidate: _row({ date_of_last_update: "not a date" }),
       }),
     ).toBe(true);
   });
@@ -292,7 +292,7 @@ describe("isListingRowUnchanged", () => {
     expect(
       isListingRowUnchanged({
         stored: _stored(),
-        next: _row({ pipeline_scope_keys: ["all", "category:health"] }),
+        candidate: _row({ pipeline_scope_keys: ["all", "category:health"] }),
       }),
     ).toBe(false);
   });

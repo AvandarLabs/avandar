@@ -4,7 +4,7 @@ import { basename, dirname } from "node:path";
 import { getLoadParquetPathForTable } from "@etl/EtlEngine/etlFileHelpers";
 import { transformedCsvsToParquetBlobs } from "@etl/EtlEngine/transformedCsvsToParquetBlobs";
 import { duckDbDescribeColumnTypeToSniffable } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
-import { NodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
+import { createNodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
 import type { CrawlMetricsRecorder } from "@etl/EtlEngine/crawlMetrics/crawlMetrics";
 import type {
   EtlPipelineRunId,
@@ -60,7 +60,7 @@ export type PreparedParquetRelation = Readonly<{
 async function _summarizeParquetFile(
   parquetPath: string,
 ): Promise<Omit<_ParquetFile, "bytes" | "sha256">> {
-  const db = new NodeDuckDb();
+  const db = createNodeDuckDb();
   try {
     const summary = await db.summarizeParquetFile(parquetPath);
     return {

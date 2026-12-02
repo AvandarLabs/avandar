@@ -184,7 +184,7 @@ describe("prepareParquetRelation", () => {
 
     const second = await _prepare({ stored });
 
-    expect(isListingRowUnchanged({ stored, next: second.row })).toBe(true);
+    expect(isListingRowUnchanged({ stored, candidate: second.row })).toBe(true);
   });
 
   it("adds the table summary and object path over the relation's own metadata", async () => {

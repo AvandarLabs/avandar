@@ -215,6 +215,17 @@ function _resolveSleep(clock: EtlClock): (ms: number) => Promise<void> {
   );
 }
 
+function _createPauseFn(
+  clock: EtlClock,
+  onEvent: ((event: EtlWriteThrottleEvent) => void) | undefined,
+): (event: EtlWriteThrottleEvent) => Promise<void> {
+  const sleep = _resolveSleep(clock);
+  return async (event) => {
+    onEvent?.(event);
+    await sleep(event.pauseMs);
+  };
+}
+
 /**
  * Creates a throttle for one crawl. It keeps the byte budget and the count
  * of failures in a row between requests: one write's time sets the next
@@ -233,13 +244,9 @@ export function createWriteThrottle(options: {
   random?: () => number;
   onEvent?: (event: EtlWriteThrottleEvent) => void;
 }): WriteThrottle {
-  const sleep = _resolveSleep(options.clock);
+  const pauseFor = _createPauseFn(options.clock, options.onEvent);
   let byteBudget = INITIAL_WRITE_BYTE_BUDGET;
   let failuresInARow = 0;
-  const pauseFor = async (event: EtlWriteThrottleEvent): Promise<void> => {
-    options.onEvent?.(event);
-    await sleep(event.pauseMs);
-  };
   const waitAfterFailure = async (error: unknown): Promise<void> => {
     const event = _buildFailureEvent({
       error,
@@ -252,9 +259,7 @@ export function createWriteThrottle(options: {
     await pauseFor(event);
   };
   return {
-    getByteBudget: () => {
-      return byteBudget;
-    },
+    getByteBudget: () => { return byteBudget; },
     timeWrite: async (write) => {
       const { result, writeMs } = await _timeWrite(options.clock, write);
       const adapted = _adaptToWrite(byteBudget, writeMs);
@@ -270,9 +275,7 @@ export function createWriteThrottle(options: {
       return _retryTransient({
         request,
         waitAfterFailure,
-        onSuccess: () => {
-          failuresInARow = 0;
-        },
+        onSuccess: () => { failuresInARow = 0; },
       });
     },
   };
