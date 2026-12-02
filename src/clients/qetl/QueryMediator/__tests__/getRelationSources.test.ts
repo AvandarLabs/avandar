@@ -1,99 +1,29 @@
 /**
  * Characterization tests for the source-type dispatch in
- * `getRelationSources.ts`. These pin the pairing of each source type to its
- * source record, including `google_sheets` now that acquisition is wired.
- *
- * `probeRelationCache` (also exported from `getRelationSources.ts`) has its
- * own suite in the sibling `probeRelationCache.test.ts`: it never touches
- * these per-source-type client mocks, only the DuckDB table listing.
+ * `getRelationSources.ts`.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-
-const CSV_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
-const XLSX_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
-const VIRTUAL_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
-const OPEN_DATA_ID = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
-const GOOGLE_SHEETS_ID = "55555555-5555-4555-8555-555555555555" as Dataset.Id;
-const MISSING_ID = "66666666-6666-4666-8666-666666666666" as Dataset.Id;
-const POSTGRES_TABLE_ID = "88888888-8888-4888-8888-888888888888" as Dataset.Id;
-
-const {
-  datasetGetAllMock,
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  CSV_ID,
   csvGetAllMock,
-  xlsxGetAllMock,
-  virtualGetAllMock,
-  openDataGetAllMock,
+  datasetGetAllMock,
+  GOOGLE_SHEETS_ID,
   googleSheetsGetAllMock,
+  MISSING_ID,
+  OPEN_DATA_ID,
+  openDataGetAllMock,
+  POSTGRES_TABLE_ID,
   postgresTableGetAllMock,
-} = vi.hoisted(() => {
-  return {
-    datasetGetAllMock: vi.fn(),
-    csvGetAllMock: vi.fn(),
-    xlsxGetAllMock: vi.fn(),
-    virtualGetAllMock: vi.fn(),
-    openDataGetAllMock: vi.fn(),
-    googleSheetsGetAllMock: vi.fn(),
-    postgresTableGetAllMock: vi.fn(),
-  };
-});
-
-function _withCacheChain(getAll: ReturnType<typeof vi.fn>) {
-  return {
-    withCache: () => {
-      return {
-        withEnsureQueryData: () => {
-          return { getAll };
-        },
-      };
-    },
-  };
-}
-
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: _withCacheChain(datasetGetAllMock) };
-});
-
-vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
-  return { CsvFileDatasetClient: _withCacheChain(csvGetAllMock) };
-});
-
-vi.mock("@/clients/datasets/source-datasets/XlsxFileDatasetClient", () => {
-  return { XlsxFileDatasetClient: _withCacheChain(xlsxGetAllMock) };
-});
-
-vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return { VirtualDatasetClient: _withCacheChain(virtualGetAllMock) };
-});
-
-vi.mock("@/clients/datasets/source-datasets/OpenDataDatasetClient", () => {
-  return { OpenDataDatasetClient: _withCacheChain(openDataGetAllMock) };
-});
-
-vi.mock("@/clients/datasets/source-datasets/GoogleSheetsDatasetClient", () => {
-  return {
-    GoogleSheetsDatasetClient: _withCacheChain(googleSheetsGetAllMock),
-  };
-});
-
-vi.mock("@/clients/datasets/source-datasets/PostgresTableDatasetClient", () => {
-  return {
-    PostgresTableDatasetClient: _withCacheChain(postgresTableGetAllMock),
-  };
-});
+  resetRelationSourcesMocks,
+  VIRTUAL_ID,
+  virtualGetAllMock,
+  XLSX_ID,
+  xlsxGetAllMock,
+} from "@/clients/qetl/QueryMediator/__tests__/getRelationSources.fixtures";
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  QueryableRelationColumns.clear();
-  datasetGetAllMock.mockResolvedValue([]);
-  csvGetAllMock.mockResolvedValue([]);
-  xlsxGetAllMock.mockResolvedValue([]);
-  virtualGetAllMock.mockResolvedValue([]);
-  openDataGetAllMock.mockResolvedValue([]);
-  googleSheetsGetAllMock.mockResolvedValue([]);
-  postgresTableGetAllMock.mockResolvedValue([]);
+  resetRelationSourcesMocks();
 });
 
 describe("getRelationSources", () => {
@@ -249,10 +179,6 @@ describe("getRelationSources", () => {
     await expect(getRelationSources([CSV_ID])).resolves.toEqual([]);
   });
 
-  // The current code looks the dataset up with a non-null assertion
-  // (`options.datasetsById[sourceDataset.datasetId]!`), so a source record
-  // whose dataset is absent produces an extractor with an `undefined`
-  // dataset instead of an error. This pins that down as it is today.
   it("emits an extractor with an undefined dataset for an orphan source record", async () => {
     const dataset = {
       id: CSV_ID,
@@ -337,8 +263,6 @@ describe("getRelationSources", () => {
     const firstSourceDataset = { datasetId: CSV_ID, delimiter: "," };
     const secondSourceDataset = { datasetId: XLSX_ID, delimiter: ";" };
     datasetGetAllMock.mockResolvedValue([firstDataset, secondDataset]);
-    // Returned in reverse of the datasets' order, to confirm matching is by
-    // `datasetId` and not by position.
     csvGetAllMock.mockResolvedValue([secondSourceDataset, firstSourceDataset]);
 
     const { getRelationSources } =
@@ -413,8 +337,6 @@ describe("getRelationSources", () => {
       datasetId: OPEN_DATA_ID,
       sourceUrl: "https://x",
     };
-    // Datasets come back in a deliberately non-alphabetical, non-input order
-    // to observe whatever grouping order the current code produces.
     datasetGetAllMock.mockResolvedValue([
       virtualDataset,
       csvDataset,
@@ -428,10 +350,6 @@ describe("getRelationSources", () => {
       await import("@/clients/qetl/QueryMediator/getRelationSources");
     const result = await getRelationSources([VIRTUAL_ID, CSV_ID, OPEN_DATA_ID]);
 
-    // Observed: groups come out in the order their source type is first
-    // encountered while scanning `datasets` (virtual, then csv_file, then
-    // open_data), matching the mocked getAll() return order above, not the
-    // order of the ids passed to getRelationSources.
     expect(result).toEqual([
       {
         dataset: virtualDataset,

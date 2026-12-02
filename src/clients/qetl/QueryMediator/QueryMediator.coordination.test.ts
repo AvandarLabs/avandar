@@ -1,180 +1,25 @@
 /** Tests QETL dataset leases through final DuckDB query execution. */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-
-const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
-const VIRTUAL_DATASET_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
-const SECOND_VIRTUAL_DATASET_ID =
-  "44444444-4444-4444-8444-444444444444" as Dataset.Id;
-const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
-let fakeRelationCache = createInMemoryRelationCache();
-
-type Deferred = {
-  promise: Promise<void>;
-  resolve: () => void;
-};
-
-function _createDeferred(): Deferred {
-  let resolvePromise = () => {};
-  const promise = new Promise<void>((resolve) => {
-    resolvePromise = resolve;
-  });
-  return { promise, resolve: resolvePromise };
-}
-
-const {
-  datasetColumnGetAllMock,
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  createDeferred,
+  DATASET_ID,
   datasetGetAllMock,
   getTableOrViewNamesMock,
-  loadParquetMock,
-  localDatasetGetByIdMock,
-  localDatasetGetAllMock,
+  PRINCIPAL_KEY,
+  resetCoordinationMocks,
   runRawQueryMock,
+  SECOND_VIRTUAL_DATASET_ID,
   sourceDatasetGetAllMock,
-} = vi.hoisted(() => {
-  return {
-    datasetColumnGetAllMock: vi.fn(),
-    datasetGetAllMock: vi.fn(),
-    getTableOrViewNamesMock: vi.fn(),
-    loadParquetMock: vi.fn(),
-    localDatasetGetByIdMock: vi.fn(),
-    localDatasetGetAllMock: vi.fn(),
-    runRawQueryMock: vi.fn(),
-    sourceDatasetGetAllMock: vi.fn(),
-  };
-});
+  VIRTUAL_DATASET_ID,
+} from "@/clients/qetl/QueryMediator/QueryMediator.coordination.fixtures";
+import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+import type { Deferred } from "@/clients/qetl/QueryMediator/QueryMediator.coordination.fixtures";
 
-vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
-  return {
-    DuckDbClient: {
-      dropTableViewAndFile: vi.fn(),
-      getTableOrViewNames: getTableOrViewNamesMock,
-      loadParquet: loadParquetMock,
-      runRawQuery: runRawQueryMock,
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
-  return {
-    LocalDatasetClient: {
-      getById: localDatasetGetByIdMock,
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: localDatasetGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return {
-    DatasetClient: {
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: datasetGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
-  return {
-    CsvFileDatasetClient: {
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: sourceDatasetGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return {
-    VirtualDatasetClient: {
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: sourceDatasetGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return {
-    DatasetColumnClient: {
-      QueryKeys: {
-        getAll: () => {
-          return ["DatasetColumnClient", "getAll"];
-        },
-      },
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: datasetColumnGetAllMock };
-          },
-          withFetchQuery: () => {
-            return { getAll: datasetColumnGetAllMock };
-          },
-        };
-      },
-    },
-  };
-});
-vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
-  return (
-    await import("@/lib/dataDictionaries/loadColumnReplacements/__tests__/noDictionaryBindingsClient")
-  ).NO_DICTIONARY_BINDINGS_CLIENT_MODULE;
-});
-
-vi.mock(
-  "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions",
-  async (importOriginal) => {
-    const original =
-      await importOriginal<
-        typeof import("@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions")
-      >();
-    return {
-      ...original,
-      getVirtualRelationDefinitions: async () => {
-        return {};
-      },
-    };
-  },
-);
+let fakeRelationCache = createInMemoryRelationCache();
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  fakeRelationCache = createInMemoryRelationCache();
-  // `clearAllMocks` clears recorded calls but leaves queued
-  // `mockResolvedValueOnce` values in place. These two are the only mocks
-  // configured with a queue, and a test that does not consume its whole queue
-  // would otherwise hand the leftover to the next test as its first answer,
-  // which fails far from the cause and looks like a hang rather than a wrong
-  // value. Reset them explicitly, then restore the default below.
-  datasetGetAllMock.mockReset();
-  sourceDatasetGetAllMock.mockReset();
-  getTableOrViewNamesMock.mockResolvedValue([DATASET_ID]);
-  localDatasetGetAllMock.mockResolvedValue([]);
-  localDatasetGetByIdMock.mockResolvedValue(undefined);
-  datasetColumnGetAllMock.mockResolvedValue([]);
-  datasetGetAllMock.mockResolvedValue([]);
-  loadParquetMock.mockResolvedValue({});
-  sourceDatasetGetAllMock.mockResolvedValue([]);
+  fakeRelationCache = resetCoordinationMocks();
 });
 
 async function _assertWriterWaitsForQuery(
@@ -216,10 +61,6 @@ function _configureVirtualDependencyMocks(workspaceId: string): void {
     sourceType: "virtual" as const,
     workspaceId,
   };
-  // One dataset per call, because the real client reads
-  // `where("id", "in", ids)` and cannot return a dataset that was not asked
-  // for. The outer query dispatches only the virtual relation; the base is
-  // reached by the nested query the virtual wrapper runs.
   datasetGetAllMock
     .mockResolvedValueOnce([virtualDataset])
     .mockResolvedValueOnce([baseDataset]);
@@ -231,7 +72,6 @@ function _configureVirtualDependencyMocks(workspaceId: string): void {
       },
     ])
     .mockResolvedValue([{ datasetId: DATASET_ID }]);
-  // The base dataset is already in the storage tier; the virtual one is not.
   void fakeRelationCache.write({
     identity: {
       principal: PRINCIPAL_KEY,
@@ -315,8 +155,8 @@ function _configureVirtualSiblingQueries(
 
 describe("QueryMediator DuckDB coordination", () => {
   it("finishes a dataset query before a later writer can replace its table", async () => {
-    const queryStarted = _createDeferred();
-    const queryMayFinish = _createDeferred();
+    const queryStarted = createDeferred();
+    const queryMayFinish = createDeferred();
     runRawQueryMock.mockImplementation(async () => {
       queryStarted.resolve();
       await queryMayFinish.promise;
@@ -382,8 +222,8 @@ describe("QueryMediator DuckDB coordination", () => {
   });
 
   it("serializes virtual siblings that materialize a shared base", async () => {
-    const firstQueryStarted = _createDeferred();
-    const firstQueryMayFinish = _createDeferred();
+    const firstQueryStarted = createDeferred();
+    const firstQueryMayFinish = createDeferred();
     const queryState = { hasSecondQueryStarted: false };
     const workspaceId = "11111111-1111-4111-8111-111111111111";
     _configureVirtualSiblingData(workspaceId);
