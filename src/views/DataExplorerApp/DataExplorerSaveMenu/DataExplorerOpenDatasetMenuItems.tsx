@@ -2,9 +2,11 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { DataExplorerDeleteDatasetMenuItem } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem";
+import { refreshQueriesAfterVirtualDatasetSave } from "@/views/DataExplorerApp/DataExplorerSaveMenu/refreshQueriesAfterVirtualDatasetSave/refreshQueriesAfterVirtualDatasetSave";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { ReactNode } from "react";
 
@@ -15,8 +17,10 @@ export function DataExplorerOpenDatasetMenuItems(): ReactNode {
   const dispatch = DataExplorerStateManager.useDispatch();
   const [saveOverDataset, isSavingOver] = VirtualDatasetClient.useUpdate({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
-    onSuccess: () => {
+    onSuccess: async () => {
       notifySuccess(t`Dataset saved.`);
+      // `AvaQueryClient` is the client QETL caches `raw_sql` in.
+      await refreshQueriesAfterVirtualDatasetSave(AvaQueryClient);
     },
     onError: (error) => {
       notifyError(t`Failed to save dataset: ${error.message}`);
