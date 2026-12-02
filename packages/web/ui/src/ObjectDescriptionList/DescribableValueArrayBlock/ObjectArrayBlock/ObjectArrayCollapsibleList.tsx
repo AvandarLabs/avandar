@@ -34,11 +34,10 @@ const LIST_CLASS_NAMES = {
 export function ObjectArrayCollapsibleList<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(props: Props<T, RootData>): JSX.Element {
-  const {
-    valuesToRender, totalCount, rootData, itemRenderOptions, onSubmitChange,
-    listRenderOptions,
-  } = props;
+>({
+  valuesToRender, totalCount, rootData, itemRenderOptions, onSubmitChange,
+  listRenderOptions,
+}: Props<T, RootData>): JSX.Element {
   const i18n = useI18nMessages();
   const { idKey, defaultExpanded, titleKey, ...primitiveOptions } =
     listRenderOptions;

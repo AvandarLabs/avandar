@@ -1,6 +1,7 @@
 import { isEmail } from "@mantine/form";
 import { useForm } from "@ui/hooks/useForm/useForm";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
+import type { ReactNode } from "react";
 
 type SingleInputForm = {
   value: string;
@@ -22,7 +23,7 @@ function _validateInputTextValue(
     UseInputTextFormParams,
     "minLength" | "hideLabel" | "label" | "type"
   > & { i18n: ReturnType<typeof useI18nMessages> },
-): string | null {
+): ReactNode {
   const { minLength, hideLabel = false, label, type = "text", i18n } = params;
   if (value.trim().length === 0) {
     return i18n.fieldCannotBeEmpty;
@@ -32,7 +33,7 @@ function _validateInputTextValue(
     return i18n.fieldMinLength({ fieldName, minLength });
   }
   if (type === "email") {
-    return isEmail(i18n.invalidEmail)(value) as string | null;
+    return isEmail(i18n.invalidEmail)(value);
   }
   return null;
 }

@@ -57,6 +57,21 @@ type Props = {
   "defaultValue" | "required" | "minLength" | "label" | "onSubmit"
 >;
 
+function _getIsTextareaSubmitDisabled(args: {
+  showSubmitButton: boolean;
+  isSubmitting: boolean;
+  validateOnChange: boolean;
+  disabledUntilDirty: boolean;
+  form: ReturnType<typeof useTextareaForm>["form"];
+}): boolean {
+  return (
+    args.showSubmitButton &&
+    (args.isSubmitting ||
+      (args.validateOnChange && !args.form.isValid()) ||
+      (args.disabledUntilDirty && !args.form.isDirty()))
+  );
+}
+
 /**
  * A textarea field wrapped in a form with validation and a button
  * to submit the value. This is useful for situations where you only
@@ -67,23 +82,19 @@ type Props = {
  * If you're using multiple fields, use Mantine's `useForm` hook instead of
  * multiple XField components.
  */
-export function TextareaForm(props: Props): JSX.Element {
-  const {
-    asField = false, defaultValue: _dv, required = false, minLength: _ml,
-    inputWidth, validateOnChange = false, validateOnBlur: _vb, label,
-    hideLabel = false, isSubmitting = false, onSubmit: _os, onCancel,
-    showSubmitButton = true, showCancelButton = false, submitButtonLabel,
-    cancelButtonLabel, disabledUntilDirty = false, ...moreTextareaProps
-  } = props;
+export function TextareaForm({
+  asField = false, defaultValue, required = false, minLength, inputWidth,
+  validateOnChange = false, validateOnBlur = false, label, hideLabel = false,
+  isSubmitting = false, onSubmit, onCancel, showSubmitButton = true,
+  showCancelButton = false, submitButtonLabel, cancelButtonLabel,
+  disabledUntilDirty = false, ...moreTextareaProps
+}: Props): JSX.Element {
   const i18n = useI18nMessages();
   const formId = useId();
-  const { form, formRef, onFormSubmit, onTextareaKeyDown } =
-    useTextareaForm(props);
-  const isSubmitDisabled =
-    isSubmitting ||
-    (validateOnChange && !form.isValid()) ||
-    (disabledUntilDirty && !form.isDirty());
-
+  const { form, formRef, onFormSubmit, onTextareaKeyDown } = useTextareaForm({
+    asField, defaultValue, minLength, validateOnChange, validateOnBlur,
+    hideLabel, label, onSubmit,
+  });
   const content = (
     <TextareaFormContent
       formId={formId}
@@ -102,15 +113,16 @@ export function TextareaForm(props: Props): JSX.Element {
       cancelLabel={cancelButtonLabel ?? i18n.cancel}
       shortcutText={getIsMacPlatform() ? "⌘↵" : "Ctrl↵"}
       isSubmitting={isSubmitting}
-      isSubmitDisabled={isSubmitDisabled}
+      isSubmitDisabled={_getIsTextareaSubmitDisabled({
+        showSubmitButton, isSubmitting, validateOnChange,
+        disabledUntilDirty, form,
+      })}
       onFieldSubmit={() => { onFormSubmit(); }}
       onCancel={onCancel}
     />
   );
 
-  return asField ? (
-    content
-  ) : (
+  return asField ? content : (
     <form ref={formRef} id={formId} onSubmit={onFormSubmit}>{content}</form>
   );
 }

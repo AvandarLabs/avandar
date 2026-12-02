@@ -43,13 +43,12 @@ function _getSingleRenderableValue<
 export function ObjectDescriptionListBlock<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(props: Props<T, RootData>): JSX.Element {
-  const {
-    data, rootData, onSubmitChange, excludeKeys, includeKeys,
-    excludeKeysPattern = "_", maxHeight, getRenderableValue, renderObject,
-    renderObjectKeyValue, renderObjectKeyLabel,
-    renderObjectKeyTransform = "camel-to-title-case", ...renderOptions
-  } = props;
+>({
+  data, rootData, onSubmitChange, excludeKeys, includeKeys,
+  excludeKeysPattern = "_", maxHeight, getRenderableValue, renderObject,
+  renderObjectKeyValue, renderObjectKeyLabel,
+  renderObjectKeyTransform = "camel-to-title-case", ...renderOptions
+}: Props<T, RootData>): JSX.Element {
   const parentPrimitiveOptions = pick(
     renderOptions, PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
   );

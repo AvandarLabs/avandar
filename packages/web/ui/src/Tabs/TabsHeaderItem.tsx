@@ -3,6 +3,10 @@ import { clsx } from "clsx";
 import classes from "./Tabs.module.css";
 import type { ReactNode } from "react";
 
+/**
+ * Renders each tab trigger's label, either as a lookup record of nodes or
+ * callbacks keyed by tab id, or as a single callback receiving the tab id.
+ */
 export type TabHeaderRenderer<TabId extends string> =
   | {
       [K in TabId]: ((tabId: K) => ReactNode) | ReactNode;

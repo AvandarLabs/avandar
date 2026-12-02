@@ -51,15 +51,18 @@ type Props = {
  * If you're using multiple fields, use Mantine's `useForm` hook instead of
  * multiple XField components.
  */
-export function InputTextForm(props: Props): JSX.Element {
-  const {
-    required = false, inputWidth, validateOnChange = false, label,
-    hideLabel = false, placeholder, isSubmitting = false, onSubmit, onCancel,
-    showSubmitButton = true, showCancelButton = false, submitButtonLabel,
-    cancelButtonLabel,
-  } = props;
+export function InputTextForm({
+  defaultValue, required = false, minLength, inputWidth,
+  validateOnChange = false, validateOnBlur = false, placeholder, type, label,
+  hideLabel = false, showSubmitButton = true, showCancelButton = false,
+  onSubmit, onCancel, submitButtonLabel, cancelButtonLabel,
+  isSubmitting = false,
+}: Props): JSX.Element {
   const i18n = useI18nMessages();
-  const form = useInputTextForm(props);
+  const form = useInputTextForm({
+    defaultValue, minLength, validateOnChange, validateOnBlur,
+    hideLabel, label, type,
+  });
 
   return (
     <form
@@ -83,7 +86,8 @@ export function InputTextForm(props: Props): JSX.Element {
           cancelLabel={cancelButtonLabel ?? i18n.cancel}
           isSubmitting={isSubmitting}
           isSubmitDisabled={
-            isSubmitting || (validateOnChange && !form.isValid())
+            showSubmitButton &&
+            (isSubmitting || (validateOnChange && !form.isValid()))
           }
           onCancel={onCancel}
         />

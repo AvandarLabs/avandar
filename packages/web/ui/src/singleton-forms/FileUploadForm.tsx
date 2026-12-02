@@ -49,11 +49,15 @@ const SUBMIT_BOX_STYLE = { alignSelf: "flex-end", flexShrink: 0 };
  * If you're using multiple file upload fields, use Mantine's `useForm` hook
  * instead of multiple FileUploadField components.
  */
-export function FileUploadForm(props: Props): JSX.Element {
-  const {
-    clearable = true, accept, onSubmit, isSubmitting = false,
-    submitButtonLabel, fullWidth, ...fileInputProps
-  } = props;
+export function FileUploadForm({
+  clearable = true,
+  accept,
+  onSubmit,
+  isSubmitting = false,
+  submitButtonLabel,
+  fullWidth,
+  ...fileInputProps
+}: Props): JSX.Element {
   const i18n = useI18nMessages();
   const { form, submitBtnRef, onFormSubmit, isSubmitDisabled } =
     useFileUploadForm(onSubmit);

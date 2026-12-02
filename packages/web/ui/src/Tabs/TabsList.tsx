@@ -27,44 +27,46 @@ type Props<TabId extends string> = {
 };
 
 /** Renders the tab list strip, active floating indicator, and right section. */
-export function TabsList<TabId extends string>(
-  props: Props<TabId>,
-): JSX.Element {
+export function TabsList<TabId extends string>({
+  tabIds, currentTab, renderTabHeader, isFloating, isSmall, listClassName,
+  listRightSection, withActiveIndicator, indicatorRemountKey, tabListRef,
+  setTabListRef, tabItemRefs, tabItemRefCallbacks,
+}: Props<TabId>): JSX.Element {
   return (
     <MantineTabs.List
-      mb={props.isFloating ? undefined : "xs"}
-      ref={props.setTabListRef}
+      mb={isFloating ? undefined : "xs"}
+      ref={setTabListRef}
       pos="relative"
       className={clsx(
-        props.isFloating && classes.list,
-        props.listRightSection !== undefined && classes.listWithRightSection,
-        props.listClassName,
+        isFloating && classes.list,
+        listRightSection !== undefined && classes.listWithRightSection,
+        listClassName,
       )}
-      style={props.isFloating ? undefined : UNDERLINE_LIST_STYLE}
+      style={isFloating ? undefined : UNDERLINE_LIST_STYLE}
     >
-      {props.tabIds.map((tabId) => {
+      {tabIds.map((tabId) => {
         return (
           <TabsHeaderItem
             key={tabId}
             tabId={tabId}
-            isActive={props.currentTab === tabId}
-            isFloating={props.isFloating}
-            isSmall={props.isSmall}
-            renderTabHeader={props.renderTabHeader}
-            tabRef={props.tabItemRefCallbacks[tabId]}
+            isActive={currentTab === tabId}
+            isFloating={isFloating}
+            isSmall={isSmall}
+            renderTabHeader={renderTabHeader}
+            tabRef={tabItemRefCallbacks[tabId]}
           />
         );
       })}
-      {props.withActiveIndicator ? (
+      {withActiveIndicator ? (
         <TabsActiveIndicator
-          indicatorRemountKey={props.indicatorRemountKey}
-          target={props.tabItemRefs[props.currentTab]}
-          parent={props.tabListRef}
-          isFloating={props.isFloating}
+          indicatorRemountKey={indicatorRemountKey}
+          target={tabItemRefs[currentTab]}
+          parent={tabListRef}
+          isFloating={isFloating}
         />
       ) : null}
-      {props.listRightSection !== undefined ? (
-        <div className={classes.listRightSection}>{props.listRightSection}</div>
+      {listRightSection !== undefined ? (
+        <div className={classes.listRightSection}>{listRightSection}</div>
       ) : null}
     </MantineTabs.List>
   );

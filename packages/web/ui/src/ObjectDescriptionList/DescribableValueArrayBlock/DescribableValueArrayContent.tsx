@@ -23,50 +23,47 @@ type Props<T, RootData extends GenericRootData> = {
   rootData: RootData;
   onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
   parentPrimitiveRenderOptions: Partial<
-    PrimitiveValueRenderOptions<PrimitiveValue, RootData>
+    PrimitiveValueRenderOptions<unknown, RootData>
   >;
-  objectOrNestedArrayRenderOptions: Record<string, unknown>;
+  objectArrayRenderOptions: ObjectArrayRenderOptions<
+    DescribableObject,
+    RootData
+  >;
+  nestedArrayRenderOptions: NestedArrayRenderOptions<T, RootData>;
 };
 
 /** Renders partitioned primitive, object, and nested array blocks. */
 export function DescribableValueArrayContent<
   T,
   RootData extends GenericRootData,
->(props: Props<T, RootData>): JSX.Element {
-  const {
-    maxItemsCount, maxHeight, customRenderedArray, rootData, onSubmitChange,
-    parentPrimitiveRenderOptions, objectOrNestedArrayRenderOptions,
-  } = props;
+>({
+  primitiveValues, describableObjects, describableValueArrays, maxItemsCount,
+  maxHeight, customRenderedArray, rootData, onSubmitChange,
+  parentPrimitiveRenderOptions, objectArrayRenderOptions,
+  nestedArrayRenderOptions,
+}: Props<T, RootData>): JSX.Element {
   const contentBlock =
     customRenderedArray !== undefined ? customRenderedArray : (
       <Stack>
         <PrimitiveFieldValueArrayBlock
-          values={props.primitiveValues}
+          values={primitiveValues}
           maxItemsCount={maxItemsCount}
           rootData={rootData}
           {...parentPrimitiveRenderOptions}
         />
         <ObjectArrayBlock
-          values={props.describableObjects}
+          values={describableObjects}
           maxItemsCount={maxItemsCount}
           rootData={rootData}
           onSubmitChange={onSubmitChange}
-          // oxlint-disable-next-line eslint-js/max-len -- Generic JSX cast
-          {...(objectOrNestedArrayRenderOptions as unknown as ObjectArrayRenderOptions<
-            DescribableObject,
-            RootData
-          >)}
+          {...objectArrayRenderOptions}
         />
         <NestedArraysBlock
-          values={props.describableValueArrays}
+          values={describableValueArrays}
           maxItemsCount={maxItemsCount}
           rootData={rootData}
           onSubmitChange={onSubmitChange}
-          // oxlint-disable-next-line eslint-js/max-len -- Generic JSX cast
-          {...(objectOrNestedArrayRenderOptions as unknown as NestedArrayRenderOptions<
-            T,
-            RootData
-          >)}
+          {...nestedArrayRenderOptions}
         />
       </Stack>
     );

@@ -40,33 +40,56 @@ function _getChildRenderOptions<
   T extends DescribableObject,
   RootData extends GenericRootData,
 >(
-  props: Props<T, RootData>,
+  parentPrimitiveValueRenderOptions: Props<
+    T,
+    RootData
+  >["parentPrimitiveValueRenderOptions"],
+  renderOptions: Props<T, RootData>["renderOptions"],
   key: StringKeyOf<T>,
 ): AnyDescribableValueRenderOptions {
   return {
-    ...props.parentPrimitiveValueRenderOptions,
-    ...(props.renderOptions?.itemRenderOptions ?? {}),
-    ...(props.renderOptions?.keyRenderOptions?.[key] ?? {}),
+    ...parentPrimitiveValueRenderOptions,
+    ...(renderOptions?.itemRenderOptions ?? {}),
+    ...(renderOptions?.keyRenderOptions?.[key] ?? {}),
   } as AnyDescribableValueRenderOptions;
+}
+
+function _getItemLabel<
+  T extends DescribableObject,
+  RootData extends GenericRootData,
+>(
+  key: StringKeyOf<T>,
+  data: T,
+  rootData: RootData,
+  transformKey: (rawKey: string) => string,
+  renderObjectKeyLabel?: Props<T, RootData>["renderObjectKeyLabel"],
+): ReactNode {
+  const customLabel = renderObjectKeyLabel?.(key, data, rootData);
+  return customLabel === undefined ? transformKey(String(key)) : customLabel;
 }
 
 /** Renders ordered key/value rows inside a `DescriptionList`. */
 export function ObjectDescriptionListItems<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(props: Props<T, RootData>): JSX.Element {
-  const { data, rootData, orderedKeys, maxHeight, customRenderedObject } =
-    props;
-  const transformKey = getObjectKeyTransformFn(props.renderObjectKeyTransform);
+>({
+  data, rootData, orderedKeys, maxHeight, customRenderedObject,
+  parentPrimitiveValueRenderOptions, renderOptions, renderObjectKeyValue,
+  renderObjectKeyLabel, renderObjectKeyTransform, onSubmitChange,
+}: Props<T, RootData>): JSX.Element {
+  const transformKey = getObjectKeyTransformFn(renderObjectKeyTransform);
   const contentBlock = customRenderedObject !== undefined ? (
     <>{customRenderedObject}</>
   ) : (
     <DescriptionList>
       {orderedKeys.map((key) => {
-        const customContent = props.renderObjectKeyValue?.(key, data, rootData);
-        const customLabel = props.renderObjectKeyLabel?.(key, data, rootData);
-        const label =
-          customLabel === undefined ? transformKey(String(key)) : customLabel;
+        const customContent = renderObjectKeyValue?.(key, data, rootData);
+        const label = _getItemLabel(
+          key, data, rootData, transformKey, renderObjectKeyLabel,
+        );
+        const childOptions = _getChildRenderOptions(
+          parentPrimitiveValueRenderOptions, renderOptions, key,
+        );
         return (
           <DescriptionList.Item key={key} label={label}>
             {customContent === undefined ? (
@@ -75,8 +98,8 @@ export function ObjectDescriptionListItems<
                 value={data[key]}
                 rootData={rootData}
                 parentObject={data}
-                onSubmitChange={props.onSubmitChange}
-                {..._getChildRenderOptions(props, key)}
+                onSubmitChange={onSubmitChange}
+                {...childOptions}
               />
             ) : customContent}
           </DescriptionList.Item>
@@ -85,9 +108,7 @@ export function ObjectDescriptionListItems<
     </DescriptionList>
   );
 
-  return maxHeight === undefined ? (
-    <>{contentBlock}</>
-  ) : (
+  return maxHeight === undefined ? <>{contentBlock}</> : (
     <ScrollArea.Autosize mah={maxHeight} type="auto">
       {contentBlock}
     </ScrollArea.Autosize>

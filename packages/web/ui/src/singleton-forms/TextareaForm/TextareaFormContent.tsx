@@ -34,30 +34,35 @@ type Props = {
 };
 
 /** Renders the textarea input and action buttons row for `TextareaForm`. */
-export function TextareaFormContent(props: Props): JSX.Element {
+export function TextareaFormContent({
+  formId, asField, required, label, hideLabel, inputWidth, textareaKey,
+  textareaInputProps, onTextareaKeyDown, moreTextareaProps, showSubmitButton,
+  showCancelButton, submitLabel, cancelLabel, shortcutText, isSubmitting,
+  isSubmitDisabled, onFieldSubmit, onCancel,
+}: Props): JSX.Element {
   return (
     <Group gap="xs" align="start" wrap="wrap">
       <Textarea
-        key={props.textareaKey}
-        {...props.textareaInputProps}
-        required={props.required}
-        label={props.hideLabel ? undefined : props.label}
-        style={{ width: props.inputWidth }}
-        onKeyDown={props.onTextareaKeyDown}
-        {...props.moreTextareaProps}
+        key={textareaKey}
+        {...textareaInputProps}
+        required={required}
+        label={hideLabel ? undefined : label}
+        style={{ width: inputWidth }}
+        onKeyDown={onTextareaKeyDown}
+        {...moreTextareaProps}
       />
       <TextareaFormActions
-        formId={props.formId}
-        asField={props.asField}
-        showSubmitButton={props.showSubmitButton}
-        showCancelButton={props.showCancelButton}
-        submitLabel={props.submitLabel}
-        cancelLabel={props.cancelLabel}
-        shortcutText={props.shortcutText}
-        isSubmitting={props.isSubmitting}
-        isSubmitDisabled={props.isSubmitDisabled}
-        onFieldSubmit={props.onFieldSubmit}
-        onCancel={props.onCancel}
+        formId={formId}
+        asField={asField}
+        showSubmitButton={showSubmitButton}
+        showCancelButton={showCancelButton}
+        submitLabel={submitLabel}
+        cancelLabel={cancelLabel}
+        shortcutText={shortcutText}
+        isSubmitting={isSubmitting}
+        isSubmitDisabled={isSubmitDisabled}
+        onFieldSubmit={onFieldSubmit}
+        onCancel={onCancel}
       />
     </Group>
   );

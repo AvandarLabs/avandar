@@ -1,5 +1,10 @@
 import type { AlertProps, TextProps, TitleOrder } from "@mantine/core";
 
+/**
+ * Props accepted by `Callout` and its color variants, customizing heading
+ * level, typography sizes, optional message text, and underlying Mantine
+ * `AlertProps`.
+ */
 export type CalloutProps = {
   title?: string;
   titleSize?: TextProps["size"];

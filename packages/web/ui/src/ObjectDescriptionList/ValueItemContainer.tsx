@@ -1,3 +1,5 @@
+import { constant } from "@avandar/utils";
+import { match } from "ts-pattern";
 import { CollectionValueItemContainer } from "./CollectionValueItemContainer";
 import { PrimitiveValueItem } from "./PrimitiveValueItem/PrimitiveValueItem";
 import { UnknownValueItemContainer } from "./UnknownValueItemContainer";
@@ -62,23 +64,29 @@ type Props<RootData extends GenericRootData> = {
 export function ValueItemContainer<RootData extends GenericRootData>(
   props: Props<RootData>,
 ): JSX.Element | null {
-  if (props.type === "primitive") {
-    const {
-      type: _t, value, rootData, parentObject, onChange, ...rest
-    } = props;
-    return (
-      <PrimitiveValueItem
-        value={value}
-        onChange={onChange}
-        rootData={rootData}
-        parentObject={parentObject}
-        {...rest}
-      />
-    );
-  }
-  if (props.type === "array" || props.type === "object") {
-    return <CollectionValueItemContainer {...props} />;
-  }
-  const { type: _t, ...unknownProps } = props;
-  return <UnknownValueItemContainer {...unknownProps} />;
+  return match(props)
+    .with(
+      { type: "primitive" },
+      ({ type: _t, value, rootData, parentObject, onChange, ...rest }) => {
+        return (
+          <PrimitiveValueItem
+            value={value}
+            onChange={onChange}
+            rootData={rootData}
+            parentObject={parentObject}
+            {...rest}
+          />
+        );
+      },
+    )
+    .with({ type: "array" }, (arrayProps) => {
+      return <CollectionValueItemContainer {...arrayProps} />;
+    })
+    .with({ type: "object" }, (objectProps) => {
+      return <CollectionValueItemContainer {...objectProps} />;
+    })
+    .with({ type: "unknown" }, ({ type: _t, ...unknownProps }) => {
+      return <UnknownValueItemContainer {...unknownProps} />;
+    })
+    .exhaustive(constant(null));
 }

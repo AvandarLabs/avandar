@@ -8,6 +8,10 @@ import type { NavLinkProps } from "./NavLink";
 import type { MantineColor } from "@mantine/core";
 import type { Key, ReactNode } from "react";
 
+/**
+ * One item rendered inside `NavLinkList`: either a keyed `NavLink` descriptor
+ * or a styled loading placeholder row.
+ */
 export type NavLinkListEntry =
   | (NavLinkProps & { key: Key })
   | { loadingText: ReactNode; style: NavLinkProps["style"] };

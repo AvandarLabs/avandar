@@ -83,17 +83,29 @@ type Props<TabId extends string> = {
   wrapPanels?: (panels: ReactNode) => ReactNode;
 } & Omit<MantineTabsProps, "variant" | "children" | "value" | "onChange">;
 
+function _buildTabPanelItems<TabId extends string>(
+  tabIds: readonly [TabId, ...TabId[]],
+  renderTabPanel: TabPanelRenderer<TabId>,
+): Array<{ tabId: TabId; content: ReactNode }> {
+  return tabIds.map((tabId) => {
+    const content =
+      typeof renderTabPanel === "function"
+        ? renderTabPanel(tabId)
+        : renderTabPanel[tabId](tabId);
+    return { tabId, content };
+  });
+}
+
 /**
  * A wrapper around Mantine Tabs that provides a consistent interface for
  * rendering tab headers and panels with an animated floating indicator.
  */
-export function Tabs<TabId extends string>(props: Props<TabId>): JSX.Element {
-  const {
-    tabIds, renderTabHeader, renderTabPanel, indicatorVariant = "floating",
-    size = "md", value, onTabChange, indicatorRemountKey = 0, listRightSection,
-    withActiveIndicator = true, wrapPanels, classNames: tabsClassNames,
-    ...restProps
-  } = props;
+export function Tabs<TabId extends string>({
+  tabIds, renderTabHeader, renderTabPanel, indicatorVariant = "floating",
+  size = "md", value, onTabChange, indicatorRemountKey = 0, listRightSection,
+  withActiveIndicator = true, wrapPanels, classNames: tabsClassNames,
+  ...restProps
+}: Props<TabId>): JSX.Element {
   const tabsClassNamesObj =
     typeof tabsClassNames === "function" ? undefined : tabsClassNames;
   const { currentTab, onSelectTab, ...tabRefs } = useTabItemRefs(
@@ -101,6 +113,8 @@ export function Tabs<TabId extends string>(props: Props<TabId>): JSX.Element {
     value,
     onTabChange,
   );
+  // Evaluate panel renderers before headers and `wrapPanels` to preserve order.
+  const panelItems = _buildTabPanelItems(tabIds, renderTabPanel);
 
   return (
     <MantineTabs
@@ -122,11 +136,7 @@ export function Tabs<TabId extends string>(props: Props<TabId>): JSX.Element {
         indicatorRemountKey={indicatorRemountKey}
         {...tabRefs}
       />
-      <TabsPanels
-        tabIds={tabIds}
-        renderTabPanel={renderTabPanel}
-        wrapPanels={wrapPanels}
-      />
+      <TabsPanels panelItems={panelItems} wrapPanels={wrapPanels} />
     </MantineTabs>
   );
 }
