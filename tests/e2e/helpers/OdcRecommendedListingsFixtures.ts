@@ -44,14 +44,19 @@ const E2E_PIPELINE_NAME = "e2e-odc-recommended-listings";
 const E2E_API_BASE_URL = "https://e2e-gho-fixture.invalid/api";
 
 /** A made-up word in both seeded listings' names and in no real one. */
-export const ODC_RECOMMENDED_SEARCH_WORD = "quellbrook";
+const ODC_RECOMMENDED_SEARCH_WORD = "quellbrook";
 
 /** The public bucket the pipeline server writes Parquet copies to. */
 const OPEN_DATA_BUCKET = "opendata";
 
-export const ODC_RECOMMENDED_INDICATOR_ROW_COUNT = 4;
+/** Row count seeded for the indicator fixture listing. */
+const ODC_RECOMMENDED_INDICATOR_ROW_COUNT = 4;
 
-export const ODC_RECOMMENDED_DIMENSION_LISTING: SeedOdcRecommendedListing = {
+/**
+ * Lookup dimension listing (`DIMENSION/COUNTRY`) recommended alongside the
+ * indicator listing so users can decode its `SpatialDim` country codes.
+ */
+const ODC_RECOMMENDED_DIMENSION_LISTING: SeedOdcRecommendedListing = {
   displayName: "Quellbrook country codes",
   externalDatasetId: "DIMENSION/COUNTRY",
   apiResourceId: "DIMENSION/COUNTRY/DimensionValues",
@@ -74,7 +79,12 @@ export const ODC_RECOMMENDED_DIMENSION_LISTING: SeedOdcRecommendedListing = {
   companionListings: [],
 };
 
-export const ODC_RECOMMENDED_INDICATOR_LISTING: SeedOdcRecommendedListing = {
+/**
+ * Active indicator listing (`WHS3_62`) that declares
+ * `ODC_RECOMMENDED_DIMENSION_LISTING` as a lookup companion to drive the
+ * recommended-listing flow.
+ */
+const ODC_RECOMMENDED_INDICATOR_LISTING: SeedOdcRecommendedListing = {
   displayName: "Quellbrook measles cases",
   externalDatasetId: "WHS3_62",
   apiResourceId: "WHS3_62",
@@ -123,9 +133,9 @@ async function _buildCopyPart(rowsSql: string): Promise<Uint8Array> {
 
 /** Removes every object in one `opendata` folder. */
 async function _removeCopyFolder(
-  admin: AdminClient,
-  folderPath: string,
+  options: Readonly<{ admin: AdminClient; folderPath: string }>,
 ): Promise<void> {
+  const { admin, folderPath } = options;
   const { data: objects, error: listError } = await admin.storage
     .from(OPEN_DATA_BUCKET)
     .list(folderPath);
@@ -149,9 +159,9 @@ async function _removeCopyFolder(
 
 /** Deletes the datasets any workspace added from the given listings. */
 async function _deleteDatasetsAddedFrom(
-  admin: AdminClient,
-  listingIds: readonly string[],
+  options: Readonly<{ admin: AdminClient; listingIds: readonly string[] }>,
 ): Promise<void> {
+  const { admin, listingIds } = options;
   const { data: sources, error: sourcesError } = await admin
     .from("datasets__open_data")
     .select("dataset_id")
@@ -182,7 +192,7 @@ async function _deleteDatasetsAddedFrom(
  * columns go with them. Deleting a listing deletes its open-data source rows
  * but not the datasets they belong to, so the datasets go first.
  */
-export async function deleteOdcRecommendedFixtures(
+async function _deleteOdcRecommendedFixtures(
   admin: AdminClient,
 ): Promise<void> {
   const { data: listings, error: listingsError } = await admin
@@ -198,10 +208,13 @@ export async function deleteOdcRecommendedFixtures(
   const listingIds = listings.map((listing) => {
     return listing.id;
   });
-  await _deleteDatasetsAddedFrom(admin, listingIds);
+  await _deleteDatasetsAddedFrom({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {
-      await _removeCopyFolder(admin, listing.parquet_cache_folder_path);
+      await _removeCopyFolder({
+        admin,
+        folderPath: listing.parquet_cache_folder_path,
+      });
     }
   }
   const { error: deleteError } = await admin
@@ -215,12 +228,15 @@ export async function deleteOdcRecommendedFixtures(
 
 /** Uploads a listing's one-part copy and returns the folder it is in. */
 async function _uploadCopy(
-  admin: AdminClient,
-  options: Readonly<{ listingId: string; part: Uint8Array }>,
+  options: Readonly<{
+    admin: AdminClient;
+    listingId: string;
+    part: Uint8Array;
+  }>,
 ): Promise<string> {
   const folderPath = `catalog-cache/${options.listingId}/${crypto.randomUUID()}`;
   const [partPath] = buildParquetCachePartPaths({ folderPath, partCount: 1 });
-  const { error } = await admin.storage
+  const { error } = await options.admin.storage
     .from(OPEN_DATA_BUCKET)
     .upload(partPath!, options.part, {
       contentType: "application/vnd.apache.parquet",
@@ -234,13 +250,13 @@ async function _uploadCopy(
 
 /** Inserts a listing's relation columns, in order. */
 async function _insertRelationColumns(
-  admin: AdminClient,
   options: Readonly<{
+    admin: AdminClient;
     listingId: string;
     columns: readonly SeedOdcRecommendedColumn[];
   }>,
 ): Promise<void> {
-  const { error } = await admin
+  const { error } = await options.admin
     .from("data_catalog_listings__relation_columns")
     .insert(
       options.columns.map((column, columnIndex) => {
@@ -263,13 +279,16 @@ async function _insertRelationColumns(
  * has already built. The build itself is the pipeline server's work and is
  * tested there. This spec covers what a user does with built copies.
  */
-export async function seedOdcRecommendedListing(
-  admin: AdminClient,
-  listing: SeedOdcRecommendedListing,
+async function _seedOdcRecommendedListing(
+  options: Readonly<{
+    admin: AdminClient;
+    listing: SeedOdcRecommendedListing;
+  }>,
 ): Promise<void> {
+  const { admin, listing } = options;
   const listingId = crypto.randomUUID();
   const part = await _buildCopyPart(listing.rowsSql);
-  const folderPath = await _uploadCopy(admin, { listingId, part });
+  const folderPath = await _uploadCopy({ admin, listingId, part });
   const { error: listingError } = await admin
     .from("data_catalog_listings")
     .insert({
@@ -298,8 +317,40 @@ export async function seedOdcRecommendedListing(
   if (listingError) {
     throw new Error(`e2e listing insert: ${listingError.message}`);
   }
-  await _insertRelationColumns(admin, {
+  await _insertRelationColumns({
+    admin,
     listingId,
     columns: listing.columns,
   });
 }
+
+/**
+ * Fixture records and setup/cleanup helpers for the ODC recommended listings
+ * E2E spec.
+ */
+export const OdcRecommendedListingsFixtures = {
+  /** A made-up word in both seeded listings' names and in no real one. */
+  SEARCH_WORD: ODC_RECOMMENDED_SEARCH_WORD,
+  /** Number of rows seeded in the indicator fixture listing. */
+  INDICATOR_ROW_COUNT: ODC_RECOMMENDED_INDICATOR_ROW_COUNT,
+  /**
+   * Lookup dimension listing (`DIMENSION/COUNTRY`) recommended alongside the
+   * indicator listing so users can decode its `SpatialDim` country codes.
+   */
+  DIMENSION_LISTING: ODC_RECOMMENDED_DIMENSION_LISTING,
+  /**
+   * Active indicator listing (`WHS3_62`) that declares `DIMENSION_LISTING` as
+   * a lookup companion to drive the recommended-listing flow.
+   */
+  INDICATOR_LISTING: ODC_RECOMMENDED_INDICATOR_LISTING,
+  /**
+   * Deletes everything this spec seeds or creates: datasets added from its
+   * listings, Parquet copies in Storage, and the listings themselves.
+   */
+  deleteFixtures: _deleteOdcRecommendedFixtures,
+  /**
+   * Seeds an OData listing in the fixture drive whose Parquet copy is already
+   * built.
+   */
+  seedListing: _seedOdcRecommendedListing,
+};

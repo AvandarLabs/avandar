@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { TablesInsert } from "$/types/database.types";
+
+type DefaultCaseTypeStatusInsert = Omit<
+  TablesInsert<"concept_statuses">,
+  "concept_id" | "workspace_id"
+>;
 
 async function _lookupWorkspaceOwnerId(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
@@ -21,7 +27,9 @@ async function _lookupWorkspaceOwnerId(options: {
   return workspaceRow.owner_id;
 }
 
-function _buildDefaultCaseTypeStatuses(activeStatusId: string) {
+function _buildDefaultCaseTypeStatuses(
+  activeStatusId: string,
+): DefaultCaseTypeStatusInsert[] {
   return [
     {
       id: activeStatusId,

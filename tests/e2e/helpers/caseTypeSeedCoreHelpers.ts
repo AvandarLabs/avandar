@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { TablesInsert } from "$/types/database.types";
 
 /** A seeded case type and its two statuses' ids. */
 export type SeededCaseType = {
@@ -72,7 +73,7 @@ function _buildSeedStatuses(
     conceptId: string;
     statusIds: SeededCaseType["statusIdsByName"];
   }>,
-) {
+): Array<TablesInsert<"concept_statuses">> {
   const { workspaceId, conceptId, statusIds } = options;
   return [
     {
@@ -102,7 +103,7 @@ function _buildSeedAttributeRow(
     conceptId: string;
     attribute: SeedCaseTypeAttribute;
   }>,
-) {
+): TablesInsert<"concept_attributes"> {
   const { workspaceId, conceptId, attribute } = options;
   return {
     id: attribute.id,
@@ -128,7 +129,7 @@ function _buildSeedMappingRow(
     datasetId: string;
     attribute: SeedCaseTypeAttribute;
   }>,
-) {
+): TablesInsert<"attribute_mappings__dataset_column"> {
   const { workspaceId, datasetId, attribute } = options;
   return {
     workspace_id: workspaceId,

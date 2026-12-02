@@ -258,9 +258,9 @@ test.describe("combining datasets with a crosswalk", () => {
     // Both sex lists were embedded: 1/2/9 for Kings and as the primary list
     // Queens' M/F/U codes are reconciled to, and M/F/U itself.
     expect(combined.compiledCodeListCount).toBe(2);
-    await expectCombinedDatasetColumns(
-      crosswalkSources.admin,
-      combined.outputDatasetId,
-    );
+    await expectCombinedDatasetColumns({
+      admin: crosswalkSources.admin,
+      datasetId: combined.outputDatasetId,
+    });
   });
 });

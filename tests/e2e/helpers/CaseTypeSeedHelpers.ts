@@ -3,9 +3,12 @@ import {
   deleteSeededCaseType,
   getDatasetColumnIdForCaseTypeSeed,
   seedCaseTypeWithAttributes,
-} from "./caseTypeSeedCore";
+} from "./caseTypeSeedCoreHelpers";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
-import type { SeedCaseTypeAttribute, SeededCaseType } from "./caseTypeSeedCore";
+import type {
+  SeedCaseTypeAttribute,
+  SeededCaseType,
+} from "./caseTypeSeedCoreHelpers";
 
 export type { SeededCaseType };
 

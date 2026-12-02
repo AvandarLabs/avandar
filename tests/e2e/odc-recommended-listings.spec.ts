@@ -1,13 +1,6 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
-import {
-  deleteOdcRecommendedFixtures,
-  ODC_RECOMMENDED_DIMENSION_LISTING,
-  ODC_RECOMMENDED_INDICATOR_LISTING,
-  ODC_RECOMMENDED_INDICATOR_ROW_COUNT,
-  ODC_RECOMMENDED_SEARCH_WORD,
-  seedOdcRecommendedListing,
-} from "./helpers/odcRecommendedListingsFixtures";
+import { OdcRecommendedListingsFixtures } from "./helpers/OdcRecommendedListingsFixtures";
 import { refreshCatalogFacetCounts } from "./helpers/refreshCatalogFacetCounts";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
@@ -24,12 +17,14 @@ async function _openIndicatorListing(
   await page.getByRole("tab", { name: "Open data" }).click();
   await page
     .getByRole("textbox", { name: "Search open data" })
-    .fill(ODC_RECOMMENDED_SEARCH_WORD, { timeout: LONG_WAIT });
+    .fill(OdcRecommendedListingsFixtures.SEARCH_WORD, { timeout: LONG_WAIT });
   await page
     .getByRole("region", { name: "Results" })
     .getByRole("listbox", { name: "Open datasets" })
     .getByRole("option", {
-      name: new RegExp(ODC_RECOMMENDED_INDICATOR_LISTING.displayName),
+      name: new RegExp(
+        OdcRecommendedListingsFixtures.INDICATOR_LISTING.displayName,
+      ),
     })
     .click();
 }
@@ -42,7 +37,9 @@ function _recommendedRow(page: Page): Locator {
       has: page.getByRole("heading", { name: "Recommended with this dataset" }),
     })
     .getByRole("listitem")
-    .filter({ hasText: ODC_RECOMMENDED_DIMENSION_LISTING.displayName });
+    .filter({
+      hasText: OdcRecommendedListingsFixtures.DIMENSION_LISTING.displayName,
+    });
 }
 
 test.describe("ODC recommended listings", () => {
@@ -50,15 +47,21 @@ test.describe("ODC recommended listings", () => {
     const admin = createSupabaseAdminClient();
     // A killed earlier run cannot clean up after itself, so its listings
     // would turn up in this run's search.
-    await deleteOdcRecommendedFixtures(admin);
-    await seedOdcRecommendedListing(admin, ODC_RECOMMENDED_DIMENSION_LISTING);
-    await seedOdcRecommendedListing(admin, ODC_RECOMMENDED_INDICATOR_LISTING);
+    await OdcRecommendedListingsFixtures.deleteFixtures(admin);
+    await OdcRecommendedListingsFixtures.seedListing({
+      admin,
+      listing: OdcRecommendedListingsFixtures.DIMENSION_LISTING,
+    });
+    await OdcRecommendedListingsFixtures.seedListing({
+      admin,
+      listing: OdcRecommendedListingsFixtures.INDICATOR_LISTING,
+    });
     await refreshCatalogFacetCounts(admin);
   });
 
   test.afterEach(async () => {
     const admin = createSupabaseAdminClient();
-    await deleteOdcRecommendedFixtures(admin);
+    await OdcRecommendedListingsFixtures.deleteFixtures(admin);
     await refreshCatalogFacetCounts(admin);
   });
 
@@ -66,6 +69,10 @@ test.describe("ODC recommended listings", () => {
     page,
     e2eWorkerDb,
   }) => {
+    const dimensionDisplayName =
+      OdcRecommendedListingsFixtures.DIMENSION_LISTING.displayName;
+    const indicatorDisplayName =
+      OdcRecommendedListingsFixtures.INDICATOR_LISTING.displayName;
     await signInWithEmailPassword(page, {
       email: e2eWorkerDb.primaryUser.email,
       password: e2eWorkerDb.primaryUser.password,
@@ -79,7 +86,7 @@ test.describe("ODC recommended listings", () => {
     const recommendedRow = _recommendedRow(page);
     await expect(
       recommendedRow.getByRole("button", {
-        name: ODC_RECOMMENDED_DIMENSION_LISTING.displayName,
+        name: dimensionDisplayName,
         exact: true,
       }),
     ).toBeVisible({ timeout: MEDIUM_WAIT });
@@ -90,7 +97,7 @@ test.describe("ODC recommended listings", () => {
     ).toBeVisible();
     await expect(
       recommendedRow.getByRole("button", {
-        name: `Add ${ODC_RECOMMENDED_DIMENSION_LISTING.displayName} to workspace`,
+        name: `Add ${dimensionDisplayName} to workspace`,
       }),
     ).toBeVisible();
     await recommendedRow.scrollIntoViewIfNeeded();
@@ -102,12 +109,12 @@ test.describe("ODC recommended listings", () => {
       .getByRole("button", { name: "Add dataset to workspace" })
       .click();
     const addedNotification = page.getByRole("alert").filter({
-      hasText: `"${ODC_RECOMMENDED_INDICATOR_LISTING.displayName}" is now in`,
+      hasText: `"${indicatorDisplayName}" is now in`,
     });
     await expect(addedNotification).toBeVisible({ timeout: MEDIUM_WAIT });
     await expect(
       addedNotification.getByText(
-        `Recommended with it: ${ODC_RECOMMENDED_DIMENSION_LISTING.displayName}`,
+        `Recommended with it: ${dimensionDisplayName}`,
       ),
     ).toBeVisible();
     await page.screenshot({
@@ -119,7 +126,7 @@ test.describe("ODC recommended listings", () => {
       .click();
     await expect(
       page.getByRole("alert").filter({
-        hasText: `"${ODC_RECOMMENDED_DIMENSION_LISTING.displayName}" is now in`,
+        hasText: `"${dimensionDisplayName}" is now in`,
       }),
     ).toBeVisible({ timeout: MEDIUM_WAIT });
     await expect(recommendedRow.getByText("In your workspace")).toBeVisible({
@@ -131,14 +138,16 @@ test.describe("ODC recommended listings", () => {
 
     await page
       .getByRole("link", {
-        name: ODC_RECOMMENDED_INDICATOR_LISTING.displayName,
+        name: indicatorDisplayName,
         exact: true,
       })
       .click();
     // The count is a COUNT(*) over the data loaded from the copy.
     await expect(
       page.getByText(
-        new RegExp(`^Open data.*\\b${ODC_RECOMMENDED_INDICATOR_ROW_COUNT} rows`),
+        new RegExp(
+          `^Open data.*\\b${OdcRecommendedListingsFixtures.INDICATOR_ROW_COUNT} rows`,
+        ),
       ),
     ).toBeVisible({ timeout: LONG_WAIT });
   });

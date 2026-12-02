@@ -11,7 +11,7 @@ function _buildSeededDataVizTileConfig(options: {
   dashboardName: string;
   tileId: string;
   tilePrompt: string;
-}) {
+}): ReturnType<typeof DashboardSeedHelpers.makeDashboardConfigFromContent> {
   return DashboardSeedHelpers.makeDashboardConfigFromContent({
     title: options.dashboardName,
     content: [

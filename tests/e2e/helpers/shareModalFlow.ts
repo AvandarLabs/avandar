@@ -140,6 +140,10 @@ export async function toggleRequiresAppAccess(options: {
   await expect(checkbox).toBeChecked({ checked: on, timeout: MEDIUM_WAIT });
 }
 
+function _normalizeSummaryText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
 /** Asserts the share summary line contains each expected substring. */
 export async function expectShareSummaryText(
   page: Page,
@@ -149,9 +153,19 @@ export async function expectShareSummaryText(
     name: "Share summary",
   });
   await expect(summary).toBeVisible({ timeout: MEDIUM_WAIT });
-  for (const substring of substrings) {
-    await expect(summary).toContainText(substring, { timeout: MEDIUM_WAIT });
-  }
+  await expect
+    .poll(
+      async () => {
+        const summaryText = _normalizeSummaryText(
+          (await summary.textContent()) ?? "",
+        );
+        return substrings.filter((substring) => {
+          return !summaryText.includes(_normalizeSummaryText(substring));
+        });
+      },
+      { timeout: MEDIUM_WAIT },
+    )
+    .toEqual([]);
 }
 
 /**

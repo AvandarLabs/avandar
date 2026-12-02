@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { SubscriptionModule } from "$/models/Subscription/SubscriptionModule/SubscriptionModule";
 import type { FeaturePlanType } from "$/models/Subscription/Subscription.types";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { TablesInsert } from "$/types/database.types";
 
 type UpsertPaidSubscriptionForE2EOptions = {
   supabaseAdminClient: AvaSupabaseDBClient;
@@ -16,21 +17,30 @@ type UpsertPaidSubscriptionForE2EResult = {
   polarSubscriptionId: string;
 };
 
-function _buildPaidSubscriptionFields(options: {
+type BuildPaidSubscriptionFieldsOptions = Readonly<{
   workspaceId: string;
   userId: string;
   polarProductId: string;
   polarSubscriptionId: string;
   featurePlanType: FeaturePlanType;
   checkoutEmail: string;
-}) {
+}>;
+
+type WritableSubscriptionFields = Omit<
+  TablesInsert<"subscriptions">,
+  "id" | "created_at" | "updated_at"
+>;
+
+function _buildPaidSubscriptionFields(
+  options: BuildPaidSubscriptionFieldsOptions,
+): WritableSubscriptionFields {
   const startedAt = new Date().toISOString();
   return {
     polar_product_id: options.polarProductId,
     polar_subscription_id: options.polarSubscriptionId,
     subscription_owner_id: options.userId,
     workspace_id: options.workspaceId,
-    subscription_status: "active" as const,
+    subscription_status: "active",
     feature_plan_type: options.featurePlanType,
     started_at: startedAt,
     polar_customer_email: options.checkoutEmail,
@@ -49,7 +59,7 @@ function _buildPaidSubscriptionFields(options: {
 async function _writePaidSubscriptionRow(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
-  polarFields: ReturnType<typeof _buildPaidSubscriptionFields>;
+  polarFields: WritableSubscriptionFields;
 }): Promise<void> {
   const { supabaseAdminClient, workspaceId, polarFields } = options;
   const { data: existingRow, error: lookupError } = await supabaseAdminClient

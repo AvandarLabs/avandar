@@ -90,13 +90,15 @@ export type CrosswalkSourcesFixture = {
 };
 
 async function _readDatasetName(
-  admin: AvaSupabaseDBClient,
-  datasetId: string,
+  options: Readonly<{
+    admin: AvaSupabaseDBClient;
+    datasetId: string;
+  }>,
 ): Promise<string> {
-  const { data } = await admin
+  const { data } = await options.admin
     .from("datasets")
     .select("name")
-    .eq("id", datasetId)
+    .eq("id", options.datasetId)
     .single()
     .throwOnError();
   return data.name;
@@ -175,7 +177,7 @@ async function _importSourceDatasets(options: {
         importedIds.push(datasetId);
       },
     });
-    return { id, name: await _readDatasetName(admin, id) };
+    return { id, name: await _readDatasetName({ admin, datasetId: id }) };
   };
   await signInWithEmailPassword(page, {
     email: e2eWorkerDb.primaryUser.email,
@@ -293,9 +295,12 @@ export async function waitForCombinedCrosswalk(
 
 /** The combined dataset's columns in order, and its one reference binding. */
 export async function expectCombinedDatasetColumns(
-  admin: AvaSupabaseDBClient,
-  datasetId: string,
+  options: Readonly<{
+    admin: AvaSupabaseDBClient;
+    datasetId: string;
+  }>,
 ): Promise<void> {
+  const { admin, datasetId } = options;
   const { data: columns } = await admin
     .from("dataset_columns")
     .select("name")
