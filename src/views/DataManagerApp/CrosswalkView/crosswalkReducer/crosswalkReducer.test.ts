@@ -1239,3 +1239,59 @@ describe("crosswalkReducer: meaning_matches_found", () => {
     ).toBe(mapped);
   });
 });
+
+describe("crosswalkReducer: hidden layouts", () => {
+  it("does not choose a reference when the crosswalk's reference is hidden", () => {
+    const hiddenReference = makeInitialCrosswalkState(
+      {
+        ...CrosswalkDraft.makeEmpty({
+          crosswalkId: CROSSWALK_ID,
+          name: "Measles line lists",
+        }),
+        hiddenLayoutCount: 1,
+      },
+      { isSaved: true },
+    );
+    const next = crosswalkReducer(hiddenReference, {
+      type: "datasets_added",
+      datasetIds: STARTING_DATASETS.map((dataset) => {
+        return dataset.id;
+      }),
+      context: CONTEXT,
+    });
+
+    expect(next.draft.layouts.length).toBeGreaterThan(0);
+    expect(CrosswalkDraft.getReferenceLayout(next.draft)).toBeUndefined();
+  });
+
+  it("refuses to move the reference while a layout is hidden", () => {
+    const seeded = makeSeededState();
+    const hidden = {
+      ...seeded,
+      draft: { ...seeded.draft, hiddenLayoutCount: 1 },
+    };
+
+    expect(canChangeReference(hidden.draft)).toBe(false);
+    expect(
+      crosswalkReducer(hidden, {
+        type: "reference_chosen",
+        layoutId: getLayoutOf(hidden, KINGS_MARCH.id).id,
+      }),
+    ).toBe(hidden);
+  });
+
+  it("keeps every column while a layout is hidden", () => {
+    const seeded = makeSeededState();
+    const hidden = {
+      ...seeded,
+      draft: { ...seeded.draft, hiddenLayoutCount: 2 },
+    };
+
+    expect(
+      crosswalkReducer(hidden, {
+        type: "column_removed",
+        columnId: getColumn(hidden, "sex").id,
+      }),
+    ).toBe(hidden);
+  });
+});

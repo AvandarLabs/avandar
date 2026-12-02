@@ -56,12 +56,16 @@ export function isCrosswalkDirty(state: CrosswalkState): boolean {
 
 /**
  * Whether another layout can become the reference: only while no other
- * layout is mapped, since its confirmed fills were made against this one.
+ * layout is mapped and none is hidden from the user, since their fills
+ * were made against this one.
  */
 export function canChangeReference(draft: CrosswalkDraft.T): boolean {
-  return !draft.layouts.some((layout) => {
-    return !layout.isReference && layout.status === "mapped";
-  });
+  return (
+    draft.hiddenLayoutCount === 0 &&
+    !draft.layouts.some((layout) => {
+      return !layout.isReference && layout.status === "mapped";
+    })
+  );
 }
 
 /** The state with a new draft, forgetting reads of layouts that are gone. */

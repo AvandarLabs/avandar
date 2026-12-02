@@ -93,9 +93,15 @@ function _mergeGroups(
   };
 }
 
-/** Marks the layout that covers the others best as the reference, if none. */
+/**
+ * Marks the layout that covers the others best as the reference, unless
+ * the crosswalk has one already, seen or hidden.
+ */
 function _ensureReference(draft: CrosswalkDraft.T): CrosswalkDraft.T {
-  if (CrosswalkDraft.getReferenceLayout(draft)) {
+  if (
+    CrosswalkDraft.getReferenceLayout(draft) ||
+    CrosswalkDraft.hasHiddenReference(draft)
+  ) {
     return draft;
   }
   const referenceKey = CrosswalkLayout.chooseReferenceLayout(
@@ -492,12 +498,17 @@ export function addColumn(
   return refreshStatuses({ ...draft, columns: [...draft.columns, column] });
 }
 
-/** Removes a column and its fills from every layout, and renumbers the rest. */
+/**
+ * Removes a column and its fills from every layout, and renumbers the rest.
+ * Does nothing while some layouts are hidden from the user, since one of
+ * them may fill the column and the save would refuse.
+ */
 export function removeColumn(
   draft: CrosswalkDraft.T,
   columnId: CrosswalkColumn.Id,
 ): CrosswalkDraft.T {
   if (
+    draft.hiddenLayoutCount > 0 ||
     !draft.columns.some((column) => {
       return column.id === columnId;
     })
