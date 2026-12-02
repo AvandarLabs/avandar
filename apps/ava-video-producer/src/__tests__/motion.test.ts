@@ -271,3 +271,16 @@ test("film periodic helpers preserve negative offsets and exact loop endpoints",
     assert.ok(Math.abs(easing(0.25) - 0.25) < 1e-6);
   });
 });
+
+test("positional compatibility calls dispatch through the current Motion method", async () => {
+  const vocabulary = await import("../motion");
+  const originalMix = vocabulary.Motion.mix;
+  try {
+    vocabulary.Motion.mix = ({ t, from, to }) => {
+      return (from + to) * t + 100;
+    };
+    assert.equal(vocabulary.mix(0.5, 10, 30), 120);
+  } finally {
+    vocabulary.Motion.mix = originalMix;
+  }
+});

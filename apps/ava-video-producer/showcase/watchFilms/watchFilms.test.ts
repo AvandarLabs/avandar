@@ -107,15 +107,17 @@ function _createClock(): ManualClock {
     },
   };
 }
-function _createFakeEventSourceConstructor(streams: FakeStream[]) {
-  return function FakeEventSource(url: string) {
-    const stream: FakeStream & {
-      addEventListener: (
-        _name: string,
-        handler: FakeStream["onMessage"],
-      ) => void;
-      close: () => void;
-    } = {
+type FakeEventSourceStream = FakeStream & {
+  addEventListener: (_name: string, handler: FakeStream["onMessage"]) => void;
+  close: () => void;
+};
+type FakeEventSourceConstructor = (url: string) => FakeEventSourceStream;
+
+function _createFakeEventSourceConstructor(
+  streams: FakeStream[],
+): FakeEventSourceConstructor {
+  return function FakeEventSource(url: string): FakeEventSourceStream {
+    const stream: FakeEventSourceStream = {
       url,
       addEventListener: (_name, handler) => {
         stream.onMessage = handler;
