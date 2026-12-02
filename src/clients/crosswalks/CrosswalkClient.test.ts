@@ -269,3 +269,31 @@ describe("CrosswalkClient.hasUnreadableDatasets", () => {
     ).toBe(false);
   });
 });
+
+describe("CrosswalkClient.countHiddenLayouts", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("asks the RPC about the crosswalk and returns its count", async () => {
+    _resolveWith(2);
+
+    const count = await CrosswalkClient.countHiddenLayouts({
+      crosswalkId: CROSSWALK_ID,
+    });
+
+    expect(count).toBe(2);
+    expect(rpcMock).toHaveBeenCalledWith(
+      "rpc_crosswalks__count_hidden_layouts",
+      { p_crosswalk_id: CROSSWALK_ID },
+    );
+  });
+
+  it("treats an empty answer as no hidden layouts", async () => {
+    _resolveWith(null);
+
+    expect(
+      await CrosswalkClient.countHiddenLayouts({ crosswalkId: CROSSWALK_ID }),
+    ).toBe(0);
+  });
+});

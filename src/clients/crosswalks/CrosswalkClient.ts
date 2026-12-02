@@ -119,6 +119,23 @@ export const CrosswalkClient = createUsableServiceClient(
             .throwOnError();
           return data === true;
         },
+
+        /**
+         * How many of the crosswalk's layouts hold only datasets the caller
+         * cannot open. Only a crosswalk editor can ask. Use it to say such
+         * layouts exist and keep what they depend on locked, for example the
+         * reference layout. Never names the layouts or their columns.
+         */
+        countHiddenLayouts: async (params: {
+          crosswalkId: Crosswalk.Id;
+        }): Promise<number> => {
+          const { data } = await dbClient
+            .rpc("rpc_crosswalks__count_hidden_layouts", {
+              p_crosswalk_id: params.crosswalkId,
+            })
+            .throwOnError();
+          return data ?? 0;
+        },
       };
     },
     mutations: ({ clientLogger, dbClient }) => {
@@ -166,7 +183,7 @@ export const CrosswalkClient = createUsableServiceClient(
     },
   }),
   {
-    queryFns: ["hasUnreadableDatasets"],
+    queryFns: ["hasUnreadableDatasets", "countHiddenLayouts"],
     mutationFns: ["saveContents", "saveCombinedDataset"],
   },
 );
