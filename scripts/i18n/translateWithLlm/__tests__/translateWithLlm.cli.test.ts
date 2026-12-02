@@ -65,6 +65,19 @@ describe("parseArgs", () => {
     }
   });
 
+  it("parses multiline inline --scope= values", () => {
+    const result = TranslationCli.parseArgs([
+      "--scope=WorkspaceSettingsPage,\nsrc/views/Dashboard",
+    ]);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.options.scopes).toEqual([
+        "WorkspaceSettingsPage",
+        "src/views/Dashboard",
+      ]);
+    }
+  });
+
   it("supports repeated --scope flags", () => {
     const result = TranslationCli.parseArgs([
       "--scope",

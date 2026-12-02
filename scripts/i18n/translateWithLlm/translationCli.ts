@@ -91,11 +91,16 @@ type OptionValueResult =
   | { ok: true; value: string; nextIndex: number }
   | { ok: false; error: string };
 
+type ValueFlag = "--scope" | "--locale" | "--model";
+
+function _isValueFlag(flag: string): flag is ValueFlag {
+  return flag === "--scope" || flag === "--locale" || flag === "--model";
+}
+
 function _readRequiredOptionValue(
-  argv: readonly string[],
-  index: number,
-  flag: string,
+  options: Readonly<{ argv: readonly string[]; index: number; flag: string }>,
 ): OptionValueResult {
+  const { argv, index, flag } = options;
   const optionValue = argv[index + 1];
   if (optionValue === undefined || optionValue.startsWith("-")) {
     return { ok: false, error: `${flag} requires a value` };
@@ -104,10 +109,9 @@ function _readRequiredOptionValue(
 }
 
 function _assignValueOption(
-  flag: "--scope" | "--locale" | "--model",
-  value: string,
-  options: CliOptions,
+  args: Readonly<{ flag: ValueFlag; value: string; options: CliOptions }>,
 ): void {
+  const { flag, value, options } = args;
   if (flag === "--scope") {
     options.scopes.push(..._splitOptionList(value));
   } else if (flag === "--locale") {
@@ -118,10 +122,13 @@ function _assignValueOption(
 }
 
 function _applyArgAt(
-  argv: readonly string[],
-  index: number,
-  options: CliOptions,
+  args: Readonly<{
+    argv: readonly string[];
+    index: number;
+    options: CliOptions;
+  }>,
 ): ArgStepResult {
+  const { argv, index, options } = args;
   const arg = argv[index]!;
   if (arg === "-h" || arg === "--help") {
     options.help = true;
@@ -135,22 +142,25 @@ function _applyArgAt(
     options.dryRun = true;
     return { ok: true, nextIndex: index + 1 };
   }
-  if (arg === "--scope" || arg === "--locale" || arg === "--model") {
-    const read = _readRequiredOptionValue(argv, index, arg);
+  if (_isValueFlag(arg)) {
+    const read = _readRequiredOptionValue({ argv, index, flag: arg });
     if (!read.ok) {
       return read;
     }
-    _assignValueOption(arg, read.value, options);
+    _assignValueOption({ flag: arg, value: read.value, options });
     return { ok: true, nextIndex: read.nextIndex };
   }
-  const inlineMatch = /^(--(?:scope|locale|model))=(.*)$/.exec(arg);
-  if (inlineMatch) {
-    _assignValueOption(
-      inlineMatch[1] as "--scope" | "--locale" | "--model",
-      inlineMatch[2] ?? "",
-      options,
-    );
-    return { ok: true, nextIndex: index + 1 };
+  const equalsIndex = arg.indexOf("=");
+  if (equalsIndex !== -1) {
+    const prefix = arg.slice(0, equalsIndex);
+    if (_isValueFlag(prefix)) {
+      _assignValueOption({
+        flag: prefix,
+        value: arg.slice(equalsIndex + 1),
+        options,
+      });
+      return { ok: true, nextIndex: index + 1 };
+    }
   }
   return { ok: false, error: `Unknown argument: ${arg}` };
 }
@@ -167,7 +177,7 @@ function _parseArgs(argv: string[]): ParseArgsResult {
 
   let index = 0;
   while (index < argv.length) {
-    const step = _applyArgAt(argv, index, options);
+    const step = _applyArgAt({ argv, index, options });
     if (!step.ok) {
       return step;
     }

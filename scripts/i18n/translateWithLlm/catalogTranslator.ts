@@ -21,9 +21,9 @@ type TranslationBatch = Record<string, string>;
 const BATCH_SIZE = 40;
 
 function _buildTranslationSystemPrompt(
-  locale: string,
-  localeLabel: string,
+  options: Readonly<{ locale: string; localeLabel: string }>,
 ): string {
+  const { locale, localeLabel } = options;
   return [
     `You are a professional software UI translator.`,
     `You translate short UI strings from English (en) into ${localeLabel} (${locale}).`,
@@ -81,7 +81,7 @@ function _buildTranslationRequestBody(args: {
     messages: [
       {
         role: "system",
-        content: _buildTranslationSystemPrompt(locale, localeLabel),
+        content: _buildTranslationSystemPrompt({ locale, localeLabel }),
       },
       { role: "user", content: JSON.stringify(userPayload) },
     ],
@@ -225,9 +225,9 @@ async function _translateMissingEntries(args: {
 }
 
 function _findMissingEntries(
-  parsed: ParsedPo,
-  scopes: string[],
+  options: Readonly<{ parsed: ParsedPo; scopes: string[] }>,
 ): PoEntry[] {
+  const { parsed, scopes } = options;
   return parsed.entries.filter((entry) => {
     return (
       entry.msgstr.trim() === "" && PoCatalog.entryMatchesScope(entry, scopes)
@@ -253,7 +253,7 @@ async function _processLocale(args: {
   if (!catalog) {
     return { translated: 0, remaining: 0 };
   }
-  const missing = _findMissingEntries(catalog.parsed, scopes);
+  const missing = _findMissingEntries({ parsed: catalog.parsed, scopes });
   const scopeNote = scopes.length > 0 ? ` (scopes: ${scopes.join(", ")})` : "";
   console.log(
     `\n[${locale}] ${missing.length} missing of ${catalog.parsed.entries.length} entries${scopeNote}`,

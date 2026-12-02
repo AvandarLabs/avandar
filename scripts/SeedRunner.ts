@@ -30,9 +30,22 @@ export type SeedRunnerConfig<Data extends GenericSeedData> = {
   jobs: ReadonlyArray<GenericSeedJob<Data>>;
 };
 
+/** Public handle returned by {@link createSeedRunner} for seed scripts. */
 export type SeedRunnerInstance = Readonly<{
+  /**
+   * Creates every user declared in `config.data.users` and indexes them by
+   * email. Call directly only when seeding users without running the job list.
+   */
   createUsers: () => Promise<void>;
+  /**
+   * Retrieves a previously created seed user by email address. Throws if no
+   * user with that email has been created yet.
+   */
   getUserByEmail: (email: string) => User.T;
+  /**
+   * Creates all seed users, then runs every seed job sequentially in the order
+   * defined in `SEED_JOBS` in `seed/SeedConfig.ts`.
+   */
   run: () => Promise<void>;
 }>;
 

@@ -71,6 +71,10 @@ async function _resolveTargetLocales(
   return allLocales;
 }
 
+/**
+ * Entry point for the LLM translation script: parses CLI flags, resolves the
+ * target locales, and translates missing strings in each selected catalog.
+ */
 export async function main(): Promise<void> {
   const options = _parseValidatedCliOptions(process.argv.slice(2));
   TranslationCli.loadEnvFiles();

@@ -52,10 +52,13 @@ function _buildCliProgram(): Command {
 }
 
 function _parseKeyValueParams(
-  params: readonly string[] | undefined,
-  label: string,
-  program: Command,
+  options: Readonly<{
+    params: readonly string[] | undefined;
+    label: string;
+    program: Command;
+  }>,
 ): Record<string, string> {
+  const { params, label, program } = options;
   const parsed: Record<string, string> = {};
   (params ?? []).forEach((param) => {
     const [key, value] = param.split("=");
@@ -163,7 +166,7 @@ async function _invokeEdgeFunction(options: {
  * @example
  * pnpm functions:call my-func --name "John" --age 30 --isMember
  */
-async function main() {
+async function main(): Promise<void> {
   const program = _buildCliProgram();
   const [functionName, methodName] = program.args;
   if (!functionName) {
@@ -178,8 +181,16 @@ async function main() {
     user: string;
     password: string;
   }>();
-  const bodyParams = _parseKeyValueParams(options.body, "body", program);
-  const queryParams = _parseKeyValueParams(options.query, "query", program);
+  const bodyParams = _parseKeyValueParams({
+    params: options.body,
+    label: "body",
+    program,
+  });
+  const queryParams = _parseKeyValueParams({
+    params: options.query,
+    label: "query",
+    program,
+  });
   _logInvocationSummary({ functionName, bodyParams, queryParams });
 
   const isBodyEmpty = Object.keys(bodyParams).length === 0;

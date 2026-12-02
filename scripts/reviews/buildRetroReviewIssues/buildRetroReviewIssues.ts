@@ -11,12 +11,12 @@ import {
   getLeftoverDraftNames,
   getReviewTierFromSection,
   REVIEW_TIERS,
-} from "./retroReviewDrafts";
+} from "./retroReviewDraftHelpers";
 import type {
   RetroReviewIssue,
   ReviewFeature,
   ReviewTier,
-} from "./retroReviewDrafts";
+} from "./retroReviewDraftHelpers";
 
 export {
   createRetroReviewIssueFromFeature,

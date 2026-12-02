@@ -112,7 +112,7 @@ import {
   finishWithDrift,
   finishWithoutDrift,
   getReconcilePrivilegesCliOptions,
-} from "./reconcilePrivilegesCli";
+} from "./reconcilePrivilegesCliHelpers";
 import { SupabaseFiles } from "./SupabaseFiles/SupabaseFiles";
 import type {
   AclEntry,

@@ -198,14 +198,14 @@ inside it.${RESET}`,
   program.parse();
 }
 
-function _resolveRouteTargets(
-  route: string,
-  auth: boolean | undefined,
+function _buildRouteTargets(
+  options: Readonly<{ route: string; auth: boolean | undefined }>,
 ): {
   tanstackRouterPath: string;
   fileNameToCreate: string;
   directoryPathToCreate: string;
 } {
+  const { route, auth } = options;
   const routeEndsWithFile = route.endsWith(".tsx") || route.endsWith(".ts");
   if (routeEndsWithFile) {
     const parts = route.split("/").filter(Boolean);
@@ -243,7 +243,7 @@ async function main() {
     }
 
     const { tanstackRouterPath, fileNameToCreate, directoryPathToCreate } =
-      _resolveRouteTargets(route, auth);
+      _buildRouteTargets({ route, auth });
 
     validateFileNameAndPath({
       fileName: fileNameToCreate,
