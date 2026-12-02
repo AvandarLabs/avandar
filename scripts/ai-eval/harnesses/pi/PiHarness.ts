@@ -10,6 +10,7 @@ import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/Sql
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { COVID_DATASETS } from "../../covid/covidWorkspace";
 import { addEvalUsage } from "../EvalHarness";
+import { buildPiTurnInputs } from "./buildPiTurnInputs";
 import {
   getEvalPluginAiTools,
   publishFitRegressionResult,
@@ -23,17 +24,16 @@ import {
   toFailedEvalAnswer,
   toolNamesSince,
   usageSince,
-} from "./piEvalHost";
-import { buildPiTurnInputs } from "./piTurnInputs";
+} from "./piEvalHostHelpers";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { EvalQuestion } from "../../EvalQuestion";
 import type { EvalDatabase } from "../../runtime/EvalDatabase";
 import type { EvalAnswer, EvalConversation, EvalHarness } from "../EvalHarness";
+import type { PiConversationPrivacy } from "./buildPiTurnInputs";
 import type { PiEvalDefaultPage, PiEvalModelSpec } from "./piEvalConfigs";
-import type { QuestionRecorder } from "./piEvalHost";
-import type { PiConversationPrivacy } from "./piTurnInputs";
+import type { QuestionRecorder } from "./piEvalHostHelpers";
 import type {
   DataAgent,
   DataAgentModelPolicy,
@@ -145,6 +145,23 @@ type PiAttempt = {
 
 const ONLY_ATTEMPT: PiAttempt = { isRetry: false, isFirstCardDeferred: false };
 
+function _buildPiFailedAnswer(
+  options: Readonly<{
+    dataAgent: DataAgent;
+    firstIndex: number;
+    startedAt: number;
+    error: unknown;
+  }>,
+): EvalAnswer {
+  const { dataAgent, firstIndex, startedAt, error } = options;
+  return toFailedEvalAnswer({
+    error,
+    usage: usageSince({ dataAgent, firstIndex }),
+    startedAt,
+    toolNames: toolNamesSince({ dataAgent, firstIndex }),
+  });
+}
+
 /** Asks one question in the conversation and records how it went. */
 async function _askPiQuestion(
   state: PiConversationState,
@@ -156,8 +173,12 @@ async function _askPiQuestion(
   Object.assign(recorder, startQuestion(shown));
   recorder.isNextCardDeferred = attempt.isFirstCardDeferred;
   const startedAt = performance.now();
-  const firstMessageIndex = dataAgent.agent.state.messages.length;
-  const inputs = buildPiTurnInputs(shown, state.vault, state.privacy);
+  const firstIndex = dataAgent.agent.state.messages.length;
+  const inputs = buildPiTurnInputs({
+    question: shown,
+    vault: state.vault,
+    privacy: state.privacy,
+  });
   const pageBlock = _getPageBlockToSend(state, inputs.blocks);
   try {
     const reply = await dataAgent.ask(
@@ -174,15 +195,13 @@ async function _askPiQuestion(
     state.isLastAskKept = true;
     state.lastPageBlock = pageBlock ?? state.lastPageBlock;
     state.lastAttachedBlock = inputs.blocks.attachedBlock;
-    const toolNames = toolNamesSince(dataAgent, firstMessageIndex);
-    const answer = toEvalAnswer(reply, recorder, startedAt, toolNames);
+    const toolNames = toolNamesSince({ dataAgent, firstIndex });
+    const answer = toEvalAnswer({ reply, recorder, startedAt, toolNames });
     state.explorer = _readExplorerFromAnswer(answer) ?? state.explorer;
     return answer;
   } catch (error) {
     state.isLastAskKept = false;
-    const usage = usageSince(dataAgent, firstMessageIndex);
-    const toolNames = toolNamesSince(dataAgent, firstMessageIndex);
-    return toFailedEvalAnswer(error, usage, startedAt, toolNames);
+    return _buildPiFailedAnswer({ dataAgent, firstIndex, startedAt, error });
   }
 }
 
@@ -239,7 +258,7 @@ export function createPiConversation(
     isLastAskKept: false,
     dataAgent: options.createAgent(
       createPlaceholderRestoringHost(
-        createEvalHost(options.database, recorder),
+        createEvalHost({ database: options.database, recorder }),
         vault,
       ),
     ),

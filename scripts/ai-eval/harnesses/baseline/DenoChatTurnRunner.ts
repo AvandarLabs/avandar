@@ -99,9 +99,12 @@ function _spawnDenoTurnProcess(
 }
 
 function _attachDenoProcessListeners(
-  denoProcess: ChildProcessWithoutNullStreams,
-  pending: Map<string, PendingTurn>,
+  options: Readonly<{
+    denoProcess: ChildProcessWithoutNullStreams;
+    pending: Map<string, PendingTurn>;
+  }>,
 ): void {
+  const { denoProcess, pending } = options;
   denoProcess.stderr.on("data", (chunk: Buffer) => {
     const text = chunk.toString();
     if (
@@ -138,7 +141,7 @@ export function createDenoChatTurnRunner(
   const denoProcess = _spawnDenoTurnProcess(options);
   const pending = new Map<string, PendingTurn>();
   let nextId = 0;
-  _attachDenoProcessListeners(denoProcess, pending);
+  _attachDenoProcessListeners({ denoProcess, pending });
 
   const send = (
     payload: Record<string, unknown>,

@@ -1,3 +1,5 @@
+/** Host, answer, and usage helpers for the Pi eval harness. */
+
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import { runEvalSql } from "../../runtime/runEvalSql";
@@ -82,9 +84,12 @@ function _contextDashboardsOf(
 }
 
 async function _runBlockSql(
-  database: EvalDatabase,
-  block: ChatGeneratedDashboardBlock,
+  options: Readonly<{
+    database: EvalDatabase;
+    block: ChatGeneratedDashboardBlock;
+  }>,
 ): Promise<Pick<EvalDashboardWrite, "result" | "error">> {
+  const { database, block } = options;
   if (block.kind !== "DataViz") {
     return {};
   }
@@ -121,16 +126,18 @@ async function _placeEvalBlock(
     dashboardId: picked,
     via: isEditor ? "editor" : "card",
     block: options.block,
-    ...(await _runBlockSql(options.database, options.block)),
+    ...(await _runBlockSql({
+      database: options.database,
+      block: options.block,
+    })),
   });
   return { kind: target.kind === "editor" ? "added_to_editor" : "card_shown" };
 }
 
 async function _checkEvalQuery(
-  database: EvalDatabase,
-  sql: string,
+  options: Readonly<{ database: EvalDatabase; sql: string }>,
 ): Promise<DataAgentQueryOutcome> {
-  const outcome = await runEvalSql(database, sql);
+  const outcome = await runEvalSql(options.database, options.sql);
   return outcome.kind === "failed"
     ? outcome
     : {
@@ -141,10 +148,16 @@ async function _checkEvalQuery(
 }
 
 async function _addEvalDashboardBlock(
-  database: EvalDatabase,
-  recorder: QuestionRecorder,
-  request: Readonly<{ dashboard: string; block: ChatGeneratedDashboardBlock }>,
+  options: Readonly<{
+    database: EvalDatabase;
+    recorder: QuestionRecorder;
+    request: Readonly<{
+      dashboard: string;
+      block: ChatGeneratedDashboardBlock;
+    }>;
+  }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
+  const { database, recorder, request } = options;
   const question = recorder.question;
   const dashboards = question?.dashboards ?? [];
   const target = await resolveAgentDashboardTarget({
@@ -165,10 +178,13 @@ async function _addEvalDashboardBlock(
 }
 
 async function _showEvalQuery(
-  database: EvalDatabase,
-  recorder: QuestionRecorder,
-  request: Parameters<DataAgentHost["showQuery"]>[0],
+  options: Readonly<{
+    database: EvalDatabase;
+    recorder: QuestionRecorder;
+    request: Parameters<DataAgentHost["showQuery"]>[0];
+  }>,
 ): Promise<DataAgentQueryOutcome> {
+  const { database, recorder, request } = options;
   const outcome = await runEvalSql(database, request.sql);
   recorder.vizType = request.chart;
   if (outcome.kind === "failed") {
@@ -213,12 +229,12 @@ function _answerEvalCard(
 
 /** The data agent's host in the eval: DuckDB in Node and a simulated user. */
 export function createEvalHost(
-  database: EvalDatabase,
-  recorder: QuestionRecorder,
+  options: Readonly<{ database: EvalDatabase; recorder: QuestionRecorder }>,
 ): DataAgentHost {
+  const { database, recorder } = options;
   return {
     showQuery: async (request) => {
-      return _showEvalQuery(database, recorder, request);
+      return _showEvalQuery({ database, recorder, request });
     },
     readColumnValues: async (sql) => {
       const outcome = await runEvalSql(database, sql);
@@ -232,10 +248,10 @@ export function createEvalHost(
       return _answerEvalCard({ recorder, request });
     },
     checkQuery: async (sql) => {
-      return _checkEvalQuery(database, sql);
+      return _checkEvalQuery({ database, sql });
     },
     addDashboardBlock: async (request) => {
-      return _addEvalDashboardBlock(database, recorder, request);
+      return _addEvalDashboardBlock({ database, recorder, request });
     },
     approveValuesForModel: async (request) => {
       const needsPrompt =
@@ -253,11 +269,14 @@ const CHART_NOT_BUILT_TEXT =
 
 /** What a finished answer produced, in the eval's shape. */
 export function toEvalAnswer(
-  reply: DataAgentReply,
-  recorder: QuestionRecorder,
-  startedAt: number,
-  toolNames: readonly string[],
+  options: Readonly<{
+    reply: DataAgentReply;
+    recorder: QuestionRecorder;
+    startedAt: number;
+    toolNames: readonly string[];
+  }>,
 ): EvalAnswer {
+  const { reply, recorder, startedAt, toolNames } = options;
   const lastQuery = reply.state.lastQuery;
   return {
     finalSql: lastQuery?.sql,
@@ -296,9 +315,9 @@ export function toEvalAnswer(
 
 /** Usage of assistant messages recorded by `dataAgent` after `firstIndex`. */
 export function usageSince(
-  dataAgent: DataAgent,
-  firstIndex: number,
+  options: Readonly<{ dataAgent: DataAgent; firstIndex: number }>,
 ): EvalUsage {
+  const { dataAgent, firstIndex } = options;
   const replies = dataAgent.agent.state.messages
     .slice(firstIndex)
     .filter((message): message is AssistantMessage => {
@@ -320,11 +339,14 @@ export function usageSince(
 
 /** A question whose model call failed, recorded as a miss. */
 export function toFailedEvalAnswer(
-  error: unknown,
-  usage: EvalUsage,
-  startedAt: number,
-  toolNames: readonly string[],
+  options: Readonly<{
+    error: unknown;
+    usage: EvalUsage;
+    startedAt: number;
+    toolNames: readonly string[];
+  }>,
 ): EvalAnswer {
+  const { error, usage, startedAt, toolNames } = options;
   return {
     error: error instanceof Error ? error.message : String(error),
     assistantText: "",
@@ -339,9 +361,9 @@ export function toFailedEvalAnswer(
 
 /** The names of the tools the model called after message `firstIndex`. */
 export function toolNamesSince(
-  dataAgent: DataAgent,
-  firstIndex: number,
+  options: Readonly<{ dataAgent: DataAgent; firstIndex: number }>,
 ): readonly string[] {
+  const { dataAgent, firstIndex } = options;
   return dataAgent.agent.state.messages
     .slice(firstIndex)
     .filter((message): message is AssistantMessage => {

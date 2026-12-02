@@ -20,12 +20,16 @@ export const HARD_QUESTIONS: readonly EvalQuestion[] = [
       perPerson: `SELECT * FROM (${Sql.deathsPerPerson()}) WHERE state IN (${STATES_AND_DC_SQL})`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "perPerson", {
-        keys: ["state"],
-        values: ["value"],
-        mode: "all",
-        tolerance: 0.005,
-        scales: [100000],
+      return matchNamedTruthRows({
+        context,
+        name: "perPerson",
+        spec: {
+          keys: ["state"],
+          values: ["value"],
+          mode: "all",
+          tolerance: 0.005,
+          scales: [100000],
+        },
       })();
     },
   },
@@ -44,12 +48,16 @@ SELECT state, deaths / cases AS value FROM d JOIN c USING (state) WHERE cases > 
       ).join(", ")}) ORDER BY 1`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "rate", {
-        keys: ["state"],
-        values: ["value"],
-        mode: "all",
-        tolerance: 0.01,
-        scales: [1, 100],
+      return matchNamedTruthRows({
+        context,
+        name: "rate",
+        spec: {
+          keys: ["state"],
+          values: ["value"],
+          mode: "all",
+          tolerance: 0.01,
+          scales: [1, 100],
+        },
       })();
     },
   },
@@ -64,10 +72,10 @@ r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY state ORDER BY value DESC) AS ra
 SELECT state, month, value FROM r WHERE rank = 1 AND value > 0 ORDER BY state`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "peak", {
-        keys: ["state", "month"],
-        values: ["value"],
-        mode: "all",
+      return matchNamedTruthRows({
+        context,
+        name: "peak",
+        spec: { keys: ["state", "month"], values: ["value"], mode: "all" },
       })();
     },
   },
@@ -87,15 +95,19 @@ FROM us_deaths WHERE "Province_State" IN (${US_STATE_NAMES.map((name) => {
     },
     grade: (context) => {
       return ResultChecks.anyOf([
-        matchNamedTruthRows(context, "change", {
-          keys: ["state"],
-          values: ["deaths_2021", "deaths_2022"],
-          mode: "all",
+        matchNamedTruthRows({
+          context,
+          name: "change",
+          spec: {
+            keys: ["state"],
+            values: ["deaths_2021", "deaths_2022"],
+            mode: "all",
+          },
         }),
-        matchNamedTruthRows(context, "change", {
-          keys: ["state"],
-          values: ["change"],
-          mode: "all",
+        matchNamedTruthRows({
+          context,
+          name: "change",
+          spec: { keys: ["state"], values: ["change"], mode: "all" },
         }),
       ]);
     },
@@ -131,13 +143,17 @@ HAVING SUM(daily_new_deaths) FILTER (WHERE year("date") = 2022) > SUM(daily_new_
     clarification: "not_needed",
     truth: { perPerson: Sql.deathsPerPerson(`year("date") = 2021`) },
     grade: (context) => {
-      return matchNamedTruthRows(context, "perPerson", {
-        keys: ["state"],
-        values: ["value"],
-        mode: "prefix",
-        prefixLength: 10,
-        tolerance: 0.005,
-        scales: [1, 100, 1000, 10000, 100000, 1000000],
+      return matchNamedTruthRows({
+        context,
+        name: "perPerson",
+        spec: {
+          keys: ["state"],
+          values: ["value"],
+          mode: "prefix",
+          prefixLength: 10,
+          tolerance: 0.005,
+          scales: [1, 100, 1000, 10000, 100000, 1000000],
+        },
       })();
     },
   },
@@ -152,8 +168,8 @@ HAVING SUM(daily_new_deaths) FILTER (WHERE year("date") = 2022) > SUM(daily_new_
       global: Sql.total("global_deaths", `${COUNTRY} = 'US'`),
     },
     grade: (context) => {
-      const usVerdict = matchNamedTruthValue(context, "us")();
-      const globalVerdict = matchNamedTruthValue(context, "global")();
+      const usVerdict = matchNamedTruthValue({ context, name: "us" })();
+      const globalVerdict = matchNamedTruthValue({ context, name: "global" })();
       return {
         pass: usVerdict.pass && globalVerdict.pass,
         detail: `US file: ${usVerdict.detail}; global file: ${globalVerdict.detail}`,
@@ -195,11 +211,15 @@ r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY state ORDER BY value DESC) AS ra
 SELECT state, strftime("date", '%Y-%m-%d') AS day, value FROM r WHERE rank = 1 ORDER BY value DESC LIMIT 5`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", {
-        keys: ["state", "day"],
-        values: ["value"],
-        mode: "prefix",
-        prefixLength: 5,
+      return matchNamedTruthRows({
+        context,
+        name: "top",
+        spec: {
+          keys: ["state", "day"],
+          values: ["value"],
+          mode: "prefix",
+          prefixLength: 5,
+        },
       })();
     },
   },
@@ -212,7 +232,11 @@ SELECT state, strftime("date", '%Y-%m-%d') AS day, value FROM r WHERE rank = 1 O
       cumulative: `SELECT month, SUM(value) OVER (ORDER BY month) AS value FROM (${Sql.monthly("us_deaths")}) ORDER BY 1`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "cumulative", MONTH_SERIES)();
+      return matchNamedTruthRows({
+        context,
+        name: "cumulative",
+        spec: MONTH_SERIES,
+      })();
     },
   },
 ];

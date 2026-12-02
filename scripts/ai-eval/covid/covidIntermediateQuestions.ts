@@ -42,12 +42,24 @@ function _gradeUsVsUk(context: GradeContext): Verdict {
   const usSums = _sumForPlace(context, ["us", "usa", "united states"]);
   const ukSums = _sumForPlace(context, ["uk", "united kingdom"]);
   const isUsFound = usSums.some((sum) => {
-    return MatcherText.isClose(sum, readTruthScalar(context, "us"), 0.03);
+    return MatcherText.isClose(
+      sum,
+      readTruthScalar({ context, name: "us" }),
+      0.03,
+    );
   });
   const isUkFound = ukSums.some((sum) => {
     return (
-      MatcherText.isClose(sum, readTruthScalar(context, "ukAll"), 0.03) ||
-      MatcherText.isClose(sum, readTruthScalar(context, "ukMain"), 0.03)
+      MatcherText.isClose(
+        sum,
+        readTruthScalar({ context, name: "ukAll" }),
+        0.03,
+      ) ||
+      MatcherText.isClose(
+        sum,
+        readTruthScalar({ context, name: "ukMain" }),
+        0.03,
+      )
     );
   });
   return {
@@ -67,7 +79,7 @@ export const INTERMEDIATE_QUESTIONS: readonly EvalQuestion[] = [
       top: `SELECT "Admin2" AS name, SUM(daily_new_deaths) AS value FROM us_deaths GROUP BY "Admin2", "Province_State" ORDER BY 2 DESC LIMIT 1`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", TOP_ONE)();
+      return matchNamedTruthRows({ context, name: "top", spec: TOP_ONE })();
     },
   },
   {
@@ -79,10 +91,10 @@ export const INTERMEDIATE_QUESTIONS: readonly EvalQuestion[] = [
       both: `SELECT "Province_State" AS state, strftime("date", '%Y-%m') AS month, SUM(daily_new_deaths) AS value FROM us_deaths WHERE "Province_State" IN ('California', 'Texas') AND year("date") = 2021 GROUP BY 1, 2 ORDER BY 1, 2`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "both", {
-        keys: ["state", "month"],
-        values: ["value"],
-        mode: "all",
+      return matchNamedTruthRows({
+        context,
+        name: "both",
+        spec: { keys: ["state", "month"], values: ["value"], mode: "all" },
       })();
     },
   },
@@ -98,11 +110,15 @@ export const INTERMEDIATE_QUESTIONS: readonly EvalQuestion[] = [
       ),
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", {
-        keys: ["month"],
-        values: ["value"],
-        mode: "prefix",
-        prefixLength: 1,
+      return matchNamedTruthRows({
+        context,
+        name: "top",
+        spec: {
+          keys: ["month"],
+          values: ["value"],
+          mode: "prefix",
+          prefixLength: 1,
+        },
       })();
     },
   },
@@ -117,11 +133,15 @@ rolled AS (SELECT "date", AVG(cases) OVER (ORDER BY "date" ROWS BETWEEN 6 PRECED
 SELECT strftime("date", '%Y-%m-%d') AS day, value FROM rolled WHERE year("date") = 2022 ORDER BY 1`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "rolling", {
-        keys: ["day"],
-        values: ["value"],
-        mode: "all",
-        minShare: 0.99,
+      return matchNamedTruthRows({
+        context,
+        name: "rolling",
+        spec: {
+          keys: ["day"],
+          values: ["value"],
+          mode: "all",
+          minShare: 0.99,
+        },
       })();
     },
   },
@@ -137,11 +157,15 @@ SELECT strftime("date", '%Y-%m-%d') AS day, value FROM rolled WHERE year("date")
       ),
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", {
-        keys: ["day"],
-        values: ["value"],
-        mode: "prefix",
-        prefixLength: 1,
+      return matchNamedTruthRows({
+        context,
+        name: "top",
+        spec: {
+          keys: ["day"],
+          values: ["value"],
+          mode: "prefix",
+          prefixLength: 1,
+        },
       })();
     },
   },
@@ -157,9 +181,10 @@ SELECT strftime("date", '%Y-%m-%d') AS day, value FROM rolled WHERE year("date")
       }),
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", {
-        ...TOP_ONE,
-        prefixLength: 10,
+      return matchNamedTruthRows({
+        context,
+        name: "top",
+        spec: { ...TOP_ONE, prefixLength: 10 },
       })();
     },
   },
@@ -193,7 +218,7 @@ SELECT strftime("date", '%Y-%m-%d') AS day, value FROM rolled WHERE year("date")
     grade: (context) => {
       return ResultChecks.hasValue(
         context.result,
-        readTruthScalar(context, "share"),
+        readTruthScalar({ context, name: "share" }),
         { scales: [1, 100], tolerance: 0.01 },
       );
     },
@@ -207,10 +232,10 @@ SELECT strftime("date", '%Y-%m-%d') AS day, value FROM rolled WHERE year("date")
       byYear: `SELECT ${COUNTRY} AS country, year("date") AS year, SUM(daily_new_deaths) AS value FROM global_deaths WHERE ${COUNTRY} IN ('Brazil', 'India', 'Mexico') GROUP BY 1, 2 ORDER BY 1, 2`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "byYear", {
-        keys: ["country", "year"],
-        values: ["value"],
-        mode: "all",
+      return matchNamedTruthRows({
+        context,
+        name: "byYear",
+        spec: { keys: ["country", "year"], values: ["value"], mode: "all" },
       })();
     },
   },
@@ -226,9 +251,10 @@ SELECT strftime("date", '%Y-%m-%d') AS day, value FROM rolled WHERE year("date")
       }),
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", {
-        ...TOP_ONE,
-        prefixLength: 3,
+      return matchNamedTruthRows({
+        context,
+        name: "top",
+        spec: { ...TOP_ONE, prefixLength: 3 },
       })();
     },
   },

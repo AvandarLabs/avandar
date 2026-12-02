@@ -151,16 +151,21 @@ export const NYC_COUNTIES = [
 export const NYC_WHERE = `"Province_State" = 'New York' AND "Admin2" IN ('New York', 'Kings', 'Queens', 'Bronx', 'Richmond')`;
 
 /** Reads the first scalar number from a named ground-truth query. */
-export function readTruthScalar(context: GradeContext, name: string): number {
-  return firstScalar(context, name);
+export function readTruthScalar(
+  options: Readonly<{ context: GradeContext; name: string }>,
+): number {
+  return firstScalar(options.context, options.name);
 }
 
 /** Lazy verdict matcher comparing result rows to a named truth table. */
 export function matchNamedTruthRows(
-  context: GradeContext,
-  name: string,
-  spec: TruthRowSpec,
+  options: Readonly<{
+    context: GradeContext;
+    name: string;
+    spec: TruthRowSpec;
+  }>,
 ): () => Verdict {
+  const { context, name, spec } = options;
   return () => {
     return ResultChecks.matchTruthRows(
       context.result,
@@ -172,23 +177,23 @@ export function matchNamedTruthRows(
 
 /** Lazy verdict matcher checking for a named truth scalar in the result. */
 export function matchNamedTruthValue(
-  context: GradeContext,
-  name: string,
+  options: Readonly<{ context: GradeContext; name: string }>,
 ): () => Verdict {
+  const { context, name } = options;
   return () => {
-    return ResultChecks.hasValue(
-      context.result,
-      firstScalar(context, name),
-    );
+    return ResultChecks.hasValue(context.result, firstScalar(context, name));
   };
 }
 
 /** Lazy verdict matcher checking whether a column sums to a truth scalar. */
 export function matchNamedTruthSum(
-  context: GradeContext,
-  name: string,
-  tolerance = 0.001,
+  options: Readonly<{
+    context: GradeContext;
+    name: string;
+    tolerance?: number;
+  }>,
 ): () => Verdict {
+  const { context, name, tolerance = 0.001 } = options;
   return () => {
     return ResultChecks.hasColumnSum(
       context.result,
@@ -199,19 +204,24 @@ export function matchNamedTruthSum(
 }
 
 /** A total, shown either as one number or as rows that add up to it. */
-export function gradeTotalOrSum(context: GradeContext, name: string): Verdict {
+export function gradeTotalOrSum(
+  options: Readonly<{ context: GradeContext; name: string }>,
+): Verdict {
   return ResultChecks.anyOf([
-    matchNamedTruthValue(context, name),
-    matchNamedTruthSum(context, name),
+    matchNamedTruthValue(options),
+    matchNamedTruthSum(options),
   ]);
 }
 
 /** A weekly series: about `weekCount` rows adding up to the period's total. */
 export function gradeWeeklyTotal(
-  context: GradeContext,
-  name: string,
-  weekCount: number,
+  options: Readonly<{
+    context: GradeContext;
+    name: string;
+    weekCount: number;
+  }>,
 ): Verdict {
+  const { context, name, weekCount } = options;
   const rowCount = context.result.rows.length;
   if (Math.abs(rowCount - weekCount) > 2) {
     return {

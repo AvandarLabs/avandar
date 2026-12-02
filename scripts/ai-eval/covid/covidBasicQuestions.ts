@@ -26,13 +26,15 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
     },
     grade: (context) => {
       return ResultChecks.anyOf([
-        matchNamedTruthRows(context, "us", {
-          ...MONTH_SERIES,
-          exactRows: true,
+        matchNamedTruthRows({
+          context,
+          name: "us",
+          spec: { ...MONTH_SERIES, exactRows: true },
         }),
-        matchNamedTruthRows(context, "global", {
-          ...MONTH_SERIES,
-          exactRows: true,
+        matchNamedTruthRows({
+          context,
+          name: "global",
+          spec: { ...MONTH_SERIES, exactRows: true },
         }),
       ]);
     },
@@ -49,9 +51,10 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
       ),
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "monthly", {
-        ...MONTH_SERIES,
-        exactRows: true,
+      return matchNamedTruthRows({
+        context,
+        name: "monthly",
+        spec: { ...MONTH_SERIES, exactRows: true },
       })();
     },
   },
@@ -62,7 +65,7 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
     clarification: "not_needed",
     truth: { top: Sql.ranked("us_deaths", US_STATE, { limit: 1 }) },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", TOP_ONE)();
+      return matchNamedTruthRows({ context, name: "top", spec: TOP_ONE })();
     },
   },
   {
@@ -77,8 +80,8 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
     },
     grade: (context) => {
       return ResultChecks.anyOf([
-        matchNamedTruthRows(context, "deaths", TOP_ONE),
-        matchNamedTruthRows(context, "cases", TOP_ONE),
+        matchNamedTruthRows({ context, name: "deaths", spec: TOP_ONE }),
+        matchNamedTruthRows({ context, name: "cases", spec: TOP_ONE }),
       ]);
     },
   },
@@ -89,7 +92,7 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
     clarification: "not_needed",
     truth: { total: Sql.total("us_deaths") },
     grade: (context) => {
-      return matchNamedTruthValue(context, "total")();
+      return matchNamedTruthValue({ context, name: "total" })();
     },
   },
   {
@@ -99,9 +102,10 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
     clarification: "not_needed",
     truth: { top: Sql.ranked("global_deaths", COUNTRY, { limit: 10 }) },
     grade: (context) => {
-      return matchNamedTruthRows(context, "top", {
-        ...TOP_ONE,
-        prefixLength: 10,
+      return matchNamedTruthRows({
+        context,
+        name: "top",
+        spec: { ...TOP_ONE, prefixLength: 10 },
       })();
     },
   },
@@ -114,10 +118,10 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
       range: `SELECT strftime(MIN("date"), '%Y-%m-%d') AS first_day, strftime(MAX("date"), '%Y-%m-%d') AS last_day FROM us_deaths`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "range", {
-        keys: ["first_day", "last_day"],
-        values: [],
-        mode: "all",
+      return matchNamedTruthRows({
+        context,
+        name: "range",
+        spec: { keys: ["first_day", "last_day"], values: [], mode: "all" },
       })();
     },
   },
@@ -133,11 +137,15 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
       ),
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "daily", {
-        keys: ["day"],
-        values: ["value"],
-        mode: "all",
-        exactRows: true,
+      return matchNamedTruthRows({
+        context,
+        name: "daily",
+        spec: {
+          keys: ["day"],
+          values: ["value"],
+          mode: "all",
+          exactRows: true,
+        },
       })();
     },
   },
@@ -153,7 +161,7 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
       ),
     },
     grade: (context) => {
-      return matchNamedTruthValue(context, "total")();
+      return matchNamedTruthValue({ context, name: "total" })();
     },
   },
   {
@@ -165,11 +173,15 @@ export const BASIC_QUESTIONS: readonly EvalQuestion[] = [
       us: `SELECT year("date") AS year, SUM(daily_new_deaths) AS value FROM us_deaths GROUP BY 1 ORDER BY 1`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "us", {
-        keys: ["year"],
-        values: ["value"],
-        mode: "all",
-        exactRows: true,
+      return matchNamedTruthRows({
+        context,
+        name: "us",
+        spec: {
+          keys: ["year"],
+          values: ["value"],
+          mode: "all",
+          exactRows: true,
+        },
       })();
     },
   },

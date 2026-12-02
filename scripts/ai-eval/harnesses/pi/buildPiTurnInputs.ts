@@ -76,10 +76,13 @@ function _createContextLookup(
  * `device` mode.
  */
 export function buildPiTurnInputs(
-  question: EvalQuestion,
-  vault: SqlPlaceholderVault,
-  privacy: PiConversationPrivacy,
+  options: Readonly<{
+    question: EvalQuestion;
+    vault: SqlPlaceholderVault;
+    privacy: PiConversationPrivacy;
+  }>,
 ): TurnInputs {
+  const { question, vault, privacy } = options;
   const detectors = _createDetectors(question);
   const toContext = _createContextLookup(question);
   const isHosted = privacy === "hosted";

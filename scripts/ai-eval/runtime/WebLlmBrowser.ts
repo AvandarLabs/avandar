@@ -80,10 +80,9 @@ export type WebLlmBrowser = LocalLlm & {
 };
 
 function _createWebLlmBrowser(
-  server: Server,
-  context: BrowserContext,
-  page: Page,
+  options: Readonly<{ server: Server; context: BrowserContext; page: Page }>,
 ): WebLlmBrowser {
+  const { server, context, page } = options;
   let queue: Promise<unknown> = Promise.resolve();
   return {
     complete(request: Readonly<LocalLlmRequest>): Promise<LocalLlmCompletion> {
@@ -126,7 +125,7 @@ async function _openWebLlmBrowser(repoRoot: string): Promise<WebLlmBrowser> {
   });
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.waitForFunction("window.__ready === true");
-  return _createWebLlmBrowser(server, context, page);
+  return _createWebLlmBrowser({ server, context, page });
 }
 
 /** Opens a WebLLM headless Chromium instance implementing `LocalLlm`. */

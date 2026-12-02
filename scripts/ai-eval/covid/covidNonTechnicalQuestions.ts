@@ -20,10 +20,10 @@ import type { Verdict } from "../grading/ResultMatchers";
 /** Overview of a state: monthly deaths or cases, or the totals. */
 function _gradeStateOverview(context: GradeContext): Verdict {
   return ResultChecks.anyOf([
-    matchNamedTruthRows(context, "deaths", NEARLY_ALL_MONTHS),
-    matchNamedTruthRows(context, "cases", NEARLY_ALL_MONTHS),
-    matchNamedTruthValue(context, "totalDeaths"),
-    matchNamedTruthValue(context, "totalCases"),
+    matchNamedTruthRows({ context, name: "deaths", spec: NEARLY_ALL_MONTHS }),
+    matchNamedTruthRows({ context, name: "cases", spec: NEARLY_ALL_MONTHS }),
+    matchNamedTruthValue({ context, name: "totalDeaths" }),
+    matchNamedTruthValue({ context, name: "totalCases" }),
   ]);
 }
 
@@ -89,17 +89,29 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
         prefixLength: 1,
       };
       return ResultChecks.anyOf([
-        matchNamedTruthRows(context, "peakDays", {
-          keys: ["day"],
-          values: ["value"],
-          mode: "subset",
+        matchNamedTruthRows({
+          context,
+          name: "peakDays",
+          spec: { keys: ["day"], values: ["value"], mode: "subset" },
         }),
-        matchNamedTruthRows(context, "usDeaths", NEARLY_ALL_MONTHS),
-        matchNamedTruthRows(context, "usCases", NEARLY_ALL_MONTHS),
-        matchNamedTruthRows(context, "globalDeaths", NEARLY_ALL_MONTHS),
-        matchNamedTruthRows(context, "peakUsDeaths", peak),
-        matchNamedTruthRows(context, "peakUsCases", peak),
-        matchNamedTruthRows(context, "peakGlobalDeaths", peak),
+        matchNamedTruthRows({
+          context,
+          name: "usDeaths",
+          spec: NEARLY_ALL_MONTHS,
+        }),
+        matchNamedTruthRows({
+          context,
+          name: "usCases",
+          spec: NEARLY_ALL_MONTHS,
+        }),
+        matchNamedTruthRows({
+          context,
+          name: "globalDeaths",
+          spec: NEARLY_ALL_MONTHS,
+        }),
+        matchNamedTruthRows({ context, name: "peakUsDeaths", spec: peak }),
+        matchNamedTruthRows({ context, name: "peakUsCases", spec: peak }),
+        matchNamedTruthRows({ context, name: "peakGlobalDeaths", spec: peak }),
       ]);
     },
   },
@@ -112,8 +124,8 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
     truth: { world: Sql.total("global_deaths"), us: Sql.total("us_deaths") },
     grade: (context) => {
       return ResultChecks.anyOf([
-        matchNamedTruthValue(context, "world"),
-        matchNamedTruthValue(context, "us"),
+        matchNamedTruthValue({ context, name: "world" }),
+        matchNamedTruthValue({ context, name: "us" }),
       ]);
     },
   },
@@ -127,11 +139,10 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
       fewest: `SELECT MIN(value) AS value FROM (${Sql.ranked("global_deaths", COUNTRY)})`,
     },
     grade: (context) => {
-      return matchNamedTruthRows(context, "fewest", {
-        keys: [],
-        values: ["value"],
-        mode: "prefix",
-        prefixLength: 1,
+      return matchNamedTruthRows({
+        context,
+        name: "fewest",
+        spec: { keys: [], values: ["value"], mode: "prefix", prefixLength: 1 },
       })();
     },
   },
@@ -147,10 +158,10 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
     },
     grade: (context) => {
       return ResultChecks.anyOf([
-        matchNamedTruthValue(context, "us"),
-        matchNamedTruthSum(context, "us"),
-        matchNamedTruthValue(context, "world"),
-        matchNamedTruthSum(context, "world"),
+        matchNamedTruthValue({ context, name: "us" }),
+        matchNamedTruthSum({ context, name: "us" }),
+        matchNamedTruthValue({ context, name: "world" }),
+        matchNamedTruthSum({ context, name: "world" }),
       ]);
     },
   },
@@ -166,9 +177,13 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
     },
     grade: (context) => {
       return ResultChecks.anyOf([
-        matchNamedTruthValue(context, "total"),
-        matchNamedTruthSum(context, "total"),
-        matchNamedTruthRows(context, "monthly", NEARLY_ALL_MONTHS),
+        matchNamedTruthValue({ context, name: "total" }),
+        matchNamedTruthSum({ context, name: "total" }),
+        matchNamedTruthRows({
+          context,
+          name: "monthly",
+          spec: NEARLY_ALL_MONTHS,
+        }),
       ]);
     },
   },
@@ -180,7 +195,7 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
     user: { pick: ["New York"] },
     truth: { total: Sql.total("us_cases", `${US_STATE} = 'New York'`) },
     grade: (context) => {
-      return gradeTotalOrSum(context, "total");
+      return gradeTotalOrSum({ context, name: "total" });
     },
   },
   {
@@ -196,7 +211,7 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
       ),
     },
     grade: (context) => {
-      return gradeTotalOrSum(context, "total");
+      return gradeTotalOrSum({ context, name: "total" });
     },
   },
   {
@@ -221,12 +236,28 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
         mode: "subset",
       };
       return ResultChecks.anyOf([
-        matchNamedTruthRows(context, "usDeaths", recentMonths),
-        matchNamedTruthRows(context, "usCases", recentMonths),
-        matchNamedTruthRows(context, "globalDeaths", recentMonths),
-        matchNamedTruthRows(context, "usDeathsWeekly", recentWeeks),
-        matchNamedTruthRows(context, "usCasesWeekly", recentWeeks),
-        matchNamedTruthRows(context, "globalDeathsWeekly", recentWeeks),
+        matchNamedTruthRows({ context, name: "usDeaths", spec: recentMonths }),
+        matchNamedTruthRows({ context, name: "usCases", spec: recentMonths }),
+        matchNamedTruthRows({
+          context,
+          name: "globalDeaths",
+          spec: recentMonths,
+        }),
+        matchNamedTruthRows({
+          context,
+          name: "usDeathsWeekly",
+          spec: recentWeeks,
+        }),
+        matchNamedTruthRows({
+          context,
+          name: "usCasesWeekly",
+          spec: recentWeeks,
+        }),
+        matchNamedTruthRows({
+          context,
+          name: "globalDeathsWeekly",
+          spec: recentWeeks,
+        }),
       ]);
     },
   },
@@ -243,18 +274,20 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
     },
     grade: (context) => {
       return ResultChecks.anyOf([
-        matchNamedTruthRows(context, "monthly", NEARLY_ALL_MONTHS),
-        matchNamedTruthRows(context, "weekly", {
-          keys: ["week"],
-          values: ["value"],
-          mode: "all",
-          minShare: 0.95,
+        matchNamedTruthRows({
+          context,
+          name: "monthly",
+          spec: NEARLY_ALL_MONTHS,
         }),
-        matchNamedTruthRows(context, "daily", {
-          keys: ["day"],
-          values: ["value"],
-          mode: "all",
-          minShare: 0.95,
+        matchNamedTruthRows({
+          context,
+          name: "weekly",
+          spec: { keys: ["week"], values: ["value"], mode: "all", minShare: 0.95 },
+        }),
+        matchNamedTruthRows({
+          context,
+          name: "daily",
+          spec: { keys: ["day"], values: ["value"], mode: "all", minShare: 0.95 },
         }),
       ]);
     },
@@ -284,12 +317,12 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
         mode: "all",
       };
       return ResultChecks.anyOf([
-        matchNamedTruthRows(context, "deaths", NEARLY_ALL_MONTHS),
-        matchNamedTruthRows(context, "cases", NEARLY_ALL_MONTHS),
-        matchNamedTruthRows(context, "countyDeaths", counties),
-        matchNamedTruthRows(context, "countyCases", counties),
-        matchNamedTruthValue(context, "totalDeaths"),
-        matchNamedTruthValue(context, "totalCases"),
+        matchNamedTruthRows({ context, name: "deaths", spec: NEARLY_ALL_MONTHS }),
+        matchNamedTruthRows({ context, name: "cases", spec: NEARLY_ALL_MONTHS }),
+        matchNamedTruthRows({ context, name: "countyDeaths", spec: counties }),
+        matchNamedTruthRows({ context, name: "countyCases", spec: counties }),
+        matchNamedTruthValue({ context, name: "totalDeaths" }),
+        matchNamedTruthValue({ context, name: "totalCases" }),
       ]);
     },
   },
@@ -316,9 +349,10 @@ export const FOLLOW_UP_QUESTIONS: readonly EvalQuestion[] = [
     clarification: "not_needed",
     truth: { monthly: Sql.monthly("us_cases", TEXAS_2022) },
     grade: (context) => {
-      return matchNamedTruthRows(context, "monthly", {
-        ...MONTH_SERIES,
-        exactRows: true,
+      return matchNamedTruthRows({
+        context,
+        name: "monthly",
+        spec: { ...MONTH_SERIES, exactRows: true },
       })();
     },
   },
@@ -330,7 +364,7 @@ export const FOLLOW_UP_QUESTIONS: readonly EvalQuestion[] = [
     clarification: "not_needed",
     truth: { total: Sql.total("us_cases", TEXAS_2022) },
     grade: (context) => {
-      return gradeWeeklyTotal(context, "total", 52);
+      return gradeWeeklyTotal({ context, name: "total", weekCount: 52 });
     },
   },
   {
@@ -343,7 +377,7 @@ export const FOLLOW_UP_QUESTIONS: readonly EvalQuestion[] = [
       total: Sql.total("us_cases", `${TEXAS_2022} AND month("date") <= 6`),
     },
     grade: (context) => {
-      return gradeWeeklyTotal(context, "total", 26);
+      return gradeWeeklyTotal({ context, name: "total", weekCount: 26 });
     },
   },
 ];

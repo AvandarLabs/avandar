@@ -265,17 +265,14 @@ function _hasKeySet(
 /** Passes when any alternative passes, reporting the first that did. */
 function _anyOf(verdicts: ReadonlyArray<() => Verdict>): Verdict {
   const details: string[] = [];
-  let passingVerdict: Verdict | undefined;
-  verdicts.some((getVerdict) => {
+  for (const getVerdict of verdicts) {
     const verdict = getVerdict();
     if (verdict.pass) {
-      passingVerdict = verdict;
-      return true;
+      return verdict;
     }
     details.push(verdict.detail);
-    return false;
-  });
-  return passingVerdict ?? { pass: false, detail: details.join(" | ") };
+  }
+  return { pass: false, detail: details.join(" | ") };
 }
 
 /** Comparisons between a model's result and the ground truth. */
