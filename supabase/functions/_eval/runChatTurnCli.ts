@@ -86,9 +86,9 @@ for await (const chunk of Deno.stdin.readable.pipeThrough(decoder)) {
   buffered += chunk;
   const lines = buffered.split("\n");
   buffered = lines.pop() ?? "";
-  for (const line of lines) {
+  lines.forEach((line) => {
     if (line.trim()) {
       void _handleLine(line, apiKey);
     }
-  }
+  });
 }
