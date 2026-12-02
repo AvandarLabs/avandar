@@ -8,10 +8,7 @@ import type { AvaAreaChartVizConfig } from "$/models/vizs/AvaAreaChartVizConfig/
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types.ts";
 import type { AvaLineChartVizConfig } from "$/models/vizs/AvaLineChartVizConfig/AvaLineChartVizConfig.types.ts";
 import type { AvaTableVizConfig } from "$/models/vizs/AvaTableVizConfig/AvaTableVizConfig.types.ts";
-import type {
-  AvaVizConfigType,
-  BuiltInVizType,
-} from "$/models/vizs/AvaVizConfig/AvaVizConfig.types.ts";
+import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.ts";
 import type { BuiltInTargetBuilders } from "$/models/vizs/convertVizConfigHelpers.ts";
 import type { AvaRadarSeries, AvaXYSeries } from "$/models/vizs/series.types.ts";
 
@@ -71,10 +68,10 @@ const _EMPTY_TARGET_BUILDERS: Omit<BuiltInTargetBuilders, "table"> = {
 };
 
 /** Converts a table config to any built-in visualization type. */
-export function convertFromTableVizConfig<K extends BuiltInVizType>(
+export function convertFromTableVizConfig<K extends AvaVizConfig.BuiltInType>(
   vizConfig: AvaTableVizConfig,
   newVizType: K,
-): AvaVizConfigType<K> {
+): AvaVizConfig.For<K> {
   return dispatchBuiltInVizTarget(newVizType, {
     table: () => {
       return vizConfig;
@@ -168,14 +165,16 @@ function _makeXyToXyBuilders(options: {
 }
 
 /** Converts an area, bar, or line config to any built-in visualization type. */
-export function convertFromXyVizConfig<K extends BuiltInVizType>(options: {
+export function convertFromXyVizConfig<
+  K extends AvaVizConfig.BuiltInType,
+>(options: {
   vizConfig: XySourceVizConfig;
   newVizType: K;
   barLayout: AvaBarChartVizConfig["layout"];
   areaLayout: AvaAreaChartVizConfig["layout"];
-}): AvaVizConfigType<K> {
+}): AvaVizConfig.For<K> {
   if (options.newVizType === options.vizConfig.vizType) {
-    return options.vizConfig as AvaVizConfigType<K>;
+    return options.vizConfig as AvaVizConfig.For<K>;
   }
   return dispatchBuiltInVizTarget(options.newVizType, {
     ..._makeXyToNonXyBuilders(options.vizConfig),

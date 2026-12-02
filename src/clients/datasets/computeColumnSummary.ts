@@ -3,7 +3,7 @@ import { match } from "ts-pattern";
 import { scalar, singleton } from "@/clients/DuckDbClient/queryResultHelpers";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { notifyDevAlert } from "@/utils/notifications/notifyDevAlert";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 type TextFieldSummary = { type: "text" };
@@ -36,7 +36,7 @@ export type ColumnSummary = {
 } & (TextFieldSummary | NumericFieldSummary | DateFieldSummary);
 
 type ColumnQueryParams = {
-  datasetId: DatasetId;
+  datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
   columnName: string;
   dataType: string;

@@ -7,10 +7,6 @@ import {
 } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/parseFilterClauses.ts";
 import { columnRefName } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlAstReaders.ts";
 import type {
-  QueryColumnId,
-  QueryColumnRead,
-} from "$/models/queries/QueryColumn/QueryColumn.types.ts";
-import type {
   ColumnNameQueryFilterGroup,
   ColumnNameQueryFilterRule,
   QueryFilterGroup,
@@ -72,8 +68,8 @@ export function collectUnsupportedSelectFlags(
 
 function _findOrderByColumn(
   colName: string,
-  queryColumns: readonly QueryColumnRead[],
-): QueryColumnRead | undefined {
+  queryColumns: readonly QueryColumn.T[],
+): QueryColumn.T | undefined {
   const outputMatches = queryColumns.filter((column) => {
     return QueryColumn.getDerivedColumnName(column) === colName;
   });
@@ -94,10 +90,10 @@ function _findOrderByColumn(
 /** Maps a single-column ORDER BY clause to a selected column and direction. */
 export function parseOrderByClause(options: {
   orderbyClause: unknown;
-  queryColumns: readonly QueryColumnRead[];
+  queryColumns: readonly QueryColumn.T[];
   unmappedReasons: SqlFailedMappingReason[];
 }): {
-  orderByColumn: QueryColumnId | undefined;
+  orderByColumn: QueryColumn.Id | undefined;
   orderByDirection: "asc" | "desc" | undefined;
 } {
   const { orderbyClause, queryColumns, unmappedReasons } = options;
@@ -177,8 +173,8 @@ function _toFilterGroup(
 export function parseNormalizedFilterClauses(options: {
   whereNode: unknown;
   havingNode: unknown;
-  sourceColumns: readonly QueryColumnRead[];
-  queryColumns: readonly QueryColumnRead[];
+  sourceColumns: readonly QueryColumn.T[];
+  queryColumns: readonly QueryColumn.T[];
   unmappedReasons: SqlFailedMappingReason[];
 }): { filters: QueryFilterGroup; having: QueryFilterGroup } {
   const { unmappedReasons } = options;

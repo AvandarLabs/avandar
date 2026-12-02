@@ -248,16 +248,6 @@ export function createEmptyVersion5Json() {
   };
 }
 
-export {
-  createGraduatedAreaLayer,
-  createMismatchedBufferJson,
-  createVersion5BlankDisclaimerJson,
-  createVersion5JsonWithGraduatedLayer,
-  createVersion5OverlappingDisputedJson,
-  createVersion6BufferJson,
-  createVersion8FeatureListJson,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/v5ToV8SchemaFixtures.ts";
-
 /**
  * Export furniture as versions 5 to 7 persist it: today's layout without the
  * `featureList` key, which their strict schemas reject.

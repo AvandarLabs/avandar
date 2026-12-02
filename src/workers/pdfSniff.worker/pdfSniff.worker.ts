@@ -207,7 +207,7 @@ function _buildTextLayerError(
   return null;
 }
 
-async function _handleSniffRequest(request: SniffRequest): Promise<void> {
+async function _onSniffRequest(request: SniffRequest): Promise<void> {
   const bytes = new Uint8Array(await request.file.arrayBuffer());
   const doc = await loadPdfDocument(bytes, { password: request.password });
 
@@ -270,7 +270,7 @@ self.addEventListener("message", async (event: MessageEvent<unknown>) => {
   }
 
   try {
-    await _handleSniffRequest(request);
+    await _onSniffRequest(request);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     const isPasswordError = /password/i.test(message);

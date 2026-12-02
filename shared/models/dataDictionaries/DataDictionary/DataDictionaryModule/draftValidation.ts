@@ -6,8 +6,8 @@ import type {
   DataDictionaryDraftWarning,
   DataDictionaryEntryDraft,
 } from "$/models/dataDictionaries/DataDictionary/DataDictionary.types.ts";
-import type { CodePair } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.types.ts";
-import type { DataDictionaryEntryKind } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.types.ts";
+import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
+import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 
 /** Trims and lowercases a name, code, or label for comparison. */
 export function normalizeKey(value: string): string {
@@ -15,7 +15,7 @@ export function normalizeKey(value: string): string {
 }
 
 /** Whether entries of this kind translate codes to labels. */
-export function isCodedKind(kind: DataDictionaryEntryKind): boolean {
+export function isCodedKind(kind: DataDictionaryEntry.Kind): boolean {
   return kind === "categorical" || kind === "ordered";
 }
 
@@ -60,7 +60,7 @@ function _findEntryIssues(
   });
 }
 
-function _pairSpellings(pair: CodePair): string[] {
+function _pairSpellings(pair: DataDictionaryCodeList.Pair): string[] {
   return [pair.label, ...pair.acceptedSpellings]
     .map(normalizeKey)
     .filter((spelling) => {

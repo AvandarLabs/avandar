@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
 import {
-  createMismatchedBufferJson,
   createMissingBufferSourceJson,
   createValidBufferJson,
   createVersion3Json,
@@ -11,7 +10,8 @@ import {
   textAnnotation,
   unitSquare,
   waveCLayer,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/schemaTestFixtures.ts";
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/schemaTestFixtures.ts";
+import { createMismatchedBufferJson } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v5ToV8SchemaFixtures.ts";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
 
 describe("AvaMapConfigSchema v4 overlays", () => {

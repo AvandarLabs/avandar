@@ -127,6 +127,11 @@ async function _createSeedWorkspace(
   });
 }
 
+/**
+ * Ordered workspace seed jobs consumed by the local seed runner after auth
+ * users are created, provisioning each seeded workspace, its owner profile,
+ * and its additional member rows.
+ */
 export const SeedJobs = [
   {
     name: "createWorkspaces",

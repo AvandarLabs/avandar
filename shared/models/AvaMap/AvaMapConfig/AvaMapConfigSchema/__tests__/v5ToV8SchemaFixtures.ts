@@ -6,7 +6,7 @@ import {
   omitExportFields,
   omitFeatureListField,
   omitSpatialFilterField,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/schemaTestFixtures.ts";
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/schemaTestFixtures.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 

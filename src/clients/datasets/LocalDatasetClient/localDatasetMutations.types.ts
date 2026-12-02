@@ -1,5 +1,5 @@
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
-import type { UserId } from "$/models/User/User.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
@@ -19,9 +19,9 @@ import type { ILogger } from "@avandar/logger";
 
 /** Shared base parameters for starting a local file import. */
 export type LocalImportParams<ParseOptions> = {
-  datasetId: DatasetId;
+  datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
-  userId: UserId;
+  userId: User.Id;
   file: File;
   parseOptions: ParseOptions;
   displayName?: string;
@@ -43,7 +43,7 @@ export type InsertLocalDatasetFn = (options: {
 /** Internal context passed to local dataset mutation factories. */
 export type LocalDatasetMutationContext = {
   logger: ILogger;
-  downloads: Map<DatasetId, Promise<LocalDataset | undefined>>;
+  downloads: Map<Dataset.Id, Promise<LocalDataset | undefined>>;
   insertLocalDataset: InsertLocalDatasetFn;
 };
 
@@ -70,9 +70,9 @@ export type LocalDatasetMutationRecord = {
   ) => Promise<PdfSniffResult>;
   transcodePdfExtraction: (
     params: Readonly<{
-      datasetId: DatasetId;
+      datasetId: Dataset.Id;
       workspaceId: Workspace.Id;
-      userId: UserId;
+      userId: User.Id;
       csvFile: File;
     }>,
   ) => Promise<{
@@ -81,22 +81,22 @@ export type LocalDatasetMutationRecord = {
   }>;
   transcodeReviewedPdfExtraction: (
     params: Readonly<{
-      datasetId: DatasetId;
+      datasetId: Dataset.Id;
       workspaceId: Workspace.Id;
       csvFile: File;
     }>,
   ) => Promise<{ columns: DuckDbColumnSchema[] }>;
   resumeImport: (
-    params: Readonly<{ datasetId: DatasetId }>,
+    params: Readonly<{ datasetId: Dataset.Id }>,
   ) => Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult | undefined>;
   dropLocalDataset: (
-    params: Readonly<{ datasetId: DatasetId }>,
+    params: Readonly<{ datasetId: Dataset.Id }>,
   ) => Promise<void>;
   fetchCloudDatasetToLocalStorage: (
     params: Readonly<{
-      datasetId: DatasetId;
+      datasetId: Dataset.Id;
       workspaceId: Workspace.Id;
-      userId: UserId;
+      userId: User.Id;
     }>,
   ) => Promise<LocalDataset | undefined>;
 };

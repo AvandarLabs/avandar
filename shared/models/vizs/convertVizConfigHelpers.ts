@@ -1,9 +1,6 @@
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
 import type { AvaPieChartVizConfig } from "$/models/vizs/AvaPieChartVizConfig/AvaPieChartVizConfig.types.ts";
-import type {
-  AvaVizConfigType,
-  BuiltInVizType,
-} from "$/models/vizs/AvaVizConfig/AvaVizConfig.types.ts";
+import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.ts";
 import type {
   AvaBubbleSeries,
   AvaScatterSeries,
@@ -12,14 +9,14 @@ import type {
 
 /** Map from every built-in viz type to a zero-arg target config builder. */
 export type BuiltInTargetBuilders = {
-  [K in BuiltInVizType]: () => AvaVizConfigType<K>;
+  [K in AvaVizConfig.BuiltInType]: () => AvaVizConfig.For<K>;
 };
 
 /** Dispatches a built-in viz conversion and throws on unknown types. */
-export function dispatchBuiltInVizTarget<K extends BuiltInVizType>(
+export function dispatchBuiltInVizTarget<K extends AvaVizConfig.BuiltInType>(
   newVizType: K,
   builders: BuiltInTargetBuilders,
-): AvaVizConfigType<K> {
+): AvaVizConfig.For<K> {
   if (!Object.hasOwn(builders, newVizType)) {
     throw new Error(`Invalid viz type: ${newVizType}`);
   }

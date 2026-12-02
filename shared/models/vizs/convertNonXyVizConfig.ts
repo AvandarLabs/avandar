@@ -10,10 +10,7 @@ import type { AvaFunnelChartVizConfig } from "$/models/vizs/AvaFunnelChartVizCon
 import type { AvaPieChartVizConfig } from "$/models/vizs/AvaPieChartVizConfig/AvaPieChartVizConfig.types.ts";
 import type { AvaRadarChartVizConfig } from "$/models/vizs/AvaRadarChartVizConfig/AvaRadarChartVizConfig.types.ts";
 import type { AvaScatterPlotVizConfig } from "$/models/vizs/AvaScatterPlotVizConfig/AvaScatterPlotVizConfig.types.ts";
-import type {
-  AvaVizConfigType,
-  BuiltInVizType,
-} from "$/models/vizs/AvaVizConfig/AvaVizConfig.types.ts";
+import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.ts";
 import type { BuiltInTargetBuilders } from "$/models/vizs/convertVizConfigHelpers.ts";
 import type {
   AvaBubbleSeries,
@@ -86,12 +83,11 @@ function _makeXyTargetBuilders(
 }
 
 /** Converts a pie or funnel config to any built-in visualization type. */
-export function convertFromCategoryVizConfig<K extends BuiltInVizType>(
-  vizConfig: CategorySourceVizConfig,
-  newVizType: K,
-): AvaVizConfigType<K> {
+export function convertFromCategoryVizConfig<
+  K extends AvaVizConfig.BuiltInType,
+>(vizConfig: CategorySourceVizConfig, newVizType: K): AvaVizConfig.For<K> {
   if (newVizType === vizConfig.vizType) {
-    return vizConfig as AvaVizConfigType<K>;
+    return vizConfig as AvaVizConfig.For<K>;
   }
   const { nameKey, valueKey, seriesColors } = vizConfig;
   const seriesColor =
@@ -199,12 +195,11 @@ function _makeCoordinateNonXyBuilders(
 }
 
 /** Converts a scatter or bubble config to any built-in visualization type. */
-export function convertFromCoordinateVizConfig<K extends BuiltInVizType>(
-  vizConfig: CoordinateSourceVizConfig,
-  newVizType: K,
-): AvaVizConfigType<K> {
+export function convertFromCoordinateVizConfig<
+  K extends AvaVizConfig.BuiltInType,
+>(vizConfig: CoordinateSourceVizConfig, newVizType: K): AvaVizConfig.For<K> {
   if (newVizType === vizConfig.vizType) {
-    return vizConfig as AvaVizConfigType<K>;
+    return vizConfig as AvaVizConfig.For<K>;
   }
   const first = vizConfig.series[0];
   return dispatchBuiltInVizTarget(newVizType, {
@@ -219,12 +214,12 @@ export function convertFromCoordinateVizConfig<K extends BuiltInVizType>(
 }
 
 /** Converts a radar config to any built-in visualization type. */
-export function convertFromRadarVizConfig<K extends BuiltInVizType>(
+export function convertFromRadarVizConfig<K extends AvaVizConfig.BuiltInType>(
   vizConfig: AvaRadarChartVizConfig,
   newVizType: K,
-): AvaVizConfigType<K> {
+): AvaVizConfig.For<K> {
   if (newVizType === "radar") {
-    return vizConfig as AvaVizConfigType<K>;
+    return vizConfig as AvaVizConfig.For<K>;
   }
   const { nameKey, series, withLegend, chartStyle } = vizConfig;
   const first = series[0];

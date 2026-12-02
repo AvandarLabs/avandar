@@ -31,11 +31,7 @@ import {
 } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/parseSqlClauses.ts";
 import { reconcileMappedQueryColumns } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/reconcileMappedQueryColumns.ts";
 import type { DatasetModel } from "$/models/datasets/Dataset/Dataset.types.ts";
-import type { QueryAggregationTypeT } from "$/models/queries/QueryAggregationType/QueryAggregationType.types.ts";
-import type {
-  QueryColumnId,
-  QueryColumnRead,
-} from "$/models/queries/QueryColumn/QueryColumn.types.ts";
+import type { QueryAggregationType } from "$/models/queries/QueryAggregationType/QueryAggregationType.ts";
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types.ts";
 import type {
   DatasetWithColumns,
@@ -83,7 +79,7 @@ function _makeUnmappedResult(
 function _reconcileSourceColumns(
   input: SqlMappingInput,
   dataset: DatasetWithColumns | undefined,
-): QueryColumnRead[] {
+): QueryColumn.T[] {
   if (!dataset) {
     return [];
   }
@@ -107,9 +103,9 @@ function _reconcileColumnsForMapping(options: {
   skipColumnHydration: boolean;
   unmappedReasons: SqlFailedMappingReason[];
 }): {
-  queryColumns: QueryColumnRead[];
-  aggregations: Record<QueryColumnId, QueryAggregationTypeT>;
-  sourceColumns: QueryColumnRead[];
+  queryColumns: QueryColumn.T[];
+  aggregations: Record<QueryColumn.Id, QueryAggregationType.T>;
+  sourceColumns: QueryColumn.T[];
 } {
   const { ast, input, dataset, skipColumnHydration, unmappedReasons } = options;
   const projection = mapSqlProjectionsToQueryColumns({

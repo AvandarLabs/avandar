@@ -12,12 +12,9 @@ import type {
   DataDictionarySaveErrorHint,
   DataDictionarySavePayload,
 } from "$/models/dataDictionaries/DataDictionary/DataDictionary.types.ts";
-import type {
-  CodePair,
-  DataDictionaryCodeListModel,
-} from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.types.ts";
-import type { DataDictionaryEntryModel } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.types.ts";
-import type { DataDictionaryEntryCodingModel } from "$/models/dataDictionaries/DataDictionaryEntryCoding/DataDictionaryEntryCoding.types.ts";
+import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
+import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
+import type { DataDictionaryEntryCoding } from "$/models/dataDictionaries/DataDictionaryEntryCoding/DataDictionaryEntryCoding.ts";
 
 const SAVE_ERROR_HINTS: readonly DataDictionarySaveErrorHint[] = [
   "dictionary_editor_required",
@@ -39,7 +36,7 @@ const SAVE_ERROR_HINTS: readonly DataDictionarySaveErrorHint[] = [
 const PASTED_PAIR_PATTERN = /^(.*?)\s*(?:=|:|\t|,)\s*(.*)$/;
 
 /** An empty pair, for a new row in a code list. */
-export function makeEmptyPair(): CodePair {
+export function makeEmptyPair(): DataDictionaryCodeList.Pair {
   return { code: "", label: "", acceptedSpellings: [], isMissing: false };
 }
 
@@ -52,7 +49,7 @@ function _compareIds(idA: string, idB: string): number {
 }
 
 function _toCodingDrafts(
-  codings: ReadonlyArray<DataDictionaryEntryCodingModel["Read"]>,
+  codings: readonly DataDictionaryEntryCoding.T[],
 ): DataDictionaryEntryCodingDraft[] {
   return [...codings]
     .sort((codingA, codingB) => {
@@ -71,9 +68,9 @@ function _toCodingDrafts(
  * name, and each entry's primary coding first.
  */
 export function toDraft(options: {
-  entries: ReadonlyArray<DataDictionaryEntryModel["Read"]>;
-  codeLists: ReadonlyArray<DataDictionaryCodeListModel["Read"]>;
-  codings: ReadonlyArray<DataDictionaryEntryCodingModel["Read"]>;
+  entries: readonly DataDictionaryEntry.T[];
+  codeLists: readonly DataDictionaryCodeList.T[];
+  codings: readonly DataDictionaryEntryCoding.T[];
 }): DataDictionaryDraft {
   const codingsByEntryId = makeBucketMap(options.codings, {
     keyFn: prop("entryId"),
@@ -185,7 +182,9 @@ export function buildSavePayload(options: {
  * `:`, tab, or comma, so a label may itself contain commas. A line with no
  * separator becomes a code with an empty label. Blank lines are skipped.
  */
-export function parsePastedPairs(text: string): CodePair[] {
+export function parsePastedPairs(
+  text: string,
+): DataDictionaryCodeList.Pair[] {
   return text
     .split(/\r?\n/)
     .map((line) => {

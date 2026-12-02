@@ -6,13 +6,13 @@ import {
   createVersion2Json,
   omitExportFields,
   omitOverlayFields,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/schemaTestFixtures.ts";
-import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/pointGeometrySchemaSuites.ts";
-import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/v4SchemaSuites.ts";
-import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/v5SchemaSuites.ts";
-import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/v6SchemaSuites.ts";
-import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/v7SchemaSuites.ts";
-import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.test/v8SchemaSuites.ts";
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/schemaTestFixtures.ts";
+import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/pointGeometrySchemaSuites.ts";
+import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v4SchemaSuites.ts";
+import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v5SchemaSuites.ts";
+import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v6SchemaSuites.ts";
+import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v7SchemaSuites.ts";
+import "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v8SchemaSuites.ts";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";

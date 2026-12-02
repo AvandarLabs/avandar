@@ -7,9 +7,9 @@ import {
 import type {
   RoleLevel,
   UserAppRolesMatrix,
-} from "$/models/Permissions/Permissions.types";
-import type { UserId } from "$/models/User/User.types";
-import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
+} from "$/models/Permissions/Permissions";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { RoleGroupWithMatrix } from "./createRoleGroupWithMatrixFromRow";
 import type { ResourceType, UserGroupRow } from "./PermissionsClient.types";
@@ -24,7 +24,7 @@ export type PermissionsOpDeps = {
 /** Loads role groups and their per-app matrices for a workspace. */
 export async function getRoleGroupsWithMatrices(
   { dbClient, baseLogger }: PermissionsOpDeps,
-  { workspaceId }: { workspaceId: WorkspaceId },
+  { workspaceId }: { workspaceId: Workspace.Id },
 ): Promise<RoleGroupWithMatrix[]> {
   const logger = baseLogger.appendName("getRoleGroupsWithMatrices");
   logger.log("fetch role groups", { workspaceId });
@@ -52,7 +52,7 @@ export async function getMemberAppRoles(
   {
     workspaceId,
     userId,
-  }: { workspaceId: WorkspaceId; userId: UserId | undefined },
+  }: { workspaceId: Workspace.Id; userId: User.Id | undefined },
 ): Promise<UserAppRolesMatrix> {
   const logger = baseLogger.appendName("getMemberAppRoles");
   logger.log("fetch member app roles", { workspaceId, userId });
@@ -108,9 +108,9 @@ export async function getResourceEffectiveRole(
 export async function saveMemberWorkspaceRoles(
   { dbClient, baseLogger }: PermissionsOpDeps,
   params: {
-    workspaceId: WorkspaceId;
+    workspaceId: Workspace.Id;
     membershipId: string;
-    userId: UserId;
+    userId: User.Id;
     targetMatrix: UserAppRolesMatrix;
     userGroupIds: readonly string[];
     knownRoleGroups: readonly RoleGroupWithMatrix[];
@@ -164,7 +164,7 @@ async function _insertRoleGroupAppRoles(
 export async function createCustomRoleGroup(
   { dbClient, baseLogger }: PermissionsOpDeps,
   params: {
-    workspaceId: WorkspaceId;
+    workspaceId: Workspace.Id;
     name: string;
     roleMatrix: UserAppRolesMatrix;
   },
@@ -187,7 +187,7 @@ export async function createCustomRoleGroup(
   await _insertRoleGroupAppRoles(dbClient, roleGroup.id, params.roleMatrix);
   return {
     id: roleGroup.id,
-    workspaceId: roleGroup.workspace_id as WorkspaceId,
+    workspaceId: roleGroup.workspace_id as Workspace.Id,
     name: roleGroup.name,
     isBuiltin: roleGroup.is_builtin,
     roleMatrix: params.roleMatrix,
@@ -198,7 +198,7 @@ export async function createCustomRoleGroup(
 export async function updateCustomRoleGroup(
   { dbClient, baseLogger }: PermissionsOpDeps,
   params: {
-    workspaceId: WorkspaceId;
+    workspaceId: Workspace.Id;
     roleGroupId: string;
     name: string;
     roleMatrix: UserAppRolesMatrix;
@@ -242,7 +242,7 @@ export async function saveUserGroup(
     name,
     color,
   }: {
-    workspaceId: WorkspaceId;
+    workspaceId: Workspace.Id;
     userGroupId?: string;
     name: string;
     color: string;
@@ -267,7 +267,7 @@ export async function saveUserGroup(
         .throwOnError();
   return {
     id: data.id,
-    workspaceId: data.workspace_id as WorkspaceId,
+    workspaceId: data.workspace_id as Workspace.Id,
     name: data.name,
     color: data.color,
   };
@@ -279,7 +279,7 @@ export async function deleteUserGroup(
   {
     workspaceId,
     userGroupId,
-  }: { workspaceId: WorkspaceId; userGroupId: string },
+  }: { workspaceId: Workspace.Id; userGroupId: string },
 ): Promise<void> {
   const logger = baseLogger.appendName("deleteUserGroup");
   logger.log("delete user group", { userGroupId });

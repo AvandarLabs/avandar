@@ -1,8 +1,8 @@
 import { requiresOriginalFileRetention } from "$/models/datasets/DatasetSource/DatasetSource";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { getDatasetSourceTypeFromSourceFileType } from "@/models/LocalDataset/getDatasetSourceTypeFromSourceFileType/getDatasetSourceTypeFromSourceFileType";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
-import type { UserId } from "$/models/User/User.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   LocalDatasetCsvParseOptions,
@@ -19,9 +19,9 @@ const SOURCE_CACHE_TOTAL_MAX_BYTES = 1024 * 1024 * 1024;
 
 /** Input options for inserting or overwriting a local parsing dataset row. */
 export type PutParsingDatasetOptions = {
-  datasetId: DatasetId;
+  datasetId: Dataset.Id;
   workspaceId: Workspace.Id;
-  userId: UserId;
+  userId: User.Id;
   file: File;
   sourceFileType: LocalDatasetSourceFileType;
   parseOptions:
@@ -118,7 +118,7 @@ export async function putParsingDataset(
  * re-materializes it, preserving retained original bytes on pinned rows.
  */
 export async function dropLocalDatasetData(
-  datasetId: DatasetId,
+  datasetId: Dataset.Id,
 ): Promise<{ retainedOriginal: boolean }> {
   const row = await AvaDexie.DB.LocalDataset.get(datasetId);
 

@@ -19,14 +19,11 @@ import type {
   DataDictionaryEntryCodingDraft,
   DataDictionaryEntryDraft,
 } from "$/models/dataDictionaries/DataDictionary/DataDictionary.types.ts";
-import type { DataDictionaryCodeListId } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.types.ts";
-import type {
-  DataDictionaryEntryId,
-  DataDictionaryEntryKind,
-} from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.types.ts";
+import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
+import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 
 /** Every entry kind, in the order the Kind select lists them. */
-const ENTRY_KINDS: readonly DataDictionaryEntryKind[] = [
+const ENTRY_KINDS: readonly DataDictionaryEntry.Kind[] = [
   "categorical",
   "ordered",
   "number",
@@ -59,7 +56,7 @@ function makeNewEntry(
   existingNames: readonly string[],
 ): DataDictionaryEntryDraft {
   return {
-    id: uuid<DataDictionaryEntryId>(),
+    id: uuid<DataDictionaryEntry.Id>(),
     name: _uniqueName({ base: "new_entry", separator: "_", existingNames }),
     columnNames: [],
     kind: "text",
@@ -77,7 +74,7 @@ function makeNewCodeList(
   base = "New code list",
 ): DataDictionaryCodeListDraft {
   return {
-    id: uuid<DataDictionaryCodeListId>(),
+    id: uuid<DataDictionaryCodeList.Id>(),
     name: _uniqueName({ base, separator: " ", existingNames }),
     isOrdered: false,
     pairs: [makeEmptyPair()],
@@ -100,7 +97,7 @@ function replaceEntry(
 /** The draft without one entry. */
 function removeEntry(
   draft: DataDictionaryDraft,
-  entryId: DataDictionaryEntryId,
+  entryId: DataDictionaryEntry.Id,
 ): DataDictionaryDraft {
   return {
     ...draft,
@@ -140,7 +137,7 @@ function _withPrimaryPromoted(
  */
 function removeCodeList(
   draft: DataDictionaryDraft,
-  codeListId: DataDictionaryCodeListId,
+  codeListId: DataDictionaryCodeList.Id,
 ): DataDictionaryDraft {
   return {
     codeLists: draft.codeLists.filter((list) => {
@@ -164,8 +161,8 @@ function removeCodeList(
 function setPrimaryCodeList(
   draft: DataDictionaryDraft,
   options: {
-    entryId: DataDictionaryEntryId;
-    codeListId: DataDictionaryCodeListId | undefined;
+    entryId: DataDictionaryEntry.Id;
+    codeListId: DataDictionaryCodeList.Id | undefined;
   },
 ): DataDictionaryDraft {
   return {
@@ -202,8 +199,8 @@ function setPrimaryCodeList(
 function setOtherCodeLists(
   draft: DataDictionaryDraft,
   options: {
-    entryId: DataDictionaryEntryId;
-    codeListIds: readonly DataDictionaryCodeListId[];
+    entryId: DataDictionaryEntry.Id;
+    codeListIds: readonly DataDictionaryCodeList.Id[];
   },
 ): DataDictionaryDraft {
   return {
@@ -235,8 +232,8 @@ function setOtherCodeLists(
  */
 function addCodeListForEntry(
   draft: DataDictionaryDraft,
-  entryId: DataDictionaryEntryId,
-): { draft: DataDictionaryDraft; codeListId: DataDictionaryCodeListId } {
+  entryId: DataDictionaryEntry.Id,
+): { draft: DataDictionaryDraft; codeListId: DataDictionaryCodeList.Id } {
   const entry = draft.entries.find((current) => {
     return current.id === entryId;
   });
@@ -254,7 +251,7 @@ function addCodeListForEntry(
 /** The entries that recognize a code list, in display order. */
 function getEntriesUsingCodeList(
   draft: DataDictionaryDraft,
-  codeListId: DataDictionaryCodeListId,
+  codeListId: DataDictionaryCodeList.Id,
 ): DataDictionaryEntryDraft[] {
   return draft.entries.filter((entry) => {
     return entry.codings.some((coding) => {
@@ -266,7 +263,7 @@ function getEntriesUsingCodeList(
 /** An entry's primary code list, if it has one. */
 function getPrimaryCodeListId(
   entry: DataDictionaryEntryDraft,
-): DataDictionaryCodeListId | undefined {
+): DataDictionaryCodeList.Id | undefined {
   return entry.codings.find(prop("isPrimary"))?.codeListId;
 }
 

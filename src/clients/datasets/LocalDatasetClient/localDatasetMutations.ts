@@ -9,8 +9,8 @@ import { sniffXlsxFile } from "@/clients/datasets/xlsxSniff";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
-import type { UserId } from "$/models/User/User.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   InsertLocalDatasetFn,
@@ -31,9 +31,9 @@ async function _downloadCloudDataset(
   options: Readonly<{
     logger: ILogger;
     insertLocalDataset: InsertLocalDatasetFn;
-    datasetId: DatasetId;
+    datasetId: Dataset.Id;
     workspaceId: Workspace.Id;
-    userId: UserId;
+    userId: User.Id;
   }>,
 ): Promise<LocalDataset | undefined> {
   const { logger: baseLogger, insertLocalDataset, ...params } = options;
@@ -312,7 +312,7 @@ export function createLocalDatasetMutations(
 ): LocalDatasetMutationRecord {
   const context: LocalDatasetMutationContext = {
     logger,
-    downloads: new Map<DatasetId, Promise<LocalDataset | undefined>>(),
+    downloads: new Map<Dataset.Id, Promise<LocalDataset | undefined>>(),
     insertLocalDataset,
   };
   return {
