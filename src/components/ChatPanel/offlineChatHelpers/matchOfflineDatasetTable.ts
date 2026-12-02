@@ -18,7 +18,15 @@ export const FORBIDDEN_TABLE_NAMES = new Set([
 
 const MIN_TABLE_REF_HEURISTIC_SCORE = 2;
 
-function stripTableQuotes(tableRef: string): string {
+type MatchOfflineDatasetTableArgs = {
+  tableRef: string;
+  datasets: readonly OfflineChatSchemaDataset[];
+  lastUserPrompt: string;
+  preferredDatasetId?: string;
+  concepts?: ReadonlyArray<{ id: string; name: string }>;
+};
+
+function _stripTableQuotes(tableRef: string): string {
   return tableRef.replace(/^"+|"+$/g, "").trim();
 }
 
@@ -34,7 +42,7 @@ function _isConceptTableRef(
   });
 }
 
-function exactDatasetMatch(
+function _exactDatasetMatch(
   tableRef: string,
   datasets: readonly OfflineChatSchemaDataset[],
 ): OfflineChatSchemaDataset | undefined {
@@ -47,48 +55,12 @@ function exactDatasetMatch(
   });
 }
 
-/**
- * Maps a model-chosen table string onto a workspace dataset id, or undefined
- * when the reference is forbidden or too ambiguous to remap safely.
- */
-export function matchOfflineDatasetTable(args: {
-  tableRef: string;
-  datasets: readonly OfflineChatSchemaDataset[];
-  lastUserPrompt: string;
-  preferredDatasetId?: string;
-  concepts?: ReadonlyArray<{ id: string; name: string }>;
-}): OfflineChatSchemaDataset | undefined {
-  const ref = stripTableQuotes(args.tableRef);
-  if (!ref || FORBIDDEN_TABLE_NAMES.has(ref.toLowerCase())) {
-    return undefined;
-  }
-  if (_isConceptTableRef(ref, args.concepts ?? [])) {
-    return undefined;
-  }
-
-  const aliases = SqlTableAlias.fromDatasets(args.datasets);
-  const aliasDatasetId = SqlTableAlias.getDatasetIdFromAlias(ref, aliases);
-  if (aliasDatasetId) {
-    return args.datasets.find(propEq("id", aliasDatasetId));
-  }
-
-  const exact = exactDatasetMatch(ref, args.datasets);
-  if (exact) {
-    return exact;
-  }
-
-  const isKnownWorkspaceTable = args.datasets.some(propEq("id", ref));
-  if (args.preferredDatasetId && !isKnownWorkspaceTable) {
-    const preferred = args.datasets.find(propEq("id", args.preferredDatasetId));
-    if (preferred) {
-      return preferred;
-    }
-  }
-
-  const promptLower = args.lastUserPrompt.toLowerCase();
-
+function _matchByHeuristicOrFuzzy(
+  ref: string,
+  args: MatchOfflineDatasetTableArgs,
+): OfflineChatSchemaDataset | undefined {
   const promptTokens = OfflineDatasetLabelMatch.tokenize(
-    `${promptLower} ${ref.toLowerCase()}`,
+    `${args.lastUserPrompt.toLowerCase()} ${ref.toLowerCase()}`,
   );
   const { dataset: best, score: bestScore } = args.datasets.reduce<{
     dataset?: OfflineChatSchemaDataset;
@@ -103,11 +75,9 @@ export function matchOfflineDatasetTable(args: {
     },
     { score: -1 },
   );
-
   if (best && bestScore >= MIN_TABLE_REF_HEURISTIC_SCORE) {
     return best;
   }
-
   const fuzzyMatch = fuzzyMatchOfflineDatasetByName({
     searchText: ref,
     datasets: args.datasets,
@@ -115,10 +85,44 @@ export function matchOfflineDatasetTable(args: {
   if (fuzzyMatch) {
     return fuzzyMatch;
   }
+  return args.preferredDatasetId
+    ? args.datasets.find(propEq("id", args.preferredDatasetId))
+    : undefined;
+}
 
-  if (args.preferredDatasetId) {
-    return args.datasets.find(propEq("id", args.preferredDatasetId));
+/**
+ * Maps a model-chosen table string onto a workspace dataset id, or undefined
+ * when the reference is forbidden or too ambiguous to remap safely.
+ */
+export function matchOfflineDatasetTable(
+  args: MatchOfflineDatasetTableArgs,
+): OfflineChatSchemaDataset | undefined {
+  const ref = _stripTableQuotes(args.tableRef);
+  if (!ref || FORBIDDEN_TABLE_NAMES.has(ref.toLowerCase())) {
+    return undefined;
+  }
+  if (_isConceptTableRef(ref, args.concepts ?? [])) {
+    return undefined;
   }
 
-  return undefined;
+  const aliases = SqlTableAlias.fromDatasets(args.datasets);
+  const aliasDatasetId = SqlTableAlias.getDatasetIdFromAlias(ref, aliases);
+  if (aliasDatasetId) {
+    return args.datasets.find(propEq("id", aliasDatasetId));
+  }
+
+  const exact = _exactDatasetMatch(ref, args.datasets);
+  if (exact) {
+    return exact;
+  }
+
+  const isKnownWorkspaceTable = args.datasets.some(propEq("id", ref));
+  if (args.preferredDatasetId && !isKnownWorkspaceTable) {
+    const preferred = args.datasets.find(propEq("id", args.preferredDatasetId));
+    if (preferred) {
+      return preferred;
+    }
+  }
+
+  return _matchByHeuristicOrFuzzy(ref, args);
 }
