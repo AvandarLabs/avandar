@@ -21,6 +21,24 @@ type SubscriptionPermissionOptions = {
     }
 );
 
+async function _loadTargetSubscription(
+  options: SubscriptionPermissionOptions,
+): Promise<Tables<"subscriptions"> | null> {
+  if (options.subscriptionId !== undefined) {
+    return _loadSubscriptionByIdOrPolarId({
+      supabaseAdminClient: options.supabaseAdminClient,
+      subscriptionId: options.subscriptionId,
+    });
+  }
+  const { data } = await options.supabaseAdminClient
+    .from("subscriptions")
+    .select("*")
+    .eq("workspace_id", options.workspaceId)
+    .maybeSingle()
+    .throwOnError();
+  return data;
+}
+
 /**
  * Returns whether the user may perform the given subscription-scoped action.
  */
@@ -28,22 +46,7 @@ export async function hasSubscriptionPermission(
   options: SubscriptionPermissionOptions,
 ): Promise<boolean> {
   const { permissionType, supabaseAdminClient, userId } = options;
-
-  const dbSubscription =
-    options.subscriptionId !== undefined
-      ? await _loadSubscriptionByIdOrPolarId({
-          supabaseAdminClient,
-          subscriptionId: options.subscriptionId,
-        })
-      : (
-          await supabaseAdminClient
-            .from("subscriptions")
-            .select("*")
-            .eq("workspace_id", options.workspaceId)
-            .maybeSingle()
-            .throwOnError()
-        ).data;
-
+  const dbSubscription = await _loadTargetSubscription(options);
   if (dbSubscription === null) {
     return false;
   }

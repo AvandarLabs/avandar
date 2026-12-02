@@ -161,137 +161,86 @@ export type PolarClient = {
   ) => Promise<CustomerSession>;
 };
 
-function createPolarClient(): PolarClient {
-  const polar = new Polar({
-    accessToken: getPolarAccessToken(),
-    server: getPolarServerType(),
-  });
-
+function _createPolarSubscriptionReads(
+  polar: Polar,
+): Pick<PolarClient, "getSubscription" | "getSubscriptionsByUserId"> {
   return {
-    getCheckout: async (options: { checkoutId: string }) => {
-      console.log("[PolarClient] Requesting a Polar checkout object by ID", {
-        checkoutId: options.checkoutId,
-      });
-      const checkout = await polar.checkouts.get({
-        id: options.checkoutId,
-      });
-      return checkout;
+    getSubscription: async ({ subscriptionId }) => {
+      return await polar.subscriptions.get({ id: subscriptionId });
     },
-
-    getSubscription: async (options: { subscriptionId: string }) => {
-      const subscription = await polar.subscriptions.get({
-        id: options.subscriptionId,
-      });
-      return subscription;
-    },
-
-    getSubscriptionsByUserId: async (options: {
-      avandarUserId: string;
-      productId?: string;
-    }) => {
+    getSubscriptionsByUserId: async ({ avandarUserId, productId }) => {
       const subscriptions = await polar.subscriptions.list({
-        externalCustomerId: options.avandarUserId,
-        productId: options.productId,
+        externalCustomerId: avandarUserId,
+        productId,
         page: 1,
-        limit: 100, // page size
+        limit: 100,
       });
       const pages = await Array.fromAsync(subscriptions);
-      const allSubscriptions: Subscription[] = pages.flatMap((page) => {
+      return pages.flatMap((page) => {
         return page.result.items;
       });
-      return allSubscriptions;
     },
+  };
+}
 
-    updateSubscriptionProduct: async (options: {
-      subscriptionId: string;
-      newProductId: string;
-    }) => {
+function _createPolarSubscriptionMutations(
+  polar: Polar,
+): Pick<
+  PolarClient,
+  "updateSubscriptionProduct" | "updateSubscriptionSeats" | "revokeSubscription"
+> {
+  return {
+    updateSubscriptionProduct: async ({ subscriptionId, newProductId }) => {
       console.log(
         "[PolarClient] Requesting an update to a Polar subscription",
-        {
-          subscriptionId: options.subscriptionId,
-          newProductId: options.newProductId,
-        },
+        { subscriptionId, newProductId },
       );
-      const subscription = await polar.subscriptions.update({
-        id: options.subscriptionId,
-        subscriptionUpdate: {
-          productId: options.newProductId,
-        },
+      return await polar.subscriptions.update({
+        id: subscriptionId,
+        subscriptionUpdate: { productId: newProductId },
       });
-      return subscription;
     },
-
-    updateSubscriptionSeats: async (options: {
-      subscriptionId: string;
-      newTotalSeats: number;
-    }) => {
+    updateSubscriptionSeats: async ({ subscriptionId, newTotalSeats }) => {
       console.log("[PolarClient] Updating seat count on subscription", {
-        subscriptionId: options.subscriptionId,
-        newTotalSeats: options.newTotalSeats,
+        subscriptionId,
+        newTotalSeats,
       });
-      const subscription = await polar.subscriptions.update({
-        id: options.subscriptionId,
-        subscriptionUpdate: {
-          seats: options.newTotalSeats,
-        },
+      return await polar.subscriptions.update({
+        id: subscriptionId,
+        subscriptionUpdate: { seats: newTotalSeats },
       });
-      return subscription;
     },
-
-    revokeSubscription: async (options: { subscriptionId: string }) => {
+    revokeSubscription: async ({ subscriptionId }) => {
       console.log("[PolarClient] Revoking Polar subscription", {
-        subscriptionId: options.subscriptionId,
+        subscriptionId,
       });
-      const subscription = await polar.subscriptions.revoke({
-        id: options.subscriptionId,
-      });
-      return subscription;
+      return await polar.subscriptions.revoke({ id: subscriptionId });
     },
+  };
+}
 
-    getProducts: async () => {
-      const responses = await polar.products.list({
-        page: 1,
-        limit: 100, // page size
-      });
-      const pages = await Array.fromAsync(responses);
-      const polarProducts: Product[] = pages.flatMap((page) => {
-        return page.result.items;
-      });
-      return polarProducts;
-    },
-
-    createCheckoutSession: async ({
-      productId,
-      returnURL,
-      successURL,
-      numSeats,
-      checkoutEmail,
-      avandarMetadata,
-      currentSubscriptionId,
-      currentCustomerId,
-    }) => {
+function _createPolarSessionMethods(
+  polar: Polar,
+): Pick<PolarClient, "createCheckoutSession" | "createCustomerSessions"> {
+  return {
+    createCheckoutSession: async (options) => {
       console.log(
         "[PolarClient] Requesting a Polar checkout session for product",
-        productId,
+        options.productId,
       );
-      const checkout = await polar.checkouts.create({
-        products: [productId],
-        returnUrl: returnURL,
-        successUrl: successURL,
-        seats: numSeats,
-        metadata: avandarMetadata,
-        customerMetadata: {
-          avandarEmail: checkoutEmail,
-        },
-        customerEmail: checkoutEmail,
-        externalCustomerId: avandarMetadata.userId,
-        subscriptionId: currentSubscriptionId ?? undefined,
-        customerId: currentCustomerId ?? undefined,
+      return await polar.checkouts.create({
+        products: [options.productId],
+        returnUrl: options.returnURL,
+        successUrl: options.successURL,
+        seats: options.numSeats,
+        metadata: options.avandarMetadata,
+        customerMetadata: { avandarEmail: options.checkoutEmail },
+        customerEmail: options.checkoutEmail,
+        externalCustomerId: options.avandarMetadata.userId,
+        subscriptionId: options.currentSubscriptionId ?? undefined,
+        customerId: options.currentCustomerId ?? undefined,
       });
-      return checkout;
     },
-
     createCustomerSessions: async (options) => {
       const { customerId, avandarUserId, returnURL } = options;
       const customerSessionOptions = customerId
@@ -302,12 +251,34 @@ function createPolarClient(): PolarClient {
       if (!customerSessionOptions) {
         throw new Error("No customer session options provided");
       }
-      const customerSession = await polar.customerSessions.create(
-        customerSessionOptions,
-      );
-      return customerSession;
+      return await polar.customerSessions.create(customerSessionOptions);
     },
   };
 }
 
-export const PolarClient = createPolarClient();
+function _createPolarClient(): PolarClient {
+  const polar = new Polar({
+    accessToken: getPolarAccessToken(),
+    server: getPolarServerType(),
+  });
+  return {
+    getCheckout: async ({ checkoutId }) => {
+      console.log("[PolarClient] Requesting a Polar checkout object by ID", {
+        checkoutId,
+      });
+      return await polar.checkouts.get({ id: checkoutId });
+    },
+    getProducts: async () => {
+      const responses = await polar.products.list({ page: 1, limit: 100 });
+      const pages = await Array.fromAsync(responses);
+      return pages.flatMap((page) => {
+        return page.result.items;
+      });
+    },
+    ..._createPolarSubscriptionReads(polar),
+    ..._createPolarSubscriptionMutations(polar),
+    ..._createPolarSessionMethods(polar),
+  };
+}
+
+export const PolarClient = _createPolarClient();
