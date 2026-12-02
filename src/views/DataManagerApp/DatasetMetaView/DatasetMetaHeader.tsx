@@ -7,15 +7,15 @@ import { AppViewHeader } from "@/components/layouts/AppView/AppViewHeader/AppVie
 import { useDatasetSourceLabels } from "@/hooks/datasets/useDatasetSourceLabels";
 import { DatasetMetaHeaderActions } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetMeta } from "@/clients/datasets/DatasetQueryClient";
 import type { DatasetSourceRecord } from "@/views/DataManagerApp/DatasetMetaView/DatasetSourceRail";
+import type { DatasetMetaResult } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
 import type { ReactNode } from "react";
 
 type Props = {
   dataset: Dataset.T;
   source: DatasetSourceRecord | undefined;
   canToggleOfflineOnly: boolean;
-  datasetMeta: DatasetMeta | undefined;
+  datasetMeta: DatasetMetaResult | undefined;
   isLoadingDatasetMeta: boolean;
   numColumns: number | undefined;
   isUpdatePending: boolean;
@@ -25,7 +25,7 @@ type Props = {
 function useHeaderFacts(
   options: Readonly<{
     dataset: Dataset.T;
-    datasetMeta: DatasetMeta | undefined;
+    datasetMeta: DatasetMetaResult | undefined;
     isLoadingDatasetMeta: boolean;
     numColumns: number | undefined;
   }>,

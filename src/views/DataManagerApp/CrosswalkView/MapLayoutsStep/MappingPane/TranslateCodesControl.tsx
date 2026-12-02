@@ -21,7 +21,7 @@ type Props = TranslationChange & {
 };
 
 function _hasMissingCodeList(
-  codeLists: readonly DictionaryMatch.CodeList[],
+  codeLists: DictionaryMatch.Entry["codeLists"],
   codeListId: DataDictionaryCodeList.Id | undefined,
 ): boolean {
   return (

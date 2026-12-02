@@ -40,9 +40,9 @@ function useUpdatedWithinLabels(): Record<CatalogUpdatedWithin, string> {
 }
 
 function _filterUpdatedWithinOptions(
-  options: ComboboxParsedItem[],
+  options: Array<ComboboxParsedItem<CatalogUpdatedWithin>>,
   search: string,
-): ComboboxParsedItem[] {
+): Array<ComboboxParsedItem<CatalogUpdatedWithin>> {
   return filterAndRankByTokenSearch(options, search, (option) => {
     return "group" in option ? option.group : option.label;
   });

@@ -14,9 +14,13 @@ import { useColumnsSectionMeta } from "@/views/DataManagerApp/DatasetMetaView/Da
 import { toColumnsInTableOrder } from "@/views/DataManagerApp/DatasetMetaView/toColumnsInTableOrder/toColumnsInTableOrder";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { DatasetMeta } from "@/clients/datasets/DatasetQueryClient";
 import type { LinkedDataset } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import type { DatasetSourceRecord } from "@/views/DataManagerApp/DatasetMetaView/DatasetSourceRail";
+
+/** Row count and column summary from `DatasetQueryClient`. */
+export type DatasetMetaResult = NonNullable<
+  ReturnType<typeof DatasetQueryClient.useGetDatasetMeta>[0]
+>;
 
 const META_QUERY_OPTIONS = {
   staleTime: Infinity,
@@ -35,7 +39,7 @@ export type DatasetMetaData = {
   previewData: Array<Record<string, unknown>> | undefined;
   isLoadingPreviewData: boolean;
   isLoadingFullDataset: boolean;
-  datasetMeta: DatasetMeta | undefined;
+  datasetMeta: DatasetMetaResult | undefined;
   isLoadingDatasetMeta: boolean;
   datasetWithColumnsAndSource: Dataset.T & {
     source: DatasetSourceRecord | undefined;

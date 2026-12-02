@@ -18,7 +18,7 @@ import type { CsvFileDataset } from "$/models/datasets/CsvFileDataset/CsvFileDat
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDataset";
 import type { XlsxFileDataset } from "$/models/datasets/XlsxFileDataset/XlsxFileDataset";
-import type { Workspace } from "$/models/workspaces/Workspace/Workspace";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 type OfflineCapableSource =
   | CsvFileDataset.T

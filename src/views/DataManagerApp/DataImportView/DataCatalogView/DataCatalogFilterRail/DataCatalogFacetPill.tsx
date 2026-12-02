@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 type Props = {
   pillLabel: string;
   disabled: boolean | undefined;
-  onRemove: () => void;
+  onRemove: (() => void) | undefined;
 };
 
 /** One chosen facet value rendered as an individually removable pill. */

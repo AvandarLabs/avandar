@@ -84,7 +84,7 @@ function useLocalDatasetIdSet(): ReadonlySet<Dataset.Id> {
   const workspace = useCurrentWorkspace();
   const [userProfile] = useCurrentUserProfile();
   const userId = userProfile?.userId;
-  const [localDatasets = []] = LocalDatasetClient.useGetAll({
+  const [localDatasets] = LocalDatasetClient.useGetAll({
     where: {
       userId: { eq: userId! },
       workspaceId: { eq: workspace.id },
@@ -92,7 +92,8 @@ function useLocalDatasetIdSet(): ReadonlySet<Dataset.Id> {
     useQueryOptions: { enabled: !!userId },
   });
   return useMemo(() => {
-    return new Set(localDatasets.map(prop("datasetId")));
+    const rows: ReadonlyArray<{ datasetId: Dataset.Id }> = localDatasets ?? [];
+    return new Set(rows.map(prop("datasetId")));
   }, [localDatasets]);
 }
 

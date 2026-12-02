@@ -50,7 +50,7 @@ function _filterBySearch(input: {
 function _buildFacetSelectData(
   options: readonly CatalogFacetOption[],
   chosenValues: readonly string[],
-): { countsByValue: Map<string, number>; items: ComboboxItem[] } {
+): { countsByValue: Map<string, number | undefined>; items: ComboboxItem[] } {
   const countsByValue = new Map(
     options.map((option) => {
       return [option.value, option.count];
@@ -75,7 +75,7 @@ function _buildFacetSelectData(
 function useFacetSelectState(props: Props): {
   search: string;
   onSearchChange: (nextSearch: string) => void;
-  countsByValue: Map<string, number>;
+  countsByValue: Map<string, number | undefined>;
   items: ComboboxItem[];
   closedPlaceholder: string | undefined;
   hasChosenValues: boolean;

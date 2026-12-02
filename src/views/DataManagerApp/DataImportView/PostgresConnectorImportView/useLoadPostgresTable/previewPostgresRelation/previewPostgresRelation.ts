@@ -12,7 +12,7 @@ import type { PostgresTableDataSourceMetadata } from "@/views/DataManagerApp/Dat
 
 type PreviewColumn = {
   columnName: string;
-  dataType: DatasetColumn.DataType;
+  dataType: DatasetColumn.T["dataType"];
 };
 
 function _toSyntheticCsvSniff(

@@ -125,7 +125,7 @@ export function buildDetail(options: DetailOptions): ReactElement {
     isExpanded: options.isExpanded,
     onExpand: options.onExpand,
     companions: options.companions ?? [],
-    addingListingIds: new Set(),
+    addingListingIds: new Set<DataCatalogListing.Id>(),
     onSelectListing: vi.fn(),
     onAddCompanion: vi.fn(),
   });

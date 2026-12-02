@@ -62,7 +62,7 @@ type ColumnUpdatePayload = {
 
 type ColumnKeyRenderOptions = NonNullable<
   ComponentProps<
-    typeof ObjectDescriptionList<DatasetColumn.T>
+    typeof ObjectDescriptionList<DatasetColumn.T[]>
   >["itemRenderOptions"]
 >["keyRenderOptions"];
 

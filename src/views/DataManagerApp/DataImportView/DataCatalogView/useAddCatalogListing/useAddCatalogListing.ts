@@ -8,7 +8,7 @@ import { useAddCatalogCompanion } from "@/views/DataManagerApp/DataImportView/Da
 import { useInsertCatalogListing } from "@/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useInsertCatalogListing";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { Workspace } from "$/models/workspaces/Workspace/Workspace";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 /** Adds catalog listings to the current workspace. */
 type CatalogListingAdder = {
