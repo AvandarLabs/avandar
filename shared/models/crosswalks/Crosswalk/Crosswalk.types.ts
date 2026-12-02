@@ -160,7 +160,9 @@ export type CrosswalkSaveErrorHint =
   | "entry_not_in_workspace"
   | "mappings_not_unique"
   | "fill_invalid"
-  | "output_dataset_in_crosswalk";
+  | "output_dataset_in_crosswalk"
+  | "crosswalk_has_hidden_layouts"
+  | "layout_used_by_unreadable_dataset";
 
 /**
  * The stable `hint` values `rpc_crosswalks__save_combined_dataset` raises
