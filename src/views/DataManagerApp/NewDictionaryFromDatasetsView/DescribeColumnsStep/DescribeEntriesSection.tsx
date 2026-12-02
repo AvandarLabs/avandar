@@ -27,6 +27,17 @@ type Props = {
   onSuggest: (options: SuggestDescriptionsOptions) => void;
 };
 
+function useProgressText(
+  progress: DescriptionSuggestionProgress | undefined,
+): string | undefined {
+  const { t } = useLingui();
+  if (!progress) {
+    return undefined;
+  }
+  const { done: doneCount, total: totalCount } = progress;
+  return t`Suggested ${doneCount} of ${totalCount}`;
+}
+
 /**
  * Descriptions section listing every included entry inside
  * `DescribeColumnsStep`.
@@ -35,9 +46,7 @@ export function DescribeEntriesSection(props: Readonly<Props>): ReactNode {
   const { entries, isSingleDataset, suggestionAvailability, isSuggestOff } =
     props;
   const { t } = useLingui();
-  const progressText = props.progress
-    ? t`Suggested ${props.progress.done} of ${props.progress.total}`
-    : undefined;
+  const progressText = useProgressText(props.progress);
 
   return (
     <AppViewSection

@@ -123,13 +123,13 @@ async function _runSequentialDescriptionSuggestions(
     request: SuggestDescriptionsOptions;
     latestRef: Latest;
     isMountedRef: RefObject<boolean>;
-    locale: string;
+    i18n: Readonly<{ locale: string }>;
     setStatus: StatusSetter;
     setProgress: (progress: DescriptionSuggestionProgress | undefined) => void;
     onFilledSeveral: () => void;
   }>,
 ): Promise<void> {
-  const { request, latestRef, isMountedRef, locale, setStatus, setProgress } =
+  const { request, latestRef, isMountedRef, i18n, setStatus, setProgress } =
     options;
   const { entryKeys } = request;
   const hasSeveral = entryKeys.length > 1;
@@ -142,7 +142,7 @@ async function _runSequentialDescriptionSuggestions(
       latestRef,
       entryKey,
       rewritableEntryKeys: request.rewritableEntryKeys,
-      locale,
+      locale: i18n.locale,
       setStatus,
     });
     if (isFilled) {
@@ -224,7 +224,7 @@ export function useSuggestDescriptions(
         request,
         latestRef,
         isMountedRef,
-        locale: i18n.locale,
+        i18n,
         setStatus,
         setProgress,
         onFilledSeveral: () => {

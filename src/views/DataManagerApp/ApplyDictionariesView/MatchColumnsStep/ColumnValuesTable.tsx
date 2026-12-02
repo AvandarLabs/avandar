@@ -45,9 +45,12 @@ function _findPair(
   props: Readonly<Props>,
 ): FoundPair | undefined {
   const key = ColumnProfile.getComparisonKey(value);
-  return props.pairs.reduce<FoundPair | undefined>((found, pair) => {
-    return found ?? _matchPair(pair, key, props.direction);
-  }, undefined);
+  let foundPair: FoundPair | undefined;
+  props.pairs.some((pair) => {
+    foundPair = _matchPair(pair, key, props.direction);
+    return foundPair !== undefined;
+  });
+  return foundPair;
 }
 
 /**

@@ -19,7 +19,7 @@ type Props = {
 export function PairingValuesCell(props: Readonly<Props>): ReactNode {
   const { columnId, pick } = props;
   if (!pick?.codeListId) {
-    return null;
+    return undefined;
   }
   return (
     <ModeChip

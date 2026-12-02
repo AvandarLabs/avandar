@@ -136,8 +136,9 @@ function _dispatchReadAndFindMatches(
     ReadOptions & {
       proposal: DictionaryProposal.T;
       datasets: readonly ReadableDataset[];
-      isCurrent: boolean;
-      defaultName: string;
+      isMountedRef: RefObject<boolean>;
+      latestStateRef: RefObject<NewDictionaryState>;
+      formatDefaultName: (firstName: string) => string;
       findMatches: (
         proposal: DictionaryProposal.T,
         readId: ProposalReadId,
@@ -145,19 +146,25 @@ function _dispatchReadAndFindMatches(
     }
   >,
 ): void {
-  const { dispatch, suggestions, proposal, datasets } = options;
-  if (!options.isCurrent) {
+  const { dispatch, suggestions, proposal, datasets, isMountedRef } = options;
+  if (!isMountedRef.current) {
+    return;
+  }
+  const readableDatasetIds = _getReadableDatasetIds(datasets);
+  const isSameSet = isSameDatasetSet(
+    options.latestStateRef.current.pickedDatasetIds,
+    readableDatasetIds,
+  );
+  if (!isSameSet) {
     return;
   }
   const readId = uuid<ProposalReadId>();
   dispatch({
     type: "datasets_read",
     proposal,
-    datasetIds: datasets.map(({ dataset }) => {
-      return dataset.id;
-    }),
+    datasetIds: readableDatasetIds,
     readId,
-    defaultName: options.defaultName,
+    defaultName: options.formatDefaultName(datasets[0]?.dataset.name ?? ""),
   });
   const { availability } = suggestions;
   if (availability === "online" || availability === "on_device") {
@@ -208,17 +215,15 @@ function useReadWithMatches(options: ReadOptions): {
   });
   const [read, isReading] = useReadDatasets({
     onRead: (proposal, datasets) => {
-      const firstName = datasets[0]?.dataset.name ?? "";
-      const ids = _getReadableDatasetIds(datasets);
-      const isCurrent =
-        isMountedRef.current &&
-        isSameDatasetSet(latestStateRef.current.pickedDatasetIds, ids);
       _dispatchReadAndFindMatches({
         ...options,
         proposal,
         datasets,
-        isCurrent,
-        defaultName: t`${firstName} values`,
+        isMountedRef,
+        latestStateRef,
+        formatDefaultName: (firstName) => {
+          return t`${firstName} values`;
+        },
         findMatches: matches.findMatches,
       });
     },
