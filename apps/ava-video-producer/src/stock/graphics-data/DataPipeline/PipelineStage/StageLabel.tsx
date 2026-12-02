@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Text } from "../../../graphics-common/Text";
 import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
@@ -16,7 +17,7 @@ export function StageLabel({ label, detail }: Props): ReactNode {
         x={label.x}
         y={label.y}
         anchor="middle"
-        slotContext={label}
+        fit={getFitFromSlot(label)}
       >
         {label.text}
       </Text>
@@ -25,7 +26,7 @@ export function StageLabel({ label, detail }: Props): ReactNode {
         x={detail.x}
         y={detail.y}
         anchor="middle"
-        slotContext={detail}
+        fit={getFitFromSlot(detail)}
       >
         {detail.text}
       </Text>

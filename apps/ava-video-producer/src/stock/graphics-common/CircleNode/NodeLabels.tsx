@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Text } from "../Text";
 import { getCircleNodeLabelPositions } from "./getCircleNodeLabelPositions";
 import type { TextFitHint } from "../../textFit/textFit.types";
@@ -32,8 +33,11 @@ export function NodeLabels(props: Readonly<Props>): ReactNode {
         x={position.x}
         y={position.labelY}
         anchor="middle"
-        slotContext={props.textSlots?.label}
-        fit={_getFit(props, "label")}
+        fit={
+          props.textSlots?.label
+            ? getFitFromSlot(props.textSlots.label)
+            : _getFit(props, "label")
+        }
       >
         {props.label}
       </Text>
@@ -43,8 +47,11 @@ export function NodeLabels(props: Readonly<Props>): ReactNode {
           x={position.x}
           y={position.detailY}
           anchor="middle"
-          slotContext={props.textSlots?.detail}
-          fit={_getFit(props, "detail")}
+          fit={
+            props.textSlots?.detail
+              ? getFitFromSlot(props.textSlots.detail)
+              : _getFit(props, "detail")
+          }
         >
           {props.detail}
         </Text>

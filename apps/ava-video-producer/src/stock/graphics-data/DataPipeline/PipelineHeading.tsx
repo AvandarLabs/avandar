@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Text } from "../../graphics-common/Text";
@@ -17,12 +18,12 @@ export function PipelineHeading({ input }: Readonly<Props>): ReactNode {
   });
   return (
     <>
-      <Eyebrow slotContext={eyebrow}>
+      <Eyebrow fit={getFitFromSlot(eyebrow)}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["data-pipeline"].dataPipeline,
         })}
       </Eyebrow>
-      <Text role="display" x={heading.x} y={heading.y} slotContext={heading}>
+      <Text role="display" x={heading.x} y={heading.y} fit={getFitFromSlot(heading)}>
         {input.heading}
       </Text>
     </>

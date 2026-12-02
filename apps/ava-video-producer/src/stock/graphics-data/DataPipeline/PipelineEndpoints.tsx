@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
 import { getDataPipelineHeaderLayout } from "../../presets/DataPipeline/getDataPipelineHeaderLayout";
@@ -23,7 +24,7 @@ export function PipelineEndpoints({
         role="meta"
         x={inputHeader.x}
         y={inputHeader.y}
-        slotContext={inputHeader}
+        fit={getFitFromSlot(inputHeader)}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["data-pipeline"].input,
@@ -33,7 +34,7 @@ export function PipelineEndpoints({
         role="meta"
         x={output.x}
         y={output.y}
-        slotContext={output}
+        fit={getFitFromSlot(output)}
         fill={accent}
         anchor="end"
       >

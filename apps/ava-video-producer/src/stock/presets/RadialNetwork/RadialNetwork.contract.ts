@@ -23,6 +23,7 @@ export const radialNetworkContract: StockContract<
   inputSchema: radialNetworkInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: radialNetworkStructuralInputSchema,
+    isRenderDriven: true,
     getSlots: getRadialNetworkTextSlots,
   }),
   defaultInput: RADIAL_NETWORK_DEFAULT_INPUT,

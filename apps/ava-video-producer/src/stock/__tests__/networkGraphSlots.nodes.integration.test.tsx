@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { networkGraphInputSchema } from "../presets/NetworkGraph/NetworkGraph.schema";
 import { stockContracts } from "../registry/stockContracts";
+import { StockGraphic } from "../StockGraphic/StockGraphic";
 import { stockRenderers } from "../registry/stockRenderers/stockRenderers";
 import {
   NETWORK_GRAPH_CANVAS,
@@ -122,11 +125,16 @@ test("effective scoped size rejects the same legal input with the same field ide
   assert.equal(report.issues[0].availableWidth, 150);
   assert.ok((report.issues[0].requiredWidth ?? 0) > 150);
   assert.throws(() => {
-    return parseStockInput({
-      preset: "network-graph",
-      rawInput: NETWORK_GRAPH_INPUT,
-      theme: makeResolvedVideoThemeFromSource(source),
-    });
+    return renderToStaticMarkup(
+      <VideoThemeProvider source={source} element="none">
+        <StockGraphic
+          preset="network-graph"
+          schemaVersion={1}
+          input={NETWORK_GRAPH_INPUT}
+          frame={120}
+        />
+      </VideoThemeProvider>,
+    );
   }, /nodes.0.label.*word-overflow/);
   assert.throws(() => {
     return renderNetworkGraph(NETWORK_GRAPH_INPUT, source);
@@ -177,11 +185,16 @@ test("every registered stock preset declares checked slot coverage including bar
   const rawInput = structuredClone(stockContracts["bar-race"].defaultInput);
   rawInput.bars[0].label = "W".repeat(12);
   assert.throws(() => {
-    return parseStockInput({
-      preset: "bar-race",
-      rawInput,
-      theme: makeResolvedVideoThemeFromSource(createNetworkGraphSource()),
-    });
+    return renderToStaticMarkup(
+      <VideoThemeProvider source={createNetworkGraphSource()} element="none">
+        <StockGraphic
+          preset="bar-race"
+          schemaVersion={1}
+          input={rawInput}
+          frame={120}
+        />
+      </VideoThemeProvider>,
+    );
   }, /bars.0.label/);
 });
 

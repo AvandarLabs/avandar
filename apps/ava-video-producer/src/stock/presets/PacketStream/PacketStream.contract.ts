@@ -23,6 +23,7 @@ export const packetStreamContract: StockContract<
   inputSchema: packetStreamInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: packetStreamStructuralInputSchema,
+    isRenderDriven: true,
     getSlots: getPacketStreamTextSlots,
   }),
   defaultInput: packetStreamDefaultInput,

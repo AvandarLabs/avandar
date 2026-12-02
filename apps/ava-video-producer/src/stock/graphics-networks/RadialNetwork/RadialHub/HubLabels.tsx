@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Text } from "../../../graphics-common/Text";
 import { CENTER } from "../RadialNetwork.constants";
 import type { HubLabelsData } from "./RadialHub.types";
@@ -17,7 +18,7 @@ export function HubLabels(options: Readonly<Props>): ReactNode {
         fillOpacity={options.shapes.wash(options.style.hubGlowAlpha)}
       />
       <Text
-        slotContext={options.textSlots[options.textSlots.length - 3]}
+        fit={getFitFromSlot(options.textSlots[options.textSlots.length - 3])}
         role="title"
         x={options.textSlots[options.textSlots.length - 3].x}
         y={options.textSlots[options.textSlots.length - 3].y}
@@ -26,7 +27,7 @@ export function HubLabels(options: Readonly<Props>): ReactNode {
         {options.input.hub.label}
       </Text>
       <Text
-        slotContext={options.textSlots[options.textSlots.length - 2]}
+        fit={getFitFromSlot(options.textSlots[options.textSlots.length - 2])}
         role="detail"
         x={options.textSlots[options.textSlots.length - 2].x}
         y={options.textSlots[options.textSlots.length - 2].y}

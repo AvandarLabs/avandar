@@ -29,6 +29,8 @@ export type TextFitContainer = Readonly<{
  * field is local geometry or identity the call site already knows.
  */
 export type TextFitHint = Readonly<{
+  /** The preset the text belongs to, for drawing-time failure messages. */
+  item?: string;
   /** Stable identity across frames. Defaults to the role and the text. */
   slotId?: string;
   fieldPath?: ReadonlyArray<string | number>;
@@ -41,7 +43,8 @@ export type TextFitHint = Readonly<{
   /** Legal animation witnesses, for example every counter state. */
   envelopeTexts?: readonly string[];
   classicReference?: ClassicTextSlotReference;
-  classicValidation?: SingleLineTextSlot["classicValidation"];
+  /** `null` states that classic has no validation rule beyond the width. */
+  classicValidation?: SingleLineTextSlot["classicValidation"] | null;
   unsupportedGeometry?: TextSlot["unsupportedGeometry"];
   /** A parent primitive already reported this line under its own slot. */
   skip?: boolean;

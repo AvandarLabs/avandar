@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
@@ -34,7 +35,7 @@ export function SchemaPanel({ x, title, frame, index }: Props): ReactNode {
   return (
     <Arrive frame={frame} index={index}>
       <Panel x={x} y={PANEL_TOP} width={PANEL_WIDTH} height={PANEL_HEIGHT}>
-        <Text role="panelTitle" x={text.x} y={text.y} slotContext={text}>
+        <Text role="panelTitle" x={text.x} y={text.y} fit={getFitFromSlot(text)}>
           {title}
         </Text>
         <SketchedShape

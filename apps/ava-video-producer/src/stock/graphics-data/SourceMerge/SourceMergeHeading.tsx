@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
@@ -17,7 +18,7 @@ export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
   );
   return (
     <>
-      <Eyebrow slotContext={heading}>
+      <Eyebrow fit={getFitFromSlot(heading)}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["source-merge"].unifyTheInputs,
         })}

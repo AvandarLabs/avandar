@@ -1,6 +1,7 @@
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { getEventBusHeadingSlot } from "../../presets/EventBus/getEventBusHeadingSlot";
 import { StockRect } from "../../primitives/StockRect";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BUS_CORNER, BUS_FILL_ALPHA } from "./EventBus.constants";
 import type { BusTrackData } from "./EventBus.types";
@@ -16,7 +17,7 @@ export function BusTrack(options: Readonly<Props>): ReactNode {
   });
   return (
     <>
-      <Eyebrow slotContext={heading}>{options.input.heading}</Eyebrow>
+      <Eyebrow fit={getFitFromSlot(heading)}>{options.input.heading}</Eyebrow>
       <StockRect
         x={136}
         y={277}

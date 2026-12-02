@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Pill } from "../../graphics-common/Pill";
@@ -14,20 +15,20 @@ export function BarRaceHeading(options: Readonly<Props>): ReactNode {
   return (
     <>
       <Eyebrow
-        slotContext={getChartSlot(
+        fit={getFitFromSlot(getChartSlot(
           options.textSlots,
           "displayCopy.rankingInMotion",
-        )}
+        ))}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["bar-race"].rankingInMotion,
         })}
       </Eyebrow>
       <Pill
-        slotContext={getChartSlot(
+        fit={getFitFromSlot(getChartSlot(
           options.textSlots,
           "displayCopy.fictionalData",
-        )}
+        ))}
         x={748}
         y={44}
         width={148}

@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { Text } from "../../../graphics-common/Text";
 import { getSchemaMappingRowSlots } from "../../../presets/SchemaMapping/getSchemaMappingRowSlots";
@@ -42,7 +43,7 @@ export function TargetMappingField(options: Readonly<Props>): ReactNode {
           role="detail"
           x={slots.type.x}
           y={slots.type.y}
-          slotContext={slots.type}
+          fit={getFitFromSlot(slots.type)}
           anchor="end"
         >
           {options.row.type}

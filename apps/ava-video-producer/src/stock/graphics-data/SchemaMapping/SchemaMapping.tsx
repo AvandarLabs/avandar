@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Text } from "../../graphics-common/Text";
 import { getSchemaMappingPanelPosition } from "../../presets/SchemaMapping/getSchemaMappingPanelLayout";
@@ -19,7 +20,7 @@ export function SchemaMapping({
   const { left, right, heading, caption } = useSchemaMappingLayout();
   return (
     <g>
-      <Eyebrow slotContext={heading}>{heading.text}</Eyebrow>
+      <Eyebrow fit={getFitFromSlot(heading)}>{heading.text}</Eyebrow>
       <SchemaPanel x={left} title={input.sourceLabel} frame={frame} index={0} />
       <SchemaPanel
         x={right}
@@ -48,7 +49,7 @@ export function SchemaMapping({
         x={caption.x}
         y={caption.y}
         anchor="middle"
-        slotContext={caption}
+        fit={getFitFromSlot(caption)}
       >
         {caption.text}
       </Text>

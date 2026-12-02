@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Panel } from "../../../graphics-common/Panel";
 import { Text } from "../../../graphics-common/Text";
 import { getDataPipelineStageLayout } from "../../../presets/DataPipeline/getDataPipelineStageLayout";
@@ -47,7 +48,7 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
         role="pill"
         x={text.ordinal.x}
         y={text.ordinal.y}
-        slotContext={text.ordinal}
+        fit={getFitFromSlot(text.ordinal)}
       >
         0{options.index + 1}
       </Text>

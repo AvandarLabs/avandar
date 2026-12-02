@@ -44,7 +44,7 @@ export function getSingleLineSlotFromHint({
   ...common
 }: Common): SingleLineTextSlot {
   const slot: SingleLineTextSlot = {
-    item: common.item,
+    item: hint?.item ?? common.item,
     slotId: hint?.slotId ?? `${common.tokenPath}:${common.text}`,
     fieldPath: hint?.fieldPath ?? [],
     tokenPath: common.tokenPath,
@@ -58,8 +58,10 @@ export function getSingleLineSlotFromHint({
     width: hint?.width ?? hint?.bounds?.width ?? STOCK_TEXT_CANVAS.width,
     // A reference font budget is itself the frozen classic admission rule.
     classicValidation:
-      hint?.classicValidation ??
-      (hint?.classicReference ? undefined : { policy: "unbounded" }),
+      hint?.classicValidation === null
+        ? undefined
+        : (hint?.classicValidation ??
+          (hint?.classicReference ? undefined : { policy: "unbounded" })),
     classicReference: hint?.classicReference,
     availableBounds: hint?.bounds,
     envelopeTexts: hint?.envelopeTexts,
@@ -97,7 +99,7 @@ export function getWrappedSlotFromHint({
     breakLongWords: boolean;
   }>): WrappedTextSlot {
   const slot: WrappedTextSlot = {
-    item: common.item,
+    item: hint?.item ?? common.item,
     slotId: hint?.slotId ?? `${common.tokenPath}:${common.text}`,
     fieldPath: hint?.fieldPath ?? [],
     tokenPath: common.tokenPath,

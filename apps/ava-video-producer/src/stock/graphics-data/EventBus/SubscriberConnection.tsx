@@ -4,6 +4,7 @@ import { Packet } from "../../graphics-common/Packet/Packet";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
 import { getEventBusEndpointLayout } from "../../presets/EventBus/getEventBusEndpointLayout";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { SubscriberConnectionData } from "./EventBus.types";
 import type { ReactNode } from "react";
@@ -44,7 +45,7 @@ export function SubscriberConnection(options: Readonly<Props>): ReactNode {
             x={slot.x}
             y={slot.y}
             anchor="middle"
-            slotContext={slot}
+            fit={getFitFromSlot(slot)}
           >
             {options.name}
           </Text>

@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -50,7 +51,7 @@ export function FieldRow({
         fill={tokens.color.elevated}
       />
       {isPortFirst ? port : null}
-      <Text role="field" x={textSlot.x} y={textSlot.y} slotContext={textSlot}>
+      <Text role="field" x={textSlot.x} y={textSlot.y} fit={getFitFromSlot(textSlot)}>
         {label}
       </Text>
       {isPortFirst ? null : port}

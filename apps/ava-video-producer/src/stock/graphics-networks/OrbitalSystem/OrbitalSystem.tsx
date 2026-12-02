@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { getOrbitalSystemTextSlots } from "../../presets/OrbitalSystem/getOrbitalSystemTextSlots";
 import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
@@ -25,7 +26,7 @@ export function OrbitalSystem({
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
-      <Eyebrow slotContext={textSlots[0]}>{textSlots[0].text}</Eyebrow>
+      <Eyebrow fit={getFitFromSlot(textSlots[0])}>{textSlots[0].text}</Eyebrow>
       {getKeyedBodiesFromOrbits(input.bodies).map(({ key, orbit }, index) => {
         return (
           <OrbitingBody

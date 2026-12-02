@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../textFit/getFitFromSlot";
 import { Text } from "../graphics-common/Text";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicTextRole } from "../graphics-common/graphicCommon.types";
@@ -28,7 +29,7 @@ export function ChartText({
       role={role}
       fittedSize={slot.fontSize}
       fill={fill}
-      slotContext={slot}
+      fit={getFitFromSlot(slot)}
     >
       {children ?? slot.text}
     </Text>

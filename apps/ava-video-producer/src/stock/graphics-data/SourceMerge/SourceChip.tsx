@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -47,7 +48,7 @@ export function SourceChip({
         y={textSlot.y}
         fill={color}
         anchor="middle"
-        slotContext={textSlot}
+        fit={getFitFromSlot(textSlot)}
       >
         {source.kind}
       </Text>

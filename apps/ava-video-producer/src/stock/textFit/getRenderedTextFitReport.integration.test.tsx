@@ -13,6 +13,15 @@ const RENDER_DRIVEN_PRESETS = [
   "decision-fork",
   "community-coordination-table",
   "aid-cargo-mode-handoff",
+  "event-bus",
+  "data-pipeline",
+  "packet-stream",
+  "schema-mapping",
+  "source-merge",
+  "node-traversal",
+  "radial-network",
+  "bar-race",
+  "line-trace",
 ] as const satisfies readonly StockPresetId[];
 const THEME_IDS = ["classic", "figtree-studio", "inter-studio"] as const;
 const EVERY_FRAME = Array.from({ length: 180 }, (_unused, frame) => {
@@ -28,7 +37,7 @@ function _getInputs(preset: StockPresetId) {
 }
 
 function _getVerdicts(
-  preset: (typeof RENDER_DRIVEN_PRESETS)[number],
+  preset: StockPresetId,
   themeId: (typeof THEME_IDS)[number],
   frames?: readonly number[],
 ) {
@@ -70,4 +79,18 @@ test("default sampling misses a one-frame marker overlap that every-frame sampli
     return id === "changed";
   });
   assert.deepEqual(sampled, { id: "changed", oracle: false, rendered: true });
+});
+
+test("orbital-system reports bodies passing over each other's labels, which the declared slots never checked", () => {
+  const verdicts = _getVerdicts("orbital-system", "figtree-studio");
+  assert.ok(
+    verdicts.some(({ oracle, rendered }) => {
+      return oracle && !rendered;
+    }),
+  );
+  assert.ok(
+    verdicts.every(({ oracle, rendered }) => {
+      return !oracle || !rendered || rendered === oracle;
+    }),
+  );
 });

@@ -23,6 +23,7 @@ export const orbitalSystemContract: StockContract<
   inputSchema: orbitalSystemInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: orbitalSystemStructuralInputSchema,
+    isRenderDriven: true,
     getSlots: getOrbitalSystemTextSlots,
   }),
   defaultInput: orbitalSystemDefaultInput,

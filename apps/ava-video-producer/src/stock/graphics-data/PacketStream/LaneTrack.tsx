@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Text } from "../../graphics-common/Text";
 import { getPacketStreamLaneLayout } from "../../presets/PacketStream/getPacketStreamLaneLayout";
 import { SketchedShape } from "../../primitives/SketchedShape";
@@ -29,7 +30,7 @@ export function LaneTrack({
         role="field"
         x={label.x}
         y={label.y}
-        slotContext={label}
+        fit={getFitFromSlot(label)}
         size={LANE_LABEL_SIZE}
         fill={laneColor}
       >

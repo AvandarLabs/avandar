@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Text } from "../../../graphics-common/Text";
 import { getPosedOrbitalBodyLabelSlot } from "../../../presets/OrbitalSystem/getPosedOrbitalBodyLabelSlot";
 import { SketchedShape } from "../../../primitives/SketchedShape";
@@ -34,7 +35,7 @@ export function BodyMarker({ x, y, label, color, textSlot }: Props): ReactNode {
       <circle cx={x} cy={y} r={style.bodyCoreRadius} fill={color} />
       <Text
         role="data"
-        slotContext={posed}
+        fit={getFitFromSlot(posed)}
         x={posed.x}
         y={posed.y}
         fill={color}

@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Text } from "../../graphics-common/Text";
 import { getSourceMergeStaticTextSlots } from "../../presets/SourceMerge/getSourceMergeStaticTextSlots";
@@ -42,7 +43,7 @@ export function MergeNode({ frame, accent }: Props): ReactNode {
         x={merge.x}
         y={merge.y}
         anchor="middle"
-        slotContext={merge}
+        fit={getFitFromSlot(merge)}
       >
         {merge.text}
       </Text>

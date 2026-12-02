@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Caption } from "../../graphics-common/Caption";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Guide } from "../../graphics-common/Guide";
@@ -23,7 +24,7 @@ export function RadialNetwork({
   const nodes = getRadialNodes(input.spokes);
   return (
     <g>
-      <Eyebrow slotContext={textSlots[0]}>{textSlots[0].text}</Eyebrow>
+      <Eyebrow fit={getFitFromSlot(textSlots[0])}>{textSlots[0].text}</Eyebrow>
       {input.showOrbit ? (
         <Guide
           cx={CENTER.x}
@@ -50,7 +51,7 @@ export function RadialNetwork({
         frame={frame}
         accent={accent}
       />
-      <Caption slotContext={textSlots[textSlots.length - 1]}>
+      <Caption fit={getFitFromSlot(textSlots[textSlots.length - 1])}>
         {textSlots[textSlots.length - 1].text}
       </Caption>
     </g>

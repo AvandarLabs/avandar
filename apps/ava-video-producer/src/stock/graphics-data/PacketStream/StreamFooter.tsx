@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
@@ -22,7 +23,7 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         stroke={props.color.line}
         strokeWidth={props.hairline}
       />
-      <Text role="meta" x={produce.x} y={produce.y} slotContext={produce}>
+      <Text role="meta" x={produce.x} y={produce.y} fit={getFitFromSlot(produce)}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].produce,
         })}
@@ -32,7 +33,7 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         x={transport.x}
         y={transport.y}
         anchor="middle"
-        slotContext={transport}
+        fit={getFitFromSlot(transport)}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].transport,
@@ -43,7 +44,7 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         x={receive.x}
         y={receive.y}
         anchor="end"
-        slotContext={receive}
+        fit={getFitFromSlot(receive)}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].receive,

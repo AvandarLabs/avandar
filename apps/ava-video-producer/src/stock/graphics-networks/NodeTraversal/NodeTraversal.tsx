@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
 import { getNodeTraversalTextSlots } from "../../presets/NodeTraversal/getNodeTraversalTextSlots";
@@ -47,10 +48,10 @@ export function NodeTraversal({
   return (
     <g>
       <Eyebrow
-        slotContext={getNodeTraversalSingleLineSlot(
+        fit={getFitFromSlot(getNodeTraversalSingleLineSlot(
           textSlots,
           "header.directedTraversal",
-        )}
+        ))}
       >
         {textSlots[0].text}
       </Eyebrow>

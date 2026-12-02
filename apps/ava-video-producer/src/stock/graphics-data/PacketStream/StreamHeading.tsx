@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Text } from "../../graphics-common/Text";
@@ -24,7 +25,7 @@ export function StreamHeading({ input, id }: Readonly<Props>): ReactNode {
           <StockRect x={230} y={155} width={554} height={305} />
         </clipPath>
       </defs>
-      <Eyebrow slotContext={eyebrow}>
+      <Eyebrow fit={getFitFromSlot(eyebrow)}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].packetStream,
         })}
@@ -34,7 +35,7 @@ export function StreamHeading({ input, id }: Readonly<Props>): ReactNode {
         x={heading.x}
         y={heading.y}
         size={HEADING_SIZE}
-        slotContext={heading}
+        fit={getFitFromSlot(heading)}
       >
         {input.heading}
       </Text>

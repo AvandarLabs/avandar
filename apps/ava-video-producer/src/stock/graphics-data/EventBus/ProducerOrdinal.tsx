@@ -2,6 +2,7 @@ import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCop
 import { Text } from "../../graphics-common/Text";
 import { getEventBusOrdinalSlot } from "../../presets/EventBus/getEventBusEndpointLayout";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ENDPOINT_NUMBER_SIZE } from "./EventBus.constants";
 import type { ProducerOrdinalData } from "./EventBus.types";
@@ -21,7 +22,7 @@ export function ProducerOrdinal(options: Readonly<Props>): ReactNode {
       role="detail"
       x={slot.x}
       y={slot.y}
-      slotContext={slot}
+      fit={getFitFromSlot(slot)}
       size={ENDPOINT_NUMBER_SIZE}
       anchor="middle"
     >

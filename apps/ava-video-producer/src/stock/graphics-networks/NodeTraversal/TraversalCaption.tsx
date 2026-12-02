@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Caption } from "../../graphics-common/Caption";
 import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
 import { CAPTION_CUE } from "./NodeTraversal.constants";
@@ -21,7 +22,7 @@ export function TraversalCaption({
   );
   return (
     <g opacity={motion.ramp(frame, CAPTION_CUE, motion.sheet)}>
-      <Caption slotContext={slot}>{slot.text}</Caption>
+      <Caption fit={getFitFromSlot(slot)}>{slot.text}</Caption>
     </g>
   );
 }

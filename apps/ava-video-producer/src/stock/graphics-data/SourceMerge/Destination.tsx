@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
@@ -41,7 +42,7 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
           x={center}
           y={label.y}
           anchor="middle"
-          slotContext={label}
+          fit={getFitFromSlot(label)}
         >
           {input.destination.label}
         </Text>
@@ -50,7 +51,7 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
           x={center}
           y={detail.y}
           anchor="middle"
-          slotContext={detail}
+          fit={getFitFromSlot(detail)}
         >
           {input.destination.detail}
         </Text>

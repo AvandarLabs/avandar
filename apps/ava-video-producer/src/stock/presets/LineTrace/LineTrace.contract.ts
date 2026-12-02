@@ -22,6 +22,7 @@ export const lineTraceContract: StockContract<typeof LINE_TRACE_DEFAULT_INPUT> =
     inputSchema: lineTraceInputSchema,
     textLayout: createStockTextLayoutContract({
       structuralSchema: lineTraceStructuralInputSchema,
+      isRenderDriven: true,
       getSlots: getLineTraceTextSlots,
     }),
     defaultInput: LINE_TRACE_DEFAULT_INPUT,

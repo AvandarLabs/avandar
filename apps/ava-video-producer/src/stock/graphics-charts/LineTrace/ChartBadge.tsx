@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Pill } from "../../graphics-common/Pill";
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
@@ -14,7 +15,7 @@ export function ChartBadge({ textSlots, accent }: Readonly<Props>): ReactNode {
   const slot = getChartSlot(textSlots, "displayCopy.fictionalData");
   return (
     <Pill
-      slotContext={slot}
+      fit={getFitFromSlot(slot)}
       x={748}
       y={44}
       width={148}

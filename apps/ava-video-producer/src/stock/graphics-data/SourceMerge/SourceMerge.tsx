@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
@@ -34,7 +35,7 @@ export function SourceMerge({
         role="pill"
         x={footer.x}
         y={footer.y}
-        slotContext={footer}
+        fit={getFitFromSlot(footer)}
         anchor="end"
       >
         {getStockDisplayCopyFromDescriptor({

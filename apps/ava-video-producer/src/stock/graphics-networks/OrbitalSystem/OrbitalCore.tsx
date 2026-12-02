@@ -1,3 +1,4 @@
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Caption } from "../../graphics-common/Caption";
 import { Glyph } from "../../graphics-common/Glyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
@@ -25,7 +26,7 @@ export function OrbitalCore(options: Readonly<Props>): ReactNode {
         strokeWidth={options.shapes.stroke(options.style.coreStrokeWidth)}
       />
       <Glyph d={CUBE_GLYPH} color={options.accent} />
-      <Caption slotContext={options.captionSlot}>
+      <Caption fit={getFitFromSlot(options.captionSlot)}>
         {options.captionSlot.text}
       </Caption>
     </>

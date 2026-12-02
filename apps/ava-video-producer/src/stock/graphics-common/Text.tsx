@@ -93,6 +93,40 @@ function _getCheckedLayout(
   return measured.value;
 }
 
+/** Without a collector, drawing a hinted line checks it, as a slot did. */
+function _getFitLayout(
+  props: Readonly<Props>,
+  effective: ReturnType<typeof getEffectiveStockTextStyle>,
+  isDrawing: boolean,
+): StockTextLayout | undefined {
+  if (!isDrawing || !props.fit || props.fit.skip || props.slotContext) {
+    return undefined;
+  }
+  const measured = getStockTextLayoutFromSlot(
+    getSingleLineSlotFromHint({
+      item: props.fit.item ?? "stock-graphic",
+      role: effective.role,
+      tokenPath: `text.graphic.${props.role ?? "body"}`,
+      text: getScalarTextFromChildren(props.children),
+      fontSize: effective.fontSize,
+      x: props.x,
+      y: props.y,
+      anchor: props.anchor ?? "start",
+      hint: props.fit,
+    }),
+  );
+  if (!measured.ok) {
+    throw new Error(
+      measured.issues
+        .map((issue) => {
+          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
+        })
+        .join("\n"),
+    );
+  }
+  return measured.value;
+}
+
 function _getMetricStyle(
   effective: ReturnType<typeof getEffectiveStockTextStyle>,
   checkedLayout?: StockTextLayout,
@@ -155,7 +189,9 @@ export function Text(props: Readonly<Props>): ReactNode {
       return null;
     }
   }
-  const checkedLayout = _getCheckedLayout(props, effective);
+  const checkedLayout =
+    _getCheckedLayout(props, effective) ??
+    _getFitLayout(props, effective, collector === undefined);
   const metricStyle = _getMetricStyle(effective, checkedLayout, props.fit !== undefined);
   if (metricStyle.profile === "generic") {
     return (

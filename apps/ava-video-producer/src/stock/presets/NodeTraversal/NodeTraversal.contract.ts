@@ -23,6 +23,7 @@ export const nodeTraversalContract: StockContract<
   inputSchema: nodeTraversalInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: nodeTraversalStructuralInputSchema,
+    isRenderDriven: true,
     getSlots: getNodeTraversalTextSlots,
   }),
   defaultInput: NODE_TRAVERSAL_DEFAULT_INPUT,
