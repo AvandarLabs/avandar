@@ -56,7 +56,10 @@ export function getSingleLineSlotFromHint({
     anchor: common.anchor,
     policy: "single-line",
     width: hint?.width ?? hint?.bounds?.width ?? STOCK_TEXT_CANVAS.width,
-    classicValidation: hint?.classicValidation ?? { policy: "unbounded" },
+    // A reference font budget is itself the frozen classic admission rule.
+    classicValidation:
+      hint?.classicValidation ??
+      (hint?.classicReference ? undefined : { policy: "unbounded" }),
     classicReference: hint?.classicReference,
     availableBounds: hint?.bounds,
     envelopeTexts: hint?.envelopeTexts,
