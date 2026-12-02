@@ -12,16 +12,20 @@ import { dirname, join } from "node:path";
 export function findRepoRoot(
   startDir: string = process.cwd(),
 ): string | undefined {
-  // The monorepo root is the directory holding both markers.
-  const hasWorkspaceFile = existsSync(join(startDir, "pnpm-workspace.yaml"));
-  const hasAvaCli = existsSync(join(startDir, "apps/ava-cli/package.json"));
-  if (hasWorkspaceFile && hasAvaCli) {
-    return startDir;
-  }
+  let dir = startDir;
 
-  const parentDir = dirname(startDir);
-  if (parentDir === startDir) {
-    return undefined;
+  while (true) {
+    // The monorepo root is the directory holding both markers.
+    const hasWorkspaceFile = existsSync(join(dir, "pnpm-workspace.yaml"));
+    const hasAvaCli = existsSync(join(dir, "apps/ava-cli/package.json"));
+    if (hasWorkspaceFile && hasAvaCli) {
+      return dir;
+    }
+
+    const parentDir = dirname(dir);
+    if (parentDir === dir) {
+      return undefined;
+    }
+    dir = parentDir;
   }
-  return findRepoRoot(parentDir);
 }

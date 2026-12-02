@@ -111,7 +111,7 @@ function _attachDenoProcessListeners(
     }
   });
   denoProcess.on("exit", (code) => {
-    [...pending.entries()].forEach(([id, resolvePending]) => {
+    pending.forEach((resolvePending, id) => {
       resolvePending({
         error: `Deno exited with code ${code}`,
         latencyMs: 0,

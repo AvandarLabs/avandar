@@ -7,18 +7,19 @@ import { fileURLToPath } from "node:url";
  * `etl-input/` and `etl-output/` match the repo `.gitignore` paths. Falls back
  * to `apps/pipeline-server/` if no workspace file is found.
  */
-function _findEtlPathsRootFromPipelineServerSrc(
-  dir: string,
-  fallbackRootDir: string = join(dir, ".."),
-): string {
-  if (existsSync(join(dir, "pnpm-workspace.yaml"))) {
-    return dir;
+function _findEtlPathsRootFromPipelineServerSrc(startDir: string): string {
+  let dir = startDir;
+
+  while (true) {
+    if (existsSync(join(dir, "pnpm-workspace.yaml"))) {
+      return dir;
+    }
+    const parentDir = dirname(dir);
+    if (parentDir === dir) {
+      return join(startDir, "..");
+    }
+    dir = parentDir;
   }
-  const parentDir = dirname(dir);
-  if (parentDir === dir) {
-    return fallbackRootDir;
-  }
-  return _findEtlPathsRootFromPipelineServerSrc(parentDir, fallbackRootDir);
 }
 
 const _srcDir = dirname(fileURLToPath(import.meta.url));
