@@ -70,7 +70,14 @@ export function NumberRangeBar(props: Readonly<Props>): ReactNode {
         pos="absolute" top={14} h={16} w={3} bg="primary.7"
         style={meanStyle} aria-label={t`Mean`}
       />
-      <Group justify="space-between" pos="absolute" left={0} right={0} top={32}>
+      <Group
+        justify="space-between"
+        gap={0}
+        pos="absolute"
+        left={0}
+        right={0}
+        top={32}
+      >
         <Text size="xs" c="dimmed" ff="monospace">{props.minLabel}</Text>
         <Text size="xs" c="dimmed" ff="monospace">{props.maxLabel}</Text>
       </Group>

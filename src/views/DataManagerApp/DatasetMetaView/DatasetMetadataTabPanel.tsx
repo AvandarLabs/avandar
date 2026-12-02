@@ -1,7 +1,6 @@
 import { EditableDisplayText } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Box, Stack } from "@mantine/core";
-import { useEffect, useState } from "react";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { DatasetPreviewSection } from "@/components/DatasetPreviewSection/DatasetPreviewSection";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
@@ -9,48 +8,29 @@ import { DatasetMetadataList } from "@/views/DataManagerApp/DatasetMetaView/Data
 import type { DatasetMetaData } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
 import type { ReactNode } from "react";
 
-type Props = {
-  data: DatasetMetaData;
-};
-
-function useEditableDescription(data: DatasetMetaData): {
+/** Draft state and persistence callbacks for the dataset description field. */
+export type EditableDescriptionState = {
   description: string;
-  setDescription: (nextValue: string) => void;
+  onChange: (nextDescription: string) => void;
   onSave: (newDescription: string) => void;
   onCancel: () => void;
-} {
-  const dataset = data.datasetWithColumnsAndSource;
-  const [description, setDescription] = useState(dataset.description ?? "");
-  useEffect(() => {
-    setDescription(dataset.description ?? "");
-  }, [dataset.description, dataset.id]);
+};
 
-  return {
-    description,
-    setDescription,
-    onSave: (newDescription) => {
-      data.updateDataset({
-        id: dataset.id,
-        data: {
-          description:
-            newDescription.trim() === "" ? undefined : newDescription,
-        },
-      });
-    },
-    onCancel: () => {
-      setDescription(dataset.description ?? "");
-    },
-  };
-}
+type Props = {
+  data: DatasetMetaData;
+  descriptionField: EditableDescriptionState;
+};
 
 /**
  * Metadata tab panel inside `DatasetMetaView`: editable description, columns
  * table, and data preview section.
  */
-export function DatasetMetadataTabPanel({ data }: Readonly<Props>): ReactNode {
+export function DatasetMetadataTabPanel({
+  data,
+  descriptionField,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const dataset = data.datasetWithColumnsAndSource;
-  const descriptionField = useEditableDescription(data);
 
   return (
     <Stack gap="xl">
@@ -59,7 +39,7 @@ export function DatasetMetadataTabPanel({ data }: Readonly<Props>): ReactNode {
           name={t`description`}
           value={descriptionField.description}
           textarea
-          onChange={descriptionField.setDescription}
+          onChange={descriptionField.onChange}
           isSaving={data.isUpdatePending}
           emptyDisplayText={t`No description yet. Add one so teammates know what this dataset covers.`}
           onSave={descriptionField.onSave}

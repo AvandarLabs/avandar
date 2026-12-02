@@ -42,11 +42,13 @@ type Props = {
 };
 
 type SourceFactEntry = {
+  id: string;
   label: string;
   value: unknown;
 };
 
 type VisibleFactRow = {
+  id: string;
   label: string;
   value: string;
 };
@@ -61,61 +63,86 @@ function _toVisibleFactRows(
     if (!isNonNullish(entry.value) || entry.value === "") {
       return [];
     }
-    return [{ label: entry.label, value: String(entry.value) }];
+    return [{ id: entry.id, label: entry.label, value: String(entry.value) }];
   });
 }
 
-function useFileSourceFactEntries(
-  source: CsvFileDataset.T | XlsxFileDataset.T | PdfFileDataset.T | undefined,
+function useTabularFileFactEntries(
+  source: CsvFileDataset.T | XlsxFileDataset.T | undefined,
 ): SourceFactEntry[] {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   if (!source) {
     return [];
   }
+  const specificEntry: SourceFactEntry =
+    source.__type === "CsvFileDataset"
+      ? {
+          id: "delimiter",
+          label: t`Delimiter`,
+          value: source.delimiter === " " ? t`Space` : source.delimiter,
+        }
+      : { id: "sheet", label: t`Sheet`, value: source.sheetName };
+  return [
+    specificEntry,
+    {
+      id: "header-row",
+      label: t`Header row`,
+      value: source.hasHeader ? t`Yes` : t`No`,
+    },
+    {
+      id: "rows-skipped",
+      label: t`Rows skipped`,
+      value: source.rowsToSkip > 0 ? source.rowsToSkip : undefined,
+    },
+    { id: "date-format", label: t`Date format`, value: source.dateFormat },
+    { id: "time-format", label: t`Time format`, value: source.timestampFormat },
+  ];
+}
+
+function useFileSourceFactEntries(
+  source: DatasetSourceRecord | undefined,
+): SourceFactEntry[] {
+  const { t, i18n } = useLingui();
+  const tabularSource =
+    source?.__type === "CsvFileDataset" || source?.__type === "XlsxFileDataset"
+      ? source
+      : undefined;
+  const tabularEntries = useTabularFileFactEntries(tabularSource);
+  if (
+    source?.__type !== "CsvFileDataset" &&
+    source?.__type !== "XlsxFileDataset" &&
+    source?.__type !== "PdfFileDataset"
+  ) {
+    return [];
+  }
   const fileSize = {
+    id: "file-size",
     label: t`File size`,
     value: formatFileSize(source.sizeInBytes, { locale: i18n.locale }),
   };
   if (source.__type === "PdfFileDataset") {
     return [
       fileSize,
-      { label: t`Regions read`, value: source.regions.length },
-      { label: t`Original kept`, value: source.hasOriginalFile ? t`Yes` : t`No` },
+      {
+        id: "regions-read",
+        label: t`Regions read`,
+        value: source.regions.length,
+      },
+      {
+        id: "original-kept",
+        label: t`Original kept`,
+        value: source.hasOriginalFile ? t`Yes` : t`No`,
+      },
     ];
   }
-  const specificEntries: SourceFactEntry[] =
-    source.__type === "CsvFileDataset"
-      ? [
-          {
-            label: t`Delimiter`,
-            value: source.delimiter === " " ? t`Space` : source.delimiter,
-          },
-        ]
-      : [{ label: t`Sheet`, value: source.sheetName }];
-  return [
-    fileSize,
-    ...specificEntries,
-    { label: t`Header row`, value: source.hasHeader ? t`Yes` : t`No` },
-    {
-      label: t`Rows skipped`,
-      value: source.rowsToSkip > 0 ? source.rowsToSkip : undefined,
-    },
-    { label: t`Date format`, value: source.dateFormat },
-    { label: t`Time format`, value: source.timestampFormat },
-  ];
+  return [fileSize, ...tabularEntries];
 }
 
 function useSourceSpecificFactEntries(
   source: DatasetSourceRecord | undefined,
 ): SourceFactEntry[] {
   const { t } = useLingui();
-  const fileSource =
-    source?.__type === "CsvFileDataset" ||
-    source?.__type === "XlsxFileDataset" ||
-    source?.__type === "PdfFileDataset"
-      ? source
-      : undefined;
-  const fileEntries = useFileSourceFactEntries(fileSource);
+  const fileEntries = useFileSourceFactEntries(source);
 
   // Exhaustive rather than `.otherwise`: a source type added to
   // `DatasetSourceRecord` should fail to compile here instead of silently
@@ -131,8 +158,9 @@ function useSourceSpecificFactEntries(
     )
     .with({ __type: "GoogleSheetsDataset" }, (sheet) => {
       return [
-        { label: t`Tab`, value: sheet.sheetName },
+        { id: "tab", label: t`Tab`, value: sheet.sheetName },
         {
+          id: "rows-skipped",
           label: t`Rows skipped`,
           value: sheet.rowsToSkip > 0 ? sheet.rowsToSkip : undefined,
         },
@@ -140,8 +168,8 @@ function useSourceSpecificFactEntries(
     })
     .with({ __type: "PostgresTableDataset" }, (table) => {
       return [
-        { label: t`Schema`, value: table.schemaName },
-        { label: t`Table`, value: table.tableName },
+        { id: "schema", label: t`Schema`, value: table.schemaName },
+        { id: "table", label: t`Table`, value: table.tableName },
       ];
     })
     .with(
@@ -165,6 +193,7 @@ function useDatasetRailFactRows(
     ...(source && "isInCloudStorage" in source
       ? [
           {
+            id: "storage",
             label: t`Storage`,
             value: source.isInCloudStorage
               ? t`Synced to the cloud`
@@ -173,16 +202,19 @@ function useDatasetRailFactRows(
         ]
       : []),
     {
+      id: "added",
       label: t`Added`,
       value: formatDate(dataset.createdAt, { format: "MMM D, YYYY" }),
     },
     {
+      id: "last-synced",
       label: t`Last synced`,
       value: dataset.dateOfLastSync
         ? formatDate(dataset.dateOfLastSync, { format: "MMM D, YYYY" })
         : undefined,
     },
     {
+      id: "access",
       label: t`Access`,
       value: dataset.isRestricted ? t`Restricted` : undefined,
     },
@@ -225,7 +257,7 @@ export function DatasetSourceRail({
         ) : null}
         {factRows.map((fact) => {
           return (
-            <AppViewRail.Fact key={fact.label} label={fact.label}>
+            <AppViewRail.Fact key={fact.id} label={fact.label}>
               {fact.value}
             </AppViewRail.Fact>
           );
