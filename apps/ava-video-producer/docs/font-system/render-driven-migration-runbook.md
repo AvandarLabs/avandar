@@ -23,6 +23,10 @@ PRESETS=<ids> node --import tsx --import ./scripts/yaml/registerYaml.ts scripts/
 
 Run the golden mode once, on the base commit, before you change any preset. Never re-run golden after editing. The second command compares against it. A clean preset prints `verdictDiffs`, `slotSetDiffs`, `markupDiffs` and `threw` all 0. Set `FRAMES` to a comma list for denser sampling.
 
+## Status
+
+The full 170-preset sweep on the spike branch gives the same verdicts as the declared slots on all but two presets, with byte-identical markup and no new drawing throws (see `render-driven-migration-results.md`). Presets that use a `StockTextSlotsContext` Provider with the lookup hooks need no per-preset edit. Producers stay as the oracle. Do not set `isRenderDriven` while a producer still runs. The steps below describe the full conversion, which is now optional per preset.
+
 ## Steps for each preset
 
 1. Golden (once per batch, before edits).
