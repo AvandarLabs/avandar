@@ -2,10 +2,26 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
+import type { KeyboardEvent } from "react";
+
 type Props = {
   placeholder: string | undefined;
   onSubmit: (text: string) => void;
 };
+
+function _onTextareaEnter(
+  event: KeyboardEvent<HTMLTextAreaElement>,
+  onSubmitAnswer: () => void,
+): void {
+  if (
+    !event.nativeEvent.isComposing &&
+    event.key === "Enter" &&
+    !event.shiftKey
+  ) {
+    event.preventDefault();
+    onSubmitAnswer();
+  }
+}
 
 /** Collects a free-form answer for a clarification request. */
 export function FreeTextBody({
@@ -20,7 +36,7 @@ export function FreeTextBody({
     reference.current?.focus();
   }, []);
 
-  const onSubmitAnswer = () => {
+  const onSubmitAnswer = (): void => {
     const trimmedAnswer = value.trim();
     if (trimmedAnswer) {
       onSubmit(trimmedAnswer);
@@ -41,23 +57,10 @@ export function FreeTextBody({
           setValue(event.currentTarget.value);
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) {
-            return;
-          }
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onSubmitAnswer();
-          }
+          _onTextareaEnter(event, onSubmitAnswer);
         }}
       />
-      <Group
-        justify="flex-end"
-        gap="xs"
-        bg="blue.0"
-        bottom={0}
-        pos="sticky"
-        pt="xs"
-      >
+      <Group justify="flex-end" gap="xs" bg="blue.0" bottom={0} pos="sticky" pt="xs">
         <Button
           size="xs"
           onClick={onSubmitAnswer}

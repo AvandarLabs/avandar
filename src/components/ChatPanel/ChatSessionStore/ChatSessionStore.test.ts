@@ -173,7 +173,6 @@ describe("loadChatSessions", () => {
 
 describe("archiveStoredChatSession", () => {
   it("deletes the oldest archived thread and tray past the cap", () => {
-    let index = loadChatSessions(IDENTITY);
     const oldest = "old-session";
     ChatThreadStore.writeRecord({
       ...IDENTITY,
@@ -185,24 +184,29 @@ describe("archiveStoredChatSession", () => {
       sessionId: oldest,
       refs: [DATASET_REF],
     });
-    for (let n = 0; n < ARCHIVE_LIMIT; n += 1) {
-      const id = n === 0 ? oldest : `closed-${n}`;
-      index = {
-        ...index,
-        archivedIds: [id, ...index.archivedIds],
+    const index = Array.from({ length: ARCHIVE_LIMIT }, (_, idx) => {
+      return idx === 0 ? oldest : `closed-${idx}`;
+    }).reduce((acc, id) => {
+      return {
+        ...acc,
+        archivedIds: [id, ...acc.archivedIds],
         sessions: {
-          ...index.sessions,
-          [id]: { id, kind: "data", titleIsPlaceholder: true },
+          ...acc.sessions,
+          [id]: { id, kind: "data" as const, titleIsPlaceholder: true },
         },
       };
-    }
+    }, loadChatSessions(IDENTITY));
     window.localStorage.setItem(
       `ava.chat.sessions.${IDENTITY.workspaceId}.${IDENTITY.userId}`,
       JSON.stringify(index),
     );
-    const next = archiveStoredChatSession(IDENTITY, index, index.selectedId);
-    expect(next.archivedIds).toHaveLength(ARCHIVE_LIMIT);
-    expect(next.sessions[oldest]).toBeUndefined();
+    const nextIndex = archiveStoredChatSession(
+      IDENTITY,
+      index,
+      index.selectedId,
+    );
+    expect(nextIndex.archivedIds).toHaveLength(ARCHIVE_LIMIT);
+    expect(nextIndex.sessions[oldest]).toBeUndefined();
     expect(
       ChatThreadStore.readRecord({ ...IDENTITY, sessionId: oldest }).messages,
     ).toEqual([]);
