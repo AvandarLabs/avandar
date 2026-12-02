@@ -116,6 +116,31 @@ async function _insertListing(
   }
 }
 
+async function _insertListingRelationColumns(
+  options: Readonly<{
+    admin: AdminClient;
+    listingId: string;
+    columns: ParquetShape["columns"];
+  }>,
+): Promise<void> {
+  const { error: columnsError } = await options.admin
+    .from("data_catalog_listings__relation_columns")
+    .insert(
+      options.columns.map((column, columnIndex) => {
+        return {
+          catalog_listing_id: options.listingId,
+          column_name: column.name,
+          display_order: columnIndex,
+          original_data_type: column.type,
+          cast_data_type: column.type,
+        };
+      }),
+    );
+  if (columnsError) {
+    throw new Error(`e2e relation columns insert: ${columnsError.message}`);
+  }
+}
+
 /**
  * Seeds an open data catalog listing whose Parquet copy the pipeline server
  * has already built, from one local Parquet file. The copy is uploaded to
@@ -162,22 +187,11 @@ export async function seedOpenDataListingCopy(
     byteSize: bytes.byteLength,
     rowCount: shape.rowCount,
   });
-  const { error: columnsError } = await admin
-    .from("data_catalog_listings__relation_columns")
-    .insert(
-      shape.columns.map((column, columnIndex) => {
-        return {
-          catalog_listing_id: listingId,
-          column_name: column.name,
-          display_order: columnIndex,
-          original_data_type: column.type,
-          cast_data_type: column.type,
-        };
-      }),
-    );
-  if (columnsError) {
-    throw new Error(`e2e relation columns insert: ${columnsError.message}`);
-  }
+  await _insertListingRelationColumns({
+    admin,
+    listingId,
+    columns: shape.columns,
+  });
   return listingId;
 }
 
