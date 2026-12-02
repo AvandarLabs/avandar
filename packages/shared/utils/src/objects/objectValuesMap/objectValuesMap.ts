@@ -37,13 +37,18 @@ export function objectValuesMap<T extends UnknownObject, V>(
 } {
   const { excludeUndefinedFromResult = false } = options;
   const newObj = {} as { [K in keyof T]: V };
-  Object.keys(obj).forEach((key) => {
-    const typedKey = key as keyof T;
-    const mappedValue = fn(obj[typedKey], typedKey);
-    if (excludeUndefinedFromResult && mappedValue === undefined) {
-      return;
+
+  // Intentionally using a for...in loop here since this is a low-level
+  // function that needs to avoid allocating a keys array when used on huge
+  // arrays of objects.
+  for (const key in obj) {
+    if (Object.hasOwn(obj, key)) {
+      const mappedValue = fn(obj[key], key);
+      if (excludeUndefinedFromResult && mappedValue === undefined) {
+        continue;
+      }
+      newObj[key] = mappedValue;
     }
-    newObj[typedKey] = mappedValue;
-  });
+  }
   return newObj;
 }

@@ -120,16 +120,6 @@ function _isFunction(node) {
   );
 }
 
-function _getEnclosingFunctionNames(node) {
-  if (!node) {
-    return [];
-  }
-  const ancestorNames = _getEnclosingFunctionNames(node.parent);
-  return _isFunction(node)
-    ? [...ancestorNames, _nameOfFunction(node)]
-    : ancestorNames;
-}
-
 /**
  * The allowlist key of a function: its app-relative file, then the names of
  * it and every enclosing function, outermost first.
@@ -139,7 +129,12 @@ export function buildFunctionKey(appRelativeFile, node) {
     node.type === "MethodDefinition" || node.type === "Property"
       ? node.value
       : node;
-  const names = _getEnclosingFunctionNames(functionNode);
+  const names = [];
+  for (let current = functionNode; current; current = current.parent) {
+    if (_isFunction(current)) {
+      names.unshift(_nameOfFunction(current));
+    }
+  }
   return `${appRelativeFile}#${names.join(" > ")}`;
 }
 

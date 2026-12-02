@@ -47,25 +47,22 @@ function _countNextBatch(args: {
   let count = 1;
   let columnCount = args.relations[args.start]?.columns.length ?? 0;
   let byteCount = args.writeBytes[args.start] ?? 0;
-  const maxEnd = Math.min(
-    args.relations.length,
-    args.start + LISTING_CHUNK_SIZE,
-  );
-  args.relations.slice(args.start + 1, maxEnd).some((relation, offset) => {
-    const candidateIndex = args.start + 1 + offset;
-    const candidateColumns = relation.columns.length;
+  while (args.start + count < args.relations.length) {
+    const candidateIndex = args.start + count;
+    const candidateColumns =
+      args.relations[candidateIndex]?.columns.length ?? 0;
     const candidateBytes = args.writeBytes[candidateIndex] ?? 0;
-    const exceeds =
-      columnCount + candidateColumns > COLUMNS_PER_WRITE ||
-      byteCount + candidateBytes > args.byteBudget;
-    if (exceeds) {
-      return true;
+    const fits =
+      count < LISTING_CHUNK_SIZE &&
+      columnCount + candidateColumns <= COLUMNS_PER_WRITE &&
+      byteCount + candidateBytes <= args.byteBudget;
+    if (!fits) {
+      break;
     }
     count += 1;
     columnCount += candidateColumns;
     byteCount += candidateBytes;
-    return false;
-  });
+  }
   return count;
 }
 

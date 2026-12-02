@@ -8,8 +8,8 @@
 export function base64ToUint8(base64: string): Uint8Array {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
-  bytes.forEach((_, idx) => {
-    bytes[idx] = binary.charCodeAt(idx);
-  });
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
   return bytes;
 }

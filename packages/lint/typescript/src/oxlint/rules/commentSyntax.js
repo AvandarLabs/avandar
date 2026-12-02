@@ -81,45 +81,26 @@ export function getStandaloneLayoutFromComment(
     : undefined;
 }
 
-function _findContainingFunction(node, comment) {
-  if (!node) {
-    return undefined;
-  }
-  if (
-    /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/.test(
-      node.type,
-    )
-  ) {
-    return node.body.range[0] < comment.range[0] &&
-      comment.range[1] < node.body.range[1]
-      ? node
-      : undefined;
-  }
-  return _findContainingFunction(node.parent, comment);
-}
-
 /**
  * Returns the function whose body contains a comment, or undefined.
  * Use it, for example, when checking comments inside function bodies.
  */
 export function getContainingFunctionFromComment(sourceCode, comment) {
-  const node = sourceCode.getNodeByRangeIndex(comment.range[0]);
-  return _findContainingFunction(node, comment);
-}
-
-function _hasDeclarationAtRangeStart(node, start) {
-  if (!node || node.range[0] !== start) {
-    return false;
+  let node = sourceCode.getNodeByRangeIndex(comment.range[0]);
+  while (node) {
+    if (
+      /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/.test(
+        node.type,
+      )
+    ) {
+      return node.body.range[0] < comment.range[0] &&
+        comment.range[1] < node.body.range[1]
+        ? node
+        : undefined;
+    }
+    node = node.parent;
   }
-  if (
-    /Declaration$|^(Property|MethodDefinition|PropertyDefinition|AccessorProperty|TSPropertySignature|TSMethodSignature|TSEnumMember|TSAbstractMethodDefinition|TSAbstractPropertyDefinition)$/.test(
-      node.type,
-    )
-  ) {
-    // Other comments do not remove a declaration's documentation ownership.
-    return true;
-  }
-  return _hasDeclarationAtRangeStart(node.parent, start);
+  return undefined;
 }
 
 /**
@@ -128,6 +109,17 @@ function _hasDeclarationAtRangeStart(node, start) {
  */
 export function isDeclarationComment(sourceCode, comment) {
   const token = sourceCode.getTokenAfter(comment);
-  const node = token && sourceCode.getNodeByRangeIndex(token.range[0]);
-  return Boolean(token && _hasDeclarationAtRangeStart(node, token.range[0]));
+  let node = token && sourceCode.getNodeByRangeIndex(token.range[0]);
+  while (node && node.range[0] === token.range[0]) {
+    if (
+      /Declaration$|^(Property|MethodDefinition|PropertyDefinition|AccessorProperty|TSPropertySignature|TSMethodSignature|TSEnumMember|TSAbstractMethodDefinition|TSAbstractPropertyDefinition)$/.test(
+        node.type,
+      )
+    ) {
+      // Other comments do not remove a declaration's documentation ownership.
+      return true;
+    }
+    node = node.parent;
+  }
+  return false;
 }

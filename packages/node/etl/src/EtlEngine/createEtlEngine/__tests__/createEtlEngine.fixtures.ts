@@ -98,26 +98,6 @@ function _crawlLabel(drive: FakeDrive, scope: EtlScope): string {
   return scope.key === "all" ? drive.key : `${drive.key}/${scope.key}`;
 }
 
-async function* _yieldPagesFrom(
-  args: {
-    label: string;
-    pages: readonly FakePage[];
-    failAtPage: number | undefined;
-    recorder: Recorder;
-  },
-  index: number,
-): AsyncGenerator<FakePage> {
-  if (index >= args.pages.length) {
-    return;
-  }
-  if (args.failAtPage === index) {
-    throw new Error(`${args.label} failed`);
-  }
-  args.recorder.events.push(`${args.label}:page${index}`);
-  yield args.pages[index]!;
-  yield* _yieldPagesFrom(args, index + 1);
-}
-
 async function* _yieldPages(args: {
   label: string;
   pages: readonly FakePage[];
@@ -125,7 +105,13 @@ async function* _yieldPages(args: {
   recorder: Recorder;
 }): AsyncGenerator<FakePage> {
   try {
-    yield* _yieldPagesFrom(args, 0);
+    for (const [index, page] of args.pages.entries()) {
+      if (args.failAtPage === index) {
+        throw new Error(`${args.label} failed`);
+      }
+      args.recorder.events.push(`${args.label}:page${index}`);
+      yield page;
+    }
   } finally {
     args.recorder.events.push(`${args.label}:closed`);
   }
