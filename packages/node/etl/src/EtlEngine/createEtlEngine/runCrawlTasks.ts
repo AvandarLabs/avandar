@@ -156,14 +156,13 @@ async function _runCrawlTask<TDrive, TConnection, TScope extends EtlScope>(
 ): Promise<CrawlScopeResult> {
   const { task, progress, progressCrawl } = args;
   if (!task.isListed) {
-    const now = args.clock.now();
     return buildUncrawledCrawlResult({
       driveKey: task.driveKey,
       scopeKey: ETL_UNLISTED_SCOPE_KEY,
       options: args.options,
       outcome: { status: "failed", error: task.error },
-      startedAt: now,
-      finishedAt: now,
+      startedAt: args.clock.now(),
+      finishedAt: args.clock.now(),
     });
   }
   const driveLookup = await _getDriveIdOrFailure({ ...args, task });

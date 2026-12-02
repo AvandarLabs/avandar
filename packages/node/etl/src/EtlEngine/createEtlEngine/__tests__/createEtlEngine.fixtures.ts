@@ -20,12 +20,17 @@ import type {
 import type { InMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointStore/createInMemoryCheckpointStore";
 import type { InMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
 
+/** Synthetic connection yielded by a fake drive during engine tests. */
 export type FakeConnection = Readonly<{
   id: string;
   modifiedAt: Date;
   relationCount: number;
 }>;
+
+/** One page of fake connections yielded by the test extractor. */
 export type FakePage = readonly FakeConnection[];
+
+/** Synthetic drive fixture configuring pages and optional failure points. */
 export type FakeDrive = Readonly<{
   key: string;
   pages: readonly FakePage[];
@@ -33,6 +38,8 @@ export type FakeDrive = Readonly<{
   /** Pages for one scope, in place of `pages`. */
   pagesByScope?: Readonly<Record<string, readonly FakePage[]>>;
 }>;
+
+/** Records crawl events, run windows, and transform calls for assertions. */
 export type Recorder = {
   events: string[];
   windows: Map<string, EtlRunWindow>;
@@ -43,8 +50,11 @@ export type Recorder = {
   /** `<scope>:<connection id>` for each `transform` call, in order. */
   scopedTransforms: string[];
 };
+
+/** `EtlEngineConfig` specialized to the fake drive and connection fixtures. */
 export type FakeConfig = EtlEngineConfig<FakeDrive, FakeConnection, EtlScope>;
 
+/** Options accepted by {@link createFakeConfig} to tailor a test run. */
 export type BuildFakeConfigArgs = Readonly<{
   drives: readonly FakeDrive[];
   recorder: Recorder;
@@ -58,6 +68,7 @@ export type BuildFakeConfigArgs = Readonly<{
   clock?: EtlClock;
 }>;
 
+/** Shared pipeline name used across `createEtlEngine` fixture configs. */
 export const PIPELINE_NAME = "fake-pipeline";
 
 /** Returns a fixture timestamp `minute` minutes after epoch day. */

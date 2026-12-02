@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { SYSTEM_CLOCK } from "@etl/EtlEngine/crawlMetrics/crawlMetrics";
-import { getEtlStores } from "@etl/EtlEngine/createEtlEngine/createSupabaseStores";
+import { getEtlStores } from "@etl/EtlEngine/createEtlEngine/getEtlStores";
 import {
   buildCrawlTasks,
   createDriveIdLookup,

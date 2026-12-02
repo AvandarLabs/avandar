@@ -156,26 +156,56 @@ export type NodeDuckDbParquetSummary = Readonly<{
 
 /**
  * Thin Node.js wrapper around the `duckdb` native bindings: raw SQL, CSV
- * views, and ZSTD Parquet export (DuckDB `COMPRESSION ZSTD`).
+ * views, and ZSTD Parquet export (DuckDB `COMPRESSION ZSTD`). Created by
+ * {@link createNodeDuckDb}.
  */
 export type NodeDuckDb = Readonly<{
+  /**
+   * Runs a SQL string and returns result rows as plain objects.
+   *
+   * Optional `$paramName$` placeholders are replaced with `String(value)` from
+   * `params` (same idea as `DuckDbClient.runRawQuery`).
+   */
   runRawQuery: <RowObject extends UnknownRow = UnknownRow>(
     queryString: string,
     options?: {
       params?: Record<string, string | number | bigint | undefined>;
     },
   ) => Promise<readonly RowObject[]>;
+
+  /** Executes SQL without returning rows (DDL, COPY, etc.). */
   execSQL: (sql: string) => Promise<void>;
+
+  /**
+   * Infers column names and types using DuckDB `sniff_csv` (CSV sniffer), with
+   * `sample_size` set to {@link SNIFF_CSV_MAX_ROWS}. Passes `header=true` so
+   * the first row is always treated as the header (avoids `column0`-style
+   * names when auto-detect misclassifies the file).
+   */
   sniffCsv: (options: {
     csvPath: string;
   }) => Promise<readonly NodeDuckDbSniffCsvColumn[]>;
+
+  /** Creates or replaces a view that reads a CSV via `read_csv`. */
   readCsvIntoView: (options: NodeDuckDbReadCsvIntoViewOptions) => Promise<void>;
+
+  /**
+   * Writes a table or view to a temporary Parquet file with ZSTD compression
+   * and returns the file bytes.
+   */
   exportTableOrViewAsZSTDParquetBlob: (
     tableOrViewName: string,
   ) => Promise<Uint8Array>;
+
+  /**
+   * Row count, column names, and DuckDB `DESCRIBE` column types for a Parquet
+   * file on disk.
+   */
   summarizeParquetFile: (
     parquetPath: string,
   ) => Promise<NodeDuckDbParquetSummary>;
+
+  /** Closes the connection and database handle. */
   close: () => Promise<void>;
 }>;
 
@@ -331,8 +361,8 @@ export function createNodeDuckDb(options?: {
     sniffCsv: (sniffOptions) => {
       return _sniffCsv(connection, sniffOptions);
     },
-    readCsvIntoView: (readOptions) => {
-      return _connectionExec(connection, _buildReadCsvSql(readOptions));
+    readCsvIntoView: async (readOptions) => {
+      await _connectionExec(connection, _buildReadCsvSql(readOptions));
     },
     exportTableOrViewAsZSTDParquetBlob: (tableOrViewName) => {
       return _exportTableOrViewAsZSTDParquetBlob(connection, tableOrViewName);

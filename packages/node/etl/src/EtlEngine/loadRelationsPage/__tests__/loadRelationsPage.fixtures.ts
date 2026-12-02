@@ -17,15 +17,18 @@ import type { LoadRelationsPageContext } from "@etl/EtlEngine/loadRelationsPage/
 import type { WriteThrottle } from "@etl/EtlEngine/writeThrottle/createWriteThrottle";
 import type { ListingsStore } from "@etl/stores/EtlStores.types";
 
+/** Deterministic pipeline run UUID shared across `loadRelationsPage` tests. */
 export const RUN_ID =
   "00000000-0000-4000-8000-000000000001" as EtlPipelineRunId;
 
+/** Default single-column fixture (`a`) attached to test API relations. */
 export const COLUMN_A: RelationColumn = {
   name: "a",
   originalDataType: "text",
   castDataType: "VARCHAR",
 };
 
+/** Second column fixture (`b`) used to test relation column diffs. */
 export const COLUMN_B: RelationColumn = {
   name: "b",
   originalDataType: "text",

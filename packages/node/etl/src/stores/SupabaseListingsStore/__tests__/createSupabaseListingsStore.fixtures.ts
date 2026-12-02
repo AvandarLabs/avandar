@@ -9,21 +9,35 @@ import type {
 } from "@etl/stores/EtlStores.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+/** Listings table targeted by the Supabase listings-store integration tests. */
 export const LISTINGS_TABLE = "data_catalog_listings";
+
+/** Relation columns table paired with {@link LISTINGS_TABLE}. */
 export const COLUMNS_TABLE = "data_catalog_listings__relation_columns";
+
 const UPSERT_FUNCTION =
   "rpc_data_catalog_listings__upsert_with_relation_columns";
+
+/** Primary synthetic drive URL isolating rows written by this test suite. */
 export const DRIVE = "https://etl-fixture.invalid";
+
+/** Secondary synthetic drive URL for cross-drive key-isolation assertions. */
 export const OTHER_DRIVE = "https://etl-fixture-other.invalid";
+
+/** Unique per-run pipeline name isolating this suite's fixture rows. */
 export const PIPELINE_NAME = `etl-fixture-${randomUUID()}`;
+
+/** Second unique per-run pipeline name for cross-pipeline isolation tests. */
 export const OTHER_PIPELINE_NAME = `etl-fixture-${randomUUID()}`;
 
+/** Service-role Supabase client shared across listings-store test suites. */
 export const supabaseClient: SupabaseClient = createClient(
   process.env.SUPABASE_URL ?? "",
   process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
   { auth: { persistSession: false } },
 );
 
+/** `SupabaseListingsStore` under test backed by {@link supabaseClient}. */
 export const listingsStore: ListingsStore = createSupabaseListingsStore({
   client: supabaseClient,
   listingsTable: LISTINGS_TABLE,
