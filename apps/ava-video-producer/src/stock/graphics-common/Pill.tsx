@@ -1,5 +1,6 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
 import { StockRect } from "../primitives/StockRect";
+import { TextFitSlot } from "../textFit/TextFitSlot";
 import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPillTextSlot } from "./getSharedGraphicTextSlots";
@@ -67,14 +68,6 @@ export function Pill({
       : undefined,
   });
   const isCollecting = collector !== undefined && slotContext === undefined;
-  const reported = isCollecting
-    ? collector.report({
-        ...slot,
-        item: collector.item,
-        slotId: fit?.slotId ?? `text.graphic.pill:${text}`,
-        fieldPath: fit?.fieldPath ?? [],
-      })
-    : undefined;
   const checkedSlot = isCollecting
     ? undefined
     : _getCheckedPillSlot(slot, slotContext);
@@ -83,9 +76,6 @@ export function Pill({
     props: {},
   });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  if (reported && !reported.ok) {
-    return null;
-  }
   return (
     <g>
       <StockRect
@@ -99,6 +89,16 @@ export function Pill({
         stroke={color}
         strokeOpacity={pill.strokeAlpha}
       />
+      {isCollecting ? (
+        <TextFitSlot
+          slot={{
+            ...slot,
+            item: collector.item,
+            slotId: fit?.slotId ?? `text.graphic.pill:${text}`,
+            fieldPath: fit?.fieldPath ?? [],
+          }}
+        />
+      ) : null}
       <Text
         role="pill"
         x={slot.x}

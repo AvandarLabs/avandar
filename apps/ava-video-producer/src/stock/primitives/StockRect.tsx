@@ -1,4 +1,6 @@
 import { getSketchPathsFromShape } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
+import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape";
+import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode, SVGProps as Props } from "react";
 /**
@@ -8,6 +10,7 @@ import type { ReactNode, SVGProps as Props } from "react";
  */
 export function StockRect(props: Props<SVGRectElement>): ReactNode {
   const profile = GraphicThemeHooks.useGraphicTokens().sketch.box;
+  const collector = useTextFitCollector();
   const {
     x = 0,
     y = 0,
@@ -21,6 +24,23 @@ export function StockRect(props: Props<SVGRectElement>): ReactNode {
     children,
     ...attributes
   } = props;
+  if (
+    collector &&
+    stroke &&
+    stroke !== "none" &&
+    typeof x === "number" &&
+    typeof y === "number" &&
+    typeof width === "number" &&
+    typeof height === "number"
+  ) {
+    getObstacleBoxesFromShape(
+      { kind: "rect", x, y, width, height },
+      Number(strokeWidth) / 2,
+      fill !== "none",
+    ).forEach((box) => {
+      collector.reportObstacle(box);
+    });
+  }
   if (
     !profile.roughness ||
     !stroke ||

@@ -1,4 +1,6 @@
 import { match } from "ts-pattern";
+import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape";
+import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import {
   getSketchPathsFromShape,
   type SketchShape,
@@ -86,6 +88,16 @@ export function SketchedShape(props: Props): ReactNode {
     opacity,
     ...pathAttributes
   } = props;
+  const collector = useTextFitCollector();
+  if (collector && stroke && stroke !== "none") {
+    getObstacleBoxesFromShape(
+      shape,
+      (strokeWidth ?? 1) / 2,
+      fill !== undefined && fill !== "none",
+    ).forEach((box) => {
+      collector.reportObstacle(box);
+    });
+  }
   const paths =
     stroke && stroke !== "none"
       ? getSketchPathsFromShape({

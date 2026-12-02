@@ -1,3 +1,4 @@
+import { TextFitTranslate } from "../../textFit/TextFitTranslate";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoCarrierShape } from "./CargoCarrierShape/CargoCarrierShape";
 import { getCarrierPositionFromInputAndFrame } from "./getCarrierPositionFromInputAndFrame";
@@ -33,7 +34,9 @@ export function CargoCarrier({
       opacity={motion.reveal(frame, 10 + index * motion.scaleStagger(3))}
       transform={`translate(${x} ${y})`}
     >
-      <CargoCarrierShape mode={carrier.mode} accent={accent} />
+      <TextFitTranslate x={x} y={y}>
+        <CargoCarrierShape mode={carrier.mode} accent={accent} />
+      </TextFitTranslate>
     </g>
   );
 }
