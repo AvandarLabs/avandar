@@ -36,7 +36,6 @@ export function getSingleLineSlotFromHint({
     anchor: common.anchor,
     policy: "single-line",
     width: hint?.width ?? hint?.bounds?.width ?? STOCK_TEXT_CANVAS.width,
-    height: hint?.bounds?.height,
     classicValidation: hint?.classicValidation ?? { policy: "unbounded" },
     classicReference: hint?.classicReference,
     availableBounds: hint?.bounds,
