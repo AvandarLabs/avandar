@@ -1,6 +1,6 @@
 import { Drawer, Modal } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import { vi } from "vitest";
 import { NuxChecklistStateProbe } from "@/components/Nux/NuxChecklistPanel/__tests__/NuxChecklistStateProbe";
 import { NuxChecklistPanel } from "@/components/Nux/NuxChecklistPanel/NuxChecklistPanel";
@@ -119,11 +119,13 @@ export function renderNuxChecklistPanel(
       { modalProps: DEFAULT_MODAL_PROPS },
       createElement(NuxStateManager.Provider, {
         initialStateOverrides,
-        children: [
+        children: createElement(
+          Fragment,
+          null,
           ..._buildExtraOverlays(extras),
           children,
           createElement(NuxChecklistStateProbe, { key: "probe" }),
-        ],
+        ),
       }),
     );
   };

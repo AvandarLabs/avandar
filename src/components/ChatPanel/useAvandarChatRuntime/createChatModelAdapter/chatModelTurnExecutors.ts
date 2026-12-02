@@ -214,7 +214,7 @@ export async function runOfflineModelTurn(
   return OfflineAnswerMessage.mark(result);
 }
 
-function _resolveHostedChatPostContext(options: HostedChatPostTurnOptions) {
+function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
   const currentMessagesKey = chatMessagesKey(options.hostedChatMessages);
   const cachedTurn = options.adapterOptions.lastTurnRef.current;
   const retryContext =
@@ -234,7 +234,7 @@ export async function runHostedChatPostTurn(
 ): Promise<ChatModelRunResult> {
   const { adapterOptions } = options;
   const { currentMessagesKey, retryContext, hostedPageContext } =
-    _resolveHostedChatPostContext(options);
+    _buildHostedChatPostContext(options);
   try {
     if (adapterOptions.titleMaskRef) {
       adapterOptions.titleMaskRef.current = _identityTitleMask;

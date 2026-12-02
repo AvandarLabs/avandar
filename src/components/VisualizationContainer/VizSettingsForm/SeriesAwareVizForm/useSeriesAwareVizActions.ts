@@ -2,19 +2,25 @@ import { propPasses, removeAtIndex } from "@avandar/utils";
 import { useCallback, useMemo } from "react";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import type { AvaAreaChartVizConfig } from "$/models/vizs/AvaAreaChartVizConfig/AvaAreaChartVizConfig.types";
-import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
-import type { AvaLineChartVizConfig } from "$/models/vizs/AvaLineChartVizConfig/AvaLineChartVizConfig.types";
-import type { AvaRadarChartVizConfig } from "$/models/vizs/AvaRadarChartVizConfig/AvaRadarChartVizConfig.types";
+import type { AvaAreaChartVizConfig } from "$/models/vizs/AvaAreaChartVizConfig/AvaAreaChartVizConfig";
+import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig";
+import type { AvaLineChartVizConfig } from "$/models/vizs/AvaLineChartVizConfig/AvaLineChartVizConfig";
+import type { AvaRadarChartVizConfig } from "$/models/vizs/AvaRadarChartVizConfig/AvaRadarChartVizConfig";
 import type { AvaRadarSeries, AvaXYSeries } from "$/models/vizs/series.types";
 
+/** Cartesian chart configurations supported by `SeriesAwareVizForm`. */
 export type XYHostConfig =
-  | AvaBarChartVizConfig
-  | AvaLineChartVizConfig
-  | AvaAreaChartVizConfig;
-export type RadarHostConfig = AvaRadarChartVizConfig;
+  | AvaBarChartVizConfig.T
+  | AvaLineChartVizConfig.T
+  | AvaAreaChartVizConfig.T;
+
+/** Radar chart configuration supported by `SeriesAwareVizForm`. */
+export type RadarHostConfig = AvaRadarChartVizConfig.T;
+
+/** Series-aware chart configurations edited by `SeriesAwareVizForm`. */
 export type HostConfig = XYHostConfig | RadarHostConfig;
 
+/** Series mutation and axis-key callbacks for `SeriesAwareVizForm`. */
 export type SeriesAwareVizActions = {
   numericFields: readonly QueryResult.ColumnWithId[];
   updateAxisKey: (nextKey: string | undefined) => void;

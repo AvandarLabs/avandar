@@ -22,6 +22,7 @@ type Params = {
   onSeriesChange: (nextSeries: AvaXYSeries | AvaRadarSeries) => void;
 };
 
+/** Derived descriptor groups and change handlers for one `SeriesCard`. */
 export type SeriesCardState = {
   seriesRenderAs: RenderAs | "radar";
   groupedDescriptors: Map<VizSettingGroup | "", AnySeriesSettingDescriptor[]>;

@@ -15,7 +15,7 @@ const COLUMN_ALIAS_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
   date: ["date", "Date", "reported_date", "observation_date"],
 };
 
-function _resolveColumnFromAliasDictionary(
+function _findColumnNameByAlias(
   missing: string,
   columns: readonly OfflineChatSchemaColumn[],
 ): string | undefined {
@@ -35,7 +35,7 @@ function _resolveColumnFromAliasDictionary(
     .find(isDefined)?.name;
 }
 
-function _resolveFuzzyColumnName(
+function _findColumnNameBySimilarity(
   missing: string,
   columns: readonly OfflineChatSchemaColumn[],
 ): string | undefined {
@@ -124,8 +124,8 @@ export function repairOfflineColumnFromError(args: {
   }
 
   const replacement =
-    _resolveColumnFromAliasDictionary(missing, columns) ??
-    _resolveFuzzyColumnName(missing, columns);
+    _findColumnNameByAlias(missing, columns) ??
+    _findColumnNameBySimilarity(missing, columns);
   if (!replacement) {
     return { sql: args.sql, repaired: false };
   }

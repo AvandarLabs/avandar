@@ -190,23 +190,21 @@ export function createSqlDisplayCodeMirrorExtension(
   getCatalog: () => SqlDisplayCatalog,
   options: ExtensionOptions = {},
 ): Extension {
-  return ViewPlugin.fromClass(
-    class {
-      decorations: DecorationSet;
-
-      constructor(view: EditorView) {
-        this.decorations = _buildDecorationSet(view, getCatalog(), options);
-      }
-
-      update(update: ViewUpdate): void {
-        if (update.docChanged || update.viewportChanged) {
-          this.decorations = _buildDecorationSet(
-            update.view,
-            getCatalog(),
-            options,
-          );
-        }
-      }
+  return ViewPlugin.define(
+    (view) => {
+      const state = {
+        decorations: _buildDecorationSet(view, getCatalog(), options),
+        update(update: ViewUpdate): void {
+          if (update.docChanged || update.viewportChanged) {
+            state.decorations = _buildDecorationSet(
+              update.view,
+              getCatalog(),
+              options,
+            );
+          }
+        },
+      };
+      return state;
     },
     {
       decorations: (plugin) => {

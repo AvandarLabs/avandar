@@ -22,8 +22,14 @@ export function areArrayContentsEqual<A>(
 
   const firstArrayAsSet = new Set(hashFn ? firstArray.map(hashFn) : firstArray);
 
-  return secondArray.every((item) => {
+  // Intentionally using a `for...of` loop to exit early and visit sparse slots
+  // as `undefined`, matching iterator semantics.
+  for (const item of secondArray) {
     const hashedItem = hashFn ? hashFn(item) : item;
-    return firstArrayAsSet.has(hashedItem);
-  });
+    if (!firstArrayAsSet.has(hashedItem)) {
+      return false;
+    }
+  }
+
+  return true;
 }

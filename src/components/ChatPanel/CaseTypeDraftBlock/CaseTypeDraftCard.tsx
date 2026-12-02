@@ -64,7 +64,7 @@ export function CaseTypeDraftCard(props: Readonly<Props>): React.ReactNode {
   return (
     <Paper withBorder shadow="xs" radius="md" p="md" bg="blue.0">
       <Stack gap="sm">
-        <CaseTypeDraftCardHeader sourceGroups={editor.sourceGroups} />
+        <CaseTypeDraftCardHeader sourceCount={editor.sourceGroups.length} />
         <CaseTypeDraftCardBody
           editor={editor}
           datasets={props.datasets}

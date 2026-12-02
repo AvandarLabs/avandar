@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
 import type { ComponentType, ReactNode } from "react";
@@ -20,7 +20,7 @@ export function createNuxTestWrapper(
   return ({ children }: WrapperProps): ReactNode => {
     return createElement(NuxStateManager.Provider, {
       initialStateOverrides,
-      children: [extra ?? null, children],
+      children: createElement(Fragment, null, extra ?? null, children),
     });
   };
 }

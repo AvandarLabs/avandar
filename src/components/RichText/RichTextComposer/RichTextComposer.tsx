@@ -92,7 +92,7 @@ export function RichTextComposer(props: Props): ReactNode {
         ) : null}
         <RichTextComposerFooter
           editor={composer.editor}
-          hasWorkspace={props.workspaceId !== undefined}
+          hasWorkspace={Boolean(props.workspaceId)}
           isSaving={composer.isSaving}
           isSubmitting={props.isSubmitting}
           isSubmitDisabled={composer.isSubmitDisabled}

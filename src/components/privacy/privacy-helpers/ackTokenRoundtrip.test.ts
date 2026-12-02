@@ -161,7 +161,7 @@ function _validateHeaderClaims(
   return { valid: true };
 }
 
-async function serverVerify(args: ServerVerifyArgs): Promise<ServerResult> {
+async function _serverVerify(args: ServerVerifyArgs): Promise<ServerResult> {
   const dot = args.token.lastIndexOf(".");
   if (dot <= 0) {
     return { valid: false, reason: "malformed" };
@@ -210,7 +210,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: SECRET,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -228,7 +228,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: "different-secret",
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -249,7 +249,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: SECRET,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -269,7 +269,7 @@ describe("ack-token HMAC round trip", () => {
       serverSecret: SECRET,
     });
     const differentHash = await _hashText("different text");
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -291,7 +291,7 @@ describe("ack-token HMAC round trip", () => {
       serverSecret: SECRET,
       expiresInMs: -1,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -305,7 +305,7 @@ describe("ack-token HMAC round trip", () => {
   });
 
   it("rejects a malformed token", async () => {
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token: "not-a-real-token",
       expectedWorkspaceId: WS,
       expectedUserId: USER,

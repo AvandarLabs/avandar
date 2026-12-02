@@ -50,10 +50,10 @@ function _buildGroupedPrincipalOptions(
 }
 
 type ShareAddPrincipalForm = {
-  target: string | null;
-  setTarget: (value: string | null) => void;
+  target: string | undefined;
+  onTargetChange: (value: string | undefined) => void;
   role: RoleLevel;
-  onRoleChange: (value: string | null) => void;
+  onRoleChange: (value: string | undefined) => void;
   roleOptions: Array<{ value: RoleLevel; label: string }>;
   groupedOptions: Array<{ group: string; items: Option[] }>;
   nothingFoundMessage: string;
@@ -63,7 +63,7 @@ type ShareAddPrincipalForm = {
 function useShareAddPrincipalForm(props: Props): ShareAddPrincipalForm {
   const { members, groups, onAdd } = props;
   const { t } = useLingui();
-  const [target, setTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | undefined>(undefined);
   const [role, setRole] = useState<RoleLevel>("viewer");
   const roleOptions = useShareRoleOptions();
   const groupedOptions = useMemo(() => {
@@ -75,7 +75,9 @@ function useShareAddPrincipalForm(props: Props): ShareAddPrincipalForm {
   const isEmptySource = members.length === 0 && groups.length === 0;
   return {
     target,
-    setTarget,
+    onTargetChange: (nextTarget) => {
+      setTarget(nextTarget);
+    },
     role,
     onRoleChange: (value) => {
       if (value) {
@@ -96,7 +98,7 @@ function useShareAddPrincipalForm(props: Props): ShareAddPrincipalForm {
         string,
       ];
       onAdd({ principalType, principalId, role });
-      setTarget(null);
+      setTarget(undefined);
     },
   };
 }
@@ -119,8 +121,10 @@ export function ShareAddPrincipalRow(props: Props): JSX.Element {
         placeholder={t`Search by name or user group`}
         description={t`Add a member or a user group to grant access. Use General access above to share more broadly.`}
         data={form.groupedOptions}
-        value={form.target}
-        onChange={form.setTarget}
+        value={form.target ?? null}
+        onChange={(value) => {
+          form.onTargetChange(value ?? undefined);
+        }}
         searchable
         nothingFoundMessage={form.nothingFoundMessage}
         aria-label={t`Add people or user groups`}
@@ -132,7 +136,9 @@ export function ShareAddPrincipalRow(props: Props): JSX.Element {
         data={form.roleOptions}
         value={form.role}
         allowDeselect={false}
-        onChange={form.onRoleChange}
+        onChange={(value) => {
+          form.onRoleChange(value ?? undefined);
+        }}
         aria-label={t`Role for new share`}
       />
       <Button

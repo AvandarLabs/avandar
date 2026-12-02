@@ -121,22 +121,24 @@ export function makeTestColumnFill(
   };
 }
 
-const DEFAULT_DRAFT_COLUMNS: CrosswalkDraftT["columns"] = [
-  {
-    id: CASE_ID,
-    name: "case_id",
-    position: 0,
-    dataType: "varchar",
-    entryId: undefined,
-  },
-  {
-    id: SEX,
-    name: "sex",
-    position: 1,
-    dataType: "varchar",
-    entryId: ENTRY_SEX.entryId,
-  },
-];
+function _makeDefaultDraftColumns(): CrosswalkDraftT["columns"] {
+  return [
+    {
+      id: CASE_ID,
+      name: "case_id",
+      position: 0,
+      dataType: "varchar",
+      entryId: undefined,
+    },
+    {
+      id: SEX,
+      name: "sex",
+      position: 1,
+      dataType: "varchar",
+      entryId: ENTRY_SEX.entryId,
+    },
+  ];
+}
 
 /** Builds a test crosswalk draft fixture. */
 export function makeTestDraft(
@@ -150,7 +152,7 @@ export function makeTestDraft(
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
-    columns: DEFAULT_DRAFT_COLUMNS,
+    columns: _makeDefaultDraftColumns(),
     layouts: [
       makeTestLayout("layout-kings", KINGS_COLUMNS, ["dataset-k1", "dataset-k2"], {
         isReference: true,

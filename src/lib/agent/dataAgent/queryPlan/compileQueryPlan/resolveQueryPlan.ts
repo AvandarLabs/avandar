@@ -112,7 +112,7 @@ function _buildMeasureName(
   return name;
 }
 
-function _resolveSingleMeasure(
+function _buildResolvedMeasureFromPlanMeasure(
   measure: QueryPlan["measures"][number],
   tables: readonly QueryPlanTable[],
   usedNames: Set<string>,
@@ -152,7 +152,11 @@ function _resolveMeasures(
       if (!acc.ok) {
         return acc;
       }
-      const resolved = _resolveSingleMeasure(measure, tables, usedNames);
+      const resolved = _buildResolvedMeasureFromPlanMeasure(
+        measure,
+        tables,
+        usedNames,
+      );
       if (!resolved.ok) {
         return resolved;
       }

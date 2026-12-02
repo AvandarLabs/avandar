@@ -75,7 +75,7 @@ function _hardenExtractedSql(
   return repaired.sql;
 }
 
-function _resolveOfflineSqlAssistantText(
+function _buildAssistantTextFromSqlPass(
   pageContext: OfflineChatPipelineArgs["pageContext"],
   sqlPassText: string,
   hasSql: boolean,
@@ -191,7 +191,7 @@ async function _runSqlGenerationPass(
   });
   const sql = OfflineLlmOutput.extractSql(sqlPassText);
   devLogOfflineChat("runOfflineChatPipeline:sqlExtracted", { rawLlmSql: sql });
-  const assistantText = _resolveOfflineSqlAssistantText(
+  const assistantText = _buildAssistantTextFromSqlPass(
     args.pageContext,
     sqlPassText,
     sql !== undefined,
@@ -234,7 +234,7 @@ async function _runLlmFixPass(
   await args.executeSql?.(hardened);
   return {
     sql: hardened,
-    assistantText: _resolveOfflineSqlAssistantText(
+    assistantText: _buildAssistantTextFromSqlPass(
       args.pageContext,
       sqlPassText,
       true,
@@ -278,7 +278,7 @@ async function _verifyAndRepairSql(
       });
 }
 
-function _resolveDatasetForPipeline(
+function _getDatasetFromOfflineChatPrompt(
   args: OfflineChatPipelineArgs,
   analyzeTableName?: string,
 ): OfflineChatSchemaDataset | undefined {
@@ -297,6 +297,12 @@ function _resolveDatasetForPipeline(
   return resolvedDataset;
 }
 
+function _isSqlPipelineApp(
+  app: OfflineChatPipelineArgs["pageContext"]["app"],
+): boolean {
+  return app === "data-explorer" || app === "dashboards";
+}
+
 /**
  * Multi-pass offline inference: analyze → SQL → deterministic repair → DuckDB
  * → optional column repair → optional LLM fix.
@@ -305,10 +311,7 @@ export async function runOfflineChatPipeline(
   args: OfflineChatPipelineArgs,
 ): Promise<OfflineChatPipelineResult> {
   const phaseLabels: string[] = [];
-  const needsSql =
-    args.pageContext.app === "data-explorer" ||
-    args.pageContext.app === "dashboards";
-  if (!needsSql) {
+  if (!_isSqlPipelineApp(args.pageContext.app)) {
     return await _runPlainReplyPass(args, phaseLabels);
   }
 
@@ -320,7 +323,10 @@ export async function runOfflineChatPipeline(
     );
   }
 
-  const resolvedDataset = _resolveDatasetForPipeline(args, analyze?.tableName);
+  const resolvedDataset = _getDatasetFromOfflineChatPrompt(
+    args,
+    analyze?.tableName,
+  );
   const generated = await _runSqlGenerationPass(args, phaseLabels, {
     summary: analyze?.summary ?? "Proceeding with your question.",
     resolvedDataset,
