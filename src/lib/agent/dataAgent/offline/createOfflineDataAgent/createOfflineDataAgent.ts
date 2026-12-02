@@ -59,16 +59,10 @@ export type CreateOfflineDataAgentOptions = {
 
 /** True once a tool has answered since the user's latest message. */
 function _hasToolResultSinceUser(context: TranscriptContext): boolean {
-  for (let index = context.messages.length - 1; index >= 0; index -= 1) {
-    const role = context.messages[index]?.role;
-    if (role === "toolResult") {
-      return true;
-    }
-    if (role === "user") {
-      return false;
-    }
-  }
-  return false;
+  const latestRelevant = [...context.messages].reverse().find((message) => {
+    return message.role === "toolResult" || message.role === "user";
+  });
+  return latestRelevant?.role === "toolResult";
 }
 
 /**

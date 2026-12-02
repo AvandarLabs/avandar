@@ -19,17 +19,17 @@ import type {
 /** The tools available at the end of the transcript, in the order added. */
 export function getActiveTools(context: TranscriptContext): Tool[] {
   const toolsByName = new Map<string, Tool>();
-  for (const message of context.messages) {
+  context.messages.forEach((message) => {
     if (message.role !== "system") {
-      continue;
+      return;
     }
-    for (const tool of message.toolsAdded ?? []) {
+    (message.toolsAdded ?? []).forEach((tool) => {
       toolsByName.set(tool.name, tool);
-    }
-    for (const removed of message.toolsRemoved ?? []) {
+    });
+    (message.toolsRemoved ?? []).forEach((removed) => {
       toolsByName.delete(removed.name);
-    }
-  }
+    });
+  });
   return [...toolsByName.values()];
 }
 

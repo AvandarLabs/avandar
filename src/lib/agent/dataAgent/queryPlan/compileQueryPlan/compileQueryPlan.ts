@@ -129,16 +129,17 @@ function _findPopulation(
   allTables: readonly QueryPlanTable[],
 ): { table: QueryPlanTable; column: string } | undefined {
   const wanted = resolved.plan.populationColumn.trim() || "population";
-  for (const table of [...resolved.tables, ...allTables]) {
+  const match = [...resolved.tables, ...allTables].find((table) => {
     const column = findColumn(table, wanted);
     const hasGroups = resolved.groupBy.every((group) => {
       return findColumn(table, group) !== undefined;
     });
-    if (column && hasGroups) {
-      return { table, column };
-    }
+    return column !== undefined && hasGroups;
+  });
+  if (!match) {
+    return undefined;
   }
-  return undefined;
+  return { table: match, column: findColumn(match, wanted)! };
 }
 
 /** The calculated column, and the name results are ranked by. */
