@@ -58,11 +58,16 @@ export type CrosswalkDraftT = {
   >;
 };
 
-/** What the crosswalk's five tables hold, read through their clients. */
+/**
+ * What the crosswalk's five tables hold, read through their clients, and
+ * how many of its layouts the signed-in user cannot see.
+ */
 export type CrosswalkContents = {
   crosswalk: Crosswalk.T;
   columns: readonly CrosswalkColumn.T[];
   layouts: readonly CrosswalkLayout.T[];
   datasets: readonly CrosswalkDataset.T[];
   mappings: readonly CrosswalkMapping.T[];
+  /** Layouts holding only datasets the user cannot open; not in `layouts`. */
+  hiddenLayoutCount: number;
 };

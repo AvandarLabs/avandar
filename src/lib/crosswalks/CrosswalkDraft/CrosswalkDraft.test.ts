@@ -102,6 +102,7 @@ const CONTENTS: CrosswalkDraft.Contents = {
       reason: "name_and_type",
     },
   ] as CrosswalkMapping.T[],
+  hiddenLayoutCount: 0,
 };
 
 describe("CrosswalkDraft.makeEmpty", () => {

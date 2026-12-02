@@ -34,7 +34,10 @@ function _isSettled(query: QueryFacts): boolean {
   );
 }
 
-/** The five tables' queries for one crosswalk, each refetched on mount. */
+/**
+ * The five tables' queries for one crosswalk and its hidden-layout count,
+ * each refetched on mount.
+ */
 function useContentsQueries(crosswalkId: Crosswalk.Id) {
   const options = { useQueryOptions: ALWAYS_REFETCH_ON_MOUNT };
   const ofCrosswalk = {
@@ -53,20 +56,31 @@ function useContentsQueries(crosswalkId: Crosswalk.Id) {
     CrosswalkDatasetClient.useGetAll(ofCrosswalk);
   const [mappings, , mappingsQuery] =
     CrosswalkMappingClient.useGetAll(ofCrosswalk);
+  const [hiddenLayoutCount, , hiddenLayoutCountQuery] =
+    CrosswalkClient.useCountHiddenLayouts({ crosswalkId, ...options });
   return {
-    data: { crosswalks, columns, layouts, datasets, mappings },
+    data: {
+      crosswalks,
+      columns,
+      layouts,
+      datasets,
+      mappings,
+      hiddenLayoutCount,
+    },
     queries: [
       crosswalkQuery,
       columnsQuery,
       layoutsQuery,
       datasetsQuery,
       mappingsQuery,
+      hiddenLayoutCountQuery,
     ],
   };
 }
 
 /**
- * Loads one crosswalk's five tables. `ready` only once every table has
+ * Loads one crosswalk's five tables and how many of its layouts the user
+ * cannot see. `ready` only once every table has
  * fetched since mount (or is paused offline on cached data): the persisted
  * cache can hold a crosswalk from before its last save, and a whole-set
  * save built on that would undo it. A failed background refetch after the
@@ -77,13 +91,25 @@ export function useCrosswalkContents(crosswalkId: Crosswalk.Id): {
   contents: CrosswalkDraft.Contents | undefined;
 } {
   const { data, queries } = useContentsQueries(crosswalkId);
-  const { crosswalks, columns, layouts, datasets, mappings } = data;
+  const {
+    crosswalks,
+    columns,
+    layouts,
+    datasets,
+    mappings,
+    hiddenLayoutCount,
+  } = data;
   const contents = useMemo(() => {
     const crosswalk = crosswalks?.[0];
-    return crosswalk && columns && layouts && datasets && mappings
-      ? { crosswalk, columns, layouts, datasets, mappings }
+    return crosswalk &&
+      columns &&
+      layouts &&
+      datasets &&
+      mappings &&
+      hiddenLayoutCount !== undefined
+      ? { crosswalk, columns, layouts, datasets, mappings, hiddenLayoutCount }
       : undefined;
-  }, [crosswalks, columns, layouts, datasets, mappings]);
+  }, [crosswalks, columns, layouts, datasets, mappings, hiddenLayoutCount]);
   if (
     queries.some((query) => {
       return query.isLoadingError;

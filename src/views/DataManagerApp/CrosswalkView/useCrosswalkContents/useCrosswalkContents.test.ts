@@ -5,7 +5,7 @@ import { useCrosswalkContents } from "@/views/DataManagerApp/CrosswalkView/useCr
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 
 type QueryState = {
-  data: unknown[] | undefined;
+  data: unknown;
   isFetchedAfterMount: boolean;
   fetchStatus: "fetching" | "paused" | "idle";
   isLoadingError: boolean;
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-function _settled(data: unknown[]): QueryState {
+function _settled(data: unknown): QueryState {
   return {
     data,
     isFetchedAfterMount: true,
@@ -33,18 +33,25 @@ function _settled(data: unknown[]): QueryState {
   };
 }
 
-function _mockClient(name: string) {
-  return {
-    useGetAll: (args: unknown) => {
-      mocks.args[name] = args;
-      const query = mocks.queries[name] ?? _settled([]);
-      return [query.data, query.data === undefined, query];
-    },
+function _mockQuery(name: string, fallback: unknown) {
+  return (args: unknown) => {
+    mocks.args[name] = args;
+    const query = mocks.queries[name] ?? _settled(fallback);
+    return [query.data, query.data === undefined, query];
   };
 }
 
+function _mockClient(name: string) {
+  return { useGetAll: _mockQuery(name, []) };
+}
+
 vi.mock("@/clients/crosswalks/CrosswalkClient", () => {
-  return { CrosswalkClient: _mockClient("crosswalks") };
+  return {
+    CrosswalkClient: {
+      ..._mockClient("crosswalks"),
+      useCountHiddenLayouts: _mockQuery("hiddenLayoutCount", 0),
+    },
+  };
 });
 vi.mock("@/clients/crosswalks/CrosswalkColumnClient", () => {
   return { CrosswalkColumnClient: _mockClient("columns") };
@@ -81,6 +88,10 @@ describe("useCrosswalkContents", () => {
       layouts: [],
       datasets: [],
       mappings: [],
+      hiddenLayoutCount: 0,
+    });
+    expect(mocks.args.hiddenLayoutCount).toMatchObject({
+      crosswalkId: CROSSWALK_ID,
     });
     expect(mocks.args.crosswalks).toMatchObject({
       where: { id: { eq: CROSSWALK_ID } },
@@ -120,6 +131,34 @@ describe("useCrosswalkContents", () => {
 
   it("says failed when a table could not be read", () => {
     mocks.queries.columns = {
+      data: undefined,
+      isFetchedAfterMount: true,
+      fetchStatus: "idle",
+      isLoadingError: true,
+    };
+
+    expect(_render()).toEqual({ status: "failed", contents: undefined });
+  });
+
+  it("waits for the hidden-layout count before it is ready", () => {
+    mocks.queries.hiddenLayoutCount = {
+      data: undefined,
+      isFetchedAfterMount: false,
+      fetchStatus: "fetching",
+      isLoadingError: false,
+    };
+
+    expect(_render()).toEqual({ status: "loading", contents: undefined });
+  });
+
+  it("carries the hidden-layout count into the contents", () => {
+    mocks.queries.hiddenLayoutCount = _settled(2);
+
+    expect(_render().contents?.hiddenLayoutCount).toBe(2);
+  });
+
+  it("says failed when the hidden-layout count could not be read", () => {
+    mocks.queries.hiddenLayoutCount = {
       data: undefined,
       isFetchedAfterMount: true,
       fetchStatus: "idle",
