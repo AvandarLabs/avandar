@@ -23,7 +23,7 @@ function _buildRowCallbacks(
   status: ConceptStatus.Draft,
   actions: StatusSetEditorActions,
 ): {
-  onMoveByOffset: (offset: number) => void;
+  onMoveByOffset: (offset: -1 | 1) => void;
   onColorChange: (color: string) => void;
   onRemove: () => void;
 } {

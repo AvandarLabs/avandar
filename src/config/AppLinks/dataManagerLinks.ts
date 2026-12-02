@@ -1,11 +1,12 @@
 import { t } from "@lingui/core/macro";
+import type { AppLinksRecord } from "./AppLinks";
 
 /** Data Manager navigation links spread into `AppLinks`. */
 export const DATA_MANAGER_LINKS = {
   dataManagerHome: (workspaceSlug: string) => {
     return {
       key: "data-manager",
-      to: "/$workspaceSlug/data-manager",
+      to: "/$workspaceSlug/data-manager" as const,
       params: { workspaceSlug },
       label: (): string => {
         return t`Data Sources`;
@@ -24,7 +25,7 @@ export const DATA_MANAGER_LINKS = {
   }) => {
     return {
       key: "data-manager-dataset-view",
-      to: "/$workspaceSlug/data-manager/$datasetId",
+      to: "/$workspaceSlug/data-manager/$datasetId" as const,
       params: {
         workspaceSlug,
         datasetId,
@@ -44,7 +45,7 @@ export const DATA_MANAGER_LINKS = {
   }) => {
     return {
       key: "data-manager-apply-dictionaries",
-      to: "/$workspaceSlug/data-manager/$datasetId/apply-dictionaries",
+      to: "/$workspaceSlug/data-manager/$datasetId/apply-dictionaries" as const,
       params: { workspaceSlug, datasetId },
       label: (): string => {
         return t`Apply dictionaries`;
@@ -65,7 +66,7 @@ export const DATA_MANAGER_LINKS = {
   }) => {
     return {
       key: "data-manager-dictionary-view",
-      to: "/$workspaceSlug/data-manager/dictionaries/$dictionaryId",
+      to: "/$workspaceSlug/data-manager/dictionaries/$dictionaryId" as const,
       params: {
         workspaceSlug,
         dictionaryId,
@@ -79,7 +80,7 @@ export const DATA_MANAGER_LINKS = {
   dataManagerNewDictionary: (workspaceSlug: string) => {
     return {
       key: "data-manager-new-dictionary",
-      to: "/$workspaceSlug/data-manager/dictionaries/new",
+      to: "/$workspaceSlug/data-manager/dictionaries/new" as const,
       params: { workspaceSlug },
       label: (): string => {
         return t`New dictionary`;
@@ -92,7 +93,7 @@ export const DATA_MANAGER_LINKS = {
   dataManagerNewCrosswalk: (workspaceSlug: string) => {
     return {
       key: "data-manager-new-crosswalk",
-      to: "/$workspaceSlug/data-manager/crosswalks/new",
+      to: "/$workspaceSlug/data-manager/crosswalks/new" as const,
       params: { workspaceSlug },
       label: (): string => {
         return t`New crosswalk`;
@@ -117,7 +118,7 @@ export const DATA_MANAGER_LINKS = {
   }) => {
     return {
       key: "data-manager-crosswalk-view",
-      to: "/$workspaceSlug/data-manager/crosswalks/$crosswalkId",
+      to: "/$workspaceSlug/data-manager/crosswalks/$crosswalkId" as const,
       params: { workspaceSlug, crosswalkId },
       search: { step, layoutId },
       label: () => {
@@ -131,7 +132,7 @@ export const DATA_MANAGER_LINKS = {
   dataImport: (workspaceSlug: string) => {
     return {
       key: "dataImport",
-      to: "/$workspaceSlug/data-manager/data-import",
+      to: "/$workspaceSlug/data-manager/data-import" as const,
       params: {
         workspaceSlug: workspaceSlug,
       },
@@ -141,4 +142,4 @@ export const DATA_MANAGER_LINKS = {
       isAvailableOffline: true,
     };
   },
-} as const;
+} as const satisfies AppLinksRecord;

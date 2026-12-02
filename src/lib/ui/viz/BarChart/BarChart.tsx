@@ -54,7 +54,8 @@ function useBarChartSetup(props: Props): {
   tooltipProps: { labelFormatter: (label: unknown) => string } | undefined;
   styleProps: ChartStyleProps;
 } {
-  const { baseXAxisProps, tooltipProps } = useDateAxisFormatters({
+  const { tickFormatter, baseXAxisProps, tooltipProps } =
+    useDateAxisFormatters({
     dateColumns: props.dateColumns,
     xAxisKey: props.xAxisKey,
     dateFormat: props.dateFormat ?? "YYYY-MM-DD",
@@ -66,7 +67,7 @@ function useBarChartSetup(props: Props): {
     series: props.series,
     chartStyle: props.chartStyle,
     xAxisKey: props.xAxisKey,
-    tickFormatter: baseXAxisProps.tickFormatter,
+    tickFormatter,
     baseXAxisProps,
     layout: props.layout ?? "group",
     allBars,

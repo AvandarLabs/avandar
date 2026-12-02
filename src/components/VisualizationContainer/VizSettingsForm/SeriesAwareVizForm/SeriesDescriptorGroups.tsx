@@ -4,11 +4,14 @@ import { vizSettingGroupLabel } from "$/copy/vizSettingGroupLabel";
 import { Control } from "@/components/VisualizationContainer/VizSettingsForm/Control/Control";
 import { readSetting } from "@/components/VisualizationContainer/VizSettingsForm/readSetting";
 import type { AvaRadarSeries, AvaXYSeries } from "$/models/vizs/series.types";
-import type { AnySeriesSettingDescriptor } from "$/models/vizs/VizSettingDescriptors.types";
+import type {
+  AnySeriesSettingDescriptor,
+  VizSettingGroup,
+} from "$/models/vizs/VizSettingDescriptors.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  groupedDescriptors: Map<string, AnySeriesSettingDescriptor[]>;
+  groupedDescriptors: Map<VizSettingGroup | "", AnySeriesSettingDescriptor[]>;
   series: AvaXYSeries | AvaRadarSeries;
   onSettingChange: (path: string, value: unknown) => void;
 };

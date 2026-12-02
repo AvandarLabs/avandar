@@ -207,7 +207,9 @@ function _buildTurnResponseHandlers(
 
 async function _applyGeneratedSqlIfNeeded(
   options: Readonly<ApplyChatModelTurnResponseOptions>,
-  explorerResponse: ReturnType<typeof dashboardBlockToExplorerResponse>,
+  explorerResponse:
+    | ReturnType<typeof dashboardBlockToExplorerResponse>
+    | undefined,
 ): Promise<{ sqlApplied: boolean; sqlOutcome: AppliedSqlOutcome | undefined }> {
   const userTexts = options.apiMessages.flatMap((message) => {
     return message.role === "user" ? [message.content] : [];

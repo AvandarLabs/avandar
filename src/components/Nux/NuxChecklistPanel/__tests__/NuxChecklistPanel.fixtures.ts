@@ -117,13 +117,14 @@ export function renderNuxChecklistPanel(
     return createElement(
       ModalsProvider,
       { modalProps: DEFAULT_MODAL_PROPS },
-      createElement(
-        NuxStateManager.Provider,
-        { initialStateOverrides },
-        ..._buildExtraOverlays(extras),
-        children,
-        createElement(NuxChecklistStateProbe, { key: "probe" }),
-      ),
+      createElement(NuxStateManager.Provider, {
+        initialStateOverrides,
+        children: [
+          ..._buildExtraOverlays(extras),
+          children,
+          createElement(NuxChecklistStateProbe, { key: "probe" }),
+        ],
+      }),
     );
   };
   return render(createElement(NuxChecklistPanel, { onOpenMilestone }), {

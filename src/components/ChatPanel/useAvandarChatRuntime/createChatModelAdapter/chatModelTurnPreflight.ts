@@ -13,7 +13,7 @@ import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageCont
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ConsentAck } from "$/types/chat.types";
-import type { ChatRuntimeMode } from "@/components/ChatPanel/useAvandarChatRuntime/resolveChatRuntimeMode/resolveChatRuntimeMode";
+import type { ChatRuntimeMode } from "$/types/offlineChat.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Checks the latest user message for PII/bias and obtains consent. */

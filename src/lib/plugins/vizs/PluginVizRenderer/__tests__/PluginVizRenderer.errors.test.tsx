@@ -17,7 +17,6 @@ import {
   COLUMNS,
   CrashingChart,
   DATA,
-  makeCaseBarsFromRows,
   makeDotsConfig,
   makePluginVizConfig,
   makeRingsConfig,
@@ -27,17 +26,18 @@ import {
   UnlabelledCrashingRings,
 } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRenderer.fixtures";
 import { PluginVizRenderer } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizRenderer";
-import { PLUGIN_VIZ_COMPONENT_ROW_LIMIT } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizRenderer.constants";
-import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import { render, screen } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
-import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type {
   PluginCodeModule,
   PluginIndexEntry,
 } from "@/lib/plugins/PluginIndex.types";
-import type { PluginVizTransform } from "@avandar/plugin-sdk";
+import type {
+  PluginVizTransform,
+  PluginVizTransformResult,
+} from "@avandar/plugin-sdk";
 import type { UnknownDataFrame } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
@@ -130,17 +130,6 @@ function _makeChartElement(options: ChartOptions): JSX.Element {
 
 function _renderChart(options: ChartOptions): ReturnType<typeof render> {
   return render(_makeChartElement(options));
-}
-
-async function _renderChartWithoutColumns(pluginId: string): Promise<void> {
-  _renderChart({
-    vizConfig: makePluginVizConfig({ pluginId }),
-    columns: [],
-    data: [],
-  });
-  await waitFor(() => {
-    expect(queryClient.isFetching()).toBe(0);
-  });
 }
 
 describe("PluginVizRenderer: errors and truncation", () => {

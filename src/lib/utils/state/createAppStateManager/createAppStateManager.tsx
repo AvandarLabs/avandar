@@ -194,7 +194,7 @@ function _createAppStateProvider<
       reducerInitFn as any,
     );
     const appDispatch = useMemo(() => {
-      return _buildDispatchRecord(actionTypes, dispatch);
+      return _buildDispatchRecord<State, ActionRegistry>(actionTypes, dispatch);
     }, [dispatch]);
     const context = useMemo(() => {
       return [state, appDispatch] as const;
@@ -311,11 +311,14 @@ export function createAppStateManager<
     options;
   // Default action registry filled with error-throwing functions, used if the
   // manager is used outside of a <Provider> tree.
-  const defaultActions = _createDefaultActions(actions, name);
+  const defaultActions = _createDefaultActions<State, ActionRegistry>(
+    actions,
+    name,
+  );
   const AppStateContext = createContext<
     AppStateContextTuple<State, ActionRegistry> | undefined
   >(defaultState !== undefined ? [defaultState, defaultActions] : undefined);
-  const reducer = _createAppStateReducer(actions);
+  const reducer = _createAppStateReducer<State, ActionRegistry>(actions);
   const actionTypes = objectKeys(actions);
 
   return {
@@ -328,7 +331,7 @@ export function createAppStateManager<
     useDispatch: () => {
       return useAppStateContext(AppStateContext, name, "useDispatch")[1];
     },
-    Provider: _createAppStateProvider({
+    Provider: _createAppStateProvider<InitArg, State, ActionRegistry>({
       AppStateContext,
       reducer,
       actionTypes,

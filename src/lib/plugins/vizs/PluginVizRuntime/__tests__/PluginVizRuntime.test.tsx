@@ -15,6 +15,7 @@ import type { PluginVizTransformOutcome } from "@/lib/plugins/vizs/PluginVizRunt
 import type {
   PluginVizDefinition,
   PluginVizTransform,
+  PluginVizTransformResult,
 } from "@avandar/plugin-sdk";
 
 const mocks = vi.hoisted(() => {

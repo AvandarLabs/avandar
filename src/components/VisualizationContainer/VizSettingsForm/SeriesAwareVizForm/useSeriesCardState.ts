@@ -8,7 +8,10 @@ import type {
   AvaXYSeries,
   RenderAs,
 } from "$/models/vizs/series.types";
-import type { AnySeriesSettingDescriptor } from "$/models/vizs/VizSettingDescriptors.types";
+import type {
+  AnySeriesSettingDescriptor,
+  VizSettingGroup,
+} from "$/models/vizs/VizSettingDescriptors.types";
 import type { HostConfig } from "@/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareVizForm";
 
 type Params = {
@@ -21,7 +24,7 @@ type Params = {
 
 export type SeriesCardState = {
   seriesRenderAs: RenderAs | "radar";
-  groupedDescriptors: Map<string, AnySeriesSettingDescriptor[]>;
+  groupedDescriptors: Map<VizSettingGroup | "", AnySeriesSettingDescriptor[]>;
   setSeriesPath: (path: string, value: unknown) => void;
   setKey: (nextKey: string | null) => void;
   setRenderAs: (nextRenderAs: string) => void;
@@ -45,7 +48,7 @@ function _getGroupedSeriesDescriptors(
   seriesRenderAs: RenderAs | "radar",
   isRadarHost: boolean,
   hostVizType: HostConfig["vizType"],
-): Map<string, AnySeriesSettingDescriptor[]> {
+): Map<VizSettingGroup | "", AnySeriesSettingDescriptor[]> {
   const sourceModuleVizType: HostConfig["vizType"] =
     seriesRenderAs === "radar" ? "radar" : seriesRenderAs;
   const allDescriptors = AvaVizConfigs.getDescriptors(

@@ -26,7 +26,7 @@ export type AppLink<
   isAvailableOffline: boolean;
 };
 
-type AppLinksRecord = Record<
+export type AppLinksRecord = Record<
   string,
   // oxlint-disable-next-line typescript/no-explicit-any
   AppLink | ((params: any) => AppLink)

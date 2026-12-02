@@ -18,11 +18,9 @@ export function createNuxTestWrapper(
   extra?: ReactNode,
 ): ComponentType<WrapperProps> {
   return ({ children }: WrapperProps): ReactNode => {
-    return createElement(
-      NuxStateManager.Provider,
-      { initialStateOverrides },
-      extra ?? null,
-      children,
-    );
+    return createElement(NuxStateManager.Provider, {
+      initialStateOverrides,
+      children: [extra ?? null, children],
+    });
   };
 }

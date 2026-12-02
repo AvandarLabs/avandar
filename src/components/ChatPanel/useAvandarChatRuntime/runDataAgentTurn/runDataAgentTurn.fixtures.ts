@@ -34,11 +34,11 @@ export const DATASET_REF: Gadget.Ref = {
   subId: null,
 };
 export const DATASET_TOKEN = ChatMentionToken.buildToken(DATASET_REF);
-export const DATASET_CONTEXT: AgentGadgetContext = {
+export const DATASET_CONTEXT = {
   kind: "dataset",
   ref: DATASET_REF,
   name: "US deaths",
-};
+} as const satisfies Extract<AgentGadgetContext, { kind: "dataset" }>;
 
 export const OTHER_DATASET_REF: Gadget.Ref = {
   gadgetType: "dataset",

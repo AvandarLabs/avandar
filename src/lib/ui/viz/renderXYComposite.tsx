@@ -7,7 +7,7 @@ import type { applyChartStyle } from "@/lib/ui/viz/applyChartStyle/applyChartSty
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { CompositeChartSeries } from "@mantine/charts";
 import type { ComponentProps } from "react";
-import type { AreaProps, BarProps, LineProps } from "recharts";
+import type { Area, BarProps, LineProps } from "recharts";
 
 type Props = {
   data: UnknownDataFrame;
@@ -60,7 +60,7 @@ function _getCompositeLineProps(
 function _getCompositeAreaProps(
   series: readonly XYSeries[],
   seriesName: string,
-): Partial<Omit<AreaProps, "ref">> {
+): Partial<Omit<ComponentProps<typeof Area>, "ref">> {
   const found = series.find(propEq("key", seriesName));
   if (found === undefined || found.renderAs !== "area") {
     return {};

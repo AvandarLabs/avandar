@@ -4,7 +4,6 @@ import {
   DICTIONARY_SUGGESTIONS_MAX_VALUE_LENGTH,
   DictionarySuggestionsRequestSchema,
   getDictionarySuggestionsMaxTokens,
-  stringifyDictionarySuggestionsRequest,
 } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
@@ -17,6 +16,8 @@ import {
 import { DictionarySuggestions } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
 import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/offlineChatContextWindow";
 import type { DictionarySuggestionsRequest } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
+import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 describe("DictionarySuggestions requests", () => {
   it("cuts a shared list's long name so the route's schema takes the request", () => {

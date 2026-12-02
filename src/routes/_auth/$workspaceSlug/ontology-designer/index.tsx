@@ -11,6 +11,7 @@ import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPermission";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { CaseTypeHome } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome";
+import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { CaseTypeHomeItem } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome";
 import type { ReactNode } from "react";
 
@@ -34,7 +35,7 @@ function useStartCaseDesign(): () => void {
 }
 
 function useConfirmDeleteCaseType(
-  concepts: ReadonlyArray<{ id: string }> | undefined,
+  concepts: readonly Concept.T[] | undefined,
 ): (caseType: CaseTypeHomeItem) => void {
   const { t } = useLingui();
   const [sendDelete] = ConceptClient.useDelete({

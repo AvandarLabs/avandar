@@ -22,7 +22,10 @@ import {
 } from "vitest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
-import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
+import type {
+  AgentPageContext,
+  AgentPageTile,
+} from "$/agent/pageContext/AgentPageContext";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type {
@@ -112,10 +115,7 @@ const SHOWN_REPLY = "Doe had 2 visits.";
 
 /** Builds a dashboard page fixture, optionally filtering on a value. */
 function _makeDashboardPage(lastNameValue?: string): AgentPageContext {
-  const tiles: Extract<
-    AgentPageContext,
-    { app: "dashboard" }
-  >["dashboard"]["tiles"] = lastNameValue
+  const tiles: AgentPageTile[] = lastNameValue
     ? [
         {
           title: "Visits",

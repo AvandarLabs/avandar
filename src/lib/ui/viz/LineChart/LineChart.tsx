@@ -47,7 +47,8 @@ function useLineChartSetup(props: Props): {
   tooltipProps: { labelFormatter: (label: unknown) => string } | undefined;
   styleProps: ChartStyleProps;
 } {
-  const { baseXAxisProps, tooltipProps } = useDateAxisFormatters({
+  const { tickFormatter, baseXAxisProps, tooltipProps } =
+    useDateAxisFormatters({
     dateColumns: props.dateColumns,
     xAxisKey: props.xAxisKey,
     dateFormat: props.dateFormat ?? "YYYY-MM-DD",
@@ -58,7 +59,7 @@ function useLineChartSetup(props: Props): {
     series: props.series,
     chartStyle: props.chartStyle,
     xAxisKey: props.xAxisKey,
-    tickFormatter: baseXAxisProps.tickFormatter,
+    tickFormatter,
     baseXAxisProps,
   });
   return {

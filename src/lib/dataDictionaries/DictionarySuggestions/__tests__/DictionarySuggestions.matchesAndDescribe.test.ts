@@ -6,12 +6,12 @@ import {
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import {
-  BRONX_ID,
   ERIE_ID,
   getFirstCodeList,
   makeTestColumnProfile,
 } from "@/lib/dataDictionaries/DictionarySuggestions/__tests__/DictionarySuggestions.fixtures";
 import { DictionarySuggestions } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 describe("DictionarySuggestions.getLabelsBlockReason", () => {
   it("says nothing blocks a list that can be sent", () => {

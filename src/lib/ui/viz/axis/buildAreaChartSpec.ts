@@ -5,8 +5,8 @@ import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
 import type { ChartStyle } from "$/models/vizs/ChartStyle.types";
 import type { AreaSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
-import type { ReactElement } from "react";
-import type { AreaProps, XAxisProps, YAxisProps } from "recharts";
+import type { ComponentProps, ReactElement } from "react";
+import type { XAxisProps, YAxisProps } from "recharts";
 
 const DEFAULT_AREA_COLOR = "var(--mantine-color-blue-6)";
 const DEFAULT_AREA_FILL_OPACITY = 0.6;
@@ -26,7 +26,7 @@ export type AreaGradientSpec = {
 export type AreaSeriesRenderSpec = {
   key: string;
   gradient: AreaGradientSpec;
-  areaProps: Omit<AreaProps, "ref">;
+  areaProps: Omit<ComponentProps<typeof Area>, "ref">;
 };
 
 /** Builds per-series gradient specs and Recharts Area props. */

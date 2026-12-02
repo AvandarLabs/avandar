@@ -1,6 +1,9 @@
 import { RouteLoadErrorView } from "@/components/RouteLoadErrorView/RouteLoadErrorView";
 import type { MessageDescriptor } from "@lingui/core";
-import type { ErrorComponentProps } from "@tanstack/react-router";
+import type {
+  ErrorComponentProps,
+  ErrorRouteComponent,
+} from "@tanstack/react-router";
 import type { ComponentType, ReactNode } from "react";
 
 type RouteLoadErrorOptions = {
@@ -19,7 +22,7 @@ type RouteLoadErrorOptions = {
  */
 export function createRouteLoadErrorComponent(
   options: Readonly<RouteLoadErrorOptions>,
-): ComponentType<ErrorComponentProps> {
+): ErrorRouteComponent {
   return ({ error }: ErrorComponentProps): ReactNode => {
     return (
       <RouteLoadErrorView

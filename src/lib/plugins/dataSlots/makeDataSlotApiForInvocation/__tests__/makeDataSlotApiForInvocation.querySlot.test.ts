@@ -2,22 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { QUERY_SLOT_MAX_ROWS } from "@/lib/pluginDataSlots/makeDataSlotSqlFromBinding/makeDataSlotSqlFromBinding";
-import { PluginDrawerStore } from "@/lib/plugins/PluginDrawerHost/PluginDrawerStore";
-import { MAX_LIVE_QUERY_HANDLES } from "@/lib/plugins/QueryHandleRegistry/QueryHandleRegistry";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
-import type { PluginDataSlotBinding } from "$/models/PluginDataSlotBinding/PluginDataSlotBinding";
-import type { PluginInstallation } from "$/models/PluginInstallation/PluginInstallation";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type { DataSlotSource } from "@/lib/pluginDataSlots/DataSlotSource.types";
 import type { DataSlotInvocationApi } from "@/lib/plugins/dataSlots/makeDataSlotApiForInvocation/makeDataSlotApiForInvocation";
-import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
-import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
-import type {
-  PluginDataSlot,
-  PluginManifest,
-} from "@avandar/plugin-manifest/runtime";
-import type { PluginError, QueryHandle } from "@avandar/plugin-sdk";
+import type { PluginError } from "@avandar/plugin-sdk";
 import type { MockInstance } from "vitest";
 
 const {
@@ -82,15 +70,12 @@ const { makeDataSlotApiForInvocation } =
   await import("@/lib/plugins/dataSlots/makeDataSlotApiForInvocation/makeDataSlotApiForInvocation");
 
 import {
-  CONCEPT_ID,
   DISTRICT_FIELD,
   getQuerySlotError,
   INSTALLED_ROW,
   INSTALLATION,
   makeTestSlotBinding,
   makeTestSlotRows,
-  MANIFEST_MODULE,
-  ONSET_FIELD,
   PLUGIN,
   SOURCE,
   WORKSPACE_ID,

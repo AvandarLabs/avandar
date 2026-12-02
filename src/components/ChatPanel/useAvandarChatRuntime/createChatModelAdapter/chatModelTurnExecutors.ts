@@ -214,7 +214,7 @@ export async function runOfflineModelTurn(
   return OfflineAnswerMessage.mark(result);
 }
 
-function _buildHostedChatPostPayload(options: HostedChatPostTurnOptions) {
+function _resolveHostedChatPostContext(options: HostedChatPostTurnOptions) {
   const currentMessagesKey = chatMessagesKey(options.hostedChatMessages);
   const cachedTurn = options.adapterOptions.lastTurnRef.current;
   const retryContext =
@@ -225,17 +225,7 @@ function _buildHostedChatPostPayload(options: HostedChatPostTurnOptions) {
     options.sessionKind === "case-design"
       ? ChatPageContext.createCaseManagerViewContext()
       : options.pageContext;
-  return {
-    currentMessagesKey,
-    body: {
-      messages: [...options.hostedChatMessages],
-      context: hostedPageContext,
-      ...(options.consentAcks.length > 0
-        ? { consentAcks: options.consentAcks }
-        : {}),
-      ...(retryContext ? { retryContext } : {}),
-    },
-  };
+  return { currentMessagesKey, retryContext, hostedPageContext };
 }
 
 /** Posts a turn to the hosted `chat/:workspaceId/messages` endpoint. */
@@ -243,7 +233,8 @@ export async function runHostedChatPostTurn(
   options: HostedChatPostTurnOptions,
 ): Promise<ChatModelRunResult> {
   const { adapterOptions } = options;
-  const { currentMessagesKey, body } = _buildHostedChatPostPayload(options);
+  const { currentMessagesKey, retryContext, hostedPageContext } =
+    _resolveHostedChatPostContext(options);
   try {
     if (adapterOptions.titleMaskRef) {
       adapterOptions.titleMaskRef.current = _identityTitleMask;
@@ -251,7 +242,14 @@ export async function runHostedChatPostTurn(
     const response = await APIClient.post({
       route: "chat/:workspaceId/messages",
       pathParams: { workspaceId: options.workspaceId },
-      body,
+      body: {
+        messages: [...options.hostedChatMessages],
+        context: hostedPageContext,
+        ...(options.consentAcks.length > 0
+          ? { consentAcks: [...options.consentAcks] }
+          : {}),
+        ...(retryContext ? { retryContext } : {}),
+      },
     });
     if (options.isGenerationStale()) {
       return { content: [] };
