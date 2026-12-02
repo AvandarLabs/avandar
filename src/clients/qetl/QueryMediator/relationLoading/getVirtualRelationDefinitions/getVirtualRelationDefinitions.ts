@@ -19,16 +19,20 @@ export function makeVirtualRelationDefinition(
 }
 
 /**
- * Each virtual dataset's definition among `datasetIds`, read from the same
- * cached virtual records acquisition reads, so a probe's token and the rows
- * stored under it come from the same SQL. Other datasets are left out: they
- * have no defining text. Used by the query runner before it probes the
- * storage tier.
+ * Each virtual dataset's definition among `datasetIds`, read through the
+ * `VirtualDatasetClient` query cache that acquisition reads records from,
+ * under a query key built from `datasetIds`. Other datasets are left out:
+ * they have no defining text. The query runner checks each definition against
+ * the tables already loaded into DuckDB, and against the storage tier for any
+ * dataset the loaded tables cannot serve. Acquisition runs that same SQL, see
+ * `alignVirtualSourcesWithDefinitions`, so the rows it stores match the next
+ * probe.
  *
- * A failed read is logged and finds no definitions, so the query still runs:
- * every other dataset is served as before, and a virtual dataset probes with
- * no definition, so it is served only from rows cached before its definition
- * was keyed, and otherwise acquired again.
+ * A failed read is logged and returns no definitions, so the query still runs.
+ * A table already loaded into DuckDB skips the definition check and is
+ * otherwise checked as usual. A virtual dataset probes the storage tier with
+ * no definition, so only rows stored without one can serve it, and otherwise
+ * it is acquired again.
  */
 export async function getVirtualRelationDefinitions(
   datasetIds: readonly Dataset.Id[],

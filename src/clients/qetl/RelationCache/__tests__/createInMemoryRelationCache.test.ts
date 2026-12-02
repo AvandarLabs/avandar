@@ -73,13 +73,18 @@ describe("createInMemoryRelationCache column coverage", () => {
 });
 
 describe("createInMemoryRelationCache definitions", () => {
-  it("misses a request for another definition than the one stored", async () => {
+  it("misses a request for another definition and offers no growFrom", async () => {
     const cache = createInMemoryRelationCache();
     await cache.write(
       _makeWrite({ definition: { kind: "virtual_sql", text: "SELECT 1" } }),
     );
+    // "c" is not among the stored columns, so a cache that ignored the
+    // definition would offer growFrom here.
     const { hits, misses } = await cache.probe([
-      _makeKey({ definition: { kind: "virtual_sql", text: "SELECT 2" } }),
+      _makeKey({
+        columns: ["a", "c"],
+        definition: { kind: "virtual_sql", text: "SELECT 2" },
+      }),
     ]);
     expect(hits).toHaveLength(0);
     expect(misses[0]?.growFrom).toBeUndefined();

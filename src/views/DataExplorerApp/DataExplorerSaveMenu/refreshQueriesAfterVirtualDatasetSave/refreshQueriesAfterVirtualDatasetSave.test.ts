@@ -1,7 +1,8 @@
 import { where } from "@avandar/utils";
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { Logger } from "@/utils/Logger";
 import { refreshQueriesAfterVirtualDatasetSave } from "@/views/DataExplorerApp/DataExplorerSaveMenu/refreshQueriesAfterVirtualDatasetSave/refreshQueriesAfterVirtualDatasetSave";
 import { RAW_SQL_KEY_MARKER } from "@/views/DataExplorerApp/useDataQuery/isWorkspaceRawSqlDataQueryKey";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -32,6 +33,10 @@ function _seedQueryClient(): QueryClient {
 }
 
 describe("refreshQueriesAfterVirtualDatasetSave", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("removes cached virtual dataset records after a save", async () => {
     const queryClient = _seedQueryClient();
 
@@ -57,14 +62,23 @@ describe("refreshQueriesAfterVirtualDatasetSave", () => {
     expect(queryClient.getQueryState(UNRELATED_KEY)?.isInvalidated).toBe(false);
   });
 
-  it("resolves even when marking queries stale fails", async () => {
+  it("logs the error instead of throwing when marking queries stale fails", async () => {
     const queryClient = _seedQueryClient();
+    const invalidationError = new Error("invalidation failed");
     vi.spyOn(queryClient, "invalidateQueries").mockRejectedValue(
-      new Error("invalidation failed"),
+      invalidationError,
     );
+    const loggerErrorSpy = vi
+      .spyOn(Logger, "error")
+      .mockImplementation(() => {});
 
     await expect(
       refreshQueriesAfterVirtualDatasetSave(queryClient),
     ).resolves.toBeUndefined();
+    expect(loggerErrorSpy).toHaveBeenCalledTimes(1);
+    expect(loggerErrorSpy).toHaveBeenCalledWith(
+      invalidationError,
+      expect.anything(),
+    );
   });
 });
