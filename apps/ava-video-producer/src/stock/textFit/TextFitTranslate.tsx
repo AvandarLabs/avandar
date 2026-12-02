@@ -29,8 +29,8 @@ function _createShiftedCollector(
 ): TextFitCollector {
   return {
     ...parent,
-    report: (slot) => {
-      return parent.report(_shiftSlot(slot, dx, dy));
+    report: (slot, options) => {
+      return parent.report(_shiftSlot(slot, dx, dy), options);
     },
     reportObstacle: (box) => {
       parent.reportObstacle({

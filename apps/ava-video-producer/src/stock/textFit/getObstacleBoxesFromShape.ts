@@ -210,11 +210,13 @@ function _getPolylines(shape: SketchShape): Polyline[] {
 export function getObstacleBoxesFromShape(
   shape: SketchShape,
   halfStroke: number,
-  isFilled = false,
+  isOpaquelyFilled = false,
 ): StockObstacleBox[] {
   return _getPolylines(shape).flatMap(({ points, closed }) => {
     const edges = getStrokeObstacleBoxes({ points, halfStroke, closed });
-    return isFilled && closed ? [...edges, _getBounds(points)] : edges;
+    return isOpaquelyFilled && closed && shape.kind === "rect"
+      ? [...edges, _getBounds(points)]
+      : edges;
   });
 }
 

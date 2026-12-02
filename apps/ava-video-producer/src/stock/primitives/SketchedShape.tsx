@@ -93,7 +93,9 @@ export function SketchedShape(props: Props): ReactNode {
     getObstacleBoxesFromShape(
       shape,
       (strokeWidth ?? 1) / 2,
-      fill !== undefined && fill !== "none",
+      fill !== undefined &&
+        fill !== "none" &&
+        (fillOpacity === undefined || fillOpacity >= 0.95),
     ).forEach((box) => {
       collector.reportObstacle(box);
     });

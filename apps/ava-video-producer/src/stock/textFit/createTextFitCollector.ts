@@ -104,8 +104,10 @@ export function createTextFitCollector({
     reportObstacle: (box) => {
       obstacles.push({ box, order: order++ });
     },
-    report: (slot: TextSlot) => {
-      painted.push({ slot, order: order++ });
+    report: (slot: TextSlot, options) => {
+      if (options?.clearsObstacles !== false) {
+        painted.push({ slot, order: order++ });
+      }
       return record(slot);
     },
     getIssueFrames: () => {

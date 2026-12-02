@@ -16,6 +16,7 @@ export function useStockWrappedTextSlot(
   if (slot.policy === "single-line") {
     throw new Error(`Expected wrapped stock slot ${id}`);
   }
-  collector?.report(slot);
+  // A producer already cleared these bounds of the shapes around them.
+  collector?.report(slot, { clearsObstacles: false });
   return { ...slot, checked: true };
 }

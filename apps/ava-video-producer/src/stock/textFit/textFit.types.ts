@@ -61,7 +61,10 @@ export type TextFitCollector = Readonly<{
    */
   reportObstacle: (box: StockObstacleBox) => void;
   /** Measures one slot, records the verdict and returns it. */
-  report: (slot: TextSlot) => StockTextLayoutResult;
+  report: (
+    slot: TextSlot,
+    options?: Readonly<{ clearsObstacles?: boolean }>,
+  ) => StockTextLayoutResult;
   /** Issue frames keyed `slotId|reason`, in sampled order. */
   getIssueFrames: () => ReadonlyMap<string, readonly number[]>;
   toReport: (revision: string | number) => TextFitReport;

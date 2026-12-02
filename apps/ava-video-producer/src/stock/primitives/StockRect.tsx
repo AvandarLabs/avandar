@@ -36,7 +36,8 @@ export function StockRect(props: Props<SVGRectElement>): ReactNode {
     getObstacleBoxesFromShape(
       { kind: "rect", x, y, width, height },
       Number(strokeWidth) / 2,
-      fill !== "none",
+      fill !== "none" &&
+        (props.fillOpacity === undefined || Number(props.fillOpacity) >= 0.95),
     ).forEach((box) => {
       collector.reportObstacle(box);
     });

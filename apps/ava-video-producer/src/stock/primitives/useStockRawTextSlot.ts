@@ -11,6 +11,7 @@ export function useStockRawTextSlot(id: string): SingleLineTextSlot {
     throw new Error("Missing stock text slots provider");
   }
   const slot = getStockRawTextSlot(slots, id);
-  collector?.report(slot);
+  // A producer already cleared these bounds of the shapes around them.
+  collector?.report(slot, { clearsObstacles: false });
   return slot;
 }

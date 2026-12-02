@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import { Motion } from "../../../motion";
+import { TextFitVisible } from "../../textFit/TextFitVisible";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ScaleArrive } from "./ScaleArrive";
 import type { ReactNode } from "react";
@@ -29,6 +30,26 @@ export function Arrive({
     dur: motion.entrance.duration,
     easing: motion.entrance.easing,
   });
+  return (
+    <TextFitVisible isVisible={progress >= 0.5}>
+      {_getArrival({ motion, frame, start, progress, children })}
+    </TextFitVisible>
+  );
+}
+
+function _getArrival({
+  motion,
+  frame,
+  start,
+  progress,
+  children,
+}: Readonly<{
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+  frame: number;
+  start: number;
+  progress: number;
+  children: ReactNode;
+}>): ReactNode {
   return match(motion.entranceStyle)
     .with("none", () => {
       return <g opacity={frame >= start ? 1 : 0}>{children}</g>;
