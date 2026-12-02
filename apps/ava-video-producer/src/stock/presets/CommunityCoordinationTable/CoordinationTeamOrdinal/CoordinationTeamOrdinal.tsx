@@ -1,9 +1,12 @@
-import { CoordinationCheckedKey } from "../CoordinationCheckedKey";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CoordinationKey } from "../CoordinationKey";
+import { getCoordinationOrdinalFit } from "../getCoordinationTextFit";
+import type { Input } from "../CommunityCoordinationTable.schema";
 import type { getTeamMarkerPoseFromInputAndFrame } from "../getTeamMarkerPoseFromInputAndFrame";
 import type { ReactNode } from "react";
 
 type Props = {
+  input: Input;
   index: number;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   x: ReturnType<typeof getTeamMarkerPoseFromInputAndFrame>["x"];
@@ -11,18 +14,21 @@ type Props = {
 };
 /** Labels the physical token with its stable team number. */
 export function CoordinationTeamOrdinal({
+  input,
   index,
   tokens,
   x,
   y,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   return (
-    <CoordinationCheckedKey
-      slotId={`teams.${index}.ordinal`}
-      dataAttribute="team-key"
+    <CoordinationKey
+      text={String(index + 1)}
       x={x}
       y={y + 3}
+      dataAttribute="team-key"
       fill={tokens.color.text}
+      fit={getCoordinationOrdinalFit({ theme, input, index, x, y })}
     />
   );
 }

@@ -1,8 +1,9 @@
-import { CoordinationCheckedLabel } from "./CoordinationCheckedLabel";
+import { CoordinationLabel } from "./CoordinationLabel";
 import { CoordinationContextLabels } from "./CoordinationContextLabels/CoordinationContextLabels";
 import { CoordinationLabelsPlacesLayer } from "./CoordinationLabelsPlacesLayer/CoordinationLabelsPlacesLayer";
 import { CoordinationLabelsTeamsLayer } from "./CoordinationLabelsTeamsLayer/CoordinationLabelsTeamsLayer";
 import { CoordinationOpenRequests } from "./CoordinationOpenRequests/CoordinationOpenRequests";
+import { getCoordinationLabelFit } from "./getCoordinationTextFit";
 import type { Input } from "./CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
 
@@ -15,8 +16,17 @@ export function CoordinationLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <CoordinationCheckedLabel
-        slotId={frame >= 108 ? "planLabels.agreed" : "planLabels.initial"}
+      <CoordinationLabel
+        text={frame >= 108 ? input.planLabels.agreed : input.planLabels.initial}
+        x={50}
+        y={60}
+        width={860}
+        fontSize={16}
+        maxLines={2}
+        fit={getCoordinationLabelFit(
+          frame >= 108 ? "planLabels.agreed" : "planLabels.initial",
+          ["planLabels", frame >= 108 ? "agreed" : "initial"],
+        )}
       />
       <CoordinationLabelsPlacesLayer
         input={input}
@@ -31,7 +41,7 @@ export function CoordinationLabels({
       {input.showUnassignedRequests && frame >= 108 ? (
         <CoordinationOpenRequests input={input} accent={accent} />
       ) : undefined}
-      <CoordinationContextLabels />
+      <CoordinationContextLabels input={input} />
     </g>
   );
 }

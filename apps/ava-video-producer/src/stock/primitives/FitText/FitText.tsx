@@ -79,7 +79,7 @@ export function FitText({
       <GenericFitText
         fitted={fitted}
         color={color ?? data.color}
-        slotId={slotContext?.slotId}
+        slotId={slotContext?.slotId ?? fit?.slotId}
       />
     );
   }

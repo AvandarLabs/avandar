@@ -45,14 +45,20 @@ export function CoordinationTeamCopy({
         tokens={tokens}
         color={color}
       />
-      <CoordinationTeamCopyTeamLegendKey tokens={tokens} index={index} />
+      <CoordinationTeamCopyTeamLegendKey
+        input={input}
+        tokens={tokens}
+        index={index}
+      />
       <CoordinationAssignmentConnector tokens={tokens} color={color} y={y} />
       <CoordinationTeamCopyAssignmentKey
         slotId={assignmentSlotId}
+        teamIndex={index}
+        placeIndex={placeIndex}
         color={color}
       />
-      <CoordinationTeamName index={index} />
-      <CoordinationTeamServiceLabel index={index} />
+      <CoordinationTeamName team={team} index={index} />
+      <CoordinationTeamServiceLabel team={team} index={index} />
     </g>
   );
 }

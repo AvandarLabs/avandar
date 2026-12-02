@@ -1,4 +1,3 @@
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DEFAULT_INPUT } from "./CommunityCoordinationTable.fixtures";
 import { CommunityCoordinationTableRequestTag } from "./CommunityCoordinationTableRequestTag/CommunityCoordinationTableRequestTag";
@@ -7,7 +6,6 @@ import { CoordinationActors } from "./CoordinationActors";
 import { CoordinationLabels } from "./CoordinationLabels";
 import { CoordinationPlaceConnections } from "./CoordinationPlaceConnections";
 import { CoordinationTableSurface } from "./CoordinationTableSurface/CoordinationTableSurface";
-import { getCommunityCoordinationTableTextSlots } from "./getCommunityCoordinationTableTextSlots/getCommunityCoordinationTableTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
@@ -24,9 +22,7 @@ export function CommunityCoordinationTable({
   const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const slots = getCommunityCoordinationTableTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
       <g>
         <CoordinationTableSurface
           atomic={theme.atomic}
@@ -48,6 +44,5 @@ export function CommunityCoordinationTable({
         />
         <CoordinationLabels input={input} frame={frame} accent={accent} />
       </g>
-    </StockTextSlotsContext.Provider>
   );
 }

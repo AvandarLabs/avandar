@@ -24,6 +24,7 @@ export function CoordinationOpenRequests({
             index={index}
             x={25 + ordinal * 460}
             accent={accent}
+            text={input.planLabels.unassigned}
           />
         );
       })}

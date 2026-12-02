@@ -39,7 +39,7 @@ export function CoordinationMarker({
       data-y={y}
     >
       <CoordinationMarkerShape {...{ input, x, y, tokens, color, scales }} />
-      <CoordinationTeamOrdinal {...{ index, tokens, x, y }} />
+      <CoordinationTeamOrdinal {...{ input, index, tokens, x, y }} />
     </g>
   );
 }

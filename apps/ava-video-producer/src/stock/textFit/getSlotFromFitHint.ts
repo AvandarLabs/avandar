@@ -1,10 +1,30 @@
+import { getRoundedRectInsetFromTextSlot } from "../primitives/getRoundedRectInsetFromTextSlot";
 import { STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 import type {
   SingleLineTextSlot,
+  StockTextRectangle,
+  TextSlot,
   WrappedTextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
-import type { TextFitHint } from "./textFit.types";
+import type { TextFitContainer, TextFitHint } from "./textFit.types";
+
+/** The rectangle a slot's paint may use inside its enclosing box. */
+export function getBoundsFromContainer(
+  slot: TextSlot,
+  container: Readonly<TextFitContainer>,
+): StockTextRectangle {
+  const { left, top, width, height, radius, stroke } = container;
+  const inset =
+    stroke +
+    getRoundedRectInsetFromTextSlot({ slot, width, height, radius, stroke, top });
+  return {
+    x: left + inset,
+    y: top + stroke,
+    width: Math.max(0.01, width - inset * 2),
+    height: Math.max(0.01, height - stroke * 2),
+  };
+}
 
 type Common = Readonly<{
   item: string;
@@ -23,7 +43,7 @@ export function getSingleLineSlotFromHint({
   hint,
   ...common
 }: Common): SingleLineTextSlot {
-  return {
+  const slot: SingleLineTextSlot = {
     item: common.item,
     slotId: hint?.slotId ?? `${common.tokenPath}:${common.text}`,
     fieldPath: hint?.fieldPath ?? [],
@@ -42,6 +62,20 @@ export function getSingleLineSlotFromHint({
     envelopeTexts: hint?.envelopeTexts,
     unsupportedGeometry: hint?.unsupportedGeometry,
   };
+  return hint?.container ? withContainer(slot, hint.container) : slot;
+}
+
+/** Narrows a slot to the inside of its enclosing box. */
+export function withContainer<Slot extends TextSlot>(
+  slot: Slot,
+  container: Readonly<TextFitContainer>,
+): Slot {
+  const bounds = getBoundsFromContainer(slot, container);
+  return {
+    ...slot,
+    ...(slot.policy === "single-line" ? { width: bounds.width } : {}),
+    availableBounds: bounds,
+  };
 }
 
 /** Builds the wrapped slot a `FitText` draws, from its props and hint. */
@@ -59,7 +93,7 @@ export function getWrappedSlotFromHint({
     normalizeWhitespace: boolean;
     breakLongWords: boolean;
   }>): WrappedTextSlot {
-  return {
+  const slot: WrappedTextSlot = {
     item: common.item,
     slotId: hint?.slotId ?? `${common.tokenPath}:${common.text}`,
     fieldPath: hint?.fieldPath ?? [],
@@ -77,4 +111,5 @@ export function getWrappedSlotFromHint({
     availableBounds: hint?.bounds,
     unsupportedGeometry: hint?.unsupportedGeometry,
   };
+  return hint?.container ? withContainer(slot, hint.container) : slot;
 }

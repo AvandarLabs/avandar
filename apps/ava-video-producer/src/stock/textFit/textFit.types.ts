@@ -1,3 +1,4 @@
+import type { StockObstacleBox } from "../primitives/getBoundsClearedOfObstacles";
 import type {
   ClassicTextSlotReference,
   SingleLineTextSlot,
@@ -6,6 +7,21 @@ import type {
   TextFitReport,
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
+
+/**
+ * A rounded rectangle, circle or square box that encloses a text line. The
+ * allowed rectangle is the box inside its stroke and, for rounded corners,
+ * inside the inset the measured text needs to clear the corner arcs.
+ */
+export type TextFitContainer = Readonly<{
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  radius: number;
+  /** Half the stroke width. */
+  stroke: number;
+}>;
 
 /**
  * Optional facts a drawing site adds to a text primitive so the measurement it
@@ -20,6 +36,8 @@ export type TextFitHint = Readonly<{
   width?: number;
   /** Ink and advance must stay inside this rectangle. */
   bounds?: StockTextRectangle;
+  /** Alternative to `bounds`: derive the rectangle from an enclosing box. */
+  container?: TextFitContainer;
   /** Legal animation witnesses, for example every counter state. */
   envelopeTexts?: readonly string[];
   classicReference?: ClassicTextSlotReference;
@@ -34,6 +52,11 @@ export type TextFitCollector = Readonly<{
   item: string;
   /** Marks which sampled frame the following reports belong to. */
   setFrame: (frame: number) => void;
+  /**
+   * Records a painted shape. Text reported after it in the same frame is
+   * unaffected. Text reported before it must clear its box.
+   */
+  reportObstacle: (box: StockObstacleBox) => void;
   /** Measures one slot, records the verdict and returns it. */
   report: (slot: TextSlot) => StockTextLayoutResult;
   /** Issue frames keyed `slotId|reason`, in sampled order. */

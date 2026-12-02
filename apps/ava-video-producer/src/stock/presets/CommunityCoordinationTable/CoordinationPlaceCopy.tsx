@@ -43,7 +43,7 @@ export function CoordinationPlaceCopy({
         color={color}
         index={index}
       />
-      <CoordinationPlaceName index={index} />
+      <CoordinationPlaceName place={place} index={index} />
       <CoordinationPlaceCopyRequestCard
         place={place}
         index={index}
@@ -53,7 +53,7 @@ export function CoordinationPlaceCopy({
         frame={frame}
         atomic={atomic}
       />
-      <CoordinationRequestLabel index={index} />
+      <CoordinationRequestLabel place={place} index={index} />
     </g>
   );
 }

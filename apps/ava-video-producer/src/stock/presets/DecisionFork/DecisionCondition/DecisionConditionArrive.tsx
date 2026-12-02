@@ -18,6 +18,7 @@ type Props = {
   frame: Readonly<ParentProps>["frame"];
   index: Readonly<ParentProps>["index"];
   accent: Readonly<ParentProps>["accent"];
+  isSelected: Readonly<ParentProps>["isSelected"];
   style: ReturnType<
     typeof GraphicThemeHooks.useGraphicProps<
       "DecisionFork",
