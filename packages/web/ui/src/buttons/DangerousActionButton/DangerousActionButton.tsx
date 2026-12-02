@@ -4,21 +4,43 @@ import { modals } from "@mantine/modals";
 import { IconTrash } from "@tabler/icons-react";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 
+type ConfirmModalOptions = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => Promise<void> | void;
+};
+
 type Props = {
   label: string;
   asIcon?: boolean;
   icon?: React.ReactNode;
   loading?: boolean;
-  confirmModalProps?: {
-    title?: string;
-    message?: string;
-    confirmLabel?: string;
-    cancelLabel?: string;
-    onConfirm?: () => Promise<void> | void;
-  };
+  confirmModalProps?: Partial<ConfirmModalOptions>;
 };
 
 const trashIcon = <IconTrash size="1rem" />;
+
+function _openConfirmModal(
+  modalProps: ConfirmModalOptions,
+  loading: boolean,
+): void {
+  const modalId = modals.openConfirmModal({
+    title: modalProps.title,
+    children: modalProps.message,
+    labels: {
+      confirm: modalProps.confirmLabel,
+      cancel: modalProps.cancelLabel,
+    },
+    confirmProps: { color: "danger", loading },
+    closeOnConfirm: false,
+    onConfirm: async () => {
+      await modalProps.onConfirm();
+      modals.close(modalId);
+    },
+  });
+}
 
 /**
  * A red button that asks for confirmation before triggering a destructive
@@ -33,32 +55,17 @@ export function DangerousActionButton({
   loading = false,
 }: Props): JSX.Element {
   const i18n = useI18nMessages();
-
-  const defaultConfirmProps = {
+  const modalProps: ConfirmModalOptions = {
     title: i18n.confirmActionTitle,
     message: i18n.confirmActionMessage,
     confirmLabel: i18n.confirm,
     cancelLabel: i18n.cancel,
     onConfirm: noop,
+    ...confirmModalProps,
   };
 
-  const modalProps = { ...defaultConfirmProps, ...confirmModalProps };
-
-  const onClick = () => {
-    const modalId = modals.openConfirmModal({
-      title: modalProps.title,
-      children: modalProps.message,
-      labels: {
-        confirm: modalProps.confirmLabel,
-        cancel: modalProps.cancelLabel,
-      },
-      confirmProps: { color: "danger", loading },
-      closeOnConfirm: false,
-      onConfirm: async () => {
-        await modalProps.onConfirm();
-        modals.close(modalId);
-      },
-    });
+  const onClick = (): void => {
+    _openConfirmModal(modalProps, loading);
   };
 
   if (asIcon) {

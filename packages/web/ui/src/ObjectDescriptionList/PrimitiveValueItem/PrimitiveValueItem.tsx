@@ -40,18 +40,12 @@ function _getPrimitiveRenderType(
 export function PrimitiveValueItem<
   T extends PrimitiveValue,
   RootData extends GenericRootData | undefined,
->({
-  value,
-  editMode = false,
-  rootData,
-  parentObject,
-  renderValue,
-  renderEditableValue,
-  renderAsType: configuredRenderAsType,
-  renderNullString,
-  renderUndefinedString,
-  ...renderOptions
-}: Readonly<Props<T, RootData>>): JSX.Element {
+>(props: Readonly<Props<T, RootData>>): JSX.Element {
+  const {
+    value, editMode = false, rootData, parentObject, renderValue,
+    renderEditableValue, renderAsType: configuredRenderAsType,
+    renderNullString, renderUndefinedString, ...renderOptions
+  } = props;
   const i18n = useI18nMessages();
   const customRenderer = editMode ? renderEditableValue : renderValue;
   const customValue = customRenderer?.(

@@ -1,7 +1,7 @@
-import { Button, Group, Loader, TextInput } from "@mantine/core";
-import { isEmail } from "@mantine/form";
-import { useForm } from "@ui/hooks/useForm/useForm";
+import { Group, TextInput } from "@mantine/core";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
+import { InputTextFormActions } from "./InputTextFormActions";
+import { useInputTextForm } from "./useInputTextForm";
 
 type Props = {
   defaultValue: string;
@@ -43,10 +43,6 @@ type Props = {
   isSubmitting?: boolean;
 };
 
-type SingleInputForm = {
-  value: string;
-};
-
 /**
  * A text input field wrapped in a form with validation and a button
  * to submit the value. This is useful for situations where you only
@@ -55,55 +51,15 @@ type SingleInputForm = {
  * If you're using multiple fields, use Mantine's `useForm` hook instead of
  * multiple XField components.
  */
-export function InputTextForm({
-  defaultValue,
-  required = false,
-  minLength,
-  inputWidth,
-  validateOnChange = false,
-  validateOnBlur = false,
-  label,
-  hideLabel = false,
-  type = "text",
-  placeholder,
-  isSubmitting = false,
-  onSubmit,
-  onCancel,
-  showSubmitButton = true,
-  showCancelButton = false,
-  submitButtonLabel,
-  cancelButtonLabel,
-}: Props): JSX.Element {
+export function InputTextForm(props: Props): JSX.Element {
+  const {
+    required = false, inputWidth, validateOnChange = false, label,
+    hideLabel = false, placeholder, isSubmitting = false, onSubmit, onCancel,
+    showSubmitButton = true, showCancelButton = false, submitButtonLabel,
+    cancelButtonLabel,
+  } = props;
   const i18n = useI18nMessages();
-  const resolvedSubmitLabel = submitButtonLabel ?? i18n.submit;
-  const resolvedCancelLabel = cancelButtonLabel ?? i18n.cancel;
-  const form = useForm<SingleInputForm>({
-    mode: "uncontrolled",
-    initialValues: {
-      value: defaultValue,
-    },
-
-    validateInputOnBlur: validateOnBlur,
-    validateInputOnChange: validateOnChange,
-    validate: {
-      value: (value) => {
-        if (value.trim().length === 0) {
-          // prevent a value that is only empty spaces
-          return i18n.fieldCannotBeEmpty;
-        }
-
-        if (minLength && value.length < minLength) {
-          const fieldName =
-            hideLabel || label === undefined ? i18n.thisField : label;
-          return i18n.fieldMinLength({ fieldName, minLength });
-        }
-        if (type === "email") {
-          return isEmail(i18n.invalidEmail)(value);
-        }
-        return null;
-      },
-    },
-  });
+  const form = useInputTextForm(props);
 
   return (
     <form
@@ -120,20 +76,17 @@ export function InputTextForm({
           placeholder={placeholder}
           style={{ width: inputWidth }}
         />
-        {showSubmitButton ? (
-          <Button
-            type="submit"
-            disabled={isSubmitting || (validateOnChange && !form.isValid())}
-          >
-            {resolvedSubmitLabel}
-            {isSubmitting ? <Loader /> : null}
-          </Button>
-        ) : null}
-        {showCancelButton ? (
-          <Button variant="default" onClick={onCancel}>
-            {resolvedCancelLabel}
-          </Button>
-        ) : null}
+        <InputTextFormActions
+          showSubmitButton={showSubmitButton}
+          showCancelButton={showCancelButton}
+          submitLabel={submitButtonLabel ?? i18n.submit}
+          cancelLabel={cancelButtonLabel ?? i18n.cancel}
+          isSubmitting={isSubmitting}
+          isSubmitDisabled={
+            isSubmitting || (validateOnChange && !form.isValid())
+          }
+          onCancel={onCancel}
+        />
       </Group>
     </form>
   );

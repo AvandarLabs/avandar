@@ -3,7 +3,7 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { useCheckTruncatedText } from "./useCheckTruncatedText";
 
-function mockElementWidths(
+function _mockElementWidths(
   element: HTMLElement,
   options: { clientWidth: number; scrollWidth: number },
 ): void {
@@ -17,82 +17,51 @@ function mockElementWidths(
   });
 }
 
-type HarnessProps = {
-  /** Bumps this to re-run the hook layout effect after mocking widths. */
-  measureKey: number;
+type Props = {
+  measureKey?: number;
   text?: string;
+  singleDep?: boolean;
+  withControls?: boolean;
 };
 
-function TruncationHarness(props: HarnessProps) {
-  const { measureKey, text = "label" } = props;
-  const [setRef, isTruncated] = useCheckTruncatedText<HTMLDivElement>([
-    measureKey,
-    text,
-  ]);
-
-  return (
-    <div
-      data-testid="truncation-target"
-      data-truncated={String(isTruncated)}
-      ref={setRef}
-    >
-      {text}
-    </div>
-  );
-}
-
-function TruncationHarnessSingleDep(props: { measureKey: number }) {
-  const { measureKey } = props;
-  const [setRef, isTruncated] =
-    useCheckTruncatedText<HTMLDivElement>(measureKey);
-
-  return (
-    <div
-      data-testid="truncation-target"
-      data-truncated={String(isTruncated)}
-      ref={setRef}
-    >
-      fixed
-    </div>
-  );
-}
-
-function UnmountRefHarness() {
-  const [measureKey, setMeasureKey] = useState(0);
-  const [setRef, isTruncated] = useCheckTruncatedText<HTMLDivElement>([
-    measureKey,
-  ]);
+function TruncationHarness({
+  measureKey = 0,
+  text = "label",
+  singleDep = false,
+  withControls = false,
+}: Props): JSX.Element {
+  const [internalKey, setInternalKey] = useState(0);
   const [showTarget, setShowTarget] = useState(true);
+  const activeKey = withControls ? internalKey : measureKey;
+  const hookDeps = singleDep ? activeKey : [activeKey, text];
+  const [setRef, isTruncated] = useCheckTruncatedText<HTMLDivElement>(hookDeps);
+  const onRemeasure = (): void => {
+    setInternalKey((previous) => {
+      return previous + 1;
+    });
+  };
+  const onHide = (): void => {
+    setShowTarget(false);
+  };
 
   return (
     <>
-      <span
-        data-testid="truncation-flag"
-        data-truncated={String(isTruncated)}
-      />
+      <span data-testid="truncation-flag" data-truncated={String(isTruncated)} />
       {showTarget ? (
-        <div data-testid="inner" ref={setRef}>
-          inner
+        <div
+          data-testid="truncation-target"
+          data-truncated={String(isTruncated)}
+          ref={setRef}
+        >
+          {text}
         </div>
       ) : null}
-      <button
-        type="button"
-        onClick={() => {
-          setMeasureKey((previous) => {
-            return previous + 1;
-          });
-        }}
-      >
-        remeasure
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setShowTarget(false);
-        }}
-      >
-        hide
-      </button>
+      {withControls ? (
+        <>
+          <button type="button" onClick={onRemeasure}>remeasure</button>
+          <button type="button" onClick={onHide}>hide</button>
+        </>
+      ) : null}
     </>
   );
 }
@@ -102,7 +71,7 @@ describe("useCheckTruncatedText", () => {
     const { rerender } = render(<TruncationHarness measureKey={0} />);
     const target = screen.getByTestId("truncation-target");
 
-    mockElementWidths(target, { clientWidth: 40, scrollWidth: 200 });
+    _mockElementWidths(target, { clientWidth: 40, scrollWidth: 200 });
     rerender(<TruncationHarness measureKey={1} />);
 
     await waitFor(() => {
@@ -114,7 +83,7 @@ describe("useCheckTruncatedText", () => {
     const { rerender } = render(<TruncationHarness measureKey={0} />);
     const target = screen.getByTestId("truncation-target");
 
-    mockElementWidths(target, { clientWidth: 200, scrollWidth: 80 });
+    _mockElementWidths(target, { clientWidth: 200, scrollWidth: 80 });
     rerender(<TruncationHarness measureKey={1} />);
 
     await waitFor(() => {
@@ -123,11 +92,13 @@ describe("useCheckTruncatedText", () => {
   });
 
   it("accepts a non-array dependency and still re-measures", async () => {
-    const { rerender } = render(<TruncationHarnessSingleDep measureKey={0} />);
+    const { rerender } = render(
+      <TruncationHarness measureKey={0} text="fixed" singleDep />,
+    );
     const target = screen.getByTestId("truncation-target");
 
-    mockElementWidths(target, { clientWidth: 10, scrollWidth: 50 });
-    rerender(<TruncationHarnessSingleDep measureKey={1} />);
+    _mockElementWidths(target, { clientWidth: 10, scrollWidth: 50 });
+    rerender(<TruncationHarness measureKey={1} text="fixed" singleDep />);
 
     await waitFor(() => {
       expect(target).toHaveAttribute("data-truncated", "true");
@@ -135,11 +106,11 @@ describe("useCheckTruncatedText", () => {
   });
 
   it("clears isTruncated when the ref target unmounts", async () => {
-    render(<UnmountRefHarness />);
-    const inner = screen.getByTestId("inner");
+    render(<TruncationHarness text="inner" withControls />);
+    const inner = screen.getByTestId("truncation-target");
     const flag = screen.getByTestId("truncation-flag");
 
-    mockElementWidths(inner, { clientWidth: 5, scrollWidth: 100 });
+    _mockElementWidths(inner, { clientWidth: 5, scrollWidth: 100 });
     await act(async () => {
       screen.getByRole("button", { name: "remeasure" }).click();
     });

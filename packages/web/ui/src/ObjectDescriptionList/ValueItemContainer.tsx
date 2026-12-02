@@ -1,14 +1,6 @@
-import { constant } from "@avandar/utils";
-import { Text } from "@mantine/core";
-import { match } from "ts-pattern";
-import { DescribableValueArrayBlock } from "./DescribableValueArrayBlock/index";
-import {
-  isDescribableObject,
-  isDescribableValueArray,
-  isPrimitiveDescribableValue,
-} from "./guards";
-import { ObjectDescriptionListBlock } from "./ObjectDescriptionListBlock";
+import { CollectionValueItemContainer } from "./CollectionValueItemContainer";
 import { PrimitiveValueItem } from "./PrimitiveValueItem/PrimitiveValueItem";
+import { UnknownValueItemContainer } from "./UnknownValueItemContainer";
 import type {
   AnyDescribableValueRenderOptions,
   DescribableObject,
@@ -70,120 +62,23 @@ type Props<RootData extends GenericRootData> = {
 export function ValueItemContainer<RootData extends GenericRootData>(
   props: Props<RootData>,
 ): JSX.Element | null {
-  return match(props)
-    .with(
-      { type: "primitive" },
-      ({
-        type,
-        value,
-        rootData,
-        parentObject,
-        onChange,
-        ...primitiveValueRenderOptions
-      }) => {
-        return (
-          <PrimitiveValueItem
-            value={value}
-            onChange={onChange}
-            rootData={rootData}
-            parentObject={parentObject}
-            {...primitiveValueRenderOptions}
-          />
-        );
-      },
-    )
-    .with(
-      { type: "array" },
-      ({
-        type,
-        value,
-        rootData,
-        parentObject,
-        onSubmitChange,
-        ...arrayRenderOptions
-      }) => {
-        return (
-          <DescribableValueArrayBlock
-            data={value}
-            rootData={rootData}
-            onSubmitChange={onSubmitChange}
-            {...arrayRenderOptions}
-          />
-        );
-      },
-    )
-    .with(
-      { type: "object" },
-      ({
-        type,
-        value,
-        rootData,
-        parentObject,
-        onSubmitChange,
-        ...objectRenderOptions
-      }) => {
-        return (
-          <ObjectDescriptionListBlock
-            data={value}
-            rootData={rootData}
-            onSubmitChange={onSubmitChange}
-            {...objectRenderOptions}
-          />
-        );
-      },
-    )
-    .with(
-      { type: "unknown" },
-      ({
-        type,
-        value,
-        rootData,
-        parentObject,
-        editMode,
-        onChange,
-        onSubmitChange,
-        ...renderOptions
-      }) => {
-        // if no explicit type was passed, we rely on narrowing the type from
-        // the `value` itself
-        if (isPrimitiveDescribableValue(value)) {
-          return (
-            <PrimitiveValueItem
-              editMode={editMode}
-              value={value}
-              onChange={onChange}
-              rootData={rootData}
-              parentObject={parentObject}
-              {...renderOptions}
-            />
-          );
-        }
-
-        if (isDescribableValueArray(value)) {
-          return (
-            <DescribableValueArrayBlock
-              data={value}
-              rootData={rootData}
-              onSubmitChange={onSubmitChange}
-              {...renderOptions}
-            />
-          );
-        }
-
-        if (isDescribableObject(value)) {
-          return (
-            <ObjectDescriptionListBlock
-              data={value}
-              rootData={rootData}
-              onSubmitChange={onSubmitChange}
-              {...renderOptions}
-            />
-          );
-        }
-
-        // otherwise, we do our best by just casting to a string
-        return <Text>{String(value)}</Text>;
-      },
-    )
-    .exhaustive(constant(null));
+  if (props.type === "primitive") {
+    const {
+      type: _t, value, rootData, parentObject, onChange, ...rest
+    } = props;
+    return (
+      <PrimitiveValueItem
+        value={value}
+        onChange={onChange}
+        rootData={rootData}
+        parentObject={parentObject}
+        {...rest}
+      />
+    );
+  }
+  if (props.type === "array" || props.type === "object") {
+    return <CollectionValueItemContainer {...props} />;
+  }
+  const { type: _t, ...unknownProps } = props;
+  return <UnknownValueItemContainer {...unknownProps} />;
 }
