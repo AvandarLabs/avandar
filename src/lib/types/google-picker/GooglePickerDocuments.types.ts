@@ -11,7 +11,7 @@ import type {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.documentobject
  */
-export interface GPickerDocumentObject {
+export type GPickerDocumentObject = {
   /** A user-contributed description of the selected item. */
   [GPickerDocument.DESCRIPTION]?: string;
 
@@ -113,7 +113,7 @@ export interface GPickerDocumentObject {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.responseobject
  */
-export interface GPickerResponseObject {
+export type GPickerResponseObject = {
   /** A type representing the action taken by the user to dismiss the dialog. */
   action: GPickerAction | string;
 
@@ -138,7 +138,7 @@ export interface GPickerResponseObject {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.thumbnailobject
  */
-export interface GPickerThumbnailObject {
+export type GPickerThumbnailObject = {
   height: number;
   type: string;
   url: string;

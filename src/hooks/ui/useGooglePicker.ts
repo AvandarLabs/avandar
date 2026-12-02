@@ -130,25 +130,21 @@ type UseGooglePickerOptions = {
   onError?: (response: GPickerResponseObject) => void;
 };
 
-export function useGooglePicker({
-  onGoogleSheetPicked = noop,
-  onCancel = noop,
-  onError = noop,
-}: UseGooglePickerOptions): {
-  isGoogleAuthenticated: boolean;
-  picker: GPicker | undefined;
-  googlePickerAPI: GooglePickerAPI | undefined;
-  isLoadingAPI: boolean;
-  isLoadingGoogleAuthState: boolean;
-  selectedGoogleAccount: GoogleToken | undefined;
-} {
-  const { i18n } = useLingui();
-  const [selectedAccount, setSelectedAccount] = useState<
-    GoogleToken | undefined
-  >();
-  const [user, isLoadingUser] = useCurrentUserProfile();
-  const [tokens, isLoadingTokens] = useQuery({
-    queryKey: ["getGoogleTokens"],
+type BuildGooglePickerOptions = {
+  pickerAPI: GooglePickerAPI;
+  accessToken: string;
+  selectedAccount: GoogleToken;
+  i18n: I18n;
+  onGoogleSheetPicked: NonNullable<
+    UseGooglePickerOptions["onGoogleSheetPicked"]
+  >;
+  onCancel: NonNullable<UseGooglePickerOptions["onCancel"]>;
+  onError: NonNullable<UseGooglePickerOptions["onError"]>;
+};
+
+function _buildGoogleTokensQueryOptions(enabled: boolean) {
+  return {
+    queryKey: ["getGoogleTokens"] as const,
 
     // Never written to disk. The response carries the account's Google access
     // and refresh tokens in plaintext, and the persisted cache would hold them
@@ -172,9 +168,76 @@ export function useGooglePicker({
       });
       return activeTokens;
     },
-    enabled: !!user,
+    enabled,
+  };
+}
+
+function _dispatchPickerResponse(
+  response: GPickerResponseObject,
+  options: Readonly<BuildGooglePickerOptions>,
+): void {
+  const { pickerAPI, selectedAccount, onGoogleSheetPicked, onCancel, onError } =
+    options;
+  if (
+    response.action === pickerAPI.Action.PICKED &&
+    response.viewToken?.[0] === pickerAPI.ViewId.SPREADSHEETS &&
+    isNonEmptyArray(response.docs)
+  ) {
+    onGoogleSheetPicked({
+      document: response.docs[0],
+      googleAccount: selectedAccount,
+    });
+    return;
+  }
+  if (response.action === pickerAPI.Action.CANCEL) {
+    onCancel();
+    return;
+  }
+  if (response.action === pickerAPI.Action.ERROR) {
+    onError(response);
+  }
+}
+
+function _buildGooglePicker(
+  options: Readonly<BuildGooglePickerOptions>,
+): GPicker {
+  const { pickerAPI, accessToken, i18n } = options;
+  const builder = new pickerAPI.PickerBuilder();
+  // Added in a loop because the tab order is the `addView` order, and a
+  // fluent chain cannot vary in length.
+  _spreadsheetViews({ pickerAPI, i18n }).forEach((view) => {
+    builder.addView(view);
   });
-  const [pickerAPI, isLoadingPickerAPI] = useGooglePickerAPI();
+
+  return (
+    builder
+      .setOAuthToken(accessToken)
+      .setDeveloperKey(_getGooglePickerAPIKey())
+      .setAppId(_getGooglePickerAppId())
+      // Parents the iframe on this page. Without it Google uses the last
+      // loaded resource (often `/favicon.ico`) and the dialog never appears.
+      .setOrigin(window.location.origin)
+      .setMaxItems(1)
+      .setSelectableMimeTypes(MIMEType.APPLICATION_GOOGLE_SPREADSHEET)
+      .setCallback((response: GPickerResponseObject) => {
+        _dispatchPickerResponse(response, options);
+      })
+      .build()
+  );
+}
+
+function useGoogleAuthState(): {
+  isGoogleAuthenticated: boolean;
+  isLoadingGoogleAuthState: boolean;
+  selectedAccount: GoogleToken | undefined;
+} {
+  const [selectedAccount, setSelectedAccount] = useState<
+    GoogleToken | undefined
+  >();
+  const [user, isLoadingUser] = useCurrentUserProfile();
+  const [tokens, isLoadingTokens] = useQuery(
+    _buildGoogleTokensQueryOptions(Boolean(user)),
+  );
 
   // for now we use the first token, but the user should be able to select one
   // TODO(jpsyx): this should soon be removed and instead a
@@ -185,74 +248,66 @@ export function useGooglePicker({
     }
   }, [tokens]);
 
-  const accessToken = selectedAccount?.access_token;
+  return {
+    isGoogleAuthenticated: !!tokens && tokens.length > 0,
+    isLoadingGoogleAuthState: isLoadingUser || isLoadingTokens,
+    selectedAccount,
+  };
+}
+
+type UseGooglePickerResult = {
+  isGoogleAuthenticated: boolean;
+  picker: GPicker | undefined;
+  googlePickerAPI: GooglePickerAPI | undefined;
+  isLoadingAPI: boolean;
+  isLoadingGoogleAuthState: boolean;
+  selectedGoogleAccount: GoogleToken | undefined;
+};
+
+export function useGooglePicker({
+  onGoogleSheetPicked = noop,
+  onCancel = noop,
+  onError = noop,
+}: UseGooglePickerOptions): UseGooglePickerResult {
+  const { i18n } = useLingui();
+  const auth = useGoogleAuthState();
+  const [pickerAPI, isLoadingPickerAPI] = useGooglePickerAPI();
+  const accessToken = auth.selectedAccount?.access_token;
+
   const picker = useMemo(() => {
     if (
       !pickerAPI ||
       !accessToken ||
-      !selectedAccount ||
+      !auth.selectedAccount ||
       typeof pickerAPI.PickerBuilder !== "function"
     ) {
       return undefined;
     }
-    const builder = new pickerAPI.PickerBuilder();
-    // Added in a loop because the tab order is the `addView` order, and a
-    // fluent chain cannot vary in length.
-    _spreadsheetViews({ pickerAPI, i18n }).forEach((view) => {
-      builder.addView(view);
+    return _buildGooglePicker({
+      pickerAPI,
+      accessToken,
+      selectedAccount: auth.selectedAccount,
+      i18n,
+      onGoogleSheetPicked,
+      onCancel,
+      onError,
     });
-
-    return (
-      builder
-        .setOAuthToken(accessToken)
-        .setDeveloperKey(_getGooglePickerAPIKey())
-        .setAppId(_getGooglePickerAppId())
-        // Parents the iframe on this page. Without it Google uses the last
-        // loaded resource (often `/favicon.ico`) and the dialog never appears.
-        .setOrigin(window.location.origin)
-        .setMaxItems(1)
-        .setSelectableMimeTypes(MIMEType.APPLICATION_GOOGLE_SPREADSHEET)
-        .setCallback((response: GPickerResponseObject) => {
-          if (
-            response.action === pickerAPI.Action.PICKED &&
-            response.viewToken?.[0] === pickerAPI.ViewId.SPREADSHEETS &&
-            isNonEmptyArray(response.docs)
-          ) {
-            onGoogleSheetPicked({
-              document: response.docs[0],
-              googleAccount: selectedAccount,
-            });
-            return;
-          }
-          if (response.action === pickerAPI.Action.CANCEL) {
-            onCancel();
-            return;
-          }
-          if (response.action === pickerAPI.Action.ERROR) {
-            onError(response);
-          }
-        })
-        .build()
-    );
   }, [
     pickerAPI,
     accessToken,
+    auth.selectedAccount,
+    i18n,
     onGoogleSheetPicked,
     onCancel,
     onError,
-    selectedAccount,
-    i18n,
   ]);
-
-  const isLoadingGoogleAuthState = isLoadingUser || isLoadingTokens;
-  const isLoadingAPI = isLoadingGoogleAuthState || isLoadingPickerAPI;
 
   return {
     picker,
     googlePickerAPI: pickerAPI,
-    isLoadingAPI,
-    isLoadingGoogleAuthState,
-    isGoogleAuthenticated: !!tokens && tokens.length > 0,
-    selectedGoogleAccount: selectedAccount,
+    isLoadingAPI: auth.isLoadingGoogleAuthState || isLoadingPickerAPI,
+    isLoadingGoogleAuthState: auth.isLoadingGoogleAuthState,
+    isGoogleAuthenticated: auth.isGoogleAuthenticated,
+    selectedGoogleAccount: auth.selectedAccount,
   };
 }

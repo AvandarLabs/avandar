@@ -17,13 +17,12 @@ import type {
   GPickerViewToken,
 } from "./GooglePickerEnums";
 
-/* oxlint-disable typescript/no-misused-new */
 /**
  * The TypeScript types were transcribed from the API documentation
  * available here:
  * https://developers.google.com/workspace/drive/picker/reference/picker
  */
-export interface GooglePickerAPI {
+export type GooglePickerAPI = {
   // classes
   DocsUploadView: GPickerDocsUploadView;
   DocsView: GPickerDocsView;
@@ -53,7 +52,7 @@ export interface GooglePickerAPI {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.docsuploadview
  */
-export interface GPickerDocsUploadView {
+export type GPickerDocsUploadView = {
   new (): GPickerBuilder;
 
   /**
@@ -78,7 +77,7 @@ export interface GPickerDocsUploadView {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.docsview
  */
-export interface GPickerDocsView {
+export type GPickerDocsView = {
   new (): GPickerBuilder;
 
   /**
@@ -185,7 +184,7 @@ export interface GPickerDocsView {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.resourceid
  */
-export interface GPickerResourceId {
+export type GPickerResourceId = {
   new (): GPickerBuilder;
 
   /**
@@ -203,7 +202,7 @@ export interface GPickerResourceId {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.picker
  */
-export interface GPicker {
+export type GPicker = {
   new (): GPickerBuilder;
 
   /**
@@ -247,7 +246,7 @@ export interface GPicker {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.view
  */
-export interface GPickerView {
+export type GPickerView = {
   new (): GPickerBuilder;
 
   /**
@@ -280,7 +279,7 @@ export interface GPickerView {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.viewgroup
  */
-export interface GPickerViewGroup {
+export type GPickerViewGroup = {
   new (): GPickerBuilder;
 
   /**
