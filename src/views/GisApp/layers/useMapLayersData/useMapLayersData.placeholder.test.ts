@@ -52,7 +52,7 @@ vi.mock("@/clients/qetl/PublicQetlClient/PublicQetlClient", () => {
 });
 
 vi.mock(
-  "@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata",
+  "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata",
   () => {
     return { runStructuredQueryWithMetadata: vi.fn() };
   },

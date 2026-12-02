@@ -97,7 +97,7 @@ vi.mock("@/clients/APIClient", () => {
 });
 
 vi.mock(
-  "@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata",
+  "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata",
   () => {
     return { runStructuredQueryWithMetadata: hoistedRunQueryMock };
   },

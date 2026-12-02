@@ -67,7 +67,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata",
+  "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata",
   () => {
     return {
       runStructuredQueryWithMetadata: runStructuredQueryWithMetadataMock,
@@ -79,8 +79,8 @@ const { useMapLayersData } =
   await import("@/views/GisApp/layers/useMapLayersData/useMapLayersData");
 const { runStructuredQueryWithMetadata: realRunStructuredQueryWithMetadata } =
   await vi.importActual<
-    typeof import("@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata")
-  >("@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata");
+    typeof import("@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata")
+  >("@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata");
 
 describe("useMapLayersData", () => {
   const workspaceId = uuid<Workspace.Id>();

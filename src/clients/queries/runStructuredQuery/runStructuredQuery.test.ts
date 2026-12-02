@@ -3,14 +3,13 @@ import { uuid } from "$/lib/uuid";
 import { ConceptStatusColumn } from "$/models/queries/ConceptStatusColumn/ConceptStatusColumn";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
-import { runStructuredQuery } from "@/clients/queries/runStructuredQuery/runStructuredQuery";
-import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata";
 import {
   createConceptAttributeFixture,
   createConceptFixture,
   createDatasetFixture,
   SNAPSHOT_REVISION,
-} from "./runStructuredQuery.fixtures";
+} from "@/clients/queries/__tests__/runStructuredQuery.fixtures";
+import { runStructuredQuery } from "@/clients/queries/runStructuredQuery/runStructuredQuery";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -291,99 +290,5 @@ describe("runStructuredQuery", () => {
     const { rawSql } = runQueryMock.mock.calls[0]![0] as { rawSql: string };
     expect(rawSql).toContain('"external_id_2" as "external_id"');
     expect(rawSql).toContain('group by "external_id_2"');
-  });
-});
-
-/**
- * `didAutoLimit` is decided deep inside SQL selection, several calls below the
- * public entry point. These tests pin which path reaches the resolver at all,
- * and that when it does, the value the resolver returned is the value the
- * caller sees rather than a constant.
- */
-describe("runStructuredQueryWithMetadata", () => {
-  it("reports false for raw SQL, which never consults the resolver", async () => {
-    const emptyResult = { id: "r1", columns: [], data: [], numRows: 0 };
-    runQueryMock.mockResolvedValue(emptyResult);
-    makeExecutableQueryFromManualQueryMock.mockResolvedValue({
-      query: StructuredQuery.makeEmpty(),
-      didAutoLimit: true,
-      rowCount: 900000,
-    });
-
-    const { result, didAutoLimit, executedSql } =
-      await runStructuredQueryWithMetadata({
-        auth: "workspace",
-        workspaceId: uuid<Workspace.Id>(),
-        query: StructuredQuery.makeEmpty(),
-        rawSql: "SELECT 1",
-      });
-
-    expect(result).toBe(emptyResult);
-    expect(executedSql).toBe("SELECT 1");
-    expect(runQueryMock).toHaveBeenCalledWith(
-      expect.objectContaining({ rawSql: executedSql }),
-    );
-    expect(didAutoLimit).toBe(false);
-    expect(makeExecutableQueryFromManualQueryMock).not.toHaveBeenCalled();
-  });
-
-  it("reports true when the resolver bounded a large dataset", async () => {
-    makeExecutableQueryFromManualQueryMock.mockResolvedValue({
-      query: { ...StructuredQuery.makeEmpty(), limit: 5000 },
-      didAutoLimit: true,
-      rowCount: 900000,
-    });
-
-    const { didAutoLimit } = await runStructuredQueryWithMetadata({
-      auth: "workspace",
-      workspaceId: uuid<Workspace.Id>(),
-      query: StructuredQuery.makeEmpty(),
-      rawSql: undefined,
-      isStructuredQueryInSync: true,
-    });
-
-    expect(didAutoLimit).toBe(true);
-  });
-
-  it("returns the SQL it compiled and ran for an out-of-sync query", async () => {
-    const concept = createConceptFixture();
-    const queryColumns = QueryColumn.makeFromConceptAttributes([
-      createConceptAttributeFixture(concept.id, "age"),
-    ]);
-    runQueryMock.mockResolvedValue({
-      id: uuid(),
-      data: [],
-      columns: [],
-      numRows: 0,
-    });
-
-    const run = await runStructuredQueryWithMetadata({
-      auth: "workspace",
-      workspaceId: uuid<Workspace.Id>(),
-      query: {
-        ...StructuredQuery.makeEmpty(),
-        dataSource: concept,
-        queryColumns,
-      },
-      rawSql: undefined,
-      isStructuredQueryInSync: false,
-    });
-
-    const { rawSql } = runQueryMock.mock.calls[0]![0] as { rawSql: string };
-    expect(run.executedSql).toBe(rawSql);
-  });
-
-  it("reports no SQL when there is nothing to run", async () => {
-    runQueryMock.mockClear();
-
-    const run = await runStructuredQueryWithMetadata({
-      auth: "workspace",
-      workspaceId: uuid<Workspace.Id>(),
-      query: StructuredQuery.makeEmpty(),
-      rawSql: undefined,
-    });
-
-    expect(runQueryMock).not.toHaveBeenCalled();
-    expect(run.executedSql).toBeUndefined();
   });
 });
