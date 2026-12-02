@@ -31,4 +31,4 @@ const config: ElectrobunConfig = {
   },
 };
 
-export default config;
+export const { app, build, runtime } = config;

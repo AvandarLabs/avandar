@@ -86,17 +86,20 @@ async function _copySourceFileToParquet(
 }
 
 async function _loadDatasetFromSourcePath(
-  duckDbService: DuckDbService,
-  req: Readonly<{ datasetId: string; sourcePath: string; format: string }>,
-) {
-  const parquetPath = _parquetPathForDataset(req.datasetId);
+  options: Readonly<{
+    duckDbService: DuckDbService;
+    request: (typeof DuckDbContracts.loadFromSourcePath)["__request"];
+  }>,
+): Promise<(typeof DuckDbContracts.loadFromSourcePath)["__response"]> {
+  const { duckDbService, request } = options;
+  const parquetPath = _parquetPathForDataset(request.datasetId);
   _ensureParentDirExists(parquetPath);
-  const srcLit = _sqlPathLiteral(req.sourcePath);
+  const srcLit = _sqlPathLiteral(request.sourcePath);
   const dstLit = _sqlPathLiteral(parquetPath);
 
   await _copySourceFileToParquet({
     duckDbService,
-    format: req.format,
+    format: request.format,
     srcLit,
     dstLit,
   });
@@ -106,7 +109,7 @@ async function _loadDatasetFromSourcePath(
     [],
   );
   return {
-    datasetId: req.datasetId,
+    datasetId: request.datasetId,
     rowCount: Number(counted[0]?.count ?? 0),
     parquetBlobKey: parquetPath,
   };
@@ -152,7 +155,7 @@ export function registerDuckDbHandlers(
     },
   );
 
-  ipcServer.handle(DuckDbContracts.loadFromSourcePath, (req) => {
-    return _loadDatasetFromSourcePath(duckDbService, req);
+  ipcServer.handle(DuckDbContracts.loadFromSourcePath, (request) => {
+    return _loadDatasetFromSourcePath({ duckDbService, request });
   });
 }

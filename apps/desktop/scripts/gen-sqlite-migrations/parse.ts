@@ -147,25 +147,28 @@ type SemicolonScanState = {
   index: number;
 };
 
-function _advanceSemicolonScan(raw: string, state: SemicolonScanState): void {
-  const ch = raw[state.index]!;
+function _advanceSemicolonScan(
+  options: Readonly<{ raw: string; state: SemicolonScanState }>,
+): void {
+  const { raw, state } = options;
+  const character = raw[state.index]!;
   if (state.dollarTag !== undefined) {
     const closer = `$${state.dollarTag}$`;
-    if (ch === "$" && raw.startsWith(closer, state.index)) {
+    if (character === "$" && raw.startsWith(closer, state.index)) {
       state.current += closer;
       state.index += closer.length;
       state.dollarTag = undefined;
       return;
     }
-    state.current += ch;
+    state.current += character;
     state.index += 1;
     return;
   }
-  if (!state.inDouble && ch === "'") {
+  if (!state.inDouble && character === "'") {
     state.inSingle = !state.inSingle;
-  } else if (!state.inSingle && ch === '"') {
+  } else if (!state.inSingle && character === '"') {
     state.inDouble = !state.inDouble;
-  } else if (!state.inSingle && !state.inDouble && ch === "$") {
+  } else if (!state.inSingle && !state.inDouble && character === "$") {
     const opener = _DOLLAR_TAG_PATTERN.exec(raw.slice(state.index));
     if (opener !== null) {
       state.dollarTag = opener[1] ?? "";
@@ -173,13 +176,13 @@ function _advanceSemicolonScan(raw: string, state: SemicolonScanState): void {
       state.index += opener[0].length;
       return;
     }
-  } else if (ch === ";" && !state.inSingle && !state.inDouble) {
+  } else if (character === ";" && !state.inSingle && !state.inDouble) {
     state.statements.push(state.current);
     state.current = "";
     state.index += 1;
     return;
   }
-  state.current += ch;
+  state.current += character;
   state.index += 1;
 }
 
@@ -195,7 +198,7 @@ function _splitOnUnquotedSemicolons(raw: string): string[] {
     index: 0,
   };
   while (state.index < raw.length) {
-    _advanceSemicolonScan(raw, state);
+    _advanceSemicolonScan({ raw, state });
   }
   if (state.current.trim().length > 0) {
     state.statements.push(state.current);

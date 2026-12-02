@@ -66,10 +66,13 @@ type AuthHooks = {
 };
 
 async function _exchangeForSession(
-  context: Readonly<AuthHandlerContext>,
-  grantType: "password" | "refresh_token",
-  body: Record<string, unknown>,
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    grantType: "password" | "refresh_token";
+    body: Record<string, unknown>;
+  }>,
 ): Promise<SupabaseTokenResponse | null> {
+  const { context, grantType, body } = options;
   if (!context.supabaseUrl || !context.supabaseAnonKey) {
     throw new Error(
       "Supabase URL or anon key missing; set VITE_SUPABASE_API_URL and VITE_SUPABASE_ANON_KEY in the desktop env.",
@@ -93,9 +96,12 @@ async function _exchangeForSession(
 }
 
 async function _applyTokenResponse(
-  context: Readonly<AuthHandlerContext>,
-  data: SupabaseTokenResponse,
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    data: SupabaseTokenResponse;
+  }>,
 ): Promise<{ accessToken: string; expiresAt: number }> {
+  const { context, data } = options;
   const expiresAt = Date.now() + data.expires_in * 1000;
   context.authState.accessToken = { token: data.access_token, expiresAt };
   context.authState.user = { id: data.user.id, email: data.user.email };
@@ -131,13 +137,17 @@ async function _readCachedSession(
 }
 
 async function _signInWithPassword(
-  context: Readonly<AuthHandlerContext>,
-  hooks: Readonly<AuthHooks>,
-  req: Readonly<{ email: string; password: string }>,
-) {
-  const data = await _exchangeForSession(context, "password", {
-    email: req.email,
-    password: req.password,
+  options: Readonly<{
+    context: Readonly<AuthHandlerContext>;
+    hooks: Readonly<AuthHooks>;
+    request: Readonly<{ email: string; password: string }>;
+  }>,
+): Promise<(typeof AuthContracts.signIn)["__response"]> {
+  const { context, hooks, request } = options;
+  const data = await _exchangeForSession({
+    context,
+    grantType: "password",
+    body: { email: request.email, password: request.password },
   });
   if (data === null) {
     throw new Error("Sign-in failed");
@@ -147,7 +157,10 @@ async function _signInWithPassword(
     REFRESH_TOKEN_ACCOUNT,
     data.refresh_token,
   );
-  const { accessToken, expiresAt } = await _applyTokenResponse(context, data);
+  const { accessToken, expiresAt } = await _applyTokenResponse({
+    context,
+    data,
+  });
   if (hooks.onAuthenticated) {
     // Best-effort: a bootstrap failure shouldn't fail the sign-in call, and
     // the caller already logs its own diagnostics.
@@ -167,7 +180,7 @@ async function _signInWithPassword(
 
 async function _restoreOfflineCachedSession(
   context: Readonly<AuthHandlerContext>,
-) {
+): Promise<(typeof AuthContracts.getSession)["__response"]> {
   // Refresh failed (network down, Supabase unreachable, etc.). Fall back to
   // the cached access token written by the most recent successful sign-in /
   // refresh so local-only call paths keep working offline.
@@ -186,22 +199,32 @@ async function _restoreOfflineCachedSession(
       email: cached.email,
       accessToken: cached.accessToken,
       accessTokenExpiresAt: cached.accessTokenExpiresAt,
-      mode: "offline-cached" as const,
+      mode: "offline-cached",
     },
   };
 }
 
-async function _getDesktopSession(context: Readonly<AuthHandlerContext>) {
+function _buildOnlineSessionResponse(
+  options: Readonly<{
+    userId: string;
+    email: string;
+    accessToken: string;
+    accessTokenExpiresAt: number;
+  }>,
+): (typeof AuthContracts.getSession)["__response"] {
+  return { session: { ...options, mode: "online" } };
+}
+
+async function _getDesktopSession(
+  context: Readonly<AuthHandlerContext>,
+): Promise<(typeof AuthContracts.getSession)["__response"]> {
   if (context.authState.accessToken && context.authState.user) {
-    return {
-      session: {
-        userId: context.authState.user.id,
-        email: context.authState.user.email,
-        accessToken: context.authState.accessToken.token,
-        accessTokenExpiresAt: context.authState.accessToken.expiresAt,
-        mode: "online" as const,
-      },
-    };
+    return _buildOnlineSessionResponse({
+      userId: context.authState.user.id,
+      email: context.authState.user.email,
+      accessToken: context.authState.accessToken.token,
+      accessTokenExpiresAt: context.authState.accessToken.expiresAt,
+    });
   }
   const refreshToken = await context.keychain.get(
     KEYCHAIN_SERVICE,
@@ -210,8 +233,10 @@ async function _getDesktopSession(context: Readonly<AuthHandlerContext>) {
   if (refreshToken === null) {
     return { session: null };
   }
-  const data = await _exchangeForSession(context, "refresh_token", {
-    refresh_token: refreshToken,
+  const data = await _exchangeForSession({
+    context,
+    grantType: "refresh_token",
+    body: { refresh_token: refreshToken },
   }).catch(() => {
     return null;
   });
@@ -223,19 +248,21 @@ async function _getDesktopSession(context: Readonly<AuthHandlerContext>) {
     REFRESH_TOKEN_ACCOUNT,
     data.refresh_token,
   );
-  const { accessToken, expiresAt } = await _applyTokenResponse(context, data);
-  return {
-    session: {
-      userId: data.user.id,
-      email: data.user.email,
-      accessToken,
-      accessTokenExpiresAt: expiresAt,
-      mode: "online" as const,
-    },
-  };
+  const { accessToken, expiresAt } = await _applyTokenResponse({
+    context,
+    data,
+  });
+  return _buildOnlineSessionResponse({
+    userId: data.user.id,
+    email: data.user.email,
+    accessToken,
+    accessTokenExpiresAt: expiresAt,
+  });
 }
 
-async function _refreshSessionIfNeeded(context: Readonly<AuthHandlerContext>) {
+async function _refreshSessionIfNeeded(
+  context: Readonly<AuthHandlerContext>,
+): Promise<(typeof AuthContracts.refreshIfNeeded)["__response"]> {
   const oneMinute = 60_000;
   if (
     context.authState.accessToken !== null &&
@@ -250,8 +277,10 @@ async function _refreshSessionIfNeeded(context: Readonly<AuthHandlerContext>) {
   if (refreshToken === null) {
     return { refreshed: false };
   }
-  const data = await _exchangeForSession(context, "refresh_token", {
-    refresh_token: refreshToken,
+  const data = await _exchangeForSession({
+    context,
+    grantType: "refresh_token",
+    body: { refresh_token: refreshToken },
   }).catch(() => {
     return null;
   });
@@ -263,7 +292,7 @@ async function _refreshSessionIfNeeded(context: Readonly<AuthHandlerContext>) {
     REFRESH_TOKEN_ACCOUNT,
     data.refresh_token,
   );
-  await _applyTokenResponse(context, data);
+  await _applyTokenResponse({ context, data });
   return { refreshed: true };
 }
 
@@ -303,8 +332,8 @@ export function registerAuthHandlers(
     authState,
   };
 
-  server.handle(AuthContracts.signIn, (req) => {
-    return _signInWithPassword(context, hooks, req);
+  server.handle(AuthContracts.signIn, (request) => {
+    return _signInWithPassword({ context, hooks, request });
   });
 
   server.handle(AuthContracts.signOut, async () => {

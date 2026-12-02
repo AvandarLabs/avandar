@@ -81,28 +81,28 @@ function _assertSafeKey(key: string): void {
 }
 
 function _walkBlobDirectory(
-  fs: FsLike,
-  rootDir: string,
-  dir: string,
+  options: Readonly<{ fs: FsLike; rootDir: string; directory: string }>,
 ): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      return _walkBlobDirectory(fs, rootDir, full);
-    }
-    // In-flight `<final>.tmp` files are not visible to callers.
-    if (!entry.isFile() || entry.name.endsWith(".tmp")) {
-      return [];
-    }
-    return [relative(rootDir, full).split(pathSep).join("/")];
-  });
+  const { fs, rootDir, directory } = options;
+  return fs
+    .readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const full = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        return _walkBlobDirectory({ fs, rootDir, directory: full });
+      }
+      // In-flight `<final>.tmp` files are not visible to callers.
+      if (!entry.isFile() || entry.name.endsWith(".tmp")) {
+        return [];
+      }
+      return [relative(rootDir, full).split(pathSep).join("/")];
+    });
 }
 
 function _listBlobKeys(
-  fs: FsLike,
-  rootDir: string,
-  prefix: string,
+  options: Readonly<{ fs: FsLike; rootDir: string; prefix: string }>,
 ): string[] {
+  const { fs, rootDir, prefix } = options;
   // Normalise the prefix and resolve to the directory we should walk. Empty /
   // "/" prefix means "everything under rootDir".
   const normalisedPrefix = prefix.replace(/^\/+/, "");
@@ -117,7 +117,7 @@ function _listBlobKeys(
   if (!fs.existsSync(baseDir)) {
     return [];
   }
-  return _walkBlobDirectory(fs, rootDir, baseDir);
+  return _walkBlobDirectory({ fs, rootDir, directory: baseDir });
 }
 
 /**
@@ -162,7 +162,7 @@ export function createFileSystemDatasetBlobStore(
     },
 
     async list(prefix) {
-      return _listBlobKeys(fs, rootDir, prefix);
+      return _listBlobKeys({ fs, rootDir, prefix });
     },
 
     async stat(key) {
