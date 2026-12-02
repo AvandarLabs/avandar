@@ -4,10 +4,19 @@ import {
   normalizeColumns,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
+import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type {
   RelationCacheEntry,
   RelationCachePort,
 } from "$/models/relations/RelationCachePort/RelationCachePort.types";
+
+/** Whether two definitions are the same, as the Dexie port's token says. */
+function _isSameDefinition(
+  stored: LogicalDefinition | undefined,
+  probed: LogicalDefinition | undefined,
+): boolean {
+  return stored?.kind === probed?.kind && stored?.text === probed?.text;
+}
 
 /**
  * An in-memory `RelationCachePort` for tests that need a real storage tier
@@ -18,7 +27,8 @@ import type {
  * payload, `readPayload` is a separate call that can independently return
  * nothing so the "metadata survived, payload did not" path is reachable, and
  * column coverage uses `coversColumns` so a finite entry does not serve a
- * wider request. Matching still ignores `definition`.
+ * wider request, and an entry stored under one `definition` is neither served
+ * nor grown for another, so an edited virtual dataset's SQL is a miss.
  */
 export function createInMemoryRelationCache(): RelationCachePort & {
   /** Drops a payload while leaving its metadata, to test a torn write. */
@@ -28,7 +38,11 @@ export function createInMemoryRelationCache(): RelationCachePort & {
 } {
   const entriesByKey = new Map<
     string,
-    { entry: RelationCacheEntry; payload: Blob | undefined }
+    {
+      entry: RelationCacheEntry;
+      definition: LogicalDefinition | undefined;
+      payload: Blob | undefined;
+    }
   >();
 
   const toKey = (principal: string, relationId: string): string => {
@@ -47,9 +61,11 @@ export function createInMemoryRelationCache(): RelationCachePort & {
       }> = [];
       keys.forEach((key) => {
         const stored = entriesByKey.get(toKey(key.principal, key.relation.id));
-        // A stale entry is neither served nor grown, same as the Dexie port.
+        // A stale entry, or one stored under another definition, is neither
+        // served nor grown, same as the Dexie port.
         if (
           stored === undefined ||
+          !_isSameDefinition(stored.definition, key.definition) ||
           !isFreshAt({
             staleAt: stored.entry.staleAt,
             now: getRelationFreshnessNow(),
@@ -92,6 +108,7 @@ export function createInMemoryRelationCache(): RelationCachePort & {
           columns: normalizeColumns(write.columns),
           staleAt: write.staleAt,
         },
+        definition: write.identity.definition,
         payload: write.payload,
       });
     },
