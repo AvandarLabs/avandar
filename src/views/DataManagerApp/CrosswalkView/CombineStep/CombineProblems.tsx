@@ -1,17 +1,14 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { List, VisuallyHidden } from "@mantine/core";
-import {
-  IconAlertCircle,
-  IconAlertTriangle,
-  IconInfoCircle,
-} from "@tabler/icons-react";
 import { useId } from "react";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
+import { CombineProblemIcon } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblemIcon";
 import { getLayoutLabel } from "@/views/DataManagerApp/CrosswalkView/layoutLabel/getLayoutLabel";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkProblem } from "@/lib/crosswalks/compileCrosswalk/compileCrosswalk";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
+import type { ProblemWeight } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblemIcon";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,9 +16,6 @@ type Props = {
   draft: CrosswalkDraft.T;
   datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
 };
-
-/** How much a problem matters: it blocks the save, changes data, or informs. */
-type ProblemWeight = "blocks" | "changes" | "informs";
 
 function _getWeight(problem: CrosswalkProblem): ProblemWeight {
   switch (problem.kind) {
@@ -52,32 +46,6 @@ function _toProblemKey(problem: CrosswalkProblem): string {
     return `${problem.kind}:${problem.layoutId}:${problem.columnId}`;
   }
   return problem.kind;
-}
-
-function ProblemIcon({
-  weight,
-}: Readonly<{ weight: ProblemWeight }>): ReactNode {
-  if (weight === "blocks") {
-    return (
-      <IconAlertCircle
-        size={16}
-        color="var(--mantine-color-danger-7)"
-        aria-hidden
-      />
-    );
-  }
-  if (weight === "changes") {
-    return (
-      <IconAlertTriangle
-        size={16}
-        color="var(--mantine-color-warning-7)"
-        aria-hidden
-      />
-    );
-  }
-  return (
-    <IconInfoCircle size={16} color="var(--mantine-color-dimmed)" aria-hidden />
-  );
 }
 
 /**
@@ -216,7 +184,7 @@ export function CombineProblems(props: Readonly<Props>): ReactNode {
             return (
               <List.Item
                 key={_toProblemKey(problem)}
-                icon={<ProblemIcon weight={_getWeight(problem)} />}
+                icon={<CombineProblemIcon weight={_getWeight(problem)} />}
               >
                 <VisuallyHidden>
                   {toWeightLabel(_getWeight(problem))}{" "}

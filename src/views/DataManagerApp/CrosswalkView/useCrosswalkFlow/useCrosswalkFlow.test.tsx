@@ -76,6 +76,14 @@ vi.mock(
   },
 );
 
+async function _waitForQueuedSave(remainingTurns = 20): Promise<void> {
+  if (mocks.releaseSaves.length > 0 || remainingTurns <= 0) {
+    return;
+  }
+  await Promise.resolve();
+  await _waitForQueuedSave(remainingTurns - 1);
+}
+
 function _renderFlow(options: { draft: CrosswalkDraft.T; isSaved: boolean }) {
   return renderHook(
     () => {
@@ -248,9 +256,7 @@ describe("useCrosswalkFlow", () => {
       await Promise.resolve();
     });
     await act(async () => {
-      for (let turn = 0; turn < 20 && mocks.releaseSaves.length === 0; turn++) {
-        await Promise.resolve();
-      }
+      await _waitForQueuedSave();
       mocks.releaseSaves.shift()?.();
       await Promise.all(saves);
     });
@@ -307,9 +313,7 @@ describe("useCrosswalkFlow", () => {
       await Promise.resolve();
     });
     await act(async () => {
-      for (let turn = 0; turn < 20 && mocks.releaseSaves.length === 0; turn++) {
-        await Promise.resolve();
-      }
+      await _waitForQueuedSave();
       mocks.releaseSaves.shift()?.();
       await Promise.all(saves);
     });
