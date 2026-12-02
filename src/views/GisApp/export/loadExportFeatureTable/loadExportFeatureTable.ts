@@ -79,6 +79,14 @@ function _getPrintedRows(
   });
 }
 
+type LoadExportFeatureTableOptions = Readonly<{
+  config: AvaMapConfig.T;
+  workspaceId: Workspace.Id;
+  datasets: readonly Dataset.T[] | undefined;
+  datasetColumns: readonly DatasetColumn.T[] | undefined;
+  i18n: I18n;
+}>;
+
 /**
  * Fetches the export's feature list at download time and turns it into the
  * strings the PDF prints.
@@ -95,13 +103,7 @@ function _getPrintedRows(
  * have not loaded yet, so a list is never printed from partial metadata.
  */
 export async function loadExportFeatureTable(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    workspaceId: Workspace.Id;
-    datasets: readonly Dataset.T[] | undefined;
-    datasetColumns: readonly DatasetColumn.T[] | undefined;
-    i18n: I18n;
-  }>,
+  options: LoadExportFeatureTableOptions,
 ): Promise<ExportFeatureTable | undefined> {
   const { workspaceId, datasets, datasetColumns, i18n } = options;
   const config: AvaMapConfig.T = {
