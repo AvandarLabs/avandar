@@ -12,6 +12,7 @@ import { classifyFrontendTestFiles } from "./scripts/vitest-test-classifier/vite
 import { VitestOptimizeBarrels } from "./tests/plugins/VitestOptimizeBarrels/VitestOptimizeBarrels";
 import type * as VitePluginAvaPluginsModule from "./scripts/vite-plugin-ava-plugins/vitePluginAvaPlugins";
 import type { PluginOption } from "vite";
+import type { VitePWAOptions } from "vite-plugin-pwa";
 import type { ViteUserConfig } from "vitest/config";
 
 // Read rather than import package.json so this does not depend on
@@ -166,7 +167,9 @@ const STATIC_PWA_RUNTIME_CACHING = [
   },
 ];
 
-function _buildPwaRuntimeCaching(supabaseApiUrl: string) {
+function _buildPwaRuntimeCaching(
+  supabaseApiUrl: string,
+): NonNullable<NonNullable<VitePWAOptions["workbox"]>["runtimeCaching"]> {
   // vite-plugin-pwa serializes `urlPattern` callbacks via `Function#toString`,
   // which drops the surrounding closure and leaves any captured variable as a
   // free reference in the emitted `sw.js` (it caused `supabaseApiUrl is not
@@ -230,10 +233,11 @@ function _buildPwaPlugin(supabaseApiUrl: string): PluginOption {
   });
 }
 
-async function _buildPlugins(
-  mode: string,
-  supabaseApiUrl: string,
-): Promise<PluginOption[]> {
+async function _buildPlugins(options: {
+  mode: string;
+  supabaseApiUrl: string;
+}): Promise<PluginOption[]> {
+  const { mode, supabaseApiUrl } = options;
   if (mode === "test") {
     return [
       VitestOptimizeBarrels.createPlugin(import.meta.dirname),
@@ -349,7 +353,7 @@ export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
       // every run, which is why only CI saw it.
       include: ["xlsx"],
     },
-    plugins: await _buildPlugins(mode, supabaseApiUrl),
+    plugins: await _buildPlugins({ mode, supabaseApiUrl }),
     resolve: {
       alias: _buildResolveAliases(mode),
     },

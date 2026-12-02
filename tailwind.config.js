@@ -36,12 +36,12 @@ function mantineColorsToTailwindObjects() {
   return finalTailwindColors;
 }
 
-export default {
-  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
-  theme: {
-    extend: {
-      colors: mantineColorsToTailwindObjects(),
-    },
+export const content = ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"];
+
+export const theme = {
+  extend: {
+    colors: mantineColorsToTailwindObjects(),
   },
-  plugins: [],
 };
+
+export const plugins = [];

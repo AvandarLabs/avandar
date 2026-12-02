@@ -28,4 +28,12 @@ const config: LinguiConfig = {
   orderBy: "messageId",
 };
 
-export default config;
+export const {
+  locales,
+  sourceLocale,
+  fallbackLocales,
+  catalogs,
+  format,
+  compileNamespace,
+  orderBy,
+} = config;
