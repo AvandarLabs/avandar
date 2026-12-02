@@ -1,14 +1,13 @@
 import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { Group, Table, UnstyledButton, VisuallyHidden } from "@mantine/core";
-import { IconArrowDown, IconArrowUp } from "@tabler/icons-react";
+import { Table, VisuallyHidden } from "@mantine/core";
 import { useState } from "react";
 import { sortMapLayerFeatureListRows } from "@/clients/maps/MapLayerFeatureList/sortMapLayerFeatureListRows/sortMapLayerFeatureListRows";
 import css from "@/views/GisApp/panels/FeatureListDrawer/FeatureListDrawer.module.css";
+import { FeatureListSortHeader } from "@/views/GisApp/panels/FeatureListDrawer/FeatureListSortHeader";
 import { FeatureListTableRow } from "@/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow";
 import type {
   MapLayerFeatureList,
-  MapLayerFeatureListColumn,
   MapLayerFeatureListSort,
 } from "@/clients/maps/MapLayerFeatureList/MapLayerFeatureList.types";
 import type { ReactNode } from "react";
@@ -37,16 +36,6 @@ function _getNextSort(
     : { key, direction: "asc" };
 }
 
-function _getAriaSort(
-  sort: MapLayerFeatureListSort | undefined,
-  key: string,
-): "ascending" | "descending" | "none" {
-  if (sort?.key !== key) {
-    return "none";
-  }
-  return sort.direction === "asc" ? "ascending" : "descending";
-}
-
 /** Each row's position in the unsorted list, a key that survives sorting. */
 function _getRowKeys(
   rows: MapLayerFeatureList["rows"],
@@ -58,34 +47,17 @@ function _getRowKeys(
   );
 }
 
-/** One column header that sorts the table by its column when pressed. */
-function FeatureListSortHeader({
-  column,
-  sort,
-  onSort,
-}: {
-  column: MapLayerFeatureListColumn;
-  sort: MapLayerFeatureListSort | undefined;
-  onSort: (key: string) => void;
-}): ReactNode {
-  const ariaSort = _getAriaSort(sort, column.key);
-  const SortIcon = ariaSort === "descending" ? IconArrowDown : IconArrowUp;
-  return (
-    <Table.Th aria-sort={ariaSort}>
-      <UnstyledButton
-        fz="sm"
-        fw={600}
-        onClick={() => {
-          onSort(column.key);
-        }}
-      >
-        <Group gap={4} wrap="nowrap">
-          {column.label}
-          {ariaSort === "none" ? null : <SortIcon size={12} aria-hidden />}
-        </Group>
-      </UnstyledButton>
-    </Table.Th>
-  );
+function useSortedFeatureListRows(list: MapLayerFeatureList) {
+  const [sort, setSort] = useState(() => {
+    return _getDefaultSort(list);
+  });
+  const rows = sort
+    ? sortMapLayerFeatureListRows({ rows: list.rows, sort })
+    : list.rows;
+  const onSort = (key: string): void => {
+    setSort(_getNextSort(sort, key));
+  };
+  return { sort, rows, rowKeys: _getRowKeys(list.rows), onSort };
 }
 
 /**
@@ -96,16 +68,7 @@ function FeatureListSortHeader({
  */
 export function FeatureListTable({ list, onRowClick }: Props): ReactNode {
   const { t } = useLingui();
-  const [sort, setSort] = useState(() => {
-    return _getDefaultSort(list);
-  });
-  const rows = sort
-    ? sortMapLayerFeatureListRows({ rows: list.rows, sort })
-    : list.rows;
-  const rowKeys = _getRowKeys(list.rows);
-  const onSort = (key: string): void => {
-    setSort(_getNextSort(sort, key));
-  };
+  const { sort, rows, rowKeys, onSort } = useSortedFeatureListRows(list);
   return (
     <div className={css.featureListScrollArea}>
       {/* Matches the toolbar's inset so columns line up with the count. */}
