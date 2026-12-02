@@ -210,6 +210,31 @@ function _makePlaceholderDataFromContext(
     : undefined;
 }
 
+function _buildLayerQueryKey(
+  layer: MapLayer.T,
+  context: LayerQueryContext,
+  needsSpatial: boolean,
+): unknown[] {
+  const isLatLngPointLayer = layer.geoBinding?.type === "latLngColumns";
+  return [
+    context.workspaceId,
+    ...MapLayerData.getQueryKeyFromMapLayer(
+      layer,
+      needsSpatial
+        ? {
+            availability: context.spatialAvailability,
+            zoomBand: context.zoomBand,
+            simplificationReferenceLatitude:
+              context.simplificationReferenceLatitude,
+          }
+        : undefined,
+      context.overlay,
+      context.layers,
+      isLatLngPointLayer ? { zoomBand: context.zoomBand } : undefined,
+    ),
+  ];
+}
+
 function _createLayerQuery(
   layer: MapLayer.T,
   context: LayerQueryContext,
@@ -218,7 +243,6 @@ function _createLayerQuery(
   const needsSpatial = _layerNeedsSpatial(layer, context.overlay);
   const isCapabilityReady =
     !needsSpatial || context.spatialAvailability === "available";
-  const isLatLngPointLayer = layer.geoBinding?.type === "latLngColumns";
   const isEnabled =
     MapLayerData.isQueryable(layer, context.layers) &&
     isCapabilityReady &&
@@ -235,24 +259,7 @@ function _createLayerQuery(
     // other queryable binding is spatial and carries the zoom in
     // `spatialContext` instead. Keying every layer on zoom would refetch fill
     // and line layers on every zoom step for a value they never read.
-    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
-    queryKey: [
-      context.workspaceId,
-      ...MapLayerData.getQueryKeyFromMapLayer(
-        layer,
-        needsSpatial
-          ? {
-              availability: context.spatialAvailability,
-              zoomBand: context.zoomBand,
-              simplificationReferenceLatitude:
-                context.simplificationReferenceLatitude,
-            }
-          : undefined,
-        context.overlay,
-        context.layers,
-        isLatLngPointLayer ? { zoomBand: context.zoomBand } : undefined,
-      ),
-    ],
+    queryKey: _buildLayerQueryKey(layer, context, needsSpatial),
     placeholderData: _makePlaceholderDataFromContext(layer, context, {
       isEnabled,
       viewFreeKeyHash,

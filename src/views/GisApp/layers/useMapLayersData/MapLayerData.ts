@@ -62,6 +62,42 @@ function _getDependencyLayers(
     .filter(isDefined);
 }
 
+function _walkSpatialFilterDependencies(
+  pendingLayers: readonly MapLayer.T[],
+  visitedIds: Set<MapLayer.Id>,
+  stack: readonly MapLayer.T[],
+  dependencyKeys: unknown[],
+): unknown[] {
+  const [current, ...remainingLayers] = pendingLayers;
+  if (current === undefined) {
+    return dependencyKeys;
+  }
+  if (visitedIds.has(current.id)) {
+    return _walkSpatialFilterDependencies(
+      remainingLayers,
+      visitedIds,
+      stack,
+      dependencyKeys,
+    );
+  }
+  visitedIds.add(current.id);
+  dependencyKeys.push({
+    id: current.id,
+    source: current.source,
+    geoBinding: current.geoBinding,
+    sensitivity: current.sensitivity,
+    timeColumn: current.timeColumn,
+    applyAoiFilter: current.applyAoiFilter,
+    spatialFilter: current.spatialFilter,
+  });
+  return _walkSpatialFilterDependencies(
+    [...remainingLayers, ..._getDependencyLayers(current, stack)],
+    visitedIds,
+    stack,
+    dependencyKeys,
+  );
+}
+
 /**
  * Cache key parts of every layer a filtered layer's compiled SQL reads
  * through its spatial filter: the filter layer, then each buffer source and
@@ -76,30 +112,10 @@ function _getSpatialFilterDependencyKey(
     return undefined;
   }
   const visitedIds = new Set<MapLayer.Id>([layer.id]);
-  const dependencyKeys: unknown[] = [];
-  const pendingLayers = [
+  const initialLayers = [
     stack.find(propEq("id", layer.spatialFilter.layerId)),
   ].filter(isDefined);
-  for (
-    let current = pendingLayers.shift();
-    current !== undefined;
-    current = pendingLayers.shift()
-  ) {
-    if (!visitedIds.has(current.id)) {
-      visitedIds.add(current.id);
-      dependencyKeys.push({
-        id: current.id,
-        source: current.source,
-        geoBinding: current.geoBinding,
-        sensitivity: current.sensitivity,
-        timeColumn: current.timeColumn,
-        applyAoiFilter: current.applyAoiFilter,
-        spatialFilter: current.spatialFilter,
-      });
-      pendingLayers.push(..._getDependencyLayers(current, stack));
-    }
-  }
-  return dependencyKeys;
+  return _walkSpatialFilterDependencies(initialLayers, visitedIds, stack, []);
 }
 
 /** True when `layer`'s own binding and source can compile. */
@@ -130,6 +146,25 @@ function _isOwnBindingQueryable(
   return MapLayer.toGeoBinding(layer) !== undefined;
 }
 
+function _isSpatialFilterChainQueryableFrom(
+  filterLayer: MapLayer.T | undefined,
+  visitedIds: Set<MapLayer.Id>,
+  stack: readonly MapLayer.T[],
+): boolean {
+  if (!filterLayer || visitedIds.has(filterLayer.id)) {
+    return true;
+  }
+  if (!_isOwnBindingQueryable(filterLayer, stack)) {
+    return false;
+  }
+  visitedIds.add(filterLayer.id);
+  const nextFilterId = filterLayer.spatialFilter?.layerId;
+  const nextFilterLayer = nextFilterId
+    ? stack.find(propEq("id", nextFilterId))
+    : undefined;
+  return _isSpatialFilterChainQueryableFrom(nextFilterLayer, visitedIds, stack);
+}
+
 /**
  * True when every layer along `layer`'s spatial filter chain can compile.
  * A missing filter layer or a cycle returns true, so the compiler can
@@ -140,20 +175,10 @@ function _isSpatialFilterChainQueryable(
   stack: readonly MapLayer.T[],
 ): boolean {
   const visitedIds = new Set<MapLayer.Id>([layer.id]);
-  let filterLayer = layer.spatialFilter
+  const filterLayer = layer.spatialFilter
     ? stack.find(propEq("id", layer.spatialFilter.layerId))
     : undefined;
-  while (filterLayer && !visitedIds.has(filterLayer.id)) {
-    if (!_isOwnBindingQueryable(filterLayer, stack)) {
-      return false;
-    }
-    visitedIds.add(filterLayer.id);
-    const nextFilterId = filterLayer.spatialFilter?.layerId;
-    filterLayer = nextFilterId
-      ? stack.find(propEq("id", nextFilterId))
-      : undefined;
-  }
-  return true;
+  return _isSpatialFilterChainQueryableFrom(filterLayer, visitedIds, stack);
 }
 
 function _hasColumnIdFilterTargets(
@@ -179,6 +204,23 @@ function _hasReadySourceFilters(layer: MapLayer.T): boolean {
   );
 }
 
+function _hasReadySourceFiltersRecursive(
+  layer: MapLayer.T,
+  visitedIds: Set<MapLayer.Id>,
+  stack: readonly MapLayer.T[],
+): boolean {
+  if (visitedIds.has(layer.id)) {
+    return true;
+  }
+  if (!_hasReadySourceFilters(layer)) {
+    return false;
+  }
+  visitedIds.add(layer.id);
+  return _getDependencyLayers(layer, stack).every((dependencyLayer) => {
+    return _hasReadySourceFiltersRecursive(dependencyLayer, visitedIds, stack);
+  });
+}
+
 /** Queryability and cache-key helpers for map-layer data. */
 export const MapLayerData = {
   /**
@@ -196,22 +238,11 @@ export const MapLayerData = {
     layer: MapLayer.T;
     stack: readonly MapLayer.T[];
   }>): boolean => {
-    const visitedIds = new Set<MapLayer.Id>();
-    const pendingLayers: MapLayer.T[] = [layer];
-    for (
-      let current = pendingLayers.pop();
-      current !== undefined;
-      current = pendingLayers.pop()
-    ) {
-      if (!visitedIds.has(current.id)) {
-        if (!_hasReadySourceFilters(current)) {
-          return false;
-        }
-        visitedIds.add(current.id);
-        pendingLayers.push(..._getDependencyLayers(current, stack));
-      }
-    }
-    return true;
+    return _hasReadySourceFiltersRecursive(
+      layer,
+      new Set<MapLayer.Id>(),
+      stack,
+    );
   },
 
   /**

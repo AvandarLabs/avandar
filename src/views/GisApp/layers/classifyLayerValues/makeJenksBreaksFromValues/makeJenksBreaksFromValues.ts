@@ -77,13 +77,18 @@ function _backtrackCuts(
   cutRows: readonly Int32Array[],
   classCount: number,
 ): readonly number[] {
-  const cuts: number[] = [];
-  let end = values.length;
-  for (let classIndex = classCount; classIndex > 1; classIndex -= 1) {
-    const start = cutRows[classIndex - 1]![end]!;
-    cuts.unshift(values[start]!);
-    end = start;
-  }
+  const { cuts } = Array.from(
+    { length: Math.max(0, classCount - 1) },
+    (_, offset) => {
+      return classCount - offset;
+    },
+  ).reduce<{ cuts: number[]; end: number }>(
+    (state, classIndex) => {
+      const start = cutRows[classIndex - 1]![state.end]!;
+      return { cuts: [values[start]!, ...state.cuts], end: start };
+    },
+    { cuts: [], end: values.length },
+  );
   return [...new Set(cuts)];
 }
 

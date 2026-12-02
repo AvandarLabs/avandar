@@ -5,26 +5,20 @@ import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecF
 import { makeDisputedCasingLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeDisputedCasingLayerSpecFromMapLayer";
 import { makeFillLayerSpecsFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeFillLayerSpecsFromMapLayer";
 import { makeHeatmapLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeHeatmapLayerSpecFromMapLayer";
+import { CLUSTER_AUTO_THRESHOLD } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
 import {
-  CLUSTER_AUTO_THRESHOLD,
-  SELECTED_STROKE_COLOR,
-} from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.constants";
+  makeCircleLayerSpecFromMapLayer,
+  makeLineLayerSpecFromMapLayer,
+} from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makePointAndLineLayerSpecs";
 import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { SensitivityViolationError } from "@/views/GisApp/layers/SensitivityViolationError";
 import type { LayerStats } from "@/views/GisApp/layers/getLayerStatsFromFeatureCollection/getLayerStatsFromFeatureCollection";
 import type { ClusterCountSource } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeClusterLayerSpecsFromMapLayer";
 import type { CreateMapLayerSpecInput } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer.types";
 import type {
-  CircleRadiusValue,
   MapLayerSpec,
   MapSpec,
 } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/MapSpec.types";
-import type { ExpressionSpecification } from "maplibre-gl";
-
-type ProportionalSymbol = Extract<
-  MapLayer.Symbology,
-  { type: "proportionalSymbol" }
->;
 
 type MakeLayerSpecFromMapLayerInput = {
   layer: MapLayer.T;
@@ -44,148 +38,6 @@ type MakeLayerSpecFromMapLayerInput = {
   isAggregated?: boolean;
 };
 
-/** Applies the selected scale to a numeric span. */
-function _getScaledSpan({
-  scale,
-  span,
-}: Readonly<{
-  scale: ProportionalSymbol["scale"];
-  span: number;
-}>): number {
-  return matchLiteral(scale, {
-    sqrt: () => {
-      return Math.sqrt(span);
-    },
-    linear: () => {
-      return span;
-    },
-  });
-}
-
-/** Builds the MapLibre expression that scales a source value from zero. */
-function _buildScaledValueExpression({
-  scale,
-  valueColumnName,
-  minimum,
-}: {
-  scale: ProportionalSymbol["scale"];
-  valueColumnName: string;
-  minimum: number;
-}): ExpressionSpecification {
-  const normalized: ExpressionSpecification = [
-    "max",
-    0,
-    ["-", ["to-number", ["get", valueColumnName], 0], minimum],
-  ];
-  return matchLiteral(scale, {
-    sqrt: (): ExpressionSpecification => {
-      return ["sqrt", normalized];
-    },
-    linear: (): ExpressionSpecification => {
-      return normalized;
-    },
-  });
-}
-
-/**
- * Builds the `circle-radius` value. A flat circle is a constant; a
- * proportional symbol interpolates on the square root of the value, which
- * approximates area-proportional scaling (the `minRadius` floor keeps the
- * relationship from being exact).
- */
-function _buildCircleRadius({
-  symbology,
-  stats,
-  valueColumnName,
-}: {
-  symbology: MapLayer.Symbology;
-  stats: LayerStats;
-  valueColumnName: string | undefined;
-}): CircleRadiusValue {
-  if (symbology.type === "circle") {
-    return symbology.radius;
-  }
-  if (symbology.type !== "proportionalSymbol") {
-    throw new Error("Point symbology is required");
-  }
-  const { valueDomain } = stats;
-  if (!valueColumnName || !valueDomain || valueDomain[0] === valueDomain[1]) {
-    return symbology.minRadius;
-  }
-  const [minimum, maximum] = valueDomain;
-  const scaledValue = _buildScaledValueExpression({
-    scale: symbology.scale,
-    valueColumnName,
-    minimum,
-  });
-  return [
-    "interpolate",
-    ["linear"],
-    scaledValue,
-    0,
-    symbology.minRadius,
-    _getScaledSpan({ scale: symbology.scale, span: maximum - minimum }),
-    symbology.maxRadius,
-  ];
-}
-
-/** Creates the MapLibre circle layer for one persisted map layer. */
-function _buildCircleLayerSpec({
-  layer,
-  stats,
-  valueColumnName,
-  sourceId,
-}: Readonly<CreateMapLayerSpecInput>): MapLayerSpec {
-  const { symbology } = layer;
-  if (symbology.type !== "circle" && symbology.type !== "proportionalSymbol") {
-    throw new Error("Point symbology is required");
-  }
-  return {
-    id: MapLayerIds.toLayerId(layer.id),
-    type: "circle",
-    source: sourceId,
-    paint: {
-      "circle-radius": _buildCircleRadius({
-        symbology,
-        stats,
-        valueColumnName,
-      }),
-      "circle-color": makeColorExpressionFromColor(symbology.color),
-      "circle-opacity": 0.8,
-      "circle-stroke-width": symbology.stroke.width,
-      "circle-stroke-color": [
-        "case",
-        ["boolean", ["feature-state", "isSelected"], false],
-        SELECTED_STROKE_COLOR,
-        symbology.stroke.color,
-      ],
-    },
-    ...(layer.isVisible ? {} : { layout: { visibility: "none" } }),
-  };
-}
-
-/** Creates the MapLibre line layer for one persisted map layer. */
-function _buildLineLayerSpec(options: {
-  layer: MapLayer.T;
-  sourceId: string;
-}): MapLayerSpec {
-  const { layer, sourceId } = options;
-  const symbology = layer.symbology;
-  if (symbology.type !== "line") {
-    throw new Error("Line symbology is required");
-  }
-  return {
-    id: MapLayerIds.toLayerId(layer.id),
-    type: "line",
-    source: sourceId,
-    paint: {
-      "line-color": makeColorExpressionFromColor(symbology.color),
-      "line-width": symbology.stroke.width,
-    },
-    ...(layer.isVisible ? {} : { layout: { visibility: "none" } }),
-  };
-}
-
 /** Makes the paint layers matching the configured geometry symbology. */
 function _makeMapLayerSpecs(
   options: Readonly<CreateMapLayerSpecInput>,
@@ -199,7 +51,7 @@ function _makeMapLayerSpecs(
     },
     line: () => {
       return [
-        _buildLineLayerSpec({
+        makeLineLayerSpecFromMapLayer({
           layer: options.layer,
           sourceId: options.sourceId,
         }),
@@ -225,10 +77,10 @@ function _makeMapLayerSpecs(
       return [makeHeatmapLayerSpecFromMapLayer(options)];
     },
     circle: () => {
-      return [_buildCircleLayerSpec(options)];
+      return [makeCircleLayerSpecFromMapLayer(options)];
     },
     proportionalSymbol: () => {
-      return [_buildCircleLayerSpec(options)];
+      return [makeCircleLayerSpecFromMapLayer(options)];
     },
   });
 }
@@ -300,6 +152,63 @@ function _shouldPaintAsClusters(options: {
   );
 }
 
+function _buildLayerSourceSpec(
+  options: Readonly<{
+    featureCollection: GeoJSON.FeatureCollection;
+    symbology: MapLayer.Symbology;
+    paintsAsClusters: boolean;
+    isAggregated: boolean;
+  }>,
+): MapSpec["sources"][string] {
+  const { featureCollection, symbology, paintsAsClusters, isAggregated } =
+    options;
+  if (!paintsAsClusters || isAggregated) {
+    return { type: "geojson", data: featureCollection };
+  }
+  return {
+    type: "geojson",
+    data: featureCollection,
+    cluster: true,
+    clusterRadius:
+      symbology.type === "cluster"
+        ? symbology.radiusPx
+        : MapLayer.defaultClusterRadiusPx,
+    clusterMaxZoom: 14,
+  };
+}
+
+function _buildPaintLayerSpecs(
+  options: Readonly<{
+    layer: MapLayer.T;
+    stats: LayerStats;
+    valueColumnName: string | undefined;
+    sourceId: string;
+    countSource: ClusterCountSource;
+    paintsAsClusters: boolean;
+  }>,
+): MapLayerSpec[] {
+  const { layer, stats, valueColumnName, sourceId, countSource } = options;
+  const autoClusterPaint =
+    options.paintsAsClusters && _isAutoClusterableSymbology(layer.symbology)
+      ? _getAutoClusterPaint(layer.symbology)
+      : undefined;
+  if (autoClusterPaint !== undefined) {
+    return makeClusterLayerSpecsFromMapLayer({
+      layer,
+      sourceId,
+      countSource,
+      paint: autoClusterPaint,
+    });
+  }
+  return _makeMapLayerSpecs({
+    layer,
+    stats,
+    valueColumnName,
+    sourceId,
+    countSource,
+  });
+}
+
 /**
  * Turns one layer plus its data into MapLibre sources and layers.
  *
@@ -329,21 +238,17 @@ function _shouldPaintAsClusters(options: {
  * @throws SensitivityViolationError when the layer's policy forbids drawing
  * it as individual symbols.
  */
-export function makeLayerSpecFromMapLayer({
-  layer,
-  featureCollection,
-  stats,
-  valueColumnName,
-  canvas,
-  isAggregated = false,
-}: Readonly<MakeLayerSpecFromMapLayerInput>): MapSpec {
+export function makeLayerSpecFromMapLayer(
+  input: Readonly<MakeLayerSpecFromMapLayerInput>,
+): MapSpec {
+  const { layer, featureCollection, stats, valueColumnName, canvas } = input;
+  const isAggregated = input.isAggregated ?? false;
   if (
     layer.sensitivity.mode === "aggregateOnly" &&
     layer.symbology.type !== "fill"
   ) {
     throw new SensitivityViolationError("aggregateOnlyLayerSpec", layer.name);
   }
-
   const { symbology } = layer;
   const countSource: ClusterCountSource = isAggregated
     ? "aggregatedRows"
@@ -353,48 +258,23 @@ export function makeLayerSpecFromMapLayer({
     featureCount: featureCollection.features.length,
     isAggregated,
   });
-  const autoClusterPaint =
-    paintsAsClusters && _isAutoClusterableSymbology(symbology)
-      ? _getAutoClusterPaint(symbology)
-      : undefined;
-
   const sourceId = MapLayerIds.toSourceId(layer.id);
-  const layerSpecs =
-    autoClusterPaint !== undefined
-      ? makeClusterLayerSpecsFromMapLayer({
-          layer,
-          sourceId,
-          countSource,
-          paint: autoClusterPaint,
-        })
-      : _makeMapLayerSpecs({
-          layer,
-          stats,
-          valueColumnName,
-          sourceId,
-          countSource,
-        });
+  const layerSpecs = _buildPaintLayerSpecs({
+    layer, stats, valueColumnName, sourceId, countSource, paintsAsClusters,
+  });
   const casingSpecs = makeDisputedCasingLayerSpecFromMapLayer({
     layer,
     sourceId,
     canvas: canvas ?? "light",
   });
-
   return {
     sources: {
-      [sourceId]:
-        paintsAsClusters && !isAggregated
-          ? {
-              type: "geojson",
-              data: featureCollection,
-              cluster: true,
-              clusterRadius:
-                symbology.type === "cluster"
-                  ? symbology.radiusPx
-                  : MapLayer.defaultClusterRadiusPx,
-              clusterMaxZoom: 14,
-            }
-          : { type: "geojson", data: featureCollection },
+      [sourceId]: _buildLayerSourceSpec({
+        featureCollection,
+        symbology,
+        paintsAsClusters,
+        isAggregated,
+      }),
     },
     layers: [...layerSpecs, ...casingSpecs],
   };

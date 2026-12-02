@@ -78,6 +78,28 @@ function _getFeatureId(options: {
   return String(reservedId ?? options.feature.id ?? options.index);
 }
 
+function _buildCategoryLegendEntries(
+  color: Extract<MapLayer.Color, { type: "categorical" }>,
+  counts: readonly number[],
+  noDataCount: number,
+): MapLayer.LegendEntry[] {
+  const entries: MapLayer.LegendEntry[] = color.categories.map(
+    (category, index) => {
+      return { type: "value", ...category, count: counts[index] ?? 0 };
+    },
+  );
+  entries.push({
+    type: "value",
+    color: color.other.color,
+    label: color.other.label,
+    count: counts.at(-1) ?? 0,
+  });
+  if (noDataCount > 0) {
+    entries.push({ type: "noData", ...color.noData, count: noDataCount });
+  }
+  return entries;
+}
+
 /** Classifies configured categories in author order, followed by Other. */
 function _classifyCategories(options: {
   layer: MapLayer.T;
@@ -107,24 +129,10 @@ function _classifyCategories(options: {
     classIndexes.set(_getFeatureId({ feature, index }), classIndex);
     counts[classIndex] = (counts[classIndex] ?? 0) + 1;
   });
-  const entries: MapLayer.LegendEntry[] = color.categories.map(
-    (category, index) => {
-      return { type: "value", ...category, count: counts[index] ?? 0 };
-    },
-  );
-  entries.push({
-    type: "value",
-    color: color.other.color,
-    label: color.other.label,
-    count: counts.at(-1) ?? 0,
-  });
-  if (noDataCount > 0) {
-    entries.push({ type: "noData", ...color.noData, count: noDataCount });
-  }
   return {
     breaks: [],
     classIndexByFeatureId: classIndexes,
-    entries,
+    entries: _buildCategoryLegendEntries(color, counts, noDataCount),
     valueDomain: undefined,
   };
 }
