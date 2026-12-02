@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Checkbox, Stack, Text } from "@mantine/core";
 import { CaseTypeDraftManualEntryInput } from "./CaseTypeDraftManualEntryInput";
-import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type Props = {
   editor: CaseTypeDraftEditor;

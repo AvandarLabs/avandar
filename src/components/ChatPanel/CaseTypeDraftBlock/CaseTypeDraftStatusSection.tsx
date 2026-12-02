@@ -3,7 +3,7 @@ import { Button, Group, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { StatusSetEditor } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor";
 import { CaseTypeDraftStatusList } from "./CaseTypeDraftStatusList";
-import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type Props = {
   editor: CaseTypeDraftEditor;

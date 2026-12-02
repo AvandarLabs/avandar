@@ -3,7 +3,7 @@ import { CaseTypeDraftCardBody } from "./CaseTypeDraftCardBody";
 import { CaseTypeDraftCardFooter } from "./CaseTypeDraftCardFooter";
 import { CaseTypeDraftCardHeader } from "./CaseTypeDraftCardHeader";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
 
 type Props = {

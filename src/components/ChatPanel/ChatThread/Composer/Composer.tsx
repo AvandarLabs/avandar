@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { ChatContextTray } from "@/components/ChatPanel/ChatThread/ChatContextTray/ChatContextTray";
-import { ChatComposerEditor } from "@/components/ChatPanel/ChatThread/Composer/ChatComposerEditor";
+import { ChatComposerEditor } from "@/components/ChatPanel/ChatThread/Composer/ChatComposerEditor/ChatComposerEditor";
 import { ChatTextareaComposer } from "@/components/ChatPanel/ChatThread/Composer/ChatTextareaComposer";
 import { OfflineModeControl } from "@/components/ChatPanel/OfflineModeControl/OfflineModeControl";
 import { useChatPageContext } from "@/components/ChatPanel/useChatPageContext";

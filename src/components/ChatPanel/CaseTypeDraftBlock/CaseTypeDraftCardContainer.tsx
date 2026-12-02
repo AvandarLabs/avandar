@@ -7,7 +7,7 @@ import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPer
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { CaseTypeDraftCard } from "./CaseTypeDraftCard";
 import { useCaseTypeDraftCreation } from "./useCaseTypeDraftCreation";
-import { useCaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import { useCaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ChatProposedCaseType } from "$/types/chat.types";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";

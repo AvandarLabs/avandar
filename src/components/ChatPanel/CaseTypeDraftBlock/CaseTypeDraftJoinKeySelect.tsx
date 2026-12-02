@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
-import type { CaseTypeDraftSourceGroup } from "./useCaseTypeDraftEditor";
+import type { CaseTypeDraftSourceGroup } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type CatalogColumn = {
   id: string;

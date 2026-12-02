@@ -1,7 +1,7 @@
 import { CaseTypeDraftDatasetPicker } from "./CaseTypeDraftDatasetPicker";
 import { CaseTypeDraftSourceSection } from "./CaseTypeDraftSourceSection";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
 
 type Props = {
