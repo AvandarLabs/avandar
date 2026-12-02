@@ -32,7 +32,7 @@ function _buildIntervalOptions(
   });
 }
 
-function _findInterval(value: string): EpicurveInterval | undefined {
+function _findInterval(value: unknown): EpicurveInterval | undefined {
   return INTERVALS.find((interval) => {
     return interval === value;
   });
