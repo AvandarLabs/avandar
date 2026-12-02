@@ -13,6 +13,7 @@ import { getPlanChangeQueriesToInvalidate } from "@/views/WorkspaceSettingsPage/
 import { getBillingActionFromSelectedPlan } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/getBillingActionFromSelectedPlan";
 import { goToPolarCheckout } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/goToPolarCheckout";
 import { useChangePlanModal } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { SubscriptionPlan } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/SubscriptionPlan.types";
 
@@ -33,7 +34,7 @@ async function _launchPolarCheckout(params: {
   router: ReturnType<typeof useRouter>;
   workspaceId: Workspace.Id;
   workspaceSlug: string;
-  userId: string;
+  userId: User.Id;
   email: string;
   currentSubscription: Workspace.WithSubscription["subscription"];
   selectedPlan: SubscriptionPlan;
@@ -62,7 +63,7 @@ async function _launchPolarCheckout(params: {
 type ExecuteBillingActionParams = {
   billingAction: ReturnType<typeof getBillingActionFromSelectedPlan>;
   options: Options;
-  userId: string;
+  userId: User.Id;
   email: string;
   router: ReturnType<typeof useRouter>;
   updateErrorMsg: string;

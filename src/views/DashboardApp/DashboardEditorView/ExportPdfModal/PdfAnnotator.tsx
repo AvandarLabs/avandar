@@ -36,8 +36,11 @@ function usePdfAnnotatorState(props: Props) {
   const { baseCanvas, isCapturing } = usePdfDashboardCapture(
     props.sourceElement,
   );
-  const { displayWidth, displayHeight } = _getDisplaySize(baseCanvas);
-  const canvasState = usePdfAnnotationCanvasState(baseCanvas, displayWidth);
+  const { displayWidth, displayHeight } = _getDisplaySize(baseCanvas ?? null);
+  const canvasState = usePdfAnnotationCanvasState(
+    baseCanvas ?? null,
+    displayWidth,
+  );
   const { isExporting, exportPdf } = useAnnotatedPdfExport({
     sourceElement: props.sourceElement,
     overlayRef: canvasState.overlayRef,

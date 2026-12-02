@@ -37,7 +37,9 @@ export function SelectedAttributesList({
             orientation="vertical"
             data={attributeItems}
             value={selectedAttributeId}
-            onChange={onSelectAttribute}
+            onChange={(value) => {
+              onSelectAttribute(value as ConceptAttributeId);
+            }}
           />
         </ScrollArea>
       )}

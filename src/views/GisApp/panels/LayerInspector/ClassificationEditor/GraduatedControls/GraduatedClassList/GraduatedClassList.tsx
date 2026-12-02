@@ -30,7 +30,7 @@ function _updateClassColor(
 function _updateClassLabel(
   onLayerChange: LayerChangeHandler,
   classIndex: number,
-  label: string | undefined,
+  label: string,
 ): void {
   onLayerChange((current) => {
     return MapLayerUpdates.withClassLabel({

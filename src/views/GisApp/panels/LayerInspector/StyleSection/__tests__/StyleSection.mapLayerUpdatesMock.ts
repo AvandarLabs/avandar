@@ -26,7 +26,7 @@ function _applySymbologyType(
         color: baseSymbology.color,
         stroke: baseSymbology.stroke,
       },
-    };
+    } as MapLayer.T;
   }
   return {
     ...layer,
@@ -39,7 +39,7 @@ function _applySymbologyType(
       color: baseSymbology.color,
       stroke: baseSymbology.stroke,
     },
-  };
+  } as MapLayer.T;
 }
 
 function _patchSymbology(

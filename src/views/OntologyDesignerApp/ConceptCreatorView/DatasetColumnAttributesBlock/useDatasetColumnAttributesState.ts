@@ -24,7 +24,7 @@ type DatasetColumnEntry = {
 export type DatasetColumnAttributesState = {
   allDatasets: readonly DatasetWithColumns[] | undefined;
   addedColumns: DatasetColumn.Id[];
-  addedAttributes: AttributeFormValues[];
+  addedAttributes: readonly AttributeFormValues[];
   attributeItems: SegmentedControlItem[];
   sourceDatasets: ConceptFormValues["sourceDatasets"];
   labelAttributeId: ConceptFormValues["labelAttributeId"];
@@ -187,7 +187,7 @@ function useAddDatasetColumnAttribute(
 
 function useRemoveDatasetColumnAttribute(options: {
   conceptForm: ConceptFormType;
-  addedAttributes: AttributeFormValues[];
+  addedAttributes: readonly AttributeFormValues[];
   selectedAttributeId: ConceptAttributeId | undefined;
   setSelectedAttributeId: (id: ConceptAttributeId | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
@@ -223,7 +223,9 @@ function useRemoveDatasetColumnAttribute(options: {
   ]);
 }
 
-function useDatasetColumnLookups(addedAttributes: AttributeFormValues[]) {
+function useDatasetColumnLookups(
+  addedAttributes: readonly AttributeFormValues[],
+) {
   const [allDatasets] = DatasetClient.useGetAllDatasetsWithColumns();
   const datasetColumnLookup = useMemo(() => {
     return _buildDatasetColumnLookup(allDatasets);
@@ -251,6 +253,36 @@ function useDatasetColumnLookups(addedAttributes: AttributeFormValues[]) {
   };
 }
 
+function _findSelectedAttribute(
+  addedAttributes: readonly AttributeFormValues[],
+  selectedAttributeId: ConceptAttributeId | undefined,
+): AttributeFormValues | undefined {
+  return selectedAttributeId
+    ? addedAttributes.find(propEq("id", selectedAttributeId))
+    : undefined;
+}
+
+function useDatasetColumnAttributeActions(options: {
+  conceptForm: ConceptFormType;
+  conceptId: ConceptId;
+  addedAttributes: readonly AttributeFormValues[];
+  datasetColumnLookup: Record<DatasetColumn.Id, DatasetColumnEntry>;
+  selectedDatasetColumnId: DatasetColumn.Id | undefined;
+  selectedAttributeId: ConceptAttributeId | undefined;
+  setSelectedAttributeId: (id: ConceptAttributeId | undefined) => void;
+  updateAttributeToColumnMap: AttributeMapUpdater;
+}): {
+  addDatasetColumnAsAttribute: () => void;
+  removeAttribute: () => void;
+} {
+  const addDatasetColumnAsAttribute = useAddDatasetColumnAttribute({
+    ...options,
+    addedCount: options.addedAttributes.length,
+  });
+  const removeAttribute = useRemoveDatasetColumnAttribute(options);
+  return { addDatasetColumnAsAttribute, removeAttribute };
+}
+
 /**
  * Manages dataset column selection, attribute addition/removal, and key-field
  * locking for `DatasetColumnAttributesBlock`.
@@ -259,45 +291,38 @@ export function useDatasetColumnAttributesState(
   conceptForm: ConceptFormType,
   conceptId: ConceptId,
 ): DatasetColumnAttributesState {
-  const [selectedDatasetColumnId, setSelectedDatasetColumnId] = useState<
-    DatasetColumn.Id | undefined
-  >();
-  const [selectedAttributeId, setSelectedAttributeId] = useState<
-    ConceptAttributeId | undefined
-  >();
+  const [selectedDatasetColumnId, setSelectedDatasetColumnId] =
+    useState<DatasetColumn.Id>();
+  const [selectedAttributeId, setSelectedAttributeId] =
+    useState<ConceptAttributeId>();
   const values = conceptForm.getValues();
   const addedAttributes = values.datasetColumnAttributes;
   const lookups = useDatasetColumnLookups(addedAttributes);
-  const addDatasetColumnAsAttribute = useAddDatasetColumnAttribute({
+  const actions = useDatasetColumnAttributeActions({
     conceptForm,
     conceptId,
-    addedCount: addedAttributes.length,
+    addedAttributes,
     datasetColumnLookup: lookups.datasetColumnLookup,
     selectedDatasetColumnId,
-    setSelectedAttributeId,
-    updateAttributeToColumnMap: lookups.updateAttributeToColumnMap,
-  });
-  const removeAttribute = useRemoveDatasetColumnAttribute({
-    conceptForm,
-    addedAttributes,
     selectedAttributeId,
     setSelectedAttributeId,
     updateAttributeToColumnMap: lookups.updateAttributeToColumnMap,
   });
   useKeyFieldWatch(conceptForm);
-
   return {
     ...lookups,
+    ...actions,
     addedAttributes,
     sourceDatasets: values.sourceDatasets,
     labelAttributeId: values.labelAttributeId,
     identifierColumnIds: _getIdentifierColumnIds(values.sourceDatasets),
     selectedDatasetColumnId,
     selectedAttributeId,
-    selectedAttribute: addedAttributes.find(propEq("id", selectedAttributeId)),
+    selectedAttribute: _findSelectedAttribute(
+      addedAttributes,
+      selectedAttributeId,
+    ),
     setSelectedDatasetColumnId,
     setSelectedAttributeId,
-    addDatasetColumnAsAttribute,
-    removeAttribute,
   };
 }

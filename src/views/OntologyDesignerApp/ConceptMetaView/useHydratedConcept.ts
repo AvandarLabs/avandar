@@ -4,12 +4,12 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { AttributeMapping } from "$/models/ontology/AttributeMapping/AttributeMapping.types";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
-import type { ConceptAttributeMapping } from "$/models/ontology/ConceptAttributeMapping/ConceptAttributeMapping";
 
 function _getDatasetIdsFromMappings(
-  mappings: readonly ConceptAttributeMapping.T[] | undefined,
+  mappings: readonly AttributeMapping[] | undefined,
 ): DatasetId[] {
   const datasetIds = new Set<DatasetId>();
   mappings?.forEach((mapping) => {
@@ -24,7 +24,7 @@ function _buildHydratedConcept(options: {
   concept: Concept.T;
   datasets: Dataset.T[] | undefined;
   conceptAttributes: readonly ConceptAttribute.T[] | undefined;
-  mappings: readonly ConceptAttributeMapping.T[] | undefined;
+  mappings: readonly AttributeMapping[] | undefined;
 }): Concept.T<"Full"> {
   const { concept, datasets, conceptAttributes, mappings } = options;
   return {

@@ -43,12 +43,12 @@ function useProfileViewState() {
 export function ProfileView(): JSX.Element {
   const { t } = useLingui();
   const state = useProfileViewState();
-  const isReady = state.user && state.userProfile && !state.isProfileLoading;
+  const { user, userProfile, workspace } = state;
 
   return (
     <AppSlate title={t`Profile`}>
       <Container size={560} py="xxxl">
-        {isReady ? (
+        {user && userProfile && !state.isProfileLoading ? (
           <Stack gap="xxl">
             <Stack gap={4}>
               <Title order={2}>
@@ -56,20 +56,20 @@ export function ProfileView(): JSX.Element {
               </Title>
               <Text c="dimmed" size="sm">
                 <Trans>
-                  Manage how you appear in {state.workspace.name} and the
-                  account you use to sign in.
+                  Manage how you appear in {workspace.name} and the account you
+                  use to sign in.
                 </Trans>
               </Text>
             </Stack>
             <DisplayNameSection
-              profileId={state.userProfile.profileId}
-              workspaceId={state.userProfile.workspaceId}
-              currentDisplayName={state.userProfile.displayName}
-              workspaceName={state.workspace.name}
+              profileId={userProfile.profileId}
+              workspaceId={userProfile.workspaceId}
+              currentDisplayName={userProfile.displayName}
+              workspaceName={workspace.name}
               isInMultipleWorkspaces={state.isInMultipleWorkspaces}
             />
             <Divider />
-            <EmailSection email={state.user.email ?? ""} />
+            <EmailSection email={user.email ?? ""} />
             <Divider />
             <PasswordSection onChangePassword={state.onChangePassword} />
             <TutorialSection />

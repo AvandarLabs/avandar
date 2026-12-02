@@ -1,8 +1,10 @@
 import { mapSemanticColors } from "@/views/GisApp/basemap/mapColors";
 import type { LayerSpecification, Map as MapLibreMap } from "maplibre-gl";
 
+type PaintPropertyName = Parameters<MapLibreMap["setPaintProperty"]>[1];
+
 const EXACT_LAYER_PAINT_PROPERTIES: ReadonlyArray<
-  readonly [layerId: string, property: string, color: string]
+  readonly [layerId: string, property: PaintPropertyName, color: string]
 > = [
   ["water", "fill-color", mapSemanticColors.water],
   ["waterway", "line-color", mapSemanticColors.waterway],

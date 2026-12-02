@@ -116,7 +116,7 @@ it.each(["hook", "explicit"])(
 function _createHydratedStaleClient(
   props: Extract<ReturnType<typeof _createProps>, { columnBindingVersion: 1 }>,
   shape: string,
-): QueryClient {
+): InstanceType<typeof QueryClient> {
   const registry = props.columnBindings;
   const oldClient = new QueryClient();
   oldClient.setQueryData(

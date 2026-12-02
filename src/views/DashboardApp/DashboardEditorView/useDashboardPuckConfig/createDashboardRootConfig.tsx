@@ -72,7 +72,7 @@ function _createRootHeaderFields(i18n: I18n) {
 
 function _createRootFields(
   options: Readonly<CreateDashboardRootConfigOptions>,
-): AvaPageConfig["root"]["fields"] {
+): NonNullable<AvaPageConfig["root"]>["fields"] {
   const { i18n, themeOptions, typographyOptions } = options;
   const paddingOptions = _createPaddingSelectOptions(i18n);
   return {

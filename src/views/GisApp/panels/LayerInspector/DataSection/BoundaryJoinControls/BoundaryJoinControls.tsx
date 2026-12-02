@@ -5,6 +5,7 @@ import { BoundaryJoinKeyFields } from "@/views/GisApp/panels/LayerInspector/Data
 import { BoundarySourceControls } from "@/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundarySourceControls";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { BoundarySourceOption } from "@/views/GisApp/panels/LayerInspector/DataSection/useBoundarySourceOptions/useBoundarySourceOptions";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
@@ -34,7 +35,7 @@ function _applyJoin(options: {
 
 function _getDataSourceId(
   layer: MapLayer.T,
-): ReturnType<typeof Model.getTypedId> | undefined {
+): Model.TypedId<QueryDataSource.T> | undefined {
   return layer.source.dataSource
     ? Model.getTypedId(layer.source.dataSource)
     : undefined;

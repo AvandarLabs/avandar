@@ -148,7 +148,7 @@ function _makeSeatBasedPlan(params: {
   basePlanName: string;
   featurePlan: FeaturePlan;
   price: Extract<AvaPolarProduct["prices"][number], { amountType: "seat_based" }>;
-}): SubscriptionPlan | undefined {
+}) {
   const { product, basePlanName, featurePlan, price } = params;
   const firstTier = price.seatTiers[0];
   const { recurringInterval } = product;
@@ -180,7 +180,7 @@ function _makeCustomPlan(params: {
   product: AvaPolarProduct;
   basePlanName: string;
   featurePlan: FeaturePlan;
-}): SubscriptionPlan | undefined {
+}) {
   const { product, basePlanName, featurePlan } = params;
   const { recurringInterval } = product;
   if (recurringInterval !== "month" && recurringInterval !== "year") {

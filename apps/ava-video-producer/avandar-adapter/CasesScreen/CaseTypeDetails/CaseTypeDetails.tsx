@@ -1,6 +1,6 @@
 import { Paper } from "@avandar/ui";
 import { Container, Stack, Title } from "@mantine/core";
-import { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList";
+import { CaseTypeAttributesList } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributesList";
 import { CaseTypeHeader } from "./CaseTypeHeader";
 import type { ComponentProps, ReactNode } from "react";
 

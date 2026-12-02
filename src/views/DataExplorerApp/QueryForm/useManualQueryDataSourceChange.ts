@@ -6,7 +6,7 @@ import { shouldAutoLimitLargeDataset } from "@/views/DataExplorerApp/manualQuery
 import { LARGE_DATASET_LIMIT_HINT_VISIBLE_MS } from "@/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource.types";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
-import type { Workspace } from "$/models/workspaces/Workspace/Workspace";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ManualQueryFormHandlers } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
 
 type Result = {
