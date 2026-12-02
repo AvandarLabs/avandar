@@ -5,6 +5,7 @@ import { UserClient } from "@/clients/UserClient";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChangeEvent, FormEvent } from "react";
 
 type Props = {
   profileId: UserProfile.Id;
@@ -14,14 +15,12 @@ type Props = {
   isInMultipleWorkspaces: boolean;
 };
 
-/** Edits the user's workspace-scoped display name. */
-export function DisplayNameSection({
-  profileId,
-  workspaceId,
-  currentDisplayName,
-  workspaceName,
-  isInMultipleWorkspaces,
-}: Props): JSX.Element {
+function useDisplayNameForm(options: {
+  profileId: UserProfile.Id;
+  workspaceId: Workspace.Id;
+  currentDisplayName: string;
+}) {
+  const { profileId, workspaceId, currentDisplayName } = options;
   const [value, setValue] = useState(currentDisplayName);
   const trimmed = value.trim();
   const isDirty = trimmed !== currentDisplayName;
@@ -44,6 +43,33 @@ export function DisplayNameSection({
     },
   });
 
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isDirty || trimmed.length === 0 || isSaving) {
+      return;
+    }
+    saveProfile({ profileId, data: { displayName: trimmed } });
+  };
+
+  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setValue(event.currentTarget.value);
+  };
+
+  return {
+    value,
+    isSaving,
+    isSubmitDisabled: !isDirty || trimmed.length === 0,
+    onChange,
+    onSubmit,
+  };
+}
+
+/** Edits the user's workspace-scoped display name. */
+export function DisplayNameSection(props: Readonly<Props>): JSX.Element {
+  const { workspaceName, isInMultipleWorkspaces } = props;
+  const { t } = useLingui();
+  const form = useDisplayNameForm(props);
+
   return (
     <Stack gap="xs">
       <Stack gap={2}>
@@ -54,30 +80,20 @@ export function DisplayNameSection({
           <Trans>The name other members see in {workspaceName}.</Trans>
         </Text>
       </Stack>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!isDirty || trimmed.length === 0 || isSaving) {
-            return;
-          }
-          saveProfile({ profileId, data: { displayName: trimmed } });
-        }}
-      >
+      <form onSubmit={form.onSubmit}>
         <Group gap="xs" align="flex-start" wrap="nowrap">
           <TextInput
             flex={1}
-            value={value}
-            onChange={(event) => {
-              setValue(event.currentTarget.value);
-            }}
+            value={form.value}
+            onChange={form.onChange}
             placeholder={t`Your name`}
             aria-label={t`Display name`}
             maxLength={80}
           />
           <Button
             type="submit"
-            loading={isSaving}
-            disabled={!isDirty || trimmed.length === 0}
+            loading={form.isSaving}
+            disabled={form.isSubmitDisabled}
           >
             <Trans>Save</Trans>
           </Button>

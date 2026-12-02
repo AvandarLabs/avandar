@@ -10,8 +10,7 @@ type Props = {
   email: string;
 };
 
-/** Displays the sign-in email and an explicit email-change form. */
-export function EmailSection({ email }: Props): JSX.Element {
+function useUpdateEmailForm() {
   const [isEditing, toggleEditing] = useToggleBoolean(false);
   const { t } = useLingui();
   const [sendUpdateEmailRequest, isUpdateEmailPending] = useMutation({
@@ -30,6 +29,19 @@ export function EmailSection({ email }: Props): JSX.Element {
       });
     },
   });
+  const onSubmitEmail = (updatedEmail: string) => {
+    if (!isUpdateEmailPending) {
+      sendUpdateEmailRequest(updatedEmail);
+    }
+  };
+  return { isEditing, toggleEditing, isUpdateEmailPending, onSubmitEmail };
+}
+
+/** Displays the sign-in email and an explicit email-change form. */
+export function EmailSection({ email }: Props): JSX.Element {
+  const { t } = useLingui();
+  const { isEditing, toggleEditing, isUpdateEmailPending, onSubmitEmail } =
+    useUpdateEmailForm();
 
   return (
     <Stack gap="xs">
@@ -54,11 +66,7 @@ export function EmailSection({ email }: Props): JSX.Element {
           minLength={3}
           placeholder={t`you@example.com`}
           onCancel={toggleEditing}
-          onSubmit={(updatedEmail) => {
-            if (!isUpdateEmailPending) {
-              sendUpdateEmailRequest(updatedEmail);
-            }
-          }}
+          onSubmit={onSubmitEmail}
         />
       ) : (
         <Group justify="space-between" wrap="nowrap" gap="md">
