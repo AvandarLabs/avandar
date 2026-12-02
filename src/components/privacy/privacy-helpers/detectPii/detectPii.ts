@@ -226,22 +226,20 @@ function _passesLuhn(digits: string): boolean {
   if (digits.length < 13 || digits.length > 19) {
     return false;
   }
-  let sum = 0;
-  let alt = false;
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let digitValue = digits.charCodeAt(i) - 48;
-    if (digitValue < 0 || digitValue > 9) {
-      return false;
-    }
-    if (alt) {
-      digitValue *= 2;
-      if (digitValue > 9) {
-        digitValue -= 9;
-      }
-    }
-    sum += digitValue;
-    alt = !alt;
+  const digitValues = Array.from(digits, (character) => {
+    return character.charCodeAt(0) - 48;
+  });
+  if (
+    digitValues.some((digitValue) => {
+      return digitValue < 0 || digitValue > 9;
+    })
+  ) {
+    return false;
   }
+  const sum = digitValues.reverse().reduce((total, digitValue, index) => {
+    const doubled = index % 2 === 1 ? digitValue * 2 : digitValue;
+    return total + (doubled > 9 ? doubled - 9 : doubled);
+  }, 0);
   return sum % 10 === 0;
 }
 
@@ -280,36 +278,32 @@ function _detectFromContent(values: readonly unknown[]): PiiPatternHit[] {
   const hits: PiiPatternHit[] = [];
   const seen = new Set<string>();
 
-  for (const value of values) {
+  values.forEach((value) => {
     if (value == null) {
-      continue;
+      return;
     }
     const text = String(value);
     if (text.length === 0) {
-      continue;
+      return;
     }
 
-    for (const pattern of CONTENT_PATTERNS) {
+    CONTENT_PATTERNS.forEach((pattern) => {
       const match = pattern.regex.exec(text);
-      if (!match) {
-        continue;
+      if (!match || (pattern.validate && !pattern.validate(match[0]))) {
+        return;
       }
-      if (pattern.validate && !pattern.validate(match[0])) {
-        continue;
+      if (seen.has(pattern.label)) {
+        return;
       }
-      const dedupeKey = `${pattern.label}`;
-      if (seen.has(dedupeKey)) {
-        continue;
-      }
-      seen.add(dedupeKey);
+      seen.add(pattern.label);
       hits.push({
         layer: "content",
         category: pattern.category,
         label: pattern.label,
         sampleValue: match[0].slice(0, 80),
       });
-    }
-  }
+    });
+  });
 
   return hits;
 }
