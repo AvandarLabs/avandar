@@ -19,14 +19,9 @@ type Props = {
  * The editable parts of one status row: its name, what it means, and
  * whether new records start in it.
  */
-export function StatusSetEditorFields({
-  status,
-  displayName,
-  isDefault,
-  radioName,
-  nameError,
-  actions,
-}: Readonly<Props>): ReactNode {
+export function StatusSetEditorFields(props: Readonly<Props>): ReactNode {
+  const { status, displayName, isDefault, radioName, nameError, actions } =
+    props;
   const { t } = useLingui();
 
   return (
@@ -49,10 +44,8 @@ export function StatusSetEditorFields({
         placeholder={t`What this status means`}
         value={status.description}
         onChange={(event) => {
-          actions.updateStatus({
-            ...status,
-            description: event.currentTarget.value,
-          });
+          const description = event.currentTarget.value;
+          actions.updateStatus({ ...status, description });
         }}
       />
       <div className={css.statusSetEditorDefault}>

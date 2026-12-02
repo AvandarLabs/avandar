@@ -7,7 +7,7 @@ import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 type Props = {
   statusName: string;
-  handleRef: Ref<HTMLButtonElement>;
+  dragHandleRef: Ref<HTMLButtonElement>;
   isDragging: boolean;
   onMoveByOffset: (offset: -1 | 1) => void;
 };
@@ -40,7 +40,7 @@ function _onMoveKeyDown(
  */
 export function StatusDragHandle({
   statusName,
-  handleRef,
+  dragHandleRef,
   isDragging,
   onMoveByOffset,
 }: Readonly<Props>): ReactNode {
@@ -51,7 +51,7 @@ export function StatusDragHandle({
     <>
       <button
         type="button"
-        ref={handleRef}
+        ref={dragHandleRef}
         className={css.statusSetEditorHandle}
         aria-label={t`Reorder ${statusName}`}
         aria-describedby={instructionsId}
