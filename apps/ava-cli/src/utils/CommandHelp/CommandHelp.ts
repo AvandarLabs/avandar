@@ -32,7 +32,7 @@ export type CommandHelpSpec = {
   labels?: Record<string, string>;
 };
 
-/** What `CommandHelp.handleArgv` did, which decides the exit status. */
+/** What `CommandHelp.processArgv` did, which decides the exit status. */
 export type CommandHelpOutcome = "printedHelp" | "refusedFlag" | "continue";
 
 const HELP_FLAGS = ["--help", "-h"] as const;
@@ -212,7 +212,7 @@ function _writeHelp(
   });
 }
 
-function _handleArgv(
+function _processArgv(
   options: Readonly<{
     argv: readonly string[];
     specs: readonly CommandHelpSpec[];
@@ -269,5 +269,5 @@ export const CommandHelp = {
    * Prints help or refuses an unknown flag for a command with a spec, and
    * says which it did. `"continue"` means Acclimate should run as usual.
    */
-  handleArgv: _handleArgv,
+  processArgv: _processArgv,
 };

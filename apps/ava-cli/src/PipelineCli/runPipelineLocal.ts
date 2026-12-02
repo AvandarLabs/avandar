@@ -14,28 +14,25 @@ const _INVOCATION_ENV = "AVA_PIPELINE_INVOCATION";
  */
 const _PROGRESS_LINE_PREFIX = "ava-pipeline-progress ";
 
+function _findAvandarRepoRootFromDir(dir: string): string | undefined {
+  const workspacePath = join(dir, "pnpm-workspace.yaml");
+  const pipelinesPath = join(dir, "apps/pipeline-server/pipelines");
+  if (existsSync(workspacePath) && existsSync(pipelinesPath)) {
+    return dir;
+  }
+  const parentDir = dirname(dir);
+  if (parentDir === dir) {
+    return undefined;
+  }
+  return _findAvandarRepoRootFromDir(parentDir);
+}
+
 /**
  * Walks up from `process.cwd()` until a directory contains both
  * `pnpm-workspace.yaml` and `apps/pipeline-server/pipelines`.
  */
 export function findAvandarRepoRoot(): string | undefined {
-  let dir = process.cwd();
-
-  while (true) {
-    const workspacePath = join(dir, "pnpm-workspace.yaml");
-    const pipelinesPath = join(dir, "apps/pipeline-server/pipelines");
-
-    if (existsSync(workspacePath) && existsSync(pipelinesPath)) {
-      return dir;
-    }
-
-    const parentDir = dirname(dir);
-    if (parentDir === dir) {
-      return undefined;
-    }
-
-    dir = parentDir;
-  }
+  return _findAvandarRepoRootFromDir(process.cwd());
 }
 
 export type RunPipelineLocalResult = Readonly<{

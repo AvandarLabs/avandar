@@ -35,6 +35,40 @@ function _padTableCellValue({
   return `${leftPadding}${str}${trailingSpaces}${rightPadding}`;
 }
 
+function _buildPrintableColumns(
+  rows: ReadonlyArray<Record<string, string>>,
+  headerKeys: readonly string[],
+): PrintableColumn[] {
+  const columnMeta: Record<string, PrintableColumn> = {};
+  rows.forEach((row) => {
+    headerKeys.forEach((header) => {
+      const cellValue = row[header];
+      if (cellValue === undefined) {
+        return;
+      }
+      if (!columnMeta[header]) {
+        columnMeta[header] = {
+          key: header,
+          label: _formatColumnName(header),
+          width: Math.max(cellValue.length, header.length),
+        };
+      }
+      columnMeta[header].width = Math.max(
+        columnMeta[header].width,
+        cellValue.length,
+      );
+    });
+  });
+
+  return headerKeys
+    .map((header) => {
+      return columnMeta[header];
+    })
+    .filter((column) => {
+      return column !== undefined;
+    });
+}
+
 function _printTable(
   rows: ReadonlyArray<Record<string, string>>,
   {
@@ -42,9 +76,6 @@ function _printTable(
     headers,
   }: {
     emptyMessage?: string;
-
-    // optionally pass in a hardcoded list of headers if you want to ensure
-    // a stable order
     headers?: string[];
   } = {},
 ): void {
@@ -53,59 +84,18 @@ function _printTable(
     return;
   }
   const headerKeys = headers ?? Object.keys(rows[0]!);
-  const columnMeta = {} as Record<string, PrintableColumn>;
-
-  // first, let's generate the column metadata objects, to determine the column
-  // widths based on the row content
-  rows.forEach((row) => {
-    headerKeys.forEach((header) => {
-      const cellValue = row[header];
-      if (cellValue === undefined) {
-        // this header doesn't exist in this row, so we skip it
-        return;
-      }
-
-      // initialize column object or (if it already exists) see if we need to
-      // update its width
-      if (!columnMeta[header]) {
-        columnMeta[header] = {
-          key: header,
-          label: _formatColumnName(header),
-          width: Math.max(cellValue.length, header.length),
-        };
-      }
-
-      const column = columnMeta[header];
-      // increase column width if we need to
-      column.width = Math.max(column.width, cellValue.length);
-    });
-  });
-
-  // now we can print the table now that we have all column widths
-  const columnsToPrint = headerKeys
-    .map((header) => {
-      return columnMeta[header];
-    })
-    .filter((column) => {
-      return column !== undefined;
-    });
+  const columnsToPrint = _buildPrintableColumns(rows, headerKeys);
 
   const fullHeaderString = columnsToPrint
     .map(({ label, width }) => {
       return _padTableCellValue({ str: label, width });
     })
     .join("|");
-
   const headerSeparator = columnsToPrint
     .map(({ width }) => {
-      return (
-        "-".repeat(CELL_LEFT_PADDING) +
-        "-".repeat(width) +
-        "-".repeat(CELL_RIGHT_PADDING)
-      );
+      return "-".repeat(CELL_LEFT_PADDING + width + CELL_RIGHT_PADDING);
     })
     .join("+");
-
   const fullRowsString = rows
     .map((row) => {
       return columnsToPrint
