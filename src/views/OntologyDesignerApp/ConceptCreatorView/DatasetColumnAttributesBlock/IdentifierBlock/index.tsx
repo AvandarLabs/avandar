@@ -6,19 +6,26 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { MultiDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/MultiDatasetIdentifier";
 import { SingleDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/SingleDatasetIdentifier";
 import { TwoDatasetIdentifier } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/IdentifierBlock/TwoDatasetIdentifier";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   ConceptFormType,
   ConceptFormValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import type { ComboboxItem } from "@mantine/core";
 
 type Props = {
   conceptForm: ConceptFormType;
   conceptName: string;
 };
 
+type IdentifierFieldOptions = {
+  fieldOptionsByDatasetId: Partial<Record<Dataset.Id, ComboboxItem[]>>;
+  isLoadingDatasets: boolean;
+};
+
 function useIdentifierFieldOptions(
   datasetColumnAttributes: ConceptFormValues["datasetColumnAttributes"],
-) {
+): IdentifierFieldOptions {
   const datasetIdsToPullFrom = useMemo(() => {
     return [
       ...new Set(

@@ -5,10 +5,10 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { useMap } from "@/lib/hooks/state/useMap";
 import { removeItemWhere } from "@/lib/utils/arrays/removeItemWhere/removeItemWhere";
 import { makeDefaultDatasetColumnAttribute } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
-import type { DatasetWithColumns } from "$/models/datasets/Dataset/Dataset.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { ConceptId } from "$/models/ontology/Concept/Concept.types";
-import type { ConceptAttributeId } from "$/models/ontology/ConceptAttribute/ConceptAttribute.types";
+import type { Concept } from "$/models/ontology/Concept/Concept";
+import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type {
   AttributeFormValues,
   ConceptFormType,
@@ -17,12 +17,13 @@ import type {
 import type { SegmentedControlItem } from "@mantine/core";
 
 type DatasetColumnEntry = {
-  dataset: DatasetWithColumns;
+  dataset: Dataset.WithColumns;
   column: DatasetColumn.T;
 };
 
+/** State and actions for selecting dataset columns as concept attributes. */
 export type DatasetColumnAttributesState = {
-  allDatasets: readonly DatasetWithColumns[] | undefined;
+  allDatasets: readonly Dataset.WithColumns[] | undefined;
   addedColumns: DatasetColumn.Id[];
   addedAttributes: readonly AttributeFormValues[];
   attributeItems: SegmentedControlItem[];
@@ -30,10 +31,10 @@ export type DatasetColumnAttributesState = {
   labelAttributeId: ConceptFormValues["labelAttributeId"];
   identifierColumnIds: ReadonlySet<DatasetColumn.Id>;
   selectedDatasetColumnId: DatasetColumn.Id | undefined;
-  selectedAttributeId: ConceptAttributeId | undefined;
+  selectedAttributeId: ConceptAttribute.Id | undefined;
   selectedAttribute: AttributeFormValues | undefined;
   setSelectedDatasetColumnId: (id: DatasetColumn.Id | undefined) => void;
-  setSelectedAttributeId: (id: ConceptAttributeId | undefined) => void;
+  setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   addDatasetColumnAsAttribute: () => void;
   removeAttribute: () => void;
 };
@@ -69,7 +70,7 @@ function _keepKeyFieldsSingle(conceptForm: ConceptFormType): void {
 }
 
 function _buildDatasetColumnLookup(
-  allDatasets: readonly DatasetWithColumns[] | undefined,
+  allDatasets: readonly Dataset.WithColumns[] | undefined,
 ): Record<DatasetColumn.Id, DatasetColumnEntry> {
   if (!allDatasets) {
     return {};
@@ -87,7 +88,7 @@ function _buildDatasetColumnLookup(
 function _removeUnusedSourceDataset(
   conceptForm: ConceptFormType,
   remainingAttributes: readonly AttributeFormValues[],
-  sourceDatasetId: DatasetWithColumns["id"] | undefined,
+  sourceDatasetId: Dataset.Id | undefined,
 ): void {
   const isSourceDatasetStillUsed = remainingAttributes.some(
     propEq("mappings.datasetColumn.datasetId", sourceDatasetId),
@@ -116,22 +117,22 @@ function useKeyFieldWatch(conceptForm: ConceptFormType): void {
 }
 
 type AttributeMapUpdater = ReturnType<
-  typeof useMap<ConceptAttributeId, DatasetColumn.Id>
+  typeof useMap<ConceptAttribute.Id, DatasetColumn.Id>
 >[1];
 
 type AddColumnActionOptions = {
   conceptForm: ConceptFormType;
-  conceptId: ConceptId;
+  conceptId: Concept.Id;
   addedCount: number;
   datasetColumnLookup: Record<DatasetColumn.Id, DatasetColumnEntry>;
   selectedDatasetColumnId: DatasetColumn.Id | undefined;
-  setSelectedAttributeId: (id: ConceptAttributeId | undefined) => void;
+  setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
 };
 
 function _insertSourceDatasetIfMissing(
   conceptForm: ConceptFormType,
-  dataset: DatasetWithColumns,
+  dataset: Dataset.WithColumns,
 ): void {
   const { sourceDatasets } = conceptForm.getValues();
   if (!sourceDatasets.some(propEq("dataset.id", dataset.id))) {
@@ -188,8 +189,8 @@ function useAddDatasetColumnAttribute(
 function useRemoveDatasetColumnAttribute(options: {
   conceptForm: ConceptFormType;
   addedAttributes: readonly AttributeFormValues[];
-  selectedAttributeId: ConceptAttributeId | undefined;
-  setSelectedAttributeId: (id: ConceptAttributeId | undefined) => void;
+  selectedAttributeId: ConceptAttribute.Id | undefined;
+  setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
 }): () => void {
   const {
@@ -223,15 +224,23 @@ function useRemoveDatasetColumnAttribute(options: {
   ]);
 }
 
+type DatasetColumnLookups = {
+  allDatasets: readonly Dataset.WithColumns[] | undefined;
+  datasetColumnLookup: Record<DatasetColumn.Id, DatasetColumnEntry>;
+  addedColumns: DatasetColumn.Id[];
+  attributeItems: SegmentedControlItem[];
+  updateAttributeToColumnMap: AttributeMapUpdater;
+};
+
 function useDatasetColumnLookups(
   addedAttributes: readonly AttributeFormValues[],
-) {
+): DatasetColumnLookups {
   const [allDatasets] = DatasetClient.useGetAllDatasetsWithColumns();
   const datasetColumnLookup = useMemo(() => {
     return _buildDatasetColumnLookup(allDatasets);
   }, [allDatasets]);
   const [attributeToColumnMap, updateAttributeToColumnMap] = useMap<
-    ConceptAttributeId,
+    ConceptAttribute.Id,
     DatasetColumn.Id
   >();
   const addedColumns = useMemo(() => {
@@ -255,7 +264,7 @@ function useDatasetColumnLookups(
 
 function _findSelectedAttribute(
   addedAttributes: readonly AttributeFormValues[],
-  selectedAttributeId: ConceptAttributeId | undefined,
+  selectedAttributeId: ConceptAttribute.Id | undefined,
 ): AttributeFormValues | undefined {
   return selectedAttributeId
     ? addedAttributes.find(propEq("id", selectedAttributeId))
@@ -264,12 +273,12 @@ function _findSelectedAttribute(
 
 function useDatasetColumnAttributeActions(options: {
   conceptForm: ConceptFormType;
-  conceptId: ConceptId;
+  conceptId: Concept.Id;
   addedAttributes: readonly AttributeFormValues[];
   datasetColumnLookup: Record<DatasetColumn.Id, DatasetColumnEntry>;
   selectedDatasetColumnId: DatasetColumn.Id | undefined;
-  selectedAttributeId: ConceptAttributeId | undefined;
-  setSelectedAttributeId: (id: ConceptAttributeId | undefined) => void;
+  selectedAttributeId: ConceptAttribute.Id | undefined;
+  setSelectedAttributeId: (id: ConceptAttribute.Id | undefined) => void;
   updateAttributeToColumnMap: AttributeMapUpdater;
 }): {
   addDatasetColumnAsAttribute: () => void;
@@ -289,12 +298,12 @@ function useDatasetColumnAttributeActions(options: {
  */
 export function useDatasetColumnAttributesState(
   conceptForm: ConceptFormType,
-  conceptId: ConceptId,
+  conceptId: Concept.Id,
 ): DatasetColumnAttributesState {
   const [selectedDatasetColumnId, setSelectedDatasetColumnId] =
     useState<DatasetColumn.Id>();
   const [selectedAttributeId, setSelectedAttributeId] =
-    useState<ConceptAttributeId>();
+    useState<ConceptAttribute.Id>();
   const values = conceptForm.getValues();
   const addedAttributes = values.datasetColumnAttributes;
   const lookups = useDatasetColumnLookups(addedAttributes);

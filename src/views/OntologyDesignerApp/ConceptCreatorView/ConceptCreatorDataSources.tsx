@@ -5,22 +5,27 @@ import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import { makeDefaultManualEntryAttribute } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import { DatasetColumnAttributesBlock } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/index";
 import { ManualEntryAttributesBlock } from "@/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributesBlock";
-import type { ConceptId } from "$/models/ontology/Concept/Concept.types";
+import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 
 const IS_MANUAL_DATA_DISABLED = isFlagEnabled(FeatureFlag.DisableManualData);
 
 type Props = {
   conceptForm: ConceptFormType;
-  conceptId: ConceptId;
+  conceptId: Concept.Id;
   conceptName: string;
   singularConceptName: string;
 };
 
+type ManualEntryToggleState = {
+  allowManualEntryAttributes: boolean;
+  onToggleManualEntry: (isChecked: boolean) => void;
+};
+
 function useManualEntryToggle(
   conceptForm: ConceptFormType,
-  conceptId: ConceptId,
-) {
+  conceptId: Concept.Id,
+): ManualEntryToggleState {
   const { t } = useLingui();
   const [allowManualEntryAttributes, setAllowManualEntryAttributes] =
     useState(false);

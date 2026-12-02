@@ -8,7 +8,7 @@ import { RenameWarning } from "@/views/OntologyDesignerApp/ConceptMetaView/EditS
 import { SaveErrorCallout } from "@/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/SaveErrorCallout";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { StatusReplacements } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor.types";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 type Props = {
   conceptId: Concept.Id;
@@ -23,13 +23,22 @@ type Props = {
   onSave: (payload: ConceptStatus.SavePayload) => void;
 };
 
+type EditStatusesFormState = {
+  value: ConceptStatus.SetValue;
+  setValue: Dispatch<SetStateAction<ConceptStatus.SetValue>>;
+  replacements: StatusReplacements;
+  setReplacements: Dispatch<SetStateAction<StatusReplacements>>;
+  canSave: boolean;
+  onSaveClick: () => void;
+};
+
 function useEditStatusesFormState(options: {
   conceptId: Concept.Id;
   savedStatuses: readonly ConceptStatus.T[];
   defaultStatusId: ConceptStatus.Id;
   recordCounts: Partial<Record<ConceptStatus.Id, number>>;
   onSave: (payload: ConceptStatus.SavePayload) => void;
-}) {
+}): EditStatusesFormState {
   const { conceptId, savedStatuses, defaultStatusId, recordCounts, onSave } =
     options;
   const [value, setValue] = useState<ConceptStatus.SetValue>(() => {

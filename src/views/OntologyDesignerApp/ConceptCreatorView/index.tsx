@@ -13,15 +13,27 @@ import css from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorVi
 import { ConceptStatusesFieldset } from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptStatusesFieldset/ConceptStatusesFieldset";
 import { useConceptCreatorForm } from "@/views/OntologyDesignerApp/ConceptCreatorView/useConceptCreatorForm";
 import { useSubmitConceptCreatorForm } from "@/views/OntologyDesignerApp/ConceptCreatorView/useSubmitConceptCreatorForm";
+import type { Concept } from "$/models/ontology/Concept/Concept";
+import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import type { ComboboxItem } from "@mantine/core";
+import type { FormEvent } from "react";
 
-function useLabelPlaceholder(hasAttributes: boolean): string {
-  const { t } = useLingui();
-  return hasAttributes
-    ? t`Select a field`
-    : t`No fields have been configured yet`;
-}
+type ConceptCreatorState = {
+  conceptForm: ConceptFormType;
+  conceptId: Concept.Id;
+  conceptName: string;
+  singularConceptName: string;
+  basicsFieldsProps: {
+    conceptForm: ConceptFormType;
+    pluralConceptName: string;
+  };
+  possibleLabelAttributes: ComboboxItem[];
+  hasAttributes: boolean;
+  isPending: boolean;
+  onSubmit: (event?: FormEvent<HTMLFormElement>) => void;
+};
 
-function useConceptCreatorState() {
+function useConceptCreatorState(): ConceptCreatorState {
   const [{ conceptName, singularConceptName, pluralConceptName }, dispatch] =
     ConceptCreatorStore.useContext();
   const navigate = useNavigate();
@@ -59,9 +71,9 @@ function useConceptCreatorState() {
     conceptId,
     conceptName,
     singularConceptName,
-    pluralConceptName,
+    basicsFieldsProps: { conceptForm, pluralConceptName },
     possibleLabelAttributes,
-    labelPlaceholder: useLabelPlaceholder(attributes.length > 0),
+    hasAttributes: attributes.length > 0,
     isPending,
     onSubmit,
   };
@@ -70,8 +82,7 @@ function useConceptCreatorState() {
 /** Form view for creating a new case type, its fields, and its statuses. */
 export function ConceptCreatorView(): JSX.Element {
   const { t } = useLingui();
-  const state = useConceptCreatorState();
-  const { singularConceptName } = state;
+  const { singularConceptName, ...state } = useConceptCreatorState();
 
   return (
     <Container className={css.page} pt="xxl" px="lg">
@@ -81,10 +92,7 @@ export function ConceptCreatorView(): JSX.Element {
         <Box className={css.panel}>
           <form onSubmit={state.onSubmit}>
             <Stack gap="md">
-              <ConceptCreatorBasicsFields
-                conceptForm={state.conceptForm}
-                pluralConceptName={state.pluralConceptName}
-              />
+              <ConceptCreatorBasicsFields {...state.basicsFieldsProps} />
               <ConceptCreatorDataSources
                 conceptForm={state.conceptForm}
                 conceptId={state.conceptId}
@@ -95,7 +103,11 @@ export function ConceptCreatorView(): JSX.Element {
                 key={state.conceptForm.key("labelAttributeId")}
                 required
                 data={state.possibleLabelAttributes}
-                placeholder={state.labelPlaceholder}
+                placeholder={
+                  state.hasAttributes
+                    ? t`Select a field`
+                    : t`No fields have been configured yet`
+                }
                 label={t`What field should be used as a ${singularConceptName}'s name?`}
                 {...state.conceptForm.getInputProps("labelAttributeId")}
               />

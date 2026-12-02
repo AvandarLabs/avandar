@@ -5,10 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
-import {
-  CreatorHarness,
-  getOfferedRules,
-} from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/__tests__/DatasetColumnMappingCreator.fixtures";
+import { getOfferedRules } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/__tests__/DatasetColumnMappingCreator.fixtures";
+import { CreatorHarness } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/__tests__/DatasetColumnMappingCreator.harness";
 
 describe("DatasetColumnMappingCreator rules and locks", () => {
   it("offers no sum or average for a text column", () => {

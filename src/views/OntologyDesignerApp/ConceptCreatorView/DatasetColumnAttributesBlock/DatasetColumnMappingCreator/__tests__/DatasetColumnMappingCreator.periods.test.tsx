@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen } from "@/test-utils";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import {
-  CreatorHarness,
   MISSING_DATE_COLUMN_MESSAGE,
   VISIT_DATE_COLUMN,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/__tests__/DatasetColumnMappingCreator.fixtures";
+import { CreatorHarness } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/__tests__/DatasetColumnMappingCreator.harness";
 import type { ConceptFormValues } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { FormType } from "@avandar/ui/hooks";
 

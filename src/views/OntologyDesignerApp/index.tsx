@@ -8,7 +8,12 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { ConceptNavbar } from "@/views/OntologyDesignerApp/ConceptNavbar";
 import { NewCaseTypeButton } from "@/views/OntologyDesignerApp/NewCaseTypeButton";
 
-function useOntologyDesignerRouteMode() {
+type OntologyDesignerRouteMode = {
+  showMasterDetail: boolean;
+  isCaseTypeRoute: boolean;
+};
+
+function useOntologyDesignerRouteMode(): OntologyDesignerRouteMode {
   const matchRoute = useMatchRoute();
   const isCreatorRoute = Boolean(
     matchRoute({ to: "/$workspaceSlug/ontology-designer/concept-creator" }),

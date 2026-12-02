@@ -1,14 +1,15 @@
 import { SegmentedControl } from "@avandar/ui";
 import { Trans } from "@lingui/react/macro";
 import { Divider, ScrollArea, Stack, Text } from "@mantine/core";
-import type { ConceptAttributeId } from "$/models/ontology/ConceptAttribute/ConceptAttribute.types";
+import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { SegmentedControlItem } from "@mantine/core";
 
 type Props = {
   conceptName: string;
+  attributeIds: readonly ConceptAttribute.Id[];
   attributeItems: SegmentedControlItem[];
-  selectedAttributeId: ConceptAttributeId | undefined;
-  onSelectAttribute: (id: ConceptAttributeId | undefined) => void;
+  selectedAttributeId: ConceptAttribute.Id | undefined;
+  onSelectAttribute: (id: ConceptAttribute.Id | undefined) => void;
 };
 
 /**
@@ -17,6 +18,7 @@ type Props = {
  */
 export function SelectedAttributesList({
   conceptName,
+  attributeIds,
   attributeItems,
   selectedAttributeId,
   onSelectAttribute,
@@ -38,7 +40,11 @@ export function SelectedAttributesList({
             data={attributeItems}
             value={selectedAttributeId}
             onChange={(value) => {
-              onSelectAttribute(value as ConceptAttributeId);
+              onSelectAttribute(
+                attributeIds.find((attributeId) => {
+                  return attributeId === value;
+                }),
+              );
             }}
           />
         </ScrollArea>

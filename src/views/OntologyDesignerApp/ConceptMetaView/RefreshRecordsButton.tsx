@@ -19,10 +19,15 @@ type Props = {
   fullConcept: Concept.T<"Full">;
 };
 
+type RefreshRecordsAction = {
+  isRefreshing: boolean;
+  onRefresh: () => Promise<void>;
+};
+
 function useRefreshRecordsAction(
   concept: Concept.T,
   fullConcept: Concept.T<"Full">,
-) {
+): RefreshRecordsAction {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);

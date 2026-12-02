@@ -1,10 +1,13 @@
-import { propEq } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { Box, Group } from "@mantine/core";
 import { DatasetColumnMappingCreator } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/DatasetColumnMappingCreator";
 import { DatasetColumnsColumn } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnsColumn";
 import { DatasetColumnTransferButtons } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnTransferButtons";
 import { SelectedAttributesList } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/SelectedAttributesList";
-import type { ConceptFormType } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import type {
+  AttributeFormValues,
+  ConceptFormType,
+} from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { DatasetColumnAttributesState } from "@/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/useDatasetColumnAttributesState";
 
 type Props = {
@@ -13,7 +16,16 @@ type Props = {
   state: DatasetColumnAttributesState;
 };
 
-function _getSelectedAttributeMeta(state: DatasetColumnAttributesState) {
+type SelectedAttributeMeta = {
+  attribute: AttributeFormValues;
+  attributeIdx: number;
+  isIdentifierColumn: boolean;
+  isLabelColumn: boolean;
+};
+
+function _getSelectedAttributeMeta(
+  state: DatasetColumnAttributesState,
+): SelectedAttributeMeta | undefined {
   const { addedAttributes, selectedAttribute } = state;
   if (!selectedAttribute) {
     return undefined;
@@ -55,6 +67,7 @@ export function DatasetColumnTransferPanel(
       />
       <SelectedAttributesList
         conceptName={conceptName}
+        attributeIds={state.addedAttributes.map(prop("id"))}
         attributeItems={state.attributeItems}
         selectedAttributeId={state.selectedAttributeId}
         onSelectAttribute={state.setSelectedAttributeId}

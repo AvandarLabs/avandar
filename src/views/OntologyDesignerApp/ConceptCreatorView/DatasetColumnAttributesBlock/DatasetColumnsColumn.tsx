@@ -2,11 +2,11 @@ import { prop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Divider, Stack, Text } from "@mantine/core";
 import { DatasetColumnPickerList } from "@/components/DatasetColumnPickerList/DatasetColumnPickerList";
-import type { DatasetWithColumns } from "$/models/datasets/Dataset/Dataset.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
 type Props = {
-  allDatasets: readonly DatasetWithColumns[] | undefined;
+  allDatasets: readonly Dataset.WithColumns[] | undefined;
   addedColumns: DatasetColumn.Id[];
   onSelectDatasetColumn: (id: DatasetColumn.Id | undefined) => void;
 };

@@ -26,7 +26,27 @@ function _replaceManualAttributeName(
   });
 }
 
-function useManualEntryRowHandlers(props: Readonly<Props>) {
+type ManualEntryFieldKey = "name" | "allowManualEdit" | "isArray";
+type InputPropsOptions = Parameters<
+  FormType<ConceptFormValues>["getInputProps"]
+>[1];
+type InputPropsResult = ReturnType<
+  FormType<ConceptFormValues>["getInputProps"]
+>;
+
+type ManualEntryRowHandlers = {
+  keys: Record<ManualEntryFieldKey, string>;
+  inputProps: Record<
+    ManualEntryFieldKey,
+    (options?: InputPropsOptions) => InputPropsResult
+  >;
+  onNameChange: (event: { currentTarget: { value: string } }) => void;
+  onRemove: () => void;
+};
+
+function useManualEntryRowHandlers(
+  props: Readonly<Props>,
+): ManualEntryRowHandlers {
   const { conceptForm, attribute, index } = props;
   const [keys, inputProps] = conceptForm.keysAndProps(
     `manualEntryAttributes.${index}`,
