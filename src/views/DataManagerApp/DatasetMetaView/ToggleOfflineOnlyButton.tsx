@@ -18,53 +18,49 @@ import type { CsvFileDataset } from "$/models/datasets/CsvFileDataset/CsvFileDat
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDataset";
 import type { XlsxFileDataset } from "$/models/datasets/XlsxFileDataset/XlsxFileDataset";
+import type { Workspace } from "$/models/workspaces/Workspace/Workspace";
+
+type OfflineCapableSource =
+  | CsvFileDataset.T
+  | PdfFileDataset.T
+  | XlsxFileDataset.T;
 
 type Props = {
   isInCloudStorage: boolean;
-  dataSource: CsvFileDataset.T | PdfFileDataset.T | XlsxFileDataset.T;
+  dataSource: OfflineCapableSource;
 };
 
-/**
- * Renders a control for changing a dataset's offline-only status.
- * Use it, for example, in dataset metadata to enable online syncing or
- * keep the dataset offline-only.
- */
-export function ToggleOfflineOnlyButton({
-  isInCloudStorage,
-  dataSource,
-}: Props): JSX.Element {
+async function _removeCloudDatasetCopy(options: {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  sourceType: DatasetSource.SourceType;
+  dataSourceId: OfflineCapableSource["id"];
+}) {
+  const { workspaceId, datasetId, sourceType, dataSourceId } = options;
+  // The retained original goes first so a failure leaves the dataset fully
+  // cloud-synced rather than leaving `<datasetId>.original.pdf` readable.
+  await deleteRetainedOriginalFromCloud({ workspaceId, datasetId, sourceType });
+  await DatasetParquetStorageClient.deleteDataset({ workspaceId, datasetId });
+  return SourceDatasetClient.update({
+    sourceType,
+    id: dataSourceId,
+    data: { isInCloudStorage: false },
+  });
+}
+
+function useMakeOfflineOnlyMutation(
+  dataSource: OfflineCapableSource,
+  sourceType: DatasetSource.SourceType,
+) {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
-  const offline = useOfflineGate();
-  const sourceType = DatasetSource.getSourceType(dataSource);
-  const [isUploadPending, setIsUploadPending] = useState(false);
-
-  const [makeOfflineOnly, isMakeOfflinePending] = useMutation({
-    mutationFn: async (datasetIdToDelete: DatasetId) => {
-      // The retained original goes first, and a failure here aborts the whole
-      // operation. Deleting the parquet while `<datasetId>.original.pdf` sat
-      // in the workspaces bucket would leave the original readable by anyone
-      // with `viewer` on the dataset, which is precisely what the user just
-      // asked us to prevent. Doing it first also means a failure leaves the
-      // dataset fully cloud-synced and self-consistent instead of
-      // half-migrated. This throws (rather than logging and continuing like
-      // `fullDelete` does) because the user's request has not been honoured,
-      // and `onError` must be the one to tell them.
-      await deleteRetainedOriginalFromCloud({
+  return useMutation({
+    mutationFn: async (datasetId: DatasetId) => {
+      return _removeCloudDatasetCopy({
         workspaceId: workspace.id,
-        datasetId: datasetIdToDelete,
+        datasetId,
         sourceType,
-      });
-
-      await DatasetParquetStorageClient.deleteDataset({
-        workspaceId: workspace.id,
-        datasetId: datasetIdToDelete,
-      });
-
-      return SourceDatasetClient.update({
-        sourceType,
-        id: dataSource.id,
-        data: { isInCloudStorage: false },
+        dataSourceId: dataSource.id,
       });
     },
     queriesToInvalidate: [
@@ -84,23 +80,21 @@ export function ToggleOfflineOnlyButton({
       }
     },
     onError: (error) => {
-      const errorMessage =
+      const message =
         error instanceof Error ? error.message : t`Unknown error`;
-
-      notifyError({
-        title: t`Unable to make dataset offline-only`,
-        message: errorMessage,
-      });
+      notifyError({ title: t`Unable to make dataset offline-only`, message });
     },
   });
+}
 
-  const isPending = isMakeOfflinePending || isUploadPending;
-
-  const onClick = offline.guard(() => {
-    if (isPending) {
-      return;
-    }
-
+function useOpenOfflineToggleModal(options: {
+  isInCloudStorage: boolean;
+  isPending: boolean;
+  onConfirmToggle: () => unknown;
+}): () => void {
+  const { isInCloudStorage, isPending, onConfirmToggle } = options;
+  const { t } = useLingui();
+  return () => {
     modals.openConfirmModal({
       title: isInCloudStorage ? t`Make dataset offline-only?` : t`Sync online?`,
       labels: {
@@ -128,26 +122,71 @@ export function ToggleOfflineOnlyButton({
           </Trans>
         </Text>
       ),
-      onConfirm: () => {
-        if (isInCloudStorage) {
-          return makeOfflineOnly(dataSource.datasetId);
-        } else {
-          setIsUploadPending(true);
-          return DatasetParquetStorageClient.startDatasetUpload({
-            workspaceId: workspace.id,
-            datasetId: dataSource.datasetId,
-            sourceType,
-          })
-            .catch(() => {
-              // startDatasetUpload already reports the failure to the user.
-            })
-            .finally(() => {
-              setIsUploadPending(false);
-            });
-        }
-      },
+      onConfirm: onConfirmToggle,
     });
+  };
+}
+
+function useOfflineToggleController(
+  isInCloudStorage: boolean,
+  dataSource: OfflineCapableSource,
+): { isPending: boolean; onToggleClick: () => void } {
+  const workspace = useCurrentWorkspace();
+  const sourceType = DatasetSource.getSourceType(dataSource);
+  const [isUploadPending, setIsUploadPending] = useState(false);
+  const [makeOfflineOnly, isMakeOfflinePending] = useMakeOfflineOnlyMutation(
+    dataSource,
+    sourceType,
+  );
+  const isPending = isMakeOfflinePending || isUploadPending;
+  const openToggleModal = useOpenOfflineToggleModal({
+    isInCloudStorage,
+    isPending,
+    onConfirmToggle: () => {
+      if (isInCloudStorage) {
+        return makeOfflineOnly(dataSource.datasetId);
+      }
+      setIsUploadPending(true);
+      return DatasetParquetStorageClient.startDatasetUpload({
+        workspaceId: workspace.id,
+        datasetId: dataSource.datasetId,
+        sourceType,
+      })
+        .catch(() => {
+          // startDatasetUpload already reports the failure to the user.
+        })
+        .finally(() => {
+          setIsUploadPending(false);
+        });
+    },
   });
+
+  return {
+    isPending,
+    onToggleClick: () => {
+      if (!isPending) {
+        openToggleModal();
+      }
+    },
+  };
+}
+
+/**
+ * Renders a control for changing a dataset's offline-only status.
+ * Use it, for example, in dataset metadata to enable online syncing or
+ * keep the dataset offline-only.
+ */
+export function ToggleOfflineOnlyButton({
+  isInCloudStorage,
+  dataSource,
+}: Props): JSX.Element {
+  const { t } = useLingui();
+  const offline = useOfflineGate();
+  const { isPending, onToggleClick } = useOfflineToggleController(
+    isInCloudStorage,
+    dataSource,
+  );
+  const onClick = offline.guard(onToggleClick);
 
   return (
     <OfflineGated isBlocked={offline.isBlocked}>

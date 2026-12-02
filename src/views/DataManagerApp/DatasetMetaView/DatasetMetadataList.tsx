@@ -21,6 +21,7 @@ import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDat
 import type { PostgresTableDataset } from "$/models/datasets/PostgresTableDataset/PostgresTableDataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { XlsxFileDataset } from "$/models/datasets/XlsxFileDataset/XlsxFileDataset";
+import type { ComponentProps } from "react";
 import type { SetOptional } from "type-fest";
 
 /**
@@ -50,6 +51,149 @@ type Props = {
   columnCodesByName: ReadonlyMap<string, ColumnCodes.T>;
 };
 
+type ColumnUpdatePayload = {
+  id: DatasetColumn.Id;
+  data: {
+    description: string | undefined;
+    dataType: AvaDataType.T | undefined;
+    name: string | undefined;
+  };
+};
+
+type ColumnKeyRenderOptions = NonNullable<
+  ComponentProps<
+    typeof ObjectDescriptionList<DatasetColumn.T>
+  >["itemRenderOptions"]
+>["keyRenderOptions"];
+
+function _buildColumnUpdatePayload(
+  value: unknown,
+  columns: readonly DatasetColumn.T[] | undefined,
+): ColumnUpdatePayload | undefined {
+  if (!Model.isOfModelType(value, "DatasetColumn")) {
+    return undefined;
+  }
+  const datasetColumn = value as DatasetColumn.T;
+  const prevDatasetColumn = columns?.find((column) => {
+    return column.id === datasetColumn.id;
+  });
+  assertIsDefined(prevDatasetColumn);
+
+  const newColumnName =
+    datasetColumn.name !== prevDatasetColumn.name
+      ? datasetColumn.name
+      : undefined;
+  const newDataType =
+    (datasetColumn.dataType as string) !== datasetColumn.detectedDataType
+      ? datasetColumn.dataType
+      : undefined;
+  const newDescription =
+    datasetColumn.description !== prevDatasetColumn.description
+      ? datasetColumn.description
+      : undefined;
+
+  if (
+    newDescription === undefined &&
+    newDataType === undefined &&
+    newColumnName === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    id: datasetColumn.id,
+    data: {
+      description: newDescription,
+      dataType: newDataType,
+      name: newColumnName,
+    },
+  };
+}
+
+function _buildDataTypeRenderOptions(
+  columnCodesByName: ReadonlyMap<string, ColumnCodes.T>,
+): NonNullable<ColumnKeyRenderOptions>["dataType"] {
+  return {
+    renderAsType: {
+      type: "text",
+      choices: AvaDataType.Types.map((type) => {
+        return { value: type, label: avaDataTypeLabel(type) };
+      }),
+    },
+    renderValue: (dataType, _rootData, column) => {
+      const codes = columnCodesByName.get(column.name);
+      return codes?.mode === "convert" ? (
+        <ConvertedTypeNote dataType={dataType} codes={codes} />
+      ) : (
+        avaDataTypeLabel(dataType)
+      );
+    },
+    renderEditableValue: (dataType, _rootData, column) => {
+      const codes = columnCodesByName.get(column.name);
+      return codes?.mode === "convert" ? (
+        <ConvertedTypeNote dataType={dataType} codes={codes} />
+      ) : undefined;
+    },
+  };
+}
+
+function _buildKeyRenderOptions(options: {
+  datasetId: DatasetWithColumnsAndSource["id"];
+  columnCodesByName: ReadonlyMap<string, ColumnCodes.T>;
+}): ColumnKeyRenderOptions {
+  const { datasetId, columnCodesByName } = options;
+  return {
+    name: {
+      renderValue: (name) => {
+        const columnName = String(name);
+        const codes = columnCodesByName.get(columnName);
+        return codes ? (
+          <BoundColumnName
+            name={columnName}
+            codes={codes}
+            datasetId={datasetId}
+          />
+        ) : undefined;
+      },
+    },
+    description: {
+      renderAsType: "text",
+      renderValue: (description, _rootData, column) => {
+        const codes = columnCodesByName.get(column.name);
+        return !description && codes?.description ? (
+          <EntryDescription codes={codes} />
+        ) : undefined;
+      },
+    },
+    dataType: _buildDataTypeRenderOptions(columnCodesByName),
+  };
+}
+
+function useUpdateDatasetColumn(
+  datasetId: DatasetWithColumnsAndSource["id"],
+): ReturnType<typeof DatasetColumnClient.useUpdate> {
+  const { t } = useLingui();
+  const [dropLocalDataset] = LocalDatasetClient.useDropLocalDataset({
+    queryToInvalidate: LocalDatasetClient.QueryKeys.getAll(),
+  });
+  return DatasetColumnClient.useUpdate({
+    queriesToInvalidate: [
+      DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "eq", datasetId)),
+      [DatasetQueryClient.getClientName()],
+    ],
+    onSuccess: () => {
+      notifySuccess(t`Column description updated successfully!`);
+      dropLocalDataset({ datasetId });
+    },
+  });
+}
+
+function useColumnTableHeaders(): Partial<
+  Record<keyof DatasetColumn.T, string>
+> {
+  const { t } = useLingui();
+  return { name: t`Name`, dataType: t`Type`, description: t`Description` };
+}
+
 /**
  * The dataset's columns, with their detected types and descriptions, each
  * row editable in place.
@@ -65,44 +209,13 @@ export function DatasetMetadataList({
   columnCodesByName,
 }: Props): JSX.Element {
   const { t } = useLingui();
-
-  // Only the three shown columns get a header. Anything else falls back to
-  // the list's default, which title-cases the key.
-  const columnTableHeaders: Partial<Record<keyof DatasetColumn.T, string>> = {
-    name: t`Name`,
-    dataType: t`Type`,
-    description: t`Description`,
-  };
-
-  // The table derives its columns from the first row's own keys, so a
-  // dataset whose first column happens to have no description would drop the
-  // Description column for every other column too. Naming the key on every
-  // row keeps the table's shape a property of the model rather than of
-  // whichever column sorted first.
+  const headers = useColumnTableHeaders();
   const columnRows = (dataset.columns ?? []).map((column) => {
     return { ...column, description: column.description };
   });
-
-  const [dropLocalDataset] = LocalDatasetClient.useDropLocalDataset({
-    queryToInvalidate: LocalDatasetClient.QueryKeys.getAll(),
-  });
-
-  const [updateDatasetColumn, isUpdatingDatasetColumn] =
-    DatasetColumnClient.useUpdate({
-      queriesToInvalidate: [
-        DatasetColumnClient.QueryKeys.getAll(
-          where("dataset_id", "eq", dataset.id),
-        ),
-        [DatasetQueryClient.getClientName()],
-      ],
-      onSuccess: () => {
-        notifySuccess(t`Column description updated successfully!`);
-
-        // drop the local column data so it can be re-materialized when the
-        // dataset is next loaded. No need to await this promise though.
-        dropLocalDataset({ datasetId: dataset.id });
-      },
-    });
+  const [updateDatasetColumn, isUpdatingDatasetColumn] = useUpdateDatasetColumn(
+    dataset.id,
+  );
 
   return (
     <>
@@ -112,104 +225,19 @@ export function DatasetMetadataList({
         editable
         maxHeight={COLUMN_TABLE_MAX_HEIGHT}
         renderTableHeader={(key: keyof DatasetColumn.T) => {
-          return columnTableHeaders[key];
+          return headers[key];
         }}
         itemRenderOptions={{
           includeKeys: ["name", "dataType", "description"],
-          keyRenderOptions: {
-            name: {
-              renderValue: (name) => {
-                const columnName = String(name);
-                const codes = columnCodesByName.get(columnName);
-                return codes ? (
-                  <BoundColumnName
-                    name={columnName}
-                    codes={codes}
-                    datasetId={dataset.id}
-                  />
-                ) : undefined;
-              },
-            },
-            description: {
-              renderAsType: "text",
-              // A column's own description wins. Without one, a bound
-              // column shows its dictionary entry's description.
-              renderValue: (description, _rootData, column) => {
-                const codes = columnCodesByName.get(column.name);
-                return !description && codes?.description ? (
-                  <EntryDescription codes={codes} />
-                ) : undefined;
-              },
-            },
-            dataType: {
-              renderAsType: {
-                type: "text",
-                choices: AvaDataType.Types.map((type) => {
-                  return {
-                    value: type,
-                    label: avaDataTypeLabel(type),
-                  };
-                }),
-              },
-              // The translated counterpart, not `toDisplayValue`: this cell is
-              // read by the user, and the untranslated identifier would show
-              // English in every locale. A converted column's type follows
-              // its conversion, so it is shown, never edited.
-              renderValue: (dataType, _rootData, column) => {
-                const codes = columnCodesByName.get(column.name);
-                return codes?.mode === "convert" ? (
-                  <ConvertedTypeNote dataType={dataType} codes={codes} />
-                ) : (
-                  avaDataTypeLabel(dataType)
-                );
-              },
-              renderEditableValue: (dataType, _rootData, column) => {
-                const codes = columnCodesByName.get(column.name);
-                return codes?.mode === "convert" ? (
-                  <ConvertedTypeNote dataType={dataType} codes={codes} />
-                ) : undefined;
-              },
-            },
-          },
+          keyRenderOptions: _buildKeyRenderOptions({
+            datasetId: dataset.id,
+            columnCodesByName,
+          }),
         }}
         onSubmitChange={async (value) => {
-          if (Model.isOfModelType(value, "DatasetColumn")) {
-            const datasetColumn = value as DatasetColumn.T;
-            const prevDatasetColumn = dataset.columns?.find((column) => {
-              return column.id === datasetColumn.id;
-            });
-            assertIsDefined(prevDatasetColumn);
-
-            const newColumnName =
-              datasetColumn.name !== prevDatasetColumn.name
-                ? datasetColumn.name
-                : undefined;
-            const newDataType =
-              (datasetColumn.dataType as string) !==
-              datasetColumn.detectedDataType
-                ? datasetColumn.dataType
-                : undefined;
-            const newDescription =
-              datasetColumn.description !== prevDatasetColumn.description
-                ? datasetColumn.description
-                : undefined;
-
-            // update the column metadata in the backend if any changes were
-            // made to the description, data type, or name
-            if (
-              newDescription !== undefined ||
-              newDataType !== undefined ||
-              newColumnName !== undefined
-            ) {
-              updateDatasetColumn({
-                id: datasetColumn.id,
-                data: {
-                  description: newDescription,
-                  dataType: newDataType,
-                  name: newColumnName,
-                },
-              });
-            }
+          const payload = _buildColumnUpdatePayload(value, dataset.columns);
+          if (payload) {
+            updateDatasetColumn(payload);
           }
         }}
       />

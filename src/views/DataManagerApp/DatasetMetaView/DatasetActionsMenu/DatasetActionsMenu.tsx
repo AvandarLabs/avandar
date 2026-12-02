@@ -21,16 +21,10 @@ type Props = {
   dataset: Dataset.T;
 };
 
-/**
- * The actions that apply to a whole dataset but are not what the user came
- * to do: applying a dictionary to it, learning one from it, re-syncing it,
- * and deleting it. Deleting names the linked datasets that read it first.
- *
- * Delete lives in this menu rather than as a filled red button at the foot of
- * the page: making the most destructive action the largest and lowest thing
- * on a scrolling page is backwards twice over.
- */
-export function DatasetActionsMenu({ dataset }: Readonly<Props>): ReactNode {
+function useDeleteDatasetAction(dataset: Dataset.T): {
+  isLoadingLinkedDatasets: boolean;
+  onDelete: () => void;
+} {
   const { t } = useLingui();
   const navigate = useNavigate();
   const workspace = useCurrentWorkspace();
@@ -52,10 +46,7 @@ export function DatasetActionsMenu({ dataset }: Readonly<Props>): ReactNode {
         />
       ),
       labels: { confirm: t`Delete`, cancel: t`Cancel` },
-      confirmProps: {
-        color: "danger",
-        loading: isDeletePending,
-      },
+      confirmProps: { color: "danger", loading: isDeletePending },
       onConfirm: () => {
         deleteDataset(
           { id: dataset.id },
@@ -72,6 +63,22 @@ export function DatasetActionsMenu({ dataset }: Readonly<Props>): ReactNode {
       },
     });
   };
+
+  return { isLoadingLinkedDatasets, onDelete };
+}
+
+/**
+ * The actions that apply to a whole dataset but are not what the user came
+ * to do: applying a dictionary to it, learning one from it, re-syncing it,
+ * and deleting it. Deleting names the linked datasets that read it first.
+ *
+ * Delete lives in this menu rather than as a filled red button at the foot of
+ * the page: making the most destructive action the largest and lowest thing
+ * on a scrolling page is backwards twice over.
+ */
+export function DatasetActionsMenu({ dataset }: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const { isLoadingLinkedDatasets, onDelete } = useDeleteDatasetAction(dataset);
 
   return (
     <Menu position="bottom-end" width={300} zIndex={POPOVER_Z_INDEX}>

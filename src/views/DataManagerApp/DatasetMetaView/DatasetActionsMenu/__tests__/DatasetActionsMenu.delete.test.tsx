@@ -1,0 +1,257 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
+import { fireEvent, render, screen } from "@/test-utils";
+import {
+  ACTIONS_MENU_TEST_DATASET,
+  ACTIONS_MENU_TEST_VIRTUAL_DATASET,
+  resetDatasetActionsMenuPermissionState,
+} from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/__tests__/DatasetActionsMenu.fixtures";
+import { DatasetActionsMenu } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu";
+
+const { navigateMock, notifyErrorMock, permissionState } = vi.hoisted(() => {
+  return {
+    navigateMock: vi.fn(),
+    notifyErrorMock: vi.fn(),
+    permissionState: {
+      canEditDictionaries: true,
+      canViewDictionaries: true,
+      canEditDataset: true,
+      hasBindings: false,
+      hasBindingsError: false,
+      hasDictionaries: true,
+      isLoadingDictionaries: false,
+      hasDictionariesError: false,
+      isLoadingLinkedDatasets: false,
+      combiningCrosswalk: undefined as unknown,
+      isLoadingCombiningCrosswalk: false,
+      hasCombiningCrosswalkError: false,
+      combiningCrosswalkOptions: undefined as unknown,
+      deleteOptions: undefined as
+        | { onError?: (error: Error) => void }
+        | undefined,
+    },
+  };
+});
+
+vi.mock("@/utils/notifications/notify", () => {
+  return { notifyError: notifyErrorMock, notifySuccess: vi.fn() };
+});
+
+vi.mock("@/hooks/permissions/useHasPermission/useHasPermission", () => {
+  return {
+    useHasPermission: (permission: string) => {
+      return permission === "data_sources__can_edit_dictionaries"
+        ? permissionState.canEditDictionaries
+        : permissionState.canViewDictionaries;
+    },
+  };
+});
+
+vi.mock(
+  "@/hooks/crosswalks/useCombiningCrosswalk/useCombiningCrosswalk",
+  () => {
+    return {
+      useCombiningCrosswalk: (_datasetId: string, options: unknown) => {
+        permissionState.combiningCrosswalkOptions = options;
+        return {
+          crosswalk: permissionState.combiningCrosswalk,
+          isLoading: permissionState.isLoadingCombiningCrosswalk,
+          isError: permissionState.hasCombiningCrosswalkError,
+        };
+      },
+    };
+  },
+);
+
+vi.mock("@/hooks/datasets/useCanEditDataset/useCanEditDataset", () => {
+  return {
+    useCanEditDataset: () => {
+      return { canEdit: permissionState.canEditDataset, isLoading: false };
+    },
+  };
+});
+
+vi.mock("@/hooks/dataDictionaries/useDatasetHasBindings", () => {
+  return {
+    useDatasetHasBindings: () => {
+      return {
+        hasBindings: permissionState.hasBindings,
+        isLoading: false,
+        isError: permissionState.hasBindingsError,
+      };
+    },
+  };
+});
+
+vi.mock("@/hooks/dataDictionaries/useWorkspaceHasDictionaries", () => {
+  return {
+    useWorkspaceHasDictionaries: () => {
+      return {
+        hasDictionaries: permissionState.hasDictionaries,
+        isLoading: permissionState.isLoadingDictionaries,
+        isError: permissionState.hasDictionariesError,
+      };
+    },
+  };
+});
+
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
+  return {
+    useCurrentWorkspace: () => {
+      return { id: "workspace-id", slug: "demo" };
+    },
+  };
+});
+
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@tanstack/react-router")>();
+  return {
+    ...actual,
+    useNavigate: () => {
+      return navigateMock;
+    },
+  };
+});
+
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+  return {
+    DatasetClient: {
+      useFullDelete: (options: { onError?: (error: Error) => void }) => {
+        permissionState.deleteOptions = options;
+        return [vi.fn(), false];
+      },
+      QueryKeys: {
+        getAll: () => {
+          return ["DatasetClient", "getAll"];
+        },
+      },
+    },
+  };
+});
+
+vi.mock("@/hooks/datasets/useLinkedDatasets/useLinkedDatasets", () => {
+  return {
+    useLinkedDatasets: () => {
+      return {
+        linkedDatasets: [],
+        isLoading: permissionState.isLoadingLinkedDatasets,
+      };
+    },
+  };
+});
+
+vi.mock(
+  "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetRefreshMenuItem",
+  () => {
+    return {
+      DatasetRefreshMenuItem: () => {
+        return null;
+      },
+    };
+  },
+);
+
+describe("DatasetActionsMenu delete and crosswalk guards", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetDatasetActionsMenuPermissionState(permissionState);
+  });
+
+  it("keeps Delete disabled until the linked datasets are known", async () => {
+    permissionState.isLoadingLinkedDatasets = true;
+    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: /Delete Dataset/ }),
+    ).toBeDisabled();
+  });
+
+  it("does not offer Apply on a dataset a crosswalk combined", async () => {
+    permissionState.combiningCrosswalk = {
+      id: "crosswalk-1",
+      name: "Borough line lists",
+    };
+    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_VIRTUAL_DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: /Delete Dataset/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: /Apply a dictionary/ }),
+    ).toBeNull();
+  });
+
+  it("holds Apply back while it looks up whether a crosswalk combined the dataset", async () => {
+    permissionState.isLoadingCombiningCrosswalk = true;
+    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_VIRTUAL_DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: /Delete Dataset/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: /Apply a dictionary/ }),
+    ).toBeNull();
+  });
+
+  it("still offers Apply when the crosswalk lookup fails", async () => {
+    permissionState.hasCombiningCrosswalkError = true;
+    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_VIRTUAL_DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: /Apply a dictionary/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("looks for a combining crosswalk only on a virtual dataset", async () => {
+    const { unmount } = render(
+      <DatasetActionsMenu dataset={ACTIONS_MENU_TEST_DATASET} />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+    await screen.findByRole("menuitem", { name: /Delete Dataset/ });
+    expect(permissionState.combiningCrosswalkOptions).toEqual({
+      isEnabled: false,
+    });
+    unmount();
+
+    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_VIRTUAL_DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+    await screen.findByRole("menuitem", { name: /Delete Dataset/ });
+    expect(permissionState.combiningCrosswalkOptions).toEqual({
+      isEnabled: true,
+    });
+  });
+
+  it("tells the user they lack permission when the delete is refused", () => {
+    render(<DatasetActionsMenu dataset={ACTIONS_MENU_TEST_DATASET} />);
+
+    permissionState.deleteOptions?.onError?.(
+      new DatasetDeleteError({
+        datasetId: ACTIONS_MENU_TEST_DATASET.id,
+        reason: "not_allowed",
+      }),
+    );
+
+    expect(notifyErrorMock).toHaveBeenCalledWith({
+      title: "Dataset not deleted",
+      message:
+        "You don't have permission to delete this dataset, or it has already been deleted.",
+    });
+  });
+});

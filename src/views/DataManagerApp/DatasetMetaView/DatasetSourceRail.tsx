@@ -41,8 +41,155 @@ type Props = {
   linkedDatasets?: readonly LinkedDataset[];
 };
 
+type SourceFactEntry = {
+  label: string;
+  value: unknown;
+};
+
+type VisibleFactRow = {
+  label: string;
+  value: string;
+};
+
 const NO_CODES: ReadonlyMap<string, ColumnCodes.T> = new Map();
 const NO_LINKED_DATASETS: readonly LinkedDataset[] = [];
+
+function _toVisibleFactRows(
+  entries: readonly SourceFactEntry[],
+): VisibleFactRow[] {
+  return entries.flatMap((entry) => {
+    if (!isNonNullish(entry.value) || entry.value === "") {
+      return [];
+    }
+    return [{ label: entry.label, value: String(entry.value) }];
+  });
+}
+
+function useFileSourceFactEntries(
+  source: CsvFileDataset.T | XlsxFileDataset.T | PdfFileDataset.T | undefined,
+): SourceFactEntry[] {
+  const { t, i18n } = useLingui();
+  if (!source) {
+    return [];
+  }
+  const fileSize = {
+    label: t`File size`,
+    value: formatFileSize(source.sizeInBytes, { locale: i18n.locale }),
+  };
+  if (source.__type === "PdfFileDataset") {
+    return [
+      fileSize,
+      { label: t`Regions read`, value: source.regions.length },
+      { label: t`Original kept`, value: source.hasOriginalFile ? t`Yes` : t`No` },
+    ];
+  }
+  const specificEntries: SourceFactEntry[] =
+    source.__type === "CsvFileDataset"
+      ? [
+          {
+            label: t`Delimiter`,
+            value: source.delimiter === " " ? t`Space` : source.delimiter,
+          },
+        ]
+      : [{ label: t`Sheet`, value: source.sheetName }];
+  return [
+    fileSize,
+    ...specificEntries,
+    { label: t`Header row`, value: source.hasHeader ? t`Yes` : t`No` },
+    {
+      label: t`Rows skipped`,
+      value: source.rowsToSkip > 0 ? source.rowsToSkip : undefined,
+    },
+    { label: t`Date format`, value: source.dateFormat },
+    { label: t`Time format`, value: source.timestampFormat },
+  ];
+}
+
+function useSourceSpecificFactEntries(
+  source: DatasetSourceRecord | undefined,
+): SourceFactEntry[] {
+  const { t } = useLingui();
+  const fileSource =
+    source?.__type === "CsvFileDataset" ||
+    source?.__type === "XlsxFileDataset" ||
+    source?.__type === "PdfFileDataset"
+      ? source
+      : undefined;
+  const fileEntries = useFileSourceFactEntries(fileSource);
+
+  // Exhaustive rather than `.otherwise`: a source type added to
+  // `DatasetSourceRecord` should fail to compile here instead of silently
+  // rendering a rail with no provenance in it.
+  return match(source)
+    .with(
+      { __type: "CsvFileDataset" },
+      { __type: "XlsxFileDataset" },
+      { __type: "PdfFileDataset" },
+      () => {
+        return fileEntries;
+      },
+    )
+    .with({ __type: "GoogleSheetsDataset" }, (sheet) => {
+      return [
+        { label: t`Tab`, value: sheet.sheetName },
+        {
+          label: t`Rows skipped`,
+          value: sheet.rowsToSkip > 0 ? sheet.rowsToSkip : undefined,
+        },
+      ];
+    })
+    .with({ __type: "PostgresTableDataset" }, (table) => {
+      return [
+        { label: t`Schema`, value: table.schemaName },
+        { label: t`Table`, value: table.tableName },
+      ];
+    })
+    .with(
+      undefined,
+      { __type: "OpenDataDataset" },
+      { __type: "VirtualDataset" },
+      () => {
+        return [];
+      },
+    )
+    .exhaustive();
+}
+
+function useDatasetRailFactRows(
+  dataset: Dataset.T,
+  source: DatasetSourceRecord | undefined,
+): VisibleFactRow[] {
+  const { t } = useLingui();
+  const sourceEntries = useSourceSpecificFactEntries(source);
+  const metadataEntries: SourceFactEntry[] = [
+    ...(source && "isInCloudStorage" in source
+      ? [
+          {
+            label: t`Storage`,
+            value: source.isInCloudStorage
+              ? t`Synced to the cloud`
+              : t`This computer only`,
+          },
+        ]
+      : []),
+    {
+      label: t`Added`,
+      value: formatDate(dataset.createdAt, { format: "MMM D, YYYY" }),
+    },
+    {
+      label: t`Last synced`,
+      value: dataset.dateOfLastSync
+        ? formatDate(dataset.dateOfLastSync, { format: "MMM D, YYYY" })
+        : undefined,
+    },
+    {
+      label: t`Access`,
+      value: dataset.isRestricted ? t`Restricted` : undefined,
+    },
+  ];
+
+  return _toVisibleFactRows([...sourceEntries, ...metadataEntries]);
+}
 
 /**
  * The provenance of a dataset: how it was read, and where the bytes live.
@@ -62,148 +209,27 @@ export function DatasetSourceRail({
   columnCodes = NO_CODES,
   linkedDatasets = NO_LINKED_DATASETS,
 }: Readonly<Props>): ReactNode {
-  const { t, i18n } = useLingui();
-
-  const yesNo = (value: boolean): string => {
-    return value ? t`Yes` : t`No`;
-  };
-
-  const optionalFact = (label: string, value: unknown): ReactNode => {
-    if (!isNonNullish(value) || value === "") {
-      return null;
-    }
-    return <AppViewRail.Fact label={label}>{String(value)}</AppViewRail.Fact>;
-  };
-
-  const sourceFacts = match(source)
-    .with({ __type: "CsvFileDataset" }, (csv) => {
-      return (
-        <>
-          <AppViewRail.Fact label={t`File size`}>
-            {formatFileSize(csv.sizeInBytes, { locale: i18n.locale })}
-          </AppViewRail.Fact>
-          <AppViewRail.Fact label={t`Delimiter`}>
-            {csv.delimiter === " " ? t`Space` : csv.delimiter}
-          </AppViewRail.Fact>
-          <AppViewRail.Fact label={t`Header row`}>
-            {yesNo(csv.hasHeader)}
-          </AppViewRail.Fact>
-          {csv.rowsToSkip > 0
-            ? optionalFact(t`Rows skipped`, csv.rowsToSkip)
-            : null}
-          {optionalFact(t`Date format`, csv.dateFormat)}
-          {optionalFact(t`Time format`, csv.timestampFormat)}
-        </>
-      );
-    })
-    .with({ __type: "XlsxFileDataset" }, (xlsx) => {
-      return (
-        <>
-          <AppViewRail.Fact label={t`File size`}>
-            {formatFileSize(xlsx.sizeInBytes, { locale: i18n.locale })}
-          </AppViewRail.Fact>
-          {optionalFact(t`Sheet`, xlsx.sheetName)}
-          <AppViewRail.Fact label={t`Header row`}>
-            {yesNo(xlsx.hasHeader)}
-          </AppViewRail.Fact>
-          {xlsx.rowsToSkip > 0
-            ? optionalFact(t`Rows skipped`, xlsx.rowsToSkip)
-            : null}
-          {optionalFact(t`Date format`, xlsx.dateFormat)}
-          {optionalFact(t`Time format`, xlsx.timestampFormat)}
-        </>
-      );
-    })
-    .with({ __type: "PdfFileDataset" }, (pdf) => {
-      return (
-        <>
-          <AppViewRail.Fact label={t`File size`}>
-            {formatFileSize(pdf.sizeInBytes, { locale: i18n.locale })}
-          </AppViewRail.Fact>
-          <AppViewRail.Fact label={t`Regions read`}>
-            {pdf.regions.length}
-          </AppViewRail.Fact>
-          <AppViewRail.Fact label={t`Original kept`}>
-            {yesNo(pdf.hasOriginalFile)}
-          </AppViewRail.Fact>
-        </>
-      );
-    })
-    .with({ __type: "GoogleSheetsDataset" }, (sheet) => {
-      return (
-        <>
-          {optionalFact(t`Tab`, sheet.sheetName)}
-          {sheet.rowsToSkip > 0
-            ? optionalFact(t`Rows skipped`, sheet.rowsToSkip)
-            : null}
-        </>
-      );
-    })
-    .with({ __type: "PostgresTableDataset" }, (table) => {
-      return (
-        <>
-          <AppViewRail.Fact label={t`Schema`}>
-            {table.schemaName}
-          </AppViewRail.Fact>
-          <AppViewRail.Fact label={t`Table`}>
-            {table.tableName}
-          </AppViewRail.Fact>
-        </>
-      );
-    })
-    // Exhaustive rather than `.otherwise`: a source type added to
-    // `DatasetSourceRecord` should fail to compile here instead of silently
-    // rendering a rail with no provenance in it.
-    .with(undefined, () => {
-      return null;
-    })
-    .with({ __type: "OpenDataDataset" }, () => {
-      return null;
-    })
-    .with({ __type: "VirtualDataset" }, (virtualDataset) => {
-      // Only a virtual dataset can be a crosswalk's combined dataset.
-      return (
-        <>
-          <LinkedSourceFact
-            linkedSourceDatasetId={virtualDataset.linkedSourceDatasetId}
-            columnCodes={columnCodes}
-          />
-          <CombinedByFact datasetId={dataset.id} />
-        </>
-      );
-    })
-    .exhaustive();
-
-  const storageFact =
-    source && "isInCloudStorage" in source ? (
-      <AppViewRail.Fact label={t`Storage`}>
-        {source.isInCloudStorage ? (
-          <Trans>Synced to the cloud</Trans>
-        ) : (
-          <Trans>This computer only</Trans>
-        )}
-      </AppViewRail.Fact>
-    ) : null;
+  const factRows = useDatasetRailFactRows(dataset, source);
 
   return (
     <AppViewRail>
       <AppViewRail.Group title={<Trans>Source</Trans>}>
-        {sourceFacts}
-        {storageFact}
-        <AppViewRail.Fact label={t`Added`}>
-          {formatDate(dataset.createdAt, { format: "MMM D, YYYY" })}
-        </AppViewRail.Fact>
-        {dataset.dateOfLastSync
-          ? optionalFact(
-              t`Last synced`,
-              formatDate(dataset.dateOfLastSync, { format: "MMM D, YYYY" }),
-            )
-          : null}
-        {dataset.isRestricted ? (
-          <AppViewRail.Fact label={t`Access`}>
-            <Trans>Restricted</Trans>
-          </AppViewRail.Fact>
+        {source?.__type === "VirtualDataset" ? (
+          <>
+            <LinkedSourceFact
+              linkedSourceDatasetId={source.linkedSourceDatasetId}
+              columnCodes={columnCodes}
+            />
+            <CombinedByFact datasetId={dataset.id} />
+          </>
         ) : null}
+        {factRows.map((fact) => {
+          return (
+            <AppViewRail.Fact key={fact.label} label={fact.label}>
+              {fact.value}
+            </AppViewRail.Fact>
+          );
+        })}
       </AppViewRail.Group>
       <DatasetDictionariesRailGroup
         dataset={dataset}
