@@ -10,6 +10,10 @@ import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRe
 
 const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
 const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc" as Concept.Id;
+const B_DATASET_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb" as Dataset.Id;
+const A_TABLE = `"${DATASET_ID}"`;
+const B_TABLE = `"${B_DATASET_ID}"`;
+const CONCEPT_TABLE = `"concept_${CONCEPT_ID}"`;
 
 const AGE_COLUMN: Extract<ConceptAttributeColumn, { kind: "dataset_column" }> =
   {
@@ -30,6 +34,17 @@ const CONCEPT_PLAN: ConceptRelationPlan = {
   spineRows: [{ externalId: "p1", statusName: "Active" }],
   attributeColumns: [AGE_COLUMN],
 };
+
+/** Needed columns for SQL over datasets A and B, with no concept relations. */
+function _getTwoDatasetNeededColumns(
+  rawSql: string,
+): ReturnType<typeof getNeededColumnsFromQuery> {
+  return getNeededColumnsFromQuery({
+    rawSql,
+    datasetIds: [DATASET_ID, B_DATASET_ID],
+    conceptRelations: [],
+  });
+}
 
 describe("getNeededColumnsFromQuery", () => {
   it("takes identifier plus attribute columns from a concept plan even when the SQL names no dataset", () => {
@@ -162,5 +177,74 @@ describe("getNeededColumnsFromQuery", () => {
         conceptRelations: [],
       }),
     ).toEqual({ [DATASET_ID]: "all" });
+  });
+
+  it("reads columns qualified by a single dataset's AS alias", () => {
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql: `SELECT t."id", t."name" FROM ${A_TABLE} AS t`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["id", "name"] });
+  });
+
+  it("keeps a single-dataset self-join narrow", () => {
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql:
+          `SELECT p."id", c."name" FROM ${A_TABLE} AS p ` +
+          `JOIN ${A_TABLE} AS c ON c."pid" = p."id"`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["id", "name", "pid"] });
+  });
+
+  describe("multi-dataset statements", () => {
+    it("keeps narrow sets when every name is dataset-qualified", () => {
+      // Reading the `"id"` in `"A"."id"` as a bare name of its own would
+      // mark this statement ambiguous and widen both datasets.
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."id", ${B_TABLE}."zone" FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id"`,
+        ),
+      ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "zone"] });
+    });
+
+    it("keeps narrow sets for a fully qualified correlated subquery", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."id" FROM ${A_TABLE} WHERE EXISTS (SELECT 1 ` +
+            `FROM ${B_TABLE} WHERE ${B_TABLE}."aid" = ${A_TABLE}."id")`,
+        ),
+      ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["aid"] });
+    });
+
+    it("keeps narrow sets when ORDER BY names a select-list alias", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."zone", SUM(${B_TABLE}."cases") AS total ` +
+            `FROM ${A_TABLE} JOIN ${B_TABLE} ` +
+            `ON ${A_TABLE}."id" = ${B_TABLE}."aid" ` +
+            `GROUP BY ${A_TABLE}."zone" ORDER BY total DESC`,
+        ),
+      ).toEqual({
+        [DATASET_ID]: ["id", "zone"],
+        [B_DATASET_ID]: ["aid", "cases"],
+      });
+    });
+
+    it("keeps narrow sets when a concept view's columns are qualified by its table name", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."id", ${B_TABLE}."zone", ${CONCEPT_TABLE}."age" ` +
+            `FROM ${A_TABLE} JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id" ` +
+            `JOIN ${CONCEPT_TABLE} ` +
+            `ON ${CONCEPT_TABLE}."external_id" = ${A_TABLE}."id"`,
+        ),
+      ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "zone"] });
+    });
   });
 });
