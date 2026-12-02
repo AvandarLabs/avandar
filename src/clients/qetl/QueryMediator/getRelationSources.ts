@@ -20,6 +20,7 @@ import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/Queryable
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type {
   DatasetsById,
   DatasetsBySourceType,
@@ -49,20 +50,24 @@ function _isProjectionCurrent(
 /**
  * Returns the query's dependencies that the queryable tier cannot serve:
  * missing from DuckDB, present but too narrow for `neededByDatasetId`,
- * present but stale, so a live source's rows are acquired again, or present
+ * present but stale, so a live source's rows are acquired again, present
  * but built with another projection than `projectionKeyByDatasetId` names,
- * so a changed rename, cast, or conversion rebuilds the view.
+ * so a changed rename, cast, or conversion rebuilds the view, or present but
+ * built from another definition than `definitionByDatasetId` gives, so an
+ * edited virtual dataset's SQL rebuilds its table.
  *
  * A present table with no sidecar entry, such as one an upload's transcode
  * loaded outside this recorder, is treated as `"all"` built with no
- * projection: it is served only while its dataset needs no renames, casts,
- * or conversions. A caller that passes no projection keys, such as a
+ * projection and from no definition: it is served only while its dataset
+ * needs no renames, casts, or conversions and no definition is expected for
+ * it. A caller that passes no projection keys or no definitions, such as a
  * `stored` session, never compares them.
  */
 export async function probeRelationCache(
   queryDependencies: readonly Dataset.Id[],
   neededByDatasetId: Readonly<Record<string, readonly string[] | "all">> = {},
   projectionKeyByDatasetId?: Readonly<Record<string, string>>,
+  definitionByDatasetId?: Readonly<Record<string, LogicalDefinition>>,
 ): Promise<Dataset.Id[]> {
   if (queryDependencies.length === 0) {
     return [];
@@ -74,7 +79,11 @@ export async function probeRelationCache(
     if (
       !inMemoryRelationIdSet.has(datasetId) ||
       QueryableRelationColumns.isStale({ datasetId, now: freshnessNow }) ||
-      !_isProjectionCurrent(datasetId, projectionKeyByDatasetId)
+      !_isProjectionCurrent(datasetId, projectionKeyByDatasetId) ||
+      !QueryableRelationColumns.isDefinitionCurrent({
+        datasetId,
+        definition: definitionByDatasetId?.[datasetId],
+      })
     ) {
       return true;
     }

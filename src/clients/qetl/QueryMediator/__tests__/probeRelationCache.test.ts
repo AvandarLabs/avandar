@@ -167,4 +167,56 @@ describe("probeRelationCache", () => {
 
     expect(result).toEqual([]);
   });
+
+  it("treats a loaded table as a miss when its definition changed", async () => {
+    getTableOrViewNamesMock.mockResolvedValue([LOADED_ID]);
+    QueryableRelationColumns.remember({
+      datasetId: LOADED_ID,
+      columns: "all",
+      staleAt: undefined,
+      definition: { kind: "virtual_sql", text: "SELECT 1" },
+    });
+
+    const { probeRelationCache } =
+      await import("@/clients/qetl/QueryMediator/getRelationSources");
+    const result = await probeRelationCache([LOADED_ID], {}, undefined, {
+      [LOADED_ID]: { kind: "virtual_sql", text: "SELECT 2" },
+    });
+
+    expect(result).toEqual([LOADED_ID]);
+  });
+
+  it("serves a loaded table whose definition matches", async () => {
+    getTableOrViewNamesMock.mockResolvedValue([LOADED_ID]);
+    QueryableRelationColumns.remember({
+      datasetId: LOADED_ID,
+      columns: "all",
+      staleAt: undefined,
+      definition: { kind: "virtual_sql", text: "SELECT 1" },
+    });
+
+    const { probeRelationCache } =
+      await import("@/clients/qetl/QueryMediator/getRelationSources");
+    const result = await probeRelationCache([LOADED_ID], {}, undefined, {
+      [LOADED_ID]: { kind: "virtual_sql", text: "SELECT 1" },
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it("compares no definitions when the caller passes none", async () => {
+    getTableOrViewNamesMock.mockResolvedValue([LOADED_ID]);
+    QueryableRelationColumns.remember({
+      datasetId: LOADED_ID,
+      columns: "all",
+      staleAt: undefined,
+      definition: { kind: "virtual_sql", text: "SELECT 1" },
+    });
+
+    const { probeRelationCache } =
+      await import("@/clients/qetl/QueryMediator/getRelationSources");
+    const result = await probeRelationCache([LOADED_ID]);
+
+    expect(result).toEqual([]);
+  });
 });
