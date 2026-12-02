@@ -14,10 +14,15 @@ import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEdit
 import type { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { MutableRefObject } from "react";
 
+/** Attached gadget references persisted by `ChatContextTrayStore`. */
 export type ContextTrayRefs = Parameters<
   typeof ChatContextTrayStore.write
 >[0]["refs"];
 
+/**
+ * Snapshot of the currently selected chat session and its tray/pending UI
+ * state, written to storage by `useChatSessionPersistence`.
+ */
 export type ActiveSessionSnapshot = {
   sessionId: string | undefined;
   contextTray: ContextTrayRefs;
@@ -25,6 +30,10 @@ export type ActiveSessionSnapshot = {
   pendingCaseTypeDraft: StoredChatThread["pendingCaseTypeDraft"];
 };
 
+/**
+ * Per-render values passed into `useChatRuntimeRefs` from
+ * `useAvandarChatRuntime` to keep async adapter refs current.
+ */
 export type ChatRuntimeDependencies = {
   workspace: Workspace.T;
   user: User.T | undefined;
@@ -41,6 +50,10 @@ export type ChatRuntimeDependencies = {
   titleRequestCopy: TitleRequestCopy;
 };
 
+/**
+ * Stable ref container returned by `useChatRuntimeRefs` so the chat model
+ * adapter and persistence hooks read fresh render state without recreating.
+ */
 export type ChatRuntimeRefs = {
   pageContextRef: MutableRefObject<ChatPageContext.T>;
   pathnameRef: MutableRefObject<string>;

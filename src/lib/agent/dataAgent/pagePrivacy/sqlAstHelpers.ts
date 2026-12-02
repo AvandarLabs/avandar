@@ -82,7 +82,10 @@ export const COLUMN_PICKING_FUNCTIONS: ReadonlySet<string> = new Set([
   "COLUMNS",
 ]);
 
-/** Generic SQL parser AST object node. */
+/**
+ * Permissive SQL parser AST node shape produced by `node-sql-parser` and
+ * consumed by the SQL literal and expression inspection helpers.
+ */
 export type AstNode = Record<string, unknown>;
 
 /** Type guard for non-null plain AST node objects. */

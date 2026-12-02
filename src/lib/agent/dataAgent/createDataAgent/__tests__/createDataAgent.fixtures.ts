@@ -78,6 +78,10 @@ export const FIT_DECLARATION: PluginAiToolDeclaration = {
   },
 };
 
+/**
+ * Constructs a synthetic `AssistantMessage` transcript fixture with zeroed
+ * token usage for `scriptedStream` model turns.
+ */
 export function createAssistantMessage(
   content: AssistantMessage["content"],
   stopReason: Extract<StopReason, "stop" | "toolUse">,
@@ -101,6 +105,7 @@ export function createAssistantMessage(
   };
 }
 
+/** Builds an `AssistantMessage` fixture containing one scripted tool call. */
 export function toolCallMessage(
   name: string,
   args: JsonObject,
@@ -111,6 +116,7 @@ export function toolCallMessage(
   );
 }
 
+/** Builds a plain-text `AssistantMessage` fixture for a scripted turn. */
 export function textMessage(text: string): AssistantMessage {
   return createAssistantMessage([{ type: "text", text }], "stop");
 }
@@ -139,6 +145,7 @@ export function scriptedStream(
   };
 }
 
+/** Concatenates text blocks from a tool-result transcript message fixture. */
 export function toolResultText(message: unknown): string {
   const { content } = message as {
     content: Array<{ type: string; text?: string }>;

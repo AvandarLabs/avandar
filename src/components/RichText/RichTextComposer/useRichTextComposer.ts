@@ -13,10 +13,12 @@ import type { MentionCandidate } from "@/components/RichText/UserMention/filterM
 import type { Editor } from "@tiptap/core";
 import type { MutableRefObject } from "react";
 
-export type MembersLookup = {
+/** Resolves a mentioned workspace member ID to its display name. */
+type MembersLookup = {
   getMemberName: (userId: string) => string | undefined;
 };
 
+/** Configuration accepted by `useRichTextComposer` from `RichTextComposer`. */
 export type UseRichTextComposerOptions = {
   label: string;
   placeholder: string;
@@ -32,6 +34,7 @@ export type UseRichTextComposerOptions = {
   onChange?: (document: RichTextDocument.T) => void;
 };
 
+/** Editor instance, mention lookup, and submit state for `RichTextComposer`. */
 export type RichTextComposerState = {
   editor: Editor;
   membersLookup: MembersLookup;

@@ -26,6 +26,10 @@ export type AppLink<
   isAvailableOffline: boolean;
 };
 
+/**
+ * Named map of static `AppLink` descriptors and parameterized link builders,
+ * used to type-check `AppLinks` and split registries like `dataManagerLinks`.
+ */
 export type AppLinksRecord = Record<
   string,
   // oxlint-disable-next-line typescript/no-explicit-any

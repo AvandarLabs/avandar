@@ -1,6 +1,10 @@
 import { Combobox } from "@mantine/core";
 import type { ReactNode } from "react";
 
+/**
+ * Option displayed in `PillEditPopover`, pairing its UI label with the quoted
+ * SQL fragment inserted when selected.
+ */
 export type PillEditOption = {
   value: string;
   /** Replacement text including surrounding quotes. */

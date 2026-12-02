@@ -27,9 +27,13 @@ import type {
   QuerySlotResult,
 } from "@avandar/plugin-sdk";
 
+/**
+ * Single row returned by a plugin data-slot query, stored in the invocation
+ * handle cache and returned to callers of `getSlotRows`.
+ */
 export type SlotRow = Readonly<Record<string, unknown>>;
 
-export type FieldsByAttributeKey = Readonly<
+type FieldsByAttributeKey = Readonly<
   Record<string, DataSlotSourceField | undefined>
 >;
 
@@ -63,6 +67,10 @@ const UNMAPPED_DATA_TYPE_BY_ATTRIBUTE_TYPE: Readonly<
   "geo.admin2": "varchar",
 };
 
+/**
+ * Error message thrown on `PluginError("PermissionDenied")` when the caller
+ * lacks permission to read a data slot's bound dataset or case type.
+ */
 export const PERMISSION_DENIED_MESSAGE =
   "You cannot read the records this data slot is bound to.";
 

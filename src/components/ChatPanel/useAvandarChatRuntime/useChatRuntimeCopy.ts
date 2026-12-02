@@ -1,6 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
+/**
+ * Locale and translated placeholder titles passed from `useAvandarChatRuntime`
+ * when requesting generated chat session titles.
+ */
 export type TitleRequestCopy = {
   locale: string;
   placeholders: {
