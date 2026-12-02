@@ -23,7 +23,7 @@ function _transformSocrataResult(
     connection: SocrataDiscoveryResult;
     mapper: CatalogFieldMapper;
   }>,
-) {
+): Array<ReturnType<typeof makeApiResourceRelationFromSocrataResult>> {
   const { drive, connection, mapper } = args;
   const { fields, problems } = mapper.mapFields(
     connection.sourceRecord,

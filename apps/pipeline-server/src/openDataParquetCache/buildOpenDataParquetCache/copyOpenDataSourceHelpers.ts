@@ -13,7 +13,10 @@ import {
 import { match } from "ts-pattern";
 import { buildParquetCachePartName } from "$/connectors/open-data/buildParquetCachePartPath/buildParquetCachePartPath";
 import { ParquetCopyError } from "./ParquetCopyError";
-import type { CopyContext, WrittenParts } from "./ParquetCopyError";
+import type {
+  CopyContext,
+  WrittenParts,
+} from "./buildOpenDataParquetCache.types";
 import type {
   ListingDownloadColumn,
   PagedListingDownload,
@@ -40,9 +43,9 @@ type StagedPages = { paths: string[]; byteSize: number };
 
 /** Uploads parts in order, returning their total size in bytes. */
 async function _uploadParts(
-  context: CopyContext,
-  partPaths: readonly string[],
+  args: Readonly<{ context: CopyContext; partPaths: readonly string[] }>,
 ): Promise<number> {
+  const { context, partPaths } = args;
   let byteSize = 0;
   for (const partPath of partPaths) {
     byteSize += (await stat(partPath)).size;
@@ -105,10 +108,13 @@ async function _convertWholeFile(args: {
  * source file first.
  */
 async function _copySourceFile(
-  context: CopyContext,
-  sourcePath: string,
-  format: SourceFileFormat,
+  args: Readonly<{
+    context: CopyContext;
+    sourcePath: string;
+    format: SourceFileFormat;
+  }>,
 ): Promise<WrittenParts> {
+  const { context, sourcePath, format } = args;
   const partsDir = join(context.tempDir, "parts");
   await mkdir(partsDir);
   const partPaths = await _convertWholeFile({
@@ -123,7 +129,7 @@ async function _copySourceFile(
   if (summary.rowCount === 0) {
     throw new ParquetCopyError("source-empty");
   }
-  const byteSize = await _uploadParts(context, partPaths);
+  const byteSize = await _uploadParts({ context, partPaths });
   return { partCount: partPaths.length, byteSize, ...summary };
 }
 
@@ -186,7 +192,7 @@ async function _uploadStagedPages(args: {
     partPath,
     excludedColumn: args.cursorColumn,
   });
-  const byteSize = await _uploadParts(context, [partPath]);
+  const byteSize = await _uploadParts({ context, partPaths: [partPath] });
   await Promise.all(
     [...staged.paths, partPath].map((path) => {
       return rm(path, { force: true });
@@ -203,16 +209,16 @@ async function _uploadStagedPages(args: {
  * `buildOpenDataParquetCache`.
  */
 export async function copyWholeFile(
-  context: CopyContext,
-  download: WholeFileListingDownload,
+  args: Readonly<{ context: CopyContext; download: WholeFileListingDownload }>,
 ): Promise<WrittenParts> {
+  const { context, download } = args;
   const sourcePath = join(context.tempDir, _getSourceFileName(download));
   await context.dependencies.downloadToFile({
     url: download.url,
     filePath: sourcePath,
     isGzipped: download.contentKind !== "parquet",
   });
-  return await _copySourceFile(context, sourcePath, download);
+  return await _copySourceFile({ context, sourcePath, format: download });
 }
 
 /**
@@ -220,24 +226,31 @@ export async function copyWholeFile(
  * not downloaded again. Called by `buildOpenDataParquetCache`.
  */
 export async function copyCompleteSample(
-  context: CopyContext,
-  completeSampleCsv: string,
+  args: Readonly<{ context: CopyContext; completeSampleCsv: string }>,
 ): Promise<WrittenParts> {
+  const { context, completeSampleCsv } = args;
   const sourcePath = join(context.tempDir, "source.csv");
   await writeFile(sourcePath, completeSampleCsv);
-  return await _copySourceFile(context, sourcePath, { contentKind: "csv" });
+  return await _copySourceFile({
+    context,
+    sourcePath,
+    format: { contentKind: "csv" },
+  });
 }
+
+type CopyPagesArgs = Readonly<{
+  context: CopyContext;
+  download: PagedListingDownload;
+  pageRows: number;
+}>;
 
 /**
  * Downloads a paged source one page at a time, staging each page as Parquet
  * and uploading a part whenever the staged pages reach the part size. Called
  * by `buildOpenDataParquetCache`.
  */
-export async function copyPages(
-  context: CopyContext,
-  download: PagedListingDownload,
-  pageRows: number,
-): Promise<WrittenParts> {
+export async function copyPages(args: CopyPagesArgs): Promise<WrittenParts> {
+  const { context, download, pageRows } = args;
   const staged: StagedPages = { paths: [], byteSize: 0 };
   const written = { partCount: 0, rowCount: 0, byteSize: 0 };
   const uploadStaged = async (): Promise<void> => {

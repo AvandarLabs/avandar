@@ -7,14 +7,14 @@ import {
   copyCompleteSample,
   copyPages,
   copyWholeFile,
-} from "./copyOpenDataSources";
+} from "./copyOpenDataSourceHelpers";
 import { ParquetCopyError } from "./ParquetCopyError";
 import type {
   CopyContext,
   OpenDataParquetCache,
   OpenDataParquetCacheDependencies,
-  ParquetCopyErrorCode,
-} from "./ParquetCopyError";
+} from "./buildOpenDataParquetCache.types";
+import type { ParquetCopyErrorCode } from "./ParquetCopyError";
 import type { DownloadableListing, ListingDownload } from "@avandar/etl";
 
 export { ParquetCopyError };
@@ -125,12 +125,15 @@ async function _runCopyIntoFolder(
 ): Promise<OpenDataParquetCache> {
   const { context, listing, download, pageRows, sourceVersion } = args;
   if (args.completeSampleCsv !== undefined) {
-    const parts = await copyCompleteSample(context, args.completeSampleCsv);
+    const parts = await copyCompleteSample({
+      context,
+      completeSampleCsv: args.completeSampleCsv,
+    });
     return { folderPath: context.folderPath, sourceVersion, ...parts };
   }
   const parts = download.paging
-    ? await copyPages(context, download, pageRows)
-    : await copyWholeFile(context, download);
+    ? await copyPages({ context, download, pageRows })
+    : await copyWholeFile({ context, download });
   await _assertSourceUnchanged({
     listing,
     download,

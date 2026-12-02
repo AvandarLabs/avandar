@@ -8,7 +8,12 @@ import type { WdiYearCoverage } from "@pipelines/world-bank__wdi/getWdiYearCover
 const WDI_SOURCE_URL =
   "https://data.worldbank.org/data-catalog/world-development-indicators";
 
-function _buildYearCoverageFields(yearCoverage: WdiYearCoverage | undefined) {
+function _buildYearCoverageFields(
+  yearCoverage: WdiYearCoverage | undefined,
+): Pick<
+  PipelineParquetRelation,
+  "coverageStartDate" | "coverageEndDate" | "metadata"
+> {
   if (yearCoverage === undefined) {
     return {
       coverageStartDate: undefined,

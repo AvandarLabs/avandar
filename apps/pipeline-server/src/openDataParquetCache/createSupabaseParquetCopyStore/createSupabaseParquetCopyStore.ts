@@ -108,9 +108,12 @@ async function _readListing(client: SupabaseClient, catalogListingId: string) {
 }
 
 async function _writeCopyRecord(
-  client: SupabaseClient,
-  args: Parameters<ParquetCopyStore["writeCopy"]>[0],
-) {
+  options: Readonly<{
+    client: SupabaseClient;
+    args: Parameters<ParquetCopyStore["writeCopy"]>[0];
+  }>,
+): ReturnType<ParquetCopyStore["writeCopy"]> {
+  const { client, args } = options;
   const { catalogListingId, buildId, copy } = args;
   const { data, error } = await client.rpc(
     "rpc_data_catalog_listings__write_parquet_cache",
@@ -133,9 +136,12 @@ async function _writeCopyRecord(
 }
 
 async function _writeVerifiedColumnTypes(
-  client: SupabaseClient,
-  args: Parameters<ParquetCopyStore["writeVerifiedColumns"]>[0],
+  options: Readonly<{
+    client: SupabaseClient;
+    args: Parameters<ParquetCopyStore["writeVerifiedColumns"]>[0];
+  }>,
 ): Promise<void> {
+  const { client, args } = options;
   const { error } = await client.rpc(
     "rpc_data_catalog_listings__write_verified_column_types",
     {
@@ -160,7 +166,7 @@ function _createDatabaseStore(
       return await _readListing(client, catalogListingId);
     },
     writeCopy: async (args) => {
-      return await _writeCopyRecord(client, args);
+      return await _writeCopyRecord({ client, args });
     },
     failCopy: async ({ catalogListingId, buildId, code }) => {
       const { data, error } = await client.rpc(
@@ -182,7 +188,7 @@ function _createDatabaseStore(
       _throwIfError(error);
     },
     writeVerifiedColumns: async (args) => {
-      await _writeVerifiedColumnTypes(client, args);
+      await _writeVerifiedColumnTypes({ client, args });
     },
   };
 }
