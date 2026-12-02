@@ -203,8 +203,8 @@ describe("getNeededColumnsFromQuery", () => {
 
   describe("multi-dataset statements", () => {
     it("keeps narrow sets when every name is dataset-qualified", () => {
-      // Reading the `"id"` in `"A"."id"` as a bare name of its own would
-      // mark this statement ambiguous and widen both datasets.
+      // Every name is dataset-qualified, so each dataset keeps only the
+      // columns its own names read.
       expect(
         _getTwoDatasetNeededColumns(
           `SELECT ${A_TABLE}."id", ${B_TABLE}."zone" FROM ${A_TABLE} ` +
