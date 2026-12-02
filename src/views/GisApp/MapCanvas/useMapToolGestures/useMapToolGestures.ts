@@ -38,21 +38,27 @@ type AnnotateIdSetter = Dispatch<
   SetStateAction<AvaMapConfig.AnnotationFeatureId | undefined>
 >;
 
-function _attachGesturesForMode(
-  map: MapLibreMap,
-  mapToolMode: MapToolMode,
-  aoiCallbacks: AoiGestureCallbacks,
-  measureCallbacks: MeasureGestureCallbacks,
+type AttachGesturesOptions = {
+  map: MapLibreMap;
+  mapToolMode: MapToolMode;
+  aoiCallbacks: AoiGestureCallbacks;
+  measureCallbacks: MeasureGestureCallbacks;
   annotate: {
     setLastCreatedAnnotationId: AnnotateIdSetter;
     onEditingTextFeatureIdChange: (
       featureId: AvaMapConfig.AnnotationFeatureId | undefined,
     ) => void;
     textPlaceholder: string;
-  },
-  onPlacePicked: (coordinate: PlaceCoordinate) => void,
+  };
+  onPlacePicked: (coordinate: PlaceCoordinate) => void;
+};
+
+function _attachGesturesForMode(
+  options: Readonly<AttachGesturesOptions>,
 ): (() => void) | undefined {
-  return match(mapToolMode)
+  const { map, aoiCallbacks, measureCallbacks, annotate, onPlacePicked } =
+    options;
+  return match(options.mapToolMode)
     .with({ type: "aoi" }, () => {
       return attachAoiGestures(map, aoiCallbacks);
     })
@@ -65,13 +71,7 @@ function _attachGesturesForMode(
         ...annotate,
       });
     })
-    .with({ type: "pan" }, () => {
-      return undefined;
-    })
-    .with({ type: "buffer" }, () => {
-      return undefined;
-    })
-    .with({ type: "goto" }, () => {
+    .with({ type: "pan" }, { type: "buffer" }, { type: "goto" }, () => {
       return undefined;
     })
     .with({ type: "place" }, () => {
@@ -132,30 +132,21 @@ type RegisterToolGesturesOptions = {
 };
 
 function useRegisterToolGestures(options: RegisterToolGesturesOptions): void {
-  const {
-    mapRef,
-    mapToolMode,
-    onMapToolModeChange,
-    updateConfig,
-    invalidRingMessage,
-    setInvalidRingStatus,
-    setLastCreatedAnnotationId,
-    setVertices,
-    verticesRef,
-    textPlaceholder,
-    onEditingTextFeatureIdChange,
-    onPlacePicked,
-  } = options;
+  const { mapRef, mapToolMode, onMapToolModeChange, updateConfig } = options;
+  const { invalidRingMessage, setInvalidRingStatus, setVertices, verticesRef } =
+    options;
+  const { setLastCreatedAnnotationId, textPlaceholder } = options;
+  const { onEditingTextFeatureIdChange, onPlacePicked } = options;
   useEffect(
     function registerToolGestures() {
       const map = mapRef.current;
       if (!map) {
         return undefined;
       }
-      return _attachGesturesForMode(
+      return _attachGesturesForMode({
         map,
         mapToolMode,
-        {
+        aoiCallbacks: {
           invalidRingMessage,
           onInvalidRing: setInvalidRingStatus,
           onMapToolModeChange,
@@ -163,27 +154,19 @@ function useRegisterToolGestures(options: RegisterToolGesturesOptions): void {
           updateConfig,
           verticesRef,
         },
-        { onMapToolModeChange, setVertices, verticesRef },
-        {
+        measureCallbacks: { onMapToolModeChange, setVertices, verticesRef },
+        annotate: {
           setLastCreatedAnnotationId,
           onEditingTextFeatureIdChange,
           textPlaceholder,
         },
         onPlacePicked,
-      );
+      });
     },
     [
-      invalidRingMessage,
-      mapRef,
-      mapToolMode,
-      onEditingTextFeatureIdChange,
-      onMapToolModeChange,
-      onPlacePicked,
-      setInvalidRingStatus,
-      setLastCreatedAnnotationId,
-      setVertices,
-      textPlaceholder,
-      updateConfig,
+      invalidRingMessage, mapRef, mapToolMode, onEditingTextFeatureIdChange,
+      onMapToolModeChange, onPlacePicked, setInvalidRingStatus,
+      setLastCreatedAnnotationId, setVertices, textPlaceholder, updateConfig,
       verticesRef,
     ],
   );
@@ -224,33 +207,15 @@ type GestureResult = {
   lastCreatedAnnotationId: AvaMapConfig.AnnotationFeatureId | undefined;
 };
 
-/**
- * Connects the active map tool to map gestures and returns its preview
- * vertices,
- * invalid ring status, and last created annotation ID.
- * Use it, for example, to support drawing and measuring on a map canvas.
- */
-export function useMapToolGestures({
-  mapRef,
-  mapToolMode,
-  onMapToolModeChange,
-  updateConfig,
-  onEditingTextFeatureIdChange = noop,
-  onPlacePicked = noop,
-}: Options): GestureResult {
-  const { t } = useLingui();
+function useToolVertexState(mapToolMode: MapToolMode) {
   const [vertices, setVertices] = useState<Vertex[]>([]);
   const [invalidRingStatus, setInvalidRingStatus] = useState<string>();
   const [vertexToolKey, setVertexToolKey] = useState(() => {
     return _toolKey(mapToolMode);
   });
-  const [lastCreatedAnnotationId, setLastCreatedAnnotationId] = useState<
-    AvaMapConfig.AnnotationFeatureId | undefined
-  >();
+  const [lastCreatedAnnotationId, setLastCreatedAnnotationId] =
+    useState<AvaMapConfig.AnnotationFeatureId>();
   const verticesRef = useRef<Vertex[]>([]);
-  const invalidRingMessage = t`Close a valid ring that does not cross itself.`;
-  const textPlaceholder = t`Enter your text here`;
-  useMapPanPolicy({ mapRef, mapToolMode });
   _resetVerticesForToolChange({
     toolKey: _toolKey(mapToolMode),
     vertexToolKey,
@@ -259,28 +224,49 @@ export function useMapToolGestures({
     setInvalidRingStatus,
     verticesRef,
   });
+  return {
+    vertices,
+    setVertices,
+    invalidRingStatus,
+    setInvalidRingStatus,
+    lastCreatedAnnotationId,
+    setLastCreatedAnnotationId,
+    verticesRef,
+  };
+}
+
+/**
+ * Connects the active map tool to map gestures and returns its preview
+ * vertices, invalid ring status, and last created annotation ID.
+ * Use it, for example, to support drawing and measuring on a map canvas.
+ */
+export function useMapToolGestures(options: Options): GestureResult {
+  const { mapRef, mapToolMode, onMapToolModeChange, updateConfig } = options;
+  const { t } = useLingui();
+  const state = useToolVertexState(mapToolMode);
+  useMapPanPolicy({ mapRef, mapToolMode });
   useRegisterToolGestures({
     mapRef,
     mapToolMode,
     onMapToolModeChange,
     updateConfig,
-    invalidRingMessage,
-    setInvalidRingStatus,
-    setLastCreatedAnnotationId,
-    setVertices,
-    verticesRef,
-    textPlaceholder,
-    onEditingTextFeatureIdChange,
-    onPlacePicked,
+    invalidRingMessage: t`Close a valid ring that does not cross itself.`,
+    setInvalidRingStatus: state.setInvalidRingStatus,
+    setLastCreatedAnnotationId: state.setLastCreatedAnnotationId,
+    setVertices: state.setVertices,
+    verticesRef: state.verticesRef,
+    textPlaceholder: t`Enter your text here`,
+    onEditingTextFeatureIdChange: options.onEditingTextFeatureIdChange ?? noop,
+    onPlacePicked: options.onPlacePicked ?? noop,
   });
   return {
-    inProgressVertices: _inProgressVerticesForMode(mapToolMode, vertices),
+    inProgressVertices: _inProgressVerticesForMode(mapToolMode, state.vertices),
     annotationPreviewVertices: _annotationPreviewVerticesForMode(
       mapToolMode,
-      vertices,
+      state.vertices,
     ),
-    measureVertices: mapToolMode.type === "measure" ? vertices : [],
-    invalidRingStatus,
-    lastCreatedAnnotationId,
+    measureVertices: mapToolMode.type === "measure" ? state.vertices : [],
+    invalidRingStatus: state.invalidRingStatus,
+    lastCreatedAnnotationId: state.lastCreatedAnnotationId,
   };
 }
