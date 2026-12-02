@@ -19,7 +19,7 @@ type SubscriptionUpdatedData = z.infer<
  * Updates a subscription from a Polar subscription.updated event for
  * PolarPublicRoutes. Returns a webhook success or validation failure response.
  */
-export async function handleSubscriptionUpdatedEvent(
+export async function onSubscriptionUpdatedEvent(
   options: PolarWebhookHandlerOptions<SubscriptionUpdatedData>,
 ): Promise<WebhookResponse> {
   const { polarEvent, supabaseAdminClient } = options;

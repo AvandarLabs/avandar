@@ -15,7 +15,7 @@ type CheckoutCreatedData = zInfer<typeof PolarEventDataSchemas.CheckoutCreated>;
  * We don't do anything else with checkout creation events other than
  * logging.
  */
-export function handleCheckoutCreatedEvent(
+export function onCheckoutCreatedEvent(
   options: PolarWebhookHandlerOptions<CheckoutCreatedData>,
 ): WebhookResponse {
   const { polarEvent } = options;
