@@ -19,7 +19,7 @@ type MembersLookup = {
 };
 
 /** Configuration accepted by `useRichTextComposer` from `RichTextComposer`. */
-export type UseRichTextComposerOptions = {
+type UseRichTextComposerOptions = {
   label: string;
   placeholder: string;
   initialContent?: RichTextDocument.T;
@@ -35,7 +35,7 @@ export type UseRichTextComposerOptions = {
 };
 
 /** Editor instance, mention lookup, and submit state for `RichTextComposer`. */
-export type RichTextComposerState = {
+type RichTextComposerState = {
   editor: Editor;
   membersLookup: MembersLookup;
   isSaving: boolean;

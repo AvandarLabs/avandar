@@ -15,11 +15,11 @@ export const FIPS_COLUMN_ID = "1a2b3c4d-aaaa-4bbb-8ccc-ddddeeeeffff";
 /** Label `state` column ID in `long-us-deaths.csv`. */
 export const STATE_COLUMN_ID = "2b3c4d5e-aaaa-4bbb-8ccc-ddddeeeeffff";
 /** Numeric `deaths_total` column ID in `long-us-deaths.csv`. */
-export const DEATHS_COLUMN_ID = "3c4d5e6f-aaaa-4bbb-8ccc-ddddeeeeffff";
+const DEATHS_COLUMN_ID = "3c4d5e6f-aaaa-4bbb-8ccc-ddddeeeeffff";
 /** Join-key `county_fips` column ID in `county-census.csv`. */
 export const CENSUS_FIPS_COLUMN_ID = "5e6f7081-aaaa-4bbb-8ccc-ddddeeeeffff";
 /** Numeric `population` column ID in `county-census.csv`. */
-export const POPULATION_COLUMN_ID = "6f708192-aaaa-4bbb-8ccc-ddddeeeeffff";
+const POPULATION_COLUMN_ID = "6f708192-aaaa-4bbb-8ccc-ddddeeeeffff";
 /** Column ID absent from `CATALOG_DATASETS`, used for missing-column tests. */
 export const UNLISTED_COLUMN_ID = "7a8b9cad-aaaa-4bbb-8ccc-ddddeeeeffff";
 /** Date `report_date` column ID in `long-us-deaths.csv`. */
@@ -29,7 +29,7 @@ export const HOSPITAL_DATASET_ID = "8a9b0cad-cccc-4bbb-8ccc-ddddeeeeffff";
 /** Numeric `beds` column ID in `hospitals.csv`. */
 export const BEDS_COLUMN_ID = "9b0cad12-cccc-4bbb-8ccc-ddddeeeeffff";
 /** Numeric `confirmed_cases` column ID in `long-us-deaths.csv`. */
-export const CONFIRMED_COLUMN_ID = "0cad1234-cccc-4bbb-8ccc-ddddeeeeffff";
+const CONFIRMED_COLUMN_ID = "0cad1234-cccc-4bbb-8ccc-ddddeeeeffff";
 /** Workspace ID supplied to `CaseTypeDraftBlock` render tests. */
 export const WORKSPACE_ID =
   "4d5e6f70-aaaa-4bbb-8ccc-ddddeeeeffff" as Workspace.Id;

@@ -297,12 +297,6 @@ function _getDatasetFromOfflineChatPrompt(
   return resolvedDataset;
 }
 
-function _isSqlPipelineApp(
-  app: OfflineChatPipelineArgs["pageContext"]["app"],
-): boolean {
-  return app === "data-explorer" || app === "dashboards";
-}
-
 /**
  * Multi-pass offline inference: analyze → SQL → deterministic repair → DuckDB
  * → optional column repair → optional LLM fix.
@@ -311,7 +305,8 @@ export async function runOfflineChatPipeline(
   args: OfflineChatPipelineArgs,
 ): Promise<OfflineChatPipelineResult> {
   const phaseLabels: string[] = [];
-  if (!_isSqlPipelineApp(args.pageContext.app)) {
+  const { app } = args.pageContext;
+  if (app !== "data-explorer" && app !== "dashboards") {
     return await _runPlainReplyPass(args, phaseLabels);
   }
 
@@ -345,8 +340,7 @@ export async function runOfflineChatPipeline(
     resolvedDataset,
   });
   devLogOfflineChat("runOfflineChatPipeline:finalSql", { sql: verified.sql });
-  const fallbackText =
-    args.pageContext.app === "data-explorer" ? "" : args.copy.metadataQuery;
+  const fallbackText = app === "data-explorer" ? "" : args.copy.metadataQuery;
   return {
     assistantText: verified.assistantText || fallbackText,
     generatedSql: { sql: verified.sql, prompt: args.lastUserPrompt },

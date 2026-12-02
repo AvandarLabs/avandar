@@ -20,8 +20,9 @@ export type ContextTrayRefs = Parameters<
 >[0]["refs"];
 
 /**
- * Snapshot of the currently selected chat session and its tray/pending UI
- * state, written to storage by `useChatSessionPersistence`.
+ * Snapshot of the currently selected chat session and its tray and pending UI
+ * state, read by `useChatSessionLifecycle` on session switches to persist its
+ * tray and pending fields.
  */
 export type ActiveSessionSnapshot = {
   sessionId: string | undefined;
@@ -52,7 +53,8 @@ export type ChatRuntimeDependencies = {
 
 /**
  * Stable ref container returned by `useChatRuntimeRefs` so the chat model
- * adapter and persistence hooks read fresh render state without recreating.
+ * adapter and `useChatSessionLifecycle` read fresh render state without
+ * recreating.
  */
 export type ChatRuntimeRefs = {
   pageContextRef: MutableRefObject<ChatPageContext.T>;

@@ -69,7 +69,8 @@ describe("useGooglePicker", () => {
     const harness = makeRecordingPickerAPI();
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
 
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
+    const { useGooglePicker } =
+      await import("@/hooks/ui/useGooglePicker/useGooglePicker");
     renderHook(
       () => {
         return useGooglePicker(options);
@@ -135,7 +136,8 @@ describe("useGooglePicker", () => {
     vi.stubEnv("VITE_GOOGLE_PICKER_APP_ID", "");
     const harness = makeRecordingPickerAPI();
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
+    const { useGooglePicker } =
+      await import("@/hooks/ui/useGooglePicker/useGooglePicker");
 
     try {
       renderHook(
@@ -159,7 +161,8 @@ describe("useGooglePicker", () => {
   it("adds a My Drive, a Shared with me and a Shared drives tab", async () => {
     const harness = makeRecordingPickerAPI();
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
+    const { useGooglePicker } =
+      await import("@/hooks/ui/useGooglePicker/useGooglePicker");
 
     renderHook(
       () => {
@@ -189,7 +192,8 @@ describe("useGooglePicker", () => {
     harness.pickerAPI.DocsView =
       undefined as unknown as GooglePickerAPI["DocsView"];
     useGooglePickerAPIMock.mockReturnValue([harness.pickerAPI, false]);
-    const { useGooglePicker } = await import("@/hooks/ui/useGooglePicker/useGooglePicker");
+    const { useGooglePicker } =
+      await import("@/hooks/ui/useGooglePicker/useGooglePicker");
 
     renderHook(
       () => {

@@ -23,7 +23,7 @@ type Params = {
 };
 
 /** Derived descriptor groups and change handlers for one `SeriesCard`. */
-export type SeriesCardState = {
+type SeriesCardState = {
   seriesRenderAs: RenderAs | "radar";
   groupedDescriptors: Map<VizSettingGroup | "", AnySeriesSettingDescriptor[]>;
   setSeriesPath: (path: string, value: unknown) => void;

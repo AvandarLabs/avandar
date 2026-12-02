@@ -18,7 +18,7 @@ export type RadarHostConfig = AvaVizConfig.For<"radar">;
 export type HostConfig = XYHostConfig | RadarHostConfig;
 
 /** Series mutation and axis-key callbacks for `SeriesAwareVizForm`. */
-export type SeriesAwareVizActions = {
+type SeriesAwareVizActions = {
   numericFields: readonly QueryResult.ColumnWithId[];
   updateAxisKey: (nextKey: string | undefined) => void;
   updateSeriesAt: (
