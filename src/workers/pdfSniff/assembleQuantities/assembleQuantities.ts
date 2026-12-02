@@ -147,6 +147,56 @@ function _readingOrder(a: TextItem, b: TextItem): number {
   return Math.abs(dy) > 1 ? dy : a.x - b.x;
 }
 
+function _assembleQuantityRun(
+  head: TextItem,
+  followingItems: readonly TextItem[],
+  consumed: Set<TextItem>,
+): AssembledQuantity {
+  const run: TextItem[] = [head];
+  let span = getLineSpanFromTextItem(head);
+  let factor = 1;
+  let unit = _headUnit(head.text);
+
+  followingItems.some((candidate) => {
+    const continuation = _continuationOf(candidate.text);
+    if (
+      continuation === undefined ||
+      !isSameLineRun({ a: span, b: getLineSpanFromTextItem(candidate) })
+    ) {
+      return true;
+    }
+
+    consumed.add(candidate);
+    run.push(candidate);
+    span = { ...span, x1: Math.max(span.x1, candidate.x + candidate.width) };
+
+    if (continuation.kind === "scale") {
+      factor *= continuation.factor;
+    } else if (continuation.kind === "percent" && unit === "n") {
+      unit = "percent";
+    } else if (continuation.kind === "currency" && unit === "n") {
+      unit = "usd";
+    }
+    return false;
+  });
+
+  const normalized = normalizeCellValue(head.text);
+  return {
+    text: run
+      .map((item) => {
+        return item.text.trim();
+      })
+      .join(" "),
+    value:
+      factor !== 1 && NUMERIC.test(normalized)
+        ? _scaled(normalized, factor)
+        : normalized,
+    unit,
+    item: head,
+    bbox: _runBBox(run),
+  };
+}
+
 /**
  * Splits a region's text into the figures it prints and everything else.
  *
@@ -180,53 +230,10 @@ export function assembleQuantities(items: readonly TextItem[]): QuantitySplit {
     if (consumed.has(head) || !NUMERIC_HEAD.test(head.text.trim())) {
       return;
     }
-
-    const run: TextItem[] = [head];
-    let span = getLineSpanFromTextItem(head);
-    let factor = 1;
-    let unit = _headUnit(head.text);
-
-    for (let next = headIndex + 1; next < scanOrder.length; next += 1) {
-      const candidate = scanOrder[next]!;
-      const continuation = _continuationOf(candidate.text);
-      if (
-        continuation === undefined ||
-        !isSameLineRun({
-          a: span,
-          b: getLineSpanFromTextItem(candidate),
-        })
-      ) {
-        break;
-      }
-
-      consumed.add(candidate);
-      run.push(candidate);
-      span = { ...span, x1: Math.max(span.x1, candidate.x + candidate.width) };
-
-      if (continuation.kind === "scale") {
-        factor *= continuation.factor;
-      } else if (continuation.kind === "percent" && unit === "n") {
-        unit = "percent";
-      } else if (continuation.kind === "currency" && unit === "n") {
-        unit = "usd";
-      }
-    }
-
-    const normalized = normalizeCellValue(head.text);
-    byHead.set(head, {
-      text: run
-        .map((item) => {
-          return item.text.trim();
-        })
-        .join(" "),
-      value:
-        factor !== 1 && NUMERIC.test(normalized)
-          ? _scaled(normalized, factor)
-          : normalized,
-      unit,
-      item: head,
-      bbox: _runBBox(run),
-    });
+    byHead.set(
+      head,
+      _assembleQuantityRun(head, scanOrder.slice(headIndex + 1), consumed),
+    );
   });
 
   return {

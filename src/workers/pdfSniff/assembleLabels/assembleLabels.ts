@@ -130,14 +130,18 @@ function _merge(a: Cluster, b: Cluster): Cluster {
 function _findMergeablePair(
   clusters: readonly Cluster[],
 ): readonly [number, number] | undefined {
-  for (let i = 0; i < clusters.length; i += 1) {
-    for (let j = i + 1; j < clusters.length; j += 1) {
-      if (_shouldMerge(clusters[i]!, clusters[j]!)) {
-        return [i, j];
-      }
+  let found: readonly [number, number] | undefined;
+  clusters.some((left, leftIndex) => {
+    const rightOffset = clusters.slice(leftIndex + 1).findIndex((right) => {
+      return _shouldMerge(left, right);
+    });
+    if (rightOffset >= 0) {
+      found = [leftIndex, leftIndex + 1 + rightOffset];
+      return true;
     }
-  }
-  return undefined;
+    return false;
+  });
+  return found;
 }
 
 function _buildLabel(cluster: Cluster): AssembledLabel {
@@ -185,11 +189,11 @@ export function assembleLabels(
   let pair = _findMergeablePair(clusters);
   while (pair) {
     const [i, j] = pair;
-    const next = [...clusters];
+    const mergedClusters = [...clusters];
     // Remove the higher index first so the lower index stays valid.
-    next.splice(j, 1);
-    next.splice(i, 1, _merge(clusters[i]!, clusters[j]!));
-    clusters = next;
+    mergedClusters.splice(j, 1);
+    mergedClusters.splice(i, 1, _merge(clusters[i]!, clusters[j]!));
+    clusters = mergedClusters;
     pair = _findMergeablePair(clusters);
   }
 

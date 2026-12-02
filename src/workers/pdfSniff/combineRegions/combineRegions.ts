@@ -150,6 +150,160 @@ function _flaggedRows(flags: readonly PdfCellFlag[]): Set<number> {
   );
 }
 
+type ObservationColumns = {
+  subjectIndex: number;
+  valueIndex: number;
+  metricIndex: number;
+  unitIndex: number;
+  sourceIndex: number;
+  fallbackValueIndex: number;
+};
+
+function _resolveObservationColumns(
+  header: readonly string[],
+): ObservationColumns {
+  // Which columns of this region's natural schema map onto which
+  // observation fields. Extractors emit known headers, so this is a lookup
+  // rather than a guess.
+  const subjectIndex = Math.max(
+    0,
+    header.findIndex((name) => {
+      return /^(label|subject|heading|district|state|name)$/iu.test(name);
+    }),
+  );
+  return {
+    subjectIndex,
+    valueIndex: header.findIndex((name) => {
+      return /^value$/iu.test(name);
+    }),
+    metricIndex: header.findIndex((name) => {
+      return /^metric$/iu.test(name);
+    }),
+    unitIndex: header.findIndex((name) => {
+      return /^unit$/iu.test(name);
+    }),
+    sourceIndex: header.findIndex((name) => {
+      return /^source_text$/iu.test(name);
+    }),
+    // With no column literally called "value", the measure is the column just
+    // right of the subject.
+    fallbackValueIndex: subjectIndex + 1,
+  };
+}
+
+function _appendProseMeasurements(params: {
+  row: readonly string[];
+  subject: string;
+  subjectIndex: number;
+  common: Omit<
+    Parameters<typeof _observation>[0],
+    "subject" | "metric" | "value" | "unit" | "sourceText"
+  >;
+  rows: string[][];
+}): void {
+  const { row, subject, subjectIndex, common, rows } = params;
+  // The row's "value" is prose, so mine measurements across every non-subject
+  // column instead of pouring prose into a numeric column.
+  row.forEach((cell, columnIndex) => {
+    if (columnIndex === subjectIndex) {
+      return;
+    }
+    extractMeasurements(cell).forEach((measurement) => {
+      rows.push(
+        _observation({
+          ...common,
+          // A measurement that named its own subject ("...in Darfur")
+          // knows better than the row does.
+          subject: measurement.subject ?? subject,
+          metric: measurement.metric,
+          value: String(measurement.value),
+          unit: measurement.unit,
+          sourceText: measurement.sourceText,
+        }),
+      );
+    });
+  });
+}
+
+type RowObservationParams = {
+  row: readonly string[];
+  rowIndex: number;
+  table: ExtractedTable;
+  cols: ObservationColumns;
+  flagged: ReadonlySet<number>;
+  label: string;
+  doc: DocumentMetadata;
+  rows: string[][];
+};
+
+function _appendRowObservations(params: RowObservationParams): void {
+  const { row, rowIndex, table, cols, flagged, label, doc, rows } = params;
+  const provenance = table.rowProvenance[rowIndex];
+  const common = {
+    page: provenance ? String(provenance.page + 1) : "",
+    regionLabel: label,
+    confidence: flagged.has(rowIndex)
+      ? ("review" as const)
+      : ("high" as const),
+    extractedBy: table.extractedBy,
+    doc,
+  };
+  const subject = row[cols.subjectIndex] ?? "";
+  const candidateValue =
+    cols.valueIndex >= 0
+      ? (row[cols.valueIndex] ?? "")
+      : (row[cols.fallbackValueIndex] ?? "");
+
+  if (_isNumericValue(candidateValue)) {
+    rows.push(
+      _observation({
+        ...common,
+        subject,
+        metric: cols.metricIndex >= 0 ? (row[cols.metricIndex] ?? "") : label,
+        value: candidateValue,
+        unit:
+          cols.unitIndex >= 0
+            ? (row[cols.unitIndex] ?? "")
+            : (table.rowUnits?.[rowIndex] ?? "n"),
+        sourceText: cols.sourceIndex >= 0 ? (row[cols.sourceIndex] ?? "") : "",
+      }),
+    );
+    return;
+  }
+
+  _appendProseMeasurements({
+    row,
+    subject,
+    subjectIndex: cols.subjectIndex,
+    common,
+    rows,
+  });
+}
+
+function _appendTableObservations(params: {
+  table: ExtractedTable;
+  label: string;
+  doc: DocumentMetadata;
+  rows: string[][];
+}): void {
+  const { table, label, doc, rows } = params;
+  const cols = _resolveObservationColumns(table.cells[0] ?? []);
+  const flagged = _flaggedRows(table.flags);
+
+  table.cells.slice(table.headerRows).forEach((row, rowIndex) => {
+    _appendRowObservations({
+      row,
+      rowIndex,
+      table,
+      cols,
+      flagged,
+      label,
+      doc,
+      rows,
+    });
+  });
+}
+
 /**
  * Combines the regions a user selected into one dataset.
  *
@@ -165,7 +319,6 @@ export function combineRegions(params: {
   outputMode?: "natural" | "observations";
 }): CombinedTable {
   const populated = getPopulatedTables(params.tables);
-
   if (populated.length === 0) {
     return { outputMode: "natural", cells: [], headerRows: 0 };
   }
@@ -188,110 +341,15 @@ export function combineRegions(params: {
     };
   }
 
-  const doc = params.documentMetadata;
   const rows: string[][] = [[...OBSERVATION_HEADER]];
-
-  for (const table of populated) {
-    const header = table.cells[0] ?? [];
-    const flagged = _flaggedRows(table.flags);
-    const label = params.regionLabels[table.regionId] ?? table.regionId;
-
-    // Which columns of this region's natural schema map onto which
-    // observation fields. Extractors emit known headers, so this is a lookup
-    // rather than a guess.
-    const subjectIndex = Math.max(
-      0,
-      header.findIndex((name) => {
-        return /^(label|subject|heading|district|state|name)$/iu.test(name);
-      }),
-    );
-    const valueIndex = header.findIndex((name) => {
-      return /^value$/iu.test(name);
+  populated.forEach((table) => {
+    _appendTableObservations({
+      table,
+      label: params.regionLabels[table.regionId] ?? table.regionId,
+      doc: params.documentMetadata,
+      rows,
     });
-    const metricIndex = header.findIndex((name) => {
-      return /^metric$/iu.test(name);
-    });
-    const unitIndex = header.findIndex((name) => {
-      return /^unit$/iu.test(name);
-    });
-    const sourceIndex = header.findIndex((name) => {
-      return /^source_text$/iu.test(name);
-    });
-
-    // With no column literally called "value", the measure is the column just
-    // right of the subject. Hardcoding column 1 instead would make a
-    // repeating-blocks region (`number`, `heading`, ...fields) repeat its
-    // heading as both the subject and the value.
-    const fallbackValueIndex = subjectIndex + 1;
-
-    table.cells.slice(table.headerRows).forEach((row, rowIndex) => {
-      const provenance = table.rowProvenance[rowIndex];
-      const common = {
-        page: provenance ? String(provenance.page + 1) : "",
-        regionLabel: label,
-        confidence: flagged.has(rowIndex)
-          ? ("review" as const)
-          : ("high" as const),
-        extractedBy: table.extractedBy,
-        doc,
-      };
-      const subject = row[subjectIndex] ?? "";
-      const candidateValue =
-        valueIndex >= 0
-          ? (row[valueIndex] ?? "")
-          : (row[fallbackValueIndex] ?? "");
-
-      if (_isNumericValue(candidateValue)) {
-        rows.push(
-          _observation({
-            ...common,
-            subject,
-            metric: metricIndex >= 0 ? (row[metricIndex] ?? "") : label,
-            value: candidateValue,
-            // A region whose own schema names a unit is the authority on its
-            // own rows. Everything else reads the unit the extractor carried
-            // beside the cells, and only a region that read none at all
-            // falls back to a bare count.
-            unit:
-              unitIndex >= 0
-                ? (row[unitIndex] ?? "")
-                : (table.rowUnits?.[rowIndex] ?? "n"),
-            sourceText: sourceIndex >= 0 ? (row[sourceIndex] ?? "") : "",
-          }),
-        );
-        return;
-      }
-
-      // The row's "value" is prose, and non-numeric content has no place in
-      // this schema. Selecting the OCHA pillars in
-      // observations mode contributes their embedded figures and drops the
-      // prose, so the row's text is mined for measurements instead of being
-      // poured into a numeric column. Every other column is scanned, not just
-      // the candidate, because a block's figures are spread across its fields.
-      row.forEach((cell, columnIndex) => {
-        if (columnIndex === subjectIndex) {
-          return;
-        }
-        for (const measurement of extractMeasurements(cell)) {
-          rows.push(
-            _observation({
-              ...common,
-              // A measurement that named its own subject ("...in Darfur")
-              // knows better than the row does.
-              subject: measurement.subject ?? subject,
-              metric: measurement.metric,
-              value: String(measurement.value),
-              unit: measurement.unit,
-              sourceText: measurement.sourceText,
-            }),
-          );
-        }
-      });
-
-      // A row that yielded nothing is dropped rather than emitted with an
-      // empty or textual value: an absent row is honest, a lying one is not.
-    });
-  }
+  });
 
   return { outputMode: "observations", cells: rows, headerRows: 1 };
 }
