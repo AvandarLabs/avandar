@@ -12,16 +12,20 @@ type Props = {
   onAttributionChange: (attribution: string) => void;
 };
 
+function _isCustomBasemapKind(
+  value: string | null,
+): value is AvaMapConfig.CustomBasemapKind {
+  return value === "xyz" || value === "wms" || value === "wmts";
+}
+
 /** Edits a custom basemap's protocol, URL, and attribution. */
-export function CustomBasemapFields({
-  kind,
-  url,
-  attribution,
-  onKindChange,
-  onUrlChange,
-  onAttributionChange,
-}: Props): ReactNode {
+export function CustomBasemapFields(props: Readonly<Props>): ReactNode {
+  const { kind, url, attribution } = props;
   const { t } = useLingui();
+  const urlDescription =
+    kind === "wms"
+      ? t`Include the bbox-epsg-3857 placeholder where the server expects the bounding box.`
+      : t`Include the z, x and y placeholders where the server expects the tile index.`;
   return (
     <>
       <Select
@@ -34,21 +38,17 @@ export function CustomBasemapFields({
         value={kind}
         allowDeselect={false}
         onChange={(value) => {
-          if (value === "xyz" || value === "wms" || value === "wmts") {
-            onKindChange(value);
+          if (_isCustomBasemapKind(value)) {
+            props.onKindChange(value);
           }
         }}
       />
       <TextInput
         label={t`URL template`}
-        description={
-          kind === "wms"
-            ? t`Include the bbox-epsg-3857 placeholder where the server expects the bounding box.`
-            : t`Include the z, x and y placeholders where the server expects the tile index.`
-        }
+        description={urlDescription}
         value={url}
         onChange={(event) => {
-          onUrlChange(event.currentTarget.value);
+          props.onUrlChange(event.currentTarget.value);
         }}
       />
       <TextInput
@@ -56,7 +56,7 @@ export function CustomBasemapFields({
         description={t`Shown under the map and in every export. Required.`}
         value={attribution}
         onChange={(event) => {
-          onAttributionChange(event.currentTarget.value);
+          props.onAttributionChange(event.currentTarget.value);
         }}
       />
     </>

@@ -37,19 +37,30 @@ type Props = {
   placeTool?: PlaceToolController;
 };
 
+function _renderPanTool(
+  props: Readonly<Props>,
+  label: string,
+): ReactNode {
+  return (
+    <PanMapTool
+      label={label}
+      icon={<IconPointer size={17} stroke={1.6} />}
+      isPressed={props.mapToolMode.type === "pan"}
+      onClick={() => {
+        props.onMapToolModeChange({ type: "pan" });
+      }}
+    />
+  );
+}
+
 /** Renders the ordered map tool buttons and unavailable slots. */
-export function MapToolClusterToolbar({
-  mapToolMode,
-  onMapToolModeChange,
-  selectedLayer,
-  onBufferConfirm,
-  onFilterByBuffer,
-  layers,
-  featureCollections,
-  requestFitBounds,
-  placeTool,
-}: Readonly<Props>): ReactNode {
+export function MapToolClusterToolbar(props: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
+  const modeProps = {
+    mapToolMode: props.mapToolMode,
+    onMapToolModeChange: props.onMapToolModeChange,
+  };
+  const showIsochrone = isFlagEnabled(FeatureFlag.EnableGisIsochrone);
   return (
     <div
       className={css.mapToolCluster}
@@ -58,47 +69,26 @@ export function MapToolClusterToolbar({
       aria-label={i18n._(msg`Map tools`)}
       tabIndex={-1}
     >
-      <PanMapTool
-        label={i18n._(msg`Pan and select`)}
-        icon={<IconPointer size={17} stroke={1.6} />}
-        isPressed={mapToolMode.type === "pan"}
-        onClick={() => {
-          onMapToolModeChange({ type: "pan" });
-        }}
-      />
+      {_renderPanTool(props, i18n._(msg`Pan and select`))}
       <span className={css.mapToolClusterSeparator} aria-hidden />
-      <AreaMapTool
-        mapToolMode={mapToolMode}
-        onMapToolModeChange={onMapToolModeChange}
-      />
-      <MeasureMapTool
-        mapToolMode={mapToolMode}
-        onMapToolModeChange={onMapToolModeChange}
-      />
+      <AreaMapTool {...modeProps} />
+      <MeasureMapTool {...modeProps} />
       <BufferMapTool
-        selectedLayer={selectedLayer}
-        layers={layers}
-        onBufferConfirm={onBufferConfirm}
-        onFilterByBuffer={onFilterByBuffer}
+        selectedLayer={props.selectedLayer}
+        layers={props.layers}
+        onBufferConfirm={props.onBufferConfirm}
+        onFilterByBuffer={props.onFilterByBuffer}
       />
-      {placeTool ? <PlaceMapTool controller={placeTool} /> : null}
-      {isFlagEnabled(FeatureFlag.EnableGisIsochrone) ? (
-        <IsochroneMapTool />
-      ) : null}
-      <AnnotateMapTool
-        mapToolMode={mapToolMode}
-        onMapToolModeChange={onMapToolModeChange}
-      />
-      <EraseMapTool
-        mapToolMode={mapToolMode}
-        onMapToolModeChange={onMapToolModeChange}
-      />
+      {props.placeTool ? <PlaceMapTool controller={props.placeTool} /> : null}
+      {showIsochrone ? <IsochroneMapTool /> : null}
+      <AnnotateMapTool {...modeProps} />
+      <EraseMapTool {...modeProps} />
       <span className={css.mapToolClusterSeparator} aria-hidden />
       <GoToMapTool
-        layers={layers}
-        featureCollections={featureCollections}
-        requestFitBounds={requestFitBounds}
-        onAddPlaceAt={placeTool?.state.onPlacePicked}
+        layers={props.layers}
+        featureCollections={props.featureCollections}
+        requestFitBounds={props.requestFitBounds}
+        onAddPlaceAt={props.placeTool?.state.onPlacePicked}
       />
     </div>
   );
