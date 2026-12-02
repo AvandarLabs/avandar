@@ -1,3 +1,4 @@
+import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getWrappedSlotFromHint } from "../../textFit/getSlotFromFitHint";
 import { useTextFitCollector } from "../../textFit/TextFitCollectorContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -61,9 +62,38 @@ export function FitText({
       return null;
     }
   }
+  const hintedSlot =
+    !collector && !slotContext && fit && !fit.skip
+      ? getWrappedSlotFromHint({
+          item: "stock-graphic",
+          role: data,
+          tokenPath: "text.graphic.data",
+          text,
+          fontSize,
+          x,
+          y,
+          anchor,
+          width,
+          maxLines,
+          normalizeWhitespace,
+          breakLongWords,
+          hint: fit,
+        })
+      : undefined;
+  if (hintedSlot) {
+    // Drawing a hinted label checks its bounds, as a declared slot did.
+    const checked = getStockTextLayoutFromSlot(hintedSlot);
+    if (!checked.ok) {
+      const issue = checked.issues[0];
+      throw new Error(
+        issue.message ??
+          `Text slot ${issue.item}/${issue.slotId}: ${issue.reason}`,
+      );
+    }
+  }
   const fitted = getFittedStockTextLayout({
     role: data,
-    slotContext,
+    slotContext: slotContext ?? hintedSlot,
     x,
     y,
     anchor,
