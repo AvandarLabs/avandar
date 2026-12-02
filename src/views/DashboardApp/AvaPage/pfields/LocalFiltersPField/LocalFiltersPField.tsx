@@ -65,16 +65,7 @@ function _saveLocalFilters(
   }
 }
 
-/**
- * Puck side-panel field for managing a DataViz block's local filters.
- *
- * Renders one row per configured local filter with editable label /
- * column / mode / options / default, plus a "+ Add filter" button.
- * Local filters live in the block's prop tree alongside the SQL; they're
- * applied as a second subselect wrap on top of any subscribed global
- * filters at SQL-compose time.
- */
-export function LocalFiltersPField({ auth }: Props): ReactElement {
+function useLocalFiltersFieldState(auth: StructuredQueryAuth) {
   const authoring = useDataVizAuthoring(auth);
   const filters =
     authoring.props.columnBindingVersion === 0
@@ -90,32 +81,47 @@ export function LocalFiltersPField({ auth }: Props): ReactElement {
   ): void => {
     _saveLocalFilters({ authoring, columns, localFilters });
   };
-
-  const updateFilter = (
-    filterIndex: number,
-    filter: LocalFilter | LegacyLocalFilter,
-  ): void => {
-    onChange(
-      filters.map((currentFilter, currentFilterIndex) => {
-        return currentFilterIndex === filterIndex ? filter : currentFilter;
-      }),
-    );
+  return {
+    filters,
+    filterableColumns,
+    updateFilter: (
+      filterIndex: number,
+      filter: LocalFilter | LegacyLocalFilter,
+    ) => {
+      onChange(
+        filters.map((currentFilter, currentFilterIndex) => {
+          return currentFilterIndex === filterIndex ? filter : currentFilter;
+        }),
+      );
+    },
+    removeFilter: (filterIndex: number) => {
+      onChange(
+        filters.filter((_, currentFilterIndex) => {
+          return currentFilterIndex !== filterIndex;
+        }),
+      );
+    },
+    addFilter: () => {
+      const firstColumn = filterableColumns[0];
+      if (firstColumn) {
+        onChange([...filters, createLocalFilter(firstColumn.id)]);
+      }
+    },
   };
+}
 
-  const removeFilter = (filterIndex: number): void => {
-    onChange(
-      filters.filter((_, currentFilterIndex) => {
-        return currentFilterIndex !== filterIndex;
-      }),
-    );
-  };
-
-  const addFilter = (): void => {
-    const firstColumn = filterableColumns[0];
-    if (firstColumn) {
-      onChange([...filters, createLocalFilter(firstColumn.id)]);
-    }
-  };
+/**
+ * Puck side-panel field for managing a DataViz block's local filters.
+ *
+ * Renders one row per configured local filter with editable label /
+ * column / mode / options / default, plus a "+ Add filter" button.
+ * Local filters live in the block's prop tree alongside the SQL; they're
+ * applied as a second subselect wrap on top of any subscribed global
+ * filters at SQL-compose time.
+ */
+export function LocalFiltersPField({ auth }: Props): ReactElement {
+  const { filters, filterableColumns, updateFilter, removeFilter, addFilter } =
+    useLocalFiltersFieldState(auth);
 
   return (
     <Stack gap="xs">

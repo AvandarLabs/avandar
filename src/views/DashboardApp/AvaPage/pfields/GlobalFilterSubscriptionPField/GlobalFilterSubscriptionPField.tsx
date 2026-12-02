@@ -1,15 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  Alert,
-  Checkbox,
-  ScrollArea,
-  SegmentedControl,
-  Stack,
-  Text,
-} from "@mantine/core";
-import { IconInfoCircle } from "@tabler/icons-react";
+import { useLingui } from "@lingui/react/macro";
+import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { DataVizFilters } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import { DashboardFilterStateManager } from "@/views/DashboardApp/DashboardFilterStateManager/DashboardFilterStateManager";
+import { GlobalFilterSelectionList } from "./GlobalFilterSelectionList";
 import type { AvaPageFieldProps } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
   GlobalFilterSubscription,
@@ -28,6 +21,34 @@ function useModeDescriptions(): Record<GlobalFilterSubscriptionMode, string> {
   };
 }
 
+function _toggleSubscribedFilterId(
+  currentIds: readonly string[],
+  filterId: string,
+  checked: boolean,
+): string[] {
+  const nextFilterIds = new Set(currentIds);
+  if (checked) {
+    nextFilterIds.add(filterId);
+  } else {
+    nextFilterIds.delete(filterId);
+  }
+  return Array.from(nextFilterIds);
+}
+
+function _buildModeChange(
+  subscription: GlobalFilterSubscription,
+  nextMode: string,
+): GlobalFilterSubscription {
+  const mode = nextMode as GlobalFilterSubscriptionMode;
+  return {
+    mode,
+    // Reset the explicit subscription list when leaving "selected" so
+    // future toggles start clean.
+    subscribedFilterIds:
+      mode === "selected" ? subscription.subscribedFilterIds : [],
+  };
+}
+
 /**
  * Puck side-panel field that controls how a DataViz block reacts to
  * dashboard-wide FilterPBlocks.
@@ -43,41 +64,15 @@ export function GlobalFilterSubscriptionPField({
   const { t } = useLingui();
   const modeDescriptions = useModeDescriptions();
   const { filtersById } = DashboardFilterStateManager.useState();
-  const registeredFilters = Object.values(filtersById);
-
   const subscription = value ?? DataVizFilters.defaultGlobalFilterSubscription;
-  const subscribedFilterIds = new Set(subscription.subscribedFilterIds);
-
-  const _setMode = (mode: GlobalFilterSubscriptionMode): void => {
-    onChange({
-      mode,
-      // Reset the explicit subscription list when leaving "selected" so
-      // future toggles start clean.
-      subscribedFilterIds:
-        mode === "selected" ? subscription.subscribedFilterIds : [],
-    });
-  };
-
-  const _toggleFilter = (filterId: string, checked: boolean): void => {
-    const next = new Set(subscription.subscribedFilterIds);
-    if (checked) {
-      next.add(filterId);
-    } else {
-      next.delete(filterId);
-    }
-    onChange({
-      mode: "selected",
-      subscribedFilterIds: Array.from(next),
-    });
-  };
 
   return (
     <Stack gap={6}>
       <SegmentedControl
         size="xs"
         value={subscription.mode}
-        onChange={(m) => {
-          _setMode(m as GlobalFilterSubscriptionMode);
+        onChange={(nextMode) => {
+          onChange(_buildModeChange(subscription, nextMode));
         }}
         data={[
           { value: "all", label: t`All` },
@@ -89,47 +84,21 @@ export function GlobalFilterSubscriptionPField({
       <Text size="xs" c="dimmed">
         {modeDescriptions[subscription.mode]}
       </Text>
-
       {subscription.mode === "selected" ? (
-        registeredFilters.length === 0 ? (
-          <Alert
-            color="blue"
-            variant="light"
-            icon={<IconInfoCircle size={14} />}
-          >
-            <Text size="xs">
-              <Trans>
-                Add a Filter block to the dashboard to enable global filtering
-                for this visualization.
-              </Trans>
-            </Text>
-          </Alert>
-        ) : (
-          <ScrollArea.Autosize mah={200}>
-            <Stack gap={4}>
-              {registeredFilters.map((f) => {
-                return (
-                  <Checkbox
-                    key={f.filterId}
-                    size="xs"
-                    label={
-                      <Text size="xs">
-                        {f.label}{" "}
-                        <Text component="span" c="dimmed">
-                          ({f.columnName})
-                        </Text>
-                      </Text>
-                    }
-                    checked={subscribedFilterIds.has(f.filterId)}
-                    onChange={(e) => {
-                      _toggleFilter(f.filterId, e.currentTarget.checked);
-                    }}
-                  />
-                );
-              })}
-            </Stack>
-          </ScrollArea.Autosize>
-        )
+        <GlobalFilterSelectionList
+          registeredFilters={Object.values(filtersById)}
+          subscribedFilterIds={new Set(subscription.subscribedFilterIds)}
+          onToggleFilter={(filterId, checked) => {
+            onChange({
+              mode: "selected",
+              subscribedFilterIds: _toggleSubscribedFilterId(
+                subscription.subscribedFilterIds,
+                filterId,
+                checked,
+              ),
+            });
+          }}
+        />
       ) : null}
     </Stack>
   );

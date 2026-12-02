@@ -22,16 +22,12 @@ export type Props = {
   vizType: AvaVizConfig.Type;
 } & DataVizColumnBindingProps;
 
-/** Renders a saved chart with its local and subscribed dashboard filters. */
-export function DataVizPBlock(
+function useDataVizBlockQuery(
   props: Readonly<WithPuckProps<Props & { id: string }>>,
-): ReactElement {
+) {
   const metadata = useAvaPageMetadata(props.puck);
   const auth = makeQueryAuthFromAvaPageMetadata(metadata);
-  const columnBindings = useDataVizRuntimeColumnBindings({
-    props: props,
-    auth: auth,
-  });
+  const columnBindings = useDataVizRuntimeColumnBindings({ props, auth });
   const localFilters = columnBindings.runtime?.localFilters ?? [];
   const localFilterState = useLocalFilterState(localFilters);
   const filteredSql = useApplyDashboardFiltersToSql({
@@ -62,6 +58,28 @@ export function DataVizPBlock(
       query.fetchStatus === "idle" &&
       columnBindings.status === "ready",
   });
+  return {
+    columnBindings,
+    localFilters,
+    localFilterState,
+    result,
+    isLoading,
+    query,
+  };
+}
+
+/** Renders a saved chart with its local and subscribed dashboard filters. */
+export function DataVizPBlock(
+  props: Readonly<WithPuckProps<Props & { id: string }>>,
+): ReactElement {
+  const {
+    columnBindings,
+    localFilters,
+    localFilterState,
+    result,
+    isLoading,
+    query,
+  } = useDataVizBlockQuery(props);
   const columns = columnBindings.schema?.columns ?? [];
   const data = result?.data ?? [];
   return (

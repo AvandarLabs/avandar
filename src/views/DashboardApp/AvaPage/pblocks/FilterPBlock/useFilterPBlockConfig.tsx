@@ -3,6 +3,29 @@ import { FilterPBlock } from "@/views/DashboardApp/AvaPage/pblocks/FilterPBlock/
 import type { Props as FilterPBlockProps } from "@/views/DashboardApp/AvaPage/pblocks/FilterPBlock/FilterPBlock";
 import type { ComponentConfig } from "@puckeditor/core";
 
+function useFilterPBlockFields(): ComponentConfig<FilterPBlockProps>["fields"] {
+  const { t } = useLingui();
+  return {
+    filterId: { label: t`Filter id (stable)`, type: "text" },
+    label: { label: t`Label`, type: "text" },
+    columnName: { label: t`Column name in SQL`, type: "text" },
+    mode: {
+      label: t`Mode`,
+      type: "select",
+      options: [
+        { label: t`Single select`, value: "select_single" },
+        { label: t`Multi select`, value: "select_multi" },
+        { label: t`Contains (free-text)`, value: "contains" },
+      ],
+    },
+    optionsRaw: {
+      label: t`Options (comma-separated, for select modes)`,
+      type: "textarea",
+    },
+    defaultValue: { label: t`Default value`, type: "text" },
+  };
+}
+
 /**
  * Build the Puck component config for the dashboard's Filter block. Reads the
  * Lingui `t` from `useLingui()` so labels, default props, and category
@@ -11,6 +34,7 @@ import type { ComponentConfig } from "@puckeditor/core";
  */
 export function useFilterPBlockConfig(): ComponentConfig<FilterPBlockProps> {
   const { t } = useLingui();
+  const fields = useFilterPBlockFields();
 
   const defaultProps: FilterPBlockProps = {
     filterId: "",
@@ -23,37 +47,7 @@ export function useFilterPBlockConfig(): ComponentConfig<FilterPBlockProps> {
 
   return {
     label: t`Filter`,
-    fields: {
-      filterId: {
-        label: t`Filter id (stable)`,
-        type: "text",
-      },
-      label: {
-        label: t`Label`,
-        type: "text",
-      },
-      columnName: {
-        label: t`Column name in SQL`,
-        type: "text",
-      },
-      mode: {
-        label: t`Mode`,
-        type: "select",
-        options: [
-          { label: t`Single select`, value: "select_single" },
-          { label: t`Multi select`, value: "select_multi" },
-          { label: t`Contains (free-text)`, value: "contains" },
-        ],
-      },
-      optionsRaw: {
-        label: t`Options (comma-separated, for select modes)`,
-        type: "textarea",
-      },
-      defaultValue: {
-        label: t`Default value`,
-        type: "text",
-      },
-    },
+    fields,
     defaultProps,
     resolveData: (data) => {
       const props: FilterPBlockProps = {

@@ -18,6 +18,164 @@ export type DashboardManualQueryState = {
   handlers: ManualQueryFormHandlers;
 };
 
+type ParseSqlFn = ReturnType<typeof useSqlToStructuredQuery>["parseSql"];
+
+function _parseSqlOrEmpty(options: {
+  rawSql: string;
+  isReady: boolean;
+  parseSql: ParseSqlFn;
+  previousQuery?: StructuredQuery.Partial;
+}) {
+  if (options.isReady && options.rawSql.trim() !== "") {
+    return options.parseSql({
+      sql: options.rawSql,
+      ...(options.previousQuery !== undefined
+        ? { previousQuery: options.previousQuery }
+        : {}),
+    });
+  }
+  return {
+    query: StructuredQuery.makeEmpty(),
+    isFullyMapped: true,
+    unmappedReasons: [] as SqlFailedMappingReason[],
+  };
+}
+
+function _queryToRawSql(nextQuery: StructuredQuery.Partial): string {
+  if (nextQuery.dataSource === undefined) {
+    return "";
+  }
+  try {
+    return structuredQueryToSql(nextQuery);
+  } catch {
+    return "";
+  }
+}
+
+function _withUpdatedColumns(
+  query: StructuredQuery.Partial,
+  columns: readonly QueryColumn.T[],
+): StructuredQuery.Partial {
+  const newColumnIds = columns.map(prop("id"));
+  const newAggregations = makeObject(newColumnIds, {
+    valueFn: (colId) => {
+      return query.aggregations[colId] ?? "none";
+    },
+  });
+  return {
+    ...query,
+    queryColumns: columns,
+    aggregations: newAggregations,
+  } as StructuredQuery.Partial;
+}
+
+function _withUpdatedColumnAggregation(
+  query: StructuredQuery.Partial,
+  payload: {
+    columnId: QueryColumn.Id;
+    aggregation: QueryAggregationType.T;
+  },
+): StructuredQuery.Partial {
+  const { columnId, aggregation } = payload;
+  const newQueryColumns = query.queryColumns.map((col) => {
+    return col.id === columnId && col.aggregation !== aggregation
+      ? { ...col, aggregation }
+      : col;
+  });
+  return {
+    ...query,
+    queryColumns: newQueryColumns,
+    aggregations: { ...query.aggregations, [columnId]: aggregation },
+  } as StructuredQuery.Partial;
+}
+
+function _withUpdatedDataSource(
+  query: StructuredQuery.Partial,
+  dataSource: QueryDataSource.T | undefined,
+  changeOptions?: { limit?: number },
+): StructuredQuery.Partial {
+  return {
+    ...query,
+    dataSource,
+    ...(changeOptions?.limit !== undefined
+      ? { limit: changeOptions.limit }
+      : {}),
+  } as StructuredQuery.Partial;
+}
+
+function _createManualQueryHandlers(
+  query: StructuredQuery.Partial,
+  applyQueryChange: (nextQuery: StructuredQuery.Partial) => void,
+): ManualQueryFormHandlers {
+  return {
+    onSetDataSource: (dataSource, changeOptions) => {
+      applyQueryChange(
+        _withUpdatedDataSource(query, dataSource, changeOptions),
+      );
+    },
+    onSetColumns: (columns) => {
+      applyQueryChange(_withUpdatedColumns(query, columns));
+    },
+    onSetColumnAggregation: (payload) => {
+      applyQueryChange(_withUpdatedColumnAggregation(query, payload));
+    },
+    onSetOrderByColumn: (columnId) => {
+      applyQueryChange({
+        ...query,
+        orderByColumn: columnId,
+      } as StructuredQuery.Partial);
+    },
+    onSetOrderByDirection: (direction) => {
+      applyQueryChange({
+        ...query,
+        orderByDirection: direction,
+      } as StructuredQuery.Partial);
+    },
+    onSetFilters: ({ filters, sourceColumns }) => {
+      applyQueryChange({
+        ...query,
+        filters,
+        sourceColumns: sourceColumns ?? query.sourceColumns,
+      });
+    },
+    onSetLimit: (limit) => {
+      applyQueryChange({ ...query, limit } as StructuredQuery.Partial);
+    },
+  };
+}
+
+function useSyncedSqlMapping(rawSql: string) {
+  const { parseSql, isReady } = useSqlToStructuredQuery();
+  const [previousSqlMappingState, setPreviousSqlMappingState] = useState(() => {
+    return {
+      rawSql,
+      isReady,
+      parseSql,
+      mapping: _parseSqlOrEmpty({ rawSql, isReady, parseSql }),
+    };
+  });
+  let sqlMapping = previousSqlMappingState.mapping;
+  if (
+    previousSqlMappingState.rawSql !== rawSql ||
+    previousSqlMappingState.isReady !== isReady ||
+    previousSqlMappingState.parseSql !== parseSql
+  ) {
+    sqlMapping = _parseSqlOrEmpty({
+      rawSql,
+      isReady,
+      parseSql,
+      previousQuery: previousSqlMappingState.mapping.query,
+    });
+    setPreviousSqlMappingState({
+      rawSql,
+      isReady,
+      parseSql,
+      mapping: sqlMapping,
+    });
+  }
+  return { sqlMapping, isReady, parseSql, setPreviousSqlMappingState };
+}
+
 /**
  * Backs the dashboard DataViz block's manual query form. Mirrors the slice of
  * `DataExplorerStateManager` that the form depends on, but keeps the
@@ -31,61 +189,11 @@ export function useDashboardManualQueryState(
   }>,
 ): DashboardManualQueryState {
   const { rawSql, onRawSqlChange } = options;
-  const { parseSql, isReady } = useSqlToStructuredQuery();
-  const [previousSqlMappingState, setPreviousSqlMappingState] = useState(() => {
-    return {
-      rawSql,
-      isReady,
-      parseSql,
-      mapping:
-        isReady && rawSql.trim() !== ""
-          ? parseSql({ sql: rawSql })
-          : {
-              query: StructuredQuery.makeEmpty(),
-              isFullyMapped: true,
-              unmappedReasons: [] as SqlFailedMappingReason[],
-            },
-    };
-  });
-  let sqlMapping = previousSqlMappingState.mapping;
-  if (
-    previousSqlMappingState.rawSql !== rawSql ||
-    previousSqlMappingState.isReady !== isReady ||
-    previousSqlMappingState.parseSql !== parseSql
-  ) {
-    sqlMapping =
-      isReady && rawSql.trim() !== ""
-        ? parseSql({
-            sql: rawSql,
-            previousQuery: previousSqlMappingState.mapping.query,
-          })
-        : {
-            query: StructuredQuery.makeEmpty(),
-            isFullyMapped: true,
-            unmappedReasons: [] as SqlFailedMappingReason[],
-          };
-    setPreviousSqlMappingState({
-      rawSql,
-      isReady,
-      parseSql,
-      mapping: sqlMapping,
-    });
-  }
-  const query = sqlMapping.query;
-
-  // Regenerate SQL from a new structured query and push it up.
+  const { sqlMapping, isReady, parseSql, setPreviousSqlMappingState } =
+    useSyncedSqlMapping(rawSql);
   const applyQueryChange = useCallback(
     (nextQuery: StructuredQuery.Partial): void => {
-      const nextSql = (() => {
-        if (nextQuery.dataSource === undefined) {
-          return "";
-        }
-        try {
-          return structuredQueryToSql(nextQuery);
-        } catch {
-          return "";
-        }
-      })();
+      const nextSql = _queryToRawSql(nextQuery);
       setPreviousSqlMappingState({
         rawSql: nextSql,
         isReady,
@@ -94,83 +202,13 @@ export function useDashboardManualQueryState(
       });
       onRawSqlChange(nextSql);
     },
-    [onRawSqlChange, isReady, parseSql],
+    [onRawSqlChange, isReady, parseSql, setPreviousSqlMappingState],
   );
-
-  const handlers: ManualQueryFormHandlers = {
-    onSetDataSource: (
-      dataSource: QueryDataSource.T | undefined,
-      changeOptions?: { limit?: number },
-    ) => {
-      applyQueryChange({
-        ...query,
-        dataSource,
-        ...(changeOptions?.limit !== undefined
-          ? { limit: changeOptions.limit }
-          : {}),
-      } as StructuredQuery.Partial);
-    },
-    onSetColumns: (columns: readonly QueryColumn.T[]) => {
-      const newColumnIds = columns.map(prop("id"));
-      const newAggregations = makeObject(newColumnIds, {
-        valueFn: (colId) => {
-          return query.aggregations[colId] ?? "none";
-        },
-      });
-      applyQueryChange({
-        ...query,
-        queryColumns: columns,
-        aggregations: newAggregations,
-      } as StructuredQuery.Partial);
-    },
-    onSetColumnAggregation: (payload: {
-      columnId: QueryColumn.Id;
-      aggregation: QueryAggregationType.T;
-    }) => {
-      const { columnId, aggregation } = payload;
-      const newQueryColumns = query.queryColumns.map((col) => {
-        if (col.id === columnId && col.aggregation !== aggregation) {
-          return { ...col, aggregation };
-        }
-        return col;
-      });
-      applyQueryChange({
-        ...query,
-        queryColumns: newQueryColumns,
-        aggregations: { ...query.aggregations, [columnId]: aggregation },
-      } as StructuredQuery.Partial);
-    },
-    onSetOrderByColumn: (columnId: QueryColumn.Id | undefined) => {
-      applyQueryChange({
-        ...query,
-        orderByColumn: columnId,
-      } as StructuredQuery.Partial);
-    },
-    onSetOrderByDirection: (
-      direction: StructuredQuery.OrderByDirection | undefined,
-    ) => {
-      applyQueryChange({
-        ...query,
-        orderByDirection: direction,
-      } as StructuredQuery.Partial);
-    },
-    onSetFilters: ({ filters, sourceColumns }) => {
-      applyQueryChange({
-        ...query,
-        filters,
-        sourceColumns: sourceColumns ?? query.sourceColumns,
-      });
-    },
-    onSetLimit: (limit: number | undefined) => {
-      applyQueryChange({ ...query, limit } as StructuredQuery.Partial);
-    },
-  };
-
   return {
-    query,
+    query: sqlMapping.query,
     isStructuredQueryInSync: sqlMapping.isFullyMapped,
     sqlSyncWarnings: sqlMapping.unmappedReasons,
     isParserReady: isReady,
-    handlers,
+    handlers: _createManualQueryHandlers(sqlMapping.query, applyQueryChange),
   };
 }

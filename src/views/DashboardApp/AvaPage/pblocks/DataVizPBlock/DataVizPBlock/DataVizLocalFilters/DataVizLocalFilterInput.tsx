@@ -15,36 +15,14 @@ type Props = {
 };
 
 /** Renders the input associated with one visualization-local filter. */
-export function DataVizLocalFilterInput({
-  filter,
-  value,
-  onChange,
-}: Readonly<Props>): ReactNode {
+export function DataVizLocalFilterInput(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const filterOptions = DataVizFilters.parseLocalFilterOptions(
-    filter.optionsRaw,
-  );
-  if (filter.mode === "select_multi") {
-    return (
-      <MultiSelect
-        miw={180}
-        size="xs"
-        label={filter.label}
-        placeholder={t`All`}
-        data={filterOptions}
-        clearable
-        searchable
-        value={[...((value as readonly string[]) ?? [])]}
-        onChange={onChange}
-      />
-    );
-  }
+  const { filter, value, onChange } = props;
+  const shared = { miw: 180, size: "xs" as const, label: filter.label };
   if (filter.mode === "contains") {
     return (
       <TextInput
-        miw={180}
-        size="xs"
-        label={filter.label}
+        {...shared}
         placeholder={t`Contains…`}
         value={(value as string) ?? ""}
         onChange={(event) => {
@@ -53,15 +31,25 @@ export function DataVizLocalFilterInput({
       />
     );
   }
+  const selectShared = {
+    ...shared,
+    placeholder: t`All`,
+    data: DataVizFilters.parseLocalFilterOptions(filter.optionsRaw),
+    clearable: true,
+    searchable: true,
+  };
+  if (filter.mode === "select_multi") {
+    return (
+      <MultiSelect
+        {...selectShared}
+        value={[...((value as readonly string[]) ?? [])]}
+        onChange={onChange}
+      />
+    );
+  }
   return (
     <Select
-      miw={180}
-      size="xs"
-      label={filter.label}
-      placeholder={t`All`}
-      data={filterOptions}
-      clearable
-      searchable
+      {...selectShared}
       value={(value as string) ?? null}
       onChange={(selectedValue) => {
         onChange(selectedValue ?? undefined);

@@ -18,6 +18,13 @@ export type DataVizAuthoringChange =
       props: Partial<Extract<Props, { columnBindingVersion: 0 }>>;
     };
 
+type GetDataVizAuthoringPropsOptions = Readonly<{
+  props: Props;
+  columnBindings: ReturnType<typeof useDataVizRuntimeColumnBindings>;
+  filters: readonly DashboardFilterRecord[];
+  change: DataVizAuthoringChange;
+}>;
+
 /**
  * Applies one field edit to a DataViz block's props and binds the result to
  * its query's column IDs. On a version 0 chart, settings whose column names
@@ -26,12 +33,7 @@ export type DataVizAuthoringChange =
  * `useDataVizAuthoring` for each field edit.
  */
 export function getDataVizAuthoringProps(
-  options: Readonly<{
-    props: Props;
-    columnBindings: ReturnType<typeof useDataVizRuntimeColumnBindings>;
-    filters: readonly DashboardFilterRecord[];
-    change: DataVizAuthoringChange;
-  }>,
+  options: GetDataVizAuthoringPropsOptions,
 ): Props | undefined {
   const { props, columnBindings, filters, change } = options;
   if (
