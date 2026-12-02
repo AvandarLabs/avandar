@@ -432,7 +432,8 @@ function _getRecordedProjectionKey(
 /**
  * Writes newly acquired relations to the storage tier and loads every relation
  * into the queryable tier, each with its own replacements, narrowed to the
- * columns it holds, and records the projection key its view was built with.
+ * columns it holds, and records the projection key its view was built with
+ * and the definition its rows were built from.
  *
  * `relationsToStore` is passed separately rather than derived, because the
  * caller already knows which relations came out of the cache and which were
@@ -475,6 +476,7 @@ async function _loadRelationBytes(
         options.columnReplacements,
         relation.datasetId,
       ),
+      definition: relation.definition,
     });
   });
 }

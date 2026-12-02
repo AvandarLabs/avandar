@@ -209,6 +209,35 @@ describe("virtual dataset definitions", () => {
       text: VIRTUAL_SQL,
     });
   });
+
+  it("records the definition a loaded virtual relation was built from", async () => {
+    QueryableRelationColumns.clear();
+    loadParquetMock.mockResolvedValue({});
+
+    await RelationLoading.loadRelationBytes({
+      columnReplacements: undefined,
+      datasetDuckDbLease: {} as DatasetDuckDbLease,
+      principalKey: PRINCIPAL_KEY,
+      relationCache: createInMemoryRelationCache(),
+      relations: [
+        {
+          datasetId: DATASET_ID,
+          parquetBlob: new Blob(["rows"]),
+          columns: "all",
+          staleAt: undefined,
+          definition: { kind: "virtual_sql", text: VIRTUAL_SQL },
+        },
+      ],
+      relationsToStore: [],
+    });
+
+    expect(
+      QueryableRelationColumns.isDefinitionCurrent({
+        datasetId: DATASET_ID,
+        definition: { kind: "virtual_sql", text: VIRTUAL_SQL },
+      }),
+    ).toBe(true);
+  });
 });
 
 describe("RelationLoading.fetchRelationBytes progress", () => {
