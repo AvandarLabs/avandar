@@ -13,7 +13,9 @@ import { assertActualFullOpacityCoverAxis as _assertActualFullOpacityCoverAxis }
 export function assertActualFullOpacityCoverRevealRule(
   revealRule: "recipient" | "remain-sealed",
 ): void {
-  for (let frame = 66; frame <= 120; frame++) {
+  Array.from({ length: 55 }, (_, offset) => {
+    return 66 + offset;
+  }).forEach((frame) => {
     const markup = _render({
       frame: frame,
       input: { ...fixtures[2].input, revealRule },
@@ -46,5 +48,5 @@ export function assertActualFullOpacityCoverRevealRule(
       markup.indexOf("data-cover-progress="),
     );
     assert.doesNotMatch(payload, /opacity=/);
-  }
+  });
 }

@@ -41,7 +41,9 @@ test("loop motion is bounded, periodic, and deterministic under out-of-order see
 
 test("loop envelopes preserve a full reading hold and meet the same boundary ground", () => {
   MotionLoopAssertions.assertEnvelopeBoundary();
-  for (let frame = 0; frame < 180; frame++) {
+  Array.from({ length: 180 }, (_, frame) => {
+    return frame;
+  }).forEach((frame) => {
     const opacity = Motion.loopEnvelope({
       frame,
       duration: 180,
@@ -53,7 +55,7 @@ test("loop envelopes preserve a full reading hold and meet the same boundary gro
     if (frame >= 12 && frame <= 167) {
       assert.equal(opacity, 1);
     }
-  }
+  });
   assert.ok(
     Motion.loopEnvelope({
       frame: 1,
