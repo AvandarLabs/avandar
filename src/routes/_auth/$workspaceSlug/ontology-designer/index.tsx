@@ -33,33 +33,19 @@ function useStartCaseDesign(): () => void {
   };
 }
 
-/**
- * Case Manager home: a grid of case types, including first-run with only
- * the create card.
- */
-function OntologyDesignerRoot(): ReactNode {
+function useConfirmDeleteCaseType(
+  concepts: ReadonlyArray<{ id: string }> | undefined,
+): (caseType: CaseTypeHomeItem) => void {
   const { t } = useLingui();
-  const navigate = useNavigate();
-  const workspace = useCurrentWorkspace();
-  const startCaseDesign = useStartCaseDesign();
-  const [concepts, isLoading] = ConceptClient.useGetAll(
-    where("workspace_id", "eq", workspace.id),
-  );
   const [sendDelete] = ConceptClient.useDelete({
     queriesToInvalidate: [ConceptClient.QueryKeys.getAll()],
   });
-  const canCreateCaseType = useHasPermission(
-    "case_types__can_create_case_type",
-  );
-  const canDeleteCaseType = useHasPermission(
-    "case_types__can_delete_case_type",
-  );
 
   // Deleting a case type discards its attributes and mappings, so it is
   // confirmed rather than done on a single click of a hover control. The card
   // model carries a plain string id, so the concept it names is looked up here
   // to recover the typed id the delete needs.
-  const confirmDeleteCaseType = (caseType: CaseTypeHomeItem): void => {
+  return (caseType: CaseTypeHomeItem): void => {
     const concept = concepts?.find((candidate) => {
       return candidate.id === caseType.id;
     });
@@ -94,6 +80,26 @@ function OntologyDesignerRoot(): ReactNode {
       },
     });
   };
+}
+
+/**
+ * Case Manager home: a grid of case types, including first-run with only
+ * the create card.
+ */
+function OntologyDesignerRoot(): ReactNode {
+  const navigate = useNavigate();
+  const workspace = useCurrentWorkspace();
+  const startCaseDesign = useStartCaseDesign();
+  const [concepts, isLoading] = ConceptClient.useGetAll(
+    where("workspace_id", "eq", workspace.id),
+  );
+  const confirmDeleteCaseType = useConfirmDeleteCaseType(concepts);
+  const canCreateCaseType = useHasPermission(
+    "case_types__can_create_case_type",
+  );
+  const canDeleteCaseType = useHasPermission(
+    "case_types__can_delete_case_type",
+  );
 
   if (isLoading) {
     return <Loader m="md" size="sm" />;

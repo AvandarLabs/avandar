@@ -1,13 +1,9 @@
-import { Callout } from "@avandar/ui";
-import { useLingui } from "@lingui/react/macro";
-import { Center } from "@mantine/core";
+import { msg } from "@lingui/core/macro";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { DataDictionaryClient } from "@/clients/dataDictionaries/DataDictionaryClient/DataDictionaryClient";
-import { Logger } from "@/utils/Logger";
+import { createRouteLoadErrorComponent } from "@/components/RouteLoadErrorView/createRouteLoadErrorComponent";
 import { DataDictionaryView } from "@/views/DataManagerApp/DataDictionaryView/DataDictionaryView";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
-import type { ErrorComponentProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 export const Route = createFileRoute(
@@ -25,28 +21,16 @@ export const Route = createFileRoute(
     }
     return dictionary.id;
   },
-  errorComponent: DataDictionaryErrorView,
+  errorComponent: createRouteLoadErrorComponent({
+    title: msg`Dictionary failed to load`,
+    message: msg`The dictionary failed to load. Please try again later or reach out to support.`,
+    calloutMaxWidth: 520,
+    centerStyle: "pane",
+  }),
 });
 
 function RouteComponent(): ReactNode {
   // The router's loader typing flattens a branded id, so restore the brand.
   const dictionaryId = Route.useLoaderData() as DataDictionary.Id;
   return <DataDictionaryView dictionaryId={dictionaryId} />;
-}
-
-function DataDictionaryErrorView({ error }: ErrorComponentProps): ReactNode {
-  const { t } = useLingui();
-  useEffect(() => {
-    Logger.error(error);
-  }, [error]);
-
-  return (
-    <Center flex={1} p="lg">
-      <Callout
-        maw={520}
-        title={t`Dictionary failed to load`}
-        message={t`The dictionary failed to load. Please try again later or reach out to support.`}
-      />
-    </Center>
-  );
 }
