@@ -107,15 +107,31 @@ export function findWorktreeForBranch(
     return undefined;
   }
 
-  let currentWorktree: string | undefined = undefined;
-  for (const line of output.split("\n")) {
-    if (line.startsWith("worktree ")) {
-      currentWorktree = line.slice("worktree ".length).trim();
-    } else if (line.trim() === `branch refs/heads/${branch}`) {
-      return currentWorktree;
+  const initialState: {
+    currentWorktree: string | undefined;
+    matchedWorktree: string | undefined;
+  } = {
+    currentWorktree: undefined,
+    matchedWorktree: undefined,
+  };
+
+  const scanResult = output.split("\n").reduce((state, line) => {
+    if (state.matchedWorktree !== undefined) {
+      return state;
     }
-  }
-  return undefined;
+    if (line.startsWith("worktree ")) {
+      return {
+        ...state,
+        currentWorktree: line.slice("worktree ".length).trim(),
+      };
+    }
+    if (line.trim() === `branch refs/heads/${branch}`) {
+      return { ...state, matchedWorktree: state.currentWorktree };
+    }
+    return state;
+  }, initialState);
+
+  return scanResult.matchedWorktree;
 }
 
 /**

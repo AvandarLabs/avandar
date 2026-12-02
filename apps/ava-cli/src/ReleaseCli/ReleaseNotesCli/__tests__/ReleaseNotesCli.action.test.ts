@@ -1,16 +1,17 @@
-import {
-  expectRefusalWithoutCall,
-  runAvaThroughRealParser,
-  waitForFirstCall,
-} from "@ava-cli/ReleaseCli/__tests__/runAvaThroughRealParser";
 import * as collectReleaseChangelogCommitsModule from "@ava-cli/ReleaseCli/releaseChangelog/collectReleaseChangelogCommits/collectReleaseChangelogCommits";
 import * as publishReleaseNotesModule from "@ava-cli/ReleaseCli/releaseChangelog/publishReleaseNotes/publishReleaseNotes";
+import {
+  captureStderr,
+  getLoggedText,
+  MIXED_RELEASE_TAGS,
+  runWithoutVersion,
+} from "@ava-cli/ReleaseCli/ReleaseNotesCli/__tests__/ReleaseNotesCli.fixtures";
 import { ReleaseNotesCli } from "@ava-cli/ReleaseCli/ReleaseNotesCli/ReleaseNotesCli";
 import * as releasePromptHelpersModule from "@ava-cli/ReleaseCli/releasePromptHelpers";
 import * as findRepoRootModule from "@ava-cli/utils/findRepoRoot";
 import { Acclimate } from "@avandar/acclimate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PublishReleaseNotesOptions } from "@ava-cli/ReleaseCli/releaseChangelog/publishReleaseNotes/publishReleaseNotes";
+import type { ParsedReleaseNotesFlags } from "@ava-cli/ReleaseCli/ReleaseNotesCli/__tests__/ReleaseNotesCli.fixtures";
 
 vi.mock(
   "@ava-cli/ReleaseCli/releaseChangelog/publishReleaseNotes/publishReleaseNotes",
@@ -20,47 +21,6 @@ vi.mock(
   "@ava-cli/ReleaseCli/releaseChangelog/collectReleaseChangelogCommits/collectReleaseChangelogCommits",
 );
 vi.mock("@ava-cli/ReleaseCli/releasePromptHelpers");
-
-/** Run `ava release notes --dry-run` with no `--version`, as typed. */
-async function _runWithoutVersion(): Promise<void> {
-  await ReleaseNotesCli.state.action?.({
-    // Acclimate types every declared option as present, but hands the action
-    // `undefined` for an omitted `--version`, which is the case under test.
-    version: undefined as unknown as string,
-    dryRun: true,
-    update: false,
-  });
-}
-
-/**
- * Release tags as `git tag --sort=v:refname` sorts them, including suffixed
- * tags from a retired release line that are not releases.
- */
-const MIXED_RELEASE_TAGS = [
-  "v0.14.1",
-  "v0.14.2",
-  "v0.15.0-alpha",
-  "v0.15.1-alpha",
-];
-
-/** The boolean options Acclimate parses out of one accepted-flag case. */
-type ParsedReleaseNotesFlags = { dryRun: boolean; update: boolean };
-
-/** What Acclimate's argument parser wrote to `process.stderr`. */
-const stderrChunks: string[] = [];
-
-function _loggedText(logSpy: ReturnType<typeof vi.spyOn>): string {
-  return [
-    ...logSpy.mock.calls.map((call) => {
-      return call
-        .map((arg) => {
-          return typeof arg === "string" ? arg : JSON.stringify(arg);
-        })
-        .join(" ");
-    }),
-    ...stderrChunks,
-  ].join("\n");
-}
 
 describe("ava release notes", () => {
   let originalArgv: string[];
@@ -76,11 +36,7 @@ describe("ava release notes", () => {
     logSpy = vi.spyOn(Acclimate, "log").mockImplementation(() => {
       return undefined;
     });
-    stderrChunks.length = 0;
-    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-      stderrChunks.push(String(chunk));
-      return true;
-    });
+    captureStderr();
   });
 
   afterEach(() => {
@@ -99,7 +55,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain("ava release notes");
+    expect(getLoggedText(logSpy)).toContain("ava release notes");
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -112,7 +68,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain("repository");
+    expect(getLoggedText(logSpy)).toContain("repository");
     expect(process.exitCode).toBe(1);
   });
 
@@ -126,7 +82,7 @@ describe("ava release notes", () => {
     expect(
       publishReleaseNotesModule.publishReleaseNotes,
     ).not.toHaveBeenCalled();
-    expect(_loggedText(logSpy)).toContain("must not start");
+    expect(getLoggedText(logSpy)).toContain("must not start");
     expect(process.exitCode).toBe(1);
   });
 
@@ -142,7 +98,7 @@ describe("ava release notes", () => {
     expect(
       publishReleaseNotesModule.publishReleaseNotes,
     ).not.toHaveBeenCalled();
-    expect(_loggedText(logSpy)).toContain("--alpha");
+    expect(getLoggedText(logSpy)).toContain("--alpha");
     expect(process.exitCode).toBe(1);
   });
 
@@ -160,7 +116,7 @@ describe("ava release notes", () => {
     expect(
       publishReleaseNotesModule.publishReleaseNotes,
     ).not.toHaveBeenCalled();
-    expect(_loggedText(logSpy)).toContain("--dry-run=true");
+    expect(getLoggedText(logSpy)).toContain("--dry-run=true");
     expect(process.exitCode).toBe(1);
   });
 
@@ -212,7 +168,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain(
+    expect(getLoggedText(logSpy)).toContain(
       "https://github.com/org/repo/releases/tag/v0.13.3",
     );
     expect(process.exitCode).toBeUndefined();
@@ -247,7 +203,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain("already exist");
+    expect(getLoggedText(logSpy)).toContain("already exist");
     expect(process.exitCode).toBe(1);
   });
 
@@ -262,7 +218,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain("No release tag");
+    expect(getLoggedText(logSpy)).toContain("No release tag");
     expect(process.exitCode).toBe(1);
   });
 
@@ -277,7 +233,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain("nothing to publish");
+    expect(getLoggedText(logSpy)).toContain("nothing to publish");
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -293,7 +249,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain("network error");
+    expect(getLoggedText(logSpy)).toContain("network error");
     expect(process.exitCode).toBe(1);
   });
 
@@ -309,7 +265,7 @@ describe("ava release notes", () => {
       update: false,
     });
 
-    expect(_loggedText(logSpy)).toContain("Did a thing");
+    expect(getLoggedText(logSpy)).toContain("Did a thing");
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -329,131 +285,11 @@ describe("ava release notes", () => {
     });
 
     it("suggests the newest release version, skipping newer suffixed tags", async () => {
-      await _runWithoutVersion();
+      await runWithoutVersion();
 
       expect(releasePromptHelpersModule.promptForVersion).toHaveBeenCalledWith(
         expect.objectContaining({ defaultValue: "0.14.2" }),
       );
     });
-  });
-});
-
-/** Run `ava release notes <flags>` through Acclimate's real argument parser. */
-function _runAvaReleaseNotes(flags: readonly string[]): void {
-  runAvaThroughRealParser(["release", "notes", ...flags]);
-}
-
-describe("ava release notes through the real argument parser", () => {
-  let originalArgv: string[];
-  let originalExitCode: typeof process.exitCode;
-  let logSpy: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    originalArgv = process.argv;
-    originalExitCode = process.exitCode;
-    process.exitCode = undefined;
-    vi.mocked(findRepoRootModule.findRepoRoot).mockReturnValue("/fake/repo");
-    vi.mocked(publishReleaseNotesModule.publishReleaseNotes).mockReset();
-    vi.mocked(publishReleaseNotesModule.publishReleaseNotes).mockResolvedValue({
-      kind: "previewed",
-      notes: "preview",
-    });
-    logSpy = vi.spyOn(Acclimate, "log").mockImplementation(() => {
-      return undefined;
-    });
-    stderrChunks.length = 0;
-    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-      stderrChunks.push(String(chunk));
-      return true;
-    });
-  });
-
-  afterEach(() => {
-    process.argv = originalArgv;
-    process.exitCode = originalExitCode;
-    vi.restoreAllMocks();
-  });
-
-  /** Wait for the action to refuse, then prove it published nothing. */
-  const _expectRefusal = async (expectedText: string): Promise<void> => {
-    await expectRefusalWithoutCall({
-      expectedText,
-      readOutput: () => {
-        return _loggedText(logSpy);
-      },
-      guardedFunction: vi.mocked(publishReleaseNotesModule.publishReleaseNotes),
-    });
-  };
-
-  /** Wait for the action to call the publisher, and return what it passed. */
-  const _waitForPublishOptions =
-    async (): Promise<PublishReleaseNotesOptions> => {
-      const [, publishOptions] = await waitForFirstCall(
-        vi.mocked(publishReleaseNotesModule.publishReleaseNotes),
-      );
-      return publishOptions;
-    };
-
-  it("parses --dry-run as dryRun: true", async () => {
-    _runAvaReleaseNotes(["--version", "0.13.3", "--dry-run"]);
-
-    expect(await _waitForPublishOptions()).toEqual({
-      releaseTag: "v0.13.3",
-      dryRun: true,
-      update: false,
-    });
-  });
-
-  it("refuses --dry-run=true with exit code 1, publishing nothing", async () => {
-    _runAvaReleaseNotes(["--version", "0.13.3", "--dry-run=true"]);
-
-    await _expectRefusal(
-      "`--dry-run=true`: `--dry-run` takes no value. Pass it to turn it " +
-        "on, or leave it out.",
-    );
-  });
-
-  it("refuses --update=false, telling the user to leave --update out", async () => {
-    _runAvaReleaseNotes(["--version", "0.13.3", "--update=false"]);
-
-    await _expectRefusal(
-      "`--update=false`: `--update` takes no value. Pass it to turn it on, " +
-        "or leave it out.",
-    );
-  });
-
-  it("refuses --update dry-run, which would otherwise publish for real", async () => {
-    _runAvaReleaseNotes(["--version", "0.13.3", "--update", "dry-run"]);
-
-    await _expectRefusal("Too many positional arguments provided.");
-  });
-
-  it("refuses an option typed with a long dash after --update", async () => {
-    // An em dash, as an editor's autocorrect turns a pasted `--` into.
-    const token = "\u2014dry-run";
-    _runAvaReleaseNotes(["--version", "0.13.3", "--update", token]);
-
-    await _expectRefusal("Too many positional arguments provided.");
-  });
-
-  it("accepts --version 0.15.0", async () => {
-    _runAvaReleaseNotes(["--version", "0.15.0"]);
-
-    expect(await _waitForPublishOptions()).toEqual({
-      releaseTag: "v0.15.0",
-      dryRun: false,
-      update: false,
-    });
-  });
-
-  it("accepts the global --env staging", async () => {
-    _runAvaReleaseNotes(["--version", "0.13.3", "--env", "staging"]);
-
-    expect(await _waitForPublishOptions()).toEqual({
-      releaseTag: "v0.13.3",
-      dryRun: false,
-      update: false,
-    });
-    expect(process.exitCode).toBeUndefined();
   });
 });
