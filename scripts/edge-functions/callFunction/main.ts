@@ -23,17 +23,7 @@ const HTTPMethod = z
     return s.toUpperCase() as HTTPMethod;
   });
 
-/**
- * This script invokes a Supabase Edge Function with a dynamic payload.
- *
- * It uses `commander` to parse command-line arguments:
- * - The first argument is the function name.
- * - All subsequent arguments are treated as key-value pairs for the body.
- *
- * @example
- * pnpm functions:call my-func --name "John" --age 30 --isMember
- */
-async function main() {
+function _buildCliProgram(): Command {
   const program = new Command();
   program
     .argument("<function-name>", "The name of the Supabase function to call")
@@ -58,55 +48,35 @@ async function main() {
     )
     .showHelpAfterError()
     .parse(process.argv);
+  return program;
+}
 
-  const [functionName, methodName] = program.args;
-  if (!functionName) {
-    console.error("\n❌ Error: Function name is required.");
-    program.help();
-    return;
-  }
+function _parseKeyValueParams(
+  params: readonly string[] | undefined,
+  label: string,
+  program: Command,
+): Record<string, string> {
+  const parsed: Record<string, string> = {};
+  (params ?? []).forEach((param) => {
+    const [key, value] = param.split("=");
+    if (!key || !value) {
+      console.error(
+        `\n❌ Error: Invalid ${label} param format. All params must be in the form \`key=value\``,
+      );
+      program.help();
+      return;
+    }
+    parsed[key] = value;
+  });
+  return parsed;
+}
 
-  const options = program.opts<{
-    body?: string[];
-    query?: string[];
-    user: string;
-    password: string;
-  }>();
-
-  // now extract the body params
-  const bodyParams = {} as Record<string, string>;
-  if (options.body) {
-    options.body.forEach((param) => {
-      const [key, value] = param.split("=");
-      if (!key || !value) {
-        console.error(
-          "\n❌ Error: Invalid body param format. All params must be in the form `key=value`",
-        );
-        program.help();
-        return;
-      }
-      bodyParams[key] = value;
-    });
-  }
-
-  // now extract the query params
-  const queryParams = {} as Record<string, string>;
-  if (options.query) {
-    options.query.forEach((param) => {
-      const [key, value] = param.split("=");
-      if (!key || !value) {
-        console.error(
-          "\n❌ Error: Invalid query param format. All params must be in the form `key=value`",
-        );
-        program.help();
-        return;
-      }
-      queryParams[key] = value;
-    });
-  }
-
-  // write a user-friendly message with appropriate language according to the
-  // params we have provided
+function _logInvocationSummary(options: {
+  functionName: string;
+  bodyParams: Record<string, string>;
+  queryParams: Record<string, string>;
+}): void {
+  const { functionName, bodyParams, queryParams } = options;
   const isBodyEmpty = Object.keys(bodyParams).length === 0;
   const isQueryEmpty = Object.keys(queryParams).length === 0;
   if (isBodyEmpty && isQueryEmpty) {
@@ -122,7 +92,6 @@ async function main() {
       bodyParams,
     );
   } else {
-    // both body and query are provided
     console.log(
       `\n📞 Calling function "${functionName}" with body:\n\t`,
       bodyParams,
@@ -130,33 +99,44 @@ async function main() {
       queryParams,
     );
   }
+}
 
-  if ((methodName === "get" || methodName === "GET") && !isBodyEmpty) {
-    console.error(
-      "\n❌ Error: GET/HEAD requests cannot have a body. Please provide query params instead with --query.",
-    );
-    return;
+async function _reportInvokeError(error: unknown): Promise<void> {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error("\n❌ Error invoking function:", message);
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "context" in error &&
+    error.context
+  ) {
+    try {
+      const errorBody = await (
+        error.context as { json: () => Promise<unknown> }
+      ).json();
+      console.error("\x1b[31mError context:\x1b[0m", errorBody);
+    } catch {
+      console.error(error);
+    }
   }
+}
 
-  // convert the `queryParams` record to a query string
+async function _invokeEdgeFunction(options: {
+  functionName: string;
+  methodName: string | undefined;
+  bodyParams: Record<string, string>;
+  queryParams: Record<string, string>;
+}): Promise<void> {
+  const { functionName, methodName, bodyParams, queryParams } = options;
+  const isBodyEmpty = Object.keys(bodyParams).length === 0;
   const queryString = Object.entries(queryParams)
     .map(([key, value]) => {
       return `${key}=${encodeURIComponent(value)}`;
     })
     .join("&");
-  const fullFunctionName = `${functionName}?${queryString}`;
-
-  await AuthClient.signIn({
-    email: options.user,
-    password: options.password,
-  });
-
-  console.log(`\n✅ Signed in successfully as ${options.user}`);
-
   const parsedMethod = HTTPMethod.parse(methodName);
-
   const { data, error } = await AvaSupabase.db().functions.invoke(
-    fullFunctionName,
+    `${functionName}?${queryString}`,
     {
       body: isBodyEmpty
         ? parsedMethod === "GET"
@@ -166,21 +146,59 @@ async function main() {
       method: parsedMethod,
     },
   );
-
   if (error) {
-    console.error("\n❌ Error invoking function:", error.message);
-    if ("context" in error && error.context) {
-      try {
-        const errorBody = await error.context.json();
-        console.error("\x1b[31mError context:\x1b[0m", errorBody);
-      } catch {
-        console.error(error);
-      }
-    }
+    await _reportInvokeError(error);
+    return;
+  }
+  console.log("\n✅ Success! Response:\n", data);
+}
+
+/**
+ * This script invokes a Supabase Edge Function with a dynamic payload.
+ *
+ * It uses `commander` to parse command-line arguments:
+ * - The first argument is the function name.
+ * - All subsequent arguments are treated as key-value pairs for the body.
+ *
+ * @example
+ * pnpm functions:call my-func --name "John" --age 30 --isMember
+ */
+async function main() {
+  const program = _buildCliProgram();
+  const [functionName, methodName] = program.args;
+  if (!functionName) {
+    console.error("\n❌ Error: Function name is required.");
+    program.help();
     return;
   }
 
-  console.log("\n✅ Success! Response:\n", data);
+  const options = program.opts<{
+    body?: string[];
+    query?: string[];
+    user: string;
+    password: string;
+  }>();
+  const bodyParams = _parseKeyValueParams(options.body, "body", program);
+  const queryParams = _parseKeyValueParams(options.query, "query", program);
+  _logInvocationSummary({ functionName, bodyParams, queryParams });
+
+  const isBodyEmpty = Object.keys(bodyParams).length === 0;
+  if ((methodName === "get" || methodName === "GET") && !isBodyEmpty) {
+    console.error(
+      "\n❌ Error: GET/HEAD requests cannot have a body. Please provide query params instead with --query.",
+    );
+    return;
+  }
+
+  await AuthClient.signIn({ email: options.user, password: options.password });
+  console.log(`\n✅ Signed in successfully as ${options.user}`);
+
+  await _invokeEdgeFunction({
+    functionName,
+    methodName,
+    bodyParams,
+    queryParams,
+  });
 }
 
 main();

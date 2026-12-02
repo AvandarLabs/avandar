@@ -35,24 +35,8 @@ export type Scope = Readonly<{
   defaultAclSchemas: readonly string[];
 }>;
 
-/**
- * Reads every managed ACL out of the catalogs as one row per
- * (object, column, grantee, privilege).
- *
- * A NULL `proacl` is expanded through `acldefault`, because for a function NULL
- * does not mean "no privileges": it means Postgres's built-in EXECUTE to
- * `PUBLIC` applies. Leaving it NULL would hide the single most important
- * exposure this script exists to catch. A NULL `relacl`, `attacl`, or `nspacl`
- * genuinely does mean owner-only, so those stay unexpanded.
- */
-function _getSnapshotSql(scope: Scope): string {
-  const grantee = `case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end`;
-  return `
-with rel_schemas (nspname) as (${_toValuesList(scope.relationSchemas)}),
-acl_schemas (nspname) as (${_toValuesList(scope.schemaAclSchemas)}),
-def_schemas (nspname) as (${_toValuesList(scope.defaultAclSchemas)}),
-entries as (
-  select 'relation'::text as kind,
+function _getRelationAndColumnSnapshotSql(grantee: string): string {
+  return `  select 'relation'::text as kind,
          format('%I.%I', n.nspname, c.relname) as object,
          ''::text as col,
          ${grantee} as grantee,
@@ -77,9 +61,11 @@ entries as (
     join rel_schemas rs on rs.nspname = n.nspname
    cross join lateral aclexplode(att.attacl) a
    where att.attnum > 0 and not att.attisdropped
-     and strpos(c.relname, '${PROBE_TABLE_PREFIX}') <> 1
-  union all
-  select 'function',
+     and strpos(c.relname, '${PROBE_TABLE_PREFIX}') <> 1`;
+}
+
+function _getFunctionSchemaDefaultSnapshotSql(grantee: string): string {
+  return `  select 'function',
          format('%I.%I(%s)', n.nspname, p.proname,
                 pg_get_function_identity_arguments(p.oid)),
          '',
@@ -103,7 +89,29 @@ entries as (
     join pg_namespace dn on dn.oid = d.defaclnamespace
     join def_schemas ds on ds.nspname = dn.nspname
    cross join lateral aclexplode(d.defaclacl) a
-   where d.defaclrole = 'postgres'::regrole
+   where d.defaclrole = 'postgres'::regrole`;
+}
+
+/**
+ * Reads every managed ACL out of the catalogs as one row per
+ * (object, column, grantee, privilege).
+ *
+ * A NULL `proacl` is expanded through `acldefault`, because for a function NULL
+ * does not mean "no privileges": it means Postgres's built-in EXECUTE to
+ * `PUBLIC` applies. Leaving it NULL would hide the single most important
+ * exposure this script exists to catch. A NULL `relacl`, `attacl`, or `nspacl`
+ * genuinely does mean owner-only, so those stay unexpanded.
+ */
+function _getSnapshotSql(scope: Scope): string {
+  const grantee = `case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end`;
+  return `
+with rel_schemas (nspname) as (${_toValuesList(scope.relationSchemas)}),
+acl_schemas (nspname) as (${_toValuesList(scope.schemaAclSchemas)}),
+def_schemas (nspname) as (${_toValuesList(scope.defaultAclSchemas)}),
+entries as (
+${_getRelationAndColumnSnapshotSql(grantee)}
+  union all
+${_getFunctionSchemaDefaultSnapshotSql(grantee)}
 )
 select concat_ws(chr(31),
                  kind, object, col, grantee, privilege, is_grantable::text)

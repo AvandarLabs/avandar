@@ -30,90 +30,62 @@ export type SeedRunnerConfig<Data extends GenericSeedData> = {
   jobs: ReadonlyArray<GenericSeedJob<Data>>;
 };
 
+export type SeedRunnerInstance = Readonly<{
+  createUsers: () => Promise<void>;
+  getUserByEmail: (email: string) => User.T;
+  run: () => Promise<void>;
+}>;
+
 /**
- * Utility class for running seed jobs. This class is tightly coupled to
- * Supabase and will create a SupabaseAdminClient to carry out all
- * database operations.
+ * Creates a runner for seed jobs. Tightly coupled to Supabase, creating a fresh
+ * SupabaseAdminClient for each database operation to avoid auth state leakage.
  *
- * First, the runner creates the initial users (defined in `SEED_DATA.users`),
- * and then it will run all jobs defined in `SEED_JOBS`.
- *
- * Both the `SEED_DATA` and `SEED_JOBS` can be configured in
- * `seed/SeedConfig.ts`.
- *
- * This class requires `SUPABASE_SERVICE_ROLE_KEY` env var.
+ * First creates the initial users (defined in `SEED_DATA.users`), then runs all
+ * jobs defined in `SEED_JOBS`. Requires `SUPABASE_SERVICE_ROLE_KEY`.
  */
-export class SeedRunner<Data extends GenericSeedData> {
-  #config: SeedRunnerConfig<Data>;
-  #userLookup: Map<string, User.T> = new Map();
-  #jobs: Array<GenericSeedJob<Data>> = [];
+export function createSeedRunner<Data extends GenericSeedData>(
+  config: SeedRunnerConfig<Data>,
+): SeedRunnerInstance {
+  const userLookup = new Map<string, User.T>();
+  const jobs: Array<GenericSeedJob<Data>> = [...config.jobs];
 
-  constructor(config: SeedRunnerConfig<Data>) {
-    this.#config = config;
-    this.#jobs.push(...config.jobs);
-  }
-
-  /**
-   * Returns a new SupabaseAdminClient instance.
-   * We intentionally do not reuse the admin client to avoid
-   * any potential issues with auth state in between seed jobs.
-   */
-  #getAdminClient(): SupabaseClient<Database> {
+  const getAdminClient = (): SupabaseClient<Database> => {
     return createSupabaseAdminClient();
-  }
+  };
 
-  async createUsers(): Promise<void> {
-    const users: User.T[] = await promiseMap(
-      this.#config.data.users,
-      (user) => {
-        return ScriptsUtil.createUser(user, this.#getAdminClient());
-      },
-    );
+  const createUsers = async (): Promise<void> => {
+    const users: User.T[] = await promiseMap(config.data.users, (user) => {
+      return ScriptsUtil.createUser(user, getAdminClient());
+    });
     users.forEach((user) => {
       if (user.email) {
-        this.#userLookup.set(user.email, user);
+        userLookup.set(user.email, user);
       } else {
         throw new Error("User was created without an email.");
       }
     });
-  }
+  };
 
-  /**
-   * Retrieves a user by their email address.
-   *
-   * @param email email of the user to retrieve
-   * @returns the user with the given email
-   */
-  getUserByEmail(email: string): User.T {
-    const user = this.#userLookup.get(email);
+  const getUserByEmail = (email: string): User.T => {
+    const user = userLookup.get(email);
     if (!user) {
       throw new Error(`Could not find user with email ${email}`);
     }
     return user;
-  }
+  };
 
-  /**
-   * Runs all seed jobs in sequence.
-   * Jobs are run in the order they are defined in `SEED_JOBS` in
-   * `seed/SeedConfig.ts`.
-   */
-  async run(): Promise<void> {
-    // first create all users
+  const run = async (): Promise<void> => {
     console.log("Creating all seed users...");
-
-    await this.createUsers();
-
-    await promiseMapSequential(this.#jobs, async (job) => {
+    await createUsers();
+    await promiseMapSequential(jobs, async (job) => {
       console.log("Running seed job: ", job.name);
       await job.jobFn({
-        data: this.#config.data,
-        dbClient: this.#getAdminClient(),
-        helpers: {
-          getUserByEmail: (email) => {
-            return this.getUserByEmail(email);
-          },
-        },
+        data: config.data,
+        dbClient: getAdminClient(),
+        helpers: { getUserByEmail },
       });
     });
-  }
+  };
+
+  return { createUsers, getUserByEmail, run };
 }

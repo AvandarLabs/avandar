@@ -14,20 +14,17 @@ import {
 } from "./config";
 import { PoCatalog } from "./poCatalog";
 
+import type { ParsedPo, PoEntry } from "./poCatalog";
+
 type TranslationBatch = Record<string, string>;
 
-async function _translateBatch(args: {
-  locale: string;
-  localeLabel: string;
-  entries: Array<{ id: string; source: string }>;
-  apiKey: string;
-  model: string;
-  /** Allows tests to inject a custom fetch. Defaults to `globalThis.fetch`. */
-  fetchImpl?: typeof fetch;
-}): Promise<TranslationBatch> {
-  const { locale, localeLabel, entries, apiKey, model } = args;
-  const fetchImpl = args.fetchImpl ?? globalThis.fetch;
-  const systemPrompt = [
+const BATCH_SIZE = 40;
+
+function _buildTranslationSystemPrompt(
+  locale: string,
+  localeLabel: string,
+): string {
+  return [
     `You are a professional software UI translator.`,
     `You translate short UI strings from English (en) into ${localeLabel} (${locale}).`,
     `Rules:`,
@@ -39,46 +36,9 @@ async function _translateBatch(args: {
     `- Return a JSON object mapping every input id to its translated string.`,
     `- Do not include any commentary, only the JSON object.`,
   ].join("\n");
+}
 
-  const userPayload = {
-    target_language: localeLabel,
-    target_locale: locale,
-    strings: entries,
-  };
-
-  const response = await fetchImpl(OPENAI_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      // gpt-5.x reasoning models reject a custom `temperature` on Chat
-      // Completions (only the default 1 is allowed), so we omit it and pin
-      // the reasoning effort low instead.
-      reasoning_effort: DEFAULT_REASONING_EFFORT,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: JSON.stringify(userPayload) },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(
-      `OpenAI request failed (${response.status}): ${body.slice(0, 400)}`,
-    );
-  }
-  const json = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = json.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error("OpenAI response missing choices[0].message.content");
-  }
+function _parseTranslationContent(content: string): TranslationBatch {
   const parsed = (() => {
     try {
       return JSON.parse(content) as unknown;
@@ -99,6 +59,182 @@ async function _translateBatch(args: {
   return makeObjectFromEntries(translations);
 }
 
+function _buildTranslationRequestBody(args: {
+  locale: string;
+  localeLabel: string;
+  entries: Array<{ id: string; source: string }>;
+  model: string;
+}): string {
+  const { locale, localeLabel, entries, model } = args;
+  const userPayload = {
+    target_language: localeLabel,
+    target_locale: locale,
+    strings: entries,
+  };
+  return JSON.stringify({
+    model,
+    // gpt-5.x reasoning models reject a custom `temperature` on Chat
+    // Completions (only the default 1 is allowed), so we omit it and pin
+    // the reasoning effort low instead.
+    reasoning_effort: DEFAULT_REASONING_EFFORT,
+    response_format: { type: "json_object" },
+    messages: [
+      {
+        role: "system",
+        content: _buildTranslationSystemPrompt(locale, localeLabel),
+      },
+      { role: "user", content: JSON.stringify(userPayload) },
+    ],
+  });
+}
+
+async function _translateBatch(args: {
+  locale: string;
+  localeLabel: string;
+  entries: Array<{ id: string; source: string }>;
+  apiKey: string;
+  model: string;
+  /** Allows tests to inject a custom fetch. Defaults to `globalThis.fetch`. */
+  fetchImpl?: typeof fetch;
+}): Promise<TranslationBatch> {
+  const { locale, localeLabel, entries, apiKey, model } = args;
+  const fetchImpl = args.fetchImpl ?? globalThis.fetch;
+
+  const response = await fetchImpl(OPENAI_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: _buildTranslationRequestBody({ locale, localeLabel, entries, model }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(
+      `OpenAI request failed (${response.status}): ${body.slice(0, 400)}`,
+    );
+  }
+  const json = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const content = json.choices?.[0]?.message?.content;
+  if (!content) {
+    throw new Error("OpenAI response missing choices[0].message.content");
+  }
+  return _parseTranslationContent(content);
+}
+
+function _buildMissingBatches(
+  missing: readonly PoEntry[],
+): Array<Array<{ id: string; source: string }>> {
+  return Array.from(
+    { length: Math.ceil(missing.length / BATCH_SIZE) },
+    (_, batchIndex) => {
+      const batchOffset = batchIndex * BATCH_SIZE;
+      return missing
+        .slice(batchOffset, batchOffset + BATCH_SIZE)
+        .map((entry, entryIndex) => {
+          return { id: `m${batchOffset + entryIndex}`, source: entry.msgid };
+        });
+    },
+  );
+}
+
+async function _writeTranslatedCatalog(options: {
+  poPath: string;
+  parsed: ParsedPo;
+  translatedCount: number;
+  dryRun: boolean;
+}): Promise<void> {
+  const { poPath, parsed, translatedCount, dryRun } = options;
+  if (dryRun) {
+    console.log(`  · DRY RUN: not writing ${translatedCount} translations`);
+  } else if (translatedCount > 0) {
+    await fs.writeFile(poPath, PoCatalog.serialize(parsed), "utf8");
+    console.log(`  · wrote ${translatedCount} translations to ${poPath}`);
+  }
+}
+
+async function _readLocaleCatalog(
+  locale: string,
+): Promise<{ poPath: string; parsed: ParsedPo } | undefined> {
+  const poPath = path.join(LOCALES_DIR, locale, "messages.po");
+  try {
+    const raw = await fs.readFile(poPath, "utf8");
+    return { poPath, parsed: PoCatalog.parse(raw) };
+  } catch {
+    console.warn(`  · no catalog at ${poPath}, run pnpm translations first`);
+    return undefined;
+  }
+}
+
+function _applyBatchTranslations(options: {
+  batch: ReadonlyArray<{ id: string; source: string }>;
+  missing: PoEntry[];
+  batchOffset: number;
+  translations: TranslationBatch;
+}): number {
+  const { batch, missing, batchOffset, translations } = options;
+  let filledCount = 0;
+  batch.forEach((item, entryIndex) => {
+    const target = missing[batchOffset + entryIndex];
+    const translated = translations[item.id];
+    if (target && typeof translated === "string" && translated.trim()) {
+      target.msgstr = translated;
+      filledCount++;
+    }
+  });
+  return filledCount;
+}
+
+async function _translateMissingEntries(args: {
+  locale: string;
+  localeLabel: string;
+  missing: PoEntry[];
+  apiKey: string;
+  model: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ translated: number; remaining: number }> {
+  const { locale, localeLabel, missing, apiKey, model, fetchImpl } = args;
+  const batches = _buildMissingBatches(missing);
+  let translatedCount = 0;
+  for (const [batchIdx, batch] of batches.entries()) {
+    console.log(
+      `  · batch ${batchIdx + 1}/${batches.length} (${batch.length} strings)`,
+    );
+    const translations = await _translateBatch({
+      locale,
+      localeLabel,
+      entries: batch,
+      apiKey,
+      model,
+      fetchImpl,
+    });
+    translatedCount += _applyBatchTranslations({
+      batch,
+      missing,
+      batchOffset: batchIdx * BATCH_SIZE,
+      translations,
+    });
+  }
+  return {
+    translated: translatedCount,
+    remaining: missing.length - translatedCount,
+  };
+}
+
+function _findMissingEntries(
+  parsed: ParsedPo,
+  scopes: string[],
+): PoEntry[] {
+  return parsed.entries.filter((entry) => {
+    return (
+      entry.msgstr.trim() === "" && PoCatalog.entryMatchesScope(entry, scopes)
+    );
+  });
+}
+
 async function _processLocale(args: {
   locale: string;
   apiKey: string;
@@ -113,74 +249,34 @@ async function _processLocale(args: {
     console.warn(`  · no label registered for ${locale}, skipping`);
     return { translated: 0, remaining: 0 };
   }
-  const poPath = path.join(LOCALES_DIR, locale, "messages.po");
-  let raw: string;
-  try {
-    raw = await fs.readFile(poPath, "utf8");
-  } catch {
-    console.warn(`  · no catalog at ${poPath}, run pnpm translations first`);
+  const catalog = await _readLocaleCatalog(locale);
+  if (!catalog) {
     return { translated: 0, remaining: 0 };
   }
-  const parsed = PoCatalog.parse(raw);
-  const missing = parsed.entries.filter((entry) => {
-    return (
-      entry.msgstr.trim() === "" && PoCatalog.entryMatchesScope(entry, scopes)
-    );
-  });
+  const missing = _findMissingEntries(catalog.parsed, scopes);
   const scopeNote = scopes.length > 0 ? ` (scopes: ${scopes.join(", ")})` : "";
   console.log(
-    `\n[${locale}] ${missing.length} missing of ${parsed.entries.length} entries${scopeNote}`,
+    `\n[${locale}] ${missing.length} missing of ${catalog.parsed.entries.length} entries${scopeNote}`,
   );
   if (missing.length === 0) {
     return { translated: 0, remaining: 0 };
   }
 
-  const BATCH_SIZE = 40;
-  const batches = Array.from(
-    { length: Math.ceil(missing.length / BATCH_SIZE) },
-    (_, batchIndex) => {
-      const batchOffset = batchIndex * BATCH_SIZE;
-      return missing
-        .slice(batchOffset, batchOffset + BATCH_SIZE)
-        .map((entry, entryIndex) => {
-          return { id: `m${batchOffset + entryIndex}`, source: entry.msgid };
-        });
-    },
-  );
-
-  let translatedCount = 0;
-  let stillMissing = missing.length;
-  for (const [batchIdx, batch] of batches.entries()) {
-    console.log(
-      `  · batch ${batchIdx + 1}/${batches.length} (${batch.length} strings)`,
-    );
-    const translations = await _translateBatch({
-      locale,
-      localeLabel,
-      entries: batch,
-      apiKey,
-      model,
-      fetchImpl: args.fetchImpl,
-    });
-    batch.forEach((item, entryIndex) => {
-      const absoluteIndex = batchIdx * BATCH_SIZE + entryIndex;
-      const target = missing[absoluteIndex];
-      const translated = translations[item.id];
-      if (target && typeof translated === "string" && translated.trim()) {
-        target.msgstr = translated;
-        translatedCount++;
-        stillMissing--;
-      }
-    });
-  }
-
-  if (dryRun) {
-    console.log(`  · DRY RUN: not writing ${translatedCount} translations`);
-  } else if (translatedCount > 0) {
-    await fs.writeFile(poPath, PoCatalog.serialize(parsed), "utf8");
-    console.log(`  · wrote ${translatedCount} translations to ${poPath}`);
-  }
-  return { translated: translatedCount, remaining: stillMissing };
+  const counts = await _translateMissingEntries({
+    locale,
+    localeLabel,
+    missing,
+    apiKey,
+    model,
+    fetchImpl: args.fetchImpl,
+  });
+  await _writeTranslatedCatalog({
+    poPath: catalog.poPath,
+    parsed: catalog.parsed,
+    translatedCount: counts.translated,
+    dryRun,
+  });
+  return counts;
 }
 
 /** Translates missing catalog entries through the configured LLM. */
