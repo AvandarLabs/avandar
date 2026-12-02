@@ -1,4 +1,15 @@
 import {
+  getBestPossibleScore,
+  getComparisonKey,
+  getMatchScore,
+  getMatchScoreFromPrepared,
+  getTypeScore,
+  MATCH_SCORE,
+  normalizeValue,
+  prepareProfileForMatching,
+  SUGGESTION_SCORE,
+} from "$/models/dataDictionaries/ColumnProfile/ColumnProfileModule/columnMatchScoring.ts";
+import {
   createNameScorer,
   getEntryNameFromColumnName,
   getNameScore,
@@ -6,13 +17,10 @@ import {
   getWordsFromColumnName,
 } from "$/models/dataDictionaries/ColumnProfile/ColumnProfileModule/columnNameHelpers.ts";
 import type {
-  ColumnMatchProfile,
-  ColumnMatchScore,
   ColumnProfileT,
   ColumnProfileValue,
 } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.types.ts";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
-import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 
 const MAX_LISTED_VALUES = 50;
 const MAX_CATEGORICAL_VALUES = 20;
@@ -21,8 +29,6 @@ const MAX_SCALE_LENGTH = 10;
 /** Past this many distinct values, almost no repeats means unique per row. */
 const MIN_UNIQUE_PER_ROW_VALUES = 5;
 const UNIQUE_PER_ROW_SHARE = 0.95;
-const MATCH_SCORE = 0.9;
-const SUGGESTION_SCORE = 0.6;
 
 /** A column whose last word is one of these and is mostly unique is an id. */
 const IDENTIFIER_WORDS = new Set(["id", "no", "num", "number", "nbr", "key"]);
@@ -63,34 +69,6 @@ const ORDERED_VOCABULARIES: ReadonlyArray<readonly string[]> = [
   ["poor", "fair", "good", "very good", "excellent"],
   ["strongly disagree", "disagree", "neutral", "agree", "strongly agree"],
 ];
-
-/** Types in one family compare as compatible. */
-const TYPE_FAMILIES: Record<AvaDataType.T, string> = {
-  bigint: "number",
-  double: "number",
-  date: "date",
-  timestamp: "date",
-  time: "time",
-  boolean: "boolean",
-  varchar: "text",
-};
-
-function normalizeValue(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-/** A code made only of digits, with an optional sign or decimals. */
-const NUMERIC_CODE = /^-?\d+(\.\d+)?$/;
-
-/**
- * The key two values are compared by: trimmed and lowercased, and a numeric
- * code without its leading zeros, so `01` and `1` are one code. Only
- * comparisons use it: a code list keeps the spelling it first saw.
- */
-function getComparisonKey(value: string): string {
-  const key = normalizeValue(value);
-  return NUMERIC_CODE.test(key) ? key.replace(/^(-?)0+(?=\d)/, "$1") : key;
-}
 
 function isMissingValue(value: string): boolean {
   return MISSING_WORDS.has(normalizeValue(value));
@@ -207,129 +185,6 @@ function getEntryKind(
 function isCodedColumn(profile: Readonly<ColumnProfileT>): boolean {
   const kind = getEntryKind(profile);
   return kind === "categorical" || kind === "ordered";
-}
-
-/** Worked out once per profile so scoring many pairs rebuilds nothing. */
-function prepareProfileForMatching(
-  profile: Readonly<ColumnProfileT>,
-): ColumnMatchProfile {
-  if (!profile.values) {
-    return { profile, valueRows: undefined, totalValueRows: 0 };
-  }
-  const valueRows = new Map<string, number>();
-  let totalValueRows = 0;
-  profile.values.forEach((item) => {
-    const key = getComparisonKey(item.value);
-    valueRows.set(key, (valueRows.get(key) ?? 0) + item.rowCount);
-    totalValueRows += item.rowCount;
-  });
-  return { profile, valueRows, totalValueRows };
-}
-
-/** The share of `from`'s rows whose value `other` lists too. */
-function _getListedShare(
-  from: Readonly<ColumnMatchProfile>,
-  other: ReadonlyMap<string, number>,
-): number {
-  if (!from.valueRows || from.totalValueRows === 0) {
-    return 0;
-  }
-  let sharedRows = 0;
-  from.valueRows.forEach((rowCount, key) => {
-    if (other.has(key)) {
-      sharedRows += rowCount;
-    }
-  });
-  return sharedRows / from.totalValueRows;
-}
-
-function _getRangeOverlap(
-  rangeA: Readonly<{ min: number; max: number }>,
-  rangeB: Readonly<{ min: number; max: number }>,
-): number {
-  const overlap =
-    Math.min(rangeA.max, rangeB.max) - Math.max(rangeA.min, rangeB.min);
-  const span =
-    Math.max(rangeA.max, rangeB.max) - Math.min(rangeA.min, rangeB.min);
-  if (overlap < 0) {
-    return 0;
-  }
-  return span === 0 ? 1 : overlap / span;
-}
-
-function _getValueScore(
-  matchA: Readonly<ColumnMatchProfile>,
-  matchB: Readonly<ColumnMatchProfile>,
-): number | undefined {
-  if (matchA.valueRows && matchB.valueRows) {
-    return (
-      (_getListedShare(matchA, matchB.valueRows) +
-        _getListedShare(matchB, matchA.valueRows)) /
-      2
-    );
-  }
-  const rangeA = matchA.profile.numberRange;
-  const rangeB = matchB.profile.numberRange;
-  return rangeA && rangeB ? _getRangeOverlap(rangeA, rangeB) : undefined;
-}
-
-function getTypeScore(typeA: AvaDataType.T, typeB: AvaDataType.T): number {
-  if (TYPE_FAMILIES[typeA] === TYPE_FAMILIES[typeB]) {
-    return 1;
-  }
-  return typeA === "varchar" || typeB === "varchar" ? 0.5 : 0;
-}
-
-/**
- * The highest score two columns could reach once their name and type scores
- * are known, whatever their values hold. A pair under the suggestion score
- * here never needs its values compared.
- */
-function getBestPossibleScore(nameScore: number, typeScore: number): number {
-  return 0.45 * nameScore + 0.2 * typeScore + 0.35;
-}
-
-function getMatchScoreFromPrepared(
-  matchA: Readonly<ColumnMatchProfile>,
-  matchB: Readonly<ColumnMatchProfile>,
-  nameScore: number,
-): ColumnMatchScore {
-  const valueScore = _getValueScore(matchA, matchB);
-  const typeScore = getTypeScore(
-    matchA.profile.dataType,
-    matchB.profile.dataType,
-  );
-  // When values cannot be compared, name and type carry the whole score.
-  const parts = [
-    { weight: 0.45, score: nameScore },
-    { weight: 0.2, score: typeScore },
-    ...(valueScore === undefined ? [] : [{ weight: 0.35, score: valueScore }]),
-  ];
-  const totalWeight = parts.reduce((sum, part) => {
-    return sum + part.weight;
-  }, 0);
-  const score =
-    parts.reduce((sum, part) => {
-      return sum + part.weight * part.score;
-    }, 0) / totalWeight;
-  const band =
-    score >= MATCH_SCORE
-      ? "match"
-      : score >= SUGGESTION_SCORE
-        ? "suggestion"
-        : "none";
-  return { score, nameScore, valueScore, typeScore, band };
-}
-
-function getMatchScore(
-  profileA: Readonly<ColumnProfileT>,
-  profileB: Readonly<ColumnProfileT>,
-): ColumnMatchScore {
-  return getMatchScoreFromPrepared(
-    prepareProfileForMatching(profileA),
-    prepareProfileForMatching(profileB),
-    getNameScore(profileA.columnName, profileB.columnName),
-  );
 }
 
 function _getScaleRank(
