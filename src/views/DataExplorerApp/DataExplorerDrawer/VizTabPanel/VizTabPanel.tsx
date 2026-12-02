@@ -55,13 +55,14 @@ export function VizTabPanel(props: Props): ReactNode {
     );
   }
 
+  const { splitColumnName } = props;
   return (
     <>
-      {props.splitColumnName === undefined ? null : (
+      {splitColumnName === undefined ? null : (
         <Text size="xs" c="neutral.6" className={css.splitNote}>
           <Trans>
-            Drawn as one series per {props.splitColumnName}. Colors are set for
-            you. Adding a second series turns this off.
+            Drawn as one series per {splitColumnName}. Colors are set for you.
+            Adding a second series turns this off.
           </Trans>
         </Text>
       )}

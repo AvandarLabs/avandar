@@ -26,9 +26,10 @@ export function SaveToDashboardListBox(props: Props): ReactNode {
   }
 
   if (props.dashboards.length === 0) {
+    const { searchQuery } = props;
     return (
       <Text size="sm" c="dimmed" className={css.emptyFilter}>
-        <Trans>No dashboards match &ldquo;{props.searchQuery}&rdquo;.</Trans>
+        <Trans>No dashboards match &ldquo;{searchQuery}&rdquo;.</Trans>
       </Text>
     );
   }

@@ -14,12 +14,8 @@ type Props = {
 /**
  * Primary-key column selector rendered by `IdentifierBlock` for one dataset.
  */
-export function SingleDatasetIdentifier({
-  conceptForm,
-  conceptName,
-  datasetName,
-  fieldOptions,
-}: Readonly<Props>): JSX.Element {
+export function SingleDatasetIdentifier(props: Readonly<Props>): JSX.Element {
+  const { conceptForm, conceptName, fieldOptions } = props;
   const { t } = useLingui();
 
   return (
@@ -28,7 +24,7 @@ export function SingleDatasetIdentifier({
         <Trans>
           For dataset{" "}
           <Text span fw="bold">
-            {datasetName}
+            {props.datasetName}
           </Text>
           , choose the column to use as the {conceptName} ID
         </Trans>

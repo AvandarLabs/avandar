@@ -47,6 +47,7 @@ function usePurchaseSeatsMutation(
  * subscription, or open the Polar billing portal to manage seats there.
  */
 export function PurchaseSeatsModalContents(props: Props): JSX.Element {
+  const { currentSeatUsage } = props;
   const { t } = useLingui();
   const [seatsToAdd, setSeatsToAdd] = useState(1);
   const [purchaseSeats, isPurchasing] = usePurchaseSeatsMutation(
@@ -60,13 +61,13 @@ export function PurchaseSeatsModalContents(props: Props): JSX.Element {
       <Text size="sm">
         {totalSeats === 1 ? (
           <Trans>
-            Your workspace has used all {props.currentSeatUsage} of its{" "}
-            {totalSeats} seat.
+            Your workspace has used all {currentSeatUsage} of its {totalSeats}{" "}
+            seat.
           </Trans>
         ) : (
           <Trans>
-            Your workspace has used all {props.currentSeatUsage} of its{" "}
-            {totalSeats} seats.
+            Your workspace has used all {currentSeatUsage} of its {totalSeats}{" "}
+            seats.
           </Trans>
         )}
       </Text>

@@ -110,9 +110,10 @@ async function _upsertIndividualRows(
 async function _diffAndUpsertPage(
   options: DiffAndUpsertPageOptions,
 ): Promise<void> {
+  const { conceptName } = options;
   JobProgressStore.updateJob(options.jobId, {
     status: "determinate",
-    label: t`Refreshing ${options.conceptName} records…`,
+    label: t`Refreshing ${conceptName} records…`,
     current: options.pageNum + 1,
     total: options.totalPages,
   });

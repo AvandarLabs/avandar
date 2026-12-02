@@ -19,16 +19,16 @@ function useOpenPrivateResourcesBlockerModal(workspaceSlug: string) {
   const { t } = useLingui();
   const navigate = useNavigate();
 
-  return (privateResourceTotal: number): void => {
+  return (privateTotal: number): void => {
     modals.open({
       title: t`Reassign private resources first`,
       children: (
         <Stack gap="sm">
           <Text size="sm">
             <Trans>
-              This member owns {privateResourceTotal} private resources. They
-              cannot be removed until someone else owns them. Private content is
-              not visible to workspace admins, so reassign ownership from the
+              This member owns {privateTotal} private resources. They cannot be
+              removed until someone else owns them. Private content is not
+              visible to workspace admins, so reassign ownership from the
               Privacy log.
             </Trans>
           </Text>

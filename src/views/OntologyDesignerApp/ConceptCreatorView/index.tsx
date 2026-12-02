@@ -14,6 +14,13 @@ import { ConceptStatusesFieldset } from "@/views/OntologyDesignerApp/ConceptCrea
 import { useConceptCreatorForm } from "@/views/OntologyDesignerApp/ConceptCreatorView/useConceptCreatorForm";
 import { useSubmitConceptCreatorForm } from "@/views/OntologyDesignerApp/ConceptCreatorView/useSubmitConceptCreatorForm";
 
+function useLabelPlaceholder(hasAttributes: boolean): string {
+  const { t } = useLingui();
+  return hasAttributes
+    ? t`Select a field`
+    : t`No fields have been configured yet`;
+}
+
 function useConceptCreatorState() {
   const [{ conceptName, singularConceptName, pluralConceptName }, dispatch] =
     ConceptCreatorStore.useContext();
@@ -54,7 +61,7 @@ function useConceptCreatorState() {
     singularConceptName,
     pluralConceptName,
     possibleLabelAttributes,
-    hasAttributes: attributes.length > 0,
+    labelPlaceholder: useLabelPlaceholder(attributes.length > 0),
     isPending,
     onSubmit,
   };
@@ -64,9 +71,7 @@ function useConceptCreatorState() {
 export function ConceptCreatorView(): JSX.Element {
   const { t } = useLingui();
   const state = useConceptCreatorState();
-  const labelPlaceholder = state.hasAttributes
-    ? t`Select a field`
-    : t`No fields have been configured yet`;
+  const { singularConceptName } = state;
 
   return (
     <Container className={css.page} pt="xxl" px="lg">
@@ -84,14 +89,14 @@ export function ConceptCreatorView(): JSX.Element {
                 conceptForm={state.conceptForm}
                 conceptId={state.conceptId}
                 conceptName={state.conceptName}
-                singularConceptName={state.singularConceptName}
+                singularConceptName={singularConceptName}
               />
               <Select
                 key={state.conceptForm.key("labelAttributeId")}
                 required
                 data={state.possibleLabelAttributes}
-                placeholder={labelPlaceholder}
-                label={t`What field should be used as a ${state.singularConceptName}'s name?`}
+                placeholder={state.labelPlaceholder}
+                label={t`What field should be used as a ${singularConceptName}'s name?`}
                 {...state.conceptForm.getInputProps("labelAttributeId")}
               />
               <ConceptStatusesFieldset conceptForm={state.conceptForm} />

@@ -44,6 +44,7 @@ const COLOR_INPUT_PROPS = {
 
 /** Renders roughness, stroke width, and color controls for PDF annotations. */
 export function PdfAnnotationStyleControls(props: Readonly<Props>): ReactNode {
+  const { strokeWidth } = props;
   const { t } = useLingui();
   return (
     <>
@@ -64,11 +65,11 @@ export function PdfAnnotationStyleControls(props: Readonly<Props>): ReactNode {
       </Stack>
       <Stack gap={2} miw={140}>
         <Text size="xs" c="dimmed">
-          <Trans>Stroke ({props.strokeWidth}px)</Trans>
+          <Trans>Stroke ({strokeWidth}px)</Trans>
         </Text>
         <Slider
           {...STROKE_SLIDER_PROPS}
-          value={props.strokeWidth}
+          value={strokeWidth}
           onChange={props.onStrokeWidthChange}
         />
       </Stack>

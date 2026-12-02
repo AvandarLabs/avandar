@@ -10,10 +10,7 @@ type Props = {
 };
 
 /** Delete action overlaid on `CaseTypeCard` as a sibling of the open button. */
-export function CaseTypeCardDeleteButton({
-  caseTypeName,
-  onDelete,
-}: Readonly<Props>): ReactNode {
+export function CaseTypeCardDeleteButton(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
 
   return (
@@ -22,8 +19,8 @@ export function CaseTypeCardDeleteButton({
         className={css.cardDeleteButton}
         variant="subtle"
         color="danger"
-        aria-label={t`Delete ${caseTypeName}`}
-        onClick={onDelete}
+        aria-label={t`Delete ${props.caseTypeName}`}
+        onClick={props.onDelete}
       >
         <IconTrash size={18} stroke={1.5} />
       </ActionIcon>
