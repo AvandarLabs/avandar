@@ -35,6 +35,7 @@ import type {
   PluginVizTransform,
   PluginVizTransformResult,
 } from "@avandar/plugin-sdk";
+import type { UnknownDataFrame } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return { entries: [] as unknown[] };

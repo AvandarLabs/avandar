@@ -31,6 +31,7 @@ import type {
 } from "@/lib/plugins/PluginIndex.types";
 import type { PluginVizRendererTestChartProps } from "@/lib/plugins/vizs/PluginVizRenderer/__tests__/PluginVizRendererTestChart";
 import type { PluginVizTransform } from "@avandar/plugin-sdk";
+import type { UnknownDataFrame } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return { entries: [] as unknown[] };
