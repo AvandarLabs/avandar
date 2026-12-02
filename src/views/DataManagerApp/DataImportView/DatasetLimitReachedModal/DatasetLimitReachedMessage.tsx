@@ -20,36 +20,26 @@ export function DatasetLimitReachedMessage({ subscription }: Props): ReactNode {
       </Text>
     );
   }
-  const maxDatasets = subscription.maxDatasetsAllowed;
-  if (subscription.featurePlanType === "free") {
-    return (
-      <Text>
-        <Trans>
-          Your current plan only supports up to {maxDatasets} datasets. Upgrade
-          to our Starter or Impact plan to increase the number of datasets you
-          can add to your workspace.
-        </Trans>
-      </Text>
-    );
-  }
-  if (subscription.featurePlanType === "basic") {
-    return (
-      <Text>
-        <Trans>
-          Your current plan only supports up to {maxDatasets} datasets. Upgrade
-          to our Impact plan to increase the number of datasets you can add to
-          your workspace.
-        </Trans>
-      </Text>
-    );
-  }
-  return (
-    <Text>
+  const message =
+    subscription.featurePlanType === "free" ? (
       <Trans>
-        Your current plan only supports up to {maxDatasets} datasets. To
-        increase the number of datasets you can add to your workspace you can
-        purchase more seats. Each seat allows you to add 10 more datasets!
+        Your current plan only supports up to {subscription.maxDatasetsAllowed}{" "}
+        datasets. Upgrade to our Starter or Impact plan to increase the number
+        of datasets you can add to your workspace.
       </Trans>
-    </Text>
-  );
+    ) : subscription.featurePlanType === "basic" ? (
+      <Trans>
+        Your current plan only supports up to {subscription.maxDatasetsAllowed}{" "}
+        datasets. Upgrade to our Impact plan to increase the number of datasets
+        you can add to your workspace.
+      </Trans>
+    ) : (
+      <Trans>
+        Your current plan only supports up to {subscription.maxDatasetsAllowed}{" "}
+        datasets. To increase the number of datasets you can add to your
+        workspace you can purchase more seats. Each seat allows you to add 10
+        more datasets!
+      </Trans>
+    );
+  return <Text>{message}</Text>;
 }

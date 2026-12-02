@@ -14,13 +14,8 @@ type Props = {
 };
 
 /** Filters drawer button and sort dropdown beside the results count. */
-export function DataCatalogResultsToolbar({
-  numActiveFilters,
-  sortBy,
-  isSearching,
-  onSortByChange,
-  onOpenFilters,
-}: Props): ReactNode {
+export function DataCatalogResultsToolbar(props: Readonly<Props>): ReactNode {
+  const { sortBy, isSearching, onSortByChange, onOpenFilters } = props;
   const { t } = useLingui();
   const sortOptions = [
     ...(isSearching ? [{ value: "relevance", label: t`Best match` }] : []),
@@ -37,8 +32,8 @@ export function DataCatalogResultsToolbar({
         leftSection={<IconAdjustmentsHorizontal size={14} aria-hidden />}
         onClick={onOpenFilters}
       >
-        {numActiveFilters > 0 ? (
-          <Trans>Filters ({numActiveFilters})</Trans>
+        {props.numActiveFilters > 0 ? (
+          <Trans>Filters ({props.numActiveFilters})</Trans>
         ) : (
           <Trans>Filters</Trans>
         )}

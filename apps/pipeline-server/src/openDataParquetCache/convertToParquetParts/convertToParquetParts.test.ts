@@ -252,23 +252,24 @@ describe("convertToParquetParts", () => {
 
   describe("mergeParquetFilesIntoPart", () => {
     it("merges pages in order and leaves out the cursor", async () => {
-      const pagePaths: string[] = [];
-      for (const [index, county] of ["Kings", "Queens"].entries()) {
-        const csvPath = join(testRoot, `page-${index}.csv`);
-        const parquetPath = join(testRoot, `page-${index}.parquet`);
-        await writeFile(
-          csvPath,
-          `":id","county"\n"row-${index}","${county}"\n`,
-          "utf8",
-        );
-        await convertCsvPageToParquetFile({
-          csvPath,
-          parquetPath,
-          columns: [{ name: "county", dataType: "VARCHAR" }],
-          cursorColumn: ":id",
-        });
-        pagePaths.push(parquetPath);
-      }
+      const pagePaths = await Promise.all(
+        ["Kings", "Queens"].map(async (county, idx) => {
+          const csvPath = join(testRoot, `page-${idx}.csv`);
+          const parquetPath = join(testRoot, `page-${idx}.parquet`);
+          await writeFile(
+            csvPath,
+            `":id","county"\n"row-${idx}","${county}"\n`,
+            "utf8",
+          );
+          await convertCsvPageToParquetFile({
+            csvPath,
+            parquetPath,
+            columns: [{ name: "county", dataType: "VARCHAR" }],
+            cursorColumn: ":id",
+          });
+          return parquetPath;
+        }),
+      );
       const partPath = join(partsDir, "part.parquet");
 
       await mergeParquetFilesIntoPart({

@@ -7,7 +7,7 @@ import { useGooglePicker } from "@/hooks/ui/useGooglePicker";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { ConnectorRow } from "@/views/DataManagerApp/DataImportView/ConnectorRow/ConnectorRow";
-import { GoogleSheetsConnectorAction } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorAction";
+import { GoogleSheetsConnectorAction } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorAction";
 import type { GoogleToken } from "@/lib/hooks/useGooglePickerAPI";
 import type {
   GPicker,

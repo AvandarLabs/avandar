@@ -1,6 +1,6 @@
 import { Box, Stack } from "@mantine/core";
 import { DatasetImportForm } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm";
-import { GoogleSheetsConnectorRow } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow";
+import { GoogleSheetsConnectorRow } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow";
 import { GoogleSheetsTabPicker } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsTabPicker";
 import { useLoadGoogleSheet } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useLoadGoogleSheet";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";

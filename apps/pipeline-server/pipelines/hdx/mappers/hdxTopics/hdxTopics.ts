@@ -1,4 +1,4 @@
-import hdxTagNames from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
+import { hdxTagNames } from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
 
 /**
  * The broad topic each tag in HDX's controlled tag vocabulary belongs to.

@@ -7,12 +7,14 @@ import type { PdfRegion } from "@/workers/pdfSniff/pdfSniff.types";
 import type { useMutation } from "@avandar/query-hooks";
 import type { useNavigate } from "@tanstack/react-router";
 
+/** User-editable parse settings for a CSV upload. */
 export type CsvParseOptions = {
   type: "csv_file";
   numRowsToSkip?: number;
   delimiter?: string;
 };
 
+/** User-editable parse settings for an Excel workbook upload. */
 export type XlsxParseOptions = {
   type: "xlsx_file";
   sheetName?: string;
@@ -22,6 +24,7 @@ export type XlsxParseOptions = {
   numRowsToSkip?: number;
 };
 
+/** User-editable region, page, and shape settings for a PDF upload. */
 export type PdfParseOptions = {
   type: "pdf_file";
   /**
@@ -51,6 +54,7 @@ export type PdfParseOptions = {
   llmModel?: string;
 };
 
+/** User-editable tab selection settings for a Google Sheets import. */
 export type GoogleSheetsParseOptions = {
   type: "google_sheets";
 
@@ -67,10 +71,12 @@ export type GoogleSheetsParseOptions = {
   sheetId?: number;
 };
 
+/** Parse-options discriminator for a Postgres table or view import. */
 export type PostgresTableParseOptions = {
   type: "postgres_table";
 };
 
+/** Discriminated union of source-specific parse options across import flows. */
 export type FileParseOptions =
   | CsvParseOptions
   | XlsxParseOptions
@@ -78,6 +84,7 @@ export type FileParseOptions =
   | GoogleSheetsParseOptions
   | PostgresTableParseOptions;
 
+/** Post-save lifecycle callbacks accepted by `useSaveDataset`. */
 export type UseSaveDatasetOptions = {
   /**
    * Called once the dataset has been saved and the success notification
@@ -95,18 +102,22 @@ export type UseSaveDatasetOptions = {
   onSaveSuccess?: (dataset: Dataset.T) => void;
 };
 
+/** Combined form values and source metadata passed to the save mutation. */
 export type SaveDatasetValues = DatasetImportFormValues & DataSourceMetadata;
 
+/** Context carried from `onMutate` to `onSuccess` during dataset saving. */
 export type SaveDatasetMutationContext = {
   isFirstInWorkspace?: boolean;
 };
 
+/** Normalized dataset name, description, and workspace passed to insertors. */
 export type DatasetInsertContext = {
   datasetDescription: string;
   datasetName: string;
   workspaceId: Dataset.T["workspaceId"];
 };
 
+/** Query-hook mutation options shape built for `useSaveDataset`. */
 export type SaveDatasetMutationOptions = Parameters<
   typeof useMutation<
     Dataset.T,
@@ -116,6 +127,7 @@ export type SaveDatasetMutationOptions = Parameters<
   >
 >[0];
 
+/** Localized toast copy used by `useSaveDataset` on success and failure. */
 export type SaveDatasetNotificationCopy = {
   buildSuccessMessage: (datasetName: string) => string;
   errorMessage: string;
@@ -123,6 +135,7 @@ export type SaveDatasetNotificationCopy = {
   successTitle: string;
 };
 
+/** Inputs required to construct the `useSaveDataset` mutation config. */
 export type CreateSaveDatasetMutationOptions = {
   navigate: ReturnType<typeof useNavigate>;
   notificationCopy: SaveDatasetNotificationCopy;
@@ -133,6 +146,7 @@ export type CreateSaveDatasetMutationOptions = {
   workspaceSlug: string;
 };
 
+/** Parameters for emitting the dataset-imported analytics event. */
 export type LogDatasetImportedOptions = {
   isFirstInWorkspace: boolean | undefined;
   params: SaveDatasetValues;
@@ -140,6 +154,7 @@ export type LogDatasetImportedOptions = {
   workspaceId: Dataset.T["workspaceId"];
 };
 
+/** Parameters for post-save navigation or caller-supplied redirect hooks. */
 export type NavigateAfterDatasetSaveOptions = {
   navigate: ReturnType<typeof useNavigate>;
   onAfterSave: UseSaveDatasetOptions["onAfterSave"];

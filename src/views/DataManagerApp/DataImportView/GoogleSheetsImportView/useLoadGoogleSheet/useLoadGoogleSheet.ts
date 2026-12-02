@@ -1,11 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useState } from "react";
 import { uuid } from "$/lib/uuid";
-import { resolveGoogleSheetTab } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/loadGoogleSheetTab";
-import {
-  useImportGoogleSheetTabMutation,
-  useListGoogleSheetTabsMutation,
-} from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useGoogleSheetMutations";
+import { getGoogleSheetTabFromWorkbook } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/getGoogleSheetTabFromWorkbook";
+import { useImportGoogleSheetTabMutation } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useImportGoogleSheetTabMutation";
+import { useListGoogleSheetTabsMutation } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useListGoogleSheetTabsMutation";
 import type { GoogleSheetTab } from "$/connectors/googleSheets/GoogleDriveClient/GoogleDriveClient.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GoogleToken } from "@/lib/hooks/useGooglePickerAPI";
@@ -76,7 +74,7 @@ function useReparseGoogleSheetTab(options: {
       }
       const tabs =
         availableTabs ?? dataSourceMetadata?.datasetLoadResult.availableTabs;
-      const tab = resolveGoogleSheetTab({
+      const tab = getGoogleSheetTabFromWorkbook({
         availableTabs: tabs,
         parseOptions,
         fallback: dataSourceMetadata?.datasetLoadResult,

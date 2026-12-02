@@ -1,5 +1,5 @@
-import hdxGroupTitles from "@pipelines/hdx/mappers/hdxGroupTitles/hdxGroupTitles";
-import hdxTagNames from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
+import { hdxGroupTitles } from "@pipelines/hdx/mappers/hdxGroupTitles/hdxGroupTitles";
+import { hdxTagNames } from "@pipelines/hdx/mappers/hdxTagNames/hdxTagNames";
 
 /**
  * The source record paths this field holds, left out of a listing's additional

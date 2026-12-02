@@ -1,3 +1,5 @@
+import { Trans } from "@lingui/react/macro";
+import { Text } from "@mantine/core";
 import { CsvParseControls } from "./CsvParseControls";
 import { GoogleSheetsParseControls } from "./GoogleSheetsParseControls";
 import { PdfParseControls } from "./PdfParseControls/PdfParseControls";
@@ -19,6 +21,7 @@ type Props = {
   onRequestDataReparse: (parseOptions: FileParseOptions) => void;
 } & DataSourceMetadata;
 
+/** Source-specific parse controls rendered inside `DatasetImportForm`. */
 export function DatasetParseControls(props: Props): JSX.Element {
   const {
     onDataSourceMetadataChange,
@@ -26,41 +29,32 @@ export function DatasetParseControls(props: Props): JSX.Element {
     onRequestDataReparse,
     ...metadata
   } = props;
+  const shared = { onDataSourceMetadataChange };
 
   switch (metadata.sourceType) {
     case "csv_file":
-      return (
-        <CsvParseControls
-          metadata={metadata}
-          onDataSourceMetadataChange={onDataSourceMetadataChange}
-        />
-      );
+      return <CsvParseControls metadata={metadata} {...shared} />;
     case "xlsx_file":
-      return (
-        <XlsxParseControls
-          metadata={metadata}
-          onDataSourceMetadataChange={onDataSourceMetadataChange}
-        />
-      );
+      return <XlsxParseControls metadata={metadata} {...shared} />;
     case "pdf_file":
       return sourceFile ? (
         <PdfParseControls
           sourceFile={sourceFile}
           metadata={metadata}
-          onDataSourceMetadataChange={onDataSourceMetadataChange}
           onRequestDataReparse={onRequestDataReparse}
+          {...shared}
         />
       ) : (
         <></>
       );
     case "google_sheets":
-      return (
-        <GoogleSheetsParseControls
-          metadata={metadata}
-          onDataSourceMetadataChange={onDataSourceMetadataChange}
-        />
-      );
+      return <GoogleSheetsParseControls metadata={metadata} {...shared} />;
     case "postgres_table":
       return <></>;
   }
+  return (
+    <Text>
+      <Trans>Unsupported file type</Trans>
+    </Text>
+  );
 }

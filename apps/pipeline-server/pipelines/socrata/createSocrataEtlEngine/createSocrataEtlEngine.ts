@@ -17,6 +17,52 @@ import type {
   SocrataScope,
 } from "@pipelines/socrata/configuredDrives/configuredDrives";
 
+function _transformSocrataResult(
+  args: Readonly<{
+    drive: ConfiguredDrive;
+    connection: SocrataDiscoveryResult;
+    mapper: CatalogFieldMapper;
+  }>,
+) {
+  const { drive, connection, mapper } = args;
+  const { fields, problems } = mapper.mapFields(
+    connection.sourceRecord,
+    drive.baseUrl,
+  );
+  problems.forEach((problem) => {
+    console.warn(
+      `[socrata] drive ${drive.baseUrl}: ${connection.datasetId} ${problem.field}: ${problem.message}`,
+    );
+  });
+  const { organization1Name } = fields;
+  if (organization1Name === undefined) {
+    console.warn(
+      `[socrata] drive ${drive.baseUrl}: skipped ${connection.datasetId}: organization1_name mapped to nothing`,
+    );
+    return [];
+  }
+  return [
+    makeApiResourceRelationFromSocrataResult({
+      drive,
+      result: connection,
+      mappedFields: { ...fields, organization1Name },
+      unmappedSourceRecord: mapper.omitMappedPaths(
+        connection.sourceRecord,
+        drive.baseUrl,
+      ),
+    }),
+  ];
+}
+
+type SocrataEtlEngineArgs = EtlDestination &
+  Readonly<{
+    discovery: SocrataDiscoveryClient;
+    drives: readonly ConfiguredDrive[];
+    mapper: CatalogFieldMapper;
+    stores?: EtlStores;
+    workspaceLoadability?: EtlWorkspaceLoadabilityRules;
+  }>;
+
 /**
  * Creates the Socrata pipeline's engine. Each configured drive is crawled
  * and resumed on its own, by each asset's `updatedAt`, so a newly added
@@ -37,14 +83,7 @@ import type {
  * @param args.workspaceLoadability - The formats a workspace cannot load.
  */
 export function createSocrataEtlEngine(
-  args: EtlDestination &
-    Readonly<{
-      discovery: SocrataDiscoveryClient;
-      drives: readonly ConfiguredDrive[];
-      mapper: CatalogFieldMapper;
-      stores?: EtlStores;
-      workspaceLoadability?: EtlWorkspaceLoadabilityRules;
-    }>,
+  args: SocrataEtlEngineArgs,
 ): EtlEngineInstance {
   const { discovery, drives, mapper, ...destination } = args;
   return EtlEngine.create<
@@ -74,33 +113,7 @@ export function createSocrataEtlEngine(
       return result.datasetId;
     },
     transform: ({ drive, connection }) => {
-      const { fields, problems } = mapper.mapFields(
-        connection.sourceRecord,
-        drive.baseUrl,
-      );
-      problems.forEach((problem) => {
-        console.warn(
-          `[socrata] drive ${drive.baseUrl}: ${connection.datasetId} ${problem.field}: ${problem.message}`,
-        );
-      });
-      const { organization1Name } = fields;
-      if (organization1Name === undefined) {
-        console.warn(
-          `[socrata] drive ${drive.baseUrl}: skipped ${connection.datasetId}: organization1_name mapped to nothing`,
-        );
-        return [];
-      }
-      return [
-        makeApiResourceRelationFromSocrataResult({
-          drive,
-          result: connection,
-          mappedFields: { ...fields, organization1Name },
-          unmappedSourceRecord: mapper.omitMappedPaths(
-            connection.sourceRecord,
-            drive.baseUrl,
-          ),
-        }),
-      ];
+      return _transformSocrataResult({ drive, connection, mapper });
     },
     incremental: {
       getConnectionTimestamp: (result) => {

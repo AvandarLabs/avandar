@@ -36,6 +36,10 @@ function useWorkspaceAddDatasetState(): {
   return { subscription: workspace.subscription, isAddAllowed };
 }
 
+/**
+ * Workspace dataset import surface hosting manual uploads, the open data
+ * catalog, and external connector tabs, plus the plan-limit upgrade modal.
+ */
 export function DataImportView(): JSX.Element {
   const { subscription, isAddAllowed } = useWorkspaceAddDatasetState();
   const [isLimitModalDismissed, setIsLimitModalDismissed] = useState(false);

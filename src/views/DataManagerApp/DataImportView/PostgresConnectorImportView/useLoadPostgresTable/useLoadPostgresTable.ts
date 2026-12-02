@@ -259,6 +259,40 @@ type PostgresMutationsAndSelectionResult = {
   requestPreview: (variables: PreviewRelationVariables) => void;
 };
 
+function useSelectPostgresConnectionCallback(options: {
+  resetForConnection: (id: DatabaseConnection.Id | "new") => void;
+  forgetListRequest: () => void;
+  forgetPreviewRequest: () => void;
+  forgetSubmitRequest: () => void;
+  requestRelations: (id: DatabaseConnection.Id) => void;
+}): (id: DatabaseConnection.Id | "new") => void {
+  const {
+    resetForConnection,
+    forgetListRequest,
+    forgetPreviewRequest,
+    forgetSubmitRequest,
+    requestRelations,
+  } = options;
+  return useCallback(
+    (id: DatabaseConnection.Id | "new") => {
+      resetForConnection(id);
+      forgetListRequest();
+      forgetPreviewRequest();
+      forgetSubmitRequest();
+      if (id !== "new") {
+        requestRelations(id);
+      }
+    },
+    [
+      forgetListRequest,
+      forgetPreviewRequest,
+      forgetSubmitRequest,
+      requestRelations,
+      resetForConnection,
+    ],
+  );
+}
+
 function usePostgresMutationsAndSelection(
   savedConnections: PostgresDatabaseConnectionWithDetails[] | undefined,
   state: ReturnType<typeof usePostgresSelectionState>,
@@ -278,18 +312,13 @@ function usePostgresMutationsAndSelection(
     setSelectedConnectionId: state.setSelectedConnectionId,
     requestRelations: list.requestRelations,
   });
-  const onSelectConnection = useCallback(
-    (id: DatabaseConnection.Id | "new") => {
-      state.resetForConnection(id);
-      list.forgetListRequest();
-      preview.forgetPreviewRequest();
-      submit.forgetSubmitRequest();
-      if (id !== "new") {
-        list.requestRelations(id);
-      }
-    },
-    [state, list, preview, submit],
-  );
+  const onSelectConnection = useSelectPostgresConnectionCallback({
+    resetForConnection: state.resetForConnection,
+    forgetListRequest: list.forgetListRequest,
+    forgetPreviewRequest: preview.forgetPreviewRequest,
+    forgetSubmitRequest: submit.forgetSubmitRequest,
+    requestRelations: list.requestRelations,
+  });
   return {
     onSelectConnection,
     onSubmitConnectionForm: submit.onSubmitConnectionForm,

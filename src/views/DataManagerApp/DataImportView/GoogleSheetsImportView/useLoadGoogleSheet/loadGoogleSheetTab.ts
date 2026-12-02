@@ -2,12 +2,10 @@ import { MIMEType } from "@avandar/utils";
 import { getGoogleSheetTabCsvExport } from "$/connectors/googleSheets/GoogleDriveClient/GoogleDriveClient";
 import { uuid } from "$/lib/uuid";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import type { GoogleSheetTab } from "$/connectors/googleSheets/GoogleDriveClient/GoogleDriveClient.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { UserId } from "$/models/User/User.types";
+import type { User } from "$/models/User/User";
 import type { DuckDbLoadCsvResult } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { GoogleSheetsLoadResult } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
-import type { GoogleSheetsParseOptions } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset";
 import type { GoogleSheetTabImportRequest } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useLoadGoogleSheet.types";
 
 /** Wraps a tab's CSV text in the `File` the local import mutation takes. */
@@ -25,33 +23,10 @@ function _makeTabCsvFile(
   );
 }
 
-/** The tab a re-parse asked for, by gid when it has one and by title if not. */
-export function resolveGoogleSheetTab(
-  params: Readonly<{
-    availableTabs: GoogleSheetTab[] | undefined;
-    parseOptions: GoogleSheetsParseOptions;
-    fallback: GoogleSheetsLoadResult | undefined;
-  }>,
-): GoogleSheetTab | undefined {
-  const { availableTabs, parseOptions, fallback } = params;
-  const tabs = availableTabs ?? fallback?.availableTabs ?? [];
-  const requested = tabs.find((tab) => {
-    return parseOptions.sheetId !== undefined
-      ? tab.sheetId === parseOptions.sheetId
-      : tab.title === parseOptions.sheetName;
-  });
-  if (requested) {
-    return requested;
-  }
-  return fallback
-    ? { sheetId: fallback.sheetId, title: fallback.sheetName, index: 0 }
-    : undefined;
-}
-
 /** Downloads one Google Sheet tab as CSV and sniffs it into a load result. */
 export async function loadGoogleSheetTab(
   params: Readonly<GoogleSheetTabImportRequest>,
-  context: Readonly<{ userId: UserId; workspaceId: Dataset.T["workspaceId"] }>,
+  context: Readonly<{ userId: User.Id; workspaceId: Dataset.T["workspaceId"] }>,
 ): Promise<GoogleSheetsLoadResult> {
   const { sheet, tab, newDatasetId, datasetIdToDrop } = params;
   if (datasetIdToDrop) {

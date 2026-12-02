@@ -1,76 +1,23 @@
+/**
+ * Format and scope filtering tests for
+ * `makeApiResourceRelationsFromCkanPackage`.
+ */
+
 import { makeApiResourceRelationsFromCkanPackage } from "@pipelines/hdx/makeApiResourceRelationsFromCkanPackage/makeApiResourceRelationsFromCkanPackage";
 import { describe, expect, it, vi } from "vitest";
+import {
+  CKAN_DRIVE,
+  createPackageWithOneCsv,
+  createTestMetrics,
+  CSV_SCOPE,
+  MAPPED_FIELDS,
+  OTHER_SCOPE,
+  PARQUET_SCOPE,
+  readSniffedColumns,
+} from "./makeApiResourceRelationsFromCkanPackage.fixtures";
 import type { CkanPackage } from "$/connectors/open-data/CkanClient/CkanClient.types";
-import type { EtlPipelineMetrics, RelationColumn } from "@avandar/etl";
-import type { HdxDrive } from "@pipelines/hdx/hdxDrive";
-import type { HdxScope } from "@pipelines/hdx/hdxScopes";
 
-const CKAN_DRIVE: HdxDrive = {
-  baseUrl: "https://data.humdata.org",
-  organizationLabels: { 1: "Organization" },
-};
-const MAPPED_FIELDS = { organization1Name: "Test Org" };
-
-function _packageWithOneCsv(
-  overrides: Partial<CkanPackage["resources"][number]>,
-): CkanPackage {
-  return {
-    sourceRecord: {},
-    id: "c3429f0e",
-    name: "movement-range-maps",
-    metadata_modified: "2025-11-19T10:29:46.280529",
-    resources: [
-      {
-        id: "csv-1",
-        name: "data.csv",
-        format: "CSV",
-        url: "https://data.humdata.org/dataset/x/resource/csv-1/download/data.csv",
-        url_type: "upload",
-        size: 200,
-        hash: "abc",
-        last_modified: undefined,
-        mimetype: undefined,
-        datastore_active: false,
-        ...overrides,
-      },
-    ],
-  };
-}
-
-const CSV_SCOPE: HdxScope = { key: "format:csv", resourceFormat: "CSV" };
-const PARQUET_SCOPE: HdxScope = {
-  key: "format:parquet",
-  resourceFormat: "Parquet",
-};
-const OTHER_SCOPE: HdxScope = {
-  key: "format:other",
-  resourceFormat: undefined,
-  excludedFormats: ["CSV", "Parquet"],
-};
-
-const SNIFFED_COLUMNS: RelationColumn[] = [
-  { name: "value", originalDataType: "DOUBLE", castDataType: "DOUBLE" },
-];
-
-async function _readSniffedColumns(): Promise<readonly RelationColumn[]> {
-  return SNIFFED_COLUMNS;
-}
-
-function _metrics() {
-  const values: Record<string, number> = {};
-  const metrics: EtlPipelineMetrics = {
-    increment: (name, by = 1) => {
-      values[name] = (values[name] ?? 0) + by;
-    },
-    time: async (name, work) => {
-      values[name] = (values[name] ?? 0) + 1;
-      return work();
-    },
-  };
-  return { metrics, values };
-}
-
-describe("makeApiResourceRelationsFromCkanPackage", () => {
+describe("makeApiResourceRelationsFromCkanPackage (formats and scopes)", () => {
   it("builds one relation per readable resource of the scope's format, dated by metadata_modified", async () => {
     const ckanPackage: CkanPackage = {
       sourceRecord: {},
@@ -123,8 +70,8 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
       mappedFields: MAPPED_FIELDS,
       ckanPackage,
       scope: CSV_SCOPE,
-      readFileColumns: _readSniffedColumns,
-      metrics: _metrics().metrics,
+      readFileColumns: readSniffedColumns,
+      metrics: createTestMetrics().metrics,
     });
 
     expect(relations).toEqual([
@@ -148,16 +95,16 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
   });
 
   it("uses the headers HDX recorded instead of reading the file", async () => {
-    const readFileColumns = vi.fn(_readSniffedColumns);
+    const readFileColumns = vi.fn(readSniffedColumns);
 
     const relations = await makeApiResourceRelationsFromCkanPackage({
       drive: CKAN_DRIVE,
       unmappedSourceRecord: {},
       mappedFields: MAPPED_FIELDS,
-      ckanPackage: _packageWithOneCsv({ fileHeaders: ["adm1", "year"] }),
+      ckanPackage: createPackageWithOneCsv({ fileHeaders: ["adm1", "year"] }),
       scope: CSV_SCOPE,
       readFileColumns,
-      metrics: _metrics().metrics,
+      metrics: createTestMetrics().metrics,
     });
 
     expect(
@@ -173,12 +120,12 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
       drive: CKAN_DRIVE,
       unmappedSourceRecord: {},
       mappedFields: MAPPED_FIELDS,
-      ckanPackage: _packageWithOneCsv({ format: "Parquet" }),
+      ckanPackage: createPackageWithOneCsv({ format: "Parquet" }),
       scope: PARQUET_SCOPE,
       readFileColumns: async () => {
         return undefined;
       },
-      metrics: _metrics().metrics,
+      metrics: createTestMetrics().metrics,
     });
 
     expect(
@@ -189,20 +136,20 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
   });
 
   it("lists a CSV that HDX does not host as unloadable, without reading it", async () => {
-    const readFileColumns = vi.fn(_readSniffedColumns);
+    const readFileColumns = vi.fn(readSniffedColumns);
 
     const relations = await makeApiResourceRelationsFromCkanPackage({
       drive: CKAN_DRIVE,
       unmappedSourceRecord: {},
       mappedFields: MAPPED_FIELDS,
-      ckanPackage: _packageWithOneCsv({
+      ckanPackage: createPackageWithOneCsv({
         url: "http://example.invalid/data.csv",
         url_type: "",
         fileHeaders: ["adm1"],
       }),
       scope: CSV_SCOPE,
       readFileColumns,
-      metrics: _metrics().metrics,
+      metrics: createTestMetrics().metrics,
     });
 
     expect(
@@ -219,10 +166,10 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
   });
 
   it("lists every other format in the other scope as unloadable, without reading it", async () => {
-    const readFileColumns = vi.fn(_readSniffedColumns);
-    const [csvResource] = _packageWithOneCsv({}).resources;
+    const readFileColumns = vi.fn(readSniffedColumns);
+    const [csvResource] = createPackageWithOneCsv({}).resources;
     const ckanPackage: CkanPackage = {
-      ..._packageWithOneCsv({}),
+      ...createPackageWithOneCsv({}),
       resources: [
         csvResource!,
         { ...csvResource!, id: "pdf-1", format: "PDF" },
@@ -238,7 +185,7 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
       ckanPackage,
       scope: OTHER_SCOPE,
       readFileColumns,
-      metrics: _metrics().metrics,
+      metrics: createTestMetrics().metrics,
     });
 
     expect(
@@ -286,8 +233,8 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
         mappedFields: MAPPED_FIELDS,
         ckanPackage,
         scope: CSV_SCOPE,
-        readFileColumns: _readSniffedColumns,
-        metrics: _metrics().metrics,
+        readFileColumns: readSniffedColumns,
+        metrics: createTestMetrics().metrics,
       }),
     ).toEqual([]);
   });
@@ -332,8 +279,8 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
       mappedFields: MAPPED_FIELDS,
       ckanPackage,
       scope: PARQUET_SCOPE,
-      readFileColumns: _readSniffedColumns,
-      metrics: _metrics().metrics,
+      readFileColumns: readSniffedColumns,
+      metrics: createTestMetrics().metrics,
     });
 
     expect(
@@ -341,128 +288,5 @@ describe("makeApiResourceRelationsFromCkanPackage", () => {
         return [relation.apiResourceId, relation.apiResourceFormat];
       }),
     ).toEqual([["parquet-1", "PARQUET"]]);
-  });
-
-  it("reports the size CKAN records for each resource", async () => {
-    const relations = await makeApiResourceRelationsFromCkanPackage({
-      drive: CKAN_DRIVE,
-      unmappedSourceRecord: {},
-      mappedFields: MAPPED_FIELDS,
-      ckanPackage: _packageWithOneCsv({
-        fileHeaders: ["adm1"],
-        size: 4096,
-      }),
-      scope: CSV_SCOPE,
-      readFileColumns: _readSniffedColumns,
-      metrics: _metrics().metrics,
-    });
-
-    expect(relations[0]?.sourceSizeBytes).toBe(4096);
-  });
-
-  it("gives every resource relation of a package the same mapped fields", async () => {
-    const [csvResource] = _packageWithOneCsv({}).resources;
-    const ckanPackage: CkanPackage = {
-      ..._packageWithOneCsv({ fileHeaders: ["adm1"] }),
-      resources: [
-        { ...csvResource!, fileHeaders: ["adm1"] },
-        { ...csvResource!, id: "csv-2", fileHeaders: ["adm2"] },
-      ],
-    };
-
-    const relations = await makeApiResourceRelationsFromCkanPackage({
-      drive: CKAN_DRIVE,
-      unmappedSourceRecord: {},
-      mappedFields: { ...MAPPED_FIELDS, tags: ["x"] },
-      ckanPackage,
-      scope: CSV_SCOPE,
-      readFileColumns: _readSniffedColumns,
-      metrics: _metrics().metrics,
-    });
-
-    expect(
-      relations.map((relation) => {
-        return [relation.apiResourceId, relation.tags];
-      }),
-    ).toEqual([
-      ["csv-1", ["x"]],
-      ["csv-2", ["x"]],
-    ]);
-  });
-
-  it("keeps what the package and the relation's own resource say that no column holds", async () => {
-    const [csvResource] = _packageWithOneCsv({}).resources;
-    const ownResource = {
-      id: "csv-1",
-      name: "data.csv",
-      format: "CSV",
-      url: "https://data.humdata.org/dataset/x/resource/csv-1/download/data.csv",
-      download_url:
-        "https://data.humdata.org/dataset/x/resource/csv-1/download/data.csv",
-      hdx_rel_url: "/dataset/x/resource/csv-1/download/data.csv",
-      url_type: "upload",
-      package_id: "c3429f0e",
-      fs_check_info: [{ hxl_proxy_response: {} }],
-      description: "Admin 1 boundaries.",
-      size: 200,
-    };
-    const unmappedSourceRecord = {
-      id: "c3429f0e",
-      name: "movement-range-maps",
-      metadata_modified: "2025-11-19T10:29:46.280529",
-      title: "Movement range maps",
-      resources: [ownResource, { id: "pdf-1", format: "PDF" }],
-    };
-
-    const relations = await makeApiResourceRelationsFromCkanPackage({
-      drive: CKAN_DRIVE,
-      mappedFields: MAPPED_FIELDS,
-      unmappedSourceRecord,
-      ckanPackage: {
-        ..._packageWithOneCsv({ fileHeaders: ["adm1"] }),
-        resources: [{ ...csvResource!, fileHeaders: ["adm1"] }],
-      },
-      scope: CSV_SCOPE,
-      readFileColumns: _readSniffedColumns,
-      metrics: _metrics().metrics,
-    });
-
-    expect(relations[0]?.additionalSourceMetadata).toEqual({
-      package: { id: "c3429f0e", title: "Movement range maps" },
-      resource: { description: "Admin 1 boundaries.", size: 200 },
-    });
-  });
-
-  it("leaves additional source metadata out when no field is left", async () => {
-    const relations = await makeApiResourceRelationsFromCkanPackage({
-      drive: CKAN_DRIVE,
-      mappedFields: MAPPED_FIELDS,
-      unmappedSourceRecord: {
-        name: "movement-range-maps",
-        resources: [{ id: "csv-1", name: "data.csv", format: "CSV" }],
-      },
-      ckanPackage: _packageWithOneCsv({ fileHeaders: ["adm1"] }),
-      scope: CSV_SCOPE,
-      readFileColumns: _readSniffedColumns,
-      metrics: _metrics().metrics,
-    });
-
-    expect(relations[0]).not.toHaveProperty("additionalSourceMetadata");
-  });
-
-  it("keeps a package whose resource list it cannot read, without a resource", async () => {
-    const relations = await makeApiResourceRelationsFromCkanPackage({
-      drive: CKAN_DRIVE,
-      mappedFields: MAPPED_FIELDS,
-      unmappedSourceRecord: { title: "Movement range maps", resources: "none" },
-      ckanPackage: _packageWithOneCsv({ fileHeaders: ["adm1"] }),
-      scope: CSV_SCOPE,
-      readFileColumns: _readSniffedColumns,
-      metrics: _metrics().metrics,
-    });
-
-    expect(relations[0]?.additionalSourceMetadata).toEqual({
-      package: { title: "Movement range maps" },
-    });
   });
 });
