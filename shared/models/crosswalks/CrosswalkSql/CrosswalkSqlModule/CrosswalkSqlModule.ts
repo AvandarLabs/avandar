@@ -1,8 +1,13 @@
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping.ts";
+import {
+  getCodeListFingerprint,
+  getGovernedDataType,
+  getTranslationOutputs,
+  toTranslation,
+} from "$/models/crosswalks/CrosswalkSql/CrosswalkSqlModule/crosswalkSqlTranslations.ts";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion.ts";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
-import { fnv1a64Hex } from "$/utils/fnv1a64Hex/fnv1a64Hex.ts";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk.ts";
 import type {
   CrosswalkSqlCodeLists,
@@ -10,17 +15,11 @@ import type {
   CrosswalkSqlInput,
   CrosswalkSqlLayout,
   CrosswalkSqlOutput,
-  CrosswalkSqlTranslationOutput,
 } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql.types.ts";
-import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
 
 /** The column each stacked dataset's name is selected as, then renamed. */
 const SOURCE_ALIAS = "__ava_source_dataset";
 
-/** The pair format `getCodeListFingerprint` hashes. */
-const FINGERPRINT_PREFIX = "p1.";
-
-type Pairs = readonly DataDictionaryCodeList.Pair[];
 type Fill = CrosswalkMapping.Fill;
 type ColumnFill = Extract<Fill, { kind: "column" }>;
 type Convert = CrosswalkMapping.Convert;
@@ -28,163 +27,12 @@ type Convert = CrosswalkMapping.Convert;
 /** A fill's SQL and the code lists it embedded. */
 type FillSql = { sql: string; codeListIds: string[] };
 
-function _normalize(text: string): string {
-  return text.trim().toLowerCase();
-}
-
 /** A locale-free order, so the same ids sort the same everywhere. */
 function _compareCodePoints(textA: string, textB: string): number {
   if (textA === textB) {
     return 0;
   }
   return textA < textB ? -1 : 1;
-}
-
-/** The first primary pair whose label or accepted spelling is `label`. */
-function _findCounterpart(
-  label: string,
-  primaryPairs: Pairs,
-): DataDictionaryCodeList.Pair | undefined {
-  const key = _normalize(label);
-  if (key === "") {
-    return undefined;
-  }
-  return primaryPairs.find((primaryPair) => {
-    return [primaryPair.label, ...primaryPair.acceptedSpellings].some(
-      (spelling) => {
-        return _normalize(spelling) === key;
-      },
-    );
-  });
-}
-
-/**
- * What each pair of a fill's code list becomes in the combined dataset: the
- * label (labels mode) or code (codes mode) of its counterpart in the
- * primary list, so two codings of one entry come out alike. With no
- * counterpart, labels mode keeps the pair's own label and codes mode
- * outputs nothing. Use it to see what a list's values translate to, for
- * example to show a preview or build a conversion.
- *
- * `isPrimaryList` says `pairs` is the entry's primary list itself.
- */
-function getTranslationOutputs(
-  options: Readonly<{
-    pairs: Pairs;
-    primaryPairs: Pairs;
-    isPrimaryList: boolean;
-    codesOutputAs: Crosswalk.CodesOutput;
-  }>,
-): CrosswalkSqlTranslationOutput[] {
-  return options.pairs.map((pair) => {
-    // A primary pair is its own counterpart. Another list's pair matches
-    // the first primary pair with the same label or accepted spelling.
-    const counterpart = options.isPrimaryList
-      ? pair
-      : _findCounterpart(pair.label, options.primaryPairs);
-    if (options.codesOutputAs === "codes") {
-      return { pair, output: counterpart?.code };
-    }
-    return { pair, output: counterpart?.label ?? pair.label };
-  });
-}
-
-function _getSpellings(pair: DataDictionaryCodeList.Pair): string[] {
-  return [pair.label, ...pair.acceptedSpellings].filter((spelling) => {
-    return spelling.trim() !== "";
-  });
-}
-
-function _toTranslatedPair(
-  pair: DataDictionaryCodeList.Pair,
-  output: string,
-  holdsLabels: boolean,
-): DataDictionaryCodeList.Pair {
-  return holdsLabels
-    ? { ...pair, code: output }
-    : { ...pair, label: output, acceptedSpellings: [] };
-}
-
-/**
- * The conversion that turns a source column holding a code list's codes
- * (or its labels, with `holdsLabels`) into what the combined dataset
- * outputs, per `getTranslationOutputs`. Its output stays text, so cast it.
- * Use it to render a translation as SQL, for example with
- * `ColumnConversion.toCaseSql`.
- */
-function toTranslation(
-  options: Readonly<{
-    pairs: Pairs;
-    primaryPairs: Pairs;
-    isPrimaryList: boolean;
-    holdsLabels: boolean;
-    codesOutputAs: Crosswalk.CodesOutput;
-  }>,
-): ColumnConversion.T {
-  const outputs = getTranslationOutputs(options);
-  // A pair whose output is blank is left out, so it passes through, as
-  // `ColumnConversion` treats a blank label.
-  const pairs = outputs.flatMap(({ pair, output }) => {
-    return output === undefined || output.trim() === ""
-      ? []
-      : [_toTranslatedPair(pair, output, options.holdsLabels)];
-  });
-  // In codes mode a pair with no counterpart becomes empty rather than
-  // passing through as a code of another list.
-  const overrides = outputs.flatMap(({ pair, output }) => {
-    if (output !== undefined) {
-      return [];
-    }
-    const values = options.holdsLabels ? _getSpellings(pair) : [pair.code];
-    return values.map((value) => {
-      return { value, action: "empty" as const };
-    });
-  });
-  return {
-    // A translation fills a crosswalk column, not a dataset column.
-    datasetColumnId: "",
-    direction: options.holdsLabels ? "encode" : "decode",
-    pairs,
-    isOrdered: false,
-    overrides,
-    keepsOriginalAs: undefined,
-    outputDataType: "varchar",
-    inputDataType: undefined,
-  };
-}
-
-/**
- * The type a column an entry governs takes: text in labels mode, and in
- * codes mode `bigint` when every primary code is a whole number, as
- * `ColumnConversion.getOutputDataType` decides for an encoded column.
- */
-function getGovernedDataType(
-  options: Readonly<{
-    codesOutputAs: Crosswalk.CodesOutput;
-    primaryPairs: Pairs;
-  }>,
-): AvaDataType.T {
-  return options.codesOutputAs === "labels"
-    ? "varchar"
-    : ColumnConversion.getOutputDataType({
-        direction: "encode",
-        pairs: options.primaryPairs,
-      });
-}
-
-/**
- * A fingerprint of a code list's pairs: the same for the same codes,
- * labels, spellings, and missing flags in the same order, whatever object
- * holds them. The combined dataset records one per embedded list, and a
- * changed fingerprint means its SQL is out of date.
- */
-function getCodeListFingerprint(pairs: Pairs): string {
-  const canonical = JSON.stringify(
-    pairs.map((pair) => {
-      return [pair.code, pair.label, pair.acceptedSpellings, pair.isMissing];
-    }),
-  );
-  return `${FINGERPRINT_PREFIX}${fnv1a64Hex(canonical)}`;
 }
 
 function _toCastSql(valueSql: string, typeSql: string): string {
@@ -289,12 +137,7 @@ function _toColumnFillSql(
   return { sql, codeListIds: [] };
 }
 
-/**
- * A Combine expression as SQL: each `{column name}` placeholder replaced by
- * the column's quoted identifier. Use it to check an expression exactly as
- * the combined dataset will run it.
- */
-function toExpressionSql(sql: string): string {
+function _toExpressionSql(sql: string): string {
   return sql.replace(
     CrosswalkMapping.COMBINE_PLACEHOLDER_PATTERN,
     (_placeholder, name: string) => {
@@ -327,20 +170,12 @@ function _toFillSql(
     return { sql, codeListIds: [] };
   }
   return {
-    sql: _toCastSql(`(${toExpressionSql(fill.sql)})`, typeSql),
+    sql: _toCastSql(`(${_toExpressionSql(fill.sql)})`, typeSql),
     codeListIds: [],
   };
 }
 
-/**
- * The SQL expression that fills one column of the combined dataset from one
- * layout's datasets, cast to the column's type so a bad value becomes empty
- * instead of failing the query. A column with no fill is a typed NULL. A
- * code list no longer in `codeListsById` leaves the values unconverted.
- * Use it wherever a fill's result is shown, such as an example of a fill's
- * before and after values, so it is exactly what the combined dataset runs.
- */
-function toFillSql(
+function _toPublicFillSql(
   options: Readonly<
     CrosswalkSqlCodeLists & {
       fill: Fill | undefined;
@@ -405,14 +240,7 @@ function _toBranch(
   };
 }
 
-/**
- * The combined dataset's SQL, stacking every layout's datasets, and the
- * columns it outputs. Layouts and datasets stay in the given order.
- *
- * @throws `Error("crosswalk-nothing-to-combine")` when no layout has a
- * dataset, or there is no column to output.
- */
-function compile(input: Readonly<CrosswalkSqlInput>): CrosswalkSqlOutput {
+function _compile(input: Readonly<CrosswalkSqlInput>): CrosswalkSqlOutput {
   // One `SELECT` per layout with every output aliased, stacked with
   // `UNION ALL BY NAME`. A layout's datasets share their column names, so
   // they stack first with `SELECT *` under each dataset's name.
@@ -455,12 +283,39 @@ function compile(input: Readonly<CrosswalkSqlInput>): CrosswalkSqlOutput {
  * embedded. Builds SQL text only; it runs nothing.
  */
 export const CrosswalkSqlModule = {
+  /** The column each stacked dataset's name is selected as, then renamed. */
   SOURCE_ALIAS,
-  compile,
-  toFillSql,
-  toExpressionSql,
+
+  /**
+   * The combined dataset's SQL, stacking every layout's datasets, and the
+   * columns it outputs.
+   */
+  compile: _compile,
+
+  /**
+   * The SQL expression that fills one column of the combined dataset from one
+   * layout's datasets, cast to the column's type.
+   */
+  toFillSql: _toPublicFillSql,
+
+  /**
+   * A Combine expression as SQL: each `{column name}` placeholder replaced by
+   * the column's quoted identifier.
+   */
+  toExpressionSql: _toExpressionSql,
+
+  /**
+   * The conversion that turns a source column holding codes or labels into
+   * what the combined dataset outputs.
+   */
   toTranslation,
+
+  /** What each pair of a fill's code list becomes in the combined dataset. */
   getTranslationOutputs,
+
+  /** The type a column an entry governs takes in labels or codes mode. */
   getGovernedDataType,
+
+  /** A fingerprint of a code list's pairs to detect SQL staleness. */
   getCodeListFingerprint,
 };
