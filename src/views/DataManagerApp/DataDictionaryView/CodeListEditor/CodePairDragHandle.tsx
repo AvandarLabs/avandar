@@ -8,7 +8,7 @@ import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 type Props = {
   valueName: string;
-  handleRef: Ref<HTMLButtonElement>;
+  dragHandleRef: Ref<HTMLButtonElement>;
   isDragging: boolean;
   /** Takes focus when the handle mounts. */
   shouldFocus: boolean;
@@ -44,7 +44,7 @@ function _onMoveKeyDown(
  */
 export function CodePairDragHandle({
   valueName,
-  handleRef,
+  dragHandleRef,
   isDragging,
   shouldFocus,
   onFocused,
@@ -53,7 +53,7 @@ export function CodePairDragHandle({
   const { t } = useLingui();
   const instructionsId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const mergedRef = useMergedRef(buttonRef, handleRef);
+  const mergedRef = useMergedRef(buttonRef, dragHandleRef);
 
   useEffect(() => {
     if (shouldFocus) {
