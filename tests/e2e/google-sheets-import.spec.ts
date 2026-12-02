@@ -57,16 +57,7 @@ const FIXTURE_TABS = [
 
 type DriveRequestLog = { urls: string[] };
 
-/**
- * Answers Google out of the local fixture and records what was asked for.
- *
- * Three endpoints, because the connector uses three: Drive for the file
- * version, the Sheets API for the tab list, and the per-tab CSV export for the
- * cells. The workbook fixture is converted to CSV here, so the rows the browser
- * parses are the fixture's own rather than a second hand-written copy.
- */
-async function _stubGoogleSheet(page: Page): Promise<DriveRequestLog> {
-  const log: DriveRequestLog = { urls: [] };
+function _buildFixtureCsvByGid(): Map<string, string> {
   const workbook = XLSX.read(readFileSync(TEST_XLSX_PATH), { type: "buffer" });
   const csvByGid = new Map(
     FIXTURE_TABS.map((tab) => {
@@ -84,6 +75,20 @@ async function _stubGoogleSheet(page: Page): Promise<DriveRequestLog> {
     String(FIXTURE_TABS[1]!.sheetId),
     "country,indicator_value\r\nKenya,41\r\nPeru,57\r\nNepal,22",
   );
+  return csvByGid;
+}
+
+/**
+ * Answers Google out of the local fixture and records what was asked for.
+ *
+ * Three endpoints, because the connector uses three: Drive for the file
+ * version, the Sheets API for the tab list, and the per-tab CSV export for the
+ * cells. The workbook fixture is converted to CSV here, so the rows the browser
+ * parses are the fixture's own rather than a second hand-written copy.
+ */
+async function _stubGoogleSheet(page: Page): Promise<DriveRequestLog> {
+  const log: DriveRequestLog = { urls: [] };
+  const csvByGid = _buildFixtureCsvByGid();
 
   await page.route("**/drive/v3/files/**", async (route: Route) => {
     log.urls.push(route.request().url());

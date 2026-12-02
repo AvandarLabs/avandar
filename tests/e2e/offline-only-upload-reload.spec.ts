@@ -18,6 +18,58 @@ const IDB_NAME = "keyval-store";
 const IDB_STORE = "keyval";
 const PERSISTED_CACHE_KEY = "avandar-react-query-cache";
 
+function _readIdbCacheStringInBrowser([
+  dbName,
+  storeName,
+  cacheKey,
+]: readonly [string, string, string]): Promise<string | undefined> {
+  return new Promise<string | undefined>((resolve, reject) => {
+    const openRequest = indexedDB.open(dbName);
+    openRequest.onerror = () => {
+      return reject(openRequest.error);
+    };
+    openRequest.onsuccess = () => {
+      const db = openRequest.result;
+      if (!db.objectStoreNames.contains(storeName)) {
+        resolve(undefined);
+        return;
+      }
+      const getRequest = db
+        .transaction(storeName, "readonly")
+        .objectStore(storeName)
+        .get(cacheKey);
+      getRequest.onerror = () => {
+        return reject(getRequest.error);
+      };
+      getRequest.onsuccess = () => {
+        resolve(
+          typeof getRequest.result === "string" ? getRequest.result : undefined,
+        );
+      };
+    };
+  });
+}
+
+function _persistedCacheContainsDataset(
+  rawCache: string | undefined,
+  datasetId: string,
+): boolean {
+  const persisted = rawCache !== undefined ? JSON.parse(rawCache) : undefined;
+  const queries: Array<{
+    queryKey: unknown;
+    state: { data: unknown };
+  }> = persisted?.clientState?.queries ?? [];
+  return queries.some((query) => {
+    return (
+      JSON.stringify(query.queryKey).includes("workspace_id") &&
+      Array.isArray(query.state.data) &&
+      query.state.data.some((row: { id?: string }) => {
+        return row?.id === datasetId;
+      })
+    );
+  });
+}
+
 /**
  * Waits until the persisted React Query cache lists `datasetId` among the
  * workspace's datasets. The persister writes on a throttle, and a reload
@@ -29,60 +81,12 @@ async function _waitForPersistedWorkspaceDataset(
 ): Promise<void> {
   await expect
     .poll(
-      () => {
-        return options.page.evaluate(
-          ([dbName, storeName, cacheKey, datasetId]) => {
-            return new Promise<boolean>((resolve, reject) => {
-              const openRequest = indexedDB.open(dbName);
-              openRequest.onerror = () => {
-                return reject(openRequest.error);
-              };
-              openRequest.onsuccess = () => {
-                const db = openRequest.result;
-                if (!db.objectStoreNames.contains(storeName)) {
-                  resolve(false);
-                  return;
-                }
-                const getRequest = db
-                  .transaction(storeName, "readonly")
-                  .objectStore(storeName)
-                  .get(cacheKey);
-                getRequest.onerror = () => {
-                  return reject(getRequest.error);
-                };
-                getRequest.onsuccess = () => {
-                  const persisted =
-                    typeof getRequest.result === "string"
-                      ? JSON.parse(getRequest.result)
-                      : undefined;
-                  const queries: Array<{
-                    queryKey: unknown;
-                    state: { data: unknown };
-                  }> = persisted?.clientState?.queries ?? [];
-                  resolve(
-                    queries.some((query) => {
-                      return (
-                        JSON.stringify(query.queryKey).includes(
-                          "workspace_id",
-                        ) &&
-                        Array.isArray(query.state.data) &&
-                        query.state.data.some((row: { id?: string }) => {
-                          return row?.id === datasetId;
-                        })
-                      );
-                    }),
-                  );
-                };
-              };
-            });
-          },
-          [
-            IDB_NAME,
-            IDB_STORE,
-            PERSISTED_CACHE_KEY,
-            options.datasetId,
-          ] as const,
+      async () => {
+        const rawCache = await options.page.evaluate(
+          _readIdbCacheStringInBrowser,
+          [IDB_NAME, IDB_STORE, PERSISTED_CACHE_KEY] as const,
         );
+        return _persistedCacheContainsDataset(rawCache, options.datasetId);
       },
       { timeout: MEDIUM_WAIT },
     )
