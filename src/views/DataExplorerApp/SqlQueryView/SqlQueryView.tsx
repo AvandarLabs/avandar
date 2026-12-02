@@ -1,26 +1,14 @@
-import { isDefined, matchLiteral } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Alert, Stack, Text } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { Trans } from "@lingui/react/macro";
+import { Stack, Text } from "@mantine/core";
 import { useMemo, useState } from "react";
-import { SettingsColumns } from "@/components/SettingsColumns/SettingsColumns";
 import { formatSqlForDisplay } from "@/components/sql/sql-helpers/formatSqlForDisplay/formatSqlForDisplay";
-import { SqlQueryEditPanel } from "@/components/sql/SqlEditor/SqlQueryEditPanel";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
-import { SqlReadOnlyBlock } from "@/views/DataExplorerApp/SqlQueryView/SqlReadOnlyBlock";
+import { SqlQueryEditorSection } from "@/views/DataExplorerApp/SqlQueryView/SqlQueryEditorSection";
+import { SqlQueryViewLayout } from "@/views/DataExplorerApp/SqlQueryView/SqlQueryViewLayout";
 import { SqlSyncWarningNotes } from "@/views/DataExplorerApp/SqlQueryView/SqlSyncWarningNotes";
-import css from "./SqlQueryView.module.css";
-import type {
-  SettingsColumnGroup,
-  SettingsColumnsLayout,
-} from "@/components/SettingsColumns/SettingsColumns";
+import type { SettingsColumnsLayout } from "@/components/SettingsColumns/SettingsColumns";
 import type { ReactNode } from "react";
-
-const SQL_EDITOR_MIN_ROWS = 10;
-
-/** Narrowest the SQL editor column may get before the notes column wraps. */
-const SQL_COLUMN_MIN_WIDTH = 320;
 
 type Props = {
   /**
@@ -31,15 +19,7 @@ type Props = {
   layout?: SettingsColumnsLayout;
 };
 
-/**
- * Read-only view of the current SQL with an "Edit query" affordance that
- * swaps the textarea into edit mode and re-runs the query on submit. Reads
- * `rawSql` from `DataExplorerStateManager` so it stays in sync regardless of
- * whether the SQL came from the chat panel, the manual query form, or a
- * saved dataset.
- */
-export function SqlQueryView({ layout = "stacked" }: Props): ReactNode {
-  const { t } = useLingui();
+function useSqlQueryViewState() {
   const [
     { rawSql, query, isStructuredQueryInSync, sqlSyncWarnings },
     dispatch,
@@ -63,7 +43,28 @@ export function SqlQueryView({ layout = "stacked" }: Props): ReactNode {
     setIsEditMode(false);
   };
 
-  if (rawSql === undefined) {
+  return {
+    rawSql,
+    displaySql,
+    isEditMode,
+    setIsEditMode,
+    hasSyncWarnings: !isStructuredQueryInSync && sqlSyncWarnings.length > 0,
+    sqlSyncWarnings,
+    onSubmitSql,
+  };
+}
+
+/**
+ * Read-only view of the current SQL with an "Edit query" affordance that
+ * swaps the textarea into edit mode and re-runs the query on submit. Reads
+ * `rawSql` from `DataExplorerStateManager` so it stays in sync regardless of
+ * whether the SQL came from the chat panel, the manual query form, or a
+ * saved dataset.
+ */
+export function SqlQueryView({ layout = "stacked" }: Props): ReactNode {
+  const state = useSqlQueryViewState();
+
+  if (state.rawSql === undefined) {
     return (
       <Stack gap="xs" px="sm" py="sm">
         <Text size="sm" c="neutral.6">
@@ -76,71 +77,27 @@ export function SqlQueryView({ layout = "stacked" }: Props): ReactNode {
     );
   }
 
-  const hasSyncWarnings =
-    !isStructuredQueryInSync && sqlSyncWarnings.length > 0;
-
-  const syncWarningNotes = (
-    <SqlSyncWarningNotes syncWarnings={sqlSyncWarnings} />
-  );
-
-  const editor = isEditMode ? (
-    <SqlQueryEditPanel
-      initialSql={rawSql}
-      submitButtonLabel={t`Re-run query`}
-      cancelButtonLabel={t`Cancel`}
-      minRows={SQL_EDITOR_MIN_ROWS}
-      onSubmit={onSubmitSql}
-      onCancel={() => {
-        setIsEditMode(false);
-      }}
-    />
-  ) : (
-    <SqlReadOnlyBlock
-      displaySql={displaySql}
-      minRows={SQL_EDITOR_MIN_ROWS}
-      onEdit={() => {
-        setIsEditMode(true);
-      }}
-    />
-  );
-
-  const groups: SettingsColumnGroup[] = [
-    { id: "sql", title: "SQL", content: editor },
-    hasSyncWarnings
-      ? {
-          id: "sync-notes",
-          title: t`Manual form shows an approximation`,
-          content: syncWarningNotes,
-        }
-      : undefined,
-  ].filter(isDefined);
-
-  return matchLiteral(layout, {
-    columns: () => {
-      return (
-        <SettingsColumns
-          groups={groups}
-          layout="columns"
-          minColumnWidth={SQL_COLUMN_MIN_WIDTH}
+  return (
+    <SqlQueryViewLayout
+      layout={layout}
+      hasSyncWarnings={state.hasSyncWarnings}
+      syncWarningNotes={
+        <SqlSyncWarningNotes syncWarnings={state.sqlSyncWarnings} />
+      }
+      editor={
+        <SqlQueryEditorSection
+          rawSql={state.rawSql}
+          displaySql={state.displaySql}
+          isEditMode={state.isEditMode}
+          onEnterEdit={() => {
+            state.setIsEditMode(true);
+          }}
+          onCancelEdit={() => {
+            state.setIsEditMode(false);
+          }}
+          onSubmitSql={state.onSubmitSql}
         />
-      );
-    },
-    stacked: () => {
-      return (
-        <Stack gap="xs" px="sm" className={css.root}>
-          {hasSyncWarnings ? (
-            <Alert
-              icon={<IconAlertTriangle size={16} />}
-              color="yellow"
-              variant="light"
-              title={t`Manual form shows an approximation`}
-            >
-              {syncWarningNotes}
-            </Alert>
-          ) : null}
-          {editor}
-        </Stack>
-      );
-    },
-  });
+      }
+    />
+  );
 }

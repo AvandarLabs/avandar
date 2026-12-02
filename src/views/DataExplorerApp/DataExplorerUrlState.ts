@@ -94,6 +94,55 @@ function _getUiVizConfigFromParam(vc: string): UiVizConfig | undefined {
   return parsed as UiVizConfig | undefined;
 }
 
+function _parseAggregationsParam(
+  aggParam: string,
+): Readonly<Record<string, QueryAggregationType.T>> | undefined {
+  const aggEntries = aggParam
+    .split(",")
+    .map((pair): readonly [string, QueryAggregationType.T] | undefined => {
+      const idx = pair.indexOf(":");
+      if (idx === -1) {
+        return undefined;
+      }
+      const name = pair.slice(0, idx);
+      const type = pair.slice(idx + 1);
+      if (name && QueryAggregationType.isValid(type)) {
+        return [name, type] as const;
+      }
+      return undefined;
+    })
+    .filter(isNonNullish);
+  return aggEntries.length > 0 ? makeObjectFromEntries(aggEntries) : undefined;
+}
+
+function _parseOpenDatasetParam(odParam: string): OpenDatasetInfo | undefined {
+  try {
+    const raw = JSON.parse(odParam) as {
+      did: string;
+      name: string;
+      st?: string;
+      vid?: string;
+    };
+    if (!raw.did || !raw.name) {
+      return undefined;
+    }
+    // Older URLs were emitted before non-virtual datasets could be
+    // opened; fall back to "virtual" so legacy links keep loading.
+    const sourceType = (raw.st ?? "virtual") as DatasetSource.SourceType;
+    return {
+      datasetId: raw.did as OpenDatasetInfo["datasetId"],
+      name: raw.name,
+      sourceType,
+      virtualDatasetId: raw.vid
+        ? (raw.vid as NonNullable<OpenDatasetInfo["virtualDatasetId"]>)
+        : undefined,
+    };
+  } catch {
+    // Ignore malformed JSON.
+    return undefined;
+  }
+}
+
 /**
  * Parses the raw URL search params into typed, structured state that the
  * Data Explorer can use to restore its session.
@@ -104,78 +153,83 @@ export function parseUrlSearch(search: DataExplorerUrlSearch): ParsedUrlState {
   if (search.ds) {
     result.dsId = search.ds;
   }
-
   if (search.cols) {
     result.colNames = search.cols.split(",").filter(Boolean);
   }
-
   if (search.agg) {
-    const aggEntries = search.agg
-      .split(",")
-      .map((pair): readonly [string, QueryAggregationType.T] | undefined => {
-        const idx = pair.indexOf(":");
-        if (idx === -1) {
-          return undefined;
-        }
-        const name = pair.slice(0, idx);
-        const type = pair.slice(idx + 1);
-        if (name && QueryAggregationType.isValid(type)) {
-          return [name, type] as const;
-        }
-        return undefined;
-      })
-      .filter(isNonNullish);
-    if (aggEntries.length > 0) {
-      result.aggregations = makeObjectFromEntries(aggEntries);
+    const aggregations = _parseAggregationsParam(search.agg);
+    if (aggregations) {
+      result.aggregations = aggregations;
     }
   }
-
   if (search.orderBy) {
     result.orderByColName = search.orderBy;
   }
-
   if (search.orderDir) {
     result.orderDir = search.orderDir;
   }
-
   if (search.sql) {
     result.rawSql = search.sql;
   }
-
   if (search.vc) {
     const vizConfig = _getUiVizConfigFromParam(search.vc);
     if (vizConfig) {
       result.vizConfig = vizConfig;
     }
   }
-
   if (search.od) {
-    try {
-      const raw = JSON.parse(search.od) as {
-        did: string;
-        name: string;
-        st?: string;
-        vid?: string;
-      };
-      if (raw.did && raw.name) {
-        // Older URLs were emitted before non-virtual datasets could be
-        // opened; fall back to "virtual" so legacy links keep loading.
-        const sourceType = (raw.st ?? "virtual") as DatasetSource.SourceType;
-        result.openDataset = {
-          datasetId: raw.did as OpenDatasetInfo["datasetId"],
-          name: raw.name,
-          sourceType,
-          virtualDatasetId: raw.vid
-            ? (raw.vid as NonNullable<OpenDatasetInfo["virtualDatasetId"]>)
-            : undefined,
-        };
-      }
-    } catch {
-      // Ignore malformed JSON.
+    const openDataset = _parseOpenDatasetParam(search.od);
+    if (openDataset) {
+      result.openDataset = openDataset;
     }
   }
 
   return result;
+}
+
+function _serializeOpenDatasetParam(openDataset: OpenDatasetInfo): string {
+  const { datasetId, name, sourceType, virtualDatasetId } = openDataset;
+  return JSON.stringify({
+    did: datasetId,
+    name,
+    st: sourceType,
+    ...(virtualDatasetId ? { vid: virtualDatasetId } : {}),
+  });
+}
+
+function _serializeStructuredQueryParams(
+  query: DataExplorerAppState["query"],
+): DataExplorerUrlSearch {
+  const params: DataExplorerUrlSearch = {};
+  if (query.dataSource) {
+    params.ds = query.dataSource.id;
+  }
+  if (query.queryColumns.length > 0) {
+    params.cols = query.queryColumns.map(prop("baseColumn.name")).join(",");
+    const nonDefaultAggs = query.queryColumns.filter((col) => {
+      const agg = query.aggregations[col.id];
+      return agg !== undefined && agg !== "none";
+    });
+    if (nonDefaultAggs.length > 0) {
+      params.agg = nonDefaultAggs
+        .map((col) => {
+          return `${col.baseColumn.name}:${query.aggregations[col.id]}`;
+        })
+        .join(",");
+    }
+  }
+  if (query.orderByColumn) {
+    const orderCol = query.queryColumns.find(
+      propEq("id", query.orderByColumn),
+    );
+    if (orderCol) {
+      params.orderBy = orderCol.baseColumn.name;
+      if (query.orderByDirection) {
+        params.orderDir = query.orderByDirection;
+      }
+    }
+  }
+  return params;
 }
 
 /**
@@ -203,45 +257,12 @@ export function serializeStateToUrl(
   state: DataExplorerAppState,
 ): DataExplorerUrlSearch {
   const { query, rawSql, vizConfig } = state;
-  const params: DataExplorerUrlSearch = {};
-
   // Raw SQL drives execution in `useDataQuery`; structured fields are ignored
   // when `rawSql` is set. Omit them from the URL so refresh never pairs a
   // stale `ds` from Manual Query with SQL that references other table names.
-  if (!rawSql) {
-    if (query.dataSource) {
-      params.ds = query.dataSource.id;
-    }
-
-    if (query.queryColumns.length > 0) {
-      params.cols = query.queryColumns.map(prop("baseColumn.name")).join(",");
-
-      const nonDefaultAggs = query.queryColumns.filter((col) => {
-        const agg = query.aggregations[col.id];
-        return agg !== undefined && agg !== "none";
-      });
-
-      if (nonDefaultAggs.length > 0) {
-        params.agg = nonDefaultAggs
-          .map((col) => {
-            return `${col.baseColumn.name}:${query.aggregations[col.id]}`;
-          })
-          .join(",");
-      }
-    }
-
-    if (query.orderByColumn) {
-      const orderCol = query.queryColumns.find(
-        propEq("id", query.orderByColumn),
-      );
-      if (orderCol) {
-        params.orderBy = orderCol.baseColumn.name;
-        if (query.orderByDirection) {
-          params.orderDir = query.orderByDirection;
-        }
-      }
-    }
-  }
+  const params: DataExplorerUrlSearch = rawSql
+    ? {}
+    : _serializeStructuredQueryParams(query);
 
   if (rawSql && !state.lastQueryError) {
     params.sql = rawSql;
@@ -256,17 +277,11 @@ export function serializeStateToUrl(
       params.vc = JSON.stringify(_getUiVizConfig(state));
     }
   } catch {
-    // Ignore — viz config will fall back to defaults on next load.
+    // Ignore - viz config will fall back to defaults on next load.
   }
 
   if (state.openDataset) {
-    const { datasetId, name, sourceType, virtualDatasetId } = state.openDataset;
-    params.od = JSON.stringify({
-      did: datasetId,
-      name,
-      st: sourceType,
-      ...(virtualDatasetId ? { vid: virtualDatasetId } : {}),
-    });
+    params.od = _serializeOpenDatasetParam(state.openDataset);
   }
 
   return params;
@@ -287,6 +302,32 @@ export const EMPTY_EXPLORER_URL_SEARCH: DataExplorerUrlSearch = {
   od: undefined,
 };
 
+function _normalizeStructuredParams(
+  parsed: ParsedUrlState,
+): DataExplorerUrlSearch {
+  const params: DataExplorerUrlSearch = {};
+  if (parsed.dsId) {
+    params.ds = parsed.dsId;
+  }
+  if (parsed.colNames && parsed.colNames.length > 0) {
+    params.cols = parsed.colNames.join(",");
+  }
+  if (parsed.aggregations) {
+    params.agg = Object.entries(parsed.aggregations)
+      .map(([name, agg]) => {
+        return `${name}:${agg}`;
+      })
+      .join(",");
+  }
+  if (parsed.orderByColName) {
+    params.orderBy = parsed.orderByColName;
+    if (parsed.orderDir) {
+      params.orderDir = parsed.orderDir;
+    }
+  }
+  return params;
+}
+
 /**
  * Normalises raw router search into the same compact shape as
  * `serializeStateToUrl`, so we can compare URL vs in-memory state without
@@ -296,36 +337,9 @@ export function normalizeExplorerUrlSearch(
   search: DataExplorerUrlSearch,
 ): DataExplorerUrlSearch {
   const parsed = parseUrlSearch(search);
-  const params: DataExplorerUrlSearch = {};
-
-  if (!parsed.rawSql) {
-    if (parsed.dsId) {
-      params.ds = parsed.dsId;
-    }
-
-    if (parsed.colNames && parsed.colNames.length > 0) {
-      params.cols = parsed.colNames.join(",");
-    }
-
-    if (parsed.aggregations) {
-      params.agg = Object.entries(parsed.aggregations)
-        .map(([name, agg]) => {
-          return `${name}:${agg}`;
-        })
-        .join(",");
-    }
-
-    if (parsed.orderByColName) {
-      params.orderBy = parsed.orderByColName;
-      if (parsed.orderDir) {
-        params.orderDir = parsed.orderDir;
-      }
-    }
-  }
-
-  if (parsed.rawSql) {
-    params.sql = parsed.rawSql;
-  }
+  const params: DataExplorerUrlSearch = parsed.rawSql
+    ? { sql: parsed.rawSql }
+    : _normalizeStructuredParams(parsed);
 
   if (parsed.vizConfig && parsed.vizConfig.vizType !== "table") {
     try {
@@ -336,14 +350,7 @@ export function normalizeExplorerUrlSearch(
   }
 
   if (parsed.openDataset) {
-    const { datasetId, name, sourceType, virtualDatasetId } =
-      parsed.openDataset;
-    params.od = JSON.stringify({
-      did: datasetId,
-      name,
-      st: sourceType,
-      ...(virtualDatasetId ? { vid: virtualDatasetId } : {}),
-    });
+    params.od = _serializeOpenDatasetParam(parsed.openDataset);
   }
 
   return params;

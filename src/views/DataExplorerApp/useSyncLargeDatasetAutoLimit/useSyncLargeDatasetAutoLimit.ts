@@ -6,7 +6,60 @@ import {
   largeDatasetAutoLimitFromRowCount,
   shouldAutoLimitLargeDataset,
 } from "@/views/DataExplorerApp/manualQueryLimit/manualQueryLimit";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
+import type { Workspace } from "$/models/Workspace/Workspace";
+
+type LatestAutoLimitRefs = {
+  onApplyAutoLimitRef: { current: (limit: number) => void };
+  queryRef: { current: PartialStructuredQuery };
+  rawSqlRef: { current: string | undefined };
+};
+
+function _resolveAndApplyAutoLimit(params: {
+  datasetId: Dataset.Id;
+  workspaceId: Workspace.Id;
+  requestId: number;
+  syncRequestIdRef: { current: number };
+  refs: LatestAutoLimitRefs;
+}): void {
+  void fetchDatasetRowCount({
+    datasetId: params.datasetId,
+    workspaceId: params.workspaceId,
+  })
+    .then((rowCount) => {
+      if (params.syncRequestIdRef.current !== params.requestId) {
+        return;
+      }
+      if (
+        params.refs.rawSqlRef.current !== undefined ||
+        !shouldAutoLimitLargeDataset(params.refs.queryRef.current)
+      ) {
+        return;
+      }
+      const autoLimit = largeDatasetAutoLimitFromRowCount(rowCount);
+      if (autoLimit !== undefined) {
+        params.refs.onApplyAutoLimitRef.current(autoLimit);
+      }
+    })
+    .catch(() => {
+      // Row count is best-effort; leave limit unset.
+    });
+}
+
+function useLatestAutoLimitRefs(opts: {
+  query: PartialStructuredQuery;
+  rawSql: string | undefined;
+  onApplyAutoLimit: (limit: number) => void;
+}): LatestAutoLimitRefs {
+  const onApplyAutoLimitRef = useRef(opts.onApplyAutoLimit);
+  onApplyAutoLimitRef.current = opts.onApplyAutoLimit;
+  const queryRef = useRef(opts.query);
+  queryRef.current = opts.query;
+  const rawSqlRef = useRef(opts.rawSql);
+  rawSqlRef.current = opts.rawSql;
+  return { onApplyAutoLimitRef, queryRef, rawSqlRef };
+}
 
 /**
  * When the manual query can return unbounded rows from a large dataset,
@@ -24,15 +77,10 @@ export function useSyncLargeDatasetAutoLimit(opts: {
   rawSql: string | undefined;
   onApplyAutoLimit: (limit: number) => void;
 }): void {
-  const { query, rawSql, onApplyAutoLimit } = opts;
+  const { query, rawSql } = opts;
   const workspace = useCurrentWorkspace();
   const syncRequestIdRef = useRef(0);
-  const onApplyAutoLimitRef = useRef(onApplyAutoLimit);
-  onApplyAutoLimitRef.current = onApplyAutoLimit;
-  const queryRef = useRef(query);
-  queryRef.current = query;
-  const rawSqlRef = useRef(rawSql);
-  rawSqlRef.current = rawSql;
+  const refs = useLatestAutoLimitRefs(opts);
 
   const dataSource = query.dataSource;
   const datasetId =
@@ -49,37 +97,18 @@ export function useSyncLargeDatasetAutoLimit(opts: {
       ) {
         return;
       }
-
       const requestId = syncRequestIdRef.current + 1;
       syncRequestIdRef.current = requestId;
-
-      void fetchDatasetRowCount({
+      _resolveAndApplyAutoLimit({
         datasetId,
         workspaceId: workspace.id,
-      })
-        .then((rowCount) => {
-          if (syncRequestIdRef.current !== requestId) {
-            return;
-          }
-          if (rawSqlRef.current !== undefined) {
-            return;
-          }
-          if (!shouldAutoLimitLargeDataset(queryRef.current)) {
-            return;
-          }
-          const autoLimit = largeDatasetAutoLimitFromRowCount(rowCount);
-          if (autoLimit === undefined) {
-            return;
-          }
-          onApplyAutoLimitRef.current(autoLimit);
-        })
-        .catch(() => {
-          // Row count is best-effort; leave limit unset.
-        });
-      // Only the listed fields influence `shouldAutoLimitLargeDataset`; the
-      // async callback reads the latest query via `queryRef.current`, so adding
-      // `query` here would re-fire on every render without changing behavior.
+        requestId,
+        syncRequestIdRef,
+        refs,
+      });
     },
+    // Only the listed fields influence `shouldAutoLimitLargeDataset`; the
+    // async callback reads the latest query via `queryRef.current`.
     // oxlint-disable-next-line react/exhaustive-deps
     [
       datasetId,
