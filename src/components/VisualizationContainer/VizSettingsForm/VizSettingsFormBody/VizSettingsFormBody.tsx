@@ -1,10 +1,7 @@
-import { match } from "ts-pattern";
-import { BubbleChartForm } from "@/components/VisualizationContainer/VizSettingsForm/BubbleChartForm/BubbleChartForm";
-import { FunnelChartForm } from "@/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm";
-import { PieChartForm } from "@/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm";
+import { match, P } from "ts-pattern";
 import { PluginVizSettingsForm } from "@/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm";
-import { ScatterChartForm } from "@/components/VisualizationContainer/VizSettingsForm/ScatterChartForm/ScatterChartForm";
 import { SeriesAwareVizForm } from "@/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareVizForm";
+import { CustomChartSettingsForm } from "@/components/VisualizationContainer/VizSettingsForm/VizSettingsFormBody/CustomChartSettingsForm";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.types";
 import type { SettingsColumnsLayout } from "@/components/SettingsColumns/SettingsColumns";
@@ -38,18 +35,14 @@ type Props = {
  * Plugin charts use `PluginVizSettingsForm`, drawn from their manifest.
  * Table configs render no subform.
  */
-export function VizSettingsFormBody({
-  columns,
-  data,
-  vizConfig,
-  onVizConfigChange,
-  layout = "stacked",
-}: Props): JSX.Element | null {
+export function VizSettingsFormBody(props: Props): JSX.Element | null {
+  const { columns, data, vizConfig, onVizConfigChange, layout = "stacked" } =
+    props;
   return match(vizConfig)
     .with({ vizType: "table" }, () => {
       return null;
     })
-    .with({ vizType: "bar" }, (config) => {
+    .with({ vizType: P.union("bar", "line", "area", "radar") }, (config) => {
       return (
         <SeriesAwareVizForm
           fields={columns}
@@ -59,86 +52,20 @@ export function VizSettingsFormBody({
         />
       );
     })
-    .with({ vizType: "line" }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .with({ vizType: "area" }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .with({ vizType: "radar" }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .with({ vizType: "scatter" }, (config) => {
-      return (
-        <ScatterChartForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
-    .with({ vizType: "pie" }, (config) => {
-      return (
-        <PieChartForm
-          fields={columns}
-          config={config}
-          data={data}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
-    .with({ vizType: "funnel" }, (config) => {
-      return (
-        <FunnelChartForm
-          fields={columns}
-          config={config}
-          data={data}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
-    .with({ vizType: "bubble" }, (config) => {
-      return (
-        <BubbleChartForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
+    .with(
+      { vizType: P.union("scatter", "pie", "funnel", "bubble") },
+      (config) => {
+        return (
+          <CustomChartSettingsForm
+            columns={columns}
+            data={data}
+            vizConfig={config}
+            layout={layout}
+            onVizConfigChange={onVizConfigChange}
+          />
+        );
+      },
+    )
     .with({ vizType: "plugin" }, (config) => {
       return (
         <PluginVizSettingsForm

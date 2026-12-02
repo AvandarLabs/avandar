@@ -1,11 +1,9 @@
-import { makeSelectOptions, Select } from "@avandar/ui";
-import { isDefined, propEq, propPasses } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { Stack, Switch } from "@mantine/core";
-import { useMemo } from "react";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { SettingsColumns } from "@/components/SettingsColumns/SettingsColumns";
+import { NameValueSeriesFields } from "@/components/VisualizationContainer/VizSettingsForm/NameValueSeriesFields";
+import { PieChartSettingsFields } from "@/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartSettingsFields";
 import { SliceColorFields } from "@/components/VisualizationContainer/VizSettingsForm/SliceColorFields";
+import { useSliceNames } from "@/components/VisualizationContainer/VizSettingsForm/useSliceNames";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaPieChartVizConfig } from "$/models/vizs/AvaPieChartVizConfig/AvaPieChartVizConfig.types";
 import type {
@@ -30,159 +28,42 @@ type Props = {
  * group is wrapped in a Mantine `<Fieldset>` so the form matches the
  * series-aware viz forms visually.
  */
-export function PieChartForm({
-  fields,
-  config,
-  data,
-  onConfigChange,
-  layout = "stacked",
-}: Props): JSX.Element {
+export function PieChartForm(props: Props): JSX.Element {
+  const { fields, config, data, onConfigChange, layout = "stacked" } = props;
   const { t } = useLingui();
-  const fieldOptions = useMemo(() => {
-    return makeSelectOptions(fields, { valueKey: "id", labelKey: "name" });
-  }, [fields]);
-
-  const numericFieldOptions = useMemo(() => {
-    return makeSelectOptions(
-      fields.filter(propPasses("dataType", AvaDataType.isNumeric)),
-      { valueKey: "id", labelKey: "name" },
-    );
-  }, [fields]);
-
-  const sliceNames = useMemo(() => {
-    if (!config.nameKey) {
-      return [];
-    }
-    const nameColumnName =
-      fields.find(propEq("id", config.nameKey))?.name ?? "";
-    const seen = new Set<string>();
-    data.forEach((row) => {
-      const name = String(row[nameColumnName] ?? "");
-      if (name) {
-        seen.add(name);
-      }
-    });
-    return Array.from(seen);
-  }, [data, config.nameKey, fields]);
-
-  const labelsTypeOptions = [
-    { label: t`Value`, value: "value" },
-    { label: t`Percent`, value: "percent" },
-  ];
-
-  const { nameKey, valueKey, isDonut, withLabels, labelsType } = config;
-
+  const sliceNames = useSliceNames(data, config.nameKey, fields);
+  const patch = (update: Partial<AvaPieChartVizConfig>): void => {
+    onConfigChange({ ...config, ...update });
+  };
+  const seriesContent = (
+    <NameValueSeriesFields
+      fields={fields}
+      nameKey={config.nameKey}
+      valueKey={config.valueKey}
+      onPatch={patch}
+    />
+  );
+  const settingsContent = (
+    <PieChartSettingsFields config={config} onConfigChange={onConfigChange} />
+  );
   const groups: SettingsColumnGroup[] = [
-    {
-      id: "series",
-      title: t`Series`,
+    { id: "series", title: t`Series`, content: seriesContent },
+    { id: "chart-settings", title: t`Chart settings`, content: settingsContent },
+  ];
+  if (sliceNames.length > 0) {
+    groups.push({
+      id: "slice-colors",
+      title: t`Slice colors`,
       content: (
-        <Stack gap="sm">
-          <Select
-            allowDeselect
-            data={fieldOptions}
-            label={t`Name column`}
-            value={nameKey}
-            disabled={fieldOptions.length === 0}
-            placeholder={
-              fieldOptions.length === 0
-                ? t`No columns are available`
-                : t`Select a column`
-            }
-            onChange={(field) => {
-              onConfigChange({
-                ...config,
-                nameKey: fields.find((column) => {
-                  return column.id === field;
-                })?.id,
-              });
-            }}
-          />
-
-          <Select
-            allowDeselect
-            data={numericFieldOptions}
-            label={t`Value column`}
-            value={valueKey}
-            disabled={numericFieldOptions.length === 0}
-            placeholder={
-              numericFieldOptions.length === 0
-                ? t`There are no numeric columns`
-                : t`Select a column`
-            }
-            onChange={(field) => {
-              onConfigChange({
-                ...config,
-                valueKey: fields.find((column) => {
-                  return column.id === field;
-                })?.id,
-              });
-            }}
-          />
-        </Stack>
+        <SliceColorFields
+          sliceNames={sliceNames}
+          seriesColors={config.seriesColors}
+          onSeriesColorsChange={(seriesColors) => {
+            patch({ seriesColors });
+          }}
+        />
       ),
-    },
-    {
-      id: "chart-settings",
-      title: t`Chart settings`,
-      content: (
-        <Stack gap="xs">
-          <Switch
-            label={t`Donut style`}
-            checked={isDonut}
-            onChange={(event) => {
-              onConfigChange({
-                ...config,
-                isDonut: event.currentTarget.checked,
-              });
-            }}
-          />
-
-          <Switch
-            label={t`Show labels`}
-            checked={withLabels}
-            onChange={(event) => {
-              onConfigChange({
-                ...config,
-                withLabels: event.currentTarget.checked,
-              });
-            }}
-          />
-
-          {withLabels ? (
-            <Select
-              allowDeselect={false}
-              data={labelsTypeOptions}
-              label={t`Label type`}
-              value={labelsType}
-              onChange={(value) => {
-                if (value === "value" || value === "percent") {
-                  onConfigChange({ ...config, labelsType: value });
-                }
-              }}
-            />
-          ) : null}
-        </Stack>
-      ),
-    },
-    sliceNames.length > 0
-      ? {
-          id: "slice-colors",
-          title: t`Slice colors`,
-          content: (
-            <SliceColorFields
-              sliceNames={sliceNames}
-              seriesColors={config.seriesColors}
-              onSeriesColorsChange={(
-                nextSeriesColors: Record<string, string>,
-              ) => {
-                onConfigChange({ ...config, seriesColors: nextSeriesColors });
-              }}
-            />
-          ),
-        }
-      : undefined,
-  ].filter(isDefined);
-
+    });
+  }
   return <SettingsColumns groups={groups} layout={layout} />;
 }
