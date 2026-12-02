@@ -183,7 +183,7 @@ async function _sqliteBulkDelete<M extends AnySupabaseCrudModelSpec>(
     .join(", ");
   await ctx.sqliteTransport.run({
     sql: `delete from ${ctx.table} where ${buildQuotedSqlIdentifier(ctx.pk)} in (${placeholders})`,
-    params: ids as unknown as unknown[],
+    params: [...ids],
   });
 }
 

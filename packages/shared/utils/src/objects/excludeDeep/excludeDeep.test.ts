@@ -204,16 +204,17 @@ describe("excludeDeep", () => {
   });
 
   describe("class instances and other objects", () => {
-    it("returns class instances as-is without traversing them", () => {
-      class MyClass {
-        value: null = null;
-      }
-      const instance = new MyClass();
+    it("returns custom-prototype instances as-is without traversing them", () => {
+      type BoxInstance = { value: null };
+      const boxProto = { tag: "Box" };
+      const instance = Object.assign(Object.create(boxProto) as BoxInstance, {
+        value: null,
+      });
 
       const result = excludeDeep(instance, isNull);
 
       expect(result).toBe(instance);
-      expect((result as MyClass).value).toBeNull();
+      expect((result as BoxInstance).value).toBeNull();
     });
 
     it("returns Date objects as-is", () => {

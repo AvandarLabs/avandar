@@ -33,8 +33,10 @@ export type WidgetModelSpec = {
   Update: { name?: string; color?: string | null };
 };
 
-// Loosen the client return type so tests exercise runtime SQL emission without
-// satisfying the live `RegisteredSupabaseDatabase` constraint.
+/**
+ * Loosened SQLite CRUD client type so tests exercise runtime SQL emission
+ * without satisfying the live `RegisteredSupabaseDatabase` constraint.
+ */
 // oxlint-disable-next-line typescript/no-explicit-any
 export type LooseSqliteClient = any;
 

@@ -162,18 +162,17 @@ function _formatCollectionToString(
 function _formatObjectToString(
   value: object,
   options: UnknownToStringOptions,
-): string | undefined {
+): string {
   const { prettifyObject = false, jsonifyObject = false } = options;
-  if (jsonifyObject && prettifyObject) {
-    return JSON.stringify(value, null, 2);
-  }
   if (jsonifyObject) {
-    return JSON.stringify(value);
+    return prettifyObject
+      ? JSON.stringify(value, null, 2)
+      : JSON.stringify(value);
   }
   if (prettifyObject) {
     return objectToPrettyString(value, options);
   }
-  return _formatCollectionToString(value, options);
+  return _formatCollectionToString(value, options) ?? String(value);
 }
 
 /**
@@ -219,10 +218,7 @@ export function unknownToString(
     return formatDate(value, { format: dateFormat, zone: dateTimeZone });
   }
   if (typeof value === "object") {
-    const formatted = _formatObjectToString(value, options);
-    if (formatted !== undefined) {
-      return formatted;
-    }
+    return _formatObjectToString(value, options);
   }
   return String(value);
 }

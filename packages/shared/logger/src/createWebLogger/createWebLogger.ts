@@ -77,7 +77,7 @@ function _emitStyledConsoleMessage({
   method,
   logType,
   headerBg,
-  callerName,
+  caller,
   styledMsgTemplate,
   trailingSpace,
   args,
@@ -85,12 +85,11 @@ function _emitStyledConsoleMessage({
   method: "warn" | "log";
   logType: "WARN" | "LOG";
   headerBg: string;
-  callerName: string | undefined;
+  caller: LogCaller;
   styledMsgTemplate: string;
   trailingSpace: string;
   args: readonly unknown[];
 }>): void {
-  const caller = _getCallerFromConfig(callerName);
   const styles = [
     `background: ${headerBg}; ${LOG_HEADER_STYLES}`,
     args.length > 1 ? LOG_BODY_STYLES : `font-size: ${LOG_BODY_FONT_SIZE};`,
@@ -120,11 +119,12 @@ function _buildLoggerOutputMethods(
     },
     warn: (...args: unknown[]): void => {
       if (state.enabled) {
+        const caller = _getCallerFromConfig(callerName);
         _emitStyledConsoleMessage({
           method: "warn",
           logType: "WARN",
           headerBg: "#f6db6d",
-          callerName,
+          caller,
           styledMsgTemplate,
           trailingSpace: "",
           args,
@@ -133,11 +133,12 @@ function _buildLoggerOutputMethods(
     },
     log: (...args: unknown[]): void => {
       if (state.enabled && !suppressConsoleLog) {
+        const caller = _getCallerFromConfig(callerName);
         _emitStyledConsoleMessage({
           method: "log",
           logType: "LOG",
           headerBg: "#d5f5fa",
-          callerName,
+          caller,
           styledMsgTemplate,
           trailingSpace: " ",
           args,

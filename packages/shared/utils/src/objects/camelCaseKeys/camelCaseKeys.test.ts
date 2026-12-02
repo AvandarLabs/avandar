@@ -203,11 +203,12 @@ describe("camelCaseKeys", () => {
       expect(result).toEqual({ levelKey: { leafKey: "x" } });
     });
 
-    it("does not recurse into class instances used as property values", () => {
-      class Box {
-        public readonly value = 1;
-      }
-      const box = new Box();
+    it("does not recurse into custom-prototype instances used as property values", () => {
+      const boxProto = { tag: "Box" };
+      const box = Object.assign(
+        Object.create(boxProto) as { readonly value: number },
+        { value: 1 },
+      );
       const input = { boxed_box: box };
 
       const result = camelCaseKeys(input, { deep: true });

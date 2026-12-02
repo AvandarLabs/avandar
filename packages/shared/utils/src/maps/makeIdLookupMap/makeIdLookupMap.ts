@@ -33,11 +33,11 @@ export function makeIdLookupMap<
   { key = "id" as IdKey }: { key?: IdKey } = {},
 ): Map<IdType, T> {
   const map = new Map<IdType, T>();
-  list.forEach((item) => {
+  for (const item of list) {
     const id = String(key).includes(".")
       ? (getValue(item, key) as IdType)
       : (item[key as keyof T] as IdType);
     map.set(id, item);
-  });
+  }
   return map;
 }
