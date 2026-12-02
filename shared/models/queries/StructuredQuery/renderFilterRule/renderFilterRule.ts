@@ -24,6 +24,37 @@ export type {
   SqlFragment,
 } from "$/models/queries/StructuredQuery/renderFilterRule/renderFilterRule.types.ts";
 
+function _renderPredicateByOperator(options: {
+  rule: QueryFilterRule;
+  parts: ReturnType<typeof getFilterPredicateParts>;
+  dataType: AvaDataType.T | undefined;
+}): SqlFragment {
+  const { rule, parts, dataType } = options;
+  const makeLiteral = (value: string | number | boolean): unknown => {
+    return QueryFilterValue.makeLiteral({ value, dataType });
+  };
+  const operator = rule.operator;
+  if (isScalarFilterOperator(operator)) {
+    const value = QueryFilterValue.getScalar(rule.value);
+    return {
+      sql: getScalarPredicateSql({ operator, parts }),
+      bindings: value === undefined ? [] : [makeLiteral(value)],
+    };
+  }
+  if (isValuelessFilterOperator(operator)) {
+    return {
+      sql: getValuelessPredicateSql({ operator, column: parts.column }),
+      bindings: [],
+    };
+  }
+  return renderMultiValuePredicate({
+    operator,
+    value: rule.value,
+    parts,
+    makeLiteral,
+  });
+}
+
 /**
  * Renders one filter rule to SQL. Returns `undefined` when the rule is
  * incomplete, invalid, or its operator is unknown, which is how such rules get
@@ -72,34 +103,5 @@ export function renderFilterRule(
     dataType,
     foldCase: spec.supportsMatchCase && isTextColumn && rule.matchCase !== true,
   });
-
-  const makeLiteral = (value: string | number | boolean): unknown => {
-    return QueryFilterValue.makeLiteral({ value, dataType });
-  };
-
-  const scalarBinding = (): unknown[] => {
-    const value = QueryFilterValue.getScalar(rule.value);
-    return value === undefined ? [] : [makeLiteral(value)];
-  };
-
-  const operator = rule.operator;
-  if (isScalarFilterOperator(operator)) {
-    return {
-      sql: getScalarPredicateSql({ operator, parts }),
-      bindings: scalarBinding(),
-    };
-  }
-  if (isValuelessFilterOperator(operator)) {
-    return {
-      sql: getValuelessPredicateSql({ operator, column: parts.column }),
-      bindings: [],
-    };
-  }
-
-  return renderMultiValuePredicate({
-    operator,
-    value: rule.value,
-    parts,
-    makeLiteral,
-  });
+  return _renderPredicateByOperator({ rule, parts, dataType });
 }

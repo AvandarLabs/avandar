@@ -37,6 +37,150 @@ function _getOrderByColumnName(
   });
 }
 
+function _isPlainAggregation(
+  aggregation: PartialStructuredQuery["aggregations"][string],
+): boolean {
+  return (
+    aggregation === undefined ||
+    aggregation === "none" ||
+    aggregation === "group_by"
+  );
+}
+
+function _getGroupByColumnNames(
+  sortedQueryColumns: readonly QueryColumn.T[],
+  aggregations: PartialStructuredQuery["aggregations"],
+): string[] {
+  const hasAnyAggregation = objectValues(aggregations).some(valNotEq("none"));
+  if (!hasAnyAggregation) {
+    return [];
+  }
+  return sortedQueryColumns
+    .filter((column) => {
+      return _isPlainAggregation(aggregations[column.id]);
+    })
+    .map((column) => {
+      // The source column, not the result name: on a case type a renamed
+      // field's name is also the record key's or another field's column.
+      return QueryColumn.getSourceColumnName(column);
+    });
+}
+
+function _buildSelectProjections(options: {
+  sortedQueryColumns: readonly QueryColumn.T[];
+  aggregations: PartialStructuredQuery["aggregations"];
+  castTimestampsToISO: boolean;
+}): Knex.Raw[] {
+  const { sortedQueryColumns, aggregations, castTimestampsToISO } = options;
+  return sortedQueryColumns.map((column) => {
+    const aggregation = aggregations[column.id];
+    const expression = makeSqlExpressionFromQueryColumn({
+      column,
+      aggregation,
+    });
+    const selection =
+      castTimestampsToISO &&
+      _isPlainAggregation(aggregation) &&
+      AvaDataType.isDateOrTimestamp(column.baseColumn.dataType)
+        ? `strftime(${expression}::TIMESTAMP, '%Y-%m-%dT%H:%M:%S.%fZ')`
+        : expression;
+    const queryResultColumnName = QueryColumn.getDerivedColumnName({
+      ...column,
+      aggregation,
+    });
+    return sqlBuilder.raw(
+      `${selection} as ${quoteSqlIdentifier(queryResultColumnName)}`,
+    );
+  });
+}
+
+function _buildBaseSelectQuery(
+  query: PartialStructuredQuery,
+  projections: readonly Knex.Raw[],
+): Knex.QueryBuilder | undefined {
+  if (query.nestedSubquery) {
+    const quotedAlias = quoteSqlIdentifier(
+      query.nestedSubquery.alias ?? "subq",
+    );
+    return sqlBuilder
+      .select(...projections)
+      .fromRaw(`(${query.nestedSubquery.sql}) as ${quotedAlias}`);
+  }
+  if (query.dataSource === undefined) {
+    return undefined;
+  }
+  // A dataset's table name is still its bare id, so stored SQL and bookmarked
+  // `?sql=` URLs are unaffected; a concept resolves to its `concept_` prefixed
+  // view. `RelationRef` owns both spellings, so this emitter never builds a
+  // table name itself.
+  const tableName = RelationRef.toTableName(
+    makeRelationRefFromQueryDataSource(query.dataSource),
+  );
+  return tableName
+    ? sqlBuilder.select(...projections).from(tableName)
+    : undefined;
+}
+
+function _applyFilterClause(options: {
+  sqlQuery: Knex.QueryBuilder;
+  query: PartialStructuredQuery;
+  clause: "where" | "having";
+  columnTypes: StructuredQueryToSqlOptions["columnTypes"];
+}): Knex.QueryBuilder {
+  const { sqlQuery, query, clause, columnTypes } = options;
+  const filter = clause === "where" ? query.filters : query.having;
+  if (!filter || isEmptyQueryFilter(filter)) {
+    return sqlQuery;
+  }
+  const apply = clause === "where" ? applyFilters : applyHaving;
+  return apply(sqlQuery, filter, {
+    columnTypes,
+    getColumn: (columnId) => {
+      return makeFilterColumnFromStructuredQuery({ columnId, clause, query });
+    },
+  });
+}
+
+function _applyClauses(options: {
+  sqlQuery: Knex.QueryBuilder;
+  query: PartialStructuredQuery;
+  groupByColumnNames: readonly string[];
+  orderByColumnName: string | undefined;
+  columnTypes: StructuredQueryToSqlOptions["columnTypes"];
+}): Knex.QueryBuilder {
+  const { query, groupByColumnNames, orderByColumnName, columnTypes } = options;
+  let sqlQuery =
+    query.joins.length > 0
+      ? applyJoins(options.sqlQuery, query.joins)
+      : options.sqlQuery;
+  sqlQuery = _applyFilterClause({
+    sqlQuery,
+    query,
+    clause: "where",
+    columnTypes,
+  });
+  if (groupByColumnNames.length > 0) {
+    sqlQuery = sqlQuery.groupByRaw(
+      groupByColumnNames.map(quoteSqlIdentifier).join(", "),
+    );
+  }
+  sqlQuery = _applyFilterClause({
+    sqlQuery,
+    query,
+    clause: "having",
+    columnTypes,
+  });
+  if (orderByColumnName && query.orderByDirection) {
+    sqlQuery = sqlQuery.orderByRaw(
+      `${quoteSqlIdentifier(orderByColumnName)} ${query.orderByDirection}`,
+    );
+  }
+  if (query.limit) {
+    sqlQuery = sqlQuery.limit(query.limit);
+  }
+  return query.offset ? sqlQuery.offset(query.offset) : sqlQuery;
+}
+
 /**
  * Builds the SQL for a structured query. Each projection is aliased to its
  * `QueryResult` column name, and filters reach their columns by column ID.
@@ -55,153 +199,35 @@ export function structuredQueryToSql(
   if (query.dataSource === undefined && query.nestedSubquery === undefined) {
     return "";
   }
-
-  const {
-    queryColumns,
-    dataSource,
-    aggregations,
-    orderByColumn,
-    orderByDirection,
-    filters,
-    having,
-    joins,
-    nestedSubquery,
-    limit,
-    offset,
-  } = query;
-
-  const sortedQueryColumns = sortObjList(queryColumns, {
+  const sortedQueryColumns = sortObjList(query.queryColumns, {
     sortBy: prop("id"),
   });
-
-  const queryColumnLookup = makeIdLookupMap(sortedQueryColumns, {
-    key: "id",
+  const projections = _buildSelectProjections({
+    sortedQueryColumns,
+    aggregations: query.aggregations,
+    castTimestampsToISO,
   });
-  // A dataset's table name is still its bare id, so stored SQL and bookmarked
-  // `?sql=` URLs are unaffected; a concept resolves to its `concept_` prefixed
-  // view. `RelationRef` owns both spellings, so this emitter never builds a
-  // table name itself.
-  const tableName =
-    nestedSubquery || dataSource === undefined
-      ? undefined
-      : RelationRef.toTableName(makeRelationRefFromQueryDataSource(dataSource));
-
-  const groupByColumnNames = [] as string[];
-  const atLeastOneColumnHasAggregation = objectValues(aggregations).some(
-    valNotEq("none"),
-  );
-
-  sortedQueryColumns.forEach((column) => {
-    const aggregation = aggregations[column.id];
-    if (
-      (aggregation === undefined ||
-        aggregation === "none" ||
-        aggregation === "group_by") &&
-      atLeastOneColumnHasAggregation
-    ) {
-      // The source column, not the result name: on a case type a renamed
-      // field's name is also the record key's or another field's column.
-      groupByColumnNames.push(QueryColumn.getSourceColumnName(column));
-    }
-  });
-
-  const orderByColumnName =
-    orderByColumn && queryColumnLookup.has(orderByColumn)
-      ? _getOrderByColumnName(
-          queryColumnLookup.get(orderByColumn)!,
-          aggregations,
-        )
-      : undefined;
-
-  const adjustedColumnNames = sortedQueryColumns.map((column) => {
-    const aggregation = aggregations[column.id];
-    const expression = makeSqlExpressionFromQueryColumn({
-      column: column,
-      aggregation: aggregation,
-    });
-    const isPlain =
-      aggregation === undefined ||
-      aggregation === "none" ||
-      aggregation === "group_by";
-    const selection =
-      castTimestampsToISO &&
-      isPlain &&
-      AvaDataType.isDateOrTimestamp(column.baseColumn.dataType)
-        ? `strftime(${expression}::TIMESTAMP, '%Y-%m-%dT%H:%M:%S.%fZ')`
-        : expression;
-    const queryResultColumnName = QueryColumn.getDerivedColumnName({
-      ...column,
-      aggregation,
-    });
-    return sqlBuilder.raw(
-      `${selection} as ${quoteSqlIdentifier(queryResultColumnName)}`,
-    );
-  });
-
-  let sqlQuery: Knex.QueryBuilder;
-  if (nestedSubquery) {
-    const alias = nestedSubquery.alias ?? "subq";
-    const quotedAlias = quoteSqlIdentifier(alias);
-    sqlQuery = sqlBuilder
-      .select(...adjustedColumnNames)
-      .fromRaw(`(${nestedSubquery.sql}) as ${quotedAlias}`);
-  } else if (tableName) {
-    sqlQuery = sqlBuilder.select(...adjustedColumnNames).from(tableName);
-  } else {
+  const baseQuery = _buildBaseSelectQuery(query, projections);
+  if (!baseQuery) {
     return "";
   }
-
-  // apply joins (must be before WHERE for correctness)
-  if (joins.length > 0) {
-    sqlQuery = applyJoins(sqlQuery, joins);
-  }
-
-  // apply filters (WHERE clause)
-  if (filters && !isEmptyQueryFilter(filters)) {
-    sqlQuery = applyFilters(sqlQuery, filters, {
-      columnTypes,
-      getColumn: (columnId) => {
-        return makeFilterColumnFromStructuredQuery({
-          columnId,
-          clause: "where",
-          query,
-        });
-      },
-    });
-  }
-
-  if (groupByColumnNames.length > 0) {
-    const groupByClause = groupByColumnNames.map(quoteSqlIdentifier).join(", ");
-    sqlQuery = sqlQuery.groupByRaw(groupByClause);
-  }
-
-  // apply HAVING clause (after GROUP BY, before ORDER BY)
-  if (!isEmptyQueryFilter(having)) {
-    sqlQuery = applyHaving(sqlQuery, having, {
-      columnTypes,
-      getColumn: (columnId) => {
-        return makeFilterColumnFromStructuredQuery({
-          columnId,
-          clause: "having",
-          query,
-        });
-      },
-    });
-  }
-
-  if (orderByColumnName && orderByDirection) {
-    const quotedOrderByColumn = quoteSqlIdentifier(orderByColumnName);
-    sqlQuery = sqlQuery.orderByRaw(
-      `${quotedOrderByColumn} ${orderByDirection}`,
-    );
-  }
-
-  if (limit) {
-    sqlQuery = sqlQuery.limit(limit);
-  }
-  if (offset) {
-    sqlQuery = sqlQuery.offset(offset);
-  }
-
-  return sqlQuery.toString();
+  const queryColumnLookup = makeIdLookupMap(sortedQueryColumns, { key: "id" });
+  const orderByColumnName =
+    query.orderByColumn && queryColumnLookup.has(query.orderByColumn)
+      ? _getOrderByColumnName(
+          queryColumnLookup.get(query.orderByColumn)!,
+          query.aggregations,
+        )
+      : undefined;
+  const groupByColumnNames = _getGroupByColumnNames(
+    sortedQueryColumns,
+    query.aggregations,
+  );
+  return _applyClauses({
+    sqlQuery: baseQuery,
+    query,
+    groupByColumnNames,
+    orderByColumnName,
+    columnTypes,
+  }).toString();
 }
