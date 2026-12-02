@@ -5,8 +5,90 @@ import { APIClient } from "@/clients/APIClient";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
 import type { DatabaseConnection } from "$/models/connections/DatabaseConnection/DatabaseConnection";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { PostgresTableDataset } from "$/models/datasets/PostgresTableDataset/PostgresTableDataset";
+import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { PostgresTableDataSourceMetadata } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
+
+type PreviewColumn = {
+  columnName: string;
+  dataType: DatasetColumn.DataType;
+};
+
+function _toSyntheticCsvSniff(
+  columns: readonly PreviewColumn[],
+  tableName: Dataset.Id,
+): PostgresTableDataSourceMetadata["datasetLoadResult"]["csvSniff"] {
+  // Not a real sniff: types come directly from Postgres schema metadata.
+  return {
+    Delimiter: ",",
+    Quote: '"',
+    Escape: '"',
+    NewLineDelimiter: "\n",
+    Comment: "",
+    SkipRows: 0,
+    HasHeader: true,
+    Columns: columns.map((column) => {
+      return {
+        name: column.columnName,
+        type: DuckDbDataTypeUtils.fromDatasetColumnType(column.dataType),
+      };
+    }),
+    DateFormat: null,
+    TimestampFormat: null,
+    UserArguments: "",
+    Prompt: "",
+    table_name: tableName,
+  };
+}
+
+function _toDuckDbColumnSchemas(
+  columns: readonly PreviewColumn[],
+): DuckDbColumnSchema[] {
+  return columns.map((column) => {
+    return {
+      column_name: column.columnName,
+      column_type: DuckDbDataTypeUtils.fromDatasetColumnType(column.dataType),
+      default: undefined,
+      extra: null,
+      key: null,
+      null: "YES",
+    };
+  });
+}
+
+function _buildPostgresTableMetadata(options: {
+  connectionId: DatabaseConnection.Id;
+  relationKind: PostgresTableDataset.RelationKind;
+  schemaName: string;
+  tableName: string;
+  previewRows: Array<Record<string, unknown>>;
+  columns: readonly PreviewColumn[];
+}): PostgresTableDataSourceMetadata {
+  const newDatasetId = uuid() as Dataset.Id;
+  return {
+    sourceType: "postgres_table",
+    connectionId: options.connectionId,
+    datasetLoadResult: {
+      datasetId: newDatasetId,
+      numRows: options.previewRows.length,
+      type: "csv",
+      id: uuid(),
+      csvName: `${options.schemaName}.${options.tableName}.csv`,
+      tableName: options.tableName,
+      numRejectedRows: 0,
+      errors: { rejectedScans: [], rejectedRows: [] },
+      csvSniff: _toSyntheticCsvSniff(options.columns, newDatasetId),
+      schemaName: options.schemaName,
+      relationKind: options.relationKind,
+      previewRows: options.previewRows,
+      columns: _toDuckDbColumnSchemas(options.columns),
+      // No parquet yet at import time; acquire-time transcode writes it later.
+      parquetData: new Blob([], { type: MIMEType.APPLICATION_PARQUET }),
+    },
+    parseOptions: { type: "postgres_table" },
+  };
+}
 
 /**
  * Fetches one relation's preview rows and builds the `postgres_table`
@@ -39,69 +121,12 @@ export async function previewPostgresRelation(
   if (!split) {
     throw new Error(`Unexpected relation id '${params.relationId}'`);
   }
-  const { schemaName, tableName } = split;
-  const newDatasetId = uuid() as Dataset.Id;
-  return {
-    sourceType: "postgres_table",
+  return _buildPostgresTableMetadata({
     connectionId: params.connectionId,
-    datasetLoadResult: {
-      datasetId: newDatasetId,
-      numRows: result.previewRows.length,
-      type: "csv",
-      id: uuid(),
-      csvName: `${schemaName}.${tableName}.csv`,
-      // The real Postgres table/view name - there is no local DuckDB
-      // view to name at import time (unlike Sheets, nothing here calls
-      // `DuckDbClient.loadCsv`; that only happens later, at acquire
-      // time, in `acquirePostgresTableRelation`).
-      tableName,
-      numRejectedRows: 0,
-      errors: { rejectedScans: [], rejectedRows: [] },
-      // Not a real sniff: the connector reads each column's type from the
-      // table's own schema (`result.columns` below), so DuckDB never guesses
-      // it.
-      csvSniff: {
-        Delimiter: ",",
-        Quote: '"',
-        Escape: '"',
-        NewLineDelimiter: "\n",
-        Comment: "",
-        SkipRows: 0,
-        HasHeader: true,
-        Columns: result.columns.map((column) => {
-          return {
-            name: column.columnName,
-            type: DuckDbDataTypeUtils.fromDatasetColumnType(column.dataType),
-          };
-        }),
-        DateFormat: null,
-        TimestampFormat: null,
-        UserArguments: "",
-        Prompt: "",
-        table_name: newDatasetId,
-      },
-      schemaName,
-      relationKind: params.relationKind,
-      previewRows: result.previewRows,
-      columns: result.columns.map((column) => {
-        return {
-          column_name: column.columnName,
-          // The type the connector read from the table's schema, which
-          // relation loading casts the column's text to at query time.
-          column_type: DuckDbDataTypeUtils.fromDatasetColumnType(
-            column.dataType,
-          ),
-          default: undefined,
-          extra: null,
-          key: null,
-          null: "YES",
-        };
-      }),
-      // No parquet yet at import time - the acquire-time transcode
-      // produces the real bytes later, same reasoning as the DuckDB
-      // view name above.
-      parquetData: new Blob([], { type: MIMEType.APPLICATION_PARQUET }),
-    },
-    parseOptions: { type: "postgres_table" },
-  };
+    relationKind: params.relationKind,
+    schemaName: split.schemaName,
+    tableName: split.tableName,
+    previewRows: result.previewRows,
+    columns: result.columns,
+  });
 }

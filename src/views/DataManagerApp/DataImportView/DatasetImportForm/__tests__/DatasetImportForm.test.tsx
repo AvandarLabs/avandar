@@ -1,28 +1,26 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen } from "@/test-utils";
-import { DatasetImportForm } from "./DatasetImportForm";
+import { DatasetImportForm } from "../DatasetImportForm";
+import { ControlledMetadataHarness } from "./ControlledMetadataHarness";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   CsvDataSourceMetadata,
   DataSourceMetadata,
-} from "./DatasetImportForm.types";
+} from "../DatasetImportForm.types";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 
 const CSV_DATASET_ID = "11111111-1111-1111-1111-111111111111" as Dataset.Id;
 const XLSX_DATASET_ID = "22222222-2222-2222-2222-222222222222" as Dataset.Id;
 
 const { saveDatasetMock } = vi.hoisted(() => {
-  return {
-    saveDatasetMock: vi.fn(),
-  };
+  return { saveDatasetMock: vi.fn() };
 });
 
-vi.mock("./useSaveDataset/useSaveDataset", async () => {
+vi.mock("../useSaveDataset/useSaveDataset", async () => {
   return {
     ParseCsvOptions: {},
     ParseXlsxOptions: {},
@@ -82,10 +80,7 @@ function _csvDataSourceMetadata(): CsvDataSourceMetadata {
       numRows: 3,
       columns,
       numRejectedRows: 0,
-      errors: {
-        rejectedRows: [],
-        rejectedScans: [],
-      },
+      errors: { rejectedRows: [], rejectedScans: [] },
       csvSniff: {
         Delimiter: ",",
         Quote: '"',
@@ -104,11 +99,7 @@ function _csvDataSourceMetadata(): CsvDataSourceMetadata {
       datasetId: CSV_DATASET_ID,
       parquetData: new Blob(),
     },
-    parseOptions: {
-      type: "csv_file",
-      numRowsToSkip: 0,
-      delimiter: ",",
-    },
+    parseOptions: { type: "csv_file", numRowsToSkip: 0, delimiter: "," },
   };
 }
 
@@ -151,32 +142,15 @@ describe("DatasetImportForm", () => {
     const initialMetadata = _csvDataSourceMetadata();
     const metadataWithColonDelimiter: CsvDataSourceMetadata = {
       ...initialMetadata,
-      parseOptions: {
-        type: "csv_file",
-        numRowsToSkip: 0,
-        delimiter: ":",
-      },
+      parseOptions: { type: "csv_file", numRowsToSkip: 0, delimiter: ":" },
     };
-
-    function ControlledMetadataHarness(): JSX.Element {
-      const [currentMetadata, setCurrentMetadata] =
-        useState<DataSourceMetadata>(metadataWithColonDelimiter);
-
-      return (
-        <DatasetImportForm
-          rows={[{ city: "LA" }]}
-          initialDatasetName="cities.csv"
-          onRequestDataReparse={onRequestDataReparse}
-          onDataSourceMetadataChange={setCurrentMetadata}
-          dataSourceMetadata={currentMetadata}
-          parseOptions={currentMetadata.parseOptions}
-        />
-      );
-    }
 
     render(
       <AvandarAppProvider>
-        <ControlledMetadataHarness />
+        <ControlledMetadataHarness
+          initialMetadata={metadataWithColonDelimiter}
+          onRequestDataReparse={onRequestDataReparse}
+        />
       </AvandarAppProvider>,
     );
 
@@ -218,9 +192,7 @@ describe("DatasetImportForm", () => {
       screen.queryByText("Data processed successfully"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("First 1 rows", {
-        exact: false,
-      }),
+      screen.getByText("First 1 rows", { exact: false }),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Delimiter"), {
@@ -228,9 +200,7 @@ describe("DatasetImportForm", () => {
     });
     expect(onDataSourceMetadataChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        parseOptions: expect.objectContaining({
-          delimiter: ";",
-        }),
+        parseOptions: expect.objectContaining({ delimiter: ";" }),
       }),
     );
   });
@@ -281,9 +251,7 @@ describe("DatasetImportForm", () => {
     fireEvent.click(screen.getByLabelText("The sheet has a header row"));
     expect(onDataSourceMetadataChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        parseOptions: expect.objectContaining({
-          hasHeader: false,
-        }),
+        parseOptions: expect.objectContaining({ hasHeader: false }),
       }),
     );
   });
@@ -292,29 +260,14 @@ describe("DatasetImportForm", () => {
     const onDataSourceMetadataChange = vi.fn();
     const metadata = _csvDataSourceMetadata();
 
-    function ControlledMetadataHarness(): JSX.Element {
-      const [currentMetadata, setCurrentMetadata] =
-        useState<DataSourceMetadata>(metadata);
-
-      return (
-        <DatasetImportForm
-          rows={[{ city: "LA" }]}
-          initialDatasetName="cities.csv"
-          onRequestDataReparse={vi.fn()}
-          onDataSourceMetadataChange={(nextMetadata) => {
-            onDataSourceMetadataChange(nextMetadata);
-            setCurrentMetadata(nextMetadata);
-          }}
-          dataSourceMetadata={currentMetadata}
-          parseOptions={currentMetadata.parseOptions}
-        />
-      );
-    }
-
     render(
       <I18nProvider i18n={i18n}>
         <AvandarAppProvider>
-          <ControlledMetadataHarness />
+          <ControlledMetadataHarness
+            initialMetadata={metadata}
+            onRequestDataReparse={vi.fn()}
+            onMetadataChange={onDataSourceMetadataChange}
+          />
         </AvandarAppProvider>
       </I18nProvider>,
     );
@@ -330,18 +283,14 @@ describe("DatasetImportForm", () => {
 
     expect(screen.getByText(warningRegex)).toBeInTheDocument();
     expect(onDataSourceMetadataChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        onlineStorageAllowed: false,
-      }),
+      expect.objectContaining({ onlineStorageAllowed: false }),
     );
 
     fireEvent.click(onlineStorageCheckbox);
 
     expect(screen.queryByText(warningRegex)).not.toBeInTheDocument();
     expect(onDataSourceMetadataChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        onlineStorageAllowed: true,
-      }),
+      expect.objectContaining({ onlineStorageAllowed: true }),
     );
   });
 });

@@ -1,21 +1,31 @@
 import { Tabs } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
-import { Stack } from "@mantine/core";
 import { useState } from "react";
 import { DataCatalogSearchField } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogSearchField/DataCatalogSearchField";
 import { DataCatalogView } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogView";
-import { ConnectorsAdvisory } from "@/views/DataManagerApp/DataImportView/DataImportTabs/ConnectorsAdvisory/ConnectorsAdvisory";
+import { DataImportConnectorsPanel } from "@/views/DataManagerApp/DataImportView/DataImportTabs/DataImportConnectorsPanel";
 import css from "@/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs.module.css";
-import { GoogleSheetsImportView } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsImportView";
 import { ManualUploadView } from "@/views/DataManagerApp/DataImportView/ManualUploadView/ManualUploadView";
-import { PostgresConnectorImportView } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Dispatch, SetStateAction } from "react";
 
 /** The import flows, in the order their tabs appear. */
 export type DataImportTabId =
   | "upload-view"
   | "connectors-view"
   | "open-data-catalog";
+
+const DATA_IMPORT_TAB_IDS = [
+  "upload-view",
+  "connectors-view",
+  "open-data-catalog",
+] as const;
+
+const DATA_IMPORT_TABS_CLASS_NAMES = {
+  root: css.dataImportTabs,
+  list: css.dataImportTabsList,
+  panel: css.dataImportTabsPanel,
+};
 
 type Props = {
   isAddAllowed: boolean;
@@ -34,73 +44,85 @@ type Props = {
   onTabChange?: (tabId: DataImportTabId) => void;
 };
 
-/**
- * The three import flows (manual upload, connectors, open data catalog)
- * wrapped in tabs. Shared between the standalone DataImportView page and
- * the Data Explorer's "Open" drawer.
- *
- * The tabs fill their host's height when the host has one to give, so a
- * panel that wants the full height, like the open data catalog, can take it.
- */
-export function DataImportTabs({
-  isAddAllowed,
-  onSaveSuccess,
-  onTabChange,
-}: Props): JSX.Element {
-  const { t } = useLingui();
+function useDataImportTabState(
+  onTabChange?: (tabId: DataImportTabId) => void,
+): {
+  activeTabId: DataImportTabId;
+  onSelectTab: (tabId: DataImportTabId) => void;
+  search: string;
+  setSearch: Dispatch<SetStateAction<string>>;
+  isCatalogEmpty: boolean;
+  setIsCatalogEmpty: Dispatch<SetStateAction<boolean>>;
+} {
   const [activeTabId, setActiveTabId] =
     useState<DataImportTabId>("upload-view");
   const [search, setSearch] = useState("");
   const [isCatalogEmpty, setIsCatalogEmpty] = useState(false);
+
+  return {
+    activeTabId,
+    onSelectTab: (tabId) => {
+      setActiveTabId(tabId);
+      onTabChange?.(tabId);
+    },
+    search,
+    setSearch,
+    isCatalogEmpty,
+    setIsCatalogEmpty,
+  };
+}
+
+function useDataImportTabHeaders(): Record<DataImportTabId, string> {
+  const { t } = useLingui();
+  return {
+    "upload-view": t`Upload`,
+    "connectors-view": t`Connectors`,
+    "open-data-catalog": t`Open data`,
+  };
+}
+
+/**
+ * The three import flows (manual upload, connectors, open data catalog)
+ * wrapped in tabs. Shared between the standalone DataImportView page and
+ * the Data Explorer's "Open" drawer.
+ */
+export function DataImportTabs(props: Props): JSX.Element {
+  const tabHeaders = useDataImportTabHeaders();
+  const state = useDataImportTabState(props.onTabChange);
   const catalogSearch =
-    activeTabId === "open-data-catalog" && !isCatalogEmpty ? (
+    state.activeTabId === "open-data-catalog" && !state.isCatalogEmpty ? (
       <DataCatalogSearchField
         className={css.dataImportTabsSearch}
-        value={search}
-        onChange={setSearch}
+        value={state.search}
+        onChange={state.setSearch}
       />
     ) : undefined;
 
   return (
     <Tabs
-      value={activeTabId}
-      tabIds={["upload-view", "connectors-view", "open-data-catalog"] as const}
-      classNames={{
-        root: css.dataImportTabs,
-        list: css.dataImportTabsList,
-        panel: css.dataImportTabsPanel,
-      }}
-      onTabChange={(tabId) => {
-        setActiveTabId(tabId);
-        onTabChange?.(tabId);
-      }}
+      value={state.activeTabId}
+      tabIds={DATA_IMPORT_TAB_IDS}
+      classNames={DATA_IMPORT_TABS_CLASS_NAMES}
+      onTabChange={state.onSelectTab}
       listRightSection={catalogSearch}
-      renderTabHeader={{
-        "upload-view": t`Upload`,
-        "connectors-view": t`Connectors`,
-        "open-data-catalog": t`Open data`,
-      }}
+      renderTabHeader={tabHeaders}
       renderTabPanel={{
         "upload-view": () => {
-          return <ManualUploadView onSaveSuccess={onSaveSuccess} />;
+          return <ManualUploadView onSaveSuccess={props.onSaveSuccess} />;
         },
         "connectors-view": () => {
           return (
-            <Stack gap="xl">
-              <GoogleSheetsImportView onSaveSuccess={onSaveSuccess} />
-              <PostgresConnectorImportView onSaveSuccess={onSaveSuccess} />
-              <ConnectorsAdvisory />
-            </Stack>
+            <DataImportConnectorsPanel onSaveSuccess={props.onSaveSuccess} />
           );
         },
         "open-data-catalog": () => {
           return (
             <DataCatalogView
-              isAddAllowed={isAddAllowed}
-              onSaveSuccess={onSaveSuccess}
-              search={search}
-              onSearchChange={setSearch}
-              onCatalogEmptyChange={setIsCatalogEmpty}
+              isAddAllowed={props.isAddAllowed}
+              onSaveSuccess={props.onSaveSuccess}
+              search={state.search}
+              onSearchChange={state.setSearch}
+              onCatalogEmptyChange={state.setIsCatalogEmpty}
             />
           );
         },

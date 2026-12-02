@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { render, screen } from "@/test-utils";
-import { DatasetPreview } from "./DatasetPreview";
+import { DatasetPreview } from "../DatasetPreview";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PdfDataSourceMetadata } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
 
@@ -13,22 +13,14 @@ const PDF_DATASET_ID = "33333333-3333-3333-3333-333333333333" as Dataset.Id;
 vi.mock(
   "@/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/PdfParseControls",
   async () => {
-    const { createElement } = await import("react");
-    return {
-      PdfParseControls: function PdfParseControlsMock() {
-        return createElement("div", { "data-testid": "pdf-parse-controls" });
-      },
-    };
+    const { createTestIdStub } = await import("./DatasetPreview.fixtures");
+    return { PdfParseControls: createTestIdStub("pdf-parse-controls") };
   },
 );
 
 vi.mock("@/lib/ui/viz/DataGrid", async () => {
-  const { createElement } = await import("react");
-  return {
-    DataGrid: function DataGridMock() {
-      return createElement("div", { "data-testid": "data-grid-mock" });
-    },
-  };
+  const { createTestIdStub } = await import("./DatasetPreview.fixtures");
+  return { DataGrid: createTestIdStub("data-grid-mock") };
 });
 
 function _pdfDataSourceMetadata(): PdfDataSourceMetadata {
@@ -79,10 +71,9 @@ describe("DatasetPreview for a PDF awaiting selection", () => {
     );
 
     expect(screen.getByText(/draw a box around a table/i)).toBeInTheDocument();
-    // The generic empty state would be actively misleading here: it tells the
-    // user their file contained nothing, when in fact they simply have not
-    // chosen anything yet. Neither the empty grid nor the reparse control
-    // belongs on screen until a region exists.
+    // The generic empty state would be actively misleading here: neither the
+    // empty grid nor the reparse control belongs on screen until a region
+    // exists.
     expect(screen.queryByText(/first 0 rows/i)).not.toBeInTheDocument();
     expect(screen.queryByTestId("data-grid-mock")).not.toBeInTheDocument();
     expect(

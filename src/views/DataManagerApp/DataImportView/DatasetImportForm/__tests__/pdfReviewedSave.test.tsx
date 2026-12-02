@@ -1,19 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, useState } from "react";
+import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
-import { PdfParseControls } from "./PdfParseControls/PdfParseControls";
-import { useSaveDataset } from "./useSaveDataset/useSaveDataset";
+import { ReviewAndSaveHarness } from "./ReviewAndSaveHarness";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { PdfFileLoadResult } from "../ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
-import type {
-  DataSourceMetadata,
-  PdfDataSourceMetadata,
-} from "./DatasetImportForm.types";
+import type { PdfFileLoadResult } from "../../ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
+import type { PdfDataSourceMetadata } from "../DatasetImportForm.types";
 import type {
   ExtractedTable,
   PdfRegion,
@@ -25,9 +21,7 @@ import type { ReactElement, ReactNode } from "react";
  *
  * It drives the real `PdfParseControls`, the real `PdfReviewGrid` and the
  * real `useSaveDataset`, and asserts on the CSV handed to the save-time
- * transcode, because that CSV *is* the dataset's rows. Asserting anywhere
- * earlier would pass while the saved data stayed wrong, which is exactly the
- * failure this is here to catch.
+ * transcode, because that CSV *is* the dataset's rows.
  */
 
 const {
@@ -226,51 +220,25 @@ const INITIAL_METADATA: PdfDataSourceMetadata = {
   parseOptions: { type: "pdf_file", regions: [REGION], outputMode: "natural" },
 };
 
-/**
- * Stands in for the import form: owns the metadata the way
- * `useLoadManualUploadFile` does, and saves exactly what it currently holds.
- */
-function ReviewAndSaveHarness(): ReactNode {
-  const [metadata, setMetadata] =
-    useState<PdfDataSourceMetadata>(INITIAL_METADATA);
-  const [saveDataset] = useSaveDataset();
-  return (
-    <>
-      <PdfParseControls
-        sourceFile={new File([], "report.pdf", { type: "application/pdf" })}
-        metadata={metadata}
-        onDataSourceMetadataChange={(next: DataSourceMetadata) => {
-          if (next.sourceType === "pdf_file") {
-            setMetadata(next);
-          }
-        }}
-        onRequestDataReparse={vi.fn()}
-      />
-      <button
-        type="button"
-        onClick={() => {
-          saveDataset({ name: "Report", description: "", ...metadata });
-        }}
-      >
-        save dataset
-      </button>
-    </>
-  );
-}
-
-function renderHarness(): void {
+function _renderHarness(): void {
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
   });
-  render(<ReviewAndSaveHarness />, {
-    wrapper: ({ children }: { children: ReactNode }) => {
-      return (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      );
+  render(
+    <ReviewAndSaveHarness
+      initialMetadata={INITIAL_METADATA}
+      onRequestDataReparse={vi.fn()}
+    />,
+    {
+      wrapper: ({ children }: { children: ReactNode }) => {
+        return (
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        );
+      },
     },
-  });
+  );
 }
 
 /** jsdom's `Blob` has no `text()`, so the bytes come back the long way. */
@@ -327,11 +295,7 @@ describe("saving a reviewed PDF extraction", () => {
   });
 
   it("saves the corrected value, not the one the rules read", async () => {
-    // Position-based association was measured getting about one figure in
-    // sixteen silently wrong, which is the whole reason the grid exists. A
-    // correction that never reaches the data is worse than no grid at all:
-    // it manufactures confidence in the same bad row.
-    renderHarness();
+    _renderHarness();
 
     fireEvent.change(
       await screen.findByRole("textbox", { name: /row 1, subject/i }),
@@ -348,10 +312,7 @@ describe("saving a reviewed PDF extraction", () => {
   });
 
   it("saves the model's rows alongside the model it recorded", async () => {
-    // `llm_model` set with the model's rows missing is the specific
-    // inconsistency to prevent: the provenance column would claim a model
-    // contributed to data it did not.
-    renderHarness();
+    _renderHarness();
 
     fireEvent.click(
       await screen.findByRole("button", { name: /accept assist/i }),
@@ -371,10 +332,7 @@ describe("saving a reviewed PDF extraction", () => {
   });
 
   it("saves the raw extraction unchanged when nothing was reviewed", async () => {
-    // The regression guard. Recombining untouched tables has to reproduce
-    // the worker's own combination exactly, or every unedited import
-    // silently changes shape.
-    renderHarness();
+    _renderHarness();
 
     fireEvent.click(
       await screen.findByRole("button", { name: /save dataset/i }),
