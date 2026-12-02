@@ -1,5 +1,8 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
+import { TextFitObstacle } from "../../../textFit/TextFitObstacle";
+import { TextFitTranslate } from "../../../textFit/TextFitTranslate";
+import { CARGO_SYMBOL_BOXES } from "../getCargoTextFit";
 import { CargoParcelOrdinal } from "../CargoParcelOrdinal/CargoParcelOrdinal";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
@@ -27,7 +30,9 @@ export function CargoParcelBody({
   symbols: SYMBOLS,
   parcelIndex,
 }: Readonly<Props>): ReactNode {
+  const half = scales.stroke(tokens.stroke.default) / 2;
   return (
+    <TextFitTranslate x={position.x} y={position.y}>
     <g
       data-parcel={parcel.id}
       data-owner={position.owner}
@@ -51,7 +56,12 @@ export function CargoParcelBody({
         fill="none"
         stroke={accent}
       />
+      <TextFitObstacle
+        box={{ xMin: -18 - half, xMax: 18 + half, yMin: -18 - half, yMax: 18 + half }}
+      />
       <CargoParcelOrdinal tokens={tokens} parcelIndex={parcelIndex} />
+      <TextFitObstacle box={CARGO_SYMBOL_BOXES[parcel.symbol]} />
     </g>
+    </TextFitTranslate>
   );
 }

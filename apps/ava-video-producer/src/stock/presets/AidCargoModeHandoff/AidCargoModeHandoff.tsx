@@ -1,11 +1,9 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoCarrier } from "./CargoCarrier";
 import { CargoLabels } from "./CargoLabels";
 import { CargoParcel } from "./CargoParcel";
-import { getAidCargoModeHandoffTextSlots } from "./getAidCargoModeHandoffTextSlots/getAidCargoModeHandoffTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
@@ -19,9 +17,7 @@ export function AidCargoModeHandoff({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots = getAidCargoModeHandoffTextSlots({ input, theme });
   return (
-    <StockTextSlotsContext.Provider value={slots}>
       <g>
         <CargoLabels input={input} accent={accent} />
         <PersonGlyph x={910} y={330} size={36} role="worker" color={accent} />
@@ -54,6 +50,5 @@ export function AidCargoModeHandoff({
           );
         })}
       </g>
-    </StockTextSlotsContext.Provider>
   );
 }

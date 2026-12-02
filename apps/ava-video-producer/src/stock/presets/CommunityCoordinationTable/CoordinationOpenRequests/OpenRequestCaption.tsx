@@ -1,4 +1,4 @@
-import { CoordinationLabel } from "../CoordinationLabel";
+import { StockLabel } from "../../../primitives/StockLabel";
 import { getCoordinationLabelFit } from "../getCoordinationTextFit";
 import { OpenPlaceKey } from "./OpenPlaceKey";
 import type { ReactNode } from "react";
@@ -21,7 +21,7 @@ export function OpenRequestCaption({
   return (
     <g data-unassigned-caption={placeId}>
       <OpenPlaceKey index={index} x={x} accent={accent} />
-      <CoordinationLabel
+      <StockLabel
         text={text}
         x={x + 20}
         y={86}

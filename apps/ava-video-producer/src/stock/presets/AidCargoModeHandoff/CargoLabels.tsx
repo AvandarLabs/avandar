@@ -1,6 +1,7 @@
+import { StockLabel } from "../../primitives/StockLabel";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { AidCargoCheckedLabel } from "./AidCargoCheckedLabel";
 import { CargoParcelLabels } from "./CargoParcelLabels/CargoParcelLabels";
+import { getCargoLabelFit } from "./getCargoTextFit";
 import type { Input } from "./AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
 
@@ -10,13 +11,39 @@ export function CargoLabels({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <AidCargoCheckedLabel slotId="scenarioCaption" />
-      <AidCargoCheckedLabel slotId="receivingLabel" />
+      <StockLabel
+        text={input.scenarioCaption}
+        x={40}
+        y={38}
+        width={880}
+        fontSize={16}
+        maxLines={2}
+        fit={getCargoLabelFit("scenarioCaption", ["scenarioCaption"])}
+      />
+      <StockLabel
+        text={input.receivingLabel}
+        x={625}
+        y={100}
+        width={280}
+        fontSize={14}
+        maxLines={3}
+        fit={getCargoLabelFit("receivingLabel", ["receivingLabel"])}
+      />
       {input.carriers.map((carrier, index) => {
         return (
-          <AidCargoCheckedLabel
+          <StockLabel
             key={carrier.id}
-            slotId={`carriers.${index}.handoffLabel`}
+            text={carrier.handoffLabel}
+            x={60 + (index * 620) / (input.carriers.length - 1)}
+            y={410}
+            width={250}
+            fontSize={14}
+            maxLines={3}
+            fit={getCargoLabelFit(`carriers.${index}.handoffLabel`, [
+              "carriers",
+              index,
+              "handoffLabel",
+            ])}
           />
         );
       })}

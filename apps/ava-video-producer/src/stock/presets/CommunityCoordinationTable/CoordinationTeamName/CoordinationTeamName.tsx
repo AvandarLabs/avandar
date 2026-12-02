@@ -1,4 +1,4 @@
-import { CoordinationLabel } from "../CoordinationLabel";
+import { StockLabel } from "../../../primitives/StockLabel";
 import { getCoordinationLabelFit } from "../getCoordinationTextFit";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
@@ -14,7 +14,7 @@ export function CoordinationTeamName({
   index,
 }: Readonly<Props>): ReactNode {
   return (
-    <CoordinationLabel
+    <StockLabel
       text={team.label}
       x={660}
       y={130 + 100 * index}

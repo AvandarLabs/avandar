@@ -1,4 +1,5 @@
-import { AidCargoCheckedLabel } from "../AidCargoCheckedLabel";
+import { StockLabel } from "../../../primitives/StockLabel";
+import { getCargoLabelFit } from "../getCargoTextFit";
 import { CargoParcelLegendOrdinal } from "./CargoParcelLegendOrdinal";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
@@ -10,7 +11,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the label label with authored geometry. */
+/** Renders each parcel's legend numeral and label under the track. */
 export function CargoParcelLabels({
   input,
   accent,
@@ -27,7 +28,19 @@ export function CargoParcelLabels({
                   accent={accent}
                   tokens={tokens}
                 />
-                <AidCargoCheckedLabel slotId={`parcels.${index}.label`} />
+                <StockLabel
+                  text={parcel.label}
+                  x={65 + index * 230}
+                  y={505}
+                  width={195}
+                  fontSize={14}
+                  maxLines={4}
+                  fit={getCargoLabelFit(`parcels.${index}.label`, [
+                    "parcels",
+                    index,
+                    "label",
+                  ])}
+                />
               </g>
             );
           })

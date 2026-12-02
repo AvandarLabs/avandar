@@ -1,7 +1,9 @@
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { useTextFitCollector } from "../../../textFit/TextFitCollectorContext";
+import { withContainer } from "../../../textFit/getSlotFromFitHint";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GenericCargoRawText } from "../GenericCargoRawText";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCargoOrdinalFit, getCargoRawSlot } from "../getCargoTextFit";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -9,33 +11,36 @@ type Props = {
   parcelIndex: number;
 };
 
-function _formatIssues(
-  issues: ReadonlyArray<{ item: string; slotId: string; reason: string }>,
-): string {
-  return issues
-    .map((issue) => {
-      return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-    })
-    .join("\n");
-}
-
-/** Renders the value label with authored geometry. */
+/** Renders the parcel's number inside its box, in the parcel's coordinates. */
 export function CargoParcelOrdinal({
   tokens,
   parcelIndex,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockRawTextSlot(`parcels.${parcelIndex}.ordinal`);
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(_formatIssues(measured.issues));
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const fit = getCargoOrdinalFit(theme, parcelIndex);
+  const base = getCargoRawSlot({
+    theme,
+    slotId: fit.slotId ?? "ordinal",
+    fieldPath: fit.fieldPath ?? [],
+    roleName: "value",
+    text: String(parcelIndex + 1),
+    x: 6,
+    y: 10,
+    anchor: "middle",
+  });
+  const slot = withContainer(base, fit.container!);
+  const measured = measureSlotForPaint(collector, slot);
+  if (!measured) {
+    return null;
   }
-  if (measured.value.profile === "generic") {
+  if (measured.profile === "generic") {
     return (
       <GenericCargoRawText
         slot={slot}
         fill={tokens.color.text}
-        style={measured.value.style}
-        run={measured.value.layout.lines[0]?.run}
+        style={measured.style}
+        run={measured.layout.lines[0]?.run}
       />
     );
   }

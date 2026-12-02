@@ -1,4 +1,4 @@
-import { CoordinationLabel } from "./CoordinationLabel";
+import { StockLabel } from "../../primitives/StockLabel";
 import { CoordinationContextLabels } from "./CoordinationContextLabels/CoordinationContextLabels";
 import { CoordinationLabelsPlacesLayer } from "./CoordinationLabelsPlacesLayer/CoordinationLabelsPlacesLayer";
 import { CoordinationLabelsTeamsLayer } from "./CoordinationLabelsTeamsLayer/CoordinationLabelsTeamsLayer";
@@ -16,7 +16,7 @@ export function CoordinationLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <CoordinationLabel
+      <StockLabel
         text={frame >= 108 ? input.planLabels.agreed : input.planLabels.initial}
         x={50}
         y={60}

@@ -1,7 +1,8 @@
-import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
-import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { useTextFitCollector } from "../../../textFit/TextFitCollectorContext";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GenericCargoRawText } from "../GenericCargoRawText";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCargoRawSlot } from "../getCargoTextFit";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -10,37 +11,38 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-function _formatIssues(
-  issues: ReadonlyArray<{ item: string; slotId: string; reason: string }>,
-): string {
-  return issues
-    .map((issue) => {
-      return `${issue.item}/${issue.slotId}: ${issue.reason}`;
-    })
-    .join("\n");
-}
-
 /**
- * Renders one checked parcel legend numeral while keeping Classic SVG
- * attributes byte-identical.
+ * Renders one parcel legend numeral while keeping Classic SVG attributes
+ * byte-identical.
  */
 export function CargoParcelLegendOrdinal({
   index,
   accent,
   tokens,
 }: Readonly<Props>): ReactNode {
-  const slot = useStockRawTextSlot(`parcels.${index}.legendOrdinal`);
-  const measured = getStockTextLayoutFromSlot(slot);
-  if (!measured.ok) {
-    throw new Error(_formatIssues(measured.issues));
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const slot = getCargoRawSlot({
+    theme,
+    slotId: `parcels.${index}.legendOrdinal`,
+    fieldPath: ["parcels", index],
+    roleName: "secondary",
+    text: String(index + 1),
+    x: 40 + index * 230,
+    y: 505,
+    anchor: "start",
+  });
+  const measured = measureSlotForPaint(collector, slot);
+  if (!measured) {
+    return null;
   }
-  if (measured.value.profile === "generic") {
+  if (measured.profile === "generic") {
     return (
       <GenericCargoRawText
         slot={slot}
         fill={accent}
-        style={measured.value.style}
-        run={measured.value.layout.lines[0]?.run}
+        style={measured.style}
+        run={measured.layout.lines[0]?.run}
       />
     );
   }

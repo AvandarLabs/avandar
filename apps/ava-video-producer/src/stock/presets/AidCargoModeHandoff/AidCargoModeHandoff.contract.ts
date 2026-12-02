@@ -30,6 +30,7 @@ export const aidCargoModeHandoffContract = {
   controls,
   textLayout: createStockTextLayoutContract({
     structuralSchema: inputSchema,
+    isRenderDriven: true,
     getSlots: getAidCargoModeHandoffTextSlots,
   }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,

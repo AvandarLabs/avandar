@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CoordinationLabel } from "../CoordinationLabel";
+import { StockLabel } from "../../../primitives/StockLabel";
 import { getCoordinationRequestCardFit } from "../getCoordinationTextFit";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
@@ -12,7 +12,7 @@ export function CoordinationRequestLabel({
 }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   return (
-    <CoordinationLabel
+    <StockLabel
       text={place.requestLabel}
       x={40}
       y={174 + 108 * index}

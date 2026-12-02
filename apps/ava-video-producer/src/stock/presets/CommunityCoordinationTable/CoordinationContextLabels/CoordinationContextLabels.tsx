@@ -1,4 +1,4 @@
-import { CoordinationLabel } from "../CoordinationLabel";
+import { StockLabel } from "../../../primitives/StockLabel";
 import { getCoordinationLabelFit } from "../getCoordinationTextFit";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
@@ -11,7 +11,7 @@ export function CoordinationContextLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      <CoordinationLabel
+      <StockLabel
         text={input.communityLabel}
         x={340}
         y={530}
@@ -20,7 +20,7 @@ export function CoordinationContextLabels({
         maxLines={2}
         fit={getCoordinationLabelFit("communityLabel", ["communityLabel"])}
       />
-      <CoordinationLabel
+      <StockLabel
         text={input.scenarioCaption}
         x={40}
         y={579}
