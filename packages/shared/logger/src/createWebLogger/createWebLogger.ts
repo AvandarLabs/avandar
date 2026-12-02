@@ -65,6 +65,88 @@ function _makeLogHeading(logType: "WARN" | "LOG", caller: LogCaller): string {
   return caller.location ? `${baseHeading} [${caller.location}]` : baseHeading;
 }
 
+function _getCallerFromConfig(callerName: string | undefined): LogCaller {
+  if (callerName) {
+    return { fnName: callerName, location: "" };
+  }
+  const stack = _getFunctionsFromLoggerStack(new Error().stack ?? "");
+  return stack[0]!;
+}
+
+function _emitStyledConsoleMessage({
+  method,
+  logType,
+  headerBg,
+  callerName,
+  styledMsgTemplate,
+  trailingSpace,
+  args,
+}: Readonly<{
+  method: "warn" | "log";
+  logType: "WARN" | "LOG";
+  headerBg: string;
+  callerName: string | undefined;
+  styledMsgTemplate: string;
+  trailingSpace: string;
+  args: readonly unknown[];
+}>): void {
+  const caller = _getCallerFromConfig(callerName);
+  const styles = [
+    `background: ${headerBg}; ${LOG_HEADER_STYLES}`,
+    args.length > 1 ? LOG_BODY_STYLES : `font-size: ${LOG_BODY_FONT_SIZE};`,
+  ];
+  const logHeading = _makeLogHeading(logType, caller);
+  console[method](
+    `${logHeading}\n${styledMsgTemplate}${trailingSpace}`,
+    ...styles,
+    ...args,
+  );
+}
+
+function _buildLoggerOutputMethods(
+  opts: Readonly<{
+    state: { enabled: boolean };
+    suppressConsoleLog: boolean;
+    callerName: string | undefined;
+    styledMsgTemplate: string;
+  }>,
+): Pick<ILogger, "error" | "warn" | "log"> {
+  const { state, suppressConsoleLog, callerName, styledMsgTemplate } = opts;
+  return {
+    error: (error: unknown, extraData?: unknown): void => {
+      if (state.enabled) {
+        console.error(error, extraData);
+      }
+    },
+    warn: (...args: unknown[]): void => {
+      if (state.enabled) {
+        _emitStyledConsoleMessage({
+          method: "warn",
+          logType: "WARN",
+          headerBg: "#f6db6d",
+          callerName,
+          styledMsgTemplate,
+          trailingSpace: "",
+          args,
+        });
+      }
+    },
+    log: (...args: unknown[]): void => {
+      if (state.enabled && !suppressConsoleLog) {
+        _emitStyledConsoleMessage({
+          method: "log",
+          logType: "LOG",
+          headerBg: "#d5f5fa",
+          callerName,
+          styledMsgTemplate,
+          trailingSpace: " ",
+          args,
+        });
+      }
+    },
+  };
+}
+
 /**
  * Creates a new logger instance.
  *
@@ -89,94 +171,26 @@ export function createWebLogger(config?: {
   const styledMsgTemplate = loggerName ? `%c [${loggerName}] %s` : "%c %s";
   const state = { enabled };
 
-  const getCaller = (): LogCaller => {
-    if (callerName) {
-      return { fnName: callerName, location: "" };
-    }
-
-    const stack = _getFunctionsFromLoggerStack(new Error().stack ?? "");
-    const caller = stack[0]!;
-    return caller;
-  };
-
   return {
     isEnabled: (): boolean => {
       return state.enabled;
     },
-
     setEnabled: (newEnabledState: boolean): ILogger => {
-      return createWebLogger({
-        ...config,
-        enabled: newEnabledState,
-      });
+      return createWebLogger({ ...config, enabled: newEnabledState });
     },
-
     setCallerName: (newCallerName: string): ILogger => {
-      return createWebLogger({
-        ...config,
-        callerName: newCallerName,
-      });
+      return createWebLogger({ ...config, callerName: newCallerName });
     },
-
     appendName: (name: string): ILogger => {
       const newLoggerName = loggerName ? `${loggerName}:${name}` : name;
-      return createWebLogger({
-        ...config,
-        loggerName: newLoggerName,
-      });
+      return createWebLogger({ ...config, loggerName: newLoggerName });
     },
-
-    /**
-     * Logs an error to the console.
-     *
-     * @param error - The error to log. It can technically be of any type
-     * because javascript lets you `throw` anything, even primitive types.
-     * @param extraData - Optional extra data to log.
-     */
-    error: (error: unknown, extraData?: unknown): void => {
-      if (!state.enabled) {
-        return;
-      }
-      console.error(error, extraData);
-    },
-
-    /**
-     * Logs a warning to the console.
-     *
-     * @param message - The message to log.
-     * @param extraData - Optional extra data to log.
-     */
-    warn: (...args: unknown[]): void => {
-      if (!state.enabled) {
-        return;
-      }
-
-      const caller = getCaller();
-      const styles = [
-        `background: #f6db6d; ${LOG_HEADER_STYLES}`,
-        args.length > 1 ? LOG_BODY_STYLES : `font-size: ${LOG_BODY_FONT_SIZE};`,
-      ];
-      const logHeading = _makeLogHeading("WARN", caller);
-      console.warn(`${logHeading}\n${styledMsgTemplate}`, ...styles, ...args);
-    },
-
-    /**
-     * Logs a message to the console that is only visible if we are in
-     * dev mode. This also prints the function caller and location.
-     */
-    log: (...args: unknown[]): void => {
-      if (!state.enabled || suppressConsoleLog) {
-        return;
-      }
-
-      const caller = getCaller();
-      const styles = [
-        `background: #d5f5fa; ${LOG_HEADER_STYLES}`,
-        args.length > 1 ? LOG_BODY_STYLES : `font-size: ${LOG_BODY_FONT_SIZE};`,
-      ];
-      const logHeading = _makeLogHeading("LOG", caller);
-      console.log(`${logHeading}\n${styledMsgTemplate} `, ...styles, ...args);
-    },
+    ..._buildLoggerOutputMethods({
+      state,
+      suppressConsoleLog,
+      callerName,
+      styledMsgTemplate,
+    }),
   };
 }
 
