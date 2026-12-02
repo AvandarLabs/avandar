@@ -26,13 +26,11 @@ type Props = {
   onCreate: () => void;
 };
 
-/**
- * The last step of learning a dictionary: name it, check what will be
- * saved, and create it. Creating needs a connection; every step before it
- * works offline.
- */
-export function SaveStep(props: Readonly<Props>): ReactNode {
-  const { proposal, labels, dispatch } = props;
+function useSaveDraftValidation(
+  proposal: DictionaryProposal.T,
+  labels: DictionaryProposal.Labels,
+  name: string,
+) {
   const draft = useMemo(() => {
     return DictionaryProposal.toDraft({ proposal, labels });
   }, [proposal, labels]);
@@ -40,7 +38,22 @@ export function SaveStep(props: Readonly<Props>): ReactNode {
     return DataDictionary.findDraftIssues(draft);
   }, [draft]);
   const canCreate =
-    issues.length === 0 && draft.entries.length > 0 && props.name.trim() !== "";
+    issues.length === 0 && draft.entries.length > 0 && name.trim() !== "";
+  return { draft, issues, canCreate };
+}
+
+/**
+ * The last step of learning a dictionary: name it, check what will be
+ * saved, and create it. Creating needs a connection; every step before it
+ * works offline.
+ */
+export function SaveStep(props: Readonly<Props>): ReactNode {
+  const { proposal, labels, dispatch } = props;
+  const { draft, issues, canCreate } = useSaveDraftValidation(
+    proposal,
+    labels,
+    props.name,
+  );
 
   return (
     <>

@@ -165,6 +165,24 @@ function _dispatchReadAndFindMatches(
   }
 }
 
+function _getReadableDatasetIds(
+  datasets: readonly ReadableDataset[],
+): Dataset.Id[] {
+  return datasets.map(({ dataset }) => {
+    return dataset.id;
+  });
+}
+
+function useLatestStateRef(
+  state: NewDictionaryState,
+): RefObject<NewDictionaryState> {
+  const latestStateRef = useRef(state);
+  useEffect(() => {
+    latestStateRef.current = state;
+  }, [state]);
+  return latestStateRef;
+}
+
 /**
  * Reads datasets and, once they are read, asks the suggestion model which
  * of their columns mean the same thing. Online, the first such request opens
@@ -178,10 +196,7 @@ function useReadWithMatches(options: ReadOptions): {
   const { state, dispatch, suggestions } = options;
   const { t } = useLingui();
   const isMountedRef = useIsMounted();
-  const latestStateRef = useRef(state);
-  useEffect(() => {
-    latestStateRef.current = state;
-  }, [state]);
+  const latestStateRef = useLatestStateRef(state);
   const matches = useMeaningMatches({
     requestReply: suggestions.requestReply,
     model: suggestions.model,
@@ -194,18 +209,15 @@ function useReadWithMatches(options: ReadOptions): {
   const [read, isReading] = useReadDatasets({
     onRead: (proposal, datasets) => {
       const firstName = datasets[0]?.dataset.name ?? "";
+      const ids = _getReadableDatasetIds(datasets);
+      const isCurrent =
+        isMountedRef.current &&
+        isSameDatasetSet(latestStateRef.current.pickedDatasetIds, ids);
       _dispatchReadAndFindMatches({
         ...options,
         proposal,
         datasets,
-        isCurrent:
-          isMountedRef.current &&
-          isSameDatasetSet(
-            latestStateRef.current.pickedDatasetIds,
-            datasets.map(({ dataset }) => {
-              return dataset.id;
-            }),
-          ),
+        isCurrent,
         defaultName: t`${firstName} values`,
         findMatches: matches.findMatches,
       });
@@ -214,9 +226,7 @@ function useReadWithMatches(options: ReadOptions): {
       if (isMountedRef.current) {
         dispatch({
           type: "read_failed",
-          datasetIds: datasets.map(({ dataset }) => {
-            return dataset.id;
-          }),
+          datasetIds: _getReadableDatasetIds(datasets),
         });
       }
     },
@@ -288,6 +298,36 @@ function useReadPicked(
   };
 }
 
+function useCreateDictionaryAction(
+  state: NewDictionaryState,
+  sources: Readonly<NewDictionarySources>,
+): {
+  createDictionary: () => void;
+  isCreating: boolean;
+  applyTargets: readonly ApplyTarget[];
+} {
+  const [userProfile] = useCurrentUserProfile();
+  const [create, isCreating] = useCreateDictionary();
+  const applyTargets = _getApplyTargets(state, sources);
+  const isCreatingRef = useRef(false);
+  useEffect(() => {
+    if (!isCreating) {
+      isCreatingRef.current = false;
+    }
+  }, [isCreating]);
+  return {
+    createDictionary: _makeCreateDictionary({
+      state,
+      userProfile,
+      applyTargets,
+      create,
+      isCreatingRef,
+    }),
+    isCreating,
+    applyTargets,
+  };
+}
+
 /**
  * Connects the create flow's state to everything outside it: reading the
  * picked datasets, meaning matches, label and description suggestions, and
@@ -299,7 +339,6 @@ export function useNewDictionaryFlow(
   options: Readonly<FlowOptions>,
 ): NewDictionaryFlow {
   const { state, dispatch, sources } = options;
-  const [userProfile] = useCurrentUserProfile();
   const suggestions = useDictionarySuggestions({
     consent: state.suggestionConsent,
     onConsentDecided: (isApproved) => {
@@ -322,14 +361,8 @@ export function useNewDictionaryFlow(
     dispatch,
   });
   const readPicked = useReadPicked({ state, sources, read: reading.read });
-  const [create, isCreating] = useCreateDictionary();
-  const applyTargets = _getApplyTargets(state, sources);
-  const isCreatingRef = useRef(false);
-  useEffect(() => {
-    if (!isCreating) {
-      isCreatingRef.current = false;
-    }
-  }, [isCreating]);
+  const creation = useCreateDictionaryAction(state, sources);
+
   return {
     suggestionAvailability: suggestions.availability,
     readPickedDatasets: readPicked,
@@ -339,14 +372,6 @@ export function useNewDictionaryFlow(
     getLabelsBlockReason: labels.getLabelsBlockReason,
     suggestingCodeListKey: labels.suggestingCodeListKey,
     descriptions,
-    createDictionary: _makeCreateDictionary({
-      state,
-      userProfile,
-      applyTargets,
-      create,
-      isCreatingRef,
-    }),
-    isCreating,
-    applyTargets,
+    ...creation,
   };
 }

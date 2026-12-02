@@ -110,7 +110,7 @@ describe("ReviewColumnsStep", () => {
   it("keeps a row in the same place when its kind changes", () => {
     const { rerenderWith } = _renderStep();
     const orderBefore = _entryNamesInOrder();
-    for (const kind of ["ordered", "text", "number", "categorical"] as const) {
+    (["ordered", "text", "number", "categorical"] as const).forEach((kind) => {
       rerenderWith({
         proposal: DictionaryProposal.setEntryKind(TWO_DATASETS, {
           entryKey: _keyOf(TWO_DATASETS, "hosp_yn"),
@@ -118,7 +118,7 @@ describe("ReviewColumnsStep", () => {
         }),
       });
       expect(_entryNamesInOrder()).toEqual(orderBefore);
-    }
+    });
   });
 
   it("shows the columns an entry came from in their own column", () => {
