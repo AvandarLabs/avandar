@@ -211,6 +211,30 @@ function _mergeSpans(spans: AnnotatedSpan[]): AnnotatedSpan[] {
   }, []);
 }
 
+function _spanToSegment(span: AnnotatedSpan): SqlDisplaySegment | undefined {
+  if (span.kind === "dataset" && span.datasetId && span.datasetLabel) {
+    return {
+      kind: "dataset",
+      datasetId: span.datasetId,
+      label: span.datasetLabel,
+      raw: span.raw,
+      start: span.start,
+      end: span.end,
+    };
+  }
+  if (span.kind === "column" && span.columnName) {
+    return {
+      kind: "column",
+      name: span.columnName,
+      label: span.columnName,
+      raw: span.raw,
+      start: span.start,
+      end: span.end,
+    };
+  }
+  return undefined;
+}
+
 function _spansToSegments(
   sql: string,
   spans: AnnotatedSpan[],
@@ -232,24 +256,9 @@ function _spansToSegments(
           value: sql.slice(acc.cursor, span.start),
         });
       }
-      if (span.kind === "dataset" && span.datasetId && span.datasetLabel) {
-        acc.segments.push({
-          kind: "dataset",
-          datasetId: span.datasetId,
-          label: span.datasetLabel,
-          raw: span.raw,
-          start: span.start,
-          end: span.end,
-        });
-      } else if (span.kind === "column" && span.columnName) {
-        acc.segments.push({
-          kind: "column",
-          name: span.columnName,
-          label: span.columnName,
-          raw: span.raw,
-          start: span.start,
-          end: span.end,
-        });
+      const segment = _spanToSegment(span);
+      if (segment) {
+        acc.segments.push(segment);
       }
       acc.cursor = span.end;
       return acc;

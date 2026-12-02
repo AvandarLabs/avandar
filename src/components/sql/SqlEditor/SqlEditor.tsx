@@ -37,59 +37,50 @@ export type SqlEditorProps = {
   "data-testid"?: string;
 };
 
-/**
- * SQL editor with dataset/column pills and `@` autocomplete for mentions.
- * The document always stores canonical SQL (dataset ids, quoted columns).
- */
-export function SqlEditor({
-  value,
-  onChange,
-  catalog,
-  readOnly = false,
-  minRows = 6,
-  onPillClick,
-  onEditorReady,
-  "data-testid": dataTestId,
-}: SqlEditorProps): ReactNode {
+function _buildCatalogExtensionList(options: {
+  getCatalog: () => SqlDisplayCatalog;
+  readOnly: boolean;
+  onPillClickRef: React.MutableRefObject<
+    ((info: SqlPillClickInfo) => void) | undefined
+  >;
+}): Extension[] {
+  const { getCatalog, readOnly, onPillClickRef } = options;
+  return [
+    createSqlDisplayCodeMirrorExtension(getCatalog, {
+      editable: !readOnly,
+      onPillClick: (info) => {
+        onPillClickRef.current?.(info);
+      },
+    }),
+    ...(readOnly ? [] : [createSqlMentionExtension(getCatalog)]),
+  ];
+}
+
+function useSqlEditorExtensions(options: {
+  catalog: SqlDisplayCatalog;
+  readOnly: boolean;
+  onPillClick?: (info: SqlPillClickInfo) => void;
+  editorView: EditorView | undefined;
+}): Extension[] {
+  const { catalog, readOnly, onPillClick, editorView } = options;
   const catalogRef = useRef(catalog);
   catalogRef.current = catalog;
   const onPillClickRef = useRef(onPillClick);
   onPillClickRef.current = onPillClick;
-
-  const [editorView, setEditorView] = useState<EditorView | undefined>(
-    undefined,
-  );
-
   const catalogCompartment = useMemo(() => {
     return new Compartment();
   }, []);
-
   const buildCatalogExtensions = useMemo(() => {
     return (): Extension[] => {
-      const getCatalog = (): SqlDisplayCatalog => {
-        return catalogRef.current;
-      };
-      const pillsEditable = !readOnly;
-      return [
-        createSqlDisplayCodeMirrorExtension(getCatalog, {
-          editable: pillsEditable,
-          onPillClick: (info) => {
-            onPillClickRef.current?.(info);
-          },
-        }),
-        ...(readOnly ? [] : [createSqlMentionExtension(getCatalog)]),
-      ];
+      return _buildCatalogExtensionList({
+        getCatalog: () => {
+          return catalogRef.current;
+        },
+        readOnly,
+        onPillClickRef,
+      });
     };
   }, [readOnly]);
-
-  const extensions = useMemo(() => {
-    return [
-      sql(),
-      catalogCompartment.of(buildCatalogExtensions()),
-      EditorView.lineWrapping,
-      EditorState.readOnly.of(readOnly),
-    ];
-  }, [buildCatalogExtensions, catalogCompartment, readOnly]);
 
   useEffect(
     function reconfigureCatalogExtensions() {
@@ -103,12 +94,45 @@ export function SqlEditor({
     [buildCatalogExtensions, catalog, catalogCompartment, editorView],
   );
 
-  const minHeightPx = minRows * LINE_HEIGHT_PX + 16;
+  return useMemo(() => {
+    return [
+      sql(),
+      catalogCompartment.of(buildCatalogExtensions()),
+      EditorView.lineWrapping,
+      EditorState.readOnly.of(readOnly),
+    ];
+  }, [buildCatalogExtensions, catalogCompartment, readOnly]);
+}
+
+/**
+ * SQL editor with dataset/column pills and `@` autocomplete for mentions.
+ * The document always stores canonical SQL (dataset ids, quoted columns).
+ */
+export function SqlEditor(props: SqlEditorProps): ReactNode {
+  const {
+    value,
+    onChange,
+    catalog,
+    readOnly = false,
+    minRows = 6,
+    onPillClick,
+    onEditorReady,
+    "data-testid": dataTestId,
+  } = props;
+  const [editorView, setEditorView] = useState<EditorView | undefined>(
+    undefined,
+  );
+  const extensions = useSqlEditorExtensions({
+    catalog,
+    readOnly,
+    onPillClick,
+    editorView,
+  });
 
   return (
     <div
       className={clsx(css.root, readOnly && css.rootReadOnly)}
-      style={{ minHeight: minHeightPx }}
+      style={{ minHeight: minRows * LINE_HEIGHT_PX + 16 }}
       data-testid={dataTestId}
     >
       <CodeMirror
