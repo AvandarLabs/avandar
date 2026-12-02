@@ -127,11 +127,35 @@ function _resolveSelectedColumnsFromIds(params: {
     .filter(isNonNullish);
 }
 
+type QueryColumnMultiSelectOptions = {
+  isLoading: boolean;
+  selectableOptions: ComboboxItem[];
+  queryColumnLookup: Map<QueryColumn.Id, QueryColumn.T>;
+  matchColumnFilter: OptionsFilter;
+  selectedColumnIds: QueryColumn.Id[];
+};
+
+type OwnMultiSelectPropKeys =
+  | "label"
+  | "placeholder"
+  | "dataSourceId"
+  | "sourceCatalog"
+  | "value"
+  | "defaultValue"
+  | "onChange";
+
+type SplitMultiSelectProps = {
+  own: Pick<Props, OwnMultiSelectPropKeys> & {
+    disabledProp: Props["disabled"];
+  };
+  restMultiSelectProps: Omit<Props, OwnMultiSelectPropKeys | "disabled">;
+};
+
 function useQueryColumnMultiSelectOptions(params: {
   dataSourceId: QueryDataSource.TypedId | undefined;
   sourceCatalog: SourceColumnCatalog | undefined;
   currentSelectedColumns: readonly QueryColumn.T[];
-}) {
+}): QueryColumnMultiSelectOptions {
   const { dataSourceId, sourceCatalog, currentSelectedColumns } = params;
   const fallbackCatalog = useSourceColumnCatalog(
     sourceCatalog ? undefined : dataSourceId,
@@ -171,7 +195,7 @@ function useQueryColumnMultiSelectOptions(params: {
   };
 }
 
-function _splitMultiSelectProps(props: Props) {
+function _splitMultiSelectProps(props: Props): SplitMultiSelectProps {
   const {
     label,
     placeholder,
@@ -198,6 +222,7 @@ function _splitMultiSelectProps(props: Props) {
   };
 }
 
+/** Multi-select combobox for picking columns from a Data Explorer source. */
 export function QueryColumnMultiSelect(props: Props): JSX.Element {
   const { own, restMultiSelectProps } = _splitMultiSelectProps(props);
   const { t } = useLingui();

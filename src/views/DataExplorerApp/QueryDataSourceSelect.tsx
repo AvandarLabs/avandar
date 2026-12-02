@@ -45,10 +45,31 @@ function useDatasetSourceGroupLabels(): Record<
   }, [t]);
 }
 
+type DatasetSelectOption = {
+  value: QueryDataSourceId;
+  label: string;
+  disabled: boolean;
+};
+
+type QueryDataSourceCatalog = {
+  datasets: Dataset.T[] | undefined;
+  concepts: Concept.T[] | undefined;
+  dataSources: QueryDataSource[];
+  unqueryableOfflineIds: Set<QueryDataSourceId>;
+};
+
+type QueryDataSourceSelectState = {
+  currentDataSource: QueryDataSource | null;
+  setCurrentDataSource: (value: QueryDataSource | null) => void;
+  dataSources: QueryDataSource[];
+  dataSourceOptions: SelectData<QueryDataSourceId>;
+  unqueryableOfflineIds: Set<QueryDataSourceId>;
+};
+
 function _buildDatasetSelectOptions(
   datasets: readonly Dataset.T[],
   unqueryableOfflineIds: ReadonlySet<QueryDataSourceId>,
-) {
+): DatasetSelectOption[] {
   return datasets.map((dataset) => {
     const id = dataset.id as QueryDataSourceId;
     return {
@@ -104,7 +125,7 @@ function _buildGroupedDataSourceOptions(params: {
   ];
 }
 
-function useQueryDataSourceCatalog() {
+function useQueryDataSourceCatalog(): QueryDataSourceCatalog {
   const workspace = useCurrentWorkspace();
   const isOnline = useIsOnline();
   const [userProfile] = useCurrentUserProfile();
@@ -147,7 +168,7 @@ function useQueryDataSourceCatalog() {
 
 function useQueryDataSourceSelectState(
   props: Pick<Props, "value" | "defaultValue" | "onChange">,
-) {
+): QueryDataSourceSelectState {
   const { t } = useLingui();
   const groupLabels = useDatasetSourceGroupLabels();
   const isControlled = props.value !== undefined;

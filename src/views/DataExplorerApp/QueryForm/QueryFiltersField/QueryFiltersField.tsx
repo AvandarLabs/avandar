@@ -86,7 +86,25 @@ function useFilterableColumns(
   return { filterableColumns, columnTypes, fields };
 }
 
-function useQueryFiltersBuilderConfig(columnTypes: QueryFilterColumnTypes) {
+type FilterOperator = ReturnType<
+  typeof QueryFilterOperator.getDefaultForDataType
+>;
+
+type QueryFiltersBuilderConfig = {
+  combinators: Array<{ name: string; label: string }>;
+  translations: {
+    addRule: { label: string };
+    addGroup: { label: string };
+  };
+  getOperators: (
+    field: string,
+  ) => Array<{ name: FilterOperator; label: FilterOperator }>;
+  getDefaultOperator: (field: string) => FilterOperator;
+};
+
+function useQueryFiltersBuilderConfig(
+  columnTypes: QueryFilterColumnTypes,
+): QueryFiltersBuilderConfig {
   const { t } = useLingui();
 
   // Every prop `QueryBuilder` receives is memoized: it fans them out to each

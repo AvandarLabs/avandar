@@ -8,7 +8,14 @@ import { DataExplorerDeleteDatasetMenuItem } from "@/views/DataExplorerApp/DataE
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { ReactNode } from "react";
 
-function useOpenDatasetMenuActions() {
+type OpenDatasetMenuActions = {
+  saveOverDataset: ReturnType<typeof VirtualDatasetClient.useUpdate>[0];
+  isSavingOver: boolean;
+  deleteDataset: ReturnType<typeof DatasetClient.useFullDelete>[0];
+  isDeletingDataset: boolean;
+};
+
+function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
   const { t } = useLingui();
   const dispatch = DataExplorerStateManager.useDispatch();
   const [saveOverDataset, isSavingOver] = VirtualDatasetClient.useUpdate({

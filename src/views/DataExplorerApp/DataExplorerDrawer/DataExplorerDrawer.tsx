@@ -42,7 +42,14 @@ type Props = {
   chartRef: RefObject<HTMLElement | null>;
 };
 
-function useDataExplorerDrawerState(props: Props) {
+type DataExplorerDrawerState = {
+  disclosure: ReturnType<typeof useDrawerDisclosure>;
+  queryEditorMode: QueryEditorMode;
+  railProps: ComponentProps<typeof DataExplorerDrawerRail>;
+  vizPanelProps: ComponentProps<typeof DataExplorerDrawerVizPanel>;
+};
+
+function useDataExplorerDrawerState(props: Props): DataExplorerDrawerState {
   const [{ vizConfig, isStructuredQueryInSync }, dispatch] =
     DataExplorerStateManager.useContext();
   const disclosure = useDrawerDisclosure();

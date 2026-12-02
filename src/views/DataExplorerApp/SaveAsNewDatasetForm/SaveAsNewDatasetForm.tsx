@@ -10,7 +10,9 @@ import { DataGrid } from "@/lib/ui/viz/DataGrid";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import css from "@/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.module.css";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { FormType } from "@avandar/ui/hooks";
 import type { UnknownDataFrame } from "@avandar/utils";
+import type { FormEvent } from "react";
 
 type Props = {
   queryResultData: UnknownDataFrame;
@@ -20,7 +22,19 @@ type Props = {
   onSaveSuccess: () => void;
 };
 
-function _createVirtualDatasetColumns(columns: readonly QueryResult.Column[]) {
+type VirtualDatasetColumnPayload = Parameters<
+  ReturnType<typeof DatasetClient.useInsertVirtualDataset>[0]
+>[0]["columns"][number];
+
+type SaveAsNewDatasetFormState = {
+  form: FormType<{ datasetName: string }>;
+  onSubmit: (event?: FormEvent<HTMLFormElement>) => void;
+  isSavingNewDataset: boolean;
+};
+
+function _createVirtualDatasetColumns(
+  columns: readonly QueryResult.Column[],
+): VirtualDatasetColumnPayload[] {
   return columns.map((col, idx) => {
     return {
       original_name: col.name,
@@ -38,7 +52,7 @@ function _createVirtualDatasetColumns(columns: readonly QueryResult.Column[]) {
 
 function useSaveAsNewDatasetForm(
   props: Pick<Props, "columns" | "rawSql" | "onSaveSuccess">,
-) {
+): SaveAsNewDatasetFormState {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
   const [saveNewDataset, isSavingNewDataset] =
@@ -75,6 +89,9 @@ function useSaveAsNewDatasetForm(
   return { form, onSubmit, isSavingNewDataset };
 }
 
+/**
+ * Form and preview grid for saving the current SQL query as a virtual dataset.
+ */
 export function SaveAsNewDatasetForm({
   queryResultData,
   columns,

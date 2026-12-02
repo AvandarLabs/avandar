@@ -3,6 +3,7 @@ import { makeQueryFilterGroupFromLibraryGroup } from "@/views/DataExplorerApp/Qu
 import type { QueryFilterColumnTypes } from "$/models/queries/StructuredQuery/QueryFilter.types";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { LibraryGroup } from "@/views/DataExplorerApp/QueryForm/QueryFiltersField/filterTreeConversionHelpers/filterTreeConversionHelpers";
+import type { RefObject } from "react";
 
 /** Milliseconds of quiet before a typed value is committed upward. */
 const COMMIT_DEBOUNCE_MS = 300;
@@ -74,10 +75,15 @@ function useDebouncedCommitTimer(): DebouncedTimer {
   return { cancel, schedule };
 }
 
+type LatestCommitInputs = {
+  columnTypesRef: RefObject<QueryFilterColumnTypes>;
+  onChangeRef: RefObject<Options["onChange"]>;
+};
+
 function useLatestCommitInputs(
   columnTypes: QueryFilterColumnTypes,
   onChange: Options["onChange"],
-) {
+): LatestCommitInputs {
   // Latest-value refs. A commit scheduled 300ms ago must still convert against
   // the current column types and call the current handler, so neither can be
   // captured in the timer's closure.
@@ -90,7 +96,9 @@ function useLatestCommitInputs(
   return { columnTypesRef, onChangeRef };
 }
 
-function useCommittedBaseline(initialValue: StructuredQuery.FilterGroup) {
+function useCommittedBaseline(
+  initialValue: StructuredQuery.FilterGroup,
+): Pick<DebouncedFilterCommit, "getLastCommitted" | "setLastCommitted"> {
   const committedRef = useRef<StructuredQuery.FilterGroup>(initialValue);
   const getLastCommitted = useCallback(() => {
     return committedRef.current;

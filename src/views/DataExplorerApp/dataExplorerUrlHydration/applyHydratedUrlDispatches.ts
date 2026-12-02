@@ -11,10 +11,12 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { ParsedUrlState } from "@/views/DataExplorerApp/DataExplorerUrlState";
 
+/** Dispatch action map returned by `DataExplorerStateManager.useDispatch`. */
 export type DataExplorerDispatch = ReturnType<
   typeof DataExplorerStateManager.useDispatch
 >;
 
+/** Loaded datasets, columns, and attributes needed to hydrate URL state. */
 export type UrlSyncSourceData = {
   datasets: Dataset.T[] | undefined;
   allDatasetColumns: DatasetColumn.T[] | undefined;

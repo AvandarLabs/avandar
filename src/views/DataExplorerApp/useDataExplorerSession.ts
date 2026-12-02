@@ -114,7 +114,7 @@ function _buildExplorerProjections(params: {
   query: ReturnType<typeof DataExplorerStateManager.useState>["query"];
   savableSql: string | undefined;
   resultColumns: readonly QueryResult.Column[] | undefined;
-}) {
+}): ReturnType<typeof makeProjectionDescriptorsFromSql> {
   const structured = params.isStructuredQueryInSync
     ? makeProjectionDescriptorsFromStructuredQuery(params.query)
     : [];
@@ -155,7 +155,7 @@ function useExplorerColumnSchema(params: {
   savableSql: string | undefined;
   isLoadingResults: boolean;
   queryResults: ReturnType<typeof useDataQuery>[0];
-}) {
+}): Pick<DataExplorerSession, "queryResultColumns" | "columnCodes"> {
   const state = DataExplorerStateManager.useState();
   const workspace = useCurrentWorkspace();
   const { savableSql, isLoadingResults, queryResults } = params;
@@ -211,7 +211,10 @@ function useExplorerNuxFacts(
   }, []);
 }
 
-function useExplorerQueryRun() {
+function useExplorerQueryRun(): Pick<
+  DataExplorerSession,
+  "queryResults" | "isLoadingResults"
+> {
   const state = DataExplorerStateManager.useState();
   const dispatch = DataExplorerStateManager.useDispatch();
   const workspace = useCurrentWorkspace();
@@ -247,7 +250,14 @@ function useExplorerPresentation(params: {
   isLoadingResults: boolean;
   queryResultColumns: readonly QueryResult.ColumnWithId[];
   savableSql: string | undefined;
-}) {
+}): Pick<
+  DataExplorerSession,
+  | "queryResultData"
+  | "pluginContext"
+  | "pluginBridge"
+  | "dateColumns"
+  | "chartInput"
+> {
   const { vizConfig } = DataExplorerStateManager.useState();
   const { queryResults, isLoadingResults, queryResultColumns, savableSql } =
     params;
@@ -278,6 +288,7 @@ function useExplorerPresentation(params: {
   };
 }
 
+/** Derived state, query results, and handlers for a Data Explorer session. */
 export type DataExplorerSession = {
   state: ReturnType<typeof DataExplorerStateManager.useState>;
   workspace: ReturnType<typeof useCurrentWorkspace>;

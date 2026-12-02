@@ -1,16 +1,17 @@
 import { Model } from "@avandar/models";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import { TestProviders, renderHook, screen } from "@/test-utils";
-import { DataExplorerApp } from "@/views/DataExplorerApp/DataExplorerApp";
+import { createElement } from "react";
+import { renderHook, screen } from "@/test-utils";
+import { ExplorerSessionTestWrapper } from "@/views/DataExplorerApp/__tests__/ExplorerSessionTestWrapper";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DataExplorerUrlSearch } from "@/views/DataExplorerApp/DataExplorerUrlState";
 import type { ReactNode } from "react";
 
+/** Shape serialized by the mocked BarChart component in URL restore tests. */
 export type BarChartProps = { xAxisKey: string; series: readonly unknown[] };
 
+/** Custom styling for the revenue series in styled bar chart fixtures. */
 export const STYLED_REVENUE_SERIES = {
   renderAs: "line",
   label: "Revenue trend",
@@ -88,32 +89,17 @@ export function renderExplorerSession({
     unknown
   >
 > {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
   return renderHook(
     () => {
       return DataExplorerStateManager.useContext();
     },
     {
       wrapper: ({ children }: { children: ReactNode }) => {
-        return (
-          <TestProviders>
-            <QueryClientProvider client={queryClient}>
-              <ChatPanelStateManager.Provider>
-                <DataExplorerStateManager.Provider>
-                  {children}
-                  <DataExplorerApp
-                    urlSearch={urlSearch}
-                    navigate={({ search }) => {
-                      onNavigate(search);
-                    }}
-                  />
-                </DataExplorerStateManager.Provider>
-              </ChatPanelStateManager.Provider>
-            </QueryClientProvider>
-          </TestProviders>
-        );
+        return createElement(ExplorerSessionTestWrapper, {
+          urlSearch,
+          onNavigate,
+          children,
+        });
       },
     },
   );

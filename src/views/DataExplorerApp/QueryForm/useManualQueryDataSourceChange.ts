@@ -4,13 +4,13 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { buildDataSourceCommitOptions } from "@/views/DataExplorerApp/makeExecutableQueryFromManualQuery/makeExecutableQueryFromManualQuery";
 import { shouldAutoLimitLargeDataset } from "@/views/DataExplorerApp/manualQueryLimit/manualQueryLimit";
 import { LARGE_DATASET_LIMIT_HINT_VISIBLE_MS } from "@/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint";
-import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource.types";
-import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery.types";
+import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
+import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ManualQueryFormHandlers } from "@/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryForm";
 
 type Result = {
-  onDataSourceChange: (dataSource: QueryDataSource | null) => void;
+  onDataSourceChange: (dataSource: QueryDataSource.T | null) => void;
   isLargeDatasetLimitHintVisible: boolean;
   dismissLargeDatasetLimitHint: () => void;
 };
@@ -57,9 +57,9 @@ function useLargeDatasetLimitHint(): {
 }
 
 function _shouldCheckDatasetRowCount(
-  dataSource: QueryDataSource | undefined,
-  query: PartialStructuredQuery,
-): dataSource is QueryDataSource {
+  dataSource: QueryDataSource.T | undefined,
+  query: StructuredQuery.Partial,
+): dataSource is QueryDataSource.T {
   return (
     dataSource !== undefined &&
     Model.isOfModelType(dataSource, "Dataset") &&
@@ -68,8 +68,8 @@ function _shouldCheckDatasetRowCount(
 }
 
 function _commitDataSourceWithRowCount(params: {
-  dataSource: QueryDataSource;
-  query: PartialStructuredQuery;
+  dataSource: QueryDataSource.T;
+  query: StructuredQuery.Partial;
   workspaceId: Workspace.Id;
   requestId: number;
   applyRequestIdRef: { current: number };
@@ -105,7 +105,7 @@ function _commitDataSourceWithRowCount(params: {
  * source and limit in one update so the first query is bounded.
  */
 export function useManualQueryDataSourceChange(opts: {
-  query: PartialStructuredQuery;
+  query: StructuredQuery.Partial;
   handlers: ManualQueryFormHandlers;
 }): Result {
   const { query, handlers } = opts;
@@ -122,7 +122,7 @@ export function useManualQueryDataSourceChange(opts: {
   }, []);
 
   const onDataSourceChange = useCallback(
-    (dataSource: QueryDataSource | null) => {
+    (dataSource: QueryDataSource.T | null) => {
       const requestId = applyRequestIdRef.current + 1;
       applyRequestIdRef.current = requestId;
       limitHint.hide();

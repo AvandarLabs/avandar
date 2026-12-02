@@ -20,7 +20,9 @@ type Props = {
 
 const OPEN_DATASET_TABS = ["saved", "import"] as const;
 
-function _getTabsClassNames(isShowingCatalog: boolean) {
+function _getTabsClassNames(
+  isShowingCatalog: boolean,
+): { root: string | undefined; panel: string | undefined } | undefined {
   return isShowingCatalog
     ? { root: css.tabsFill, panel: css.tabsFillPanel }
     : undefined;

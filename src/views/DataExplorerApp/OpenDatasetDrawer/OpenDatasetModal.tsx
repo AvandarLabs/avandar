@@ -8,6 +8,7 @@ import { OpenDatasetModalTabs } from "@/views/DataExplorerApp/OpenDatasetDrawer/
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
 import type { DataImportTabId } from "@/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs";
+import type { Dispatch, SetStateAction } from "react";
 
 type Props = {
   opened: boolean;
@@ -20,7 +21,18 @@ type Props = {
   onOpen: (info: OpenDatasetInfo, rawSql: string) => void;
 };
 
-function useOpenDatasetModalState(onOpen: Props["onOpen"]) {
+type OpenDatasetModalState = {
+  indicatorRemountKey: number;
+  bumpIndicatorRemountKey: () => void;
+  isShowingCatalog: boolean;
+  setModalTabId: Dispatch<SetStateAction<"saved" | "import">>;
+  setImportTabId: Dispatch<SetStateAction<DataImportTabId>>;
+  onImportSaved: (dataset: Dataset.T) => void;
+};
+
+function useOpenDatasetModalState(
+  onOpen: Props["onOpen"],
+): OpenDatasetModalState {
   // Bumped on each modal-enter transition (see `onEntered`) to remount the
   // Tabs indicator once the modal has laid out. Only the change matters, not
   // the value, so there's no need to reset it on close.

@@ -31,12 +31,31 @@ type Props = {
   isColumnSelectable?: (column: QueryColumnRead) => boolean;
 } & Omit<SelectProps<QueryColumnId>, "value" | "defaultValue" | "onChange">;
 
+type SingleSelectOptions = {
+  selectableOptions: Array<{ value: QueryColumnId; label: string }>;
+  queryColumnLookup: Map<QueryColumnId, QueryColumnRead>;
+};
+
+type OwnSingleSelectPropKeys =
+  | "label"
+  | "placeholder"
+  | "dataSourceId"
+  | "value"
+  | "defaultValue"
+  | "onChange"
+  | "isColumnSelectable";
+
+type SplitSingleSelectProps = {
+  own: Pick<Props, OwnSingleSelectPropKeys>;
+  selectProps: Omit<Props, OwnSingleSelectPropKeys>;
+};
+
 function _buildSingleSelectOptions(params: {
   datasetColumns: readonly DatasetColumn.T[] | undefined;
   conceptAttributes: readonly ConceptAttribute.T[] | undefined;
   currentSelectedColumn: QueryColumnRead | null;
   isColumnSelectable: ((column: QueryColumnRead) => boolean) | undefined;
-}) {
+}): SingleSelectOptions {
   const {
     datasetColumns,
     conceptAttributes,
@@ -76,7 +95,7 @@ function useSingleSelectColumnOptions(params: {
   dataSourceId: Model.TypedId<QueryDataSource> | undefined;
   currentSelectedColumn: QueryColumnRead | null;
   isColumnSelectable: ((column: QueryColumnRead) => boolean) | undefined;
-}) {
+}): SingleSelectOptions & { isLoading: boolean } {
   const { dataSourceId, currentSelectedColumn, isColumnSelectable } = params;
   const [datasetColumns, isLoadingDatasetColumns] =
     DatasetColumnClient.useGetAll({
@@ -134,7 +153,7 @@ function useClearInvalidColumnSelection(params: {
   }, [queryColumnLookup, currentSelectedColumn, setCurrentSelectedColumn]);
 }
 
-function _splitSingleSelectProps(props: Props) {
+function _splitSingleSelectProps(props: Props): SplitSingleSelectProps {
   const {
     label,
     placeholder,
@@ -159,6 +178,7 @@ function _splitSingleSelectProps(props: Props) {
   };
 }
 
+/** Single-select combobox for picking one column from a data source. */
 export function QueryColumnSingleSelect(props: Props): JSX.Element {
   const { own, selectProps } = _splitSingleSelectProps(props);
   const { t } = useLingui();

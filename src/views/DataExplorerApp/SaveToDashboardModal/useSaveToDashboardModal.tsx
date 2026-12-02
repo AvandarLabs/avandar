@@ -77,7 +77,20 @@ function _buildSeededDashboardConfig(
   } as unknown as Dashboard.T["config"];
 }
 
-function useOpenDashboardToast(workspaceSlug: string) {
+type OpenDashboardToastFn = (
+  dashboardId: Dashboard.Id,
+  dashboardName: string,
+  action: "added" | "created",
+) => void;
+
+type SaveToDashboardMutations = {
+  insertDashboard: ReturnType<typeof DashboardClient.useInsert>[0];
+  isInsertingDashboard: boolean;
+  updateDashboard: ReturnType<typeof DashboardClient.useUpdate>[0];
+  isUpdatingDashboard: boolean;
+};
+
+function useOpenDashboardToast(workspaceSlug: string): OpenDashboardToastFn {
   const { t } = useLingui();
   const navigate = useNavigate();
 
@@ -113,7 +126,7 @@ function useOpenDashboardToast(workspaceSlug: string) {
 function useSaveToDashboardMutations(
   workspaceSlug: string,
   onClose: () => void,
-) {
+): SaveToDashboardMutations {
   const { t } = useLingui();
   const showOpenDashboardToast = useOpenDashboardToast(workspaceSlug);
 
@@ -165,7 +178,10 @@ function useSaveToDashboardMode(
   forceCreateMode: boolean,
   isInitialLoading: boolean,
   hasDashboards: boolean,
-) {
+): Pick<
+  SaveToDashboardModalState,
+  "mode" | "enteredFromList" | "onSwitchToCreate" | "onBackToList"
+> {
   // Default mode: "create" when the user has zero dashboards (or while
   // loading), otherwise show the list first. `forceCreateMode` always wins.
   const [mode, setMode] = useState<Mode>(
@@ -205,8 +221,8 @@ function useSaveToDashboardMode(
 function useSaveToDashboardHandlers(
   options: SaveToDashboardOptions,
   userProfile: ReturnType<typeof useCurrentUserProfile>[0],
-  mutations: ReturnType<typeof useSaveToDashboardMutations>,
-) {
+  mutations: SaveToDashboardMutations,
+): Pick<SaveToDashboardModalState, "onSaveToExisting" | "onCreateAndSave"> {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
 

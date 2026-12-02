@@ -33,10 +33,15 @@ type UseDataExplorerUrlSyncOptions = {
   }) => void;
 };
 
+type UrlSyncDataSourceLookup = Pick<
+  UrlSyncSourceData,
+  "datasets" | "restoredDataSource" | "isDatasetSource"
+> & { isConceptSource: boolean };
+
 function useUrlSyncDataSourceLookup(
   dsId: string | undefined,
   workspaceId: Workspace.Id,
-) {
+): UrlSyncDataSourceLookup {
   // Data source lookup. These are already fetched by QueryDataSourceSelect
   // so TanStack Query will return cached results with no extra network call.
   const [datasets] = DatasetClient.useGetAll(

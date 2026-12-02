@@ -8,7 +8,7 @@ import { SqlQueryEditorSection } from "@/views/DataExplorerApp/SqlQueryView/SqlQ
 import { SqlQueryViewLayout } from "@/views/DataExplorerApp/SqlQueryView/SqlQueryViewLayout";
 import { SqlSyncWarningNotes } from "@/views/DataExplorerApp/SqlQueryView/SqlSyncWarningNotes";
 import type { SettingsColumnsLayout } from "@/components/SettingsColumns/SettingsColumns";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 type Props = {
   /**
@@ -19,7 +19,19 @@ type Props = {
   layout?: SettingsColumnsLayout;
 };
 
-function useSqlQueryViewState() {
+type SqlQueryViewState = {
+  rawSql: string | undefined;
+  displaySql: string;
+  isEditMode: boolean;
+  setIsEditMode: Dispatch<SetStateAction<boolean>>;
+  hasSyncWarnings: boolean;
+  sqlSyncWarnings: ReturnType<
+    typeof DataExplorerStateManager.useState
+  >["sqlSyncWarnings"];
+  onSubmitSql: (rawValue: string) => void;
+};
+
+function useSqlQueryViewState(): SqlQueryViewState {
   const [
     { rawSql, query, isStructuredQueryInSync, sqlSyncWarnings },
     dispatch,

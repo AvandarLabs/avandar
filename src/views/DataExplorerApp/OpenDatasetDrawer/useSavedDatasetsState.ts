@@ -13,6 +13,7 @@ import { buildSelectAllPreviewSql } from "@/views/DataExplorerApp/OpenDatasetDra
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { OpenDatasetInfo } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
+import type { UseMutationResultTuple } from "@avandar/query-hooks";
 
 type SavedDatasetsState = {
   search: string;
@@ -29,7 +30,11 @@ type SavedDatasetsState = {
 
 function useOpenVirtualDatasetMutation(
   onOpen: (info: OpenDatasetInfo, rawSql: string) => void,
-) {
+): UseMutationResultTuple<
+  { dataset: Dataset.T; virtualDataset: VirtualDataset.T },
+  Dataset.T,
+  Error
+> {
   const { t } = useLingui();
   return useMutation({
     mutationFn: async (dataset: Dataset.T) => {
@@ -65,7 +70,10 @@ function useOpenVirtualDatasetMutation(
   });
 }
 
-function useSavedDatasetQuery(search: string) {
+function useSavedDatasetQuery(search: string): {
+  filtered: Dataset.T[];
+  isLoadingDatasets: boolean;
+} {
   const workspace = useCurrentWorkspace();
   const [debouncedSearch] = useDebouncedValue(search, 200);
   const [datasets, isLoadingDatasets] = DatasetClient.useGetAll({
@@ -86,7 +94,7 @@ function useSavedDatasetQuery(search: string) {
 function useOpenSelectedDataset(
   selectedDataset: Dataset.T | undefined,
   onOpen: (info: OpenDatasetInfo, rawSql: string) => void,
-) {
+): { onOpenSelected: () => void; isLoadingVirtualDataset: boolean } {
   const [loadVirtualDataset, isLoadingVirtualDataset] =
     useOpenVirtualDatasetMutation(onOpen);
 
@@ -122,7 +130,9 @@ function useOpenSelectedDataset(
   return { onOpenSelected, isLoadingVirtualDataset };
 }
 
-function useDeleteSavedDataset() {
+function useDeleteSavedDataset(): ReturnType<
+  typeof DatasetClient.useFullDelete
+> {
   const { t } = useLingui();
   const notifyDeleteError = useNotifyDatasetDeleteError({
     onOtherError: (error) => {

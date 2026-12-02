@@ -21,6 +21,7 @@ import type {
 } from "@/clients/queries/runStructuredQuery/runStructuredQuery.types";
 import type { DataQueryRunMetadata } from "@/views/DataExplorerApp/useDataQueryAnalytics/DataQueryRunMetadata.types";
 import type { UseQueryResultTuple } from "@avandar/query-hooks";
+import type { QueryKey } from "@tanstack/react-query";
 
 type UseDataQueryOptions = {
   enabled?: boolean;
@@ -205,7 +206,7 @@ function _buildDataQueryKey(params: {
   query: StructuredQuery.Partial;
   rawSql: string | undefined;
   isStructuredQueryInSync: boolean;
-}) {
+}): QueryKey {
   const sortedQueryColumns = sortObjList(params.query.queryColumns, {
     sortBy: prop("id"),
   });
