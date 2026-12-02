@@ -12,10 +12,13 @@ type Props = {
 
 /** Why a fill was suggested, with its score where it has one. */
 function useReasonText(
-  reason: CrosswalkMapping.Reason,
+  reason: CrosswalkMapping.Reason | undefined,
   confidence: number | undefined,
-): string {
+): string | undefined {
   const { t, i18n } = useLingui();
+  if (!reason) {
+    return undefined;
+  }
   const percent =
     confidence === undefined
       ? undefined
@@ -36,33 +39,21 @@ function useReasonText(
   });
 }
 
-/** The reason line, for a fill that came from a match. */
-function ReasonText(
-  props: Readonly<{
-    reason: CrosswalkMapping.Reason;
-    confidence: number | undefined;
-  }>,
-): ReactNode {
-  const text = useReasonText(props.reason, props.confidence);
-  return (
-    <Text size="sm" c="dimmed">
-      {text}
-    </Text>
-  );
-}
-
 /**
  * Why a fill is there: its match reason and score, and a Suggested tag
  * while it waits for Accept. Empty for a fill the user set.
  */
 export function MatchCell({ mapping }: Readonly<Props>): ReactNode {
-  if (!mapping || (!mapping.reason && mapping.status !== "suggested")) {
+  const reasonText = useReasonText(mapping?.reason, mapping?.confidence);
+  if (!mapping || (!reasonText && mapping.status !== "suggested")) {
     return null;
   }
   return (
     <Group gap="xs" wrap="wrap">
-      {mapping.reason ? (
-        <ReasonText reason={mapping.reason} confidence={mapping.confidence} />
+      {reasonText ? (
+        <Text size="sm" c="dimmed">
+          {reasonText}
+        </Text>
       ) : null}
       {mapping.status === "suggested" ? (
         <Badge

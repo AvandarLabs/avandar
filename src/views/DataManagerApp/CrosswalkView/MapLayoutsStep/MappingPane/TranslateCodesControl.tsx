@@ -1,6 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { SegmentedControl, Select, Stack, Text } from "@mantine/core";
-import { useId } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { Select, Stack } from "@mantine/core";
+import { TranslateHoldsControl } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import type { ReactNode } from "react";
@@ -20,33 +20,15 @@ type Props = TranslationChange & {
   onChange: (change: TranslationChange) => void;
 };
 
-function HoldsControl(
-  props: Readonly<Props & { codeListId: DataDictionaryCodeList.Id }>,
-): ReactNode {
-  const { t } = useLingui();
-  const labelId = useId();
+function _hasMissingCodeList(
+  codeLists: readonly DictionaryMatch.CodeList[],
+  codeListId: DataDictionaryCodeList.Id | undefined,
+): boolean {
   return (
-    <Stack gap={6}>
-      <Text id={labelId} size="xs" fw={600} c="dimmed">
-        <Trans>The column holds</Trans>
-      </Text>
-      <SegmentedControl
-        fullWidth
-        size="xs"
-        aria-labelledby={labelId}
-        value={props.holdsLabels ? "labels" : "codes"}
-        data={[
-          { value: "codes", label: t`Source values` },
-          { value: "labels", label: t`Target values` },
-        ]}
-        onChange={(value) => {
-          props.onChange({
-            codeListId: props.codeListId,
-            holdsLabels: value === "labels",
-          });
-        }}
-      />
-    </Stack>
+    codeListId !== undefined &&
+    !codeLists.some((codeList) => {
+      return codeList.id === codeListId;
+    })
   );
 }
 
@@ -60,11 +42,7 @@ export function TranslateCodesControl(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const codeLists = props.entry?.codeLists ?? [];
   const { codeListId } = props;
-  const isMissing =
-    codeListId !== undefined &&
-    !codeLists.some((codeList) => {
-      return codeList.id === codeListId;
-    });
+  const isMissing = _hasMissingCodeList(codeLists, codeListId);
   return (
     <Stack gap="xs">
       <Select
@@ -94,7 +72,11 @@ export function TranslateCodesControl(props: Readonly<Props>): ReactNode {
         }}
       />
       {codeListId && !isMissing ? (
-        <HoldsControl {...props} codeListId={codeListId} />
+        <TranslateHoldsControl
+          codeListId={codeListId}
+          holdsLabels={props.holdsLabels}
+          onChange={props.onChange}
+        />
       ) : null}
     </Stack>
   );
