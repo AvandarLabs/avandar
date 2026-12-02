@@ -1,20 +1,5 @@
 # `demo/measles` PR feature log
 
-> **WARNING: KNOWN PRIVACY GAP. IT SHIPS WITH THE PROMOTION TO `develop`.**
->
-> Crosswalk layouts and mappings are readable by every Data Sources viewer,
-> even when the member dataset is restricted to other people. A viewer who
-> cannot open a restricted dataset can still read its **column names, source
-> columns, and fill rules** when that dataset is alone in its layout. The
-> membership rows themselves stay hidden. It ships with the `demo/measles`
-> promotion because production has no active users yet. The fix is tracked as
-> AVA-611 (High priority) and starts right after the release. Hiding layouts from viewers is not a fix: the save
-> payload would lose them and `rpc_crosswalks__save` would delete them.
-> A real fix needs a different mechanism (for example, per-layout read
-> filtering plus a save that preserves layouts the caller cannot see).
-> Details: [design doc section 11](data-dictionaries-design.md#11-permissions-and-rls)
-
-
 The running list of features built on `demo/measles`. It is now the review
 backlog, not a porting list: every feature reaches `develop` with the
 `demo/measles` promotion, and each one gets a public retroactive review,
@@ -11635,12 +11620,10 @@ source clears the combined dataset's cached rows in this tab; another tab
 follows through the virtual dataset's dependency staleness. A dataset whose
 columns changed since it was mapped is left out until it is removed and added
 again. Export mapping exports the draft as shown, unsaved edits included.
-Layouts and mappings are visible to Data Sources viewers even when every
-member dataset is restricted: the column names, source columns, and fills of
-a restricted dataset that is alone in its layout are readable, while the
-membership rows stay hidden. This is accepted, since hiding layouts from
-viewers would hide them from the save payload, and the save would then delete
-them. The lock order between combining and a
+Layouts and mappings follow their datasets (AVA-611): a layout and its
+mappings are readable only to a Data Sources viewer who can view one of its
+datasets, and a save keeps every layout holding only datasets the caller
+cannot view. Editors still see a count of those hidden layouts. The lock order between combining and a
 dataset delete is not settled. On the desktop, the unique-index ordering
 exposure and `updated_at` churn come from the park-names step of the column
 reconcile. Combine matches columns by name, so a column the user renamed in

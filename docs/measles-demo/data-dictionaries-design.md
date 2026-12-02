@@ -1,19 +1,5 @@
 # Data dictionaries and crosswalks - design
 
-> **WARNING: KNOWN PRIVACY GAP, DEMO ONLY. FIX BEFORE THIS REACHES `develop`.**
->
-> Crosswalk layouts and mappings are readable by every Data Sources viewer,
-> even when the member dataset is restricted to other people. A viewer who
-> cannot open a restricted dataset can still read its **column names, source
-> columns, and fill rules** when that dataset is alone in its layout. The
-> membership rows themselves stay hidden. We accepted this for the
-> `demo/measles` demo only. Hiding layouts from viewers is not a fix: the save
-> payload would lose them and `rpc_crosswalks__save` would delete them.
-> A real fix needs a different mechanism (for example, per-layout read
-> filtering plus a save that preserves layouts the caller cannot see).
-> Details: [design doc section 11](data-dictionaries-design.md#11-permissions-and-rls)
-
-
 - **Status:** Approved in brainstorming and prototype review, awaiting
   written-spec review
 - **Date:** 2026-11-11
@@ -315,7 +301,9 @@ normalized column names, section 8.3), `column_names text[]`, `is_reference
 boolean`, `status` (`to_do`, `review`, `mapped`, `skipped`). Unique on
 `(crosswalk_id, signature)` and `(id, crosswalk_id)`. A unique index allows
 one reference layout per crosswalk, a reference layout must be `mapped`, and
-`column_names` is never empty.
+`column_names` is never empty. A layout and its mappings are readable only to
+a Data Sources viewer who can view one of the layout's datasets, or to any
+Data Sources viewer when the layout holds none (section 11).
 
 `21.crosswalks__datasets.sql`: `id` (it has its own key because
 `createRdbCrudClient` needs a single-column one), `dataset_id` (cascades),
@@ -387,8 +375,9 @@ by `assertSingleSqlExpression`.
   transaction. It checks the caller is a Data Sources editor, locks the
   crosswalk row, refuses a dataset the caller cannot view, and never deletes
   a membership whose dataset the caller cannot view: one editor's save never
-  drops another's restricted dataset, and a save that would drop a layout
-  still holding one is refused. A membership keeps its id when its dataset
+  drops another's restricted dataset, and a save that leaves out a layout
+  still holding one keeps that layout as stored, with its memberships and
+  mappings (section 11). A membership keeps its id when its dataset
   moves to another layout. A missing or null payload set is refused.
 - The combined dataset goes through
   `rpc_crosswalks__save_combined_dataset`, which creates it (through
@@ -1016,7 +1005,8 @@ so that change needs no data migration.
 | Table | Select | Insert, update | Delete |
 |---|---|---|---|
 | `data_dictionaries` and its children | `util__auth_user_meets_min_app_role(workspace_id, 'data_sources', 'viewer')` | `... 'editor'` | owner, or `'admin'` |
-| `crosswalks` and its children | same | same | same |
+| `crosswalks`, `crosswalks__columns`, and `crosswalks__datasets` | same (a membership also needs `util__auth_user_can_access_resource('dataset', dataset_id, 'viewer')`) | same | same |
+| `crosswalks__layouts` and `crosswalks__mappings` | same, and the layout passes `crosswalks__can_view_layout` (mappings read it through `crosswalks__visible_layout_ids`) | same | same |
 | `dataset_columns__dictionary_bindings` | `util__auth_user_can_access_resource('dataset', dataset_id, 'viewer')` | None for signed-in users: `rpc_dataset_columns__apply_dictionaries` writes a dataset's bindings whole after checking `... 'editor'` on the dataset and Data Sources viewer | Same as insert |
 
 - A linked dataset and a combined dataset are ordinary `datasets` rows owned
@@ -1039,11 +1029,57 @@ so that change needs no data migration.
   `crosswalks__datasets` row is readable only by someone who can view its
   dataset, so a reader never learns about a dataset they cannot open, and a
   save never removes a membership its caller cannot see.
-- Accepted trade-off: Data Sources viewers can read a crosswalk's layouts and
-  mappings, so the column names, source columns, and fills of a restricted
-  dataset that is alone in its layout are readable. The membership rows
-  themselves stay hidden. Hiding the layouts would hide them from the save
-  payload, and the save would then delete them, so they stay readable.
+- Layouts and mappings follow their datasets, as memberships do. A layout
+  is visible to a Data Sources viewer when it holds no dataset, or at least
+  one whose membership they can read; a mapping is visible exactly when its
+  layout is. `crosswalks__can_view_layout` is the one test. The layout
+  SELECT policy calls it per row; the mapping SELECT policy reads
+  `layout_id in (select public.crosswalks__visible_layout_ids())`, a
+  SECURITY DEFINER helper that applies the same test to every layout once
+  per query (both in `23.rls.crosswalks__layouts_and_mappings.sql`).
+  `rpc_crosswalks__save` and `rpc_crosswalks__count_hidden_layouts` use it
+  too. A viewer never reads the column names, signature, source columns, or
+  fills of a dataset they cannot open. A layout shared with a dataset the
+  viewer can open stays visible: it has that dataset's columns, and the
+  hidden dataset's membership stays hidden.
+- A save keeps every layout it cannot fully see. Under the crosswalk lock,
+  `rpc_crosswalks__save` reads the preserved layouts once: stored layouts
+  the payload leaves out that still hold a membership the caller cannot
+  view. It never parks, deletes, or rewrites them, their memberships, or
+  their mappings (`crosswalks__write_datasets` takes the preserved layout
+  ids and skips their memberships), and it counts a preserved reference as
+  the crosswalk's one reference. While a layout is preserved it refuses,
+  with `crosswalk_has_hidden_layouts`, a new reference, removing a column a
+  preserved layout fills, and a new entry on a column a preserved fill
+  translates through a code list. A payload that names a hidden layout, or
+  reuses a preserved mapping's id, is refused with `dataset_not_readable`; a
+  new layout whose signature matches a preserved one is refused with
+  `layout_used_by_unreadable_dataset`. The browser learns the count from
+  `rpc_crosswalks__count_hidden_layouts`, shows it on Choose datasets, and
+  locks the reference and Remove column while it is above zero.
+- `crosswalks__columns` stays visible to every Data Sources viewer: it is
+  the combined dataset's schema, shared by every layout, and holds no
+  source column, fill, or layout link. Columns are seeded from the
+  reference layout's headers, so a name can echo a hidden reference
+  dataset's header until someone renames it.
+- Accepted residual exposures:
+  - A Data Sources editor learns that hidden layouts exist and how many,
+    alongside the existing boolean from
+    `rpc_crosswalks__has_unreadable_datasets`.
+  - A mixed layout's `column_names` keep the order and capitalization of its
+    first member by name, which can be a hidden dataset. The set of headers
+    is the visible dataset's own.
+  - A `layout_used_by_unreadable_dataset` refusal confirms that a hidden
+    dataset has exactly the editor's headers, so an editor could test
+    guessed headers with it.
+  - `crosswalks__can_view_layout` is callable as an RPC by any signed-in
+    user and answers one boolean about a layout id the caller must already
+    know, the same exposure as `util__auth_user_can_access_resource`.
+- Measured on 100 layouts by 60 columns as an editor who cannot open every
+  dataset: 13 ms to read the layouts and 71 ms to read the mappings, against
+  a 150 ms budget, with the mapping policy reading the visible layouts once
+  per query (`crosswalks__visible_layout_ids`). The per-row form took 589 ms
+  on the mappings.
 - pgTAP: a file per table group under `supabase/tests/database/permissions/`,
   following `rls_maps.test.sql`, with the negative cases from
   `docs/rules/sql.md`.
