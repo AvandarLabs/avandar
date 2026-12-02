@@ -10,13 +10,15 @@ import {
 } from "../guards";
 import { PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS } from "../ObjectDescriptionList.types";
 import { DescribableValueArrayContent } from "./DescribableValueArrayContent";
+import {
+  buildNestedArrayRenderOptions,
+  buildObjectArrayRenderOptions,
+} from "./narrowArrayRenderOptions";
 import type {
   DescribableObject,
   DescribableValueArrayRenderOptions,
   GenericRootData,
   GetChildObjects,
-  NestedArrayRenderOptions,
-  ObjectArrayRenderOptions,
   PrimitiveValue,
   PrimitiveValueRenderOptions,
 } from "../ObjectDescriptionList.types";
@@ -49,41 +51,6 @@ function _partitionDescribableValues<T>(
   return [objects, arrays, primitives];
 }
 
-function _toObjectArrayRenderOptions<RootData extends GenericRootData>(
-  parentPrimitiveRenderOptions: Partial<
-    PrimitiveValueRenderOptions<unknown, RootData>
-  >,
-  moreRenderOptions: Readonly<Record<string, unknown>>,
-): ObjectArrayRenderOptions<DescribableObject, RootData> {
-  if (moreRenderOptions.renderAsTable === true) {
-    return {
-      ...parentPrimitiveRenderOptions,
-      ...moreRenderOptions,
-      renderAsTable: true,
-      defaultExpanded: undefined,
-      titleKey: undefined,
-    };
-  }
-  return {
-    ...parentPrimitiveRenderOptions,
-    ...moreRenderOptions,
-    renderAsTable: undefined,
-    renderTableHeader: undefined,
-  };
-}
-
-function _toNestedArrayRenderOptions<T, RootData extends GenericRootData>(
-  parentPrimitiveRenderOptions: Partial<
-    PrimitiveValueRenderOptions<unknown, RootData>
-  >,
-  moreRenderOptions: Readonly<Record<string, unknown>>,
-): NestedArrayRenderOptions<T, RootData> {
-  return {
-    ...parentPrimitiveRenderOptions,
-    ...moreRenderOptions,
-  };
-}
-
 /**
  * Renders an array of potentially mixed describable values, so it
  * splits it between primitive values, object values, and array values.
@@ -112,7 +79,6 @@ export function DescribableValueArrayBlock<
     moreRenderOptions as PrimitiveValueRenderOptions<unknown, RootData>,
     PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
   );
-  const rawOptions = moreRenderOptions as Readonly<Record<string, unknown>>;
 
   return (
     <DescribableValueArrayContent
@@ -125,13 +91,13 @@ export function DescribableValueArrayBlock<
       rootData={rootData}
       onSubmitChange={onSubmitChange}
       parentPrimitiveRenderOptions={parentPrimitiveRenderOptions}
-      objectArrayRenderOptions={_toObjectArrayRenderOptions(
+      objectArrayRenderOptions={buildObjectArrayRenderOptions(
         parentPrimitiveRenderOptions,
-        rawOptions,
+        moreRenderOptions,
       )}
-      nestedArrayRenderOptions={_toNestedArrayRenderOptions<T, RootData>(
+      nestedArrayRenderOptions={buildNestedArrayRenderOptions<T, RootData>(
         parentPrimitiveRenderOptions,
-        rawOptions,
+        moreRenderOptions,
       )}
     />
   );

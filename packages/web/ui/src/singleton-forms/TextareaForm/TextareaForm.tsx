@@ -92,8 +92,8 @@ export function TextareaForm({
   const i18n = useI18nMessages();
   const formId = useId();
   const { form, formRef, onFormSubmit, onTextareaKeyDown } = useTextareaForm({
-    asField, defaultValue, minLength, validateOnChange, validateOnBlur,
-    hideLabel, label, onSubmit,
+    asField, defaultValue, required, minLength, validateOnChange,
+    validateOnBlur, hideLabel, label, onSubmit,
   });
   const content = (
     <TextareaFormContent
