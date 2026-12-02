@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useId, useRef } from "react";
@@ -164,14 +165,6 @@ function _renderVirtualRows(
   );
 }
 
-function _getLayoutIds(
-  layouts: readonly CrosswalkDraft.Layout[],
-): CrosswalkLayout.Id[] {
-  return layouts.map((layout) => {
-    return layout.id;
-  });
-}
-
 /**
  * The stub's layouts as a single-select listbox that keeps focus itself and
  * points at its active row with `aria-activedescendant`, since a row out of
@@ -188,7 +181,7 @@ export function LayoutStubList(
   const scrollerRef = useRef<HTMLDivElement>(null);
   const { layouts } = props;
   const virtualizer = useLayoutVirtualizer(layouts, scrollerRef);
-  const layoutIds = _getLayoutIds(layouts);
+  const layoutIds = layouts.map(prop("id"));
   const getOptionId = (layoutId: CrosswalkLayout.Id): string => {
     return `${listId}-${layoutId}`;
   };

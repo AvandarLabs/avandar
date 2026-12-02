@@ -11,7 +11,7 @@ import {
   setFill,
   skipLayout,
   updateMappings,
-} from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkMappingAndColumnActions";
+} from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkMappingAndColumnActionHelpers";
 import {
   deriveColumnDataType,
   prefillLayoutByNameAndType,

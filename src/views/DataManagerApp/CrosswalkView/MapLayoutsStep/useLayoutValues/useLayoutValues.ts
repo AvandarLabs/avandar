@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
-import { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import { DateFormatSql } from "@/lib/crosswalks/detectDateFormats/DateFormatSql/DateFormatSql";
 import { detectDateFormats } from "@/lib/crosswalks/detectDateFormats/detectDateFormats";
 import { profileDatasetColumns } from "@/lib/dataDictionaries/profileDatasetColumns/profileDatasetColumns";
 import { useTaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
+import { buildLayoutTargets } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/buildLayoutTargets/buildLayoutTargets";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
+import type { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { TaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 import type {
@@ -61,38 +61,6 @@ const NOTHING_READ: Omit<LayoutValues, "status"> = {
 
 function _toNameKey(name: string): string {
   return name.trim().toLowerCase();
-}
-
-/**
- * What a layout's columns are matched against: for each column of the
- * combined dataset, the reference dataset's profile of the column with its
- * name (ignoring case and surrounding spaces), or a name-and-type profile
- * for a column the reference dataset does not have, such as an added one.
- */
-export function buildLayoutTargets(
-  options: Readonly<{
-    columns: readonly CrosswalkDraft.Column[];
-    referenceProfiles: readonly ColumnProfile.T[];
-    /** Names a name-and-type profile's dataset. The scorer ignores it. */
-    dataset: Readonly<{ id: Dataset.Id; name: string }>;
-  }>,
-): CrosswalkMatch.Target[] {
-  const profileByName = new Map(
-    options.referenceProfiles.map((profile) => {
-      return [_toNameKey(profile.columnName), profile] as const;
-    }),
-  );
-  return options.columns.flatMap((column) => {
-    const referenceProfile = profileByName.get(_toNameKey(column.name));
-    const [profile] = referenceProfile
-      ? [referenceProfile]
-      : CrosswalkMatch.toNameAndTypeProfiles({
-          datasetId: options.dataset.id,
-          datasetName: options.dataset.name,
-          columns: [{ name: column.name, dataType: column.dataType }],
-        });
-    return profile ? [{ columnId: column.id, profile }] : [];
-  });
 }
 
 /** The datasets to profile for a layout, or undefined when it has none. */

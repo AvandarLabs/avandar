@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
     isHoldingSaves: false,
     isSaveInFlight: false,
     releaseSaves: [] as Array<() => void>,
+    onQueuedSave: undefined as undefined | (() => void),
   };
 });
 
@@ -61,6 +62,8 @@ vi.mock(
             mocks.isSaveInFlight = true;
             await new Promise<void>((resolve) => {
               mocks.releaseSaves.push(resolve);
+              mocks.onQueuedSave?.();
+              mocks.onQueuedSave = undefined;
             });
             mocks.isSaveInFlight = false;
           }
@@ -76,21 +79,22 @@ vi.mock(
   },
 );
 
-async function _waitForQueuedSave(remainingTurns = 20): Promise<void> {
-  if (mocks.releaseSaves.length > 0 || remainingTurns <= 0) {
-    return;
-  }
-  await Promise.resolve();
-  await _waitForQueuedSave(remainingTurns - 1);
+function _waitForQueuedSave(): Promise<void> {
+  return mocks.releaseSaves.length > 0
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => {
+        mocks.onQueuedSave = resolve;
+      });
 }
 
 function _renderFlow(options: { draft: CrosswalkDraft.T; isSaved: boolean }) {
+  const { draft: initialDraft, isSaved } = options;
   return renderHook(
     () => {
       return useCrosswalkFlow({
         crosswalkId: CROSSWALK_ID,
-        initialDraft: options.draft,
-        isSaved: options.isSaved,
+        initialDraft,
+        isSaved,
       });
     },
     { wrapper: TestProviders },
@@ -106,6 +110,7 @@ describe("useCrosswalkFlow", () => {
     mocks.isHoldingSaves = false;
     mocks.isSaveInFlight = false;
     mocks.releaseSaves = [];
+    mocks.onQueuedSave = undefined;
   });
 
   it("opens on Choose datasets when the URL names a step not reachable yet", () => {

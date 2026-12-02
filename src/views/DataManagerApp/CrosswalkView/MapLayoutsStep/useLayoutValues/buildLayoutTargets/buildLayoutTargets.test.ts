@@ -4,7 +4,7 @@ import {
   makeProfile,
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
 import { CASE_COLUMN } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalkSteps.fixtures";
-import { buildLayoutTargets } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/useLayoutValues";
+import { buildLayoutTargets } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/buildLayoutTargets/buildLayoutTargets";
 
 describe("buildLayoutTargets", () => {
   it("finds the reference profile ignoring case and spaces", () => {

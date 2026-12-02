@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Center, Stack, Text } from "@mantine/core";
-import { LayoutMapping } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutMapping";
+import { LayoutMapping } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutMapping/LayoutMapping";
 import { chooseShownLayout } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/mapStepSelection/mapStepSelection";
 import { useCrosswalkSuggestionConsent } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useCrosswalkMeaningMatches/useCrosswalkMeaningMatches";
 import type { CrosswalkStepProps } from "@/views/DataManagerApp/CrosswalkView/CrosswalkStepBody";

@@ -1,7 +1,7 @@
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { LayoutPane } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutPane/LayoutPane";
 import { LayoutStub } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStub";
-import { LayoutTableSection } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutTableSection";
+import { LayoutTableSection } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutMapping/LayoutRegions/LayoutTableSection";
 import css from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.module.css";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";

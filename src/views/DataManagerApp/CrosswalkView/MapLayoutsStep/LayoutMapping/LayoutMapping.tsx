@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { LayoutMappingFooter } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutMappingFooter";
-import { LayoutRegions } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutRegions";
+import { LayoutMappingFooter } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutMapping/LayoutMappingFooter";
+import { LayoutRegions } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutMapping/LayoutRegions/LayoutRegions";
 import { chooseSelectedColumnId } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/mapStepSelection/mapStepSelection";
 import { useLayoutValues } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/useLayoutValues/useLayoutValues";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
