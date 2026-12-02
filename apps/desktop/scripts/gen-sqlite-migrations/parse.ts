@@ -43,6 +43,36 @@ export function extractStatements(raw: string): Statement[] {
     });
 }
 
+const _ALTER_TABLE_DROP_PATTERNS: readonly RegExp[] = [
+  /\b(enable|disable)\s+row\s+level\s+security\b/,
+  // A `tsvector` column only serves Postgres full-text search.
+  /\badd\s+column\s+("?\w+"?)\s+tsvector\b/,
+  /\bvalidate\s+constraint\b/,
+  // `ALTER TABLE ... ADD CONSTRAINT ... USING INDEX` is Postgres-only.
+  /\busing\s+index\b/,
+  // SQLite ALTER TABLE has no DROP / RENAME CONSTRAINT verbs.
+  /\b(drop|rename)\s+constraint\b/,
+];
+
+const _POSTGRES_ONLY_DROP_PATTERNS: readonly RegExp[] = [
+  /^(grant|revoke)\b/,
+  /^alter\s+default\s+privileges\b/,
+  /^(create|alter|drop)\s+(or\s+replace\s+)?policy\b/,
+  /^(create|alter|drop)\s+(or\s+replace\s+)?function\b/,
+  /^(create|alter|drop)\s+(or\s+replace\s+)?trigger\b/,
+  /^(create|alter|drop)\s+type\b/,
+  /^create\s+(or\s+replace\s+)?extension\b/,
+  /^create\s+schema\b/,
+  // Views are derived read models in analytics schemas; dropped like functions.
+  /^(create|alter|drop)\s+(or\s+replace\s+)?(materialized\s+)?view\b/,
+  /^comment\s+on\b/,
+  /^set\b/,
+  // Data-mutation backfills are superseded by snapshot bootstrap in SQLite.
+  /^(update|insert|delete|truncate)\b/,
+  // Postgres anonymous DO block (`do $$ ... $$;`) has no SQLite equivalent.
+  /^do\s+\$/,
+];
+
 /**
  * Classify a single SQL statement by its leading keyword. The
  * classifier is deliberately keyword-based: it does not need to
@@ -54,112 +84,35 @@ export function extractStatements(raw: string): Statement[] {
  *   (Postgres-only), or unknown (extend the classifier).
  */
 export function classifyStatement(sql: string): StatementKind {
-  const t = sql.trim().toLowerCase();
+  const normalized = sql.trim().toLowerCase();
 
-  // Schema-shape patterns first so an `ALTER TABLE ... ENABLE ROW LEVEL
-  // SECURITY` reaches the drop branch below instead of the bare ALTER
-  // TABLE -> schema-shape branch.
-  if (/^alter\s+table\b/.test(t)) {
-    if (/\b(enable|disable)\s+row\s+level\s+security\b/.test(t)) {
-      return "drop";
-    }
-    // A `tsvector` column only serves Postgres full-text search, and its
-    // generated expression calls Postgres functions SQLite does not have.
-    if (/\badd\s+column\s+("?\w+"?)\s+tsvector\b/.test(t)) {
-      return "drop";
-    }
-    if (/\bvalidate\s+constraint\b/.test(t)) {
-      return "drop";
-    }
-    // `ALTER TABLE ... ADD CONSTRAINT ... USING INDEX` is Postgres-only:
-    // it bolts a PK or UNIQUE constraint onto a pre-existing unique
-    // index. SQLite has no equivalent, and the unique index already
-    // exists from the matching CREATE UNIQUE INDEX statement, so we
-    // simply drop the ADD CONSTRAINT.
-    if (/\busing\s+index\b/.test(t)) {
-      return "drop";
-    }
-    // SQLite ALTER TABLE has no DROP / RENAME CONSTRAINT verbs. The
-    // constraint was never created on the SQLite side in the first
-    // place (its ADD was either dropped above or routed to a
-    // hand-edit), so dropping the DROP / RENAME is a no-op.
-    if (/\b(drop|rename)\s+constraint\b/.test(t)) {
-      return "drop";
-    }
+  // Schema-shape patterns first so `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`
+  // is dropped instead of matching the bare ALTER TABLE branch.
+  if (/^alter\s+table\b/.test(normalized)) {
+    const isDroppedAlter = _ALTER_TABLE_DROP_PATTERNS.some((pattern) => {
+      return pattern.test(normalized);
+    });
+    return isDroppedAlter ? "drop" : "schema-shape";
+  }
+  if (/^(create|drop)\s+table\b/.test(normalized)) {
     return "schema-shape";
   }
-  if (/^create\s+table\b/.test(t)) {
+  if (/^create\s+(unique\s+)?index\b/.test(normalized)) {
+    // SQLite only builds B-tree indexes; drop GIN/GiST/SP-GiST/BRIN indexes.
+    return /\busing\s+(gin|gist|spgist|brin)\b/.test(normalized)
+      ? "drop"
+      : "schema-shape";
+  }
+  if (/^drop\s+index\b/.test(normalized)) {
     return "schema-shape";
   }
-  if (/^drop\s+table\b/.test(t)) {
-    return "schema-shape";
-  }
-  if (/^create\s+(unique\s+)?index\b/.test(t)) {
-    // SQLite only builds B-tree indexes. A GIN or GiST index serves a
-    // Postgres operator (full-text, trigram, array, geometry) that SQLite
-    // cannot run, so it has nothing to mirror.
-    if (/\busing\s+(gin|gist|spgist|brin)\b/.test(t)) {
-      return "drop";
-    }
-    return "schema-shape";
-  }
-  if (/^drop\s+index\b/.test(t)) {
-    return "schema-shape";
-  }
-
-  // Postgres-only constructs the SQLite mirror has no use for.
-  if (/^(grant|revoke)\b/.test(t)) {
-    return "drop";
-  }
-  if (/^alter\s+default\s+privileges\b/.test(t)) {
-    return "drop";
-  }
-  if (/^(create|alter|drop)\s+(or\s+replace\s+)?policy\b/.test(t)) {
-    return "drop";
-  }
-  if (/^(create|alter|drop)\s+(or\s+replace\s+)?function\b/.test(t)) {
-    return "drop";
-  }
-  if (/^(create|alter|drop)\s+(or\s+replace\s+)?trigger\b/.test(t)) {
-    return "drop";
-  }
-  if (/^(create|alter|drop)\s+type\b/.test(t)) {
-    return "drop";
-  }
-  if (/^create\s+(or\s+replace\s+)?extension\b/.test(t)) {
-    return "drop";
-  }
-  if (/^create\s+schema\b/.test(t)) {
-    return "drop";
-  }
-  // Views are derived read models, not schema shape. Today they are all
-  // reporting views in the `analytics` schema, defined over
-  // `usage_analytics_events` and other tables the mirror excludes, so
-  // none of them could resolve locally even though SQLite does have
-  // views. Dropped for the same reason functions are.
   if (
-    /^(create|alter|drop)\s+(or\s+replace\s+)?(materialized\s+)?view\b/.test(t)
+    _POSTGRES_ONLY_DROP_PATTERNS.some((pattern) => {
+      return pattern.test(normalized);
+    })
   ) {
     return "drop";
   }
-  if (/^comment\s+on\b/.test(t)) {
-    return "drop";
-  }
-  if (/^set\b/.test(t)) {
-    return "drop";
-  }
-  // Data-mutation statements inside a Postgres migration are usually
-  // backfills that fix legacy rows. SQLite mirrors get fresh data from
-  // the snapshot bootstrap, so dropping these is the right default.
-  if (/^(update|insert|delete|truncate)\b/.test(t)) {
-    return "drop";
-  }
-  // Postgres anonymous DO block (`do $$ ... $$;`) is procedural and has
-  // no SQLite equivalent.
-  if (/^do\s+\$/.test(t)) {
-    return "drop";
-  }
-
   return "unknown";
 }
 
@@ -185,68 +138,69 @@ function _stripComments(raw: string): string {
 
 const _DOLLAR_TAG_PATTERN = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/;
 
+type SemicolonScanState = {
+  statements: string[];
+  current: string;
+  inSingle: boolean;
+  inDouble: boolean;
+  dollarTag: string | undefined;
+  index: number;
+};
+
+function _advanceSemicolonScan(raw: string, state: SemicolonScanState): void {
+  const ch = raw[state.index]!;
+  if (state.dollarTag !== undefined) {
+    const closer = `$${state.dollarTag}$`;
+    if (ch === "$" && raw.startsWith(closer, state.index)) {
+      state.current += closer;
+      state.index += closer.length;
+      state.dollarTag = undefined;
+      return;
+    }
+    state.current += ch;
+    state.index += 1;
+    return;
+  }
+  if (!state.inDouble && ch === "'") {
+    state.inSingle = !state.inSingle;
+  } else if (!state.inSingle && ch === '"') {
+    state.inDouble = !state.inDouble;
+  } else if (!state.inSingle && !state.inDouble && ch === "$") {
+    const opener = _DOLLAR_TAG_PATTERN.exec(raw.slice(state.index));
+    if (opener !== null) {
+      state.dollarTag = opener[1] ?? "";
+      state.current += opener[0];
+      state.index += opener[0].length;
+      return;
+    }
+  } else if (ch === ";" && !state.inSingle && !state.inDouble) {
+    state.statements.push(state.current);
+    state.current = "";
+    state.index += 1;
+    return;
+  }
+  state.current += ch;
+  state.index += 1;
+}
+
 function _splitOnUnquotedSemicolons(raw: string): string[] {
-  const out: string[] = [];
-  let current = "";
-  let inSingle = false;
-  let inDouble = false;
-  // Postgres uses `$tag$ ... $tag$` (or `$$ ... $$`) for procedural-
-  // language function bodies. The body contains semicolons that are
-  // NOT statement terminators; we track the open tag here so they do
-  // not split.
-  let dollarTag: string | undefined;
-  let i = 0;
-
-  while (i < raw.length) {
-    const ch = raw[i]!;
-
-    if (dollarTag !== undefined) {
-      const closer = `$${dollarTag}$`;
-      if (ch === "$" && raw.startsWith(closer, i)) {
-        current += closer;
-        i += closer.length;
-        dollarTag = undefined;
-        continue;
-      }
-      current += ch;
-      i += 1;
-      continue;
-    }
-
-    if (!inDouble && ch === "'") {
-      inSingle = !inSingle;
-      current += ch;
-      i += 1;
-      continue;
-    }
-    if (!inSingle && ch === '"') {
-      inDouble = !inDouble;
-      current += ch;
-      i += 1;
-      continue;
-    }
-    if (!inSingle && !inDouble && ch === "$") {
-      const opener = _DOLLAR_TAG_PATTERN.exec(raw.slice(i));
-      if (opener !== null) {
-        dollarTag = opener[1] ?? "";
-        current += opener[0];
-        i += opener[0].length;
-        continue;
-      }
-    }
-    if (ch === ";" && !inSingle && !inDouble) {
-      out.push(current);
-      current = "";
-      i += 1;
-      continue;
-    }
-    current += ch;
-    i += 1;
+  // Postgres uses `$tag$ ... $tag$` (or `$$ ... $$`) for procedural-language
+  // function bodies whose semicolons are not statement terminators.
+  const state: SemicolonScanState = {
+    statements: [],
+    current: "",
+    inSingle: false,
+    inDouble: false,
+    dollarTag: undefined,
+    index: 0,
+  };
+  while (state.index < raw.length) {
+    _advanceSemicolonScan(raw, state);
   }
-  if (current.trim().length > 0) {
-    out.push(current);
+  if (state.current.trim().length > 0) {
+    state.statements.push(state.current);
   }
-  return out;
+  return state.statements;
 }
 
 /*

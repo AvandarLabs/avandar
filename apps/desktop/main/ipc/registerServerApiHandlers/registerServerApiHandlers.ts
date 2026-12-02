@@ -86,6 +86,79 @@ function _buildQueryString(
   return `?${pairs.join("&")}`;
 }
 
+type ServerApiContext = {
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  authState: AuthState;
+  fetchImpl: typeof fetch;
+};
+
+function _buildAuthHeaders(
+  context: Readonly<ServerApiContext>,
+): Record<string, string> {
+  const accessToken = context.authState.accessToken?.token;
+  return {
+    apikey: context.supabaseAnonKey,
+    "Content-Type": "application/json",
+    ...(accessToken !== undefined
+      ? { Authorization: `Bearer ${accessToken}` }
+      : {}),
+  };
+}
+
+async function _runRpcRequest(
+  context: Readonly<ServerApiContext>,
+  req: Readonly<{ name: string; args?: unknown }>,
+): Promise<unknown> {
+  const url = `${context.supabaseUrl}/rest/v1/rpc/${encodeURIComponent(req.name)}`;
+  const response = await context.fetchImpl(url, {
+    method: "POST",
+    headers: _buildAuthHeaders(context),
+    body: JSON.stringify(req.args ?? {}),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(
+      `serverApi.rpc('${req.name}') failed: ${response.status} ${text}`,
+    );
+  }
+  const text = await response.text();
+  if (text.length === 0) {
+    return null;
+  }
+  return JSON.parse(text) as unknown;
+}
+
+async function _invokeEdgeFunctionRequest(
+  context: Readonly<ServerApiContext>,
+  req: Readonly<{
+    route: string;
+    method: string;
+    pathParams?: Record<string, string | number>;
+    queryParams?: Record<string, unknown>;
+    body?: unknown;
+  }>,
+): Promise<{ data: unknown; status: number }> {
+  const interpolated = _interpolateRoute(req.route, req.pathParams);
+  const query = _buildQueryString(req.queryParams);
+  const url = `${context.supabaseUrl}/functions/v1/${interpolated}${query}`;
+  const hasBody =
+    req.method !== "GET" && req.method !== "DELETE" && req.body !== undefined;
+  const response = await context.fetchImpl(url, {
+    method: req.method,
+    headers: _buildAuthHeaders(context),
+    body: hasBody ? JSON.stringify(req.body) : undefined,
+  });
+  const text = await response.text();
+  const data = text.length === 0 ? null : (JSON.parse(text) as unknown);
+  if (!response.ok) {
+    throw new Error(
+      `serverApi.invokeFunction('${req.route}') failed: ${response.status} ${text}`,
+    );
+  }
+  return { data, status: response.status };
+}
+
 /**
  * Wires the `serverApi.rpc` and `serverApi.invokeFunction` IPC
  * handlers into `server`. Both handlers build their requests
@@ -101,58 +174,18 @@ export function registerServerApiHandlers(
   server: IpcServer,
   options: Readonly<ServerApiHandlerOptions>,
 ): void {
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const { supabaseUrl, supabaseAnonKey, authState } = options;
+  const context: ServerApiContext = {
+    supabaseUrl: options.supabaseUrl,
+    supabaseAnonKey: options.supabaseAnonKey,
+    authState: options.authState,
+    fetchImpl: options.fetchImpl ?? fetch,
+  };
 
-  function buildAuthHeaders(): Record<string, string> {
-    const accessToken = authState.accessToken?.token;
-    return {
-      apikey: supabaseAnonKey,
-      "Content-Type": "application/json",
-      ...(accessToken !== undefined
-        ? { Authorization: `Bearer ${accessToken}` }
-        : {}),
-    };
-  }
-
-  server.handle(ServerApiContracts.rpc, async (req) => {
-    const url = `${supabaseUrl}/rest/v1/rpc/${encodeURIComponent(req.name)}`;
-    const response = await fetchImpl(url, {
-      method: "POST",
-      headers: buildAuthHeaders(),
-      body: JSON.stringify(req.args ?? {}),
-    });
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(
-        `serverApi.rpc('${req.name}') failed: ${response.status} ${text}`,
-      );
-    }
-    const text = await response.text();
-    if (text.length === 0) {
-      return null;
-    }
-    return JSON.parse(text) as unknown;
+  server.handle(ServerApiContracts.rpc, (req) => {
+    return _runRpcRequest(context, req);
   });
 
-  server.handle(ServerApiContracts.invokeFunction, async (req) => {
-    const interpolated = _interpolateRoute(req.route, req.pathParams);
-    const query = _buildQueryString(req.queryParams);
-    const url = `${supabaseUrl}/functions/v1/${interpolated}${query}`;
-    const hasBody =
-      req.method !== "GET" && req.method !== "DELETE" && req.body !== undefined;
-    const response = await fetchImpl(url, {
-      method: req.method,
-      headers: buildAuthHeaders(),
-      body: hasBody ? JSON.stringify(req.body) : undefined,
-    });
-    const text = await response.text();
-    const data = text.length === 0 ? null : (JSON.parse(text) as unknown);
-    if (!response.ok) {
-      throw new Error(
-        `serverApi.invokeFunction('${req.route}') failed: ${response.status} ${text}`,
-      );
-    }
-    return { data, status: response.status };
+  server.handle(ServerApiContracts.invokeFunction, (req) => {
+    return _invokeEdgeFunctionRequest(context, req);
   });
 }

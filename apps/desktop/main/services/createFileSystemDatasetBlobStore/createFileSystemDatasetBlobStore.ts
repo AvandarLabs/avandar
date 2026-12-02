@@ -80,6 +80,46 @@ function _assertSafeKey(key: string): void {
   }
 }
 
+function _walkBlobDirectory(
+  fs: FsLike,
+  rootDir: string,
+  dir: string,
+): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      return _walkBlobDirectory(fs, rootDir, full);
+    }
+    // In-flight `<final>.tmp` files are not visible to callers.
+    if (!entry.isFile() || entry.name.endsWith(".tmp")) {
+      return [];
+    }
+    return [relative(rootDir, full).split(pathSep).join("/")];
+  });
+}
+
+function _listBlobKeys(
+  fs: FsLike,
+  rootDir: string,
+  prefix: string,
+): string[] {
+  // Normalise the prefix and resolve to the directory we should walk. Empty /
+  // "/" prefix means "everything under rootDir".
+  const normalisedPrefix = prefix.replace(/^\/+/, "");
+  if (normalisedPrefix.length > 0) {
+    _assertSafeKey(normalisedPrefix);
+  }
+  if (!fs.existsSync(rootDir)) {
+    return [];
+  }
+  const baseDir =
+    normalisedPrefix.length === 0 ? rootDir : join(rootDir, normalisedPrefix);
+  if (!fs.existsSync(baseDir)) {
+    return [];
+  }
+  return _walkBlobDirectory(fs, rootDir, baseDir);
+}
+
 /**
  * Builds a {@link FileSystemDatasetBlobStore} rooted at `rootDir`. The
  * directory is created lazily on first write; reads against a missing
@@ -92,14 +132,14 @@ export function createFileSystemDatasetBlobStore(
   rootDir: string,
   fs: FsLike = nodeFs,
 ): FileSystemDatasetBlobStore {
-  function resolvePath(key: string): string {
+  function getSafePath(key: string): string {
     _assertSafeKey(key);
     return join(rootDir, key);
   }
 
   return {
     async put(key, bytes) {
-      const dst = resolvePath(key);
+      const dst = getSafePath(key);
       fs.mkdirSync(dirname(dst), { recursive: true });
       const tmp = `${dst}.tmp`;
       fs.writeFileSync(tmp, bytes);
@@ -107,61 +147,31 @@ export function createFileSystemDatasetBlobStore(
     },
 
     async getBytes(key) {
-      return fs.readFileSync(resolvePath(key));
+      return fs.readFileSync(getSafePath(key));
     },
 
     async delete(key) {
-      const p = resolvePath(key);
-      if (fs.existsSync(p)) {
-        fs.unlinkSync(p);
+      const targetPath = getSafePath(key);
+      if (fs.existsSync(targetPath)) {
+        fs.unlinkSync(targetPath);
       }
     },
 
     async exists(key) {
-      return fs.existsSync(resolvePath(key));
+      return fs.existsSync(getSafePath(key));
     },
 
     async list(prefix) {
-      // Normalise the prefix and resolve to the directory we should
-      // walk. Empty / "/" prefix means "everything under rootDir".
-      const normalisedPrefix = prefix.replace(/^\/+/, "");
-      if (normalisedPrefix.length > 0) {
-        _assertSafeKey(normalisedPrefix);
-      }
-      if (!fs.existsSync(rootDir)) {
-        return [];
-      }
-      const baseDir =
-        normalisedPrefix.length === 0
-          ? rootDir
-          : join(rootDir, normalisedPrefix);
-      if (!fs.existsSync(baseDir)) {
-        return [];
-      }
-
-      function walk(dir: string): string[] {
-        return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-          const full = join(dir, entry.name);
-          if (entry.isDirectory()) {
-            return walk(full);
-          }
-          // In-flight `<final>.tmp` files are not visible to callers.
-          if (!entry.isFile() || entry.name.endsWith(".tmp")) {
-            return [];
-          }
-          return [relative(rootDir, full).split(pathSep).join("/")];
-        });
-      }
-      return walk(baseDir);
+      return _listBlobKeys(fs, rootDir, prefix);
     },
 
     async stat(key) {
-      const p = resolvePath(key);
-      if (!fs.existsSync(p)) {
+      const targetPath = getSafePath(key);
+      if (!fs.existsSync(targetPath)) {
         return null;
       }
-      const s = fs.statSync(p);
-      return { sizeBytes: s.size, mtimeMs: s.mtimeMs };
+      const fileStat = fs.statSync(targetPath);
+      return { sizeBytes: fileStat.size, mtimeMs: fileStat.mtimeMs };
     },
   };
 }

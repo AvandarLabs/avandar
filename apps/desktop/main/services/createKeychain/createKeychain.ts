@@ -50,6 +50,105 @@ export type KeychainCommandResult = {
  */
 export const KEYCHAIN_NOT_FOUND_EXIT = 44;
 
+async function _runSecurityCommand(
+  spawnFn: KeychainSpawner,
+  argv: readonly string[],
+  stdinPayload?: string,
+): Promise<KeychainCommandResult> {
+  const child = spawnFn([SECURITY_BIN, ...argv], {
+    stdin: stdinPayload === undefined ? "ignore" : "pipe",
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (stdinPayload !== undefined && child.stdin) {
+    const writer = child.stdin as unknown as {
+      write: (chunk: string) => void;
+      end: () => Promise<void> | void;
+    };
+    writer.write(stdinPayload);
+    await writer.end();
+  }
+  const [stdout, stderr] = await Promise.all([
+    new Response(child.stdout as unknown as ReadableStream).text(),
+    new Response(child.stderr as unknown as ReadableStream).text(),
+  ]);
+  const exitCode = await child.exited;
+  return { exitCode, stdout, stderr };
+}
+
+async function _setKeychainPassword(
+  spawnFn: KeychainSpawner,
+  serviceName: string,
+  accountName: string,
+  password: string,
+): Promise<void> {
+  // `-w` without a value forces `security` to read the password from stdin so
+  // the secret stays off argv. `-U` updates the entry in place.
+  const { exitCode, stderr } = await _runSecurityCommand(
+    spawnFn,
+    [
+      "add-generic-password",
+      "-U",
+      "-s",
+      serviceName,
+      "-a",
+      accountName,
+      "-w",
+    ],
+    password,
+  );
+  if (exitCode !== 0) {
+    throw new Error(
+      `security add-generic-password exit ${exitCode}: ${stderr.trim()}`,
+    );
+  }
+}
+
+async function _getKeychainPassword(
+  spawnFn: KeychainSpawner,
+  serviceName: string,
+  accountName: string,
+): Promise<string | null> {
+  const { exitCode, stdout, stderr } = await _runSecurityCommand(spawnFn, [
+    "find-generic-password",
+    "-w",
+    "-s",
+    serviceName,
+    "-a",
+    accountName,
+  ]);
+  if (exitCode === KEYCHAIN_NOT_FOUND_EXIT) {
+    return null;
+  }
+  if (exitCode !== 0) {
+    throw new Error(
+      `security find-generic-password exit ${exitCode}: ${stderr.trim()}`,
+    );
+  }
+  // `security` always appends a trailing newline to the printed value.
+  return stdout.replace(/\n$/, "");
+}
+
+async function _deleteKeychainPassword(
+  spawnFn: KeychainSpawner,
+  serviceName: string,
+  accountName: string,
+): Promise<void> {
+  const { exitCode, stderr } = await _runSecurityCommand(spawnFn, [
+    "delete-generic-password",
+    "-s",
+    serviceName,
+    "-a",
+    accountName,
+  ]);
+  // 44 = nothing matched; treat delete as idempotent.
+  if (exitCode !== 0 && exitCode !== KEYCHAIN_NOT_FOUND_EXIT) {
+    throw new Error(
+      `security delete-generic-password exit ${exitCode}: ${stderr.trim()}`,
+    );
+  }
+}
+
 /**
  * Builds a {@link Keychain} bound to `Bun.spawn` (or an injected fake
  * during tests). The factory does no work at construction time; every
@@ -63,101 +162,26 @@ export const KEYCHAIN_NOT_FOUND_EXIT = 44;
 export function createKeychain(spawn?: KeychainSpawner): Keychain {
   // Only throw the platform guard for the production code path (no
   // injected spawn). Tests pass a fake spawn and can run on any OS.
-  if (spawn === undefined) {
+  let spawnFn = spawn;
+  if (spawnFn === undefined) {
     if (process.platform !== "darwin") {
       // Windows support will follow with the same shape against `cmdkey`.
       // Fail loud on unsupported platforms so the breakage is at boot,
       // not on the first sign-in.
       throw new Error(`Keychain not supported on ${process.platform}`);
     }
-    spawn = Bun.spawn;
-  }
-  const spawnFn = spawn;
-  async function run(
-    argv: readonly string[],
-    stdinPayload?: string,
-  ): Promise<KeychainCommandResult> {
-    const child = spawnFn([SECURITY_BIN, ...argv], {
-      stdin: stdinPayload === undefined ? "ignore" : "pipe",
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    if (stdinPayload !== undefined && child.stdin) {
-      const writer = child.stdin as unknown as {
-        write: (chunk: string) => void;
-        end: () => Promise<void> | void;
-      };
-      writer.write(stdinPayload);
-      await writer.end();
-    }
-    const [stdout, stderr] = await Promise.all([
-      new Response(child.stdout as unknown as ReadableStream).text(),
-      new Response(child.stderr as unknown as ReadableStream).text(),
-    ]);
-    const exitCode = await child.exited;
-    return { exitCode, stdout, stderr };
+    spawnFn = Bun.spawn;
   }
 
   return {
-    async set(serviceName, accountName, password) {
-      // `-w` without a value forces `security` to read the password from
-      // stdin. Keeps the secret off argv. `-U` updates the entry in
-      // place when one already exists, avoiding a window where the
-      // entry is briefly absent.
-      const { exitCode, stderr } = await run(
-        [
-          "add-generic-password",
-          "-U",
-          "-s",
-          serviceName,
-          "-a",
-          accountName,
-          "-w",
-        ],
-        password,
-      );
-      if (exitCode !== 0) {
-        throw new Error(
-          `security add-generic-password exit ${exitCode}: ${stderr.trim()}`,
-        );
-      }
+    set: (serviceName, accountName, password) => {
+      return _setKeychainPassword(spawnFn, serviceName, accountName, password);
     },
-
-    async get(serviceName, accountName) {
-      const { exitCode, stdout, stderr } = await run([
-        "find-generic-password",
-        "-w",
-        "-s",
-        serviceName,
-        "-a",
-        accountName,
-      ]);
-      if (exitCode === KEYCHAIN_NOT_FOUND_EXIT) {
-        return null;
-      }
-      if (exitCode !== 0) {
-        throw new Error(
-          `security find-generic-password exit ${exitCode}: ${stderr.trim()}`,
-        );
-      }
-      // `security` always appends a trailing newline to the printed value.
-      return stdout.replace(/\n$/, "");
+    get: (serviceName, accountName) => {
+      return _getKeychainPassword(spawnFn, serviceName, accountName);
     },
-
-    async delete(serviceName, accountName) {
-      const { exitCode, stderr } = await run([
-        "delete-generic-password",
-        "-s",
-        serviceName,
-        "-a",
-        accountName,
-      ]);
-      // 44 = nothing matched; treat delete as idempotent.
-      if (exitCode !== 0 && exitCode !== KEYCHAIN_NOT_FOUND_EXIT) {
-        throw new Error(
-          `security delete-generic-password exit ${exitCode}: ${stderr.trim()}`,
-        );
-      }
+    delete: (serviceName, accountName) => {
+      return _deleteKeychainPassword(spawnFn, serviceName, accountName);
     },
   };
 }
