@@ -1,11 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { Flex } from "@mantine/core";
-import { Outlet, useMatchRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
-import css from "@/views/DataManagerApp/DataManagerApp.module.css";
+import { DataManagerSplitPane } from "@/views/DataManagerApp/DataManagerSplitPane";
 import { DataManagerToolbarActions } from "@/views/DataManagerApp/DataManagerToolbarActions/DataManagerToolbarActions";
-import { DatasetNavbar } from "@/views/DataManagerApp/DatasetNavbar/DatasetNavbar";
 import { NewDataDictionaryModal } from "@/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal";
 import { useDataManagerLists } from "@/views/DataManagerApp/useDataManagerLists/useDataManagerLists";
 import { useListPaneToggle } from "@/views/DataManagerApp/useListPaneToggle/useListPaneToggle";
@@ -24,16 +21,13 @@ export function DataManagerApp(): JSX.Element {
   const lists = useDataManagerLists();
   const [isNewDictionaryOpen, setIsNewDictionaryOpen] = useState(false);
   const { t } = useLingui();
-  const matchRoute = useMatchRoute();
   const listPane = useListPaneToggle();
-  const isOnHome = Boolean(matchRoute({ to: "/$workspaceSlug/data-manager" }));
-  const hasListItems =
-    lists.datasets.length +
-      lists.dictionaries.length +
-      lists.crosswalks.length >
-    0;
-  const phonePane =
-    isOnHome && (lists.isLoading || hasListItems) ? "list" : "detail";
+  const listToggle = listPane.isToggleOffered
+    ? {
+        isListShown: listPane.isListShown,
+        onToggle: listPane.onToggleList,
+      }
+    : undefined;
 
   return (
     <AppSlate
@@ -43,48 +37,14 @@ export function DataManagerApp(): JSX.Element {
           onNewDictionary={() => {
             setIsNewDictionaryOpen(true);
           }}
-          listToggle={
-            listPane.isToggleOffered
-              ? {
-                  isListShown: listPane.isListShown,
-                  onToggle: listPane.onToggleList,
-                }
-              : undefined
-          }
+          listToggle={listToggle}
         />
       }
     >
-      {
-        // The routed view owns its own scrolling so its header band can stay
-        // put while the content moves under it. Wrapping the outlet in a
-        // scroll container here would scroll the band away with it.
-      }
-      <Flex
-        align="stretch"
-        h="100%"
-        mih={0}
-        className={css.dataManagerApp}
-        data-phone-pane={phonePane}
-      >
-        {listPane.isListShown ? (
-          <DatasetNavbar
-            className={css.dataManagerAppList}
-            isLoading={lists.isLoading}
-            datasets={lists.datasets}
-            dictionaries={lists.dictionaries}
-            crosswalks={lists.crosswalks}
-          />
-        ) : null}
-        <Flex
-          direction="column"
-          flex={1}
-          miw={0}
-          mih={0}
-          className={css.dataManagerAppDetail}
-        >
-          <Outlet />
-        </Flex>
-      </Flex>
+      <DataManagerSplitPane
+        lists={lists}
+        isListShown={listPane.isListShown}
+      />
       <NewDataDictionaryModal
         opened={isNewDictionaryOpen}
         onClose={() => {
