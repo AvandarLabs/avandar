@@ -15,16 +15,6 @@ type Props = {
   preselectedDictionaryId: DataDictionary.Id | undefined;
 };
 
-function Loading(): ReactNode {
-  return (
-    <AppView>
-      <Center flex={1}>
-        <Loader size="sm" />
-      </Center>
-    </AppView>
-  );
-}
-
 /**
  * Applies dictionaries to one dataset: matches its columns to dictionary
  * entries, resolves the values no code list matches, and saves, either
@@ -53,7 +43,13 @@ export function ApplyDictionariesView({
     );
   }
   if (access !== "allowed" || !data.dataset) {
-    return <Loading />;
+    return (
+      <AppView>
+        <Center flex={1}>
+          <Loader size="sm" />
+        </Center>
+      </AppView>
+    );
   }
   return (
     <ApplyDictionariesFlowView

@@ -40,17 +40,24 @@ function _getAllModesValue(
     : "";
 }
 
+function _dispatchAllModes(
+  dispatch: Dispatch<ApplyDictionariesAction>,
+  value: string,
+): void {
+  dispatch({
+    type: "set_all_modes",
+    mode: value === "convert" ? "convert" : "reference",
+  });
+}
+
 /**
  * "For every column": Convert all, or attach every dictionary only as
  * reference. Choosing one sets every coded column; columns can differ
  * again afterwards, and then neither option shows as chosen. Convert all
  * is disabled, with its reason in the tooltip, when nothing can convert.
  */
-export function ConvertAllControls({
-  picks,
-  copy,
-  dispatch,
-}: Readonly<Props>): ReactNode {
+export function ConvertAllControls(props: Readonly<Props>): ReactNode {
+  const { picks, copy, dispatch } = props;
   const { t } = useLingui();
   const labelId = useId();
   return (
@@ -63,10 +70,7 @@ export function ConvertAllControls({
         aria-labelledby={labelId}
         value={_getAllModesValue(picks)}
         onChange={(value) => {
-          dispatch({
-            type: "set_all_modes",
-            mode: value === "convert" ? "convert" : "reference",
-          });
+          _dispatchAllModes(dispatch, value);
         }}
         data={[
           {
