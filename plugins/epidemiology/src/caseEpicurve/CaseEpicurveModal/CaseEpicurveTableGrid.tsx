@@ -11,9 +11,11 @@ type Props = {
 const TABLE_MAX_HEIGHT = 240;
 
 /** Scrollable data table showing bucket counts for each epicurve series. */
-export function CaseEpicurveTableGrid(props: Readonly<Props>): ReactNode {
+export function CaseEpicurveTableGrid({
+  epicurve,
+}: Readonly<Props>): ReactNode {
   const t = useT();
-  const { xColumn, series } = props.epicurve.chart;
+  const { xColumn, series } = epicurve.chart;
 
   return (
     <Table.ScrollContainer
@@ -29,22 +31,22 @@ export function CaseEpicurveTableGrid(props: Readonly<Props>): ReactNode {
           <Table.Tr>
             <Table.Th scope="col">{t("caseEpicurve.tableBucket")}</Table.Th>
             {series.map((oneSeries) => {
+              const label = oneSeries.label ?? oneSeries.column;
               return (
-                <Table.Th key={oneSeries.column} scope="col">
-                  {oneSeries.label ?? oneSeries.column}
-                </Table.Th>
+                <Table.Th key={oneSeries.column} scope="col">{label}</Table.Th>
               );
             })}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {props.epicurve.rows.map((row) => {
+          {epicurve.rows.map((row) => {
             return (
               <Table.Tr key={String(row[xColumn])}>
                 <Table.Th scope="row">{String(row[xColumn])}</Table.Th>
-                {series.map((s) => {
+                {series.map((seriesItem) => {
+                  const cellValue = String(row[seriesItem.column]);
                   return (
-                    <Table.Td key={s.column}>{String(row[s.column])}</Table.Td>
+                    <Table.Td key={seriesItem.column}>{cellValue}</Table.Td>
                   );
                 })}
               </Table.Tr>

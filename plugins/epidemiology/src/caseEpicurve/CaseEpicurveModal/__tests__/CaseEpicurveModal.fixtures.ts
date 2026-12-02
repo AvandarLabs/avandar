@@ -7,14 +7,17 @@ import type {
   QuerySlotResult,
 } from "@avandar/plugin-sdk";
 
+/** Bound case-dataset slot handle shared across `CaseEpicurveModal` tests. */
 export const SLOT_HANDLE = "slot-handle-1" as QueryHandle;
 
+/** Default case rows with onset dates and districts for epicurve tests. */
 export const CASE_ROWS: FetchRowsResult["rows"] = [
   { onsetDate: "2026-01-05", district: "Ilala" },
   { onsetDate: "2026-01-07", district: "Kinondoni" },
   { onsetDate: "2026-01-07", district: "Ilala" },
 ];
 
+/** Options accepted by {@link buildCaseEpicurveApi} to customize mock APIs. */
 export type CaseEpicurveModalApiOptions = Readonly<{
   querySlot?: AvandarApi["data"]["querySlot"] | null;
   rows?: FetchRowsResult["rows"];

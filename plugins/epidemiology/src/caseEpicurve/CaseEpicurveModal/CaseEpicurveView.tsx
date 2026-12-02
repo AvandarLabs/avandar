@@ -20,8 +20,10 @@ type Props = {
  * latest buckets the curve keeps. `CaseEpicurveModal` renders it once the
  * cases are read.
  */
-export function CaseEpicurveView(props: Readonly<Props>): ReactNode {
-  const { rows, isTruncated } = props;
+export function CaseEpicurveView({
+  rows,
+  isTruncated,
+}: Readonly<Props>): ReactNode {
   const t = useT();
   const data = useCaseEpicurveData(rows, isTruncated);
 

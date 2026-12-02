@@ -100,19 +100,31 @@ function _invalidateAndRefetchQueries(
   }
 }
 
+type DefaultMutationErrorLabels = Readonly<{
+  devTitle: string;
+  unknownErrorMessage: string;
+  fallbackTitle: string;
+  fallbackMessage: string;
+}>;
+
 function _reportDefaultMutationError(
   reportError: ReturnType<typeof useAvaQueryErrorReporter>,
   error: unknown,
+  labels: DefaultMutationErrorLabels,
 ): void {
   const errorMessage =
-    error instanceof Error ? error.message : "Unknown error encountered";
+    error instanceof Error ? error.message : labels.unknownErrorMessage;
   if (isDevBuild()) {
-    reportError({ title: "Error!", message: errorMessage, cause: error });
+    reportError({
+      title: labels.devTitle,
+      message: errorMessage,
+      cause: error,
+    });
     return;
   }
   reportError({
-    title: "An unexpected error occurred",
-    message: "Please contact support for assistance.",
+    title: labels.fallbackTitle,
+    message: labels.fallbackMessage,
     cause: error,
   });
 }
@@ -147,7 +159,12 @@ export function useMutation<
           options.onError(error, variables, onMutateResult, context);
           return;
         }
-        _reportDefaultMutationError(reportError, error);
+        _reportDefaultMutationError(reportError, error, {
+          devTitle: "Error!",
+          unknownErrorMessage: "Unknown error encountered",
+          fallbackTitle: "An unexpected error occurred",
+          fallbackMessage: "Please contact support for assistance.",
+        });
       },
     },
     queryClient,

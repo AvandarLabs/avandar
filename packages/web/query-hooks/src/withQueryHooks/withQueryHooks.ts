@@ -62,7 +62,9 @@ function _buildUseClientQuery<
     param: ClientFnFirstParameter<Client, UseQueryFnName>,
   ) => QueryKey,
 ) {
-  return (options: UseClientQueryArg<Client, UseQueryFnName>) => {
+  const useClientQuery = (
+    options: UseClientQueryArg<Client, UseQueryFnName>,
+  ) => {
     const { useQueryOptions, ...clientFnParamsObj } = isPlainObject(options)
       ? options
       : { useQueryOptions: undefined };
@@ -81,6 +83,7 @@ function _buildUseClientQuery<
       ...(isPlainObject(useQueryOptions) ? useQueryOptions : undefined),
     });
   };
+  return useClientQuery;
 }
 
 function _buildQueryHooksAndKeys<
@@ -154,7 +157,7 @@ function _buildUseClientMutation<
   boundClientFunction: AnyFunction,
   queryKeyBuilders: QueryKeysRecord<Client, UseQueryFnName>,
 ) {
-  return (
+  const useClientMutation = (
     useMutationOptions?: Omit<
       UseMutationOptions<
         ClientFnReturnType<Client, UseMutationFnName>,
@@ -190,6 +193,7 @@ function _buildUseClientMutation<
       ...moreOptions,
     });
   };
+  return useClientMutation;
 }
 
 function _buildMutationHooksRecord<
