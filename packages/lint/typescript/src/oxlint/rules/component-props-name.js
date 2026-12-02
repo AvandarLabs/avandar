@@ -34,27 +34,29 @@ function _hasRepairBoundary(sourceCode, node, reference) {
   );
 }
 
+const MODULE_MARKER_TYPES = [
+  "ImportDeclaration",
+  "ExportNamedDeclaration",
+  "ExportDefaultDeclaration",
+  "ExportAllDeclaration",
+];
+
+function _hasLeadingModuleMarker(node) {
+  return node.parent.body.some((statement) => {
+    return (
+      statement.range[0] < node.range[0] &&
+      MODULE_MARKER_TYPES.includes(statement.type)
+    );
+  });
+}
+
 function _getPropsBinding(sourceCode, node, component) {
   if (
     node.type !== "TSTypeAliasDeclaration" ||
     node.typeParameters ||
     node.typeAnnotation.type !== "TSTypeLiteral" ||
-    !/^[A-Z].*Props$/.test(node.id.name)
-  ) {
-    return undefined;
-  }
-  if (
-    !node.parent.body.some((statement) => {
-      return (
-        statement.range[0] < node.range[0] &&
-        [
-          "ImportDeclaration",
-          "ExportNamedDeclaration",
-          "ExportDefaultDeclaration",
-          "ExportAllDeclaration",
-        ].includes(statement.type)
-      );
-    })
+    !/^[A-Z].*Props$/.test(node.id.name) ||
+    !_hasLeadingModuleMarker(node)
   ) {
     return undefined;
   }

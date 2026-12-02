@@ -177,6 +177,57 @@ function _preservesReturnType(sourceCode, plan) {
   );
 }
 
+function _buildReplacementText({ sourceCode, returned, names, imported }) {
+  if (names.length === 1) {
+    return `${names[0]} !== undefined ? [${names[0]}] : []`;
+  }
+  return buildCollectionLiteralFromConstruction(
+    sourceCode,
+    returned,
+    names,
+    "[",
+    `].filter(${imported.localName})`,
+  );
+}
+
+function _reportArrayBlock(context, node) {
+  if (!/\.tsx?$/.test(context.filename)) {
+    return;
+  }
+  const sourceCode = context.sourceCode;
+  const plan = _getArrayPlan(sourceCode, node);
+  if (!plan || !_preservesReturnType(sourceCode, plan)) {
+    return;
+  }
+  const isSingle = plan.candidates.length === 1;
+  const imported =
+    !isSingle &&
+    getUtilityImportFromSource(sourceCode, node, "isDefined", context.filename);
+  if (!isSingle && (!imported || imported.hasEdits)) {
+    return;
+  }
+  const names = plan.candidates.map((candidate) => {
+    return candidate.name;
+  });
+  const returned = node.body.at(-1).argument;
+  const replacement = _buildReplacementText({
+    sourceCode,
+    returned,
+    names,
+    imported,
+  });
+  context.report({
+    node: returned,
+    messageId: "candidates",
+    fix: (fixer) => {
+      return [
+        fixer.replaceText(returned, replacement),
+        fixer.removeRange([node.body[0].range[0], node.body.at(-1).range[0]]),
+      ];
+    },
+  });
+}
+
 /**
  * Reports eligible optional-parameter array construction and offers a direct
  * literal fix: a ternary for one candidate, a filtered array for several.
@@ -200,54 +251,7 @@ const rule = {
   createOnce: (context) => {
     return {
       BlockStatement: (node) => {
-        if (!/\.tsx?$/.test(context.filename)) {
-          return;
-        }
-        const sourceCode = context.sourceCode;
-        const plan = _getArrayPlan(sourceCode, node);
-        if (!plan || !_preservesReturnType(sourceCode, plan)) {
-          return;
-        }
-        const isSingle = plan.candidates.length === 1;
-        const imported =
-          !isSingle &&
-          getUtilityImportFromSource(
-            sourceCode,
-            node,
-            "isDefined",
-            context.filename,
-          );
-        if (!isSingle && (!imported || imported.hasEdits)) {
-          return;
-        }
-        const names = plan.candidates.map((candidate) => {
-          return candidate.name;
-        });
-        const returned = node.body.at(-1).argument;
-        context.report({
-          node: returned,
-          messageId: "candidates",
-          fix: (fixer) => {
-            return [
-              fixer.replaceText(
-                returned,
-                isSingle
-                  ? `${names[0]} !== undefined ? [${names[0]}] : []`
-                  : buildCollectionLiteralFromConstruction(
-                      sourceCode,
-                      returned,
-                      names,
-                      "[",
-                      `].filter(${imported.localName})`,
-                    ),
-              ),
-              fixer.removeRange([
-                node.body[0].range[0],
-                node.body.at(-1).range[0],
-              ]),
-            ];
-          },
-        });
+        _reportArrayBlock(context, node);
       },
     };
   },

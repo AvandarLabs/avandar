@@ -62,6 +62,46 @@ afterEach(() => {
   });
 });
 
+function _buildFixtureTsconfigJson(): string {
+  return JSON.stringify({
+    compilerOptions: {
+      strict: true,
+      noEmit: true,
+      module: "preserve",
+      moduleResolution: "bundler",
+      target: "ESNext",
+      types: [],
+      skipLibCheck: true,
+      allowImportingTsExtensions: true,
+      paths: { "@utils/*": [join(ROOT, "packages/shared/utils/src/*")] },
+    },
+    include: ["src"],
+  });
+}
+
+function _configureFixtureOxlintrc({
+  directory,
+  root,
+  disabled,
+}: Readonly<{ directory: string; root: boolean; disabled?: string }>): void {
+  const config = JSON.parse(
+    readFileSync(join(directory, ".oxlintrc.json"), "utf8"),
+  );
+  if (!root) {
+    config.rules = Object.fromEntries(
+      SAFE.map(([, , name]) => {
+        return [`avandar/${name}`, "error"];
+      }),
+    );
+    config.overrides = [];
+    config.options = {};
+  }
+  if (disabled) {
+    config.rules[`avandar/${disabled}`] = "off";
+  }
+  writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
+}
+
 /**
  * Creates a temporary utility fixture repository and returns its directory.
  * Use it, for example, to prepare a fixture for coverage collection.
@@ -95,23 +135,7 @@ export function createUtilityRepository({
     join(directory, ".oxlintrc.json"),
     readFileSync(join(ROOT, ".oxlintrc.json")),
   );
-  writeFileSync(
-    join(directory, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: {
-        strict: true,
-        noEmit: true,
-        module: "preserve",
-        moduleResolution: "bundler",
-        target: "ESNext",
-        types: [],
-        skipLibCheck: true,
-        allowImportingTsExtensions: true,
-        paths: { "@utils/*": [join(ROOT, "packages/shared/utils/src/*")] },
-      },
-      include: ["src"],
-    }),
-  );
+  writeFileSync(join(directory, "tsconfig.json"), _buildFixtureTsconfigJson());
   writeFileSync(join(directory, `src/reviewed.${extension}`), source);
   Object.entries(files).forEach(([name, content]) => {
     writeFileSync(join(directory, "src", name), content);
@@ -135,22 +159,7 @@ export function fixUtilitySource({
     source: source,
     files: files,
   });
-  const config = JSON.parse(
-    readFileSync(join(directory, ".oxlintrc.json"), "utf8"),
-  );
-  if (!root) {
-    config.rules = Object.fromEntries(
-      SAFE.map(([, , name]) => {
-        return [`avandar/${name}`, "error"];
-      }),
-    );
-    config.overrides = [];
-    config.options = {};
-  }
-  if (disabled) {
-    config.rules[`avandar/${disabled}`] = "off";
-  }
-  writeFileSync(join(directory, ".oxlintrc.json"), JSON.stringify(config));
+  _configureFixtureOxlintrc({ directory, root, disabled });
   const path = join(directory, `src/reviewed.${extension}`);
   const run = () => {
     return spawnSync(

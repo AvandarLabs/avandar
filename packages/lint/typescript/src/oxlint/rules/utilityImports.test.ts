@@ -2,12 +2,8 @@ import { Linter } from "eslint";
 import { expect, it } from "vitest";
 import { getUtilityImportFromSource } from "./utilityImports";
 
-function _fix({
-  source,
-  filename = "/project/src/file.js",
-}: Readonly<{ source: string; filename?: string }>): string {
-  const linter = new Linter();
-  const rule = {
+function _createFixtureRule(filename: string) {
+  return {
     meta: { fixable: "code" as const, schema: [] },
     create: (context: import("eslint").Rule.RuleContext) => {
       return {
@@ -41,9 +37,16 @@ function _fix({
       };
     },
   };
+}
+
+function _fix({
+  source,
+  filename = "/project/src/file.js",
+}: Readonly<{ source: string; filename?: string }>): string {
+  const linter = new Linter();
   const result = linter.verifyAndFix(source, [
     {
-      plugins: { fixture: { rules: { helper: rule } } },
+      plugins: { fixture: { rules: { helper: _createFixtureRule(filename) } } },
       rules: { "fixture/helper": "error" },
     },
   ]);

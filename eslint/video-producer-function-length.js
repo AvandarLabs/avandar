@@ -120,6 +120,16 @@ function _isFunction(node) {
   );
 }
 
+function _getEnclosingFunctionNames(node) {
+  if (!node) {
+    return [];
+  }
+  const ancestorNames = _getEnclosingFunctionNames(node.parent);
+  return _isFunction(node)
+    ? [...ancestorNames, _nameOfFunction(node)]
+    : ancestorNames;
+}
+
 /**
  * The allowlist key of a function: its app-relative file, then the names of
  * it and every enclosing function, outermost first.
@@ -129,12 +139,7 @@ export function buildFunctionKey(appRelativeFile, node) {
     node.type === "MethodDefinition" || node.type === "Property"
       ? node.value
       : node;
-  const names = [];
-  for (let current = functionNode; current; current = current.parent) {
-    if (_isFunction(current)) {
-      names.unshift(_nameOfFunction(current));
-    }
-  }
+  const names = _getEnclosingFunctionNames(functionNode);
   return `${appRelativeFile}#${names.join(" > ")}`;
 }
 
@@ -181,6 +186,24 @@ function _createCoreListeners({
   );
 }
 
+function _reportStaleEntries({
+  context,
+  program,
+  appRelativeFile,
+  allowlist,
+  reportedKeys,
+}) {
+  allowlist.forEach((key) => {
+    if (key.startsWith(`${appRelativeFile}#`) && !reportedKeys.has(key)) {
+      context.report({
+        node: program,
+        messageId: "stale",
+        data: { key, maxLines: MAX_LINES_OPTIONS.max },
+      });
+    }
+  });
+}
+
 /** Wraps the core rule so allowlisted functions pass and stale ones fail. */
 function _createRatchetRule(allowlist) {
   return {
@@ -211,17 +234,12 @@ function _createRatchetRule(allowlist) {
       return {
         ...coreListeners,
         "Program:exit": (program) => {
-          allowlist.forEach((key) => {
-            if (
-              key.startsWith(`${appRelativeFile}#`) &&
-              !reportedKeys.has(key)
-            ) {
-              context.report({
-                node: program,
-                messageId: "stale",
-                data: { key, maxLines: MAX_LINES_OPTIONS.max },
-              });
-            }
+          _reportStaleEntries({
+            context,
+            program,
+            appRelativeFile,
+            allowlist,
+            reportedKeys,
           });
         },
       };

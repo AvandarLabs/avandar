@@ -125,6 +125,49 @@ function _copyConfig({
   });
 }
 
+function _mirrorDirectoryEntry({
+  entry,
+  source,
+  destination,
+  segments,
+}: Readonly<{
+  entry: { name: string; isFile: () => boolean; isSymbolicLink: () => boolean };
+  source: string;
+  destination: string;
+  segments: readonly string[];
+}>): PluginContext | undefined {
+  const origin = join(source, entry.name);
+  const target = join(destination, entry.name);
+  if (
+    /^(?:oxlint\.config\.[cm]?[jt]s|\.oxlintrc\.[cm]?[jt]s)$/.test(
+      entry.name,
+    ) ||
+    (entry.isSymbolicLink() && /^\.oxlintrc(?:\..+)?$/.test(entry.name))
+  ) {
+    throw new UnsupportedProofContextError(
+      "Coverage cannot safely mirror dynamic or symlinked lint configuration.",
+    );
+  }
+  if (entry.name === segments[0]) {
+    return segments.length > 1
+      ? mirrorNativeDirectory({
+          source: origin,
+          destination: target,
+          segments: segments.slice(1),
+        })
+      : undefined;
+  }
+  if (entry.isFile() && /^(?:\.oxlintrc|tsconfig).*\.jsonc?$/.test(entry.name)) {
+    if (/^\.oxlintrc/.test(entry.name)) {
+      return _copyConfig({ origin, target });
+    }
+    copyFileSync(origin, target);
+    return undefined;
+  }
+  symlinkSync(origin, target);
+  return undefined;
+}
+
 /**
  * Mirrors original configuration context for loadNativeProof without editing
  * it.
@@ -141,39 +184,14 @@ export function mirrorNativeDirectory({
   const contexts: PluginContext[] = [];
   mkdirSync(destination, { recursive: true });
   readdirSync(source, { withFileTypes: true }).forEach((entry) => {
-    const origin = join(source, entry.name);
-    const target = join(destination, entry.name);
-    if (
-      /^(?:oxlint\.config\.[cm]?[jt]s|\.oxlintrc\.[cm]?[jt]s)$/.test(
-        entry.name,
-      ) ||
-      (entry.isSymbolicLink() && /^\.oxlintrc(?:\..+)?$/.test(entry.name))
-    ) {
-      throw new UnsupportedProofContextError(
-        "Coverage cannot safely mirror dynamic or symlinked lint configuration.",
-      );
-    }
-    if (entry.name === segments[0]) {
-      if (segments.length > 1) {
-        contexts.push(
-          mirrorNativeDirectory({
-            source: origin,
-            destination: target,
-            segments: segments.slice(1),
-          }),
-        );
-      }
-    } else if (
-      entry.isFile() &&
-      /^(?:\.oxlintrc|tsconfig).*\.jsonc?$/.test(entry.name)
-    ) {
-      if (/^\.oxlintrc/.test(entry.name)) {
-        contexts.push(_copyConfig({ origin: origin, target: target }));
-      } else {
-        copyFileSync(origin, target);
-      }
-    } else {
-      symlinkSync(origin, target);
+    const context = _mirrorDirectoryEntry({
+      entry,
+      source,
+      destination,
+      segments,
+    });
+    if (context) {
+      contexts.push(context);
     }
   });
   return {

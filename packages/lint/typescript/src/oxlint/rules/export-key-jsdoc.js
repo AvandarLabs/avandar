@@ -83,11 +83,20 @@ function _buildDocumentationFromComment(sourceCode, comment, layout) {
   return lines.join(`${layout.newline}${layout.indent}`);
 }
 
+function _hasInterveningComment(sourceCode, comment, property) {
+  return sourceCode.getAllComments().some((intervening) => {
+    return (
+      intervening.range[0] >= comment.range[1] &&
+      intervening.range[1] <= property.range[0]
+    );
+  });
+}
+
 function _getMove(sourceCode, declaration, property) {
   const comment = _getDocumentation(sourceCode, declaration);
   const layout = getStandaloneLayoutFromComment(sourceCode, property, true);
-  const variables = sourceCode.getDeclaredVariables(declaration);
-  const references = variables
+  const references = sourceCode
+    .getDeclaredVariables(declaration)
     .flatMap((variable) => {
       return variable.references;
     })
@@ -99,17 +108,8 @@ function _getMove(sourceCode, declaration, property) {
     !layout ||
     sourceCode.getCommentsBefore(property).length ||
     references.length !== 1 ||
-    references[0].identifier.range[0] !== property.value.range[0]
-  ) {
-    return undefined;
-  }
-  if (
-    sourceCode.getAllComments().some((intervening) => {
-      return (
-        intervening.range[0] >= comment.range[1] &&
-        intervening.range[1] <= property.range[0]
-      );
-    })
+    references[0].identifier.range[0] !== property.value.range[0] ||
+    _hasInterveningComment(sourceCode, comment, property)
   ) {
     return undefined;
   }
