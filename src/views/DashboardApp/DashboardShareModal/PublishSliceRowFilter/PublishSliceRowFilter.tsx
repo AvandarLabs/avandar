@@ -2,9 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { ActionIcon, Box, Group, SegmentedControl, Text } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import { DateRangeFilterInput } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/DateRangeFilterInput";
-import { EnumFilterInput } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/EnumFilterInput";
-import { NumberRangeFilterInput } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/NumberRangeFilterInput";
+import { PublishSliceRowFilterInput } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput";
 import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { ReactNode } from "react";
 
@@ -45,14 +43,24 @@ function _getRowFilterForKind(
   return undefined;
 }
 
-/** Edits one custom publication row filter. */
-export function PublishSliceRowFilter({
-  rowFilter,
-  columnType,
-  onChange,
-  onRemove,
-}: Props): ReactNode {
+function useRowFilterKindOptions(columnType: AvaDataType.T) {
   const { t } = useLingui();
+  return [
+    { value: "enum", label: t`Values` },
+    ...(AvaDataType.isNumeric(columnType)
+      ? [{ value: "range_number", label: t`Number range` }]
+      : []),
+    ...(AvaDataType.isTemporal(columnType)
+      ? [{ value: "range_date", label: t`Date range` }]
+      : []),
+  ];
+}
+
+/** Edits one custom publication row filter. */
+export function PublishSliceRowFilter(props: Readonly<Props>): ReactNode {
+  const { rowFilter, columnType, onChange, onRemove } = props;
+  const { t } = useLingui();
+  const kindOptions = useRowFilterKindOptions(columnType);
   return (
     <Box
       p="xs"
@@ -70,15 +78,7 @@ export function PublishSliceRowFilter({
           <SegmentedControl
             size="xs"
             value={rowFilter.kind}
-            data={[
-              { value: "enum", label: t`Values` },
-              ...(AvaDataType.isNumeric(columnType)
-                ? [{ value: "range_number", label: t`Number range` }]
-                : []),
-              ...(AvaDataType.isTemporal(columnType)
-                ? [{ value: "range_date", label: t`Date range` }]
-                : []),
-            ]}
+            data={kindOptions}
             onChange={(kind) => {
               const nextRowFilter = _getRowFilterForKind({ kind, rowFilter });
               if (nextRowFilter !== undefined) {
@@ -97,27 +97,7 @@ export function PublishSliceRowFilter({
           <IconTrash size={14} />
         </ActionIcon>
       </Group>
-      {rowFilter.kind === "enum" ? (
-        <EnumFilterInput
-          rowFilter={rowFilter}
-          valuesPlaceholder={t`Enter values; press Enter after each`}
-          onChange={onChange}
-        />
-      ) : rowFilter.kind === "range_number" ? (
-        <NumberRangeFilterInput
-          rowFilter={rowFilter}
-          minPlaceholder={t`Min`}
-          maxPlaceholder={t`Max`}
-          onChange={onChange}
-        />
-      ) : (
-        <DateRangeFilterInput
-          rowFilter={rowFilter}
-          startPlaceholder={t`Start (e.g. 2024-01-01)`}
-          endPlaceholder={t`End (e.g. 2024-12-31)`}
-          onChange={onChange}
-        />
-      )}
+      <PublishSliceRowFilterInput rowFilter={rowFilter} onChange={onChange} />
     </Box>
   );
 }

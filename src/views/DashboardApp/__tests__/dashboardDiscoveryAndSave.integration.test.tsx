@@ -18,51 +18,59 @@ const {
   _renderBlock,
 } = DashboardColumnBindingTestFixtures;
 
+function _setupTerritorySalesMock(
+  connection: Parameters<Parameters<typeof withDuckDb>[0]>[0],
+  executions: string[],
+): void {
+  mocks.filtersById = {
+    filter: {
+      filterId: "filter",
+      columnName: "region",
+      label: "Region",
+      operator: "equals",
+      value: "North",
+    },
+  };
+  mocks.runQuery.mockImplementation(async ({ rawSql }: { rawSql: string }) => {
+    executions.push(rawSql);
+    const rows = await connection.runAndReadAll(rawSql);
+    return {
+      ...QueryResult.makeEmpty(),
+      columns: [
+        { name: "territory", dataType: "varchar" },
+        { name: "amount", dataType: "double" },
+      ],
+      data: rows.getRowObjects(),
+      numRows: rows.currentRowCount,
+    };
+  });
+}
+
+function _mountBlockAndPicker(props: ReturnType<typeof _createProps>) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const wrapper = _createWrapper(client);
+  const view = _renderBlock({ props, wrapper });
+  const picker = renderHook(
+    () => {
+      return useDataVizRuntimeColumnBindings({ props, auth: AUTH });
+    },
+    { wrapper },
+  );
+  return { client, view, picker };
+}
+
 it("revalidates a saved SELECT star before executing a removed target and saving current types", async () => {
   await withDuckDb(async (connection) => {
     await connection.run(
       "CREATE TABLE sales AS SELECT 'West' AS territory, 42::DOUBLE AS amount",
     );
     const executions: string[] = [];
-    mocks.filtersById = {
-      filter: {
-        filterId: "filter",
-        columnName: "region",
-        label: "Region",
-        operator: "equals",
-        value: "North",
-      },
-    };
-    mocks.runQuery.mockImplementation(
-      async ({ rawSql }: { rawSql: string }) => {
-        executions.push(rawSql);
-        const rows = await connection.runAndReadAll(rawSql);
-        return {
-          ...QueryResult.makeEmpty(),
-          columns: [
-            { name: "territory", dataType: "varchar" },
-            { name: "amount", dataType: "double" },
-          ],
-          data: rows.getRowObjects(),
-          numRows: rows.currentRowCount,
-        };
-      },
-    );
+    _setupTerritorySalesMock(connection, executions);
     const props = _createProps();
     const original = JSON.stringify(props);
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    const wrapper = _createWrapper(client);
-    const view = _renderBlock({ props: props, wrapper: wrapper });
-    const picker = renderHook(
-      () => {
-        return useDataVizRuntimeColumnBindings({ props: props, auth: AUTH });
-      },
-      {
-        wrapper,
-      },
-    );
+    const { client, view, picker } = _mountBlockAndPicker(props);
     await waitFor(() => {
       return expect(screen.getByTestId("rendered").textContent).toContain(
         '"amount":42',
@@ -81,7 +89,7 @@ it("revalidates a saved SELECT star before executing a removed target and saving
     expect(picker.result.current.runtime?.global.resolvedFilters).toEqual([]);
     expect(JSON.stringify(props)).toBe(original);
     const saved = await DashboardColumnBindingPreparation.prepareChart({
-      props: props,
+      props,
       auth: AUTH,
       queryClient: client,
       filters: [],

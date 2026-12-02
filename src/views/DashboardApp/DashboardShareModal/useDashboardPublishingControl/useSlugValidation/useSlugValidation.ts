@@ -3,12 +3,80 @@ import { useRef, useState } from "react";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { makeSlugErrorMessageFromValidationFailure } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure";
 import { useDebouncedSlugValidation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useDebouncedSlugValidation";
+import type { I18n } from "@lingui/core";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   SlugValidationRequest,
   SlugValidationResult,
   SlugValidationState,
 } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation.types";
+
+function _deriveSlugValidationState(
+  options: Readonly<{
+    normalisedSlug: string;
+    targetVisibility: Dashboard.Visibility;
+    isValidatingSlug: boolean;
+    lastValidatedSlug: string | undefined;
+    lastValidatedVisibility: Dashboard.Visibility | undefined;
+    slugValidationResult: SlugValidationResult | undefined;
+    i18n: I18n;
+  }>,
+): SlugValidationState {
+  // A draft has no URL, so there is nothing to check and nothing to report.
+  // Without this the flags would report a check that the debounced effect
+  // deliberately never runs, leaving a spinner that can never resolve.
+  const isSlugCheckable = options.targetVisibility !== "draft";
+  // The two audiences have separate slug namespaces, so an answer is only
+  // current when it was given for BOTH this slug and this namespace. Matching
+  // on the slug alone would report a public "taken" verdict as authoritative
+  // for the workspace namespace, where the slug may be free.
+  const hasCurrentResult =
+    options.lastValidatedSlug === options.normalisedSlug &&
+    options.lastValidatedVisibility === options.targetVisibility;
+  const hasPendingSlugCheck =
+    isSlugCheckable &&
+    !!options.normalisedSlug &&
+    (options.isValidatingSlug || !hasCurrentResult);
+  const isSlugRejected =
+    isSlugCheckable &&
+    !!options.normalisedSlug &&
+    hasCurrentResult &&
+    options.slugValidationResult?.isValid === false;
+  const isSlugAccepted =
+    isSlugCheckable &&
+    !!options.normalisedSlug &&
+    hasCurrentResult &&
+    options.slugValidationResult?.isValid === true;
+  return {
+    hasPendingSlugCheck,
+    isSlugAccepted,
+    isSlugRejected,
+    slugErrorMessage:
+      isSlugRejected && options.slugValidationResult?.isValid === false
+        ? makeSlugErrorMessageFromValidationFailure({
+            failure: options.slugValidationResult,
+            i18n: options.i18n,
+          })
+        : undefined,
+  };
+}
+
+type SlugValidationOptions = {
+  dashboardId: Dashboard.Id;
+  normalisedSlug: string;
+  targetVisibility: Dashboard.Visibility;
+};
+
+function _isLatestSlugRequest(
+  latestRequest: SlugValidationRequest | undefined,
+  variables: Readonly<{ slug: string; visibility: Dashboard.Visibility }>,
+): boolean {
+  return (
+    latestRequest !== undefined &&
+    variables.slug === latestRequest.slug &&
+    variables.visibility === latestRequest.visibility
+  );
+}
 
 /**
  * Tracks what the server has said about the slug currently in the field.
@@ -18,11 +86,7 @@ import type {
  * treat "no answer yet" and "no question asked" as the same quiet state.
  */
 export function useSlugValidation(
-  options: Readonly<{
-    dashboardId: Dashboard.Id;
-    normalisedSlug: string;
-    targetVisibility: Dashboard.Visibility;
-  }>,
+  options: Readonly<SlugValidationOptions>,
 ): SlugValidationState {
   const { i18n } = useLingui();
   const [slugValidationResult, setSlugValidationResult] = useState<
@@ -41,12 +105,7 @@ export function useSlugValidation(
         // makes `hasCurrentResult` false with nothing left in flight to make
         // it true again: the spinner never clears and `onPrimaryAction`
         // silently refuses to publish.
-        const latestRequest = latestRequestRef.current;
-        if (
-          latestRequest === undefined ||
-          variables.slug !== latestRequest.slug ||
-          variables.visibility !== latestRequest.visibility
-        ) {
+        if (!_isLatestSlugRequest(latestRequestRef.current, variables)) {
           return;
         }
         setSlugValidationResult(result);
@@ -63,43 +122,13 @@ export function useSlugValidation(
     setSlugValidationResult,
     validateSlug,
   });
-
-  // A draft has no URL, so there is nothing to check and nothing to report.
-  // Without this the flags would report a check that the debounced effect
-  // deliberately never runs, leaving a spinner that can never resolve.
-  const isSlugCheckable = options.targetVisibility !== "draft";
-
-  // The two audiences have separate slug namespaces, so an answer is only
-  // current when it was given for BOTH this slug and this namespace. Matching
-  // on the slug alone would report a public "taken" verdict as authoritative
-  // for the workspace namespace, where the slug may be free.
-  const hasCurrentResult =
-    lastValidatedSlug === options.normalisedSlug &&
-    lastValidatedVisibility === options.targetVisibility;
-  const hasPendingSlugCheck =
-    isSlugCheckable &&
-    !!options.normalisedSlug &&
-    (isValidatingSlug || !hasCurrentResult);
-  const isSlugRejected =
-    isSlugCheckable &&
-    !!options.normalisedSlug &&
-    hasCurrentResult &&
-    slugValidationResult?.isValid === false;
-  const isSlugAccepted =
-    isSlugCheckable &&
-    !!options.normalisedSlug &&
-    hasCurrentResult &&
-    slugValidationResult?.isValid === true;
-  return {
-    hasPendingSlugCheck,
-    isSlugAccepted,
-    isSlugRejected,
-    slugErrorMessage:
-      isSlugRejected && slugValidationResult?.isValid === false
-        ? makeSlugErrorMessageFromValidationFailure({
-            failure: slugValidationResult,
-            i18n,
-          })
-        : undefined,
-  };
+  return _deriveSlugValidationState({
+    normalisedSlug: options.normalisedSlug,
+    targetVisibility: options.targetVisibility,
+    isValidatingSlug,
+    lastValidatedSlug,
+    lastValidatedVisibility,
+    slugValidationResult,
+    i18n,
+  });
 }

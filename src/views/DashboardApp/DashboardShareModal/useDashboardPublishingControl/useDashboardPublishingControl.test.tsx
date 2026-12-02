@@ -1,18 +1,15 @@
-import { I18nProvider } from "@lingui/react";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "@/i18n/i18n";
 import { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
+import {
+  PublishingControlTestWrapper,
+  createTestDashboard,
+} from "./useDashboardPublishingControl.testFixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { ReactNode } from "react";
-
-type SlugVerdict = { isValid: true } | { isValid: false; reason: "taken" };
-
-type SlugValidationVariables = {
-  slug: string;
-  dashboardId: string;
-  visibility: Dashboard.Visibility;
-};
+import type {
+  SlugValidationVariables,
+  SlugVerdict,
+} from "./useDashboardPublishingControl.testFixtures";
 
 const publish = vi.fn();
 const unpublish = vi.fn();
@@ -102,26 +99,6 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   };
 });
 
-function makeDashboard(
-  visibility: Dashboard.Visibility,
-  options: Readonly<{ isRestricted?: boolean }> = {},
-): Dashboard.T {
-  return {
-    id: "11111111-2222-4333-8444-555555555555",
-    workspaceId: "ws-1",
-    name: "Q3 Revenue",
-    slug: undefined,
-    visibility,
-    isPublic: visibility === "public",
-    isRestricted: options.isRestricted ?? false,
-    config: { content: [], root: {}, zones: {} },
-  } as unknown as Dashboard.T;
-}
-
-function TestWrapper({ children }: Readonly<{ children: ReactNode }>) {
-  return <I18nProvider i18n={i18n}>{children}</I18nProvider>;
-}
-
 /** The hook needs a Lingui context for its notification copy. */
 function renderControl(
   visibility: Dashboard.Visibility,
@@ -130,11 +107,11 @@ function renderControl(
   return renderHook(
     () => {
       return useDashboardPublishingControl({
-        dashboard: makeDashboard(visibility, options),
+        dashboard: createTestDashboard(visibility, options),
         onShareableLimitReached,
       });
     },
-    { wrapper: TestWrapper },
+    { wrapper: PublishingControlTestWrapper },
   );
 }
 
@@ -197,7 +174,9 @@ describe("useDashboardPublishingControl", () => {
       result.current.onPrimaryAction();
     });
     expect(unpublish).toHaveBeenCalledWith(
-      expect.objectContaining({ dashboardId: makeDashboard("workspace").id }),
+      expect.objectContaining({
+        dashboardId: createTestDashboard("workspace").id,
+      }),
     );
     expect(publish).not.toHaveBeenCalled();
   });

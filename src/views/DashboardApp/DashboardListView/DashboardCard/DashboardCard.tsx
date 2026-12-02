@@ -18,22 +18,41 @@ type Props = {
   isOwnedByCurrentUser: boolean;
 };
 
-/** One dashboard in the list grid. */
-export function DashboardCard({
-  dashboard,
-  offlineStatus = "none",
-  onClick,
-  isOwnedByCurrentUser,
-}: Readonly<Props>): ReactNode {
+function _buildCardRootStyles(isHovered: boolean, isClickable: boolean) {
+  return {
+    root: {
+      cursor: isClickable ? "pointer" : "default",
+      transform: isHovered ? "translateY(-2px)" : "translateY(0)",
+      borderColor: isHovered
+        ? mantineColorVar("primary.3")
+        : cssAvaVar("border-default"),
+      transition:
+        "transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease",
+    },
+  };
+}
+
+function useCardHoverState(): {
+  isHovered: boolean;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+} {
   const [isHovered, setIsHovered] = useState(false);
-
-  const onMouseEnter = () => {
-    setIsHovered(true);
+  return {
+    isHovered,
+    onMouseEnter: () => {
+      setIsHovered(true);
+    },
+    onMouseLeave: () => {
+      setIsHovered(false);
+    },
   };
+}
 
-  const onMouseLeave = () => {
-    setIsHovered(false);
-  };
+/** One dashboard in the list grid. */
+export function DashboardCard(props: Readonly<Props>): ReactNode {
+  const { dashboard, offlineStatus = "none", onClick } = props;
+  const { isHovered, onMouseEnter, onMouseLeave } = useCardHoverState();
 
   return (
     <Card
@@ -44,17 +63,7 @@ export function DashboardCard({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onClick={onClick}
-      styles={{
-        root: {
-          cursor: onClick ? "pointer" : "default",
-          transform: isHovered ? "translateY(-2px)" : "translateY(0)",
-          borderColor: isHovered
-            ? mantineColorVar("primary.3")
-            : cssAvaVar("border-default"),
-          transition:
-            "transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease",
-        },
-      }}
+      styles={_buildCardRootStyles(isHovered, Boolean(onClick))}
     >
       <Stack gap="md">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
@@ -62,7 +71,6 @@ export function DashboardCard({
             <ThemeIcon radius="md" size={40} variant="light">
               <IconLayoutDashboard size={22} stroke={1.5} />
             </ThemeIcon>
-
             <Stack gap={2} style={{ minWidth: 0 }}>
               <Text fw={650} size="lg" lineClamp={1}>
                 {dashboard.name}
@@ -75,11 +83,10 @@ export function DashboardCard({
             </Stack>
           </Group>
         </Group>
-
         <BadgeRow
           dashboard={dashboard}
           offlineStatus={offlineStatus}
-          isOwnedByCurrentUser={isOwnedByCurrentUser}
+          isOwnedByCurrentUser={props.isOwnedByCurrentUser}
         />
       </Stack>
     </Card>

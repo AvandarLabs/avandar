@@ -13,14 +13,20 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Modal showing the QR code for a share URL, plus a button to download it as a
- * PNG.
- *
- * QR codes are generated client-side via `qrcode` (no network call) so we can
- * render even on the desktop offline build.
- */
-export function ShareUrlQrModal({ url, isOpened, onClose }: Props): ReactNode {
+function _downloadQrDataUrl(qrDataUrl: string | undefined): void {
+  if (!qrDataUrl) {
+    return;
+  }
+  const downloadLink = document.createElement("a");
+  downloadLink.href = qrDataUrl;
+  downloadLink.download = `dashboard-qr-${Date.now()}.png`;
+  downloadLink.click();
+}
+
+function useShareUrlQrDataUrl(
+  options: Readonly<{ url: string; isOpened: boolean }>,
+): string | undefined {
+  const { url, isOpened } = options;
   const { t } = useLingui();
   const [qrDataUrl, setQrDataUrl] = useState<string | undefined>(undefined);
 
@@ -61,15 +67,19 @@ export function ShareUrlQrModal({ url, isOpened, onClose }: Props): ReactNode {
     [isOpened, url, t],
   );
 
-  const downloadQr = (): void => {
-    if (!qrDataUrl) {
-      return;
-    }
-    const downloadLink = document.createElement("a");
-    downloadLink.href = qrDataUrl;
-    downloadLink.download = `dashboard-qr-${Date.now()}.png`;
-    downloadLink.click();
-  };
+  return qrDataUrl;
+}
+
+/**
+ * Modal showing the QR code for a share URL, plus a button to download it as a
+ * PNG.
+ *
+ * QR codes are generated client-side via `qrcode` (no network call) so we can
+ * render even on the desktop offline build.
+ */
+export function ShareUrlQrModal({ url, isOpened, onClose }: Props): ReactNode {
+  const { t } = useLingui();
+  const qrDataUrl = useShareUrlQrDataUrl({ url, isOpened });
 
   return (
     <Modal
@@ -94,7 +104,9 @@ export function ShareUrlQrModal({ url, isOpened, onClose }: Props): ReactNode {
           variant="outline"
           color="neutral"
           disabled={!qrDataUrl}
-          onClick={downloadQr}
+          onClick={() => {
+            _downloadQrDataUrl(qrDataUrl);
+          }}
         >
           <Trans>Download PNG</Trans>
         </Button>
