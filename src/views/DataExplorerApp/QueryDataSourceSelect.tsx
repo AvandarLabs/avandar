@@ -1,8 +1,7 @@
 import { makeSelectOptions, Select } from "@avandar/ui";
 import { makeBucketMap, prop, where } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { useUncontrolled } from "@mantine/hooks";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
@@ -59,8 +58,8 @@ type QueryDataSourceCatalog = {
 };
 
 type QueryDataSourceSelectState = {
-  currentDataSource: QueryDataSource | null;
-  setCurrentDataSource: (value: QueryDataSource | null) => void;
+  currentDataSource: QueryDataSource | undefined;
+  setCurrentDataSource: (value: QueryDataSource | undefined) => void;
   dataSources: QueryDataSource[];
   dataSourceOptions: SelectData<QueryDataSourceId>;
   unqueryableOfflineIds: Set<QueryDataSourceId>;
@@ -166,19 +165,40 @@ function useQueryDataSourceCatalog(): QueryDataSourceCatalog {
   return { datasets, concepts, dataSources, unqueryableOfflineIds };
 }
 
+type DataSourceSelection = {
+  isControlled: boolean;
+  currentDataSource: QueryDataSource | undefined;
+  setCurrentDataSource: (nextDataSource: QueryDataSource | undefined) => void;
+};
+
+function useDataSourceSelection(
+  props: Pick<Props, "value" | "defaultValue" | "onChange">,
+): DataSourceSelection {
+  const isControlled = props.value !== undefined;
+  const [uncontrolledDataSource, setUncontrolledDataSource] = useState<
+    QueryDataSource | undefined
+  >(props.defaultValue ?? undefined);
+  const currentDataSource = isControlled
+    ? (props.value ?? undefined)
+    : uncontrolledDataSource;
+  const setCurrentDataSource = (
+    nextDataSource: QueryDataSource | undefined,
+  ): void => {
+    if (!isControlled) {
+      setUncontrolledDataSource(nextDataSource);
+    }
+    props.onChange?.(nextDataSource ?? null);
+  };
+  return { isControlled, currentDataSource, setCurrentDataSource };
+}
+
 function useQueryDataSourceSelectState(
   props: Pick<Props, "value" | "defaultValue" | "onChange">,
 ): QueryDataSourceSelectState {
   const { t } = useLingui();
   const groupLabels = useDatasetSourceGroupLabels();
-  const isControlled = props.value !== undefined;
-  const [currentDataSource, setCurrentDataSource] =
-    useUncontrolled<QueryDataSource | null>({
-      value: props.value,
-      defaultValue: props.defaultValue,
-      finalValue: null,
-      onChange: props.onChange,
-    });
+  const { isControlled, currentDataSource, setCurrentDataSource } =
+    useDataSourceSelection(props);
   const { datasets, concepts, dataSources, unqueryableOfflineIds } =
     useQueryDataSourceCatalog();
 
@@ -191,7 +211,7 @@ function useQueryDataSourceSelectState(
     ) {
       return;
     }
-    setCurrentDataSource(dsources[0] ?? null);
+    setCurrentDataSource(dsources[0]);
   });
 
   const dataSourceOptions = useMemo(() => {
@@ -245,7 +265,7 @@ export function QueryDataSourceSelect({
         state.setCurrentDataSource(
           state.dataSources.find((ds) => {
             return ds.id === newDataSourceId;
-          }) ?? null,
+          }),
         );
       }}
       disabled={disabledProp ?? state.dataSources.length === 0}

@@ -65,7 +65,7 @@ type IndividualNavbarState = {
   sortedStatuses: ConceptStatus.T[];
   statusIds: ConceptStatus.Id[];
   setPickedStatusIds: Dispatch<SetStateAction<ConceptStatus.Id[]>>;
-  matchingCount: number | null | undefined;
+  matchingCount: number | undefined;
   records: ReturnType<typeof useConceptIndividuals>;
 } & ReturnType<typeof useVirtualIndividualLinks>;
 
@@ -133,7 +133,7 @@ function useIndividualNavbarState(concept: Concept.T): IndividualNavbarState {
     sortedStatuses,
     statusIds,
     setPickedStatusIds,
-    matchingCount,
+    matchingCount: matchingCount ?? undefined,
     records,
     ...virtualLinks,
   };
@@ -157,7 +157,7 @@ export function IndividualNavbar({ concept }: Readonly<Props>): ReactNode {
   return (
     <AppListPane
       title={concept.name}
-      count={state.matchingCount ?? undefined}
+      count={state.matchingCount}
       action={
         state.records.isLoading ? (
           <Loader size={14} role="status" aria-label={t`Loading records`} />

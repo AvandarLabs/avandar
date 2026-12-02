@@ -21,7 +21,7 @@ import type { ReactNode } from "react";
 
 type AssignedToMeData = {
   assigned: ReturnType<typeof useAssignedRecords>;
-  count: number | null | undefined;
+  count: number | undefined;
   conceptsById: Map<Concept.Id, Concept.T>;
   statusesById: Map<ConceptStatus.Id, ConceptStatus.T>;
   groups: CaseTypeRecordGroup[];
@@ -54,7 +54,13 @@ function useAssignedToMeData(): AssignedToMeData {
     return groupRecordsByCaseType(assigned.records);
   }, [assigned.records]);
 
-  return { assigned, count, conceptsById, statusesById, groups };
+  return {
+    assigned,
+    count: count ?? undefined,
+    conceptsById,
+    statusesById,
+    groups,
+  };
 }
 
 /**
@@ -68,7 +74,7 @@ export function AssignedToMeView(): ReactNode {
   const { assigned, count, conceptsById, statusesById, groups } =
     useAssignedToMeData();
   const countFact =
-    count === undefined || count === null
+    count === undefined
       ? undefined
       : plural(count, { one: "# record", other: "# records" });
 

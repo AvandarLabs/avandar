@@ -20,7 +20,7 @@ type Props = {
 
 const MAX_DISPLAY_WIDTH = 900;
 
-function _getDisplaySize(baseCanvas: HTMLCanvasElement | null): {
+function _getDisplaySize(baseCanvas: HTMLCanvasElement | undefined): {
   displayWidth: number;
   displayHeight: number;
 } {
@@ -33,7 +33,7 @@ function _getDisplaySize(baseCanvas: HTMLCanvasElement | null): {
 }
 
 type PdfAnnotatorState = {
-  baseCanvas: HTMLCanvasElement | null | undefined;
+  baseCanvas: HTMLCanvasElement | undefined;
   isCapturing: boolean;
   displayWidth: number;
   displayHeight: number;
@@ -46,7 +46,7 @@ function usePdfAnnotatorState(props: Props): PdfAnnotatorState {
   const { baseCanvas, isCapturing } = usePdfDashboardCapture(
     props.sourceElement,
   );
-  const { displayWidth, displayHeight } = _getDisplaySize(baseCanvas ?? null);
+  const { displayWidth, displayHeight } = _getDisplaySize(baseCanvas);
   const canvasState = usePdfAnnotationCanvasState(
     baseCanvas ?? null,
     displayWidth,
