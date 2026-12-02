@@ -33,7 +33,7 @@ function _hint(error: unknown): string | undefined {
   return undefined;
 }
 
-function useNotifyAssigneeChangeError() {
+function useNotifyAssigneeChangeError(): (error: unknown) => void {
   const { t } = useLingui();
 
   return (error: unknown) => {

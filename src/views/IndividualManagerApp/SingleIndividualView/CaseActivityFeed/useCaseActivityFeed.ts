@@ -9,7 +9,11 @@ import type {
   ActivityFeedEntry,
   ActivityFeedPage,
 } from "@/clients/activity/ActivityEventClient";
-import type { InfiniteData, QueryKey } from "@tanstack/react-query";
+import type {
+  InfiniteData,
+  QueryKey,
+  UseInfiniteQueryResult,
+} from "@tanstack/react-query";
 
 const PAGE_SIZE = 50;
 
@@ -154,7 +158,7 @@ function useSeekLinkedComment(options: {
 function useCaseActivityInfiniteQuery(
   individualId: Individual.Id,
   kinds: readonly ActivityEvent.Kind[],
-) {
+): UseInfiniteQueryResult<CaseActivityFeedData, Error> {
   return useInfiniteQuery({
     queryKey: [...buildCaseActivityFeedQueryKey(individualId), kinds],
     queryFn: (context) => {

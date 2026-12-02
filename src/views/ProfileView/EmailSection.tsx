@@ -10,7 +10,14 @@ type Props = {
   email: string;
 };
 
-function useUpdateEmailForm() {
+type UpdateEmailFormState = {
+  isEditing: boolean;
+  toggleEditing: () => void;
+  isUpdateEmailPending: boolean;
+  onSubmitEmail: (updatedEmail: string) => void;
+};
+
+function useUpdateEmailForm(): UpdateEmailFormState {
   const [isEditing, toggleEditing] = useToggleBoolean(false);
   const { t } = useLingui();
   const [sendUpdateEmailRequest, isUpdateEmailPending] = useMutation({

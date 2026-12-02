@@ -10,7 +10,7 @@ import type { Comment } from "$/models/comments/Comment/Comment";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
 import type { User } from "$/models/User/User";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 type Props = {
   comment: Comment.T;
@@ -39,13 +39,27 @@ function _buildInitials(name: string): string {
     .join("");
 }
 
+type CommentAuthorMeta = {
+  authorName: string | undefined;
+  isOwnLiveComment: boolean;
+};
+
+type CommentCardState = {
+  articleRef: RefObject<HTMLElement | null>;
+  editing: ReturnType<typeof useCommentEditing>;
+  isHighlightVisible: boolean;
+  authorName: string | undefined;
+  isOwnLiveComment: boolean;
+  authorLabelId: string;
+};
+
 function _getCommentAuthorMeta(options: {
   comment: Comment.T;
   currentUserId: User.Id | undefined;
   getMemberName: (userId: string) => string | undefined;
   isLoadingMembers: boolean;
   formerMemberLabel: string;
-}) {
+}): CommentAuthorMeta {
   const {
     comment,
     currentUserId,
@@ -70,7 +84,7 @@ function _getCommentAuthorMeta(options: {
   return { authorName, isOwnLiveComment };
 }
 
-function useCommentCardState(props: Readonly<Props>) {
+function useCommentCardState(props: Readonly<Props>): CommentCardState {
   const { t } = useLingui();
   const articleRef = useRef<HTMLElement>(null);
   const editing = useCommentEditing(props.comment, articleRef);

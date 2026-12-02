@@ -14,9 +14,20 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { AssignedToMeBody } from "@/views/IndividualManagerApp/AssignedToMeView/AssignedToMeBody";
 import { useAssignedRecords } from "@/views/IndividualManagerApp/AssignedToMeView/useAssignedRecords";
 import { groupRecordsByCaseType } from "@/views/IndividualManagerApp/groupRecordsByCaseType/groupRecordsByCaseType";
+import type { Concept } from "$/models/ontology/Concept/Concept";
+import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
+import type { CaseTypeRecordGroup } from "@/views/IndividualManagerApp/groupRecordsByCaseType/groupRecordsByCaseType";
 import type { ReactNode } from "react";
 
-function useAssignedToMeData() {
+type AssignedToMeData = {
+  assigned: ReturnType<typeof useAssignedRecords>;
+  count: number | null | undefined;
+  conceptsById: Map<Concept.Id, Concept.T>;
+  statusesById: Map<ConceptStatus.Id, ConceptStatus.T>;
+  groups: CaseTypeRecordGroup[];
+};
+
+function useAssignedToMeData(): AssignedToMeData {
   const workspace = useCurrentWorkspace();
   const userId = useCurrentUser()?.id;
   const assigned = useAssignedRecords(userId, workspace.id);

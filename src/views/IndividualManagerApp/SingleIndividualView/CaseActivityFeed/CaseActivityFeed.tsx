@@ -13,7 +13,9 @@ import { useInitialFeedScroll } from "@/views/IndividualManagerApp/SingleIndivid
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ReactNode } from "react";
+import type { ActivityFeedItemProps } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/activityFeedItemRenderers";
+import type { CaseActivityFeedState } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
+import type { ReactNode, RefObject } from "react";
 
 type Props = {
   workspaceId: Workspace.Id;
@@ -23,11 +25,19 @@ type Props = {
   highlightedCommentId: string | undefined;
 };
 
+type CaseActivityFeedSetup = {
+  feed: CaseActivityFeedState;
+  mentionCandidates: ReturnType<typeof useFeedMembers>["mentionCandidates"];
+  membersLookup: ReturnType<typeof useFeedMembers>["membersLookup"];
+  endRef: RefObject<HTMLDivElement | null>;
+  itemProps: Omit<ActivityFeedItemProps, "entry">;
+};
+
 function useCaseActivityFeedSetup(options: {
   individualId: Individual.Id;
   members: readonly UserProfile.WithRole[] | undefined;
   highlightedCommentId: string | undefined;
-}) {
+}): CaseActivityFeedSetup {
   const { individualId, members, highlightedCommentId } = options;
   const currentUser = useCurrentUser();
   const feed = useCaseActivityFeed({

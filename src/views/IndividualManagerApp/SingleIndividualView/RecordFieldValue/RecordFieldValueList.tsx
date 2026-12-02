@@ -17,7 +17,17 @@ type Props = {
   formatValue: (value: unknown) => string;
 };
 
-function useFieldValueListState(values: readonly unknown[]) {
+type FieldValueListState = {
+  isExpanded: boolean;
+  isCollapsible: boolean;
+  shownValues: readonly unknown[];
+  toggleLabel: string;
+  onToggle: () => void;
+};
+
+function useFieldValueListState(
+  values: readonly unknown[],
+): FieldValueListState {
   const { t } = useLingui();
   const [isExpanded, setIsExpanded] = useState(false);
   const isCollapsible = values.length > COLLAPSED_VALUE_COUNT;

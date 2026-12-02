@@ -16,8 +16,9 @@ import { makeRecordsListWhere } from "@/views/IndividualManagerApp/makeRecordsLi
 import { useConceptIndividuals } from "@/views/IndividualManagerApp/useConceptIndividuals";
 import { useVirtualIndividualLinks } from "@/views/IndividualManagerApp/useVirtualIndividualLinks";
 import type { Concept } from "$/models/ontology/Concept/Concept";
+import type { UserProfile } from "$/models/User/UserProfile";
 import type { AssigneeFilter as AssigneeChoice } from "@/views/IndividualManagerApp/makeRecordsListWhere/makeRecordsListWhere";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 const NO_STATUSES: readonly ConceptStatus.T[] = [];
 
@@ -50,7 +51,27 @@ type Props = {
   concept: Concept.T;
 };
 
-function useIndividualNavbarLookups(concept: Concept.T) {
+type IndividualNavbarLookups = {
+  members: UserProfile.WithRole[] | undefined;
+  membersById: ReadonlyMap<string, UserProfile.WithRole> | undefined;
+  sortedStatuses: ConceptStatus.T[];
+  statusesById: Map<ConceptStatus.Id, ConceptStatus.T>;
+};
+
+type IndividualNavbarState = {
+  assignee: AssigneeChoice;
+  setAssignee: Dispatch<SetStateAction<AssigneeChoice>>;
+  members: UserProfile.WithRole[] | undefined;
+  sortedStatuses: ConceptStatus.T[];
+  statusIds: ConceptStatus.Id[];
+  setPickedStatusIds: Dispatch<SetStateAction<ConceptStatus.Id[]>>;
+  matchingCount: number | null | undefined;
+  records: ReturnType<typeof useConceptIndividuals>;
+} & ReturnType<typeof useVirtualIndividualLinks>;
+
+function useIndividualNavbarLookups(
+  concept: Concept.T,
+): IndividualNavbarLookups {
   const [members] = WorkspaceClient.useGetUsersForWorkspace({
     workspaceId: concept.workspaceId,
   });
@@ -76,7 +97,7 @@ function useIndividualNavbarLookups(concept: Concept.T) {
   return { members, membersById, sortedStatuses, statusesById };
 }
 
-function useIndividualNavbarState(concept: Concept.T) {
+function useIndividualNavbarState(concept: Concept.T): IndividualNavbarState {
   const [pickedStatusIds, setPickedStatusIds] = useState<ConceptStatus.Id[]>(
     [],
   );

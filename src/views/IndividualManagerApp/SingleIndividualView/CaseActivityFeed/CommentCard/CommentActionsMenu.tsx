@@ -35,10 +35,15 @@ function _copyCommentLink(
   );
 }
 
+type CommentMenuHandlers = {
+  onCopyLink: () => void;
+  onRequestDelete: () => void;
+};
+
 function useCommentMenuHandlers(
   commentId: Comment.Id,
   onDelete: () => void,
-) {
+): CommentMenuHandlers {
   const { t } = useLingui();
 
   const onCopyLink = () => {

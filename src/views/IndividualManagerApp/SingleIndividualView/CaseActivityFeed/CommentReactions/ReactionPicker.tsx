@@ -7,6 +7,7 @@ import classes from "@/views/IndividualManagerApp/SingleIndividualView/CaseActiv
 import { ReactionOptions } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/ReactionOptions";
 import { useReactionPickerState } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/useReactionPickerState";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
+import type { Icon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -15,10 +16,18 @@ type Props = {
   onPick: (kind: CommentReaction.Kind) => void;
 };
 
+type ReactionPickerDisplay = {
+  picker: ReturnType<typeof useReactionPickerState>;
+  buttonKind: CommentReaction.Kind;
+  ButtonIcon: Icon;
+  label: string;
+  onTriggerClick: () => void;
+};
+
 function useReactionPickerDisplay(
   currentKind: CommentReaction.Kind | undefined,
   onPick: (kind: CommentReaction.Kind) => void,
-) {
+): ReactionPickerDisplay {
   const { i18n } = useLingui();
   const picker = useReactionPickerState(onPick);
   const buttonKind = currentKind ?? "like";

@@ -25,7 +25,13 @@ type Props = {
   onDelete: () => void;
 };
 
-function useCommentTimestamps(comment: Comment.T) {
+type CommentTimestamps = {
+  createdTime: string;
+  createdFull: string;
+  editedFull: string | undefined;
+};
+
+function useCommentTimestamps(comment: Comment.T): CommentTimestamps {
   const timeFormatter = useDateTimeFormatter(TIME_FORMAT);
   const fullFormatter = useDateTimeFormatter(FULL_TIMESTAMP_FORMAT);
   const isDeleted = comment.deletedAt !== undefined;

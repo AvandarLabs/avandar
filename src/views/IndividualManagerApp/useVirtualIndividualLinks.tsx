@@ -117,7 +117,7 @@ function useFetchNextPageOnScrollEnd(options: {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => unknown;
-}) {
+}): void {
   const {
     virtualRows,
     totalLoaded,

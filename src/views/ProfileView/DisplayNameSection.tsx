@@ -15,11 +15,23 @@ type Props = {
   isInMultipleWorkspaces: boolean;
 };
 
-function useDisplayNameForm(options: {
+type DisplayNameFormOptions = {
   profileId: UserProfile.Id;
   workspaceId: Workspace.Id;
   currentDisplayName: string;
-}) {
+};
+
+type DisplayNameFormState = {
+  value: string;
+  isSaving: boolean;
+  isSubmitDisabled: boolean;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onSubmit: (event: FormEvent) => void;
+};
+
+function useDisplayNameForm(
+  options: DisplayNameFormOptions,
+): DisplayNameFormState {
   const { profileId, workspaceId, currentDisplayName } = options;
   const [value, setValue] = useState(currentDisplayName);
   const trimmed = value.trim();

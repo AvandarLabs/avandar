@@ -49,7 +49,12 @@ function useReactionPickerTimer(): PickerTimer {
   return { clear, schedule };
 }
 
-function _buildPickerActions(options: PickerActionOptions) {
+type PickerActions = Omit<
+  ReactionPickerState,
+  "isOpen" | "setIsOpen" | "isOpenedByKeyboard"
+>;
+
+function _buildPickerActions(options: PickerActionOptions): PickerActions {
   const {
     timer,
     isOpenedByKeyboard,

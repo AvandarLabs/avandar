@@ -27,7 +27,20 @@ type Props = {
   highlightedCommentId: string | undefined;
 };
 
-function useSingleIndividualData(concept: Concept.T, individual: Individual.T) {
+type SingleIndividualData = {
+  recordFields: ReturnType<typeof useRecordFields>;
+  loadedMembers: readonly UserProfile.WithRole[] | undefined;
+  isMembersError: boolean;
+  canChangeStatus: boolean;
+  statusChange: ReturnType<typeof useRecordStatusChange>;
+  assignee: ReturnType<typeof useRecordAssigneeChange>;
+  sortedStatuses: ConceptStatus.T[] | undefined;
+};
+
+function useSingleIndividualData(
+  concept: Concept.T,
+  individual: Individual.T,
+): SingleIndividualData {
   const recordFields = useRecordFields({ concept, individual });
   const [members, isLoadingMembers, membersQuery] =
     WorkspaceClient.useGetUsersForWorkspace({

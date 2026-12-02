@@ -11,8 +11,20 @@ import { DisplayNameSection } from "./DisplayNameSection";
 import { EmailSection } from "./EmailSection";
 import { PasswordSection } from "./PasswordSection";
 import { TutorialSection } from "./TutorialSection/TutorialSection";
+import type { User } from "$/models/User/User";
+import type { UserProfile } from "$/models/User/UserProfile";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
-function useProfileViewState() {
+type ProfileViewState = {
+  user: User.T | undefined;
+  workspace: Workspace.WithSubscription;
+  userProfile: UserProfile.T | undefined;
+  isProfileLoading: boolean;
+  isInMultipleWorkspaces: boolean;
+  onChangePassword: () => void;
+};
+
+function useProfileViewState(): ProfileViewState {
   const navigate = useNavigate();
   const user = useCurrentUser();
   const workspace = useCurrentWorkspace();
