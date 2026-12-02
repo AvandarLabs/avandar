@@ -8,6 +8,7 @@ import {
 } from "@avandar/plugin-ui";
 import { useId } from "react";
 import type { EpicurveInterval } from "../../epicurve/getBucketStartFromDate/getBucketStartFromDate";
+import type { AvandarApi } from "@avandar/plugin-sdk";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -23,6 +24,20 @@ type Props = {
 /** The intervals the user can bucket cases by, shortest first. */
 const INTERVALS: readonly EpicurveInterval[] = ["day", "epiWeek", "month"];
 
+function _buildIntervalOptions(
+  t: AvandarApi["i18n"]["t"],
+): Array<{ value: EpicurveInterval; label: string }> {
+  return INTERVALS.map((interval) => {
+    return { value: interval, label: t(`viz.epicurve.interval.${interval}`) };
+  });
+}
+
+function _findInterval(value: string): EpicurveInterval | undefined {
+  return INTERVALS.find((interval) => {
+    return interval === value;
+  });
+}
+
 /**
  * The case epicurve's interval picker and its "Stack by district" switch,
  * which is disabled, with the reason, while no case has a district.
@@ -32,6 +47,7 @@ export function CaseEpicurveControls(props: Readonly<Props>): ReactNode {
   const t = useT();
   const intervalLabelId = useId();
   const noDistrictHintId = useId();
+
   return (
     <Group align="flex-start" justify="space-between">
       <Stack gap="xs">
@@ -41,16 +57,9 @@ export function CaseEpicurveControls(props: Readonly<Props>): ReactNode {
         <SegmentedControl
           aria-labelledby={intervalLabelId}
           value={props.interval}
-          data={INTERVALS.map((interval) => {
-            return {
-              value: interval,
-              label: t(`viz.epicurve.interval.${interval}`),
-            };
-          })}
+          data={_buildIntervalOptions(t)}
           onChange={(value) => {
-            const pickedInterval = INTERVALS.find((interval) => {
-              return interval === value;
-            });
+            const pickedInterval = _findInterval(value);
             if (pickedInterval !== undefined) {
               props.onIntervalChange(pickedInterval);
             }

@@ -32,6 +32,10 @@ const CHART_HEIGHT = 300;
 const MIN_TICK_GAP = 16;
 const CHART_MARGIN = { top: 8, right: 8, bottom: 8, left: 0 };
 
+function _clampChartWidth(containerWidth: number): number {
+  return Math.min(Math.max(containerWidth, MIN_CHART_WIDTH), MAX_CHART_WIDTH);
+}
+
 /**
  * Draws the case epicurve: one touching bar per bucket, stacked by series,
  * with a legend once there is more than one series. It is as wide as the
@@ -42,19 +46,16 @@ export function CaseEpicurveChart({ epicurve }: Readonly<Props>): ReactNode {
   const t = useT();
   const theme = useChartTheme();
   const { containerRef, width: containerWidth } = useContainerWidth();
-  const chartWidth = Math.min(
-    Math.max(containerWidth, MIN_CHART_WIDTH),
-    MAX_CHART_WIDTH,
-  );
   const axisProps = {
     stroke: theme.gridColor,
     tick: { fill: theme.textColor },
   };
   const { xColumn, series } = epicurve.chart;
+
   return (
     <Stack ref={containerRef} gap={0} w="100%" miw={0}>
       <ComposedChart
-        width={chartWidth}
+        width={_clampChartWidth(containerWidth)}
         height={CHART_HEIGHT}
         data={epicurve.rows}
         margin={CHART_MARGIN}

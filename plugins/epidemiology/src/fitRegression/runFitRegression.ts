@@ -36,7 +36,7 @@ function _assertColumnsAreValid(
       return [column.name, column.dataType];
     }),
   );
-  for (const columnName of [args.xColumn, args.yColumn]) {
+  [args.xColumn, args.yColumn].forEach((columnName) => {
     const dataType = dataTypesByColumnName.get(columnName);
     if (dataType === undefined) {
       throw new PluginError(
@@ -50,7 +50,7 @@ function _assertColumnsAreValid(
         `Column "${columnName}" is not a number column.`,
       );
     }
-  }
+  });
   if (args.xColumn === args.yColumn) {
     throw new PluginError("InvalidToolInput", "X and Y are the same column.");
   }
@@ -77,7 +77,7 @@ export async function runFitRegression(
   const fit = fitLinearRegression(
     makeRegressionPointsFromRows({ rows, xColumn, yColumn }),
   );
-  if (fit === undefined || fit.n < MIN_FIT_ROW_COUNT) {
+  if (fit === undefined || fit.rowCount < MIN_FIT_ROW_COUNT) {
     throw new PluginError(
       "InvalidToolInput",
       `At least ${MIN_FIT_ROW_COUNT} rows need a number in both columns to fit a line.`,
@@ -87,7 +87,7 @@ export async function runFitRegression(
     slope: fit.slope,
     intercept: fit.intercept,
     rSquared: fit.rSquared ?? null,
-    n: fit.n,
+    n: fit.rowCount,
     isTruncated,
   };
 }
