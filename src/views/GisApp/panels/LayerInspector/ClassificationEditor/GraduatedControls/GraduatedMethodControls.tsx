@@ -54,36 +54,34 @@ function _applyClassificationMethod(options: {
 }
 
 /** Edits the classification method and class count or manual breaks. */
-export function GraduatedMethodControls({
-  layer,
-  color,
-  classCount,
-  manualBreaks,
-  classifiedValueDomain,
-  onLayerChange,
-}: Props): ReactNode {
+export function GraduatedMethodControls(props: Readonly<Props>): ReactNode {
+  const {
+    layer,
+    color,
+    classCount,
+    manualBreaks,
+    classifiedValueDomain,
+    onLayerChange,
+  } = props;
   const { t } = useLingui();
+  const methodOptions = [
+    { value: "quantile", label: t`Quantile` },
+    { value: "equalInterval", label: t`Equal interval` },
+    { value: "jenks", label: t`Natural breaks` },
+    { value: "standardDeviation", label: t`Standard deviation` },
+    { value: "manual", label: t`Manual` },
+  ];
   return (
     <>
       <Select
         label={t`Method`}
-        data={[
-          { value: "quantile", label: t`Quantile` },
-          { value: "equalInterval", label: t`Equal interval` },
-          { value: "jenks", label: t`Natural breaks` },
-          { value: "standardDeviation", label: t`Standard deviation` },
-          { value: "manual", label: t`Manual` },
-        ]}
+        data={methodOptions}
         value={color.classification.method}
         allowDeselect={false}
         onChange={(method) => {
           if (method) {
             _applyClassificationMethod({
-              color,
-              method,
-              classCount,
-              manualBreaks,
-              onLayerChange,
+              color, method, classCount, manualBreaks, onLayerChange,
             });
           }
         }}

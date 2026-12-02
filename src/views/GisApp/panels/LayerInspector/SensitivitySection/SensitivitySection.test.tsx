@@ -9,79 +9,11 @@ import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
 
-type Props = {
-  label: string;
-  onChange: (value: string | number) => void;
-  suffix?: string;
-  value: number;
-};
-
 vi.mock("@mantine/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mantine/core")>();
-  return {
-    ...actual,
-    NumberInput: Object.assign(
-      ({ label, onChange, suffix, value }: Props) => {
-        return (
-          <label>
-            {label}
-            <input
-              aria-label={label}
-              type="number"
-              value={value}
-              onChange={(event) => {
-                const parsed = event.currentTarget.valueAsNumber;
-                if (Number.isFinite(parsed)) {
-                  onChange(parsed);
-                }
-              }}
-            />
-            {suffix}
-          </label>
-        );
-      },
-      { extend: actual.NumberInput.extend },
-    ),
-    Select: Object.assign(
-      ({
-        data,
-        description,
-        label,
-        onChange,
-      }: {
-        data: ReadonlyArray<{
-          label: string;
-          value: string;
-          disabled?: boolean;
-        }>;
-        description?: ReactNode;
-        label: string;
-        onChange: (value: string | null) => void;
-      }) => {
-        return (
-          <div>
-            <span>{label}</span>
-            {description ? <p>{description}</p> : null}
-            {data.map((option) => {
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  disabled={option.disabled}
-                  onClick={() => {
-                    onChange(option.value);
-                  }}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        );
-      },
-      { extend: actual.Select.extend },
-    ),
-  };
+  const { createSensitivityMantineMock } =
+    await import("@/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivitySection.testMocks");
+  return createSensitivityMantineMock(actual);
 });
 
 vi.mock("@avandar/ui", async (importOriginal) => {

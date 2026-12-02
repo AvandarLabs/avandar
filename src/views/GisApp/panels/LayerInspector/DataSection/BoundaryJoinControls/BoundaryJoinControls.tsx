@@ -32,19 +32,22 @@ function _applyJoin(options: {
   });
 }
 
+function _getDataSourceId(
+  layer: MapLayer.T,
+): ReturnType<typeof Model.getTypedId> | undefined {
+  return layer.source.dataSource
+    ? Model.getTypedId(layer.source.dataSource)
+    : undefined;
+}
+
 /** Edits a complete source-key boundary join and its aggregation. */
-export function BoundaryJoinControls({
-  layer,
-  options,
-  onLayerChange,
-}: Props): ReactNode {
+export function BoundaryJoinControls(props: Readonly<Props>): ReactNode {
+  const { layer, options, onLayerChange } = props;
   const binding = layer.geoBinding;
   if (binding?.type !== "joinToBoundaries") {
     return null;
   }
-  const dataSourceId = layer.source.dataSource
-    ? Model.getTypedId(layer.source.dataSource)
-    : undefined;
+  const dataSourceId = _getDataSourceId(layer);
   const dataKeyColumn = MapLayerUpdates.getQueryColumnFromLayer({
     layer,
     columnId: binding.dataKeyColumn,

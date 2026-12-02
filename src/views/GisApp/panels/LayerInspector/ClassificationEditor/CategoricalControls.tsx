@@ -5,31 +5,43 @@ import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
 
+type CategoricalColor = Extract<MapLayer.Color, { type: "categorical" }>;
+
 type Props = { layer: MapLayer.T; onLayerChange: LayerChangeHandler };
 
 function _getCategoryKey(category: { value: string }, index: number): string {
   return category.value === "" ? `empty-${index}` : category.value;
 }
 
+function _applyCategoricalColor(
+  onLayerChange: LayerChangeHandler,
+  color: CategoricalColor,
+): void {
+  onLayerChange((current) => {
+    return MapLayerUpdates.withLayerColor({ layer: current, color });
+  });
+}
+
+function _withCategoryValue(
+  color: CategoricalColor,
+  index: number,
+  value: string,
+): CategoricalColor {
+  const categories = color.categories.map((current, currentIndex) => {
+    return currentIndex === index ? { ...current, value } : current;
+  });
+  return { ...color, categories };
+}
+
 /** Edits up to three named categories plus the Other fallback. */
-export function CategoricalControls({
-  layer,
-  onLayerChange,
-}: Props): ReactNode {
+export function CategoricalControls(props: Readonly<Props>): ReactNode {
+  const { layer, onLayerChange } = props;
   const { t } = useLingui();
   const { symbology } = layer;
   if (symbology.type === "heatmap" || symbology.color.type !== "categorical") {
     return null;
   }
-  const color = symbology.color;
-  const update = (nextColor: typeof color): void => {
-    onLayerChange((current) => {
-      return MapLayerUpdates.withLayerColor({
-        layer: current,
-        color: nextColor,
-      });
-    });
-  };
+  const { color } = symbology;
   const visibleCategories = color.categories.slice(0, 3);
   return (
     <>
@@ -40,14 +52,10 @@ export function CategoricalControls({
             label={t`Category ${index + 1}`}
             value={category.value}
             onChange={(event) => {
-              const categories = color.categories.map(
-                (current, currentIndex) => {
-                  return currentIndex === index
-                    ? { ...current, value: event.currentTarget.value }
-                    : current;
-                },
+              _applyCategoricalColor(
+                onLayerChange,
+                _withCategoryValue(color, index, event.currentTarget.value),
               );
-              update({ ...color, categories });
             }}
           />
         );
@@ -56,7 +64,10 @@ export function CategoricalControls({
         label={t`Other color`}
         value={color.other.color}
         onChange={(otherColor) => {
-          update({ ...color, other: { ...color.other, color: otherColor } });
+          _applyCategoricalColor(onLayerChange, {
+            ...color,
+            other: { ...color.other, color: otherColor },
+          });
         }}
       />
     </>
