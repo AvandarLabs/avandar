@@ -45,4 +45,4 @@ rule.meta = { url: REQUIRE_DISABLE_REASON_DOCUMENTATION_URL };
  * Provides a Stylelint rule that requires a reason on every `avandar/*`
  * disable. Use it, for example, with `avandar/require-disable-reason: true`.
  */
-export default stylelint.createPlugin(ruleName, rule);
+export const requireDisableReason = stylelint.createPlugin(ruleName, rule);

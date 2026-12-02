@@ -173,4 +173,4 @@ rule.meta = {
  * Use it, for example, to report and fix noncanonical standalone comment
  * markers.
  */
-export default stylelint.createPlugin(ruleName, rule);
+export const canonicalBlockComments = stylelint.createPlugin(ruleName, rule);

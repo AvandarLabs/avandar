@@ -87,7 +87,7 @@ function _hasLiteralRows(call, key) {
  * Reports exact literal-row callbacks that can use public property helpers.
  * For example, use it to simplify a literal-row map that reads a property.
  */
-const rule = {
+export const propertyHelperCallbacks = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-012",
@@ -146,4 +146,3 @@ const rule = {
     };
   },
 };
-export default rule;

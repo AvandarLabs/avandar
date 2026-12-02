@@ -234,7 +234,7 @@ function _reportArrayBlock(context, node) {
  * Used, for example, when linting TypeScript functions that accumulate defined
  * parameters.
  */
-const rule = {
+export const optionalArrayCandidates = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-014",
@@ -256,4 +256,3 @@ const rule = {
     };
   },
 };
-export default rule;

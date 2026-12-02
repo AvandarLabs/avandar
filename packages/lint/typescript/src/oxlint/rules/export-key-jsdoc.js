@@ -157,7 +157,7 @@ export function getExportKeyMovesFromProgram(program, sourceCode) {
  * For example, use it when a local helper's documentation belongs on the
  * public object property that exposes the helper.
  */
-const rule = {
+export const exportKeyJsdoc = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-009",
@@ -195,4 +195,3 @@ const rule = {
     };
   },
 };
-export default rule;

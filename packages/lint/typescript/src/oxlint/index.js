@@ -1,19 +1,19 @@
 import { eslintCompatPlugin } from "@oxlint/plugins";
-import componentPropsName from "./rules/component-props-name.js";
-import errorClassSuffix from "./rules/error-class-suffix.js";
-import exportKeyJsdoc from "./rules/export-key-jsdoc.js";
-import functionBodyLineComments from "./rules/function-body-line-comments.js";
-import jsxConditionalTernary from "./rules/jsx-conditional-ternary.js";
-import moduleContextWitness from "./rules/module-context-witness.js";
-import nestedArrowFunctions from "./rules/nested-arrow-functions.js";
-import optionalArrayCandidates from "./rules/optional-array-candidates.js";
-import privateHelperPrefix from "./rules/private-helper-prefix.js";
-import propertyHelperCallbacks from "./rules/property-helper-callbacks.js";
-import requireDisableReason from "./rules/require-disable-reason.js";
-import singleLineShortJsdoc from "./rules/single-line-short-jsdoc.js";
-import straightLineObjectConstruction from "./rules/straight-line-object-construction.js";
-import testDomEnvironmentDirective from "./rules/test-dom-environment-directive.js";
-import topLevelFunctionDeclarations from "./rules/top-level-function-declarations.js";
+import { componentPropsName } from "./rules/component-props-name.js";
+import { errorClassSuffix } from "./rules/error-class-suffix.js";
+import { exportKeyJsdoc } from "./rules/export-key-jsdoc.js";
+import { functionBodyLineComments } from "./rules/function-body-line-comments.js";
+import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
+import { moduleContextWitness } from "./rules/module-context-witness.js";
+import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
+import { optionalArrayCandidates } from "./rules/optional-array-candidates.js";
+import { privateHelperPrefix } from "./rules/private-helper-prefix.js";
+import { propertyHelperCallbacks } from "./rules/property-helper-callbacks.js";
+import { requireDisableReason } from "./rules/require-disable-reason.js";
+import { singleLineShortJsdoc } from "./rules/single-line-short-jsdoc.js";
+import { straightLineObjectConstruction } from "./rules/straight-line-object-construction.js";
+import { testDomEnvironmentDirective } from "./rules/test-dom-environment-directive.js";
+import { topLevelFunctionDeclarations } from "./rules/top-level-function-declarations.js";
 
 /**
  * Supplies Avandar rules as an Oxlint JavaScript plugin.

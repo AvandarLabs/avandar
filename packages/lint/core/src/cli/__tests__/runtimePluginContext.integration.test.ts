@@ -53,7 +53,7 @@ it.each(
     writeFileSync(
       join(directory, "plugin.js"),
       `import { eslintCompatPlugin } from ${JSON.stringify(compatUrl)};
-import rule from ${JSON.stringify(ruleUrl)};
+import { straightLineObjectConstruction as rule } from ${JSON.stringify(ruleUrl)};
 export default eslintCompatPlugin({ meta: { name: "runtime-guard" }, rules: {
   "straight-line-object-construction": { ...rule, createOnce(context) { ${runtimeGuard} } },
 } });\n`,
@@ -214,7 +214,7 @@ it("does not equate a conditional package wrapper with its official require targ
   writeFileSync(
     join(pluginDirectory, "wrapper.js"),
     `import { eslintCompatPlugin } from ${JSON.stringify(compatUrl)};
-import rule from ${JSON.stringify(ruleUrl)};
+import { straightLineObjectConstruction as rule } from ${JSON.stringify(ruleUrl)};
 export default eslintCompatPlugin({ meta: { name: "conditional-wrapper" }, rules: {
   "straight-line-object-construction": { ...rule, createOnce(context) {
     return { ...rule.createOnce(context), before() { return context.filename === ${JSON.stringify(originalPath)} ? false : undefined; } };

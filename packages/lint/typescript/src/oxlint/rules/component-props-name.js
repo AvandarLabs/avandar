@@ -116,7 +116,7 @@ function _reportPropsCandidates(context, program, component) {
  * Reports and fixes eligible private component props aliases to use `Props`.
  * For example, use this rule to check a TSX module with one component.
  */
-const rule = {
+export const componentPropsName = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-010",
@@ -157,4 +157,3 @@ const rule = {
     };
   },
 };
-export default rule;

@@ -105,7 +105,7 @@ function _reportMissingPrefix(context, program) {
  * For example, Oxlint can apply it to a helper called directly by the following
  * exported function.
  */
-const rule = {
+export const privateHelperPrefix = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-008",
@@ -128,4 +128,3 @@ const rule = {
     };
   },
 };
-export default rule;

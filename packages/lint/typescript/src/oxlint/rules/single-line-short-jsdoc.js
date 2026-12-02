@@ -11,7 +11,7 @@ import { getExportKeyMovesFromProgram } from "./export-key-jsdoc.js";
  * Reports and fixes eligible short JSDoc that can fit on one line.
  * Use it, for example, to keep short prose documentation compact.
  */
-const rule = {
+export const singleLineShortJsdoc = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-common-002",
@@ -68,4 +68,3 @@ const rule = {
     };
   },
 };
-export default rule;

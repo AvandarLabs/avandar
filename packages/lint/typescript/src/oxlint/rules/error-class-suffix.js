@@ -66,7 +66,7 @@ function _getRenameBinding(sourceCode, node, newName) {
  * `Error`, without an `Error` suffix of their own. Module-private classes are
  * renamed in place when every reference stays inside the file.
  */
-const rule = {
+export const errorClassSuffix = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-017",
@@ -113,4 +113,3 @@ const rule = {
     return { ClassDeclaration: check, ClassExpression: check };
   },
 };
-export default rule;

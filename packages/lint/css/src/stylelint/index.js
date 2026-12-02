@@ -1,5 +1,5 @@
-import canonicalBlockComments from "./rules/canonical-block-comments.js";
-import requireDisableReason from "./rules/require-disable-reason.js";
+import { canonicalBlockComments } from "./rules/canonical-block-comments.js";
+import { requireDisableReason } from "./rules/require-disable-reason.js";
 
 /**
  * Stylelint plugins for Avandar CSS conventions.
