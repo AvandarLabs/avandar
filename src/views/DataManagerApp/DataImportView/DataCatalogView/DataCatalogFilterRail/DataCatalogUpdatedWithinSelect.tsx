@@ -9,6 +9,7 @@ import type {
   CatalogFacets,
   CatalogUpdatedWithin,
 } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
+import type { ComboboxParsedItem } from "@mantine/core";
 import type { ReactNode } from "react";
 
 /** The windows in the order they are offered, widest first. */
@@ -28,25 +29,35 @@ type Props = {
   onChange: (updatedWithin: CatalogUpdatedWithin) => void;
 };
 
-/**
- * The rail's Last updated facet: a single choice of how fresh the data must
- * be, as a searchable combobox whose options carry the number of results
- * each would leave.
- */
-export function DataCatalogUpdatedWithinSelect({
-  value,
-  counts,
-  isCountLoading,
-  onChange,
-}: Props): ReactNode {
+function useUpdatedWithinLabels(): Record<CatalogUpdatedWithin, string> {
   const { t } = useLingui();
-  const [search, setSearch] = useState("");
-  const labels: Record<CatalogUpdatedWithin, string> = {
+  return {
     any: t`Any time`,
     pastMonth: t`Past month`,
     pastYear: t`Past year`,
     overAYear: t`Over a year ago`,
   };
+}
+
+function _filterUpdatedWithinOptions(
+  options: ComboboxParsedItem[],
+  search: string,
+): ComboboxParsedItem[] {
+  return filterAndRankByTokenSearch(options, search, (option) => {
+    return "group" in option ? option.group : option.label;
+  });
+}
+
+/**
+ * The rail's Last updated facet: a single choice of how fresh the data must
+ * be, as a searchable combobox whose options carry the number of results
+ * each would leave.
+ */
+export function DataCatalogUpdatedWithinSelect(props: Props): ReactNode {
+  const { value, counts, isCountLoading, onChange } = props;
+  const { t } = useLingui();
+  const [search, setSearch] = useState("");
+  const labels = useUpdatedWithinLabels();
   // The field shows the chosen option's name until the user types over it,
   // and that name is not a search.
   const typedSearch = search === labels[value] ? "" : search;
@@ -68,9 +79,7 @@ export function DataCatalogUpdatedWithinSelect({
       searchValue={search}
       onSearchChange={setSearch}
       filter={({ options }) => {
-        return filterAndRankByTokenSearch(options, typedSearch, (option) => {
-          return "group" in option ? option.group : option.label;
-        });
+        return _filterUpdatedWithinOptions(options, typedSearch);
       }}
       nothingFoundMessage={t`No matches`}
       comboboxProps={FACET_DROPDOWN_PROPS}

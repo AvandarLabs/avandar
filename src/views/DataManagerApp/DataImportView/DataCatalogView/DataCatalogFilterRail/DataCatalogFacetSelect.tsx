@@ -1,7 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import { Combobox, MultiSelect, Pill } from "@mantine/core";
+import { MultiSelect } from "@mantine/core";
 import { useMemo, useState } from "react";
+import { DataCatalogFacetClearButton } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton";
 import { DataCatalogFacetOption } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetOption";
+import { DataCatalogFacetPill } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetPill";
 import css from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFilterRail.module.css";
 import { FACET_DROPDOWN_PROPS } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/facetDropdownProps";
 import { filterAndRankByTokenSearch } from "@/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/tokenSearch/tokenSearch";
@@ -45,128 +47,126 @@ function _filterBySearch(input: {
   });
 }
 
+function _buildFacetSelectData(
+  options: readonly CatalogFacetOption[],
+  chosenValues: readonly string[],
+): { countsByValue: Map<string, number>; items: ComboboxItem[] } {
+  const countsByValue = new Map(
+    options.map((option) => {
+      return [option.value, option.count];
+    }),
+  );
+  // A chosen value the counts no longer offer still needs an item, or its
+  // pill would render blank and could not be removed.
+  const missingChosenValues = chosenValues.filter((value) => {
+    return !countsByValue.has(value);
+  });
+  const items = [
+    ...options.map((option) => {
+      return option.value;
+    }),
+    ...missingChosenValues,
+  ].map((value) => {
+    return { value, label: value };
+  });
+  return { countsByValue, items };
+}
+
+function useFacetSelectState(props: Props): {
+  search: string;
+  onSearchChange: (nextSearch: string) => void;
+  countsByValue: Map<string, number>;
+  items: ComboboxItem[];
+  closedPlaceholder: string | undefined;
+  hasChosenValues: boolean;
+  onClear: () => void;
+} {
+  const [search, setSearch] = useState("");
+  const { countsByValue, items } = useMemo(() => {
+    return _buildFacetSelectData(props.options, props.chosenValues);
+  }, [props.options, props.chosenValues]);
+  const hasChosenValues = props.chosenValues.length > 0;
+  const isEmpty = props.options.length === 0;
+  // A facet with nothing to offer stays on screen and says so. While counts
+  // are still loading, the ordinary placeholder stays: "No topics" would
+  // claim the search had none before the search had answered.
+  const closedPlaceholder = hasChosenValues
+    ? undefined
+    : props.isCountLoading || !isEmpty
+      ? props.placeholder
+      : props.emptyPlaceholder;
+
+  return {
+    search,
+    onSearchChange: (nextSearch) => {
+      setSearch(nextSearch);
+      props.onSearchChange?.(nextSearch);
+    },
+    countsByValue,
+    items,
+    closedPlaceholder,
+    hasChosenValues,
+    onClear: () => {
+      props.onChange([]);
+    },
+  };
+}
+
+const FACET_MULTI_SELECT_BASE_PROPS = {
+  searchable: true,
+  filter: _filterBySearch,
+  comboboxProps: FACET_DROPDOWN_PROPS,
+  maxDropdownHeight: 320,
+  classNames: { label: css.dataCatalogFilterRailFacetLabel },
+};
+
 /**
  * One multi-choice facet as a searchable combobox. Typing narrows the
  * options by every fragment typed ("ty gov" finds "City government"), each
  * option shows how many results choosing it would leave, and each chosen
  * value sits in the field as a removable pill.
  */
-export function DataCatalogFacetSelect({
-  label,
-  placeholder,
-  options,
-  chosenValues,
-  emptyPlaceholder,
-  isCountLoading,
-  onChange,
-  onSearchChange,
-}: Props): ReactNode {
+export function DataCatalogFacetSelect(props: Props): ReactNode {
   const { t } = useLingui();
-  const [search, setSearch] = useState("");
-  const countsByValue = useMemo(() => {
-    return new Map(
-      options.map((option) => {
-        return [option.value, option.count];
-      }),
-    );
-  }, [options]);
-  const items = useMemo((): ComboboxItem[] => {
-    // A chosen value the counts no longer offer still needs an item, or its
-    // pill would render blank and could not be removed.
-    const missingChosenValues = chosenValues.filter((value) => {
-      return !countsByValue.has(value);
-    });
-    return [
-      ...options.map((option) => {
-        return option.value;
-      }),
-      ...missingChosenValues,
-    ].map((value) => {
-      return { value, label: value };
-    });
-  }, [options, chosenValues, countsByValue]);
+  const state = useFacetSelectState(props);
 
-  const isEmpty = options.length === 0 && chosenValues.length === 0;
-  // A facet with nothing to offer stays on screen and says so. While counts
-  // are still loading, the ordinary placeholder stays: "No topics" would
-  // claim the search had none before the search had answered.
-  const closedPlaceholder =
-    isCountLoading || !isEmpty ? placeholder : emptyPlaceholder;
+  const rightSection = state.hasChosenValues ? (
+    <DataCatalogFacetClearButton label={props.label} onClear={state.onClear} />
+  ) : undefined;
 
   return (
     <MultiSelect
-      label={label}
-      placeholder={chosenValues.length === 0 ? closedPlaceholder : undefined}
-      data={items}
-      value={[...chosenValues]}
-      onChange={onChange}
-      searchable
-      searchValue={search}
-      onSearchChange={(nextSearch) => {
-        setSearch(nextSearch);
-        onSearchChange?.(nextSearch);
-      }}
-      filter={_filterBySearch}
+      {...FACET_MULTI_SELECT_BASE_PROPS}
+      label={props.label}
+      placeholder={state.closedPlaceholder}
+      data={state.items}
+      value={[...props.chosenValues]}
+      onChange={props.onChange}
+      searchValue={state.search}
+      onSearchChange={state.onSearchChange}
       nothingFoundMessage={t`No matches`}
-      comboboxProps={FACET_DROPDOWN_PROPS}
-      maxDropdownHeight={320}
-      classNames={{ label: css.dataCatalogFilterRailFacetLabel }}
-      // Once a value is chosen, the clear button takes the chevron's place.
-      // This is drawn here rather than with `clearable`, which also pads the
-      // pills for a chevron that is no longer there, and the narrow rail
-      // cannot spare that room from every pill.
-      rightSection={
-        chosenValues.length > 0 ? (
-          <Combobox.ClearButton
-            // Hidden and untabbable by default, like the pills' buttons.
-            aria-hidden={false}
-            tabIndex={0}
-            aria-label={t`Clear ${label}`}
-            onClear={() => {
-              onChange([]);
-            }}
-          />
-        ) : undefined
-      }
-      rightSectionPointerEvents={chosenValues.length > 0 ? "all" : "none"}
+      // Once a value is chosen, the clear button takes the chevron's place
+      // without padding every pill for a hidden chevron in the narrow rail.
+      rightSection={rightSection}
+      rightSectionPointerEvents={state.hasChosenValues ? "all" : "none"}
       renderOption={({ option, checked }) => {
         return (
           <DataCatalogFacetOption
             label={option.label}
-            count={countsByValue.get(option.value)}
-            isCountLoading={isCountLoading}
-            search={search}
+            count={state.countsByValue.get(option.value)}
+            isCountLoading={props.isCountLoading}
+            search={state.search}
             isChecked={checked === true}
           />
         );
       }}
       renderPill={({ option, value, onRemove, disabled }) => {
-        const pillLabel = option?.label ?? String(value);
         return (
-          <Pill
-            radius="sm"
-            withRemoveButton
+          <DataCatalogFacetPill
+            pillLabel={option?.label ?? String(value)}
             disabled={disabled}
             onRemove={onRemove}
-            // Pill hides its remove button from assistive tech and the tab
-            // order, leaning on Backspace inside the field. A filter with
-            // many pills needs each one removable on its own.
-            removeButtonProps={{
-              "aria-label": t`Remove ${pillLabel}`,
-              "aria-hidden": false,
-              tabIndex: 0,
-            }}
-            className={css.dataCatalogFilterRailChip}
-            title={pillLabel}
-          >
-            {/*
-             * A name takes its own direction, so an English publisher in an
-             * Arabic interface truncates at its end rather than its start.
-             */}
-            <span dir="auto" className={css.dataCatalogFilterRailChipLabel}>
-              {pillLabel}
-            </span>
-          </Pill>
+          />
         );
       }}
     />
