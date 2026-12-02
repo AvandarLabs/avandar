@@ -1,14 +1,11 @@
-import { ComposerPrimitive } from "@assistant-ui/react";
 import { matchLiteral } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { ActionIcon } from "@mantine/core";
-import { IconArrowUp } from "@tabler/icons-react";
-import { clsx } from "clsx";
 import { useRef } from "react";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { ChatContextTray } from "@/components/ChatPanel/ChatThread/ChatContextTray/ChatContextTray";
 import { ChatComposerEditor } from "@/components/ChatPanel/ChatThread/Composer/ChatComposerEditor";
+import { ChatTextareaComposer } from "@/components/ChatPanel/ChatThread/Composer/ChatTextareaComposer";
 import { OfflineModeControl } from "@/components/ChatPanel/OfflineModeControl/OfflineModeControl";
 import { useChatPageContext } from "@/components/ChatPanel/useChatPageContext";
 import { useChatPanelComposerAutoFocus } from "@/components/ChatPanel/useChatPanelComposerAutoFocus/useChatPanelComposerAutoFocus";
@@ -85,6 +82,18 @@ function _getPlaceholderKind(
   return "data";
 }
 
+function useComposerPlaceholder(
+  context: ChatPageContext.T,
+  kind: ChatSessionKind,
+): string {
+  const { t } = useLingui();
+  return matchLiteral(_getPlaceholderKind(context, kind), {
+    dashboard: t`Ask me to add a chart to this dashboard...`,
+    data: t`Ask about your data...`,
+    disabled: t`Chat is enabled in Data Explorer and Dashboards`,
+  });
+}
+
 /**
  * The message input at the bottom of the thread: a text input, the offline
  * mode control, and the send button. A case-design session is an enabled
@@ -99,9 +108,7 @@ export function Composer(): React.ReactNode {
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const editorInputRef = useRef<HTMLElement | null>(null);
   const context = useChatPageContext();
-  const { t } = useLingui();
-  const sessions = useChatSessions();
-  const kind = _selectedSessionKind(sessions);
+  const kind = _selectedSessionKind(useChatSessions());
   const chatDisabled = !_isComposerEnabled({ app: context.app, kind });
   const isAgentComposer = _isAgentComposer(kind);
   useChatPanelComposerAutoFocus({
@@ -109,12 +116,7 @@ export function Composer(): React.ReactNode {
     panelRef,
     composerInputRef: isAgentComposer ? editorInputRef : composerInputRef,
   });
-
-  const placeholder = matchLiteral(_getPlaceholderKind(context, kind), {
-    dashboard: t`Ask me to add a chart to this dashboard...`,
-    data: t`Ask about your data...`,
-    disabled: t`Chat is enabled in Data Explorer and Dashboards`,
-  });
+  const placeholder = useComposerPlaceholder(context, kind);
 
   return (
     <div
@@ -134,36 +136,11 @@ export function Composer(): React.ReactNode {
           />
         </div>
       ) : (
-        <ComposerPrimitive.Root
-          className={clsx(css.composer, chatDisabled && css.composerDisabled)}
-        >
-          <ComposerPrimitive.Input
-            ref={composerInputRef}
-            className={css.composerInput}
-            placeholder={placeholder}
-            rows={1}
-            autoFocus={false}
-            disabled={chatDisabled}
-            unstable_focusOnRunStart={false}
-            unstable_focusOnScrollToBottom={false}
-            unstable_focusOnThreadSwitched={false}
-          />
-          <div className={css.composerActions}>
-            <OfflineModeControl disabled={chatDisabled} />
-            <ComposerPrimitive.Send asChild>
-              <ActionIcon
-                variant="filled"
-                color="primary"
-                size="md"
-                aria-label={t`Send message`}
-                disabled={chatDisabled}
-                className={css.composerSend}
-              >
-                <IconArrowUp size={16} stroke={2.25} />
-              </ActionIcon>
-            </ComposerPrimitive.Send>
-          </div>
-        </ComposerPrimitive.Root>
+        <ChatTextareaComposer
+          composerInputRef={composerInputRef}
+          placeholder={placeholder}
+          disabled={chatDisabled}
+        />
       )}
     </div>
   );

@@ -33,7 +33,8 @@ vi.mock(
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001" as Workspace.Id;
 
-const SQL = 'SELECT "state", COUNT(*) AS "n" FROM "cases" GROUP BY "state"';
+const SQL =
+  'SELECT "state", COUNT(*) AS "count" FROM "cases" GROUP BY "state"';
 
 const RESULT = AgentQueryResult.create({
   sql: SQL,
@@ -47,9 +48,9 @@ function _succeed(): void {
       id: "r1",
       columns: [
         { name: "state", dataType: "varchar" },
-        { name: "n", dataType: "bigint" },
+        { name: "count", dataType: "bigint" },
       ],
-      data: [{ state: "TX", n: 3 }],
+      data: [{ state: "TX", count: 3 }],
       numRows: 1,
     },
     didAutoLimit: false,
@@ -150,7 +151,7 @@ describe("useAgentQueryResultView", () => {
       xAxisKey: stateColumn?.id,
       series: [{ key: countColumn?.id }],
     });
-    expect(view.data).toEqual([{ state: "TX", n: 3 }]);
+    expect(view.data).toEqual([{ state: "TX", count: 3 }]);
   });
 
   it("does not run the query again when the card mounts again", async () => {
