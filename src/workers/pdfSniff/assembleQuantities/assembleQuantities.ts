@@ -147,39 +147,13 @@ function _readingOrder(a: TextItem, b: TextItem): number {
   return Math.abs(dy) > 1 ? dy : a.x - b.x;
 }
 
-function _assembleQuantityRun(
-  head: TextItem,
-  followingItems: readonly TextItem[],
-  consumed: Set<TextItem>,
-): AssembledQuantity {
-  const run: TextItem[] = [head];
-  let span = getLineSpanFromTextItem(head);
-  let factor = 1;
-  let unit = _headUnit(head.text);
-
-  followingItems.some((candidate) => {
-    const continuation = _continuationOf(candidate.text);
-    if (
-      continuation === undefined ||
-      !isSameLineRun({ a: span, b: getLineSpanFromTextItem(candidate) })
-    ) {
-      return true;
-    }
-
-    consumed.add(candidate);
-    run.push(candidate);
-    span = { ...span, x1: Math.max(span.x1, candidate.x + candidate.width) };
-
-    if (continuation.kind === "scale") {
-      factor *= continuation.factor;
-    } else if (continuation.kind === "percent" && unit === "n") {
-      unit = "percent";
-    } else if (continuation.kind === "currency" && unit === "n") {
-      unit = "usd";
-    }
-    return false;
-  });
-
+function _buildQuantityFromRun(options: {
+  head: TextItem;
+  run: readonly TextItem[];
+  factor: number;
+  unit: PdfValueUnit;
+}): AssembledQuantity {
+  const { head, run, factor, unit } = options;
   const normalized = normalizeCellValue(head.text);
   return {
     text: run
@@ -195,6 +169,47 @@ function _assembleQuantityRun(
     item: head,
     bbox: _runBBox(run),
   };
+}
+
+function _assembleQuantityRun(
+  head: TextItem,
+  scanOrder: readonly TextItem[],
+  startIndex: number,
+  consumed: Set<TextItem>,
+): AssembledQuantity {
+  const run: TextItem[] = [head];
+  let span = getLineSpanFromTextItem(head);
+  let factor = 1;
+  let unit = _headUnit(head.text);
+
+  for (
+    let candidateIndex = startIndex;
+    candidateIndex < scanOrder.length;
+    candidateIndex += 1
+  ) {
+    const candidate = scanOrder[candidateIndex]!;
+    const continuation = _continuationOf(candidate.text);
+    if (
+      continuation === undefined ||
+      !isSameLineRun({ a: span, b: getLineSpanFromTextItem(candidate) })
+    ) {
+      break;
+    }
+
+    consumed.add(candidate);
+    run.push(candidate);
+    span = { ...span, x1: Math.max(span.x1, candidate.x + candidate.width) };
+
+    if (continuation.kind === "scale") {
+      factor *= continuation.factor;
+    } else if (continuation.kind === "percent" && unit === "n") {
+      unit = "percent";
+    } else if (continuation.kind === "currency" && unit === "n") {
+      unit = "usd";
+    }
+  }
+
+  return _buildQuantityFromRun({ head, run, factor, unit });
 }
 
 /**
@@ -232,7 +247,7 @@ export function assembleQuantities(items: readonly TextItem[]): QuantitySplit {
     }
     byHead.set(
       head,
-      _assembleQuantityRun(head, scanOrder.slice(headIndex + 1), consumed),
+      _assembleQuantityRun(head, scanOrder, headIndex + 1, consumed),
     );
   });
 

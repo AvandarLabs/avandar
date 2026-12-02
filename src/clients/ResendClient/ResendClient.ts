@@ -101,12 +101,14 @@ function _createResendClient(): IResendClient {
   let fullAccessResend: Resend | undefined;
 
   const getSending = (): Resend => {
-    sendingResend ??= new Resend(_requireEnv("RESEND_SENDING_API_KEY"));
+    const apiKey = _requireEnv("RESEND_SENDING_API_KEY");
+    sendingResend ??= new Resend(apiKey);
     return sendingResend;
   };
 
   const getFullAccess = (): Resend => {
-    fullAccessResend ??= new Resend(_requireEnv("RESEND_FULL_ACCESS_API_KEY"));
+    const apiKey = _requireEnv("RESEND_FULL_ACCESS_API_KEY");
+    fullAccessResend ??= new Resend(apiKey);
     return fullAccessResend;
   };
 

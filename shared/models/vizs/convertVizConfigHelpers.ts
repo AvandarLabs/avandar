@@ -20,10 +20,10 @@ export function dispatchBuiltInVizTarget<K extends BuiltInVizType>(
   newVizType: K,
   builders: BuiltInTargetBuilders,
 ): AvaVizConfigType<K> {
-  const build = builders[newVizType];
-  if (!build) {
+  if (!Object.hasOwn(builders, newVizType)) {
     throw new Error(`Invalid viz type: ${newVizType}`);
   }
+  const build = builders[newVizType];
   return build();
 }
 

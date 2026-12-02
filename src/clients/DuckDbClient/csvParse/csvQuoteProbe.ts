@@ -48,16 +48,17 @@ async function _readCsvQuoteProbeTexts(file: File): Promise<string[]> {
     return [];
   }
 
-  return await Promise.all(
-    CSV_QUOTE_PROBE_OFFSET_FRACTIONS.map(async (fraction) => {
-      const start = Math.min(
-        Math.floor(file.size * fraction),
-        Math.max(0, file.size - 1),
-      );
-      const chunk = file.slice(start, start + CSV_QUOTE_PROBE_CHUNK_SIZE);
-      return await _blobSliceToUtf8Text(chunk);
-    }),
-  );
+  const texts: string[] = [];
+  for (const fraction of CSV_QUOTE_PROBE_OFFSET_FRACTIONS) {
+    const start = Math.min(
+      Math.floor(file.size * fraction),
+      Math.max(0, file.size - 1),
+    );
+    const chunk = file.slice(start, start + CSV_QUOTE_PROBE_CHUNK_SIZE);
+    texts.push(await _blobSliceToUtf8Text(chunk));
+  }
+
+  return texts;
 }
 
 /**

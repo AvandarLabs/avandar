@@ -13,30 +13,6 @@ function _getDependencyIds(layer: MapLayer.T): MapLayer.Id[] {
   return [...bufferSourceIds, ...filterLayerIds];
 }
 
-function _reachesLayerId(
-  byId: ReadonlyMap<MapLayer.Id, MapLayer.T>,
-  visitedIds: Set<MapLayer.Id>,
-  targetLayerId: MapLayer.Id,
-  candidateIds: readonly MapLayer.Id[],
-): boolean {
-  return candidateIds.some((currentId) => {
-    if (currentId === targetLayerId) {
-      return true;
-    }
-    const current = byId.get(currentId);
-    if (!current || visitedIds.has(currentId)) {
-      return false;
-    }
-    visitedIds.add(currentId);
-    return _reachesLayerId(
-      byId,
-      visitedIds,
-      targetLayerId,
-      _getDependencyIds(current),
-    );
-  });
-}
-
 /**
  * Returns whether following buffer sources and spatial filters from
  * `startLayerId` leads back to it. Use it to refuse a spatial filter that
@@ -50,10 +26,20 @@ export function hasSpatialFilterCycle(
   const byId = makeIdLookupMap(layers);
   const startLayer = byId.get(startLayerId);
   const pendingIds = startLayer ? _getDependencyIds(startLayer) : [];
-  return _reachesLayerId(
-    byId,
-    new Set<MapLayer.Id>(),
-    startLayerId,
-    pendingIds,
-  );
+  const visitedIds = new Set<MapLayer.Id>();
+  for (
+    let currentId = pendingIds.pop();
+    currentId !== undefined;
+    currentId = pendingIds.pop()
+  ) {
+    if (currentId === startLayerId) {
+      return true;
+    }
+    const current = byId.get(currentId);
+    if (current && !visitedIds.has(currentId)) {
+      visitedIds.add(currentId);
+      pendingIds.push(..._getDependencyIds(current));
+    }
+  }
+  return false;
 }

@@ -34,14 +34,14 @@ const _NEGATED_OPERATOR: Partial<
   matches_regex: "not_matches_regex",
 };
 
-const _TEXT_FUNCTION_OPERATORS: Record<
+const _TEXT_FUNCTION_OPERATORS = new Map<
   string,
   "contains" | "starts_with" | "ends_with"
-> = {
-  contains: "contains",
-  starts_with: "starts_with",
-  ends_with: "ends_with",
-};
+>([
+  ["contains", "contains"],
+  ["starts_with", "starts_with"],
+  ["ends_with", "ends_with"],
+]);
 
 function _parseRegexpPredicate(node: unknown): QueryFilterRule | undefined {
   const [column, pattern] = getFunctionArgsFromAstNode(node);
@@ -66,7 +66,7 @@ function _parseFunctionPredicate(node: unknown): QueryFilterRule | undefined {
   if (name === "regexp_matches") {
     return _parseRegexpPredicate(node);
   }
-  const operator = _TEXT_FUNCTION_OPERATORS[name];
+  const operator = _TEXT_FUNCTION_OPERATORS.get(name);
   if (!operator) {
     return undefined;
   }
