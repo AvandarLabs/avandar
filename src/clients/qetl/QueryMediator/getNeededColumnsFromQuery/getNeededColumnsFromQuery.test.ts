@@ -11,6 +11,7 @@ import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRe
 const DATASET_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" as Dataset.Id;
 const CONCEPT_ID = "cccccccc-3333-4333-8333-cccccccccccc" as Concept.Id;
 const B_DATASET_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb" as Dataset.Id;
+const C_DATASET_ID = "dddddddd-4444-4444-8444-dddddddddddd" as Dataset.Id;
 const A_TABLE = `"${DATASET_ID}"`;
 const B_TABLE = `"${B_DATASET_ID}"`;
 const CONCEPT_TABLE = `"concept_${CONCEPT_ID}"`;
@@ -246,6 +247,91 @@ describe("getNeededColumnsFromQuery", () => {
             `ON ${CONCEPT_TABLE}."external_id" = ${A_TABLE}."id"`,
         ),
       ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "zone"] });
+    });
+
+    it("widens both datasets when a bare column sits beside dataset-qualified ones", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."id", ${B_TABLE}."zone", "status" ` +
+            `FROM ${A_TABLE} JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when both are read through AS aliases", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT a."id", b."zone", ${A_TABLE}."name" FROM ${A_TABLE} AS a ` +
+            `JOIN ${B_TABLE} AS b ON a."id" = b."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when only one is read through an alias", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."id", b."zone" FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} AS b ON ${A_TABLE}."id" = b."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when they join on a USING column", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."x", ${B_TABLE}."y" FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} USING ("id")`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when a subquery reads a bare column", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."id" FROM ${A_TABLE} WHERE ${A_TABLE}."id" IN ` +
+            `(SELECT "aid" FROM ${B_TABLE} WHERE ${B_TABLE}."zone" = 'x')`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when one is read through a CTE", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `WITH b_rows AS (SELECT "aid", ${B_TABLE}."zone" FROM ${B_TABLE}) ` +
+            `SELECT ${A_TABLE}."id", b_rows."zone" FROM ${A_TABLE} ` +
+            `JOIN b_rows ON ${A_TABLE}."id" = b_rows."aid"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when a table alias is written without AS", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT a."id", ${A_TABLE}."name", ${B_TABLE}."zone" ` +
+            `FROM ${A_TABLE} a JOIN ${B_TABLE} b ON a."id" = b."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("keeps a dataset the SQL does not name at its concept-plan columns", () => {
+      const conceptPlanOverC: ConceptRelationPlan = {
+        ...CONCEPT_PLAN,
+        contributingDatasetIds: [C_DATASET_ID],
+        attributeColumns: [{ ...AGE_COLUMN, datasetId: C_DATASET_ID }],
+      };
+
+      expect(
+        getNeededColumnsFromQuery({
+          rawSql:
+            `SELECT ${A_TABLE}."id", "status" FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id"`,
+          datasetIds: [DATASET_ID, B_DATASET_ID, C_DATASET_ID],
+          conceptRelations: [conceptPlanOverC],
+        }),
+      ).toEqual({
+        ...BOTH_DATASETS_ALL,
+        [C_DATASET_ID]: ["age_years", "person_id"],
+      });
     });
   });
 

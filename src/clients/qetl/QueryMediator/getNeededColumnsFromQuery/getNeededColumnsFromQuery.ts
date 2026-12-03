@@ -4,12 +4,16 @@ import {
   unionColumnSets,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
-import { getIdentifierParts } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlIdentifiers";
+import {
+  getIdentifierParts,
+  getRelationRefFromTableName,
+} from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlIdentifiers";
 import {
   getKeywordIndex,
   getParenthesisDepths,
   getSqlTokens,
   isKeywordToken,
+  isSymbolToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
@@ -19,6 +23,30 @@ import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.typ
 type ColumnSet = readonly string[] | "all";
 type TokenAtIndex = { tokens: readonly SqlToken[]; index: number };
 type ColumnSetByDatasetId = Record<string, ColumnSet>;
+
+/**
+ * Where a bare name may refer to a select-list alias rather than a column.
+ * `_collectMultiDatasetColumns` reads it once per statement and passes it to
+ * `_getChainAttribution`, which uses it to tell an `ORDER BY` alias from a
+ * column.
+ */
+type AliasScope = {
+  aliasNames: ReadonlySet<string>;
+  aliasScopeIndex: number | undefined;
+  orderByIndex: number | undefined;
+};
+
+/**
+ * What one identifier chain contributes to a statement that names two or
+ * more datasets, read by `_getChainAttribution` and folded together by
+ * `_collectMultiDatasetColumns`: a column pinned to one dataset, `"none"` for
+ * a table name, a concept view's column, or an `ORDER BY` alias, and
+ * `"ambiguous"` for a name that could belong to any dataset.
+ */
+type ChainAttribution =
+  | { columnName: string; datasetId: string }
+  | "ambiguous"
+  | "none";
 
 const SKIP_KEYWORDS = new Set([
   "ALL",
@@ -289,7 +317,7 @@ function _getAliasReferenceColumns(
       : [columnName];
 }
 
-function _collectSqlColumns(
+function _collectSingleDatasetColumns(
   tokens: readonly SqlToken[],
   sqlDatasetIds: readonly string[],
 ): ColumnSetByDatasetId {
@@ -328,6 +356,114 @@ function _collectSqlColumns(
   );
 }
 
+/**
+ * True when the token at `index` continues a dotted chain, such as the `"id"`
+ * in `"A"."id"`, rather than starting one. This is the same test
+ * `getIdentifierParts` uses to extend a chain: a `.` after an identifier.
+ */
+function _isChainContinuation(options: Readonly<TokenAtIndex>): boolean {
+  const { tokens, index } = options;
+  return (
+    isSymbolToken({ token: tokens[index - 1], value: "." }) &&
+    tokens[index - 2]?.kind === "identifier"
+  );
+}
+
+/** True when `name` is a concept view's table name, `concept_<id>`. */
+function _isConceptTableName(name: string): boolean {
+  return getRelationRefFromTableName(name)?.kind === "concept";
+}
+
+/** What the identifier chain that starts at `index` contributes. */
+function _getChainAttribution(
+  options: Readonly<
+    TokenAtIndex & { aliasScope: AliasScope; sqlDatasetIds: readonly string[] }
+  >,
+): ChainAttribution {
+  const { aliasScope, index, sqlDatasetIds, tokens } = options;
+  const parts = getIdentifierParts({ startIndex: index, tokens })?.parts ?? [];
+  const [headName] = parts;
+  const columnName = parts.at(-1);
+  if (headName === undefined || columnName === undefined) {
+    return "none";
+  }
+  const isQualified = parts.length >= 2;
+  // A relation's own table name is the table, not a column, and a concept
+  // view's columns come from its concept plan rather than from the SQL.
+  if (
+    _isConceptTableName(headName) ||
+    (!isQualified && sqlDatasetIds.includes(headName))
+  ) {
+    return "none";
+  }
+  if (isQualified) {
+    // Only a dataset id pins a qualified name to one dataset. A table alias,
+    // a CTE or subquery name, or a struct column could stand for any of them.
+    return sqlDatasetIds.includes(headName)
+      ? { columnName, datasetId: headName }
+      : "ambiguous";
+  }
+  // A bare name could be a column of any dataset. The one exception is a
+  // select-list alias read from `ORDER BY` on, which names no column at all.
+  const aliasColumns = aliasScope.aliasNames.has(headName)
+    ? _getAliasReferenceColumns({ ...aliasScope, columnName: headName, index })
+    : [headName];
+  return aliasColumns === "all" || aliasColumns.length > 0
+    ? "ambiguous"
+    : "none";
+}
+
+/**
+ * The columns a statement naming two or more datasets reads from each, or
+ * `"ambiguous"` when any name in it cannot be pinned to exactly one dataset.
+ */
+function _collectMultiDatasetColumns(
+  tokens: readonly SqlToken[],
+  sqlDatasetIds: readonly string[],
+): ColumnSetByDatasetId | "ambiguous" {
+  const aliasScope = {
+    aliasNames: _getAliasNames(tokens),
+    aliasScopeIndex: _getAliasScopeIndex(tokens),
+    orderByIndex: _getTopLevelKeywordIndex({ tokens, keyword: "ORDER" }),
+  };
+  // Only a chain's head is read. The `"id"` in `"A"."id"` belongs to the
+  // chain `"A"` starts, and reading it again as a bare name would make every
+  // fully qualified statement look ambiguous.
+  const attributions = tokens.flatMap((_token, index) => {
+    return _isChainContinuation({ tokens, index }) ||
+      _shouldSkipIdentifier(tokens, index)
+      ? []
+      : [_getChainAttribution({ aliasScope, index, sqlDatasetIds, tokens })];
+  });
+  if (attributions.includes("ambiguous")) {
+    return "ambiguous";
+  }
+  return attributions.reduce<ColumnSetByDatasetId>(
+    (columnsByDatasetId, attribution) => {
+      if (typeof attribution === "string") {
+        return columnsByDatasetId;
+      }
+      const prior = columnsByDatasetId[attribution.datasetId] ?? [];
+      columnsByDatasetId[attribution.datasetId] = unionColumnSets(prior, [
+        attribution.columnName,
+      ]);
+      return columnsByDatasetId;
+    },
+    {},
+  );
+}
+
+/** Every dataset the statement names, each needing all of its columns. */
+function _buildAllColumnsByDatasetId(
+  sqlDatasetIds: readonly string[],
+): ColumnSetByDatasetId {
+  return Object.fromEntries(
+    sqlDatasetIds.map((datasetId) => {
+      return [datasetId, "all"];
+    }),
+  );
+}
+
 function _getSqlColumnsByDatasetId(
   rawSql: string,
 ): ColumnSetByDatasetId | "all" {
@@ -344,13 +480,18 @@ function _getSqlColumnsByDatasetId(
       return isKeywordToken({ token, keywords: "NATURAL" });
     })
   ) {
-    return Object.fromEntries(
-      sqlDatasetIds.map((datasetId) => {
-        return [datasetId, "all"];
-      }),
-    );
+    return _buildAllColumnsByDatasetId(sqlDatasetIds);
   }
-  return _collectSqlColumns(tokens, sqlDatasetIds);
+  if (sqlDatasetIds.length < 2) {
+    return _collectSingleDatasetColumns(tokens, sqlDatasetIds);
+  }
+  const multiDatasetColumns = _collectMultiDatasetColumns(
+    tokens,
+    sqlDatasetIds,
+  );
+  return multiDatasetColumns === "ambiguous"
+    ? _buildAllColumnsByDatasetId(sqlDatasetIds)
+    : multiDatasetColumns;
 }
 
 function _getCombinedColumnSet(
@@ -376,7 +517,9 @@ function _getCombinedColumnSet(
  *
  * Concept contributors are read from attribute mappings. SQL names are read
  * from an explicit select list. `SELECT *`, unreadable SQL, a `NATURAL` join,
- * and a dataset with no attributed names fail wide to `"all"`.
+ * and a dataset with no attributed names fail wide to `"all"`. So does every
+ * dataset in a statement that names two or more datasets and uses any name
+ * not qualified by a dataset id, such as a bare column or a table alias.
  */
 export function getNeededColumnsFromQuery(
   options: Readonly<{
