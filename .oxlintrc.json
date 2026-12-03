@@ -303,10 +303,7 @@
       }
     },
     {
-      "files": [
-        "**/*.{test,spec}.{js,jsx,ts,tsx,mjs}",
-        "tests/e2e/**/*.{js,jsx,ts,tsx,mjs}"
-      ],
+      "files": ["**/*.{test,spec}.{js,jsx,ts,tsx,mjs}"],
       "plugins": ["vitest"],
       "rules": {
         "vitest/expect-expect": [
@@ -339,7 +336,6 @@
         "packages/lint/core/src/__tests__/agentOutputVariants.fixtures.js",
         "tests/e2e/setup/globalSetup.ts",
         "tests/e2e/setup/globalTeardown.ts",
-        "tests/vitestReusableHappyDomEnv.mjs",
         "shared/emails/*.tsx",
         "plugins/*/src/index.tsx"
       ],

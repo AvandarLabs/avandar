@@ -4,8 +4,10 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -18,6 +20,7 @@ type GuidedFixture = Readonly<{
 
 type OxlintJsonOutput = {
   diagnostics: ReadonlyArray<{ code: string; filename: string }>;
+  number_of_files: number;
 };
 
 const ROOT: string = resolve(import.meta.dirname, "../../../../../..");
@@ -68,7 +71,6 @@ function _createDefaultExportFixtures(): GuidedFixture[] {
     "packages/lint/core/src/__tests__/agentOutputVariants.fixtures.js",
     "tests/e2e/setup/globalSetup.ts",
     "tests/e2e/setup/globalTeardown.ts",
-    "tests/vitestReusableHappyDomEnv.mjs",
     "shared/emails/FixtureEmail.tsx",
     "plugins/fixture/src/index.tsx",
   ].map((path) => {
@@ -94,6 +96,16 @@ const FIXTURES: readonly GuidedFixture[] = [
     codes: ["import(no-default-export)"],
   },
   ..._createDefaultExportFixtures(),
+  {
+    path: "shared/emails/lib/EmailPart.tsx",
+    source: DEFAULT_EXPORT_SOURCE,
+    codes: ["import(no-default-export)"],
+  },
+  {
+    path: "plugins/fixture/src/Other.tsx",
+    source: DEFAULT_EXPORT_SOURCE,
+    codes: ["import(no-default-export)"],
+  },
   {
     path: "src/declarations.d.ts",
     source: "declare const value: number;\n\nexport default value;\n",
@@ -240,21 +252,24 @@ function _resolvePluginSpecifier(plugin: unknown): unknown {
 /**
  * Copies the root configuration into the fixture directory so its override
  * paths match fixtures at the same relative paths, with local plugin
- * specifiers resolved against the repository root.
+ * specifiers resolved against the repository root. Oxlint walks the
+ * symlinked `node_modules`, so the copy ignores it.
  */
-function _writeDerivedConfig(directory: string): string {
-  const configPath = join(directory, ".oxlintrc.json");
+function _writeDerivedConfig(directory: string): void {
   const { $schema: _schema, ...config } = JSON.parse(
     readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"),
-  ) as Record<string, unknown> & { jsPlugins: unknown[] };
+  ) as Record<string, unknown> & {
+    jsPlugins: unknown[];
+    ignorePatterns: string[];
+  };
   writeFileSync(
-    configPath,
+    join(directory, ".oxlintrc.json"),
     JSON.stringify({
       ...config,
       jsPlugins: config.jsPlugins.map(_resolvePluginSpecifier),
+      ignorePatterns: [...config.ignorePatterns, "node_modules/**"],
     }),
   );
-  return configPath;
 }
 
 function _writeFixtures(directory: string): void {
@@ -272,28 +287,29 @@ function _writeFixtures(directory: string): void {
   });
 }
 
+/** Runs oxlint over every fixture and fails unless each one was linted. */
 function _runOxlint({
   directory,
   args,
-}: Readonly<{ directory: string; args: readonly string[] }>): string {
+}: Readonly<{
+  directory: string;
+  args: readonly string[];
+}>): OxlintJsonOutput {
   const result = spawnSync(
     OXLINT_BINARY,
-    ["--config", ".oxlintrc.json", ...args, "."],
-    {
-      cwd: directory,
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        PATH: `${join(ROOT, "node_modules/.bin")}:${process.env.PATH ?? ""}`,
-      },
-    },
+    ["--config", ".oxlintrc.json", "--format", "json", ...args, "."],
+    { cwd: directory, encoding: "utf8" },
   );
   expect(result.error, result.stderr).toBeUndefined();
-  return result.stdout;
+  expect(result.stderr).toBe("");
+  const output = JSON.parse(result.stdout) as OxlintJsonOutput;
+  expect(output.number_of_files).toBe(FIXTURES.length);
+  return output;
 }
 
-function _getCodesByPath(output: string): Map<string, string[]> {
-  const { diagnostics } = JSON.parse(output) as OxlintJsonOutput;
+function _getCodesByPath({
+  diagnostics,
+}: OxlintJsonOutput): Map<string, string[]> {
   return diagnostics.reduce((codesByPath, diagnostic) => {
     const codes = codesByPath.get(diagnostic.filename) ?? [];
     return codesByPath.set(diagnostic.filename, [...codes, diagnostic.code]);
@@ -305,12 +321,11 @@ let codesByPath: Map<string, string[]> = new Map();
 let sourcesAfterFix: Map<string, string> = new Map();
 
 beforeAll(() => {
-  directory = mkdtempSync(join(ROOT, ".native-guided-rules-"));
+  directory = mkdtempSync(join(tmpdir(), "native-guided-rules-"));
+  symlinkSync(join(ROOT, "node_modules"), join(directory, "node_modules"));
   _writeDerivedConfig(directory);
   _writeFixtures(directory);
-  codesByPath = _getCodesByPath(
-    _runOxlint({ directory: directory, args: ["--format", "json"] }),
-  );
+  codesByPath = _getCodesByPath(_runOxlint({ directory: directory, args: [] }));
   _runOxlint({
     directory: directory,
     args: ["--fix", "--fix-suggestions", "--fix-dangerously"],
