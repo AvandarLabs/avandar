@@ -122,16 +122,38 @@ describe("loadCatalogFieldMapper", () => {
     });
   });
 
-  it("fails to load when a script has no function default export", async () => {
+  it("fails to load when a script has no function named after its file", async () => {
     await expect(
       loadCatalogFieldMapper({
         config: _config({
-          notes: { script: "./__fixtures__/noDefaultFunction.ts" },
+          notes: { script: "./__fixtures__/missingNamedExport.ts" },
         }),
         configDir: CONFIG_DIR,
       }),
     ).rejects.toThrow(
-      "noDefaultFunction.ts must default-export a function (record, context) => value.",
+      "missingNamedExport.ts must export a function named missingNamedExport: (record, context) => value.",
+    );
+  });
+
+  it("fails to load when a script only has a default export", async () => {
+    const importScript = vi.fn(async () => {
+      return {
+        default: () => {
+          return "unused";
+        },
+      };
+    });
+
+    await expect(
+      loadCatalogFieldMapper({
+        config: _config({
+          notes: { script: "./__fixtures__/upperCaseName.ts" },
+        }),
+        configDir: CONFIG_DIR,
+        importScript,
+      }),
+    ).rejects.toThrow(
+      "upperCaseName.ts must export a function named upperCaseName: (record, context) => value.",
     );
   });
 

@@ -4,4 +4,4 @@ import { createGhoListingDownload } from "@pipelines/gho/download/createGhoListi
  * The download script `gho.pipeline.yaml` names: how the pipeline server
  * downloads one GHO listing for its Parquet copy.
  */
-export default createGhoListingDownload();
+export const ghoListingDownload = createGhoListingDownload();

@@ -1,4 +1,4 @@
-import hdxKeywords from "@pipelines/hdx/mappers/hdxKeywords/hdxKeywords";
+import { hdxKeywords } from "@pipelines/hdx/mappers/hdxKeywords/hdxKeywords";
 import { describe, expect, it } from "vitest";
 
 describe("hdxKeywords", () => {
