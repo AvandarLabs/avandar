@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Box } from "@mantine/core";
-import { NumberRangeLabels } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeLabels";
+import { NumberRangeLabels } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeLabels";
+import { NumberRangeTrack } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeTrack";
 import type { CSSProperties, ReactNode } from "react";
 
 type Props = {
@@ -19,7 +20,7 @@ function _computeBarStyles(
     averageValue: number;
     stdDev: number;
   }>,
-): { stdStyle: CSSProperties; meanStyle: CSSProperties } {
+): { showStdDev: boolean; stdStyle: CSSProperties; meanStyle: CSSProperties } {
   const { minValue, maxValue, averageValue, stdDev } = options;
   const range = maxValue - minValue;
   const avgPct =
@@ -35,6 +36,7 @@ function _computeBarStyles(
       ? Math.min(100, ((averageValue + stdDev - minValue) / range) * 100)
       : 100;
   return {
+    showStdDev: Number.isFinite(stdDev) && stdDev > 0,
     stdStyle: {
       left: `${stdLeftPct}%`,
       width: `${Math.max(0, stdRightPct - stdLeftPct)}%`,
@@ -48,22 +50,26 @@ function _computeBarStyles(
  * Min-to-max range bar with mean marker and stddev band for
  * `NumberColumnSummary`.
  */
-export function NumberRangeBar(props: Readonly<Props>): ReactNode {
+export function NumberRangeBar({
+  minValue,
+  maxValue,
+  averageValue,
+  stdDev,
+  minLabel,
+  maxLabel,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const { stdStyle, meanStyle } = _computeBarStyles(props);
+  const { showStdDev, stdStyle, meanStyle } = _computeBarStyles({
+    minValue,
+    maxValue,
+    averageValue,
+    stdDev,
+  });
 
   return (
     <Box pos="relative" h={44} px={8}>
-      <Box
-        pos="absolute"
-        top={20}
-        left={0}
-        right={0}
-        h={4}
-        bg="neutral.1"
-        style={{ borderRadius: 2 }}
-      />
-      {Number.isFinite(props.stdDev) && props.stdDev > 0 ? (
+      <NumberRangeTrack />
+      {showStdDev ? (
         <Box
           pos="absolute"
           top={18}
@@ -82,7 +88,7 @@ export function NumberRangeBar(props: Readonly<Props>): ReactNode {
         style={meanStyle}
         aria-label={t`Mean`}
       />
-      <NumberRangeLabels minLabel={props.minLabel} maxLabel={props.maxLabel} />
+      <NumberRangeLabels minLabel={minLabel} maxLabel={maxLabel} />
     </Box>
   );
 }

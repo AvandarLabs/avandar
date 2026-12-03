@@ -2,7 +2,7 @@ import { formatNumber } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Group, Stack } from "@mantine/core";
 import { NumberColumnStat } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnStat";
-import { NumberRangeBar } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar";
+import { NumberRangeBar } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar";
 import type { ColumnSummary } from "@/clients/datasets/DatasetQueryClient";
 import type { ReactNode } from "react";
 

@@ -7,7 +7,10 @@ type Props = {
 };
 
 /** Renders the min and max endpoint labels beneath `NumberRangeBar`. */
-export function NumberRangeLabels(props: Readonly<Props>): ReactNode {
+export function NumberRangeLabels({
+  minLabel,
+  maxLabel,
+}: Readonly<Props>): ReactNode {
   return (
     <Group
       justify="space-between"
@@ -18,10 +21,10 @@ export function NumberRangeLabels(props: Readonly<Props>): ReactNode {
       top={32}
     >
       <Text size="xs" c="dimmed" ff="monospace">
-        {props.minLabel}
+        {minLabel}
       </Text>
       <Text size="xs" c="dimmed" ff="monospace">
-        {props.maxLabel}
+        {maxLabel}
       </Text>
     </Group>
   );
