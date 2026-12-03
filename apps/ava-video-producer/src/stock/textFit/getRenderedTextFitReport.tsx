@@ -97,13 +97,19 @@ function _withRenderFailure(
   return report;
 }
 
-function _renderFrames(
-  request: StockRequest,
-  input: unknown,
-  frames: readonly number[],
-  source: ReturnType<typeof VideoThemeSnapshots.toSource>,
-  collector: TextFitCollector,
-): string[] {
+function _renderFrames({
+  request,
+  input,
+  frames,
+  source,
+  collector,
+}: Readonly<{
+  request: StockRequest;
+  input: unknown;
+  frames: readonly number[];
+  source: ReturnType<typeof VideoThemeSnapshots.toSource>;
+  collector: TextFitCollector;
+}>): string[] {
   const failures: string[] = [];
   frames.forEach((frame) => {
     collector.setFrame(frame);
@@ -152,13 +158,13 @@ export function getRenderedTextFitReport({
     snapshot: theme,
     overrideIds: [request.preset],
   });
-  const failures = _renderFrames(
+  const failures = _renderFrames({
     request,
-    parsed.data,
+    input: parsed.data,
     frames,
     source,
     collector,
-  );
+  });
   const report = collector.toReport(revision);
   return _withRenderFailure(report, request.preset, failures);
 }

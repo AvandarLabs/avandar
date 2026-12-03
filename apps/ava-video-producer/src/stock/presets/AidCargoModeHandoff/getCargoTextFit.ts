@@ -59,7 +59,6 @@ export const CARGO_SYMBOL_BOXES: Readonly<
   },
 };
 
-/** A numeral drawn in raw SVG attributes, as the parcel legend and token do. */
 type CargoRawSlotOptions = Readonly<{
   theme: ResolvedVideoTheme;
   slotId: string;
@@ -72,6 +71,7 @@ type CargoRawSlotOptions = Readonly<{
   fit?: TextFitHint;
 }>;
 
+/** Declares a raw SVG numeral for the parcel legend and token. */
 export function getCargoRawSlot(
   options: CargoRawSlotOptions,
 ): SingleLineTextSlot {

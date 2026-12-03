@@ -20,7 +20,9 @@ type Props = {
   /** Identity for the collector. The pill derives its own bounds. */
   fit?: Pick<TextFitHint, "slotId" | "fieldPath" | "classicValidation">;
 };
-function _getCheckedPillSlot(
+const PILL_PROPS = { name: "Pill", props: {} } as const;
+
+function _getCheckedSlot(
   slot: SingleLineTextSlot,
   context?: SingleLineTextSlot,
 ): SingleLineTextSlot | undefined {
@@ -62,12 +64,17 @@ function _getPillSlot(
   });
 }
 
-function _getReportedSlot(
-  slot: SingleLineTextSlot,
-  fit: Props["fit"],
-  text: string,
-  item: string,
-): SingleLineTextSlot {
+function _getReportedSlot({
+  slot,
+  fit,
+  text,
+  item,
+}: Readonly<{
+  slot: SingleLineTextSlot;
+  fit: Props["fit"];
+  text: string;
+  item: string;
+}>): SingleLineTextSlot {
   return {
     ...slot,
     item,
@@ -85,11 +92,8 @@ export function Pill(props: Readonly<Props>): ReactNode {
   const isCollecting = collector !== undefined && slotContext === undefined;
   const checkedSlot = isCollecting
     ? undefined
-    : _getCheckedPillSlot(slot, slotContext);
-  const pill = GraphicThemeHooks.useGraphicProps({
-    name: "Pill",
-    props: {},
-  });
+    : _getCheckedSlot(slot, slotContext);
+  const pill = GraphicThemeHooks.useGraphicProps(PILL_PROPS);
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
@@ -105,7 +109,9 @@ export function Pill(props: Readonly<Props>): ReactNode {
         strokeOpacity={pill.strokeAlpha}
       />
       {isCollecting ? (
-        <TextFitSlot slot={_getReportedSlot(slot, fit, text, collector.item)} />
+        <TextFitSlot
+          slot={_getReportedSlot({ slot, fit, text, item: collector.item })}
+        />
       ) : null}
       <Text
         role="pill"

@@ -147,13 +147,19 @@ function _getMetricStyle(
   }
   return metricStyle.value;
 }
-function _reportFit(
-  props: Readonly<Props>,
-  effective: ReturnType<typeof getEffectiveStockTextStyle>,
-  collector: ReturnType<typeof useTextFitCollector>,
-  role: GraphicTextRole,
-  anchor: NonNullable<Props["anchor"]>,
-): boolean {
+function _reportFit({
+  props,
+  effective,
+  collector,
+  role,
+  anchor,
+}: Readonly<{
+  props: Readonly<Props>;
+  effective: ReturnType<typeof getEffectiveStockTextStyle>;
+  collector: ReturnType<typeof useTextFitCollector>;
+  role: GraphicTextRole;
+  anchor: NonNullable<Props["anchor"]>;
+}>): boolean {
   if (collector && !props.slotContext && !props.fit?.skip) {
     const reported = collector.report(
       getSingleLineSlotFromHint({
@@ -196,7 +202,7 @@ export function Text(props: Readonly<Props>): ReactNode {
     ...{ size, fittedSize, mono },
   });
   const collector = useTextFitCollector();
-  if (!_reportFit(props, effective, collector, role, anchor)) {
+  if (!_reportFit({ props, effective, collector, role, anchor })) {
     return null;
   }
   const checkedLayout =

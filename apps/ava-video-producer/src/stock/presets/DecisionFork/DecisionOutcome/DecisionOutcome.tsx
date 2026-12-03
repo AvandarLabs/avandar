@@ -14,12 +14,17 @@ type Props = Pick<
 > & { index?: number };
 const SELECTION_CUE = 46;
 const HOLD_CUE = 114;
-function _getReveal(
-  frame: number,
-  at: number,
-  dur: number,
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>,
-): number {
+function _getReveal({
+  frame,
+  at,
+  dur,
+  motion,
+}: Readonly<{
+  frame: number;
+  at: number;
+  dur: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): number {
   return Motion.ramp({ frame, at, dur, easing: motion.reveal.easing });
 }
 
@@ -33,10 +38,10 @@ export function DecisionOutcome(props: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const selected = isSelected
-    ? _getReveal(frame, SELECTION_CUE, motion.sheet, motion)
+    ? _getReveal({ frame, at: SELECTION_CUE, dur: motion.sheet, motion })
     : 0;
   const opacity = isSelected
-    ? _getReveal(frame, HOLD_CUE, motion.chip, motion)
+    ? _getReveal({ frame, at: HOLD_CUE, dur: motion.chip, motion })
     : 1;
   if (!isSelected && !showUnchosenOutcomes) {
     return null;

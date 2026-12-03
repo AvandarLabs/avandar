@@ -64,3 +64,70 @@ test("a shape painted before text does not clear the text", () => {
   );
   assert.equal(collector.toReport("r").ok, true);
 });
+
+test("Text reports a too-wide line to the collector and does not throw", () => {
+  const collector = createTextFitCollector({ item: "demo" });
+  _render(
+    "figtree-studio",
+    <Text
+      x={100}
+      y={100}
+      fit={{ slotId: "label", fieldPath: ["label"], width: 20 }}
+    >
+      A long label here
+    </Text>,
+    collector,
+  );
+  const report = collector.toReport("r");
+  assert.equal(report.ok, false);
+  assert.equal(report.issues[0].slotId, "label");
+  assert.equal(report.issues[0].item, "demo");
+  assert.equal(report.issues[0].reason, "word-overflow");
+  assert.deepEqual(report.issues[0].fieldPath, ["label"]);
+});
+
+test("Text passes when its fit width holds the measured run", () => {
+  const collector = createTextFitCollector({ item: "demo" });
+  _render(
+    "figtree-studio",
+    <Text x={100} y={100} fit={{ slotId: "label", width: 400 }}>
+      A long label here
+    </Text>,
+    collector,
+  );
+  const report = collector.toReport("r");
+  assert.equal(report.ok, true);
+  assert.ok(report.layouts.label);
+});
+
+test("a collector never changes classic markup", () => {
+  const children = (
+    <Text x={100} y={100} fit={{ slotId: "label", width: 400 }}>
+      Hello
+    </Text>
+  );
+  const collector = createTextFitCollector({ item: "demo" });
+  assert.equal(
+    _render("classic", children, collector),
+    _render("classic", children),
+  );
+});
+
+test("the same slot sampled at several frames is reported once with its frames", () => {
+  const collector = createTextFitCollector({ item: "demo" });
+  const children = (
+    <Text x={100} y={100} fit={{ slotId: "label", width: 20 }}>
+      A long label here
+    </Text>
+  );
+  [0, 10].forEach((frame) => {
+    collector.setFrame(frame);
+    _render("figtree-studio", children, collector);
+  });
+  const report = collector.toReport("r");
+  assert.equal(report.issues.length, 1);
+  assert.deepEqual(
+    collector.getIssueFrames().get("label|word-overflow"),
+    [0, 10],
+  );
+});

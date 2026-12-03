@@ -47,12 +47,17 @@ function _getClearedSlot(
   };
 }
 
-function _createRecorder(
-  layouts: Map<string, StockTextLayout>,
-  issues: Map<string, TextSlotIssue>,
-  issueFrames: Map<string, number[]>,
-  getFrame: () => number,
-) {
+function _createRecorder({
+  layouts,
+  issues,
+  issueFrames,
+  getFrame,
+}: Readonly<{
+  layouts: Map<string, StockTextLayout>;
+  issues: Map<string, TextSlotIssue>;
+  issueFrames: Map<string, number[]>;
+  getFrame: () => number;
+}>) {
   const record = (slot: TextSlot): StockTextLayoutResult => {
     const result = getStockTextLayoutFromSlot(slot);
     if (result.ok) {
@@ -117,8 +122,13 @@ export function createTextFitCollector({
   const issues = new Map<string, TextSlotIssue>();
   const issueFrames = new Map<string, number[]>();
   let frame = 0;
-  const record = _createRecorder(layouts, issues, issueFrames, () => {
-    return frame;
+  const record = _createRecorder({
+    layouts,
+    issues,
+    issueFrames,
+    getFrame: () => {
+      return frame;
+    },
   });
   const { flush, acceptObstacle, paint } = _createPaintQueue(record);
   const collector: TextFitCollector = {
