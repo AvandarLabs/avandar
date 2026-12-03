@@ -116,6 +116,10 @@ export type CrosswalkAction =
       };
       context: CrosswalkContext;
     }
+  /**
+   * The draft as saved, carrying the hidden-layout count the server reports
+   * after the save.
+   */
   | { type: "saved"; draft: CrosswalkDraft.T }
   /**
    * Layout columns the suggestion model says mean combined-dataset columns,

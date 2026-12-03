@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
     saveContents: vi.fn(),
     remove: vi.fn(),
     getById: vi.fn(),
+    countHiddenLayouts: vi.fn(),
     invalidateQueries: vi.fn(),
     notifyError: vi.fn(),
     isOnline: true,
@@ -36,6 +37,7 @@ vi.mock("@/clients/crosswalks/CrosswalkClient", () => {
       saveContents: mocks.saveContents,
       delete: mocks.remove,
       getById: mocks.getById,
+      countHiddenLayouts: mocks.countHiddenLayouts,
     },
   };
 });
@@ -113,7 +115,48 @@ describe("useSaveCrosswalk", () => {
     mocks.insert.mockResolvedValue({ id: CROSSWALK_ID });
     mocks.remove.mockResolvedValue(undefined);
     mocks.getById.mockResolvedValue(undefined);
+    mocks.countHiddenLayouts.mockResolvedValue(0);
     mocks.invalidateQueries.mockResolvedValue(undefined);
+  });
+
+  it("marks the draft saved with the hidden-layout count the save left", async () => {
+    mocks.countHiddenLayouts.mockResolvedValue(1);
+    const draft = { ...makeSeededState().draft, isSaved: true };
+    const { result, dispatch } = _renderSave();
+
+    await act(async () => {
+      await result.current[0](draft);
+    });
+
+    expect(mocks.countHiddenLayouts).toHaveBeenCalledWith({
+      crosswalkId: CROSSWALK_ID,
+    });
+    expect(mocks.saveContents.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.countHiddenLayouts.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "saved",
+      draft: { ...draft, hiddenLayoutCount: 1 },
+    });
+  });
+
+  it("still saves, keeping the draft's count, when counting hidden layouts fails", async () => {
+    mocks.countHiddenLayouts.mockRejectedValue(new Error("network"));
+    const draft = {
+      ...makeSeededState().draft,
+      isSaved: true,
+      hiddenLayoutCount: 2,
+    };
+    const { result, dispatch } = _renderSave();
+
+    let isSaved = false;
+    await act(async () => {
+      isSaved = await result.current[0](draft);
+    });
+
+    expect(isSaved).toBe(true);
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith({ type: "saved", draft });
   });
 
   it("saves a crosswalk that exists and marks the draft saved", async () => {

@@ -1294,4 +1294,22 @@ describe("crosswalkReducer: hidden layouts", () => {
       }),
     ).toBe(hidden);
   });
+
+  it("takes the hidden-layout count a save reports, keeping an edit made while saving", () => {
+    const seeded = makeSeededState();
+    const sent = { ...seeded.draft, isSaved: true, hiddenLayoutCount: 1 };
+    const saved = crosswalkReducer(seeded, { type: "saved", draft: sent });
+    const editedWhileSaving = crosswalkReducer(
+      crosswalkReducer(seeded, { type: "renamed", name: "Renamed" }),
+      { type: "saved", draft: sent },
+    );
+
+    expect(saved.draft.hiddenLayoutCount).toBe(1);
+    expect(editedWhileSaving.draft).toMatchObject({
+      name: "Renamed",
+      hiddenLayoutCount: 1,
+    });
+    expect(isCrosswalkDirty(editedWhileSaving)).toBe(true);
+    expect(canChangeReference(editedWhileSaving.draft)).toBe(false);
+  });
 });

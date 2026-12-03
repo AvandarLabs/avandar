@@ -83,7 +83,31 @@ function _refreshAfterSave(queryClient: QueryClient): void {
   });
 }
 
-/** Writes the draft, then tells the view it is saved and refreshes queries. */
+/**
+ * How many of the crosswalk's layouts the user cannot see now that the save
+ * landed, which can rise when a save keeps a layout for a hidden dataset.
+ * Falls back to the draft's count when counting fails: the save itself
+ * already succeeded.
+ */
+async function _countHiddenLayoutsAfterSave(
+  draft: CrosswalkDraft.T,
+): Promise<number> {
+  try {
+    return await CrosswalkClient.countHiddenLayouts({
+      crosswalkId: draft.crosswalkId,
+    });
+  } catch (error) {
+    Logger.error(error, {
+      devMsg: "Counting hidden layouts after a crosswalk save failed",
+    });
+    return draft.hiddenLayoutCount;
+  }
+}
+
+/**
+ * Writes the draft, then tells the view it is saved, with the server's
+ * hidden-layout count, and refreshes queries.
+ */
 async function _writeAndMarkSaved(
   options: WriteOptions &
     Readonly<{
@@ -92,9 +116,10 @@ async function _writeAndMarkSaved(
     }>,
 ): Promise<void> {
   await _writeDraft(options);
+  const hiddenLayoutCount = await _countHiddenLayoutsAfterSave(options.draft);
   options.dispatch({
     type: "saved",
-    draft: { ...options.draft, isSaved: true },
+    draft: { ...options.draft, isSaved: true, hiddenLayoutCount },
   });
   _refreshAfterSave(options.queryClient);
 }

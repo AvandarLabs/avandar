@@ -197,10 +197,15 @@ const HANDLERS: Handlers = {
     return _withDraft(state, changeSettings(state.draft, action));
   },
   saved: (state, action) => {
-    // An edit made while the save was in flight stays, unsaved.
+    // An edit made while the save was in flight stays, unsaved. The hidden
+    // layout count is the server's after the save, so it is always taken.
     const draft = CrosswalkDraft.isSameContent(state.draft, action.draft)
       ? action.draft
-      : { ...state.draft, isSaved: true };
+      : {
+          ...state.draft,
+          isSaved: true,
+          hiddenLayoutCount: action.draft.hiddenLayoutCount,
+        };
     return { ...state, draft, savedDraft: action.draft };
   },
   meaning_matches_found: (state, action) => {
