@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { Box, Group, Text } from "@mantine/core";
-import type { ReactNode } from "react";
+import { Box } from "@mantine/core";
+import { NumberRangeLabels } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeLabels";
+import type { CSSProperties, ReactNode } from "react";
 
 type Props = {
   minValue: number;
@@ -11,14 +12,14 @@ type Props = {
   maxLabel: string;
 };
 
-function _computeBarPositions(
+function _computeBarStyles(
   options: Readonly<{
     minValue: number;
     maxValue: number;
     averageValue: number;
     stdDev: number;
   }>,
-): { avgPct: number; stdLeftPct: number; stdWidthPct: number } {
+): { stdStyle: CSSProperties; meanStyle: CSSProperties } {
   const { minValue, maxValue, averageValue, stdDev } = options;
   const range = maxValue - minValue;
   const avgPct =
@@ -34,9 +35,12 @@ function _computeBarPositions(
       ? Math.min(100, ((averageValue + stdDev - minValue) / range) * 100)
       : 100;
   return {
-    avgPct,
-    stdLeftPct,
-    stdWidthPct: Math.max(0, stdRightPct - stdLeftPct),
+    stdStyle: {
+      left: `${stdLeftPct}%`,
+      width: `${Math.max(0, stdRightPct - stdLeftPct)}%`,
+      borderRadius: 4,
+    },
+    meanStyle: { left: `calc(${avgPct * 100}% - 1.5px)`, borderRadius: 1 },
   };
 }
 
@@ -46,13 +50,7 @@ function _computeBarPositions(
  */
 export function NumberRangeBar(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const { avgPct, stdLeftPct, stdWidthPct } = _computeBarPositions(props);
-  const stdStyle = {
-    left: `${stdLeftPct}%`,
-    width: `${stdWidthPct}%`,
-    borderRadius: 4,
-  };
-  const meanStyle = { left: `calc(${avgPct * 100}% - 1.5px)`, borderRadius: 1 };
+  const { stdStyle, meanStyle } = _computeBarStyles(props);
 
   return (
     <Box pos="relative" h={44} px={8}>
@@ -84,21 +82,7 @@ export function NumberRangeBar(props: Readonly<Props>): ReactNode {
         style={meanStyle}
         aria-label={t`Mean`}
       />
-      <Group
-        justify="space-between"
-        gap={0}
-        pos="absolute"
-        left={0}
-        right={0}
-        top={32}
-      >
-        <Text size="xs" c="dimmed" ff="monospace">
-          {props.minLabel}
-        </Text>
-        <Text size="xs" c="dimmed" ff="monospace">
-          {props.maxLabel}
-        </Text>
-      </Group>
+      <NumberRangeLabels minLabel={props.minLabel} maxLabel={props.maxLabel} />
     </Box>
   );
 }

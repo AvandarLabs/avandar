@@ -201,7 +201,7 @@ function usePostgresRelationHandlers(
   return { onSelectRelation, onRequestDataReparse };
 }
 
-function usePostgresSelectionState(): {
+type PostgresSelectionState = {
   selectedConnectionId: DatabaseConnection.Id | "new" | undefined;
   setSelectedConnectionId: (id: DatabaseConnection.Id | "new") => void;
   connectionError: PostgresConnectionError | undefined;
@@ -215,7 +215,9 @@ function usePostgresSelectionState(): {
     metadata: PostgresTableDataSourceMetadata | undefined,
   ) => void;
   resetForConnection: (id: DatabaseConnection.Id | "new") => void;
-} {
+};
+
+function usePostgresSelectionState(): PostgresSelectionState {
   const [selectedConnectionId, setSelectedConnectionId] = useState<
     DatabaseConnection.Id | "new" | undefined
   >();
