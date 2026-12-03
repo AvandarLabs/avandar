@@ -19,6 +19,8 @@ import type {
   DescribableValueArrayRenderOptions,
   GenericRootData,
   GetChildObjects,
+  NestedArrayRenderOptions,
+  ObjectArrayRenderOptions,
   PrimitiveValue,
   PrimitiveValueRenderOptions,
 } from "../ObjectDescriptionList.types";
@@ -52,17 +54,16 @@ function _partitionDescribableValues<T>(
 }
 
 function _buildArrayContentRenderOptions<T, RootData extends GenericRootData>(
-  moreRenderOptions: Readonly<DescribableValueArrayRenderOptions<T, RootData>>,
+  moreRenderOptions: object,
 ): {
   parentPrimitiveRenderOptions: Partial<
     PrimitiveValueRenderOptions<unknown, RootData>
   >;
-  objectArrayRenderOptions: ReturnType<
-    typeof buildObjectArrayRenderOptions<T, RootData>
+  objectArrayRenderOptions: ObjectArrayRenderOptions<
+    DescribableObject,
+    RootData
   >;
-  nestedArrayRenderOptions: ReturnType<
-    typeof buildNestedArrayRenderOptions<T, RootData>
-  >;
+  nestedArrayRenderOptions: NestedArrayRenderOptions<T, RootData>;
 } {
   const parentPrimitiveRenderOptions = pick(
     moreRenderOptions as PrimitiveValueRenderOptions<unknown, RootData>,
@@ -125,7 +126,7 @@ export function DescribableValueArrayBlock<
       customRenderedArray={renderArray?.(data as readonly T[], rootData)}
       rootData={rootData}
       onSubmitChange={onSubmitChange}
-      {..._buildArrayContentRenderOptions(moreRenderOptions)}
+      {..._buildArrayContentRenderOptions<T, RootData>(moreRenderOptions)}
     />
   );
 }

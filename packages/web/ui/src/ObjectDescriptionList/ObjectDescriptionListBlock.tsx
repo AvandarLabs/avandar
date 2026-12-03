@@ -10,6 +10,7 @@ import type {
   ObjectRenderOptions,
   PrimitiveValueRenderOptions,
 } from "./ObjectDescriptionList.types";
+import type { StringKeyOf } from "@avandar/utils";
 
 type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   data: T;
@@ -42,7 +43,7 @@ function _buildListItemsConfig<
 >(
   props: Readonly<Props<T, RootData>>,
 ): {
-  orderedKeys: ReturnType<typeof getOrderedKeys<T>>;
+  orderedKeys: Array<StringKeyOf<T>>;
   renderOptions: {
     itemRenderOptions: Props<T, RootData>["itemRenderOptions"];
     keyRenderOptions: Props<T, RootData>["keyRenderOptions"];
