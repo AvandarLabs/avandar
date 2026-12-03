@@ -1,6 +1,4 @@
-import { useCallback, useMemo } from "react";
-import { selectChangedStockContracts } from "../../videoThemeEditor/catalogFitReport/catalogIncrementalHelpers";
-import { makeCatalogFitFixturesFromContracts } from "../../videoThemeEditor/catalogFitReport/makeCatalogFitFixturesFromContracts";
+import { useCatalogProposedFitFixes } from "../../videoThemeEditor/catalogFitReport/useCatalogProposedFitFixes";
 import { FitReportPanel } from "../../videoThemeEditor/FitReportPanel/FitReportPanel";
 import { useProposedCapabilityFixes } from "../../videoThemeEditor/FontFitStatus/capabilityIssues/useProposedCapabilityFixes";
 import { FontFitStatus } from "../../videoThemeEditor/FontFitStatus/FontFitStatus";
@@ -17,8 +15,6 @@ import type {
 } from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import type { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
 import type { ReactNode, RefObject } from "react";
-
-const THEME_SCOPE: ThemeEditScope = { kind: "theme" };
 
 const EMPTY_CAPABILITY_ISSUES: readonly VideoThemeIssue[] = [];
 
@@ -104,49 +100,11 @@ export function ThemePanelFitReport({
     issues: currentFitIssues,
     evaluateDraft,
   });
-  const catalogIssues = useMemo(() => {
-    return catalogReport.isComplete
-      ? catalogReport.failedExamples.flatMap((example) => {
-          return example.issues;
-        })
-      : [];
-  }, [catalogReport]);
-  const evaluateCatalogDraft = useCallback(
-    (candidateDraft: ThemeDraft) => {
-      const failedIds = new Set(catalogReport.failedIds);
-      const contracts = selectChangedStockContracts([
-        ...new Set(
-          catalogReport.failedExamples.map((example) => {
-            return example.presetId;
-          }),
-        ),
-      ]);
-      if (!contracts) {
-        return { ok: false, issueCount: catalogReport.failed };
-      }
-      const fixtures = makeCatalogFitFixturesFromContracts({
-        library: gallery.library,
-        themeId: gallery.themeId,
-        draft: candidateDraft,
-        revision: "catalog-fix",
-        contracts,
-        excludeLegacyScriptStressFixtures: true,
-      });
-      const issueCount = fixtures.filter((fixture) => {
-        return failedIds.has(fixture.id) && fixture.check().length > 0;
-      }).length;
-      return { ok: issueCount === 0, issueCount };
-    },
-    [catalogReport, gallery.library, gallery.themeId],
-  );
-  const catalogFixes = useProposedFitFixes({
+  const catalogFixes = useCatalogProposedFitFixes({
     library: gallery.library,
     themeId: gallery.themeId,
     draft: gallery.draft,
-    scope: THEME_SCOPE,
-    issues: catalogIssues,
-    evaluateDraft: evaluateCatalogDraft,
-    evaluationExampleCount: catalogReport.failed,
+    report: catalogReport,
   });
   return (
     <FitReportPanel
