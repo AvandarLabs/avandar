@@ -14,8 +14,9 @@ const EXPORT_NAME_PATTERN = /^[A-Za-z_$][\w$]*$/;
  * @param args.signature - The function's expected shape, such as
  *   `(record, context) => value`, quoted in the error.
  * @returns The exported function.
- * @throws When the file's base name is not a valid identifier, or the module
- *   has no function exported under it.
+ * @throws When the file's base name is not a valid identifier or is
+ *   `default` (a default export is not read), or the module has no function
+ *   exported under it.
  */
 export function readNamedScriptExport(
   args: Readonly<{
@@ -26,7 +27,7 @@ export function readNamedScriptExport(
 ): (...scriptArgs: never[]) => unknown {
   const { module, absolutePath, signature } = args;
   const exportName = parse(absolutePath).name;
-  if (!EXPORT_NAME_PATTERN.test(exportName)) {
+  if (exportName === "default" || !EXPORT_NAME_PATTERN.test(exportName)) {
     throw new Error(
       `${absolutePath}: the script's file name must be a valid identifier, such as socrataDomains.ts.`,
     );

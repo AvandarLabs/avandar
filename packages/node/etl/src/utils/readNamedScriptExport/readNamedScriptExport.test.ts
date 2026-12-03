@@ -53,4 +53,16 @@ describe("readNamedScriptExport", () => {
       "/pipelines/mappers/exampleScript.mapper.ts: the script's file name must be a valid identifier, such as socrataDomains.ts.",
     );
   });
+
+  it("refuses a file named default, since a default export is not read", () => {
+    expect(() => {
+      return readNamedScriptExport({
+        module: { default: exampleScript },
+        absolutePath: "/pipelines/mappers/default.ts",
+        signature: SIGNATURE,
+      });
+    }).toThrow(
+      "/pipelines/mappers/default.ts: the script's file name must be a valid identifier, such as socrataDomains.ts.",
+    );
+  });
 });
