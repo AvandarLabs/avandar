@@ -249,6 +249,51 @@ describe("getNeededColumnsFromQuery", () => {
       ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "zone"] });
     });
 
+    it("widens both datasets when a dataset-qualified struct field is read", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."s"."f", ${B_TABLE}."y" FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when a method is called on a dataset-qualified column", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."name".lower(), ${B_TABLE}."y" FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens both datasets when a bare dataset id is read as a whole row", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}, ${B_TABLE}."y" FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("keeps narrow sets when a comma join lists the datasets in FROM", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."id", ${B_TABLE}."y" FROM ${A_TABLE}, ${B_TABLE} ` +
+            `WHERE ${A_TABLE}."id" = ${B_TABLE}."id"`,
+        ),
+      ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "y"] });
+    });
+
+    it("widens both datasets when a bare dataset id follows a comma outside FROM", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${B_TABLE}."y", ${A_TABLE} FROM ${A_TABLE} ` +
+            `JOIN ${B_TABLE} ON ${A_TABLE}."id" = ${B_TABLE}."id"`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
     it("widens both datasets when a bare column sits beside dataset-qualified ones", () => {
       expect(
         _getTwoDatasetNeededColumns(

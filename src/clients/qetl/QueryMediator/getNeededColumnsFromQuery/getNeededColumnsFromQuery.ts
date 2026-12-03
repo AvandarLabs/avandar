@@ -374,6 +374,46 @@ function _isConceptTableName(name: string): boolean {
   return getRelationRefFromTableName(name)?.kind === "concept";
 }
 
+const RELATION_KEYWORDS = new Set(["FROM", "JOIN"]);
+
+const CLAUSE_KEYWORDS = new Set([
+  "FROM",
+  "GROUP",
+  "HAVING",
+  "JOIN",
+  "ON",
+  "ORDER",
+  "SELECT",
+  "USING",
+  "WHERE",
+]);
+
+/**
+ * True when the identifier at `index` sits where a relation is named: right
+ * after `FROM` or `JOIN`, or after a comma whose nearest clause keyword, at
+ * the same parenthesis depth, is `FROM` (a comma join). Anywhere else a bare
+ * dataset id is a whole-row expression. Unsure cases answer false, which
+ * widens.
+ */
+function _isRelationPosition(options: Readonly<TokenAtIndex>): boolean {
+  const { tokens, index } = options;
+  const previousToken = tokens[index - 1];
+  if (isKeywordToken({ token: previousToken, keywords: RELATION_KEYWORDS })) {
+    return true;
+  }
+  if (!isSymbolToken({ token: previousToken, value: "," })) {
+    return false;
+  }
+  const depths = getParenthesisDepths(tokens);
+  const clauseIndex = tokens.slice(0, index).findLastIndex((token, i) => {
+    return (
+      depths[i] === depths[index] &&
+      isKeywordToken({ token, keywords: CLAUSE_KEYWORDS })
+    );
+  });
+  return isKeywordToken({ token: tokens[clauseIndex], keywords: "FROM" });
+}
+
 /** What the identifier chain that starts at `index` contributes. */
 function _getChainAttribution(
   options: Readonly<
@@ -390,16 +430,20 @@ function _getChainAttribution(
   const isQualified = parts.length >= 2;
   // A relation's own table name is the table, not a column, and a concept
   // view's columns come from its concept plan rather than from the SQL.
-  if (
-    _isConceptTableName(headName) ||
-    (!isQualified && sqlDatasetIds.includes(headName))
-  ) {
+  if (_isConceptTableName(headName)) {
     return "none";
   }
+  if (!isQualified && sqlDatasetIds.includes(headName)) {
+    // A bare dataset id outside a relation position is the whole row, which
+    // reads every column.
+    return _isRelationPosition({ tokens, index }) ? "none" : "ambiguous";
+  }
   if (isQualified) {
-    // Only a dataset id pins a qualified name to one dataset. A table alias,
-    // a CTE or subquery name, or a struct column could stand for any of them.
-    return sqlDatasetIds.includes(headName)
+    // Only a two-part dataset-qualified name pins a column to one dataset. A
+    // third part is a struct field or method call on that column, which makes
+    // the last part no column at all. A table alias, a CTE or subquery name,
+    // or a struct column could stand for any dataset.
+    return sqlDatasetIds.includes(headName) && parts.length === 2
       ? { columnName, datasetId: headName }
       : "ambiguous";
   }
@@ -519,7 +563,8 @@ function _getCombinedColumnSet(
  * from an explicit select list. `SELECT *`, unreadable SQL, a `NATURAL` join,
  * and a dataset with no attributed names fail wide to `"all"`. So does every
  * dataset in a statement that names two or more datasets and uses any name
- * not qualified by a dataset id, such as a bare column or a table alias.
+ * not qualified by a dataset id, such as a bare column or a table alias, a
+ * dataset id with more than two parts, or a bare dataset id read as a row.
  */
 export function getNeededColumnsFromQuery(
   options: Readonly<{
