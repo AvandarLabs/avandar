@@ -68,6 +68,7 @@ function _createDefaultExportFixtures(): GuidedFixture[] {
     "packages/lint/core/src/__tests__/agentOutputVariants.fixtures.js",
     "tests/e2e/setup/globalSetup.ts",
     "tests/e2e/setup/globalTeardown.ts",
+    "tests/vitestReusableHappyDomEnv.mjs",
     "shared/emails/FixtureEmail.tsx",
     "plugins/fixture/src/index.tsx",
   ].map((path) => {
@@ -152,15 +153,18 @@ const FIXTURES: readonly GuidedFixture[] = [
     codes: [],
   },
   { path: "src/notATestFile.ts", source: MISSING_ASSERTION_TEST, codes: [] },
+  // vitest/expect-expect does not treat Playwright test imports as tests.
   {
     path: "tests/e2e/missingAssertion.spec.ts",
     source: [
+      'import { test } from "./fixtures/e2e.fixture";',
+      "",
       'test("opens", async ({ page }) => {',
       '  await page.goto("/home");',
       "});",
       "",
     ].join("\n"),
-    codes: ["vitest(expect-expect)"],
+    codes: [],
   },
   {
     path: "tests/e2e/assertion.spec.ts",
