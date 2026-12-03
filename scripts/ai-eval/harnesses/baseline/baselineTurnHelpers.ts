@@ -109,17 +109,20 @@ export async function applyBaselineDashboardBlock(
   return true;
 }
 
+/** Inputs for executing a baseline SQL turn and updating answer state. */
+export type ApplyBaselineSqlOptions = {
+  state: BaselineTurnTarget;
+  appliedSql: { sql: string; vizType?: string };
+  assistantText: string;
+  answer: EvalAnswer;
+};
+
 /**
  * Executes a baseline turn's SQL query against the eval database and updates
  * the conversation state and answer record. Called by `BaselineHarness`.
  */
 export async function applyBaselineSql(
-  options: Readonly<{
-    state: BaselineTurnTarget;
-    appliedSql: { sql: string; vizType?: string };
-    assistantText: string;
-    answer: EvalAnswer;
-  }>,
+  options: Readonly<ApplyBaselineSqlOptions>,
 ): Promise<void> {
   const { state, appliedSql, assistantText, answer } = options;
   const review = reviewGeneratedSqlAssumptions({

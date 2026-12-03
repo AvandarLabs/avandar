@@ -267,14 +267,17 @@ export function createEvalHost(
 const CHART_NOT_BUILT_TEXT =
   "I couldn't build that chart. Its query kept failing.";
 
+/** Inputs for converting a completed Pi reply into an `EvalAnswer`. */
+export type ToEvalAnswerOptions = {
+  reply: DataAgentReply;
+  recorder: QuestionRecorder;
+  startedAt: number;
+  toolNames: readonly string[];
+};
+
 /** What a finished answer produced, in the eval's shape. */
 export function toEvalAnswer(
-  options: Readonly<{
-    reply: DataAgentReply;
-    recorder: QuestionRecorder;
-    startedAt: number;
-    toolNames: readonly string[];
-  }>,
+  options: Readonly<ToEvalAnswerOptions>,
 ): EvalAnswer {
   const { reply, recorder, startedAt, toolNames } = options;
   const lastQuery = reply.state.lastQuery;
@@ -337,14 +340,17 @@ export function usageSince(
   }, EMPTY_EVAL_USAGE);
 }
 
+/** Inputs for recording a failed Pi model call as an `EvalAnswer`. */
+export type ToFailedEvalAnswerOptions = {
+  error: unknown;
+  usage: EvalUsage;
+  startedAt: number;
+  toolNames: readonly string[];
+};
+
 /** A question whose model call failed, recorded as a miss. */
 export function toFailedEvalAnswer(
-  options: Readonly<{
-    error: unknown;
-    usage: EvalUsage;
-    startedAt: number;
-    toolNames: readonly string[];
-  }>,
+  options: Readonly<ToFailedEvalAnswerOptions>,
 ): EvalAnswer {
   const { error, usage, startedAt, toolNames } = options;
   return {

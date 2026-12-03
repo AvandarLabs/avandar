@@ -45,10 +45,10 @@ type BaselineConversationState = {
   isFirstCardLeftOpen: boolean;
 };
 
-type BaselineAttemptOptions = Readonly<{
+type BaselineAttemptOptions = {
   state: BaselineConversationState;
   question: EvalQuestion;
-}>;
+};
 
 /**
  * The thread and retry context today's chat sends when the user clicks Try
@@ -93,12 +93,13 @@ async function _callModel(
 }
 
 async function _applyClarification(
-  options: BaselineAttemptOptions &
-    Readonly<{
+  options: Readonly<
+    BaselineAttemptOptions & {
       assistantText: string;
       clarification: BaselineClarification;
       answer: EvalAnswer;
-    }>,
+    }
+  >,
 ): Promise<boolean> {
   const { state, question, assistantText, clarification, answer } = options;
   state.messages.push({ role: "assistant", content: assistantText });
@@ -123,14 +124,14 @@ async function _applyClarification(
   return true;
 }
 
-function _finishTextReply(
-  options: Readonly<{
-    state: BaselineConversationState;
-    answer: EvalAnswer;
-    text: string;
-    error?: string;
-  }>,
-): true {
+type FinishTextReplyOptions = {
+  state: BaselineConversationState;
+  answer: EvalAnswer;
+  text: string;
+  error?: string;
+};
+
+function _finishTextReply(options: Readonly<FinishTextReplyOptions>): true {
   options.state.messages.push({ role: "assistant", content: options.text });
   options.answer.assistantText = options.text;
   if (options.error !== undefined) {
@@ -149,7 +150,7 @@ function _isSchemaReply(messages: readonly BaselineThreadMessage[]): boolean {
 
 /** Runs one model call and applies it. Returns true when answered. */
 async function _runModelTurn(
-  options: BaselineAttemptOptions & Readonly<{ answer: EvalAnswer }>,
+  options: Readonly<BaselineAttemptOptions & { answer: EvalAnswer }>,
 ): Promise<boolean> {
   const { state, question, answer } = options;
   const response = await _callModel({ state, answer });
@@ -196,7 +197,7 @@ async function _runModelTurn(
 
 /** Runs model calls on the thread as it stands until answered. */
 async function _runAttempt(
-  options: BaselineAttemptOptions,
+  options: Readonly<BaselineAttemptOptions>,
 ): Promise<EvalAnswer> {
   const { state, question } = options;
   const startedAt = performance.now();
@@ -225,8 +226,9 @@ async function _runAttempt(
 }
 
 async function _askTryAgain(
-  options: BaselineAttemptOptions &
-    Readonly<{ tryAgain: NonNullable<EvalQuestion["tryAgain"]> }>,
+  options: Readonly<
+    BaselineAttemptOptions & { tryAgain: NonNullable<EvalQuestion["tryAgain"]> }
+  >,
 ): Promise<EvalAnswer> {
   const { state, question, tryAgain } = options;
   state.isFirstCardLeftOpen = tryAgain.isFirstCardUnanswered === true;
