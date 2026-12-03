@@ -252,22 +252,17 @@ function _resolvePluginSpecifier(plugin: unknown): unknown {
 /**
  * Copies the root configuration into the fixture directory so its override
  * paths match fixtures at the same relative paths, with local plugin
- * specifiers resolved against the repository root. Oxlint walks the
- * symlinked `node_modules`, so the copy ignores it.
+ * specifiers resolved against the repository root.
  */
 function _writeDerivedConfig(directory: string): void {
   const { $schema: _schema, ...config } = JSON.parse(
     readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"),
-  ) as Record<string, unknown> & {
-    jsPlugins: unknown[];
-    ignorePatterns: string[];
-  };
+  ) as Record<string, unknown> & { jsPlugins: unknown[] };
   writeFileSync(
     join(directory, ".oxlintrc.json"),
     JSON.stringify({
       ...config,
       jsPlugins: config.jsPlugins.map(_resolvePluginSpecifier),
-      ignorePatterns: [...config.ignorePatterns, "node_modules/**"],
     }),
   );
 }
@@ -317,24 +312,29 @@ function _getCodesByPath({
 }
 
 let directory: string = "";
+let fixtureDirectory: string = "";
 let codesByPath: Map<string, string[]> = new Map();
 let sourcesAfterFix: Map<string, string> = new Map();
 
 beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), "native-guided-rules-"));
   symlinkSync(join(ROOT, "node_modules"), join(directory, "node_modules"));
-  _writeDerivedConfig(directory);
-  _writeFixtures(directory);
-  codesByPath = _getCodesByPath(_runOxlint({ directory: directory, args: [] }));
+  fixtureDirectory = join(directory, "fixtures");
+  mkdirSync(fixtureDirectory);
+  _writeDerivedConfig(fixtureDirectory);
+  _writeFixtures(fixtureDirectory);
+  codesByPath = _getCodesByPath(
+    _runOxlint({ directory: fixtureDirectory, args: [] }),
+  );
   _runOxlint({
-    directory: directory,
+    directory: fixtureDirectory,
     args: ["--fix", "--fix-suggestions", "--fix-dangerously"],
   });
   sourcesAfterFix = new Map(
     FIXTURES.map((fixture) => {
       return [
         fixture.path,
-        readFileSync(join(directory, fixture.path), "utf8"),
+        readFileSync(join(fixtureDirectory, fixture.path), "utf8"),
       ];
     }),
   );
