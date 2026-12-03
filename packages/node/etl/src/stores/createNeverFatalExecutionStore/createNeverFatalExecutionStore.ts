@@ -24,15 +24,16 @@ async function _runRetryOrWarn(
   }
 }
 
-function _createAttempt(args: {
+function _createAttempt(options: {
   warn: (message: string) => void;
   clock?: EtlClock;
 }): (run: () => Promise<void>, contextLabel: string) => Promise<boolean> {
+  const { warn, clock } = options;
   const { retryTransient } = createWriteThrottle({
-    clock: args.clock ?? SYSTEM_CLOCK,
+    clock: clock ?? SYSTEM_CLOCK,
   });
   return (run, contextLabel) => {
-    return _runRetryOrWarn(retryTransient, args.warn, run, contextLabel);
+    return _runRetryOrWarn(retryTransient, warn, run, contextLabel);
   };
 }
 
@@ -56,9 +57,9 @@ export function createNeverFatalExecutionStore(args: {
   warn: (message: string) => void;
   clock?: EtlClock;
 }): ExecutionStore {
-  const { store } = args;
+  const { store, warn, clock } = args;
   const state = { isStarted: false, isFinished: false };
-  const attempt = _createAttempt(args);
+  const attempt = _createAttempt({ warn, clock });
 
   return {
     start: async (execution) => {
