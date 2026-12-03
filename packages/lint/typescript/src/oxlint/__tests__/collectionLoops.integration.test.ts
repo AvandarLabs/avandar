@@ -55,6 +55,26 @@ it.each([
     "for (let i = 0; i < items.length; i++) { run(() => { i += 1; }); }",
     INDEX_FOR,
   ],
+  [
+    "for (let i = 0; i < items.length; i++) { for (let i = 0; i < 3; i++) { consume(i); } }",
+    INDEX_FOR,
+  ],
+  [
+    "for (let i = 0; i < items.length; i++) { { let i = 5; i++; consume(i); } }",
+    INDEX_FOR,
+  ],
+  [
+    "async function run() { for (const item of await load()) { consume(item); } }",
+    FOR_OF,
+  ],
+  [
+    "async function run() { for (const key in await load()) { consume(key); } }",
+    FOR_IN,
+  ],
+  [
+    "function* walk() { for (const item of yield items) { consume(item); } }",
+    FOR_OF,
+  ],
 ])("reports a collection loop: %s", (source, kind) => {
   expect(_getReports(source)).toEqual([`1: ${_buildExpectedMessage(kind)}`]);
 });
@@ -63,13 +83,15 @@ it.each([
   "async function run() { for (const item of items) { await save(item); } }",
   "async function run() { for (const key in record) { await save(key); } }",
   "async function run() { for (let i = 0; i < items.length; i++) { await save(items[i]); } }",
-  "async function run() { for (const item of await load()) { consume(item); } }",
   "async function run() { for (let i = 0; i < (await load()).length; i++) { consume(i); } }",
+  "async function run() { for (const item of items) { await using handle = open(item); } }",
+  "async function run() { for (await using handle of handles) { consume(handle); } }",
   "async function run() { for (const item of items) { if (item) { await save(item); } } }",
   "async function run() { for await (const item of stream) { consume(item); } }",
   "function* walk() { for (const item of items) { yield item; } }",
   "function* walk() { for (const item of items) { yield* item.children; } }",
   "function* walk() { for (let i = 0; i < items.length; i++) { yield items[i]; } }",
+  "function* walk() { for (let i = 0; i < (yield items).length; i++) { consume(i); } }",
   "while (queue.length > 0) { consume(queue.pop()); }",
   "do { consume(queue.pop()); } while (queue.length > 0);",
   "for (let i = 0; i < 10; i++) { consume(i); }",
@@ -93,6 +115,9 @@ it.each([
   "for (let i = 0; i < items.length; i++) { if (skip(i)) { i++; } }",
   "for (let i = 0; i < items.length; i++) { if (skip(i)) { --i; } }",
   "for (let i = 0; i < items.length; i++) { i = jump(i); }",
+  "for (let i = 0; i < items.length; i++) { [i] = [jump(i)]; }",
+  "for (let i = 0; i < items.length; i++) { ({ i } = jump(i)); }",
+  "for (let i = 0; i < items.length; i++) { ({ cursor: i = 0 } = jump(i)); }",
 ])("does not report an exempt loop: %s", (source) => {
   expect(_getReports(source)).toEqual([]);
 });

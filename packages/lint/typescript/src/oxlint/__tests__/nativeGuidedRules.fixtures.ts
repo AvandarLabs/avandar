@@ -122,15 +122,86 @@ function _createDisabledLoopFixtures(): GuidedFixture[] {
   ];
 }
 
+function _createIndexScopeFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/collectionLoops/shadowedIndex.ts",
+      source: _buildHelperSource({
+        header: ITEMS_HELPER_HEADER,
+        bodyLines: [
+          "for (let index = 0; index < items.length; index++) {",
+          "  for (let index = 0; index < 3; index++) {",
+          "    console.log(index);",
+          "  }",
+          "}",
+        ],
+        call: "_run([1]);",
+      }),
+      codes: [COLLECTION_LOOP_CODE, "eslint(no-shadow)"],
+    },
+    {
+      path: "src/collectionLoops/indexWrite.ts",
+      source: _buildHelperSource({
+        header: ITEMS_HELPER_HEADER,
+        bodyLines: [
+          "for (let index = 0; index < items.length; index++) {",
+          "  if (items[index] === 0) {",
+          "    [index] = [index + 1];",
+          "  }",
+          "}",
+        ],
+        call: "_run([1]);",
+      }),
+      codes: [],
+    },
+  ];
+}
+
+function _createPerPassLoopFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/collectionLoops/awaitedOnce.ts",
+      source: _buildHelperSource({
+        header: "async function _run(items: number[]): Promise<void> {",
+        bodyLines: [
+          "for (const item of await Promise.resolve(items)) {",
+          "  console.log(item);",
+          "}",
+        ],
+        call: "await _run([1]);",
+      }),
+      codes: [COLLECTION_LOOP_CODE],
+    },
+    {
+      path: "src/collectionLoops/awaitUsingLoop.ts",
+      source: _buildHelperSource({
+        header:
+          "async function _run(items: AsyncDisposable[]): Promise<void> {",
+        bodyLines: [
+          "for (const item of items) {",
+          "  await using handle = item;",
+          "  console.log(handle);",
+          "}",
+        ],
+        call: "await _run([]);",
+      }),
+      codes: [],
+    },
+  ];
+}
+
 /**
  * Builds TypeScript and TSX fixtures for `avandar/collection-loops`: loops
- * it reports, an awaited loop it skips, and loops under a reasoned disable in
- * line form, on a labeled loop, and in wrapped block form.
+ * it reports, a shadowed index, an index written in the body, loops whose
+ * await or `await using` runs once or on every pass, and loops under a
+ * reasoned disable in line form, on a labeled loop, and in wrapped block form.
  */
 export function createCollectionLoopFixtures(): GuidedFixture[] {
   return [
     ..._createReportedLoopFixtures(),
     ..._createExemptLoopFixtures(),
     ..._createDisabledLoopFixtures(),
+    ..._createIndexScopeFixtures(),
+    ..._createPerPassLoopFixtures(),
   ];
 }

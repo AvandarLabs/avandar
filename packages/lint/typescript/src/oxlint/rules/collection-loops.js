@@ -90,44 +90,100 @@ function _forEachEnclosingLoop(node, visit) {
   }
 }
 
-/** Returns the name an assignment or update writes, if it is a plain name. */
-function _getWrittenName(node) {
-  const target = node.type === "UpdateExpression" ? node.argument : node.left;
-  return target.type === "Identifier" ? target.name : undefined;
+/** Tells whether the loop's `child` runs on every pass: body, test, update. */
+function _runsEveryPass(loop, child) {
+  return (
+    child === loop.body ||
+    (loop.type === "ForStatement" &&
+      (child === loop.test || child === loop.update))
+  );
+}
+
+/** Collects the plain names an assignment target or pattern writes. */
+function _getPatternIdentifiers(pattern) {
+  switch (pattern?.type) {
+    case "Identifier":
+      return [pattern];
+    case "ArrayPattern":
+      return pattern.elements.flatMap(_getPatternIdentifiers);
+    case "ObjectPattern":
+      return pattern.properties.flatMap((property) => {
+        return _getPatternIdentifiers(
+          property.type === "RestElement" ? property.argument : property.value,
+        );
+      });
+    case "AssignmentPattern":
+      return _getPatternIdentifiers(pattern.left);
+    case "RestElement":
+      return _getPatternIdentifiers(pattern.argument);
+    default:
+      return [];
+  }
+}
+
+/** Resolves an identifier to the variable it refers to, if declared. */
+function _resolveVariable(sourceCode, identifier) {
+  let scope = sourceCode.getScope(identifier);
+  while (scope) {
+    const variable = scope.set.get(identifier.name);
+    if (variable) {
+      return variable;
+    }
+    scope = scope.upper;
+  }
+  return undefined;
 }
 
 /**
- * Builds listeners that add a loop to `exemptLoops` when it awaits anywhere
- * in it, yields in its body, or writes its walk index in its body, outside
- * nested functions. They run before the loop's exit listener.
+ * Tells whether `identifier` writes the index variable declared by the
+ * index walk `loop`, rather than a binding that shadows it.
  */
-function _createExemptionListeners(exemptLoops) {
+function _writesLoopIndex(sourceCode, loop, identifier) {
+  if (_getIndexWalkName(loop) !== identifier.name) {
+    return false;
+  }
+  const [indexVariable] = sourceCode.getDeclaredVariables(
+    loop.init.declarations[0],
+  );
+  return _resolveVariable(sourceCode, identifier) === indexVariable;
+}
+
+/**
+ * Builds listeners that add a loop to `exemptLoops` when, outside nested
+ * functions, an `await`, `yield` or `await using` runs on every pass, or its
+ * body writes its walk index. They run before the loop's exit listener.
+ */
+function _createExemptionListeners(context, exemptLoops) {
+  const markEveryPass = (node) => {
+    _forEachEnclosingLoop(node, (loop, child) => {
+      if (_runsEveryPass(loop, child)) {
+        exemptLoops.add(loop);
+      }
+    });
+  };
   const markIndexWrite = (node) => {
-    const name = _getWrittenName(node);
+    const identifiers = _getPatternIdentifiers(
+      node.type === "UpdateExpression" ? node.argument : node.left,
+    );
+    if (identifiers.length === 0) {
+      return;
+    }
     _forEachEnclosingLoop(node, (loop, child) => {
       if (
-        name &&
         child === loop.body &&
         loop.type === "ForStatement" &&
-        _getIndexWalkName(loop) === name
+        identifiers.some((identifier) => {
+          return _writesLoopIndex(context.sourceCode, loop, identifier);
+        })
       ) {
         exemptLoops.add(loop);
       }
     });
   };
   return {
-    AwaitExpression: (node) => {
-      _forEachEnclosingLoop(node, (loop) => {
-        exemptLoops.add(loop);
-      });
-    },
-    YieldExpression: (node) => {
-      _forEachEnclosingLoop(node, (loop, child) => {
-        if (child === loop.body) {
-          exemptLoops.add(loop);
-        }
-      });
-    },
+    AwaitExpression: markEveryPass,
+    YieldExpression: markEveryPass,
+    'VariableDeclaration[kind="await using"]': markEveryPass,
     AssignmentExpression: markIndexWrite,
     UpdateExpression: markIndexWrite,
   };
@@ -135,10 +191,13 @@ function _createExemptionListeners(exemptLoops) {
 
 /**
  * Reports `for...of`, `for...in` and plain zero-based, unit-step index `for`
- * loops over a `.length`. Loops that `await` anywhere in them or `yield` in
- * their body, outside nested functions, are not reported, nor are
- * `for await`, `while` and `do` loops, other `for` shapes, and index walks
- * whose body writes the index.
+ * loops over a `.length`. A loop is not reported when an `await`, `yield` or
+ * `await using` declaration runs on every pass, outside nested functions: in
+ * its body, or in a `for` loop's test or update. One that runs once, in a
+ * `for...of` or `for...in` right-hand side or a `for` loop's init, does not
+ * exempt the loop. `for await` and `for (await using ...)` loops, `while`
+ * and `do` loops, other `for` shapes, and index walks whose body writes the
+ * index variable itself are not reported either.
  */
 export const collectionLoops = {
   meta: {
@@ -176,9 +235,9 @@ export const collectionLoops = {
       before: () => {
         exemptLoops.clear();
       },
-      ..._createExemptionListeners(exemptLoops),
+      ..._createExemptionListeners(context, exemptLoops),
       "ForOfStatement:exit": (node) => {
-        if (!node.await) {
+        if (!node.await && node.left.kind !== "await using") {
           reportUnlessExempt(node);
         }
       },
