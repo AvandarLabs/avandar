@@ -5,6 +5,7 @@ import { getOrderedKeys } from "../gerOrderedKeys/getOrderedKeys";
 import { getObjectKeyTransformFn } from "../getObjectKeyTransformFn";
 import { ObjectDescriptionListRow } from "./ObjectDescriptionListRow";
 import type {
+  AnyDescribableValueRenderOptions,
   DescribableObject,
   GenericRootData,
   GetChildObjects,
@@ -18,6 +19,26 @@ type ListRenderOptions<
   T extends DescribableObject,
   RootData extends GenericRootData,
 > = Partial<ObjectRenderOptions<NonNullable<T>, RootData>>;
+
+type BuildListRowsOptions<
+  T extends DescribableObject,
+  RootData extends GenericRootData,
+> = {
+  data: T;
+  rootData: RootData;
+  parentPrimitiveValueRenderOptions: Partial<
+    PrimitiveValueRenderOptions<unknown, RootData>
+  >;
+  listOptions: Readonly<ListRenderOptions<T, RootData>>;
+};
+
+type PreparedListRow<T extends DescribableObject> = {
+  itemKey: StringKeyOf<T>;
+  label: ReactNode;
+  customContent: ReactNode;
+  rawValue: unknown;
+  childOptions: AnyDescribableValueRenderOptions;
+};
 
 type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   data: T;
@@ -33,13 +54,14 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
 function _buildListLayout<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(
-  data: T,
-  listOptions: Readonly<ListRenderOptions<T, RootData>>,
-): {
+>(options: {
+  data: T;
+  listOptions: Readonly<ListRenderOptions<T, RootData>>;
+}): {
   orderedKeys: Array<StringKeyOf<T>>;
   transformKey: (rawKey: string) => string;
 } {
+  const { data, listOptions } = options;
   return {
     orderedKeys: getOrderedKeys({
       allKeys: objectKeys(data),
@@ -51,6 +73,41 @@ function _buildListLayout<
       listOptions.renderObjectKeyTransform ?? "camel-to-title-case",
     ),
   };
+}
+
+function _buildListRows<
+  T extends DescribableObject,
+  RootData extends GenericRootData,
+>(options: BuildListRowsOptions<T, RootData>): Array<PreparedListRow<T>> {
+  const { data, rootData, parentPrimitiveValueRenderOptions, listOptions } =
+    options;
+  const { orderedKeys, transformKey } = _buildListLayout({ data, listOptions });
+  const {
+    renderObjectKeyValue,
+    renderObjectKeyLabel,
+    itemRenderOptions,
+    keyRenderOptions,
+  } = listOptions;
+
+  return orderedKeys.map((itemKey) => {
+    const customContent = renderObjectKeyValue?.(itemKey, data, rootData);
+    const customLabel = renderObjectKeyLabel?.(itemKey, data, rootData);
+    const label =
+      customLabel === undefined ? transformKey(String(itemKey)) : customLabel;
+    const childOptions = {
+      ...parentPrimitiveValueRenderOptions,
+      ...(itemRenderOptions ?? {}),
+      ...(keyRenderOptions?.[itemKey] ?? {}),
+    } as AnyDescribableValueRenderOptions;
+
+    return {
+      itemKey,
+      label,
+      customContent,
+      rawValue: customContent === undefined ? data[itemKey] : undefined,
+      childOptions,
+    };
+  });
 }
 
 /** Renders ordered key/value rows inside a `DescriptionList`. */
@@ -65,24 +122,26 @@ export function ObjectDescriptionListItems<
   listOptions,
   onSubmitChange,
 }: Readonly<Props<T, RootData>>): JSX.Element {
-  const { orderedKeys, transformKey } = _buildListLayout(data, listOptions);
   const contentBlock =
     customRenderedObject !== undefined ? (
       <>{customRenderedObject}</>
     ) : (
       <DescriptionList>
-        {orderedKeys.map((key) => {
+        {_buildListRows({
+          data,
+          rootData,
+          parentPrimitiveValueRenderOptions,
+          listOptions,
+        }).map((row) => {
           return (
             <ObjectDescriptionListRow
-              key={key}
-              itemKey={key}
+              key={row.itemKey}
+              label={row.label}
+              customContent={row.customContent}
+              rawValue={row.rawValue}
+              childOptions={row.childOptions}
               data={data}
               rootData={rootData}
-              transformKey={transformKey}
-              parentPrimitiveValueRenderOptions={
-                parentPrimitiveValueRenderOptions
-              }
-              listOptions={listOptions}
               onSubmitChange={onSubmitChange}
             />
           );

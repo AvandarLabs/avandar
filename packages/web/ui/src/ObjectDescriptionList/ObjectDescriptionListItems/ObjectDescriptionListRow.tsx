@@ -5,63 +5,38 @@ import type {
   DescribableObject,
   GenericRootData,
   GetChildObjects,
-  ObjectRenderOptions,
-  PrimitiveValueRenderOptions,
 } from "../ObjectDescriptionList.types";
-import type { StringKeyOf } from "@avandar/utils";
-
-type ListRenderOptions<
-  T extends DescribableObject,
-  RootData extends GenericRootData,
-> = Partial<ObjectRenderOptions<NonNullable<T>, RootData>>;
+import type { ReactNode } from "react";
 
 type Props<T extends DescribableObject, RootData extends GenericRootData> = {
-  itemKey: StringKeyOf<T>;
+  label: ReactNode;
+  customContent: ReactNode;
+  rawValue: unknown;
+  childOptions: AnyDescribableValueRenderOptions;
   data: T;
   rootData: RootData;
-  transformKey: (rawKey: string) => string;
-  parentPrimitiveValueRenderOptions: Partial<
-    PrimitiveValueRenderOptions<unknown, RootData>
-  >;
-  listOptions: ListRenderOptions<T, RootData>;
   onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
 };
 
-/** Renders a single key/value item inside `ObjectDescriptionListItems`. */
+/** Renders a precomputed key/value row inside `ObjectDescriptionListItems`. */
 export function ObjectDescriptionListRow<
   T extends DescribableObject,
   RootData extends GenericRootData,
 >({
-  itemKey,
+  label,
+  customContent,
+  rawValue,
+  childOptions,
   data,
   rootData,
-  transformKey,
-  parentPrimitiveValueRenderOptions,
-  listOptions,
   onSubmitChange,
 }: Readonly<Props<T, RootData>>): JSX.Element {
-  const {
-    renderObjectKeyValue,
-    renderObjectKeyLabel,
-    itemRenderOptions,
-    keyRenderOptions,
-  } = listOptions;
-  const customContent = renderObjectKeyValue?.(itemKey, data, rootData);
-  const customLabel = renderObjectKeyLabel?.(itemKey, data, rootData);
-  const label =
-    customLabel === undefined ? transformKey(String(itemKey)) : customLabel;
-  const childOptions = {
-    ...parentPrimitiveValueRenderOptions,
-    ...(itemRenderOptions ?? {}),
-    ...(keyRenderOptions?.[itemKey] ?? {}),
-  } as AnyDescribableValueRenderOptions;
-
   return (
     <DescriptionList.Item label={label}>
       {customContent === undefined ? (
         <ValueItemContainer
           type="unknown"
-          value={data[itemKey]}
+          value={rawValue}
           rootData={rootData}
           parentObject={data}
           onSubmitChange={onSubmitChange}
