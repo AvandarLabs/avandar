@@ -73,6 +73,9 @@ export type CrosswalkContents = {
   layouts: readonly CrosswalkLayout.T[];
   datasets: readonly CrosswalkDataset.T[];
   mappings: readonly CrosswalkMapping.T[];
-  /** Layouts holding only datasets the user cannot open; not in `layouts`. */
+  /**
+   * How many layouts hold only datasets the user cannot open. They are not
+   * in `layouts`.
+   */
   hiddenLayoutCount: number;
 };

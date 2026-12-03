@@ -80,11 +80,11 @@ function useContentsQueries(crosswalkId: Crosswalk.Id) {
 
 /**
  * Loads one crosswalk's five tables and how many of its layouts the user
- * cannot see. `ready` only once every table has
- * fetched since mount (or is paused offline on cached data): the persisted
- * cache can hold a crosswalk from before its last save, and a whole-set
- * save built on that would undo it. A failed background refetch after the
- * data loaded does not count as failed.
+ * cannot see. `ready` only once every one of those queries has fetched since
+ * mount (or is paused offline on cached data): the persisted cache can hold a
+ * crosswalk from before its last save, and a whole-set save built on that
+ * would undo it. A failed background refetch after the data loaded does not
+ * count as failed.
  */
 export function useCrosswalkContents(crosswalkId: Crosswalk.Id): {
   status: CrosswalkContentsStatus;
