@@ -103,6 +103,7 @@ function _countCsvRecords(csvText: string): number {
   let numRecords = 0;
   let isInQuotes = false;
   let hasOpenRecord = false;
+  // oxlint-disable-next-line avandar/collection-loops -- Character scan
   for (const character of csvText) {
     if (character === _QUOTE_CHARACTER) {
       isInQuotes = !isInQuotes;

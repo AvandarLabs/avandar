@@ -41,6 +41,8 @@ export function objectValuesMap<T extends UnknownObject, V>(
   // Intentionally using a for...in loop here since this is a low-level
   // function that needs to avoid allocating a keys array when used on huge
   // arrays of objects.
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Live `for...in` semantics in a shared primitive */
   for (const key in obj) {
     if (Object.hasOwn(obj, key)) {
       const mappedValue = fn(obj[key], key);

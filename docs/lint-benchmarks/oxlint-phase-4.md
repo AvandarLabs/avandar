@@ -17,6 +17,7 @@ copied here from its JSON output.
 | phase-4-diagnostic-contract | 13352 | 10547 | 9578 | 9636 | 9610 | 9526 | 9610 | 0, 0, 0, 0, 0, 0 |
 | ava-727-builtin-rules | 12120 | 10862 | 11095 | 10842 | 11314 | 10714 | 10862 | 0, 0, 0, 0, 0, 0 |
 | ava-727-function-length | 16358 | 11357 | 10069 | 11023 | 10347 | 10188 | 10347 | 0, 0, 0, 0, 0, 0 |
+| ava-727-collection-loops | 16737 | 12437 | 11297 | 11493 | 11017 | 12029 | 11493 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -47,3 +48,9 @@ TypeScript file, and retires the renderer-only
 `video-producer/max-lines-per-function` plugin. Against
 `ava-727-builtin-rules` at 10,862 ms, `ava-727-function-length` is 515 ms
 faster, which is run-to-run noise and within the stop rule.
+
+## Collection loop batch
+
+The batch adds `avandar/collection-loops` for every JavaScript and TypeScript
+file. Against `ava-727-function-length` at 10,347 ms,
+`ava-727-collection-loops` adds 1,146 ms (11.1 percent), within the stop rule.

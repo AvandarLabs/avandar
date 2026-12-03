@@ -1,0 +1,136 @@
+/** A file linted under the root configuration and the codes it must get. */
+export type GuidedFixture = Readonly<{
+  path: string;
+  source: string;
+  codes: readonly string[];
+}>;
+
+const COLLECTION_LOOP_CODE = "avandar(collection-loops)";
+const ITEMS_HELPER_HEADER = "function _run(items: number[]): void {";
+
+/** Wraps statements in a module-private helper, then calls it. */
+function _buildHelperSource({
+  header,
+  bodyLines,
+  call,
+}: Readonly<{
+  header: string;
+  bodyLines: readonly string[];
+  call: string;
+}>): string {
+  const indentedLines = bodyLines.map((line) => {
+    return `  ${line}`;
+  });
+  return [header, ...indentedLines, "}", "", call, ""].join("\n");
+}
+
+function _createReportedLoopFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/collectionLoops/forOf.ts",
+      source: _buildHelperSource({
+        header: ITEMS_HELPER_HEADER,
+        bodyLines: ["for (const item of items) {", "  console.log(item);", "}"],
+        call: "_run([1]);",
+      }),
+      codes: [COLLECTION_LOOP_CODE],
+    },
+    {
+      path: "src/collectionLoops/indexWalk.ts",
+      source: _buildHelperSource({
+        header: ITEMS_HELPER_HEADER,
+        bodyLines: [
+          "for (let index: number = 0; index < items.length; index++) {",
+          "  console.log(items[index]);",
+          "}",
+        ],
+        call: "_run([1]);",
+      }),
+      codes: [COLLECTION_LOOP_CODE],
+    },
+    {
+      path: "src/collectionLoops/LoopList.tsx",
+      source: [
+        "/** Lists each key. */",
+        "export function LoopList(",
+        "  props: Readonly<{ record: Record<string, number> }>,",
+        "): React.JSX.Element {",
+        "  const keys: string[] = [];",
+        "  for (const key in props.record) {",
+        "    keys.push(key);",
+        "  }",
+        "  return <p>{keys.join()}</p>;",
+        "}",
+        "",
+      ].join("\n"),
+      codes: [COLLECTION_LOOP_CODE],
+    },
+  ];
+}
+
+function _createExemptLoopFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/collectionLoops/awaitedLoop.ts",
+      source: _buildHelperSource({
+        header: "async function _run(items: number[]): Promise<void> {",
+        bodyLines: [
+          "for (const item of items) {",
+          "  await Promise.resolve(item);",
+          "}",
+        ],
+        call: "await _run([1]);",
+      }),
+      codes: [],
+    },
+  ];
+}
+
+function _createDisabledLoopFixtures(): GuidedFixture[] {
+  return [
+    {
+      path: "src/collectionLoops/disabledLoop.ts",
+      source: _buildHelperSource({
+        header: ITEMS_HELPER_HEADER,
+        bodyLines: [
+          "// oxlint-disable-next-line avandar/collection-loops -- Early exit",
+          "outer: for (const item of items) {",
+          "  if (item > 0) {",
+          "    break outer;",
+          "  }",
+          "}",
+        ],
+        call: "_run([1]);",
+      }),
+      codes: [],
+    },
+    {
+      path: "src/collectionLoops/wrappedDisableLoop.ts",
+      source: _buildHelperSource({
+        header: ITEMS_HELPER_HEADER,
+        bodyLines: [
+          "/* oxlint-disable-next-line avandar/collection-loops --",
+          "   Reason wrapped to stay within the comment width */",
+          "for (const item of items) {",
+          "  console.log(item);",
+          "}",
+        ],
+        call: "_run([1]);",
+      }),
+      codes: [],
+    },
+  ];
+}
+
+/**
+ * Builds TypeScript and TSX fixtures for `avandar/collection-loops`: loops
+ * it reports, an awaited loop it skips, and loops under a reasoned disable in
+ * line form, on a labeled loop, and in wrapped block form.
+ */
+export function createCollectionLoopFixtures(): GuidedFixture[] {
+  return [
+    ..._createReportedLoopFixtures(),
+    ..._createExemptLoopFixtures(),
+    ..._createDisabledLoopFixtures(),
+  ];
+}

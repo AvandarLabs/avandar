@@ -45,6 +45,7 @@ function _escapeBlockTagStarts(text: string): string {
   // The index in `text` of each UTF-16 unit of `visible`.
   const originalIndexes: number[] = [];
   let index = 0;
+  // oxlint-disable-next-line avandar/collection-loops -- Character scan
   for (const character of text) {
     if (!INVISIBLE_CHARACTER.test(character)) {
       visible += character;

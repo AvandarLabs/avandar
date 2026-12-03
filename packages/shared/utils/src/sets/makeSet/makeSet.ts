@@ -26,6 +26,8 @@ export function makeSet<
     return new Set(list as unknown as HashV[]);
   }
   const outputSet = new Set<HashV>();
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Iterator semantics in a shared primitive */
   for (const item of list) {
     const hashValue = key
       ? (item[key] as HashV)

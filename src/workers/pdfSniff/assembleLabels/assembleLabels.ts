@@ -130,6 +130,8 @@ function _merge(a: Cluster, b: Cluster): Cluster {
 function _findMergeablePair(
   clusters: readonly Cluster[],
 ): readonly [number, number] | undefined {
+  /* oxlint-disable-next-line avandar/collection-loops --
+     Nested pair search exits at the first match */
   for (let leftIndex = 0; leftIndex < clusters.length; leftIndex += 1) {
     for (
       let rightIndex = leftIndex + 1;

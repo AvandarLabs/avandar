@@ -121,6 +121,7 @@
     {
       "files": ["**/*.{js,jsx,ts,tsx}"],
       "rules": {
+        "avandar/collection-loops": "error",
         "avandar/function-body-line-comments": "error",
         "avandar/function-length": "error",
         "avandar/single-line-short-jsdoc": "error",

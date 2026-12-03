@@ -1,4 +1,5 @@
 import { eslintCompatPlugin } from "@oxlint/plugins";
+import { collectionLoops } from "./rules/collection-loops.js";
 import { componentPropsName } from "./rules/component-props-name.js";
 import { errorClassSuffix } from "./rules/error-class-suffix.js";
 import { exportKeyJsdoc } from "./rules/export-key-jsdoc.js";
@@ -39,6 +40,7 @@ const plugin = eslintCompatPlugin({
     "require-disable-reason": requireDisableReason,
     "test-dom-environment-directive": testDomEnvironmentDirective,
     "function-length": functionLength,
+    "collection-loops": collectionLoops,
   },
 });
 export default plugin;

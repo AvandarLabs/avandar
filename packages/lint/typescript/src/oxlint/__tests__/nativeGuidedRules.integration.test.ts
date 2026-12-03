@@ -10,13 +10,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-/** A file linted under the root configuration and the codes it must get. */
-type GuidedFixture = Readonly<{
-  path: string;
-  source: string;
-  codes: readonly string[];
-}>;
+import { createCollectionLoopFixtures } from "./nativeGuidedRules.fixtures";
+import type { GuidedFixture } from "./nativeGuidedRules.fixtures";
 
 type OxlintJsonOutput = {
   diagnostics: ReadonlyArray<{ code: string; filename: string }>;
@@ -125,6 +120,7 @@ const FIXTURES: readonly GuidedFixture[] = [
     codes: ["avandar(function-length)"],
   },
   { path: "src/shortFunction.ts", source: _buildFunctionSource(45), codes: [] },
+  ...createCollectionLoopFixtures(),
   {
     path: "src/longDescribe.test.ts",
     source: _buildLongDescribeSource(60),
