@@ -1,10 +1,6 @@
 import { defineConfig } from "react-doctor/api";
 
-/**
- * react-doctor configuration. react-doctor runs as a standalone CLI (not an
- * ESLint plugin) and is wired into `pnpm lint` so every engineer runs it.
- */
-export default defineConfig({
+const config = defineConfig({
   // `pnpm lint` runs Oxlint first. React Doctor's temporary extends config
   // breaks JS import resolution, so React Doctor runs only its curated rules.
   adoptExistingLintConfig: false,
@@ -67,3 +63,9 @@ export default defineConfig({
     severity: "warning",
   },
 });
+
+/**
+ * Named React Doctor CLI configuration exports loaded from this module's
+ * namespace by `react-doctor` during `pnpm lint`.
+ */
+export const { adoptExistingLintConfig, ignore, supplyChain } = config;

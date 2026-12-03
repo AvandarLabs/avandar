@@ -54,7 +54,7 @@ function _getReplacement(sourceCode, declaration) {
  * For example, Oxlint can apply the fix to a binding used only by later direct
  * calls.
  */
-const rule = {
+export const topLevelFunctionDeclarations = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-006",
@@ -92,4 +92,3 @@ const rule = {
     };
   },
 };
-export default rule;

@@ -1,206 +1,31 @@
 import { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
-import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
-import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
 import { validateCombineExpression } from "@/lib/crosswalks/validateCombineExpression/validateCombineExpression";
+import { getReadColumnNames } from "./getReadColumnNames";
+import { splitCrosswalkDatasets } from "./splitCrosswalkDatasets";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
+import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
-import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
-import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type {
+  CodeListsById,
+  CompileCrosswalkOptions,
+  CompileCrosswalkResult,
+  CrosswalkProblem,
+  LayoutPart,
+} from "./compileCrosswalk.types";
 import type {
   CrosswalkDraftLayout,
   CrosswalkDraftMapping,
   CrosswalkDraftT,
 } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
 
-/** Something to tell the user about a combined dataset before it is saved. */
-export type CrosswalkProblem =
-  /**
-   * The dataset is left out: its columns changed since it was mapped, or it
-   * can no longer be read (its name is then its id).
-   */
-  | { kind: "columns_changed"; datasetId: Dataset.Id; datasetName: string }
-  /**
-   * The dataset is left out: a column the layout reads has a type that
-   * cannot be stacked with the same column of the layout's first dataset.
-   */
-  | { kind: "column_types_differ"; datasetId: Dataset.Id; datasetName: string }
-  /** Blocks: a Combine expression the combined dataset cannot run. */
-  | {
-      kind: "invalid_expression";
-      layoutId: CrosswalkLayout.Id;
-      columnId: CrosswalkColumn.Id;
-    }
-  /** The fill's code list is gone, so its values pass through unchanged. */
-  | {
-      kind: "missing_code_list";
-      layoutId: CrosswalkLayout.Id;
-      columnId: CrosswalkColumn.Id;
-    }
-  /** Blocks: no layout has a dataset to combine. */
-  | { kind: "nothing_to_combine" }
-  | { kind: "unconfirmed"; datasetCount: number }
-  | { kind: "skipped"; datasetCount: number };
+export type {
+  CompileCrosswalkResult,
+  CrosswalkProblem,
+} from "./compileCrosswalk.types";
 
-/** The combined dataset ready to save, or why it cannot be. */
-export type CompileCrosswalkResult =
-  | {
-      status: "ready";
-      sql: string;
-      columns: Array<{ name: string; dataType: AvaDataType.T }>;
-      bindings: Crosswalk.CombinePayload["bindings"];
-      compiledCodeLists: Crosswalk.CompiledCodeList[];
-      includedDatasetIds: Dataset.Id[];
-      problems: CrosswalkProblem[];
-    }
-  | { status: "blocked"; problems: CrosswalkProblem[] };
-
-type CompileOptions = Readonly<{
-  draft: CrosswalkDraftT;
-  datasetsById: ReadonlyMap<string, CrosswalkLayout.Dataset>;
-  entriesById: ReadonlyMap<string, DictionaryMatch.Entry>;
-}>;
-
-type CodeListsById = CrosswalkSql.CodeLists["codeListsById"];
-
-/** One layout's part of the compile: what it adds, and what it reports. */
-type LayoutPart = {
-  sqlLayout: CrosswalkSql.Layout | undefined;
-  problems: CrosswalkProblem[];
-  unconfirmedCount: number;
-};
-
-type DraftFills = ReadonlyArray<readonly [string, CrosswalkMapping.Fill]>;
-
-/** The Ava types DuckDB stacks into one column, when they differ. */
-const STACKABLE_TYPE_GROUPS: ReadonlyArray<ReadonlySet<AvaDataType.T>> = [
-  new Set(["bigint", "double"]),
-  new Set(["date", "timestamp"]),
-];
-
-/**
- * Whether two columns of one name can stack: the same type, text with
- * anything, two numbers, or a date with a timestamp. DuckDB fails the
- * whole query on any other pair, such as a date with a boolean.
- */
-function _areTypesStackable(
-  typeA: AvaDataType.T,
-  typeB: AvaDataType.T,
-): boolean {
-  return (
-    typeA === typeB ||
-    typeA === "varchar" ||
-    typeB === "varchar" ||
-    STACKABLE_TYPE_GROUPS.some((group) => {
-      return group.has(typeA) && group.has(typeB);
-    })
-  );
-}
-
-/** Lowercased names of the dataset columns a layout's fills read. */
-function _getReadColumnNames(fills: DraftFills): Set<string> {
-  return new Set(
-    fills.flatMap(([, fill]) => {
-      if (fill.kind === "column") {
-        return [fill.sourceColumn.toLowerCase()];
-      }
-      return fill.kind === "expression"
-        ? CrosswalkMapping.getCombineColumnNames(fill.sql).map((name) => {
-            return name.toLowerCase();
-          })
-        : [];
-    }),
-  );
-}
-
-function _hasDifferingTypes(
-  dataset: CrosswalkLayout.Dataset,
-  baseline: CrosswalkLayout.Dataset,
-  readNames: ReadonlySet<string>,
-): boolean {
-  const baselineTypes = new Map(
-    baseline.columns.map((column) => {
-      return [column.name.toLowerCase(), column.dataType] as const;
-    }),
-  );
-  return dataset.columns.some((column) => {
-    const key = column.name.toLowerCase();
-    const baselineType = baselineTypes.get(key);
-    return (
-      readNames.has(key) &&
-      baselineType !== undefined &&
-      !_areTypesStackable(column.dataType, baselineType)
-    );
-  });
-}
-
-function _toDatasetProblem(
-  kind: "columns_changed" | "column_types_differ",
-  dataset: Readonly<{ id: Dataset.Id; name: string }>,
-): CrosswalkProblem {
-  return { kind, datasetId: dataset.id, datasetName: dataset.name };
-}
-
-/**
- * The layout's datasets that can be stacked, and a problem for each that
- * cannot: unreadable, columns changed since mapping, or a type that clashes
- * with the layout's first usable dataset.
- */
-function _splitDatasets(
-  layout: CrosswalkDraftLayout,
-  datasetsById: CompileOptions["datasetsById"],
-  readNames: ReadonlySet<string>,
-): { included: CrosswalkLayout.Dataset[]; problems: CrosswalkProblem[] } {
-  const found = layout.datasetIds.map((datasetId) => {
-    return { datasetId, dataset: datasetsById.get(datasetId) };
-  });
-  const missing = found.flatMap(({ datasetId, dataset }) => {
-    return dataset
-      ? []
-      : [
-          _toDatasetProblem("columns_changed", {
-            id: datasetId,
-            name: datasetId,
-          }),
-        ];
-  });
-  const datasets = found.flatMap(({ dataset }) => {
-    return dataset ? [dataset] : [];
-  });
-  const changed = datasets.filter((dataset) => {
-    return CrosswalkLayout.hasColumnsChanged({
-      layoutKey: layout.key,
-      currentColumnNames: dataset.columns.map((column) => {
-        return column.name;
-      }),
-    });
-  });
-  const intact = datasets.filter((dataset) => {
-    return !changed.includes(dataset);
-  });
-  const [baseline] = intact;
-  const differing = intact.filter((dataset) => {
-    return (
-      baseline !== undefined && _hasDifferingTypes(dataset, baseline, readNames)
-    );
-  });
-  return {
-    included: intact.filter((dataset) => {
-      return !differing.includes(dataset);
-    }),
-    problems: [
-      ...missing,
-      ...changed.map((dataset) => {
-        return _toDatasetProblem("columns_changed", dataset);
-      }),
-      ...differing.map((dataset) => {
-        return _toDatasetProblem("column_types_differ", dataset);
-      }),
-    ],
-  };
-}
+type CompileOptions = CompileCrosswalkOptions;
 
 function _getFillProblem(
   layout: CrosswalkDraftLayout,
@@ -250,10 +75,10 @@ function _toLayoutPart(
   codeListsById: CodeListsById,
 ): LayoutPart {
   const fills = _getLayoutMappings(layout, options.draft);
-  const { included, problems } = _splitDatasets(
+  const { included, problems } = splitCrosswalkDatasets(
     layout,
     options.datasetsById,
-    _getReadColumnNames(
+    getReadColumnNames(
       fills.map(([columnId, mapping]) => {
         return [columnId, mapping.fill] as const;
       }),

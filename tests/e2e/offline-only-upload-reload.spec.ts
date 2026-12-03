@@ -18,6 +18,48 @@ const IDB_NAME = "keyval-store";
 const IDB_STORE = "keyval";
 const PERSISTED_CACHE_KEY = "avandar-react-query-cache";
 
+async function _browserCacheContainsDataset([
+  dbName,
+  storeName,
+  cacheKey,
+  datasetId,
+]: readonly [string, string, string, string]): Promise<boolean> {
+  const awaitRequest = <TResult>(
+    request: IDBRequest<TResult>,
+  ): Promise<TResult> => {
+    return new Promise((resolve, reject) => {
+      request.onerror = () => {
+        return reject(request.error);
+      };
+      request.onsuccess = () => {
+        return resolve(request.result);
+      };
+    });
+  };
+  const db = await awaitRequest(indexedDB.open(dbName));
+  if (!db.objectStoreNames.contains(storeName)) {
+    return false;
+  }
+  const rawCache = await awaitRequest(
+    db.transaction(storeName, "readonly").objectStore(storeName).get(cacheKey),
+  );
+  const persisted =
+    typeof rawCache === "string" ? JSON.parse(rawCache) : undefined;
+  const queries: Array<{
+    queryKey: unknown;
+    state: { data: unknown };
+  }> = persisted?.clientState?.queries ?? [];
+  return queries.some((query) => {
+    return (
+      JSON.stringify(query.queryKey).includes("workspace_id") &&
+      Array.isArray(query.state.data) &&
+      query.state.data.some((row: { id?: string }) => {
+        return row?.id === datasetId;
+      })
+    );
+  });
+}
+
 /**
  * Waits until the persisted React Query cache lists `datasetId` among the
  * workspace's datasets. The persister writes on a throttle, and a reload
@@ -30,59 +72,12 @@ async function _waitForPersistedWorkspaceDataset(
   await expect
     .poll(
       () => {
-        return options.page.evaluate(
-          ([dbName, storeName, cacheKey, datasetId]) => {
-            return new Promise<boolean>((resolve, reject) => {
-              const openRequest = indexedDB.open(dbName);
-              openRequest.onerror = () => {
-                return reject(openRequest.error);
-              };
-              openRequest.onsuccess = () => {
-                const db = openRequest.result;
-                if (!db.objectStoreNames.contains(storeName)) {
-                  resolve(false);
-                  return;
-                }
-                const getRequest = db
-                  .transaction(storeName, "readonly")
-                  .objectStore(storeName)
-                  .get(cacheKey);
-                getRequest.onerror = () => {
-                  return reject(getRequest.error);
-                };
-                getRequest.onsuccess = () => {
-                  const persisted =
-                    typeof getRequest.result === "string"
-                      ? JSON.parse(getRequest.result)
-                      : undefined;
-                  const queries: Array<{
-                    queryKey: unknown;
-                    state: { data: unknown };
-                  }> = persisted?.clientState?.queries ?? [];
-                  resolve(
-                    queries.some((query) => {
-                      return (
-                        JSON.stringify(query.queryKey).includes(
-                          "workspace_id",
-                        ) &&
-                        Array.isArray(query.state.data) &&
-                        query.state.data.some((row: { id?: string }) => {
-                          return row?.id === datasetId;
-                        })
-                      );
-                    }),
-                  );
-                };
-              };
-            });
-          },
-          [
-            IDB_NAME,
-            IDB_STORE,
-            PERSISTED_CACHE_KEY,
-            options.datasetId,
-          ] as const,
-        );
+        return options.page.evaluate(_browserCacheContainsDataset, [
+          IDB_NAME,
+          IDB_STORE,
+          PERSISTED_CACHE_KEY,
+          options.datasetId,
+        ] as const);
       },
       { timeout: MEDIUM_WAIT },
     )

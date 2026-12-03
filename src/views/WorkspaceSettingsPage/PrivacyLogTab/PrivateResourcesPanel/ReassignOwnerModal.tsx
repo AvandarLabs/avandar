@@ -9,22 +9,12 @@ type Props = {
 };
 
 /** Picks a successor for all private resources owned by one member. */
-export function ReassignOwnerModal({
-  fromUserId,
-  onClose,
-}: Readonly<Props>): React.ReactNode {
+export function ReassignOwnerModal(props: Readonly<Props>): React.ReactNode {
   const { t } = useLingui();
-  const {
-    isFetchingMembers,
-    isTransferring,
-    onChangeOwner,
-    onTransfer,
-    ownerOptions,
-    toUserId,
-  } = useReassignOwnerModal({ fromUserId, onClose });
+  const state = useReassignOwnerModal(props);
 
   return (
-    <Modal opened onClose={onClose} title={t`Reassign private resources`}>
+    <Modal opened onClose={props.onClose} title={t`Reassign private resources`}>
       <Stack gap="md">
         <Text size="sm" c="dimmed">
           <Trans>
@@ -34,20 +24,20 @@ export function ReassignOwnerModal({
         </Text>
         <Select
           label={t`New owner`}
-          data={ownerOptions}
-          value={toUserId}
-          onChange={onChangeOwner}
-          disabled={isFetchingMembers}
+          data={state.ownerOptions}
+          value={state.toUserId}
+          onChange={state.onChangeOwner}
+          disabled={state.isFetchingMembers}
           searchable
         />
         <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
+          <Button variant="default" onClick={props.onClose}>
             <Trans>Cancel</Trans>
           </Button>
           <Button
-            disabled={!toUserId || isFetchingMembers}
-            loading={isTransferring}
-            onClick={onTransfer}
+            disabled={!state.toUserId || state.isFetchingMembers}
+            loading={state.isTransferring}
+            onClick={state.onTransfer}
           >
             <Trans>Reassign</Trans>
           </Button>

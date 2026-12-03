@@ -15,7 +15,7 @@ const COLUMN_ALIAS_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
   date: ["date", "Date", "reported_date", "observation_date"],
 };
 
-function resolveColumnFromAliasDictionary(
+function _findColumnNameByAlias(
   missing: string,
   columns: readonly OfflineChatSchemaColumn[],
 ): string | undefined {
@@ -33,6 +33,53 @@ function resolveColumnFromAliasDictionary(
       });
     })
     .find(isDefined)?.name;
+}
+
+function _findColumnNameBySimilarity(
+  missing: string,
+  columns: readonly OfflineChatSchemaColumn[],
+): string | undefined {
+  const fuse = new Fuse(columns, {
+    keys: ["name"],
+    threshold: 0.42,
+    ignoreLocation: true,
+  });
+  const top = fuse.search(missing)[0];
+  if (!top || top.score === undefined || top.score > 0.42) {
+    return undefined;
+  }
+  return top.item.name;
+}
+
+function _replaceColumnIdentifier(args: {
+  sql: string;
+  missing: string;
+  replacement: string;
+}): { sql: string; repaired: boolean; repairedColumn?: string } {
+  const quotedMissing = `"${args.missing}"`;
+  const quotedReplacement = `"${args.replacement}"`;
+  let sql = args.sql;
+  let repaired = false;
+
+  if (sql.includes(quotedMissing)) {
+    sql = sql.split(quotedMissing).join(quotedReplacement);
+    repaired = true;
+  }
+
+  const unquotedPattern = new RegExp(
+    `\\b${args.missing.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+    "gi",
+  );
+  if (unquotedPattern.test(sql)) {
+    sql = sql.replace(unquotedPattern, quotedReplacement);
+    repaired = true;
+  }
+
+  if (!repaired) {
+    return { sql: args.sql, repaired: false };
+  }
+
+  return { sql, repaired: true, repairedColumn: args.replacement };
 }
 
 /**
@@ -66,78 +113,22 @@ export function repairOfflineColumnFromError(args: {
   const columns = args.schema.columns.filter((column) => {
     return column.dataset_id === args.datasetId;
   });
-  if (columns.length === 0) {
-    return { sql: args.sql, repaired: false };
-  }
-
-  const exact = columns.find((column) => {
+  const hasExactColumn = columns.some((column) => {
     return (
       column.name === missing ||
       column.name.toLowerCase() === missing.toLowerCase()
     );
   });
-  if (exact) {
+  if (columns.length === 0 || hasExactColumn) {
     return { sql: args.sql, repaired: false };
   }
 
-  const fromDictionary = resolveColumnFromAliasDictionary(missing, columns);
-  if (fromDictionary) {
-    return replaceColumnIdentifier({
-      sql: args.sql,
-      missing,
-      replacement: fromDictionary,
-    });
-  }
-
-  const fuse = new Fuse(columns, {
-    keys: ["name"],
-    threshold: 0.42,
-    ignoreLocation: true,
-  });
-  const results = fuse.search(missing);
-  const top = results[0];
-  if (!top || top.score === undefined || top.score > 0.42) {
+  const replacement =
+    _findColumnNameByAlias(missing, columns) ??
+    _findColumnNameBySimilarity(missing, columns);
+  if (!replacement) {
     return { sql: args.sql, repaired: false };
   }
 
-  return replaceColumnIdentifier({
-    sql: args.sql,
-    missing,
-    replacement: top.item.name,
-  });
-}
-
-function replaceColumnIdentifier(args: {
-  sql: string;
-  missing: string;
-  replacement: string;
-}): { sql: string; repaired: boolean; repairedColumn?: string } {
-  const quotedMissing = `"${args.missing}"`;
-  const quotedReplacement = `"${args.replacement}"`;
-  let sql = args.sql;
-  let repaired = false;
-
-  if (sql.includes(quotedMissing)) {
-    sql = sql.split(quotedMissing).join(quotedReplacement);
-    repaired = true;
-  }
-
-  const unquotedPattern = new RegExp(
-    `\\b${args.missing.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
-    "gi",
-  );
-  if (unquotedPattern.test(sql)) {
-    sql = sql.replace(unquotedPattern, quotedReplacement);
-    repaired = true;
-  }
-
-  if (!repaired) {
-    return { sql: args.sql, repaired: false };
-  }
-
-  return {
-    sql,
-    repaired: true,
-    repairedColumn: args.replacement,
-  };
+  return _replaceColumnIdentifier({ sql: args.sql, missing, replacement });
 }

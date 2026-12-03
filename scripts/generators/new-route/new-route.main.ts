@@ -23,6 +23,11 @@ const CliOptionSchema = z.object({
   auth: z.boolean().optional(),
 });
 
+const ROUTE_ESCAPE_HINT = `1. Specify your route in "quotations"
+2. Escape any "\\$" characters. For example, "$userId" should get passed as
+   "\\$userId" so it can be parsed correctly.${RESET}
+`;
+
 /**
  * Validates the file name and path of a route
  * Quit the process if the validation fails.
@@ -39,50 +44,26 @@ function validateFileNameAndPath({
 
   if (path.startsWith("/")) {
     console.error(
-      `${RED}❌ Route path cannot start with "/".
-
-If you specified a directory before "/" but it did not get parsed, then your
-directory probably had a "$" and you forgot to escape it when running this
-command.
-
-1. Specify your route in "quotations"
-2. Escape any "\\$" characters. For example, "$userId" should get passed as
-   "\\$userId" so it can be parsed correctly.${RESET}
-`,
+      `${RED}❌ Route path cannot start with "/".\n\nIf you specified a directory before "/" but it did not get parsed, then your\ndirectory probably had a "$" and you forgot to escape it when running this\ncommand.\n\n${ROUTE_ESCAPE_HINT}`,
     );
     process.exit(1);
   }
 
   if (!baseFileName) {
     console.error(
-      `${RED}❌ Route name cannot be ".tsx". If your filename had a "$" then
-you probably forgot to escape it when running this command.
-
-1. Specify your route in "quotations"
-2. Escape any "\\$" characters. For example, "$userId" should get passed as
-   "\\$userId" so it can be parsed correctly.${RESET}
-`,
+      `${RED}❌ Route name cannot be ".tsx". If your filename had a "$" then\nyou probably forgot to escape it when running this command.\n\n${ROUTE_ESCAPE_HINT}`,
     );
     process.exit(1);
   }
 
-  // make sure none of the parts are empty
   if (
     pathParts.some((part) => {
       return part === "";
     })
   ) {
     console.error(
-      `${RED}❌ One of your route parts is empty. This is the path we parsed:
-
-      ${pathParts.join("/")}
-
-1. Specify your route in "quotations"
-2. Escape any "\\$" characters. For example, "$userId" should get passed as
-   "\\$userId" so it can be parsed correctly.${RESET}
-`,
+      `${RED}❌ One of your route parts is empty. This is the path we parsed:\n\n      ${pathParts.join("/")}\n\n${ROUTE_ESCAPE_HINT}`,
     );
-
     process.exit(1);
   }
 }
@@ -217,6 +198,34 @@ inside it.${RESET}`,
   program.parse();
 }
 
+function _buildRouteTargets(
+  options: Readonly<{ route: string; auth: boolean | undefined }>,
+): {
+  tanstackRouterPath: string;
+  fileNameToCreate: string;
+  directoryPathToCreate: string;
+} {
+  const { route, auth } = options;
+  const routeEndsWithFile = route.endsWith(".tsx") || route.endsWith(".ts");
+  if (routeEndsWithFile) {
+    const parts = route.split("/").filter(Boolean);
+    const lastPart = parts[parts.length - 1] || "";
+    const routeWithoutExt = route.replace(/\.(tsx|ts)$/, "");
+    return {
+      directoryPathToCreate: parts.slice(0, -1).join("/"),
+      fileNameToCreate: lastPart.replace(/\.(tsx|ts)$/, ".tsx"),
+      tanstackRouterPath: auth
+        ? `/_auth/${routeWithoutExt}`
+        : `/${routeWithoutExt}`,
+    };
+  }
+  return {
+    directoryPathToCreate: route,
+    fileNameToCreate: "route.tsx",
+    tanstackRouterPath: auth ? `/_auth/${route}` : `/${route}`,
+  };
+}
+
 async function main() {
   setupCli();
   try {
@@ -228,50 +237,19 @@ async function main() {
       ? join(projectRoot, "src", "routes", "_auth")
       : join(projectRoot, "src", "routes");
 
-    // Ensure base directory exists
     if (!existsSync(baseDir)) {
       mkdirSync(baseDir, { recursive: true });
       console.log(`📁 Created base directory: ${BLUE}${baseDir}${RESET}`);
     }
 
-    // Check if route ends with .tsx or .ts. This determines if we're creating
-    // a route file or a directory with a `route.tsx` file inside it.
-    const routeEndsWithFile = route.endsWith(".tsx") || route.endsWith(".ts");
-    let tanstackRouterPath: string;
-    let fileNameToCreate: string;
-    let directoryPathToCreate: string;
-
-    // get the directory and file name to create
-    if (routeEndsWithFile) {
-      // Extract filename (last segment) and ensure it's .tsx
-      const parts = route.split("/").filter(Boolean);
-      const lastPart = parts[parts.length - 1] || "";
-
-      // For template, use route without file extension in the path
-      const routeWithoutExt = route.replace(/\.(tsx|ts)$/, "");
-
-      // Create directories up to but not including the filename
-      directoryPathToCreate = parts.slice(0, -1).join("/");
-
-      // Always use .tsx extension (replace .ts or .tsx with .tsx)
-      fileNameToCreate = lastPart.replace(/\.(tsx|ts)$/, ".tsx");
-      tanstackRouterPath = auth
-        ? `/_auth/${routeWithoutExt}`
-        : `/${routeWithoutExt}`;
-    } else {
-      directoryPathToCreate = route;
-      fileNameToCreate = "route.tsx";
-
-      // Determine the route path for the template (TanStack Router format)
-      tanstackRouterPath = auth ? `/_auth/${route}` : `/${route}`;
-    }
+    const { tanstackRouterPath, fileNameToCreate, directoryPathToCreate } =
+      _buildRouteTargets({ route, auth });
 
     validateFileNameAndPath({
       fileName: fileNameToCreate,
       path: directoryPathToCreate,
     });
 
-    // Create the directories and files
     const routeDirectory = createRouteDirectories(
       baseDir,
       directoryPathToCreate,

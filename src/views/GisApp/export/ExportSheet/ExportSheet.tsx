@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { Button, Divider, Drawer, Stack, Text } from "@mantine/core";
+import { Drawer, Stack } from "@mantine/core";
 import css from "@/views/GisApp/export/ExportSheet/ExportSheet.module.css";
 import { ExportSheetControls } from "@/views/GisApp/export/ExportSheet/ExportSheetControls";
-import { ExportSheetNotices } from "@/views/GisApp/export/ExportSheet/ExportSheetNotices";
+import { ExportSheetFooterActions } from "@/views/GisApp/export/ExportSheet/ExportSheetFooterActions";
 import { ExportSheetPreview } from "@/views/GisApp/export/ExportSheet/ExportSheetPreview/ExportSheetPreview";
 import { useExportPdfDownload } from "@/views/GisApp/export/useExportPdfDownload/useExportPdfDownload";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -40,38 +40,25 @@ type Props = {
  * leaves the button enabled so the same click can retry. Its footer also
  * hands the map to a dashboard through `onAddToDashboard`.
  */
-export function ExportSheet({
-  opened,
-  onClose,
-  config,
-  mapName,
-  workspaceName,
-  workspaceId,
-  basemapAttribution,
-  spec,
-  view,
-  legendEntries,
-  hasDrawnDisputedFeature,
-  onConfigChange,
-  onAddToDashboard,
-}: Props): ReactNode {
+export function ExportSheet(props: Readonly<Props>): ReactNode {
+  const { config, mapName, basemapAttribution } = props;
   const { t } = useLingui();
   const { status, errorMessage, download } = useExportPdfDownload({
     config,
-    spec,
-    view,
+    spec: props.spec,
+    view: props.view,
     mapName,
-    workspaceName,
-    workspaceId,
+    workspaceName: props.workspaceName,
+    workspaceId: props.workspaceId,
     basemapAttribution,
-    legendEntries,
-    hasDrawnDisputedFeature,
+    legendEntries: props.legendEntries,
+    hasDrawnDisputedFeature: props.hasDrawnDisputedFeature,
   });
 
   return (
     <Drawer
-      opened={opened}
-      onClose={onClose}
+      opened={props.opened}
+      onClose={props.onClose}
       title={t`Export`}
       position="right"
       size="md"
@@ -86,26 +73,15 @@ export function ExportSheet({
           config={config}
           mapName={mapName}
           basemapAttribution={basemapAttribution}
-          onConfigChange={onConfigChange}
+          onConfigChange={props.onConfigChange}
         />
-        <Divider />
-        <ExportSheetNotices config={config} />
-        <Button
-          loading={status === "pending"}
-          onClick={() => {
-            return void download();
-          }}
-        >
-          {t`Download PDF`}
-        </Button>
-        {status === "error" && errorMessage !== undefined ? (
-          <Text size="sm" c="red">
-            {errorMessage}
-          </Text>
-        ) : null}
-        <Button variant="default" onClick={onAddToDashboard}>
-          {t`Add to dashboard`}
-        </Button>
+        <ExportSheetFooterActions
+          config={config}
+          status={status}
+          errorMessage={errorMessage}
+          onDownload={download}
+          onAddToDashboard={props.onAddToDashboard}
+        />
       </Stack>
     </Drawer>
   );

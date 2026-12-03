@@ -50,59 +50,123 @@ type Props = {
   onChange?: (fields: readonly QueryColumn.T[]) => void;
 } & Omit<MultiSelectProps, "value" | "defaultValue" | "onChange">;
 
-export function QueryColumnMultiSelect({
-  label,
-  placeholder,
-  dataSourceId,
-  sourceCatalog,
-  value,
-  defaultValue,
-  onChange,
-  ...multiSelectProps
-}: Props): JSX.Element {
-  const { t } = useLingui();
-  const [currentSelectedColumns, setCurrentSelectedColumns] = useUncontrolled<
-    readonly QueryColumn.T[]
-  >({
-    value,
-    defaultValue,
-    onChange,
-    finalValue: [],
+function _mergeSelectedAndCatalogColumns(
+  currentSelectedColumns: readonly QueryColumn.T[],
+  catalogColumns: readonly QueryColumn.T[],
+): QueryColumn.T[] {
+  const selectedColumns = currentSelectedColumns.flatMap((selected) => {
+    const source = catalogColumns.find((column) => {
+      return (
+        column.baseColumn.__type === selected.baseColumn.__type &&
+        column.baseColumn.id === selected.baseColumn.id
+      );
+    });
+    return source
+      ? [
+          QueryColumn.refreshFromSourceColumn({
+            column: selected,
+            sourceColumn: source,
+          }),
+        ]
+      : [];
   });
+  const unselectedSources = catalogColumns.filter((source) => {
+    return !selectedColumns.some((selected) => {
+      return (
+        selected.baseColumn.__type === source.baseColumn.__type &&
+        selected.baseColumn.id === source.baseColumn.id
+      );
+    });
+  });
+  return [...selectedColumns, ...unselectedSources];
+}
 
+function _createMatchColumnFilter(
+  queryColumns: readonly QueryColumn.T[],
+): OptionsFilter {
+  return ({ options, search, limit }) => {
+    const trimmedSearch = search.trim();
+    if (trimmedSearch === "") {
+      return defaultOptionsFilter({
+        options,
+        search,
+        limit,
+      }) as Array<ComboboxParsedItem<string>>;
+    }
+    const optionByValue = _optionByValueFromParsed(options);
+    const matchedColumns = matchSorter(queryColumns, trimmedSearch, {
+      keys: [
+        (column) => {
+          return column.baseColumn.name;
+        },
+      ],
+    });
+    return matchedColumns
+      .map((column) => {
+        return optionByValue.get(column.id);
+      })
+      .filter(isNonNullish)
+      .slice(0, limit) as Array<ComboboxParsedItem<string>>;
+  };
+}
+
+function _resolveSelectedColumnsFromIds(params: {
+  newColumnIds: readonly string[];
+  queryColumnLookup: ReadonlyMap<QueryColumn.Id, QueryColumn.T>;
+  currentSelectedColumns: readonly QueryColumn.T[];
+}): QueryColumn.T[] {
+  const { newColumnIds, queryColumnLookup, currentSelectedColumns } = params;
+  return newColumnIds
+    .map((columnId) => {
+      const column = queryColumnLookup.get(columnId as QueryColumn.Id);
+      if (!column || currentSelectedColumns.some(propEq("id", column.id))) {
+        return column;
+      }
+      return { ...column, id: uuid<QueryColumn.Id>() };
+    })
+    .filter(isNonNullish);
+}
+
+type QueryColumnMultiSelectOptions = {
+  isLoading: boolean;
+  selectableOptions: ComboboxItem[];
+  queryColumnLookup: Map<QueryColumn.Id, QueryColumn.T>;
+  matchColumnFilter: OptionsFilter;
+  selectedColumnIds: QueryColumn.Id[];
+};
+
+type OwnMultiSelectPropKeys =
+  | "label"
+  | "placeholder"
+  | "dataSourceId"
+  | "sourceCatalog"
+  | "value"
+  | "defaultValue"
+  | "onChange";
+
+type SplitMultiSelectProps = {
+  own: Pick<Props, OwnMultiSelectPropKeys> & {
+    disabledProp: Props["disabled"];
+  };
+  restMultiSelectProps: Omit<Props, OwnMultiSelectPropKeys | "disabled">;
+};
+
+function useQueryColumnMultiSelectOptions(params: {
+  dataSourceId: QueryDataSource.TypedId | undefined;
+  sourceCatalog: SourceColumnCatalog | undefined;
+  currentSelectedColumns: readonly QueryColumn.T[];
+}): QueryColumnMultiSelectOptions {
+  const { dataSourceId, sourceCatalog, currentSelectedColumns } = params;
   const fallbackCatalog = useSourceColumnCatalog(
     sourceCatalog ? undefined : dataSourceId,
   );
   const catalog = sourceCatalog ?? fallbackCatalog;
-  const isLoading = catalog.status === "loading";
   const queryColumns = useMemo(() => {
-    const selectedColumns = currentSelectedColumns.flatMap((selected) => {
-      const source = catalog.columns.find((column) => {
-        return (
-          column.baseColumn.__type === selected.baseColumn.__type &&
-          column.baseColumn.id === selected.baseColumn.id
-        );
-      });
-      return source
-        ? [
-            QueryColumn.refreshFromSourceColumn({
-              column: selected,
-              sourceColumn: source,
-            }),
-          ]
-        : [];
-    });
-    const unselectedSources = catalog.columns.filter((source) => {
-      return !selectedColumns.some((selected) => {
-        return (
-          selected.baseColumn.__type === source.baseColumn.__type &&
-          selected.baseColumn.id === source.baseColumn.id
-        );
-      });
-    });
-    return [...selectedColumns, ...unselectedSources];
+    return _mergeSelectedAndCatalogColumns(
+      currentSelectedColumns,
+      catalog.columns,
+    );
   }, [currentSelectedColumns, catalog.columns]);
-
   const { selectableOptions, queryColumnLookup } = useMemo(() => {
     return {
       selectableOptions: makeSelectOptions(queryColumns, {
@@ -112,35 +176,9 @@ export function QueryColumnMultiSelect({
       queryColumnLookup: makeIdLookupMap(queryColumns),
     };
   }, [queryColumns]);
-
-  const matchColumnFilter = useMemo((): OptionsFilter => {
-    const filter: OptionsFilter = ({ options, search, limit }) => {
-      const trimmedSearch = search.trim();
-      if (trimmedSearch === "") {
-        return defaultOptionsFilter({
-          options,
-          search,
-          limit,
-        }) as Array<ComboboxParsedItem<string>>;
-      }
-      const optionByValue = _optionByValueFromParsed(options);
-      const matchedColumns = matchSorter(queryColumns, trimmedSearch, {
-        keys: [
-          (column) => {
-            return column.baseColumn.name;
-          },
-        ],
-      });
-      return matchedColumns
-        .map((column) => {
-          return optionByValue.get(column.id);
-        })
-        .filter(isNonNullish)
-        .slice(0, limit) as Array<ComboboxParsedItem<string>>;
-    };
-    return filter;
+  const matchColumnFilter = useMemo(() => {
+    return _createMatchColumnFilter(queryColumns);
   }, [queryColumns]);
-
   const selectedColumnIds = useMemo(() => {
     return currentSelectedColumns
       .filter((column) => {
@@ -148,39 +186,84 @@ export function QueryColumnMultiSelect({
       })
       .map(prop("id"));
   }, [currentSelectedColumns, queryColumnLookup]);
+  return {
+    isLoading: catalog.status === "loading",
+    selectableOptions,
+    queryColumnLookup,
+    matchColumnFilter,
+    selectedColumnIds,
+  };
+}
 
-  const hasSelectableColumns = selectableOptions.length > 0;
-  const { disabled: disabledProp, ...restMultiSelectProps } = multiSelectProps;
-  const isDisabled = disabledProp ?? (!isLoading && !hasSelectableColumns);
+function _splitMultiSelectProps(props: Props): SplitMultiSelectProps {
+  const {
+    label,
+    placeholder,
+    dataSourceId,
+    sourceCatalog,
+    value,
+    defaultValue,
+    onChange,
+    disabled: disabledProp,
+    ...restMultiSelectProps
+  } = props;
+  return {
+    own: {
+      label,
+      placeholder,
+      dataSourceId,
+      sourceCatalog,
+      value,
+      defaultValue,
+      onChange,
+      disabledProp,
+    },
+    restMultiSelectProps,
+  };
+}
+
+/** Multi-select combobox for picking columns from a Data Explorer source. */
+export function QueryColumnMultiSelect(props: Props): JSX.Element {
+  const { own, restMultiSelectProps } = _splitMultiSelectProps(props);
+  const { t } = useLingui();
+  const [currentSelectedColumns, setCurrentSelectedColumns] = useUncontrolled<
+    readonly QueryColumn.T[]
+  >({
+    value: own.value,
+    defaultValue: own.defaultValue,
+    onChange: own.onChange,
+    finalValue: [],
+  });
+  const options = useQueryColumnMultiSelectOptions({
+    dataSourceId: own.dataSourceId,
+    sourceCatalog: own.sourceCatalog,
+    currentSelectedColumns,
+  });
 
   return (
     <MultiSelect
       searchable
       clearable
-      label={label}
-      placeholder={isLoading ? t`Loading datasets...` : placeholder}
-      data={selectableOptions}
-      disabled={isDisabled}
-      value={selectedColumnIds}
+      label={own.label}
+      placeholder={options.isLoading ? t`Loading datasets...` : own.placeholder}
+      data={options.selectableOptions}
+      disabled={
+        own.disabledProp ??
+        (!options.isLoading && options.selectableOptions.length === 0)
+      }
+      value={options.selectedColumnIds}
       onChange={(newColumnIds) => {
-        // convert the column ids back to columns by looking them up
-        const newSelectedColumns = newColumnIds
-          .map((columnId) => {
-            const column = queryColumnLookup.get(columnId as QueryColumn.Id);
-            if (
-              !column ||
-              currentSelectedColumns.some(propEq("id", column.id))
-            ) {
-              return column;
-            }
-            return { ...column, id: uuid<QueryColumn.Id>() };
-          })
-          .filter(isNonNullish);
-        setCurrentSelectedColumns(newSelectedColumns);
+        setCurrentSelectedColumns(
+          _resolveSelectedColumnsFromIds({
+            newColumnIds,
+            queryColumnLookup: options.queryColumnLookup,
+            currentSelectedColumns,
+          }),
+        );
       }}
       nothingFoundMessage={t`No fields`}
       {...restMultiSelectProps}
-      filter={matchColumnFilter}
+      filter={options.matchColumnFilter}
     />
   );
 }

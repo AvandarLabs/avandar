@@ -19,7 +19,7 @@ import { appRoot, ShowcaseFilms, PLANS } from "../ShowcaseFilms/ShowcaseFilms";
 import { SHOWCASE_PUBLIC_FILES } from "../showcaseVitePluginHelpers";
 import { StaticFiles } from "../StaticFiles/StaticFiles";
 import { watchShowcase } from "../watchShowcase";
-import { type ExportJobInput, handleApiRequest } from "./handleApiRequest";
+import { type ExportJobInput, onApiRequest } from "./handleApiRequest";
 
 requireLicense();
 const clients = new Set<ServerResponse>();
@@ -140,7 +140,7 @@ async function _onRequest(
   }
   const pathname = _getRequestPath(request);
   if (pathname.startsWith("/api/")) {
-    await handleApiRequest({
+    await onApiRequest({
       request,
       response,
       pathname,

@@ -44,7 +44,7 @@ export function measuredPath({
   const targets = _coalesceSameTarget(beats);
   const keys = [{ at: 0, x: width * 0.42, y: height * 0.47 }];
   let previousHold = 0;
-  for (const [index, beat] of targets.entries()) {
+  targets.forEach((beat, index) => {
     if (beat.frame <= previousHold) {
       throw new Error("Pointer beats overlap their click holds");
     }
@@ -64,6 +64,6 @@ export function measuredPath({
       { at: hold, x: beat.x, y: beat.y },
     );
     previousHold = hold;
-  }
+  });
   return keys;
 }

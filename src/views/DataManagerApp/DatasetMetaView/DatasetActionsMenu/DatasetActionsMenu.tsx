@@ -26,18 +26,10 @@ type Props = {
   cloudSync?: DatasetCloudSyncControl;
 };
 
-/**
- * Overflow menu in `DatasetMetaView` holding whole-dataset actions: sharing,
- * switching between online sync and offline-only storage, dictionary tools,
- * live-source refresh, and deletion.
- *
- * Delete sits at the foot behind a confirmation naming linked datasets so the
- * most destructive action stays separate from everyday operations.
- */
-export function DatasetActionsMenu({
-  dataset,
-  cloudSync,
-}: Readonly<Props>): ReactNode {
+function useDeleteDatasetAction(dataset: Dataset.T): {
+  isLoadingLinkedDatasets: boolean;
+  onDelete: () => void;
+} {
   const { t } = useLingui();
   const navigate = useNavigate();
   const workspace = useCurrentWorkspace();
@@ -59,10 +51,7 @@ export function DatasetActionsMenu({
         />
       ),
       labels: { confirm: t`Delete`, cancel: t`Cancel` },
-      confirmProps: {
-        color: "danger",
-        loading: isDeletePending,
-      },
+      confirmProps: { color: "danger", loading: isDeletePending },
       onConfirm: () => {
         deleteDataset(
           { id: dataset.id },
@@ -79,6 +68,24 @@ export function DatasetActionsMenu({
       },
     });
   };
+
+  return { isLoadingLinkedDatasets, onDelete };
+}
+
+/**
+ * Overflow menu in `DatasetMetaView` holding whole-dataset actions: sharing,
+ * switching between online sync and offline-only storage, dictionary tools,
+ * live-source refresh, and deletion.
+ *
+ * Delete sits at the foot behind a confirmation naming linked datasets so the
+ * most destructive action stays separate from everyday operations.
+ */
+export function DatasetActionsMenu({
+  dataset,
+  cloudSync,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const { isLoadingLinkedDatasets, onDelete } = useDeleteDatasetAction(dataset);
 
   return (
     <Menu position="bottom-end" width={300} zIndex={POPOVER_Z_INDEX}>

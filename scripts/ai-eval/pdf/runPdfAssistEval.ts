@@ -137,12 +137,12 @@ async function main(): Promise<void> {
         },
       ),
     );
-    for (const result of batch) {
+    batch.forEach((result) => {
       const { grade } = result;
       console.log(
         `${result.id}#${attempt} found ${grade.requiredFound}/${grade.requiredTotal} useful ${grade.useful} dup ${grade.duplicates} fair ${grade.fair} spurious ${grade.spurious} fabricated ${grade.fabricated} subj-miss ${grade.subjectMisses} unit-err ${grade.unitErrors}${result.error ? ` ERROR ${result.error}` : ""}`,
       );
-    }
+    });
     results.push(...batch);
   }
   await setup.close();

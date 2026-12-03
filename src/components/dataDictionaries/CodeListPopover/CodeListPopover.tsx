@@ -1,17 +1,14 @@
 import { ActionIcon } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
-import { Popover, ScrollArea } from "@mantine/core";
+import { Popover } from "@mantine/core";
 import { IconTag } from "@tabler/icons-react";
 import { useRef } from "react";
-import { CodeListPopoverContent } from "@/components/dataDictionaries/CodeListPopover/CodeListPopoverContent";
+import { CodeListPopoverDropdown } from "@/components/dataDictionaries/CodeListPopover/CodeListPopoverDropdown";
 import { useHoverOrFocusOpen } from "@/components/dataDictionaries/CodeListPopover/useHoverOrFocusOpen";
 import { POPOVER_Z_INDEX } from "@/config/Theme/Theme";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { FocusEvent, KeyboardEvent, ReactNode, RefObject } from "react";
-
-/** How tall the code list grows before it scrolls. */
-const CODE_LIST_MAX_HEIGHT = "calc(var(--mantine-spacing-xl) * 12)";
 
 /** What Tab can land on inside the dropdown, such as its links. */
 const FOCUSABLE_SELECTOR =
@@ -110,6 +107,31 @@ function useCodeListKeyboard(popover: ReturnType<typeof useHoverOrFocusOpen>): {
   };
 }
 
+function _buildTagProps(
+  popover: ReturnType<typeof useHoverOrFocusOpen>,
+  keyboard: ReturnType<typeof useCodeListKeyboard>,
+): {
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
+  onBlur: () => void;
+  onClick: (event: { stopPropagation: () => void }) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+} {
+  return {
+    onMouseEnter: popover.onPointerEnter,
+    onMouseLeave: popover.onPointerLeave,
+    onFocus: keyboard.onTagFocus,
+    onBlur: popover.onBlur,
+    onClick: (event) => {
+      // In a grid header, a click that bubbles up would sort the column.
+      event.stopPropagation();
+      popover.onClick();
+    },
+    onKeyDown: keyboard.onTagKeyDown,
+  };
+}
+
 /**
  * A tag button that shows what a column's codes mean. It opens on hover,
  * on keyboard focus, and on click, and Escape closes it. Tab from an open
@@ -126,6 +148,8 @@ export function CodeListPopover({
   const popover = useHoverOrFocusOpen();
   const label = t`Code list for ${columnName}`;
   const keyboard = useCodeListKeyboard(popover);
+  const tagProps = _buildTagProps(popover, keyboard);
+
   return (
     <Popover
       opened={popover.isOpen}
@@ -144,40 +168,20 @@ export function CodeListPopover({
           color="neutral"
           size="sm"
           aria-label={label}
-          onMouseEnter={popover.onPointerEnter}
-          onMouseLeave={popover.onPointerLeave}
-          onFocus={keyboard.onTagFocus}
-          onBlur={popover.onBlur}
-          onClick={(event) => {
-            // In a grid header, a click that bubbles up would sort the column.
-            event.stopPropagation();
-            popover.onClick();
-          }}
-          onKeyDown={keyboard.onTagKeyDown}
+          {...tagProps}
         >
           <IconTag size={14} aria-hidden />
         </ActionIcon>
       </Popover.Target>
-      <Popover.Dropdown
-        ref={keyboard.dropdownRef}
-        aria-label={label}
-        onMouseEnter={popover.onPointerEnter}
-        onMouseLeave={popover.onPointerLeave}
-        // Focus on the dropdown's links keeps it open like focus on the tag.
-        onFocus={popover.onFocus}
-        onBlur={popover.onBlur}
+      <CodeListPopoverDropdown
+        dropdownRef={keyboard.dropdownRef}
+        label={label}
+        codes={codes}
+        columnName={columnName}
+        datasetId={datasetId}
+        popover={popover}
         onKeyDown={keyboard.onDropdownKeyDown}
-      >
-        {/* The list scrolls, not the dropdown: an overflowing dropdown
-            would clip the arrow drawn just outside its box. */}
-        <ScrollArea.Autosize mah={CODE_LIST_MAX_HEIGHT} type="auto">
-          <CodeListPopoverContent
-            codes={codes}
-            columnName={columnName}
-            datasetId={datasetId}
-          />
-        </ScrollArea.Autosize>
-      </Popover.Dropdown>
+      />
     </Popover>
   );
 }

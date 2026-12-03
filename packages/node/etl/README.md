@@ -10,8 +10,8 @@ more **relations** (one listing row each).
 - **`EtlEngine`**: crawls each scope of each of a pipeline's drives
   oldest-first, writes one page at a time, and resumes each scope from its
   stored checkpoint.
-- **`NodeDuckDb`**: a thin wrapper around the `duckdb` Node bindings, used for
-  CSV sniffing and Parquet export.
+- **`createNodeDuckDb` / `NodeDuckDb`**: factory and handle type wrapping the
+  `duckdb` Node bindings, used for CSV sniffing and Parquet export.
 
 ESM only. Requires Node 22+.
 
@@ -643,9 +643,9 @@ otherwise each column must specify a sniffable type for explicit casts.
 A thin Node.js wrapper around the `duckdb` native bindings. Use directly
 when you need raw DuckDB access outside of an `EtlEngine` pipeline.
 
-### `class NodeDuckDb`
+### `createNodeDuckDb({ databasePath? })`
 
-Constructor: `new NodeDuckDb({ databasePath? })`. Defaults to `:memory:`.
+Factory returning a `NodeDuckDb` handle. `databasePath` defaults to `:memory:`.
 
 | Method                                       | Description                                                                  |
 | -------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -657,13 +657,15 @@ Constructor: `new NodeDuckDb({ databasePath? })`. Defaults to `:memory:`.
 | `summarizeParquetFile(parquetPath)`          | Returns `{ rowCount, columnNames, columnTypeDescriptions }` for a Parquet file |
 | `close()`                                    | Closes connection and database handle                                        |
 
-### CSV types
+### Handle and CSV types
 
-| Export                            | Description                                                              |
-| --------------------------------- | ------------------------------------------------------------------------ |
-| `NodeDuckDbReadCsvColumn`         | `{ name, type: DuckDbSniffableDataType }`: column spec for `read_csv`    |
-| `NodeDuckDbSniffCsvColumn`        | `{ name, type: DuckDbSniffableDataType }`: returned by `sniffCsv`        |
-| `NodeDuckDbReadCsvIntoViewOptions`| Options accepted by `readCsvIntoView` (path, view name, columns, header, skip, delimiter, autoDetect) |
+| Export                             | Description                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| `NodeDuckDb`                       | Handle type returned by `createNodeDuckDb`                               |
+| `NodeDuckDbParquetSummary`         | `{ rowCount, columnNames, columnTypeDescriptions }`: returned by `summarizeParquetFile` |
+| `NodeDuckDbReadCsvColumn`          | `{ name, type: DuckDbSniffableDataType }`: column spec for `read_csv`    |
+| `NodeDuckDbSniffCsvColumn`         | `{ name, type: DuckDbSniffableDataType }`: returned by `sniffCsv`        |
+| `NodeDuckDbReadCsvIntoViewOptions` | Options accepted by `readCsvIntoView` (path, view name, columns, header, skip, delimiter, autoDetect) |
 
 ### DuckDB sniffable types
 

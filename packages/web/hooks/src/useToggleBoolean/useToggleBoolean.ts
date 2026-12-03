@@ -16,8 +16,8 @@ import { useCallback, useState } from "react";
 export function useToggleBoolean(initialState: boolean): [boolean, () => void] {
   const [bool, setBool] = useState<boolean>(initialState);
   const toggle = useCallback(() => {
-    setBool((prev) => {
-      return !prev;
+    setBool((prevValue) => {
+      return !prevValue;
     });
   }, []);
   return [bool, toggle];

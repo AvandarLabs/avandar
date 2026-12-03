@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { useNuxAutoAdvance } from "@/components/Nux/NuxTour/useNuxAutoAdvance/useNuxAutoAdvance";
+import { createNuxTestWrapper } from "@/components/Nux/test-helpers/createNuxTestWrapper";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
 import type { ReactNode } from "react";
@@ -27,35 +28,25 @@ function _renderAutoAdvance(
   ui: ReactNode = null,
   stateOverrides: Partial<NuxAppState> = {},
 ): ReturnType<typeof render> {
-  function Wrapper({ children }: { children: ReactNode }): ReactNode {
-    return (
-      <NuxStateManager.Provider
-        initialStateOverrides={
-          {
-            isHydrated: true,
-            progressId: "p1",
-            status: "in_progress",
-            completedMilestones: [],
-            activeMilestoneKey: "add_dataset",
-            activeStepIndex: 0,
-            isPanelExpanded: true,
-            blockedReason: undefined,
-            recentDatasetId: undefined,
-            recentDashboardId: undefined,
-            ...stateOverrides,
-          } as NuxAppState
-        }
-      >
-        {children}
-      </NuxStateManager.Provider>
-    );
-  }
+  const wrapper = createNuxTestWrapper({
+    isHydrated: true,
+    progressId: "p1",
+    status: "in_progress",
+    completedMilestones: [],
+    activeMilestoneKey: "add_dataset",
+    activeStepIndex: 0,
+    isPanelExpanded: true,
+    blockedReason: undefined,
+    recentDatasetId: undefined,
+    recentDashboardId: undefined,
+    ...stateOverrides,
+  } as NuxAppState);
   return render(
     <>
       <StepIndex />
       {ui}
     </>,
-    { wrapper: Wrapper },
+    { wrapper },
   );
 }
 

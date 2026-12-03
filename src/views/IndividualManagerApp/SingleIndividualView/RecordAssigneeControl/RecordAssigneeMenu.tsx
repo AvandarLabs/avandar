@@ -1,6 +1,7 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Menu, Text, UnstyledButton } from "@mantine/core";
-import { IconCheck, IconChevronDown } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
+import { AssigneeMenuDropdown } from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeMenuDropdown";
 import css from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.module.css";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
@@ -16,69 +17,6 @@ type Props = {
   isSaving: boolean;
   onChange: (userId: User.Id | undefined) => void;
 };
-
-type ItemProps = {
-  label: string;
-  isCurrent: boolean;
-  onPick: () => void;
-};
-
-function AssigneeMenuItem({
-  label,
-  isCurrent,
-  onPick,
-}: Readonly<ItemProps>): ReactNode {
-  return (
-    <Menu.Item
-      aria-current={isCurrent}
-      rightSection={isCurrent ? <IconCheck size={14} aria-hidden /> : null}
-      onClick={onPick}
-    >
-      {label}
-    </Menu.Item>
-  );
-}
-
-type DropdownProps = Pick<Props, "members" | "assigneeId" | "onChange">;
-
-/** Unassigned first, then every member by name. */
-function AssigneeMenuDropdown({
-  members,
-  assigneeId,
-  onChange,
-}: Readonly<DropdownProps>): ReactNode {
-  const { t } = useLingui();
-  const sortedMembers = [...members].sort((first, second) => {
-    return first.displayName.localeCompare(second.displayName);
-  });
-
-  return (
-    <Menu.Dropdown>
-      <Menu.Label>
-        <Trans>Assign to</Trans>
-      </Menu.Label>
-      <AssigneeMenuItem
-        label={t`Unassigned`}
-        isCurrent={assigneeId === undefined}
-        onPick={() => {
-          onChange(undefined);
-        }}
-      />
-      {sortedMembers.map((member) => {
-        return (
-          <AssigneeMenuItem
-            key={member.userId}
-            label={member.displayName}
-            isCurrent={member.userId === assigneeId}
-            onPick={() => {
-              onChange(member.userId);
-            }}
-          />
-        );
-      })}
-    </Menu.Dropdown>
-  );
-}
 
 /**
  * The assignee picker for a user who may assign a record: the current

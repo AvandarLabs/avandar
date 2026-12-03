@@ -5,10 +5,55 @@ import type {
   BBox,
   ExtractedTable,
   RegionGeometry,
+  TextLine,
 } from "../../pdfSniff.types";
 
 /** Fewer than this many lines is not a table. */
 const MIN_ROWS = 2;
+
+function _findColumnIndex(itemX: number, columns: readonly number[]): number {
+  // The rightmost column at or left of the item, so a value indented
+  // slightly inside its column still lands in it.
+  return columns.reduce((columnIndex, columnX, idx) => {
+    return itemX >= columnX - COLUMN_TOLERANCE ? idx : columnIndex;
+  }, 0);
+}
+
+function _buildRowCells(line: TextLine, columns: readonly number[]): string[] {
+  const rowCells = Array.from({ length: columns.length }, () => {
+    return "";
+  });
+  line.items.forEach((item) => {
+    const columnIndex = _findColumnIndex(item.x, columns);
+    const existing = rowCells[columnIndex]!;
+    rowCells[columnIndex] =
+      existing === "" ? item.text : `${existing} ${item.text}`;
+  });
+  return rowCells.map((value) => {
+    return normalizeCellValue(value);
+  });
+}
+
+function _buildRowProvenance(
+  lines: readonly TextLine[],
+  headerRows: number,
+  pageIndex: number,
+): Array<{ page: number; bbox: BBox }> {
+  return lines.slice(headerRows).map((line) => {
+    const xs = line.items.flatMap((item) => {
+      return [item.x, item.x + item.width];
+    });
+    return {
+      page: pageIndex,
+      bbox: [
+        Math.min(...xs),
+        line.y,
+        Math.max(...xs),
+        line.y + (line.items[0]?.height ?? 10),
+      ] as BBox,
+    };
+  });
+}
 
 /**
  * Reads a region of aligned cells into rows and columns.
@@ -44,44 +89,9 @@ export function extractGridTable(
   }
 
   const cells = lines.map((line) => {
-    const rowCells = Array.from({ length: columns.length }, () => {
-      return "";
-    });
-    for (const item of line.items) {
-      // The rightmost column at or left of the item, so a value indented
-      // slightly inside its column still lands in it.
-      let columnIndex = 0;
-      for (let c = 0; c < columns.length; c += 1) {
-        if (item.x >= columns[c]! - COLUMN_TOLERANCE) {
-          columnIndex = c;
-        }
-      }
-      const existing = rowCells[columnIndex]!;
-      rowCells[columnIndex] =
-        existing === "" ? item.text : `${existing} ${item.text}`;
-    }
-    return rowCells.map((value) => {
-      return normalizeCellValue(value);
-    });
+    return _buildRowCells(line, columns);
   });
-
   const headerRows = options.headerRows ?? 1;
-  const rowProvenance: Array<{ page: number; bbox: BBox }> = lines
-    .slice(headerRows)
-    .map((line) => {
-      const xs = line.items.flatMap((i) => {
-        return [i.x, i.x + i.width];
-      });
-      return {
-        page: region.pageIndex,
-        bbox: [
-          Math.min(...xs),
-          line.y,
-          Math.max(...xs),
-          line.y + (line.items[0]?.height ?? 10),
-        ] as BBox,
-      };
-    });
 
   return {
     regionId: options.regionId,
@@ -89,6 +99,6 @@ export function extractGridTable(
     headerRows,
     flags: [],
     extractedBy: "rules",
-    rowProvenance,
+    rowProvenance: _buildRowProvenance(lines, headerRows, region.pageIndex),
   };
 }

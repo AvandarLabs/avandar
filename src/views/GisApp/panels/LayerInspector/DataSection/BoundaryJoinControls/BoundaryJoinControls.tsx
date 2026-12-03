@@ -5,6 +5,7 @@ import { BoundaryJoinKeyFields } from "@/views/GisApp/panels/LayerInspector/Data
 import { BoundarySourceControls } from "@/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundarySourceControls";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 import type { BoundarySourceOption } from "@/views/GisApp/panels/LayerInspector/DataSection/useBoundarySourceOptions/useBoundarySourceOptions";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
 import type { ReactNode } from "react";
@@ -32,19 +33,22 @@ function _applyJoin(options: {
   });
 }
 
+function _getDataSourceId(
+  layer: MapLayer.T,
+): Model.TypedId<QueryDataSource.T> | undefined {
+  return layer.source.dataSource
+    ? Model.getTypedId(layer.source.dataSource)
+    : undefined;
+}
+
 /** Edits a complete source-key boundary join and its aggregation. */
-export function BoundaryJoinControls({
-  layer,
-  options,
-  onLayerChange,
-}: Props): ReactNode {
+export function BoundaryJoinControls(props: Readonly<Props>): ReactNode {
+  const { layer, options, onLayerChange } = props;
   const binding = layer.geoBinding;
   if (binding?.type !== "joinToBoundaries") {
     return null;
   }
-  const dataSourceId = layer.source.dataSource
-    ? Model.getTypedId(layer.source.dataSource)
-    : undefined;
+  const dataSourceId = _getDataSourceId(layer);
   const dataKeyColumn = MapLayerUpdates.getQueryColumnFromLayer({
     layer,
     columnId: binding.dataKeyColumn,

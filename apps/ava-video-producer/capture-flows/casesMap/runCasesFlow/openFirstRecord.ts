@@ -5,6 +5,29 @@ import { getCaseType } from "./getCaseType";
 import { getRecordLinks } from "./getRecordLinks";
 import type { FlowContext } from "../../captureFlows.types";
 import type { CaseSources, FixtureRow } from "./runCasesFlow.types";
+
+type ExpectRecordFieldOptions = {
+  context: Readonly<FlowContext>;
+  field: string;
+  value: string;
+  sourceName: string;
+};
+
+async function _expectRecordField({
+  context,
+  field,
+  value,
+  sourceName,
+}: Readonly<ExpectRecordFieldOptions>): Promise<void> {
+  const item = context.page
+    .getByRole("listitem")
+    .filter({ hasText: new RegExp(`^${field}\\s`) })
+    .first();
+  await expect(item).toBeVisible({ timeout: WAIT });
+  await expect(item.locator("p").last()).toHaveText(value);
+  await expect(item).toContainText(sourceName);
+}
+
 /** Checks each record field's value and the dataset it is read from. */
 async function _expectRecordFields({
   context,
@@ -18,28 +41,30 @@ async function _expectRecordFields({
   }>;
 }>): Promise<void> {
   const { expected, kits, sources } = options;
-  // The record fields in their order on screen. Each check reads the one
-  // recording page, so they run in order.
-  for (const field of [
-    "case_label",
-    "district_name",
-    "referral_status",
-    "supply_kits_delivered",
-  ]) {
-    const item = context.page
-      .getByRole("listitem")
-      .filter({ hasText: new RegExp(`^${field}\\s`) })
-      .first();
-    await expect(item).toBeVisible({ timeout: WAIT });
-    await expect(item.locator("p").last()).toHaveText(
-      field === "supply_kits_delivered" ? String(kits) : expected[field],
-    );
-    await expect(item).toContainText(
-      field === "supply_kits_delivered"
-        ? sources.visits.name
-        : sources.cases.name,
-    );
-  }
+  await _expectRecordField({
+    context,
+    field: "case_label",
+    value: expected.case_label,
+    sourceName: sources.cases.name,
+  });
+  await _expectRecordField({
+    context,
+    field: "district_name",
+    value: expected.district_name,
+    sourceName: sources.cases.name,
+  });
+  await _expectRecordField({
+    context,
+    field: "referral_status",
+    value: expected.referral_status,
+    sourceName: sources.cases.name,
+  });
+  await _expectRecordField({
+    context,
+    field: "supply_kits_delivered",
+    value: String(kits),
+    sourceName: sources.visits.name,
+  });
   await expect(
     context.page
       .getByRole("listitem")

@@ -32,15 +32,16 @@ async function _expectCardLinksEveryDataset(
   await expect(
     card.getByRole("heading", { name: "Datasets it includes" }),
   ).toBeVisible();
-  for (const datasetName of MOZAMBIQUE_DATASET_NAMES) {
-    await expect(
-      card.getByRole("link", { name: datasetName, exact: true }),
-    ).toHaveAttribute(
-      "href",
-      makeDatasetPageUrlPatternFromWorkspaceSlug(options.workspaceSlug),
-      { timeout: MEDIUM_WAIT },
-    );
-  }
+  const [provincesDatasetName, districtsDatasetName] = MOZAMBIQUE_DATASET_NAMES;
+  const datasetPageUrl = makeDatasetPageUrlPatternFromWorkspaceSlug(
+    options.workspaceSlug,
+  );
+  await expect(
+    card.getByRole("link", { name: provincesDatasetName, exact: true }),
+  ).toHaveAttribute("href", datasetPageUrl, { timeout: MEDIUM_WAIT });
+  await expect(
+    card.getByRole("link", { name: districtsDatasetName, exact: true }),
+  ).toHaveAttribute("href", datasetPageUrl, { timeout: MEDIUM_WAIT });
 }
 
 /**
@@ -50,12 +51,14 @@ async function _expectCardLinksEveryDataset(
  * Offline badge, so its link is matched by the name it contains.
  */
 async function _expectDataSourcesListsEveryDataset(page: Page): Promise<void> {
+  const [provincesDatasetName, districtsDatasetName] = MOZAMBIQUE_DATASET_NAMES;
   await page.getByRole("link", { name: "Data Sources", exact: true }).click();
-  for (const datasetName of MOZAMBIQUE_DATASET_NAMES) {
-    await expect(page.getByRole("link", { name: datasetName })).toBeVisible({
-      timeout: LONG_WAIT,
-    });
-  }
+  await expect(
+    page.getByRole("link", { name: provincesDatasetName }),
+  ).toBeVisible({ timeout: LONG_WAIT });
+  await expect(
+    page.getByRole("link", { name: districtsDatasetName }),
+  ).toBeVisible({ timeout: LONG_WAIT });
 }
 
 test.describe("Mozambique plugin", () => {

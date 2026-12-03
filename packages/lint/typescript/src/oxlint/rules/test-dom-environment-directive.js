@@ -58,7 +58,7 @@ function _isDomUsage(reference) {
  * environment, so the missing directive crashes the test. The fix inserts
  * `// @vitest-environment happy-dom` as the first line of the file.
  */
-const rule = {
+export const testDomEnvironmentDirective = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-059",
@@ -105,4 +105,3 @@ const rule = {
     };
   },
 };
-export default rule;

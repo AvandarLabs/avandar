@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Select, Stack, TextInput } from "@mantine/core";
-import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type Props = {
   editor: CaseTypeDraftEditor;

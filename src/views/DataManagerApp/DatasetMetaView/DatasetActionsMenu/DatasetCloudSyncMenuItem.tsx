@@ -16,13 +16,14 @@ type Props = {
 export function DatasetCloudSyncMenuItem({
   cloudSync,
 }: Readonly<Props>): ReactNode {
+  const { isInCloudStorage } = cloudSync;
   const isDisabled = cloudSync.isPending || cloudSync.isOfflineBlocked;
 
   return (
     <OfflineGated isBlocked={cloudSync.isOfflineBlocked}>
       <Menu.Item
         leftSection={
-          cloudSync.isInCloudStorage ? (
+          isInCloudStorage ? (
             <IconCloudOff size={16} aria-hidden />
           ) : (
             <IconCloudUpload size={16} aria-hidden />
@@ -39,25 +40,20 @@ export function DatasetCloudSyncMenuItem({
           cloudSync.openToggleConfirm();
         }}
       >
-        {cloudSync.isInCloudStorage ? (
-          <>
-            <Text size="sm">
-              <Trans>Make offline-only</Trans>
-            </Text>
-            <Text size="xs" c="dimmed">
-              <Trans>Keep on this computer only</Trans>
-            </Text>
-          </>
-        ) : (
-          <>
-            <Text size="sm">
-              <Trans>Sync online</Trans>
-            </Text>
-            <Text size="xs" c="dimmed">
-              <Trans>Store online for your team and devices</Trans>
-            </Text>
-          </>
-        )}
+        <Text size="sm">
+          {isInCloudStorage ? (
+            <Trans>Make offline-only</Trans>
+          ) : (
+            <Trans>Sync online</Trans>
+          )}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {isInCloudStorage ? (
+            <Trans>Keep on this computer only</Trans>
+          ) : (
+            <Trans>Store online for your team and devices</Trans>
+          )}
+        </Text>
       </Menu.Item>
     </OfflineGated>
   );

@@ -112,6 +112,33 @@ function _buildMeasureName(
   return name;
 }
 
+function _buildResolvedMeasureFromPlanMeasure(
+  measure: QueryPlan["measures"][number],
+  tables: readonly QueryPlanTable[],
+  usedNames: Set<string>,
+): Result<ResolvedMeasure> {
+  const table = tables.find((candidate) => {
+    return candidate.alias === measure.table.trim();
+  });
+  if (!table) {
+    return { ok: false, message: `There is no dataset "${measure.table}".` };
+  }
+  const column = findColumn(table, measure.column);
+  if (!column) {
+    return {
+      ok: false,
+      message: `${table.alias} has no column "${measure.column}". Its columns: ${_columnNames(table)}.`,
+    };
+  }
+  const aggregate = measure.aggregate ?? "sum";
+  const typeProblem = _checkMeasureType(table, column, aggregate);
+  if (typeProblem) {
+    return { ok: false, message: typeProblem };
+  }
+  const name = _buildMeasureName(measure.name, column, table, usedNames);
+  return { ok: true, value: { table, column, name, aggregate } };
+}
+
 function _resolveMeasures(
   plan: QueryPlan,
   tables: readonly QueryPlanTable[],
@@ -120,115 +147,124 @@ function _resolveMeasures(
     return { ok: false, message: "Give 1 to 3 measures." };
   }
   const usedNames = new Set<string>();
-  const measures: ResolvedMeasure[] = [];
-  for (const measure of plan.measures) {
-    const table = tables.find((candidate) => {
-      return candidate.alias === measure.table.trim();
-    });
-    if (!table) {
-      return { ok: false, message: `There is no dataset "${measure.table}".` };
-    }
-    const column = findColumn(table, measure.column);
-    if (!column) {
-      return {
-        ok: false,
-        message: `${table.alias} has no column "${measure.column}". Its columns: ${_columnNames(table)}.`,
-      };
-    }
-    const typeProblem = _checkMeasureType(
-      table,
-      column,
-      measure.aggregate ?? "sum",
-    );
-    if (typeProblem) {
-      return { ok: false, message: typeProblem };
-    }
-    const name = _buildMeasureName(measure.name, column, table, usedNames);
-    measures.push({
-      table,
-      column,
-      name,
-      aggregate: measure.aggregate ?? "sum",
-    });
+  return plan.measures.reduce<Result<ResolvedMeasure[]>>(
+    (acc, measure) => {
+      if (!acc.ok) {
+        return acc;
+      }
+      const resolved = _buildResolvedMeasureFromPlanMeasure(
+        measure,
+        tables,
+        usedNames,
+      );
+      if (!resolved.ok) {
+        return resolved;
+      }
+      acc.value.push(resolved.value);
+      return acc;
+    },
+    { ok: true, value: [] },
+  );
+}
+
+function _mergeFilterIntoAliasMap(
+  filtersByAlias: Map<string, ResolvedFilter[]>,
+  table: QueryPlanTable,
+  column: string,
+  values: readonly string[],
+): void {
+  // Two filters on one column mean "either": merged, not ANDed into
+  // a filter nothing can pass.
+  const list = filtersByAlias.get(table.alias) ?? [];
+  const existing = list.find((entry) => {
+    return entry.column === column;
+  });
+  if (existing) {
+    existing.values = [...new Set([...existing.values, ...values])];
+  } else {
+    list.push({ column, values: [...values] });
   }
-  return { ok: true, value: measures };
+  filtersByAlias.set(table.alias, list);
 }
 
 function _resolveFilters(
   plan: QueryPlan,
   tables: readonly QueryPlanTable[],
 ): Result<Map<string, ResolvedFilter[]>> {
-  const filtersByAlias = new Map<string, ResolvedFilter[]>();
-  for (const filter of plan.filters) {
-    if (filter.values.length === 0) {
-      continue;
-    }
-    const matches = tables.flatMap((table) => {
-      const column = findColumn(table, filter.column);
-      return column ? [{ table, column }] : [];
-    });
-    if (matches.length === 0) {
-      return {
-        ok: false,
-        message: `No measure's dataset has the filter column "${filter.column}". Use a column of ${tables[0]?.alias}: ${_columnNames(tables[0]!)}.`,
-      };
-    }
-    for (const { table, column } of matches) {
-      // Two filters on one column mean "either": merged, not ANDed into
-      // a filter nothing can pass.
-      const list = filtersByAlias.get(table.alias) ?? [];
-      const existing = list.find((entry) => {
-        return entry.column === column;
-      });
-      if (existing) {
-        existing.values = [...new Set([...existing.values, ...filter.values])];
-      } else {
-        list.push({ column, values: filter.values });
+  return plan.filters.reduce<Result<Map<string, ResolvedFilter[]>>>(
+    (acc, filter) => {
+      if (!acc.ok || filter.values.length === 0) {
+        return acc;
       }
-      filtersByAlias.set(table.alias, list);
-    }
-  }
-  return { ok: true, value: filtersByAlias };
+      const matches = tables.flatMap((table) => {
+        const column = findColumn(table, filter.column);
+        return column ? [{ table, column }] : [];
+      });
+      if (matches.length === 0) {
+        return {
+          ok: false,
+          message: `No measure's dataset has the filter column "${filter.column}". Use a column of ${tables[0]?.alias}: ${_columnNames(tables[0]!)}.`,
+        };
+      }
+      matches.forEach(({ table, column }) => {
+        _mergeFilterIntoAliasMap(acc.value, table, column, filter.values);
+      });
+      return acc;
+    },
+    { ok: true, value: new Map<string, ResolvedFilter[]>() },
+  );
 }
 
 function _resolveGroupBy(
   plan: QueryPlan,
   tables: readonly QueryPlanTable[],
 ): Result<string[]> {
-  const groupBy: string[] = [];
-  for (const name of plan.groupBy) {
-    const columns = tables.map((table) => {
-      return findColumn(table, name);
-    });
-    if (
-      columns.some((column) => {
-        return !column;
-      })
-    ) {
-      return {
-        ok: false,
-        message: `Every measure's dataset must have the group column "${name}" to line results up.`,
-      };
-    }
-    groupBy.push(columns[0]!);
-  }
-  return { ok: true, value: [...new Set(groupBy)] };
+  const result = plan.groupBy.reduce<Result<string[]>>(
+    (acc, name) => {
+      if (!acc.ok) {
+        return acc;
+      }
+      const columns = tables.map((table) => {
+        return findColumn(table, name);
+      });
+      if (
+        columns.some((column) => {
+          return !column;
+        })
+      ) {
+        return {
+          ok: false,
+          message: `Every measure's dataset must have the group column "${name}" to line results up.`,
+        };
+      }
+      acc.value.push(columns[0]!);
+      return acc;
+    },
+    { ok: true, value: [] },
+  );
+  return result.ok ? { ok: true, value: [...new Set(result.value)] } : result;
 }
 
 function _resolveDates(
   tables: readonly QueryPlanTable[],
   needsDates: boolean,
 ): Result<Map<string, string>> {
-  const dateColumnByAlias = new Map<string, string>();
-  for (const table of tables) {
-    const dateColumn = findDateColumn(table);
-    if (dateColumn) {
-      dateColumnByAlias.set(table.alias, dateColumn);
-    } else if (needsDates) {
-      return { ok: false, message: `${table.alias} has no date column.` };
-    }
-  }
-  return { ok: true, value: dateColumnByAlias };
+  return tables.reduce<Result<Map<string, string>>>(
+    (acc, table) => {
+      if (!acc.ok) {
+        return acc;
+      }
+      const dateColumn = findDateColumn(table);
+      if (dateColumn) {
+        acc.value.set(table.alias, dateColumn);
+        return acc;
+      }
+      return needsDates
+        ? { ok: false, message: `${table.alias} has no date column.` }
+        : acc;
+    },
+    { ok: true, value: new Map<string, string>() },
+  );
 }
 
 function _needsSeries(plan: QueryPlan): boolean {

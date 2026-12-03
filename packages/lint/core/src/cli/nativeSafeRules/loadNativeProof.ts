@@ -121,6 +121,22 @@ function _getSourceRecovery({
   return undefined;
 }
 
+function _getOrCreateListing({
+  cwd,
+  invocation,
+  listings,
+}: Readonly<{
+  cwd: string;
+  invocation: Invocation;
+  listings: Map<string, Promise<Listing>>;
+}>): Promise<Listing> {
+  const key = JSON.stringify([cwd, invocation]);
+  if (!listings.has(key)) {
+    listings.set(key, _listPaths({ cwd, invocation }));
+  }
+  return listings.get(key)!;
+}
+
 async function _provePath({
   path,
   cwd,
@@ -138,11 +154,7 @@ async function _provePath({
   if (localPath.startsWith(`..${sep}`) || localPath === "..") {
     return _createUnproven();
   }
-  const key = JSON.stringify([cwd, invocation]);
-  if (!listings.has(key)) {
-    listings.set(key, _listPaths({ cwd: cwd, invocation: invocation }));
-  }
-  const listing = await listings.get(key)!;
+  const listing = await _getOrCreateListing({ cwd, invocation, listings });
   if (!listing.operational) {
     return _createUnproven({
       available: true,
@@ -153,19 +165,10 @@ async function _provePath({
   if (!listing.paths.has(path)) {
     return _createUnproven({ available: true });
   }
-  const recovery = _getSourceRecovery({
-    path: path,
-    cwd: cwd,
-    localPath: localPath,
-  });
+  const recovery = _getSourceRecovery({ path, cwd, localPath });
   return recovery
     ? _createUnproven({ available: true, included: true, recovery })
-    : _proveSeed({
-        path: path,
-        cwd: cwd,
-        localPath: localPath,
-        invocation: invocation,
-      });
+    : _proveSeed({ path, cwd, localPath, invocation });
 }
 
 function _createProofFromEngine({
@@ -213,6 +216,44 @@ function _createProofFromEngine({
   };
 }
 
+async function _runSeededMirror({
+  directory,
+  path,
+  cwd,
+  localPath,
+  invocation,
+}: Readonly<{
+  directory: string;
+  path: string;
+  cwd: string;
+  localPath: string;
+  invocation: Invocation;
+}>): Promise<Proof> {
+  const context = mirrorNativeDirectory({
+    source: cwd,
+    destination: directory,
+    segments: localPath.split(sep),
+  });
+  const source = readFileSync(path, "utf8");
+  const { seed, capabilityRanges } = createNativeSeedFromSource({
+    path,
+    source,
+  });
+  writeFileSync(join(directory, localPath), `${source}${seed}`);
+  const result = await _runSeed({ directory, localPath, invocation });
+  return _createProofFromEngine({
+    result,
+    directory,
+    localPath,
+    capabilityRanges,
+    context,
+    suppressedRuleNames: getSuppressedRuleNamesFromSource({
+      source,
+      engine: "native",
+    }),
+  });
+}
+
 async function _proveSeed({
   path,
   cwd,
@@ -226,32 +267,12 @@ async function _proveSeed({
 }>): Promise<Proof> {
   const directory = mkdtempSync(join(tmpdir(), "avandar-native-proof-"));
   try {
-    const context = mirrorNativeDirectory({
-      source: cwd,
-      destination: directory,
-      segments: localPath.split(sep),
-    });
-    const source = readFileSync(path, "utf8");
-    const { seed, capabilityRanges } = createNativeSeedFromSource({
-      path: path,
-      source: source,
-    });
-    writeFileSync(join(directory, localPath), `${source}${seed}`);
-    const result = await _runSeed({
-      directory: directory,
-      localPath: localPath,
-      invocation: invocation,
-    });
-    return _createProofFromEngine({
-      result: result,
-      directory: directory,
-      localPath: localPath,
-      capabilityRanges: capabilityRanges,
-      context: context,
-      suppressedRuleNames: getSuppressedRuleNamesFromSource({
-        source: source,
-        engine: "native",
-      }),
+    return await _runSeededMirror({
+      directory,
+      path,
+      cwd,
+      localPath,
+      invocation,
     });
   } catch (error) {
     if (!(error instanceof UnsupportedProofContextError)) {

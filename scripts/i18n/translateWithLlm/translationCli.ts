@@ -21,53 +21,148 @@ export type ParseArgsResult =
   | { ok: true; options: CliOptions }
   | { ok: false; error: string };
 
+const HELP_TEXT = [
+  "Usage: pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts [options]",
+  "",
+  "Translate missing Lingui catalog entries into one or more locales using",
+  "the OpenAI Chat Completions API. Reads .po files from src/i18n/locales/,",
+  "fills empty msgstr entries, and writes the updated catalogs back.",
+  "",
+  "Required env (loaded automatically from .env.development; falls back to",
+  ".env.development.edge for compatibility with the Supabase edge convention):",
+  "  OPENAI_API_KEY    Your OpenAI API key.",
+  "",
+  "Optional env:",
+  "  I18N_LLM_MODEL    OpenAI model to use. Defaults to gpt-4o-mini.",
+  "",
+  "Options:",
+  "  -h, --help              Show this help and exit.",
+  "      --all               Translate every empty msgstr in every non-source",
+  "                          locale. Cannot be combined with --scope or",
+  "                          --locale.",
+  "      --scope <pattern>   Only translate entries whose #: source-file",
+  "                          reference contains <pattern>. Repeatable, and",
+  "                          can also be a comma-separated list. Examples:",
+  "                            --scope WorkspaceSettingsPage",
+  "                            --scope src/views/Settings,src/components/Foo",
+  "      --locale <code>     Target locale (e.g. es, pt, fr, sw, ar,",
+  "                          zh-Hans, zh-Hant). Repeatable, and can also be",
+  "                          a comma-separated list. Defaults to every",
+  "                          non-source locale when omitted with --all.",
+  "      --model <name>      Override the OpenAI model. Same as setting",
+  "                          I18N_LLM_MODEL.",
+  "      --dry-run           Translate but don't write changes to disk.",
+  "",
+  "Examples:",
+  "  # Translate ONLY the Workspace Settings page, ONLY into Spanish.",
+  "  pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts \\",
+  "      --scope WorkspaceSettingsPage --locale es",
+  "",
+  "  # Translate every empty msgstr in every locale (full run).",
+  "  pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts --all",
+  "",
+  "  # Dry-run Spanish translations for two scopes without writing.",
+  "  pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts \\",
+  "      --scope WorkspaceSettingsPage --scope src/views/Dashboard \\",
+  "      --locale es --dry-run",
+  "",
+].join("\n");
+
 function _buildHelpText(): string {
-  return [
-    "Usage: pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts [options]",
-    "",
-    "Translate missing Lingui catalog entries into one or more locales using",
-    "the OpenAI Chat Completions API. Reads .po files from src/i18n/locales/,",
-    "fills empty msgstr entries, and writes the updated catalogs back.",
-    "",
-    "Required env (loaded automatically from .env.development; falls back to",
-    ".env.development.edge for compatibility with the Supabase edge convention):",
-    "  OPENAI_API_KEY    Your OpenAI API key.",
-    "",
-    "Optional env:",
-    "  I18N_LLM_MODEL    OpenAI model to use. Defaults to gpt-4o-mini.",
-    "",
-    "Options:",
-    "  -h, --help              Show this help and exit.",
-    "      --all               Translate every empty msgstr in every non-source",
-    "                          locale. Cannot be combined with --scope or",
-    "                          --locale.",
-    "      --scope <pattern>   Only translate entries whose #: source-file",
-    "                          reference contains <pattern>. Repeatable, and",
-    "                          can also be a comma-separated list. Examples:",
-    "                            --scope WorkspaceSettingsPage",
-    "                            --scope src/views/Settings,src/components/Foo",
-    "      --locale <code>     Target locale (e.g. es, pt, fr, sw, ar,",
-    "                          zh-Hans, zh-Hant). Repeatable, and can also be",
-    "                          a comma-separated list. Defaults to every",
-    "                          non-source locale when omitted with --all.",
-    "      --model <name>      Override the OpenAI model. Same as setting",
-    "                          I18N_LLM_MODEL.",
-    "      --dry-run           Translate but don't write changes to disk.",
-    "",
-    "Examples:",
-    "  # Translate ONLY the Workspace Settings page, ONLY into Spanish.",
-    "  pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts \\",
-    "      --scope WorkspaceSettingsPage --locale es",
-    "",
-    "  # Translate every empty msgstr in every locale (full run).",
-    "  pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts --all",
-    "",
-    "  # Dry-run Spanish translations for two scopes without writing.",
-    "  pnpm vite-script scripts/i18n/translateWithLlm/translateWithLlm.ts \\",
-    "      --scope WorkspaceSettingsPage --scope src/views/Dashboard \\",
-    "      --locale es --dry-run",
-    "",
-  ].join("\n");
+  return HELP_TEXT;
+}
+
+function _splitOptionList(value: string): string[] {
+  return value
+    .split(",")
+    .map((listValue) => {
+      return listValue.trim();
+    })
+    .filter((listValue) => {
+      return listValue.length > 0;
+    });
+}
+
+type ArgStepResult =
+  | { ok: true; nextIndex: number }
+  | { ok: false; error: string };
+
+type OptionValueResult =
+  | { ok: true; value: string; nextIndex: number }
+  | { ok: false; error: string };
+
+type ValueFlag = "--scope" | "--locale" | "--model";
+
+function _isValueFlag(flag: string): flag is ValueFlag {
+  return flag === "--scope" || flag === "--locale" || flag === "--model";
+}
+
+function _readRequiredOptionValue(
+  options: Readonly<{ argv: readonly string[]; index: number; flag: string }>,
+): OptionValueResult {
+  const { argv, index, flag } = options;
+  const optionValue = argv[index + 1];
+  if (optionValue === undefined || optionValue.startsWith("-")) {
+    return { ok: false, error: `${flag} requires a value` };
+  }
+  return { ok: true, value: optionValue, nextIndex: index + 2 };
+}
+
+function _assignValueOption(
+  args: Readonly<{ flag: ValueFlag; value: string; options: CliOptions }>,
+): void {
+  const { flag, value, options } = args;
+  if (flag === "--scope") {
+    options.scopes.push(..._splitOptionList(value));
+  } else if (flag === "--locale") {
+    options.locales.push(..._splitOptionList(value));
+  } else {
+    options.model = value;
+  }
+}
+
+function _applyArgAt(
+  args: Readonly<{
+    argv: readonly string[];
+    index: number;
+    options: CliOptions;
+  }>,
+): ArgStepResult {
+  const { argv, index, options } = args;
+  const arg = argv[index]!;
+  if (arg === "-h" || arg === "--help") {
+    options.help = true;
+    return { ok: true, nextIndex: index + 1 };
+  }
+  if (arg === "--all") {
+    options.all = true;
+    return { ok: true, nextIndex: index + 1 };
+  }
+  if (arg === "--dry-run") {
+    options.dryRun = true;
+    return { ok: true, nextIndex: index + 1 };
+  }
+  if (_isValueFlag(arg)) {
+    const read = _readRequiredOptionValue({ argv, index, flag: arg });
+    if (!read.ok) {
+      return read;
+    }
+    _assignValueOption({ flag: arg, value: read.value, options });
+    return { ok: true, nextIndex: read.nextIndex };
+  }
+  const equalsIndex = arg.indexOf("=");
+  if (equalsIndex !== -1) {
+    const prefix = arg.slice(0, equalsIndex);
+    if (_isValueFlag(prefix)) {
+      _assignValueOption({
+        flag: prefix,
+        value: arg.slice(equalsIndex + 1),
+        options,
+      });
+      return { ok: true, nextIndex: index + 1 };
+    }
+  }
+  return { ok: false, error: `Unknown argument: ${arg}` };
 }
 
 function _parseArgs(argv: string[]): ParseArgsResult {
@@ -80,55 +175,13 @@ function _parseArgs(argv: string[]): ParseArgsResult {
     model: undefined,
   };
 
-  const splitList = (value: string): string[] => {
-    return value
-      .split(",")
-      .map((listValue) => {
-        return listValue.trim();
-      })
-      .filter((listValue) => {
-        return listValue.length > 0;
-      });
-  };
-
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]!;
-    if (arg === "-h" || arg === "--help") {
-      options.help = true;
-    } else if (arg === "--all") {
-      options.all = true;
-    } else if (arg === "--dry-run") {
-      options.dryRun = true;
-    } else if (arg === "--scope") {
-      const optionValue = argv[i + 1];
-      if (optionValue === undefined || optionValue.startsWith("-")) {
-        return { ok: false, error: "--scope requires a value" };
-      }
-      options.scopes.push(...splitList(optionValue));
-      i++;
-    } else if (arg.startsWith("--scope=")) {
-      options.scopes.push(...splitList(arg.slice("--scope=".length)));
-    } else if (arg === "--locale") {
-      const optionValue = argv[i + 1];
-      if (optionValue === undefined || optionValue.startsWith("-")) {
-        return { ok: false, error: "--locale requires a value" };
-      }
-      options.locales.push(...splitList(optionValue));
-      i++;
-    } else if (arg.startsWith("--locale=")) {
-      options.locales.push(...splitList(arg.slice("--locale=".length)));
-    } else if (arg === "--model") {
-      const optionValue = argv[i + 1];
-      if (optionValue === undefined || optionValue.startsWith("-")) {
-        return { ok: false, error: "--model requires a value" };
-      }
-      options.model = optionValue;
-      i++;
-    } else if (arg.startsWith("--model=")) {
-      options.model = arg.slice("--model=".length);
-    } else {
-      return { ok: false, error: `Unknown argument: ${arg}` };
+  let index = 0;
+  while (index < argv.length) {
+    const step = _applyArgAt({ argv, index, options });
+    if (!step.ok) {
+      return step;
     }
+    index = step.nextIndex;
   }
 
   if (

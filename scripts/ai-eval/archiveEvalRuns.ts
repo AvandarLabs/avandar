@@ -37,11 +37,11 @@ function _copyRun(runsDir: string, archiveDir: string, runId: string): boolean {
   }
   const target = join(archiveDir, runId);
   mkdirSync(target, { recursive: true });
-  for (const fileName of ARCHIVED_FILES) {
+  ARCHIVED_FILES.forEach((fileName) => {
     if (existsSync(join(source, fileName))) {
       copyFileSync(join(source, fileName), join(target, fileName));
     }
-  }
+  });
   return true;
 }
 

@@ -166,7 +166,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   };
 });
 
-vi.mock("@/hooks/ui/useGooglePicker", () => {
+vi.mock("@/hooks/ui/useGooglePicker/useGooglePicker", () => {
   return {
     useGooglePicker: (options: {
       onGoogleSheetPicked?: (params: {

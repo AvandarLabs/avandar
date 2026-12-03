@@ -120,8 +120,58 @@ function _getRecovery({
         : proof.evidence.recovery;
 }
 
-function _createProbe({
+const ORIGINAL_MODULE_RULE_IDS = [
+  "avlint-ts-006",
+  "avlint-ts-007",
+  "avlint-ts-008",
+];
+
+function _evaluateProofForCapability({
+  proof,
+  path,
   capabilityDefinition: [ruleId, capability, nativeRule],
+}: Readonly<{
+  proof: Readonly<Proof>;
+  path: string;
+  capabilityDefinition: (typeof CAPABILITIES)[number];
+}>): ReturnType<CoverageProbe["prove"]> extends Promise<infer E> ? E : never {
+  const hasOriginalModule = _hasOriginalModule(proof);
+  const requiresOriginalModule = ORIGINAL_MODULE_RULE_IDS.includes(ruleId);
+  const isCustomRule = CUSTOM_RULE_IDS.includes(ruleId);
+  const code = isCustomRule
+    ? `avandar(${nativeRule})`
+    : NATIVE_CODES[nativeRule]!;
+  const hasProvenContext = _hasProvenRuleContext({ proof, ruleId, path });
+  const hasSuppression =
+    proof.suppressedRuleNames?.some((name) => {
+      return name === "*" || name === nativeRule;
+    }) === true;
+  const diagnosed =
+    !hasSuppression &&
+    hasProvenContext &&
+    (!requiresOriginalModule || hasOriginalModule) &&
+    _hasDiagnostic({
+      proof,
+      capability,
+      code,
+      prefix: isCustomRule ? `${ruleId}:` : undefined,
+    });
+  return {
+    ...proof.evidence,
+    recovery: _getRecovery({
+      proof,
+      hasSuppression,
+      hasProvenContext,
+      requiresOriginalModule,
+      hasOriginalModule,
+    }),
+    enabled: diagnosed,
+    diagnosticRuleIds: diagnosed ? [ruleId] : [],
+  };
+}
+
+function _createProbe({
+  capabilityDefinition,
   language,
   getProof,
 }: Readonly<{
@@ -131,52 +181,18 @@ function _createProbe({
     options: Readonly<{ path: string; cwd: string }>,
   ) => Promise<Proof>;
 }>): CoverageProbe {
+  const [ruleId, capability] = capabilityDefinition;
   return {
     ruleId,
     language,
     capability,
     prove: async ({ path, cwd }) => {
       const proof = await getProof({ path, cwd });
-      const hasOriginalModule = _hasOriginalModule(proof);
-      const requiresOriginalModule = [
-        "avlint-ts-006",
-        "avlint-ts-007",
-        "avlint-ts-008",
-      ].includes(ruleId);
-      const code = CUSTOM_RULE_IDS.includes(ruleId)
-        ? `avandar(${nativeRule})`
-        : NATIVE_CODES[nativeRule]!;
-      const hasProvenContext = _hasProvenRuleContext({
-        proof: proof,
-        ruleId: ruleId,
-        path: path,
+      return _evaluateProofForCapability({
+        proof,
+        path,
+        capabilityDefinition,
       });
-      const hasSuppression =
-        proof.suppressedRuleNames?.some((name) => {
-          return name === "*" || name === nativeRule;
-        }) === true;
-      const diagnosed =
-        !hasSuppression &&
-        hasProvenContext &&
-        (!requiresOriginalModule || hasOriginalModule) &&
-        _hasDiagnostic({
-          proof: proof,
-          capability: capability,
-          code: code,
-          prefix: CUSTOM_RULE_IDS.includes(ruleId) ? `${ruleId}:` : undefined,
-        });
-      return {
-        ...proof.evidence,
-        recovery: _getRecovery({
-          proof,
-          hasSuppression,
-          hasProvenContext,
-          requiresOriginalModule,
-          hasOriginalModule,
-        }),
-        enabled: diagnosed,
-        diagnosticRuleIds: diagnosed ? [ruleId] : [],
-      };
     },
   };
 }

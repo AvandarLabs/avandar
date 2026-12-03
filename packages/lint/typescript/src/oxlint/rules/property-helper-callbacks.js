@@ -5,34 +5,39 @@ import {
 } from "./collectionSafety.js";
 import { getUtilityImportFromSource } from "./utilityImports.js";
 
-function _getCallbackShape(call) {
+function _isLiteralArrayCallbackCall(call) {
   const method = call.callee;
   const callback = call.arguments[0];
-  if (
-    call.optional ||
-    call.arguments.length !== 1 ||
-    method.type !== "MemberExpression" ||
-    method.computed ||
-    method.optional ||
-    !["map", "filter"].includes(method.property.name) ||
-    method.object.type !== "ArrayExpression" ||
-    !method.object.elements.length ||
-    callback?.type !== "FunctionExpression" ||
-    callback.id ||
-    callback.async ||
-    callback.generator ||
-    callback.params.length !== 1 ||
-    callback.returnType ||
-    callback.typeParameters ||
-    callback.params[0].type !== "Identifier" ||
-    callback.params[0].typeAnnotation ||
-    callback.body.body.length !== 1 ||
-    callback.body.body[0].type !== "ReturnStatement"
-  ) {
+  return (
+    !call.optional &&
+    call.arguments.length === 1 &&
+    method.type === "MemberExpression" &&
+    !method.computed &&
+    !method.optional &&
+    ["map", "filter"].includes(method.property.name) &&
+    method.object.type === "ArrayExpression" &&
+    Boolean(method.object.elements.length) &&
+    callback?.type === "FunctionExpression" &&
+    !callback.id &&
+    !callback.async &&
+    !callback.generator &&
+    callback.params.length === 1 &&
+    !callback.returnType &&
+    !callback.typeParameters &&
+    callback.params[0].type === "Identifier" &&
+    !callback.params[0].typeAnnotation &&
+    callback.body.body.length === 1 &&
+    callback.body.body[0].type === "ReturnStatement"
+  );
+}
+
+function _getCallbackShape(call) {
+  if (!_isLiteralArrayCallbackCall(call)) {
     return undefined;
   }
+  const callback = call.arguments[0];
   const returned = callback.body.body[0].argument;
-  const isEquality = method.property.name === "filter";
+  const isEquality = call.callee.property.name === "filter";
   if (
     !returned ||
     (isEquality &&
@@ -82,7 +87,7 @@ function _hasLiteralRows(call, key) {
  * Reports exact literal-row callbacks that can use public property helpers.
  * For example, use it to simplify a literal-row map that reads a property.
  */
-const rule = {
+export const propertyHelperCallbacks = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-ts-012",
@@ -141,4 +146,3 @@ const rule = {
     };
   },
 };
-export default rule;

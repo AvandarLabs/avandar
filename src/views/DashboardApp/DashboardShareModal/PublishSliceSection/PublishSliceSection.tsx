@@ -1,7 +1,7 @@
 import { isNonEmptyArray, prop, where } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
-import { Accordion, Badge, Group, Stack, Text, Title } from "@mantine/core";
-import { IconDatabase, IconShieldLock } from "@tabler/icons-react";
+import { Accordion, Group, Stack, Text, Title } from "@mantine/core";
+import { IconShieldLock } from "@tabler/icons-react";
 import { useMemo } from "react";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
@@ -9,9 +9,11 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
-import { SliceModeEditor } from "@/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor";
+import { PublishSliceDatasetAccordionItem } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem";
+import { PublishSliceEmptyState } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { PublishSliceDataset } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.types";
 import type { ReactNode } from "react";
 
@@ -21,12 +23,43 @@ type Props = {
   onChange: (publishConfig: PublishSliceConfig.Dashboard) => void;
 };
 
-/** Selects the data published for each dataset used by a dashboard. */
-export function PublishSliceSection({
-  dashboard,
-  publishConfig,
-  onChange,
-}: Props): ReactNode {
+function _buildPublishSliceDatasets(
+  options: Readonly<{
+    datasets: readonly Dataset.T[] | undefined;
+    datasetColumns: readonly DatasetColumn.T[] | undefined;
+    referencedColumns: ReturnType<
+      typeof DashboardSliceBuilder.extractReferencedColumns
+    >;
+  }>,
+): readonly PublishSliceDataset[] {
+  const { datasets, datasetColumns, referencedColumns } = options;
+  if (!datasets) {
+    return [];
+  }
+  return datasets.map((dataset) => {
+    const columns = (datasetColumns ?? []).filter((column) => {
+      return column.datasetId === dataset.id;
+    });
+    return {
+      id: dataset.id,
+      name: dataset.name,
+      columns,
+      queriedColumns: Array.from(
+        referencedColumns.perDataset[dataset.id] ?? [],
+      ),
+      treatAsAllColumns: referencedColumns.unparseable.has(dataset.id),
+    };
+  });
+}
+
+type PublishSliceDatasetsState = {
+  hasConfiguredDatasets: boolean;
+  publishSliceDatasets: readonly PublishSliceDataset[];
+};
+
+function usePublishSliceDatasets(
+  dashboard: Dashboard.T,
+): PublishSliceDatasetsState {
   const workspace = useCurrentWorkspace();
   const datasetIdsFromConfig = useMemo(() => {
     return getDatasetIdsFromDashboardConfig(dashboard.config) as Dataset.Id[];
@@ -51,47 +84,38 @@ export function PublishSliceSection({
       allDatasetIds: datasetIds,
     });
   }, [dashboard.config, datasetIds]);
-  const publishSliceDatasets: readonly PublishSliceDataset[] = useMemo(() => {
-    if (!datasets) {
-      return [];
-    }
-    return datasets.map((dataset) => {
-      const columns = (datasetColumns ?? []).filter((column) => {
-        return column.datasetId === dataset.id;
-      });
-      return {
-        id: dataset.id,
-        name: dataset.name,
-        columns,
-        queriedColumns: Array.from(
-          referencedColumns.perDataset[dataset.id] ?? [],
-        ),
-        treatAsAllColumns: referencedColumns.unparseable.has(dataset.id),
-      };
+  const publishSliceDatasets = useMemo(() => {
+    return _buildPublishSliceDatasets({
+      datasets,
+      datasetColumns,
+      referencedColumns,
     });
   }, [datasets, datasetColumns, referencedColumns]);
-
-  if (datasetIdsFromConfig.length === 0) {
-    return (
-      <Stack gap={4}>
-        <Title order={5} fw={600}>
-          <Trans>Data scope</Trans>
-        </Title>
-        <Text size="xs" c="dimmed">
-          <Trans>
-            This dashboard doesn't reference any datasets: nothing to publish.
-          </Trans>
-        </Text>
-      </Stack>
-    );
-  }
-
-  const updateSlice = (
-    datasetId: Dataset.Id,
-    slice: PublishSliceConfig.T,
-  ): void => {
-    onChange({ slices: { ...publishConfig.slices, [datasetId]: slice } });
+  return {
+    hasConfiguredDatasets: datasetIdsFromConfig.length > 0,
+    publishSliceDatasets,
   };
+}
+
+function _replaceDatasetSlice(
+  publishConfig: PublishSliceConfig.Dashboard,
+  datasetId: Dataset.Id,
+  updatedSlice: PublishSliceConfig.T,
+): PublishSliceConfig.Dashboard {
+  return {
+    slices: { ...publishConfig.slices, [datasetId]: updatedSlice },
+  };
+}
+
+/** Selects the data published for each dataset used by a dashboard. */
+export function PublishSliceSection(props: Readonly<Props>): ReactNode {
+  const { dashboard, publishConfig, onChange } = props;
+  const { hasConfiguredDatasets, publishSliceDatasets } =
+    usePublishSliceDatasets(dashboard);
+
+  if (!hasConfiguredDatasets) {
+    return <PublishSliceEmptyState />;
+  }
 
   return (
     <Stack gap="xs">
@@ -114,43 +138,16 @@ export function PublishSliceSection({
           const slice =
             publishConfig.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
           return (
-            <Accordion.Item key={dataset.id} value={dataset.id}>
-              <Accordion.Control icon={<IconDatabase size={16} />}>
-                <Group gap="sm" wrap="nowrap">
-                  <Text fw={500} size="sm">
-                    {dataset.name}
-                  </Text>
-                  <Badge
-                    size="xs"
-                    variant="light"
-                    color={
-                      slice.mode === "queried"
-                        ? "teal"
-                        : slice.mode === "all_columns"
-                          ? "yellow"
-                          : "blue"
-                    }
-                  >
-                    {slice.mode === "queried" ? (
-                      <Trans>Narrowest</Trans>
-                    ) : slice.mode === "all_columns" ? (
-                      <Trans>All columns</Trans>
-                    ) : (
-                      <Trans>Custom</Trans>
-                    )}
-                  </Badge>
-                </Group>
-              </Accordion.Control>
-              <Accordion.Panel>
-                <SliceModeEditor
-                  dataset={dataset}
-                  slice={slice}
-                  onChange={(updatedSlice) => {
-                    updateSlice(dataset.id, updatedSlice);
-                  }}
-                />
-              </Accordion.Panel>
-            </Accordion.Item>
+            <PublishSliceDatasetAccordionItem
+              key={dataset.id}
+              dataset={dataset}
+              slice={slice}
+              onChange={(updatedSlice) => {
+                onChange(
+                  _replaceDatasetSlice(publishConfig, dataset.id, updatedSlice),
+                );
+              }}
+            />
           );
         })}
       </Accordion>

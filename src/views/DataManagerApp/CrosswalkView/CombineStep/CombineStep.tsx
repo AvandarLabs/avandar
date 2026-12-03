@@ -1,28 +1,19 @@
 import { useLingui } from "@lingui/react/macro";
-import { Stack } from "@mantine/core";
 import { useMemo, useState } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { useHasUnreadableDatasets } from "@/hooks/crosswalks/useHasUnreadableDatasets/useHasUnreadableDatasets";
 import { compileCrosswalk } from "@/lib/crosswalks/compileCrosswalk/compileCrosswalk";
-import { CombinedPreview } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombinedPreview/CombinedPreview";
+import { CombineBody } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineBody";
 import { CombineFooter } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineFooter";
-import { CombineProblems } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems";
-import { CombineSettings } from "@/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings";
 import { useCombineAccess } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useCombineAccess/useCombineAccess";
-import { useCombinedPreview } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useCombinedPreview/useCombinedPreview";
 import { useSaveCombinedDataset } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset";
 import { isCrosswalkDirty } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CompileCrosswalkResult } from "@/lib/crosswalks/compileCrosswalk/compileCrosswalk";
 import type { CombineAccess } from "@/views/DataManagerApp/CrosswalkView/CombineStep/useCombineAccess/useCombineAccess";
-import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkStepProps } from "@/views/DataManagerApp/CrosswalkView/CrosswalkStepBody";
 import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
 import type { ReactNode } from "react";
-
-const NO_COLUMN_NAMES: readonly string[] = [];
-const NO_DATASET_IDS: readonly Dataset.Id[] = [];
 
 /** The crosswalk's existing combined dataset, as far as it has been read. */
 type ExistingDataset = {
@@ -151,58 +142,6 @@ function useCombineSave(
   return { save, isSaving: flow.isSaving || isSavingCombined };
 }
 
-type BodyProps = {
-  flow: CrosswalkFlow;
-  context: CrosswalkContext;
-  result: CompileCrosswalkResult;
-  datasetName: string;
-  onDatasetNameChange: (datasetName: string) => void;
-};
-
-/** The settings, the problems, and the preview of the stacked rows. */
-function CombineBody(props: Readonly<BodyProps>): ReactNode {
-  const { flow, context, result } = props;
-  const { draft } = flow.state;
-  const ready = result.status === "ready" ? result : undefined;
-  const columnNames = useMemo(() => {
-    return (
-      ready?.columns.map((column) => {
-        return column.name;
-      }) ?? NO_COLUMN_NAMES
-    );
-  }, [ready]);
-  const preview = useCombinedPreview({
-    sql: ready?.sql,
-    columnNames,
-    datasetIds: ready?.includedDatasetIds ?? NO_DATASET_IDS,
-  });
-  return (
-    <AppViewBody>
-      <Stack gap="xl">
-        <CombineSettings
-          draft={draft}
-          datasetName={props.datasetName}
-          onDatasetNameChange={props.onDatasetNameChange}
-          context={context}
-          dispatch={flow.dispatch}
-        />
-        <CombineProblems
-          problems={result.problems}
-          draft={draft}
-          datasetsById={context.datasetsById}
-        />
-        {ready ? (
-          <CombinedPreview
-            preview={preview}
-            columnNames={columnNames}
-            datasetCount={ready.includedDatasetIds.length}
-          />
-        ) : null}
-      </Stack>
-    </AppViewBody>
-  );
-}
-
 /** What step 3 compiled, who may save it, and what it would be called. */
 function useCombineState(props: Readonly<CrosswalkStepProps>): {
   result: CompileCrosswalkResult;
@@ -213,8 +152,8 @@ function useCombineState(props: Readonly<CrosswalkStepProps>): {
   disabledReason: string | undefined;
 } {
   const { flow, catalog, crosswalk } = props;
-  const { context } = catalog;
   const { draft } = flow.state;
+  const { datasetsById, entriesById } = catalog.context;
   // The crosswalk row knows a combined dataset created in this session, and
   // that it was deleted since. The draft only knows the one it was loaded
   // with, so it is the answer only while the row has not been read.
@@ -222,12 +161,8 @@ function useCombineState(props: Readonly<CrosswalkStepProps>): {
     ? crosswalk.outputDatasetId
     : draft.outputDatasetId;
   const result = useMemo(() => {
-    return compileCrosswalk({
-      draft,
-      datasetsById: context.datasetsById,
-      entriesById: context.entriesById,
-    });
-  }, [draft, context.datasetsById, context.entriesById]);
+    return compileCrosswalk({ draft, datasetsById, entriesById });
+  }, [draft, datasetsById, entriesById]);
   const existing = useExistingDataset(outputDatasetId);
   const [typedName, setDatasetName] = useState<string | undefined>(undefined);
   const datasetName = typedName ?? existing.name ?? draft.name;

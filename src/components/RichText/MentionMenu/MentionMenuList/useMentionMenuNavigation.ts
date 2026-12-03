@@ -183,6 +183,26 @@ function useVisibleGroups(
   return { visibleGroups, items };
 }
 
+function useScrollHighlightedRow(
+  listboxId: string,
+  highlightedOptionId: string | undefined,
+  items: readonly MentionMenuItem[],
+): void {
+  // The editor keeps focus, so the browser never scrolls to the highlight.
+  // Rerun on `items` too: groups arriving above the pinned row push it out
+  // of view without the highlight itself changing.
+  useEffect(() => {
+    const list = document.getElementById(listboxId);
+    const row =
+      highlightedOptionId === undefined
+        ? null
+        : document.getElementById(highlightedOptionId);
+    if (list && row) {
+      _scrollListToRow(list, row);
+    }
+  }, [listboxId, highlightedOptionId, items]);
+}
+
 /**
  * The highlight and keyboard handling behind `MentionMenuList`: one flat
  * highlight across every visible group, the key handler the suggestion
@@ -197,25 +217,13 @@ export function useMentionMenuNavigation(
   const { visibleGroups, items } = useVisibleGroups(options);
   const { highlightedItem, highlightedIdRef, highlightId } =
     useHighlightedItem(items);
-  const buildOptionId = (itemId: string) => {
+  const buildOptionId = (itemId: string): string => {
     return `${listboxId}-${itemId}`;
   };
   const highlightedOptionId = highlightedItem
     ? buildOptionId(highlightedItem.id)
     : undefined;
-  // The editor keeps focus, so the browser never scrolls to the highlight.
-  // Rerun on `items` too: groups arriving above the pinned row push it out
-  // of view without the highlight itself changing.
-  useEffect(() => {
-    const list = document.getElementById(listboxId);
-    const row =
-      highlightedOptionId === undefined
-        ? null
-        : document.getElementById(highlightedOptionId);
-    if (list && row) {
-      _scrollListToRow(list, row);
-    }
-  }, [listboxId, highlightedOptionId, items]);
+  useScrollHighlightedRow(listboxId, highlightedOptionId, items);
   useEditingAreaComboboxAria(editingArea, listboxId, highlightedOptionId);
   useImperativeHandle(ref, () => {
     return {
@@ -229,7 +237,7 @@ export function useMentionMenuNavigation(
       },
     };
   }, [command, items, highlightId, highlightedIdRef]);
-  const chooseItemById = (itemId: string) => {
+  const chooseItemById = (itemId: string): void => {
     const chosenItem = items.find((item) => {
       return item.id === itemId;
     });

@@ -34,6 +34,45 @@ import type { z } from "npm:zod@4";
 // oxlint-disable-next-line typescript/no-explicit-any
 export type AnyZodType = ZodType<any, any>;
 
+type DefaultBody<Method extends HTTPMethod> = Method extends "GET"
+  ? undefined
+  : Record<string, never>;
+
+type DefaultRouteHandler<
+  Method extends HTTPMethod,
+  Path extends URLPathPattern,
+  ReturnType extends ValidReturnType,
+  PathParams extends ValidPathParams<Path> | undefined,
+> = ServerRouteHandler<
+  Method,
+  Path,
+  ReturnType,
+  PathParams,
+  undefined,
+  DefaultBody<Method>,
+  false
+>;
+
+type BodySchemaResult<
+  Method extends HTTPMethod,
+  Path extends URLPathPattern,
+  ReturnType extends ValidReturnType,
+  PathParams extends ValidPathParams<Path> | undefined,
+  QueryParams extends ValidQueryParams | undefined,
+  NewBodySchema extends ValidBodySchema,
+  IsJWTVerificationDisabled extends boolean,
+> = Method extends "GET"
+  ? never
+  : ServerRouteHandler<
+      Method,
+      Path,
+      ReturnType,
+      PathParams,
+      QueryParams,
+      InferBody<NewBodySchema>,
+      IsJWTVerificationDisabled
+    >;
+
 export function actionNotImplemented<
   PathParams extends AnyValidPathParamsRecord | undefined,
   QueryParams extends ValidQueryParams | undefined,
@@ -51,32 +90,21 @@ export function actionNotImplemented<
   throw new Error("Not implemented");
 }
 
-function isZodType(value: unknown): value is AnyZodType {
-  if (value !== null && typeof value === "object" && value instanceof ZodType) {
-    return true;
-  }
-  return false;
+function _isZodType(value: unknown): value is AnyZodType {
+  return (
+    value !== null && typeof value === "object" && value instanceof ZodType
+  );
 }
 
-export function createServerRouteHandler<
+type HandlerState<
   Method extends HTTPMethod,
   Path extends URLPathPattern,
   ReturnType extends ValidReturnType,
   PathParams extends ValidPathParams<Path> | undefined,
   QueryParams extends ValidQueryParams | undefined,
   Body extends ValidBody,
-  IsJWTVerificationDisabled extends boolean = false,
->(
-  state: ServerRouteHandler<
-    Method,
-    Path,
-    ReturnType,
-    PathParams,
-    QueryParams,
-    Body,
-    IsJWTVerificationDisabled
-  >["state"],
-): ServerRouteHandler<
+  IsJWTVerificationDisabled extends boolean,
+> = ServerRouteHandler<
   Method,
   Path,
   ReturnType,
@@ -84,130 +112,103 @@ export function createServerRouteHandler<
   QueryParams,
   Body,
   IsJWTVerificationDisabled
-> {
+>["state"];
+
+function _makeBodySchemaSetter<
+  M extends HTTPMethod,
+  P extends URLPathPattern,
+  R extends ValidReturnType,
+  PP extends ValidPathParams<P> | undefined,
+  QP extends ValidQueryParams | undefined,
+  B extends ValidBody,
+  J extends boolean,
+>(
+  state: HandlerState<M, P, R, PP, QP, B, J>,
+): ServerRouteHandler<M, P, R, PP, QP, B, J>["bodySchema"] {
+  // GET methods do not support changing the body schema, so we make an
+  // explicit check for that at the type level and in the implementation.
+  return <NewBodySchema extends ValidBodySchema>(
+    newBodySchema: NewBodySchema,
+  ): BodySchemaResult<M, P, R, PP, QP, NewBodySchema, J> => {
+    if (state.method === "GET") {
+      throw new Error("GET methods do not support changing the body schema");
+    }
+    return createServerRouteHandler({
+      ...state,
+      bodySchema: _isZodType(newBodySchema)
+        ? newBodySchema
+        : object(newBodySchema),
+      // Changing the body schema resets any previously set action.
+      action: actionNotImplemented as HTTPMethodActionFn<
+        PP,
+        QP,
+        z.infer<NewBodySchema>,
+        J,
+        R
+      >,
+    }) as BodySchemaResult<M, P, R, PP, QP, NewBodySchema, J>;
+  };
+}
+
+function _makeQuerySchemaSetter<
+  M extends HTTPMethod,
+  P extends URLPathPattern,
+  R extends ValidReturnType,
+  PP extends ValidPathParams<P> | undefined,
+  QP extends ValidQueryParams | undefined,
+  B extends ValidBody,
+  J extends boolean,
+>(
+  state: HandlerState<M, P, R, PP, QP, B, J>,
+): ServerRouteHandler<M, P, R, PP, QP, B, J>["querySchema"] {
+  return <NewQueryParamsSchemaShape extends ValidQueryParamsSchemaShape<QP>>(
+    newQueryParamsSchemaShape: NewQueryParamsSchemaShape,
+  ) => {
+    return createServerRouteHandler({
+      ...state,
+      // oxlint-disable-next-line typescript/no-explicit-any
+      querySchema: object(newQueryParamsSchemaShape) as any,
+      action: actionNotImplemented as HTTPMethodActionFn<
+        PP,
+        InferredRouteQueryParams<NewQueryParamsSchemaShape>,
+        B,
+        J,
+        R
+      >,
+    });
+  };
+}
+
+/** Creates a chainable MiniServer route handler around immutable state. */
+export function createServerRouteHandler<
+  M extends HTTPMethod,
+  P extends URLPathPattern,
+  R extends ValidReturnType,
+  PP extends ValidPathParams<P> | undefined,
+  QP extends ValidQueryParams | undefined,
+  B extends ValidBody,
+  J extends boolean = false,
+>(
+  state: HandlerState<M, P, R, PP, QP, B, J>,
+): ServerRouteHandler<M, P, R, PP, QP, B, J> {
   return {
     state,
-
-    // GET methods do not support changing the body schema, so we make an
-    // eplicit check for that at the type level and in the implementation.
-    bodySchema: <NewBodySchema extends ValidBodySchema>(
-      newBodySchema: NewBodySchema,
-    ): Method extends "GET"
-      ? never
-      : ServerRouteHandler<
-          Method,
-          Path,
-          ReturnType,
-          PathParams,
-          QueryParams,
-          InferBody<NewBodySchema>,
-          IsJWTVerificationDisabled
-        > => {
-      if (state.method === "GET") {
-        throw new Error("GET methods do not support changing the body schema");
-      }
-
-      return createServerRouteHandler({
-        ...state,
-        bodySchema: isZodType(newBodySchema)
-          ? newBodySchema
-          : object(newBodySchema),
-
-        // if the body schema is changed AFTER we had already set the action,
-        // then we need to reset the action to the not-implemented function
-        action: actionNotImplemented as HTTPMethodActionFn<
-          PathParams,
-          QueryParams,
-          z.infer<NewBodySchema>,
-          IsJWTVerificationDisabled,
-          ReturnType
-        >,
-      }) as Method extends "GET"
-        ? never
-        : ServerRouteHandler<
-            Method,
-            Path,
-            ReturnType,
-            PathParams,
-            QueryParams,
-            InferBody<NewBodySchema>,
-            IsJWTVerificationDisabled
-          >;
-    },
-    querySchema: <
-      NewQueryParamsSchemaShape extends
-        ValidQueryParamsSchemaShape<QueryParams>,
-    >(
-      newQueryParamsSchemaShape: NewQueryParamsSchemaShape,
-    ): ServerRouteHandler<
-      Method,
-      Path,
-      ReturnType,
-      PathParams,
-      InferredRouteQueryParams<NewQueryParamsSchemaShape>,
-      Body,
-      IsJWTVerificationDisabled
-    > => {
-      return createServerRouteHandler({
-        ...state,
-
-        // oxlint-disable-next-line typescript/no-explicit-any
-        querySchema: object(newQueryParamsSchemaShape) as any,
-
-        // if the query schema is changed AFTER we had already set the action,
-        // then we need to reset the action to the not-implemented function
-        action: actionNotImplemented as HTTPMethodActionFn<
-          PathParams,
-          InferredRouteQueryParams<NewQueryParamsSchemaShape>,
-          Body,
-          IsJWTVerificationDisabled,
-          ReturnType
-        >, // reset the action
-      });
-    },
-    disableJWTVerification: (): ServerRouteHandler<
-      Method,
-      Path,
-      ReturnType,
-      PathParams,
-      QueryParams,
-      Body,
-      true
-    > => {
+    bodySchema: _makeBodySchemaSetter(state),
+    querySchema: _makeQuerySchemaSetter(state),
+    disableJWTVerification: () => {
       return createServerRouteHandler({
         ...state,
         isJWTVerificationDisabled: true,
-        action: actionNotImplemented as HTTPMethodActionFn<
-          PathParams,
-          QueryParams,
-          Body,
-          true,
-          ReturnType
-        >, // reset the action
+        action: actionNotImplemented as HTTPMethodActionFn<PP, QP, B, true, R>,
       });
     },
-    action: <NewReturnType extends ValidReturnType>(
-      action: HTTPMethodActionFn<
-        PathParams,
-        QueryParams,
-        Body,
-        IsJWTVerificationDisabled,
-        NewReturnType
-      >,
-    ): ServerRouteHandler<
-      Method,
-      Path,
-      NewReturnType,
-      PathParams,
-      QueryParams,
-      Body,
-      IsJWTVerificationDisabled
-    > => {
+    action: (action) => {
       return createServerRouteHandler({ ...state, action });
     },
   };
 }
 
+/** Creates a default MiniServer route handler for a method and path pattern. */
 export function createDefaultRouteHandler<
   Method extends HTTPMethod,
   Path extends URLPathPattern,
@@ -217,20 +218,12 @@ export function createDefaultRouteHandler<
   method: Method;
   path: Path;
   pathSchema?: ValidPathParamsSchemaShape<PathParams>;
-}): ServerRouteHandler<
-  Method,
-  Path,
-  ReturnType,
-  PathParams,
-  undefined,
-  Method extends "GET" ? undefined : Record<string, never>,
-  false
-> {
+}): DefaultRouteHandler<Method, Path, ReturnType, PathParams> {
   const { method, path, pathSchema } = options;
 
   return createServerRouteHandler({
     method,
-    path: path,
+    path,
     pathParamsSchema: (pathSchema
       ? object(pathSchema)
       : undefined) as ValidPathParamsSchema<PathParams>,
@@ -238,25 +231,17 @@ export function createDefaultRouteHandler<
     bodySchema: (method === "GET"
       ? zUndefined()
       : record(string(), zNever())) as unknown as ZodType<
-      Method extends "GET" ? undefined : Record<string, never>,
+      DefaultBody<Method>,
       // oxlint-disable-next-line typescript/no-explicit-any
       any
     >,
     action: actionNotImplemented as HTTPMethodActionFn<
       AnyValidPathParamsRecord | undefined,
       undefined,
-      Method extends "GET" ? undefined : Record<string, never>,
+      DefaultBody<Method>,
       false,
       ReturnType
     >,
     isJWTVerificationDisabled: false,
-  }) as ServerRouteHandler<
-    Method,
-    Path,
-    ReturnType,
-    PathParams,
-    undefined,
-    Method extends "GET" ? undefined : Record<string, never>,
-    false
-  >;
+  }) as DefaultRouteHandler<Method, Path, ReturnType, PathParams>;
 }

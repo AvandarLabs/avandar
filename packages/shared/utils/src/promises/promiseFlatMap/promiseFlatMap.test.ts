@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 describe("promiseFlatMap", () => {
   it("flattens one level of arrays returned by the callback", async () => {
-    const result = await promiseFlatMap([1, 2, 3], async (n) => {
-      return [n, n * 10];
+    const result = await promiseFlatMap([1, 2, 3], async (num) => {
+      return [num, num * 10];
     });
     expect(result).toEqual([1, 10, 2, 20, 3, 30]);
   });
@@ -17,8 +17,8 @@ describe("promiseFlatMap", () => {
   });
 
   it("accepts sync callbacks that return arrays", async () => {
-    const result = await promiseFlatMap([1, 2], (n) => {
-      return [n, n + 1];
+    const result = await promiseFlatMap([1, 2], (num) => {
+      return [num, num + 1];
     });
     expect(result).toEqual([1, 2, 2, 3]);
   });

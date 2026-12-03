@@ -61,8 +61,8 @@ const _state: { current: ImportJobsState } = {
 const _listeners = new Set<Listener>();
 const _completionWaiters = new Map<DatasetId, Set<(job: ImportJob) => void>>();
 
-function _setState(next: ImportJobsState): void {
-  _state.current = next;
+function _setState(nextState: ImportJobsState): void {
+  _state.current = nextState;
   _listeners.forEach((l) => {
     l();
   });
@@ -156,9 +156,9 @@ export const ImportJobsManager = {
     if (!_state.current.byDatasetId[datasetId]) {
       return;
     }
-    const next = { ..._state.current.byDatasetId };
-    delete next[datasetId];
-    _setState({ byDatasetId: next });
+    const nextByDatasetId = { ..._state.current.byDatasetId };
+    delete nextByDatasetId[datasetId];
+    _setState({ byDatasetId: nextByDatasetId });
   },
 
   /** Returns the job for a dataset, or undefined if none is registered. */

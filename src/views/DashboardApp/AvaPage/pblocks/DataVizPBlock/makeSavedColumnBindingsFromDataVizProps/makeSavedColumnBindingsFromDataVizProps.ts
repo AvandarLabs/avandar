@@ -53,6 +53,11 @@ function _getLocalFilterOutcome({
   };
 }
 
+type MakeSavedColumnBindingsOptions = Readonly<{
+  props: Readonly<DataVizColumnBindingProps>;
+  schema: Readonly<QueryResultColumnBindings>;
+}>;
+
 /**
  * Binds a chart's saved column references, `QueryResult` column names on a
  * version 0 chart or column IDs otherwise, to the column IDs of its query's
@@ -60,13 +65,10 @@ function _getLocalFilterOutcome({
  * name binds to exactly one column. Use it when a saved chart meets its live
  * query, for example to build the bindings it renders with.
  */
-export function makeSavedColumnBindingsFromDataVizProps({
-  props,
-  schema,
-}: Readonly<{
-  props: Readonly<DataVizColumnBindingProps>;
-  schema: Readonly<QueryResultColumnBindings>;
-}>): SavedDataVizColumnBindings {
+export function makeSavedColumnBindingsFromDataVizProps(
+  options: MakeSavedColumnBindingsOptions,
+): SavedDataVizColumnBindings {
+  const { props, schema } = options;
   if (props.columnBindingVersion === 1) {
     return {
       props: { ...props, columnBindings: schema.registry },

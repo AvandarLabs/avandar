@@ -15,7 +15,7 @@ export function HelperPreviewDialog({
   gallery,
   open,
 }: Readonly<Props>): ReactNode {
-  const { previous, next } = gallery;
+  const { previous, nextHelper } = gallery;
   return (
     <AtlasDialog
       title={open.title}
@@ -31,9 +31,9 @@ export function HelperPreviewDialog({
           : undefined
       }
       onNext={
-        next
+        nextHelper
           ? () => {
-              return gallery.openHelper(next.id);
+              return gallery.openHelper(nextHelper.id);
             }
           : undefined
       }

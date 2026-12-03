@@ -1,9 +1,10 @@
 import { Paper } from "@avandar/ui";
-import { Trans, useLingui } from "@lingui/react/macro";
-import { MultiSelect, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Trans } from "@lingui/react/macro";
+import { Stack, Text } from "@mantine/core";
 import { useEffect, useMemo } from "react";
 import { useFilterPBlockAnalytics } from "@/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockAnalytics";
 import { DashboardFilterStateManager } from "@/views/DashboardApp/DashboardFilterStateManager/DashboardFilterStateManager";
+import { FilterPBlockInput } from "./FilterPBlockInput";
 import type { WithPuckProps } from "@puckeditor/core";
 import type { ReactElement } from "react";
 
@@ -53,29 +54,15 @@ function _parseDefaultMulti(raw: string): readonly string[] {
   return _parseOptions(raw);
 }
 
-/** Renders an interactive dashboard filter block. */
-export function FilterPBlock({
-  filterId,
-  label,
-  columnName,
-  mode,
-  optionsRaw,
-  defaultValue,
-  puck,
-}: WithPuckProps<Props>): ReactElement {
-  const { t } = useLingui();
+function useRegisterDashboardFilter(props: WithPuckProps<Props>): void {
+  const { filterId, columnName, label, mode, defaultValue } = props;
   const dispatch = DashboardFilterStateManager.useDispatch();
-  const { filtersById } = DashboardFilterStateManager.useState();
-  const { logFilterChanged, scheduleContainsAnalytics } =
-    useFilterPBlockAnalytics({ filterId, mode, puck });
-
   const operator: "equals" | "in" | "contains" =
     mode === "select_multi"
       ? "in"
       : mode === "contains"
         ? "contains"
         : "equals";
-
   const initialValue = useMemo(() => {
     if (mode === "select_multi") {
       return _parseDefaultMulti(defaultValue);
@@ -103,11 +90,60 @@ export function FilterPBlock({
     },
     [filterId, columnName, label, operator, initialValue, dispatch],
   );
+}
 
-  const filterState = filterId ? filtersById[filterId] : undefined;
+type FilterEntry = NonNullable<
+  ReturnType<typeof DashboardFilterStateManager.useState>["filtersById"][string]
+>;
+
+type FilterPBlockHandlers = {
+  value: FilterEntry["value"];
+  options: readonly string[];
+  onSelectMulti: (value: string[]) => void;
+  onContainsChange: (value: string) => void;
+  onSelectSingle: (value: string | null) => void;
+};
+
+function useFilterPBlockHandlers(
+  props: WithPuckProps<Props>,
+): FilterPBlockHandlers {
+  const dispatch = DashboardFilterStateManager.useDispatch();
+  const { filtersById } = DashboardFilterStateManager.useState();
+  const { logFilterChanged, scheduleContainsAnalytics } =
+    useFilterPBlockAnalytics({
+      filterId: props.filterId,
+      mode: props.mode,
+      puck: props.puck,
+    });
+  useRegisterDashboardFilter(props);
   const options = useMemo(() => {
-    return _parseOptions(optionsRaw);
-  }, [optionsRaw]);
+    return _parseOptions(props.optionsRaw);
+  }, [props.optionsRaw]);
+  return {
+    value: props.filterId ? filtersById[props.filterId]?.value : undefined,
+    options,
+    onSelectMulti: (value: string[]) => {
+      dispatch.setFilterValue({ filterId: props.filterId, value });
+      logFilterChanged(value.length === 0);
+    },
+    onContainsChange: (value: string) => {
+      dispatch.setFilterValue({ filterId: props.filterId, value });
+      scheduleContainsAnalytics(value);
+    },
+    onSelectSingle: (value: string | null) => {
+      dispatch.setFilterValue({
+        filterId: props.filterId,
+        value: value ?? undefined,
+      });
+      logFilterChanged(value === null);
+    },
+  };
+}
+
+/** Renders an interactive dashboard filter block. */
+export function FilterPBlock(props: WithPuckProps<Props>): ReactElement {
+  const { filterId, label, columnName, mode } = props;
+  const handlers = useFilterPBlockHandlers(props);
 
   if (!filterId || !columnName || !label) {
     return (
@@ -128,46 +164,14 @@ export function FilterPBlock({
         <Text size="sm" fw={600} c="neutral.9">
           {label}
         </Text>
-        {mode === "select_multi" ? (
-          <MultiSelect
-            placeholder={t`All`}
-            data={options}
-            clearable
-            searchable
-            value={[...((filterState?.value as readonly string[]) ?? [])]}
-            onChange={(value) => {
-              dispatch.setFilterValue({ filterId, value });
-              logFilterChanged(value.length === 0);
-            }}
-          />
-        ) : mode === "contains" ? (
-          <TextInput
-            placeholder={t`Contains…`}
-            value={(filterState?.value as string) ?? ""}
-            onChange={(event) => {
-              dispatch.setFilterValue({
-                filterId,
-                value: event.currentTarget.value,
-              });
-              scheduleContainsAnalytics(event.currentTarget.value);
-            }}
-          />
-        ) : (
-          <Select
-            placeholder={t`All`}
-            data={options}
-            clearable
-            searchable
-            value={(filterState?.value as string) ?? null}
-            onChange={(value) => {
-              dispatch.setFilterValue({
-                filterId,
-                value: value ?? undefined,
-              });
-              logFilterChanged(value === null);
-            }}
-          />
-        )}
+        <FilterPBlockInput
+          mode={mode}
+          options={handlers.options}
+          value={handlers.value}
+          onSelectMulti={handlers.onSelectMulti}
+          onContainsChange={handlers.onContainsChange}
+          onSelectSingle={handlers.onSelectSingle}
+        />
       </Stack>
     </Paper>
   );

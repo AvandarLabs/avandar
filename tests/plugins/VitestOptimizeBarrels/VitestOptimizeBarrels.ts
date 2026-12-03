@@ -1,98 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import {
+  ALIAS_SPECIFIER_PATTERN,
+  parseBarrelReExports,
+} from "./parseBarrelReExports";
+import type {
+  BarrelExportMap,
+  BarrelExportTarget,
+} from "./parseBarrelReExports";
 import type { Plugin } from "vite";
 
-/** One target entry inside a barrel module's re-export map. */
-export type BarrelExportTarget = {
-  exportKind: "default" | "named";
-  originalName: string;
-  targetPath: string;
-};
-
-/** Lookup from exported symbol name to its direct target module. */
-export type BarrelExportMap = Map<string, BarrelExportTarget>;
-
-const RE_EXPORT_PATTERN = /export\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
-const ALIAS_SPECIFIER_PATTERN = /^(\w+)\s+as\s+(\w+)$/;
-
-function _buildTargetPath(options: {
-  specifier: string;
-  barrelDir: string;
-  aliasPrefixes: Readonly<Record<string, string>>;
-}): string {
-  const { specifier, barrelDir, aliasPrefixes } = options;
-  const matchedAlias = Object.entries(aliasPrefixes).find(([prefix]) => {
-    return specifier.startsWith(prefix);
-  });
-  if (matchedAlias) {
-    const [prefix, targetDir] = matchedAlias;
-    return path.join(targetDir, specifier.slice(prefix.length));
-  }
-  return specifier.startsWith(".")
-    ? path.resolve(barrelDir, specifier)
-    : specifier;
-}
-
-function _parseReExportSpecifier(options: {
-  rawSpecifier: string;
-  targetPath: string;
-}): { exportedName: string; target: BarrelExportTarget } | undefined {
-  const { rawSpecifier, targetPath } = options;
-  const trimmedSpecifier = rawSpecifier.trim();
-  if (trimmedSpecifier === "" || trimmedSpecifier.startsWith("type ")) {
-    return undefined;
-  }
-  const aliasMatch = ALIAS_SPECIFIER_PATTERN.exec(trimmedSpecifier);
-  if (aliasMatch) {
-    const originalName = aliasMatch[1]!;
-    const exportedName = aliasMatch[2]!;
-    return {
-      exportedName,
-      target: {
-        exportKind: originalName === "default" ? "default" : "named",
-        originalName,
-        targetPath,
-      },
-    };
-  }
-  return {
-    exportedName: trimmedSpecifier,
-    target: {
-      exportKind: "named",
-      originalName: trimmedSpecifier,
-      targetPath,
-    },
-  };
-}
-
-function _parseBarrelReExports(
-  options: Readonly<{
-    barrelSource: string;
-    barrelDir: string;
-    aliasPrefixes?: Readonly<Record<string, string>>;
-  }>,
-): BarrelExportMap {
-  const { barrelSource, barrelDir, aliasPrefixes = {} } = options;
-  const exportMap: BarrelExportMap = new Map();
-
-  Array.from(barrelSource.matchAll(RE_EXPORT_PATTERN)).forEach((match) => {
-    const specifierList = match[1] ?? "";
-    const rawFromPath = match[2] ?? "";
-    const targetPath = _buildTargetPath({
-      specifier: rawFromPath,
-      barrelDir,
-      aliasPrefixes,
-    });
-    specifierList.split(",").forEach((rawSpecifier) => {
-      const parsedEntry = _parseReExportSpecifier({ rawSpecifier, targetPath });
-      if (parsedEntry) {
-        exportMap.set(parsedEntry.exportedName, parsedEntry.target);
-      }
-    });
-  });
-
-  return exportMap;
-}
+export type { BarrelExportMap, BarrelExportTarget };
 
 function _escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -225,12 +143,37 @@ function _indentReplacement(options: {
     .join("\n");
 }
 
-function _rewriteBarrelImports(
-  options: Readonly<{
-    code: string;
-    barrelRules: ReadonlyMap<string, ReadonlyMap<string, BarrelExportTarget>>;
-  }>,
-): string | undefined {
+function _replaceBarrelImportMatch(options: {
+  fullMatch: string;
+  linePrefix: string;
+  indent: string;
+  specifierList: string;
+  packageName: string;
+  barrelRules: ReadonlyMap<string, ReadonlyMap<string, BarrelExportTarget>>;
+}): { text: string; changed: boolean } {
+  const {
+    fullMatch,
+    linePrefix,
+    indent,
+    specifierList,
+    packageName,
+    barrelRules,
+  } = options;
+  const exportMap = barrelRules.get(packageName);
+  const replacement = exportMap
+    ? _buildRewrittenStatements({ specifierList, packageName, exportMap })
+    : undefined;
+  if (!replacement) {
+    return { text: fullMatch, changed: false };
+  }
+  const indentedReplacement = _indentReplacement({ replacement, indent });
+  return { text: `${linePrefix}${indentedReplacement}`, changed: true };
+}
+
+function _buildMatchedBarrelImportPattern(options: {
+  code: string;
+  barrelRules: ReadonlyMap<string, ReadonlyMap<string, BarrelExportTarget>>;
+}): RegExp | undefined {
   const { code, barrelRules } = options;
   const matchedPackages = Array.from(barrelRules.keys()).filter(
     (packageName) => {
@@ -243,12 +186,24 @@ function _rewriteBarrelImports(
   if (matchedPackages.length === 0) {
     return undefined;
   }
-
   const packageUnion = matchedPackages.map(_escapeRegExp).join("|");
-  const importPattern = new RegExp(
+  return new RegExp(
     `(^|\\n)([ \\t]*)import\\s*\\{([^}]+)\\}\\s*from\\s*["'](${packageUnion})["']\\s*;?`,
     "g",
   );
+}
+
+function _rewriteBarrelImports(
+  options: Readonly<{
+    code: string;
+    barrelRules: ReadonlyMap<string, ReadonlyMap<string, BarrelExportTarget>>;
+  }>,
+): string | undefined {
+  const { code, barrelRules } = options;
+  const importPattern = _buildMatchedBarrelImportPattern({ code, barrelRules });
+  if (!importPattern) {
+    return undefined;
+  }
 
   let hasChanged = false;
   const rewritten = code.replace(
@@ -260,16 +215,18 @@ function _rewriteBarrelImports(
       specifierList: string,
       packageName: string,
     ) => {
-      const exportMap = barrelRules.get(packageName);
-      const replacement = exportMap
-        ? _buildRewrittenStatements({ specifierList, packageName, exportMap })
-        : undefined;
-      if (!replacement) {
-        return fullMatch;
+      const result = _replaceBarrelImportMatch({
+        fullMatch,
+        linePrefix,
+        indent,
+        specifierList,
+        packageName,
+        barrelRules,
+      });
+      if (result.changed) {
+        hasChanged = true;
       }
-      hasChanged = true;
-      const indentedReplacement = _indentReplacement({ replacement, indent });
-      return `${linePrefix}${indentedReplacement}`;
+      return result.text;
     },
   );
 
@@ -285,7 +242,7 @@ function _loadOptionalBarrel(options: {
   if (!existsSync(barrelFilePath)) {
     return undefined;
   }
-  const parsedExportMap = _parseBarrelReExports({
+  const parsedExportMap = parseBarrelReExports({
     barrelSource: readFileSync(barrelFilePath, "utf-8"),
     barrelDir: path.dirname(barrelFilePath),
     aliasPrefixes,
@@ -366,6 +323,6 @@ function _createPlugin(repoRootDir: string): Plugin {
  */
 export const VitestOptimizeBarrels = {
   createPlugin: _createPlugin,
-  parseBarrelReExports: _parseBarrelReExports,
+  parseBarrelReExports,
   rewriteBarrelImports: _rewriteBarrelImports,
 };

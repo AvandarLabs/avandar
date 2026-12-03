@@ -18,13 +18,9 @@ type Props = {
  * as a draft and saved together, so the dictionary's version moves once per
  * save instead of once per keystroke.
  */
-export function DataDictionarySaveBar({
-  issueCount,
-  isSaving,
-  saveErrorMessage,
-  onDiscard,
-  onSave,
-}: Readonly<Props>): ReactNode {
+export function DataDictionarySaveBar(props: Readonly<Props>): ReactNode {
+  const { issueCount, isSaving, saveErrorMessage, onDiscard, onSave } = props;
+
   return (
     // `data-sticky-action-bar` is what the NUX checklist and toasts clear.
     <div className={css.dataDictionarySaveBar} data-sticky-action-bar>

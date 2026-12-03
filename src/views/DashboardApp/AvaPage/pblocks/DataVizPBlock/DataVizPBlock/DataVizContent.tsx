@@ -34,38 +34,35 @@ type Props = {
   queryErrorMessage: string | undefined;
 };
 
+function _buildEmptyMessage(
+  prompt: string,
+  rawSql: string,
+): ReactElement | undefined {
+  if (prompt.length === 0) {
+    return (
+      <Trans>
+        Add a prompt and generate SQL to configure this visualization.
+      </Trans>
+    );
+  }
+  if (rawSql.trim().length === 0) {
+    return <Trans>Run a query to see results.</Trans>;
+  }
+  return undefined;
+}
+
 /**
  * The block's chart, or the reason there is nothing to chart yet.
  *
  * A missing prompt and an unrun query are different states and get different
  * copy, because the fix differs: write a prompt, or run what you wrote.
  */
-export function DataVizContent({
-  tileId,
-  prompt,
-  rawSql,
-  isLoading,
-  columns,
-  rawColumns,
-  data,
-  dateColumns,
-  displayVizConfig,
-  filterProps,
-  localFilterState,
-  queryErrorMessage,
-}: Readonly<Props>): ReactElement {
-  const emptyMessage =
-    prompt.length === 0 ? (
-      <Trans>
-        Add a prompt and generate SQL to configure this visualization.
-      </Trans>
-    ) : rawSql.trim().length === 0 ? (
-      <Trans>Run a query to see results.</Trans>
-    ) : undefined;
+export function DataVizContent(props: Readonly<Props>): ReactElement {
+  const emptyMessage = _buildEmptyMessage(props.prompt, props.rawSql);
 
   if (emptyMessage !== undefined) {
     return (
-      <Paper withBorder p="md" data-tile-id={tileId}>
+      <Paper withBorder p="md" data-tile-id={props.tileId}>
         <Text c="dimmed" fz="sm">
           {emptyMessage}
         </Text>
@@ -75,7 +72,7 @@ export function DataVizContent({
 
   return (
     <Paper
-      data-tile-id={tileId}
+      data-tile-id={props.tileId}
       withBorder
       p="lg"
       radius="md"
@@ -85,19 +82,22 @@ export function DataVizContent({
       }}
     >
       <Stack gap="sm">
-        <QueryResultsError message={queryErrorMessage} sql={rawSql} />
+        <QueryResultsError
+          message={props.queryErrorMessage}
+          sql={props.rawSql}
+        />
         <DataVizLocalFilters
-          localFilters={filterProps.localFilters}
-          state={localFilterState}
+          localFilters={props.filterProps.localFilters}
+          state={props.localFilterState}
         />
         <Box pos="relative" w="100%" h={420}>
-          <LoadingOverlay visible={isLoading} zIndex={10} />
+          <LoadingOverlay visible={props.isLoading} zIndex={10} />
           <VisualizationContainer
-            rawColumns={rawColumns}
-            columns={columns}
-            data={data}
-            dateColumns={dateColumns}
-            vizConfig={displayVizConfig}
+            rawColumns={props.rawColumns}
+            columns={props.columns}
+            data={props.data}
+            dateColumns={props.dateColumns}
+            vizConfig={props.displayVizConfig}
           />
         </Box>
       </Stack>

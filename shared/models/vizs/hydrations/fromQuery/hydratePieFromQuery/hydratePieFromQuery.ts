@@ -22,26 +22,26 @@ export function hydratePieFromQuery<VConfig extends PieAxesConfig>(
 ): VConfig {
   const { queryColumns } = query;
 
-  let next: VConfig = {
+  let nextConfig: VConfig = {
     ...currVizConfig,
     nameKey: currVizConfig.nameKey,
     valueKey: currVizConfig.valueKey,
   };
 
   if (
-    (next.nameKey === undefined || next.valueKey === undefined) &&
+    (nextConfig.nameKey === undefined || nextConfig.valueKey === undefined) &&
     isNonEmptyArray(queryColumns)
   ) {
-    if (next.valueKey === undefined) {
+    if (nextConfig.valueKey === undefined) {
       const firstNumericCol = queryColumns.find(QueryColumn.isNumeric);
-      next = {
-        ...next,
+      nextConfig = {
+        ...nextConfig,
         valueKey: firstNumericCol ? firstNumericCol.id : undefined,
       };
     }
 
-    if (next.nameKey === undefined) {
-      const valueKey = next.valueKey;
+    if (nextConfig.nameKey === undefined) {
+      const valueKey = nextConfig.valueKey;
       const firstNonNumericCol = queryColumns.find((col) => {
         return !QueryColumn.isNumeric(col) && col.id !== valueKey;
       });
@@ -49,12 +49,12 @@ export function hydratePieFromQuery<VConfig extends PieAxesConfig>(
         return col.id !== valueKey;
       });
       const nameCol = firstNonNumericCol ?? fallbackCol;
-      next = {
-        ...next,
+      nextConfig = {
+        ...nextConfig,
         nameKey: nameCol ? nameCol.id : undefined,
       };
     }
   }
 
-  return next;
+  return nextConfig;
 }

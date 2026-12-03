@@ -19,12 +19,7 @@ export const Route = createFileRoute("/forgot-password")({
   },
 });
 
-/**
- * This is where the user can request a password reset by supplying their email
- * and a password reset link will be sent to their email.
- */
-function ForgotPasswordPage() {
-  const isOnline = useIsOnline();
+function useForgotPasswordForm(isOnline: boolean) {
   const { t } = useLingui();
   const [sendResetPasswordRequest, isResetPasswordPending] = useMutation({
     mutationFn: async (values: { email: string }) => {
@@ -62,6 +57,19 @@ function ForgotPasswordPage() {
     }
     sendResetPasswordRequest(values);
   });
+
+  return { form, onFormSubmit, isResetPasswordPending };
+}
+
+/**
+ * This is where the user can request a password reset by supplying their email
+ * and a password reset link will be sent to their email.
+ */
+function ForgotPasswordPage() {
+  const isOnline = useIsOnline();
+  const { t } = useLingui();
+  const { form, onFormSubmit, isResetPasswordPending } =
+    useForgotPasswordForm(isOnline);
 
   return (
     <AuthLayout

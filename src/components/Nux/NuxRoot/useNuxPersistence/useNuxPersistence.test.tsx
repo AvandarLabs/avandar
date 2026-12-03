@@ -2,6 +2,7 @@ import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useNuxPersistence } from "@/components/Nux/NuxRoot/useNuxPersistence/useNuxPersistence";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
+import { createNuxTestWrapper } from "@/components/Nux/test-helpers/createNuxTestWrapper";
 import { render, screen } from "@/test-utils";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
@@ -23,7 +24,8 @@ vi.mock("@/clients/NuxProgressClient/NuxProgressClient", () => {
   };
 });
 
-function RestartButton(): ReactNode {
+function PersistenceHarness(): ReactNode {
+  useNuxPersistence();
   const dispatch = NuxStateManager.useDispatch();
   return (
     <button
@@ -37,11 +39,6 @@ function RestartButton(): ReactNode {
   );
 }
 
-function PersistenceHarness(): ReactNode {
-  useNuxPersistence();
-  return <RestartButton />;
-}
-
 const HYDRATED_STATE: Partial<NuxAppState> = {
   isHydrated: true,
   progressId: "11111111-1111-4111-8111-111111111111" as NuxProgress.Id,
@@ -53,21 +50,12 @@ const HYDRATED_STATE: Partial<NuxAppState> = {
 function renderHarness(
   stateOverrides: Partial<NuxAppState> = {},
 ): ReturnType<typeof render> {
-  function Wrapper({ children }: { children: ReactNode }): ReactNode {
-    return (
-      <NuxStateManager.Provider
-        initialStateOverrides={
-          {
-            ...HYDRATED_STATE,
-            ...stateOverrides,
-          } as NuxAppState
-        }
-      >
-        {children}
-      </NuxStateManager.Provider>
-    );
-  }
-  return render(<PersistenceHarness />, { wrapper: Wrapper });
+  return render(<PersistenceHarness />, {
+    wrapper: createNuxTestWrapper({
+      ...HYDRATED_STATE,
+      ...stateOverrides,
+    } as NuxAppState),
+  });
 }
 
 describe("useNuxPersistence", () => {

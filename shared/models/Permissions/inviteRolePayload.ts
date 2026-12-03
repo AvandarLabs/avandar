@@ -17,7 +17,7 @@ export type InviteRoleGroupRef = {
  * target matrix and the workspace role-group catalog.
  */
 export function buildWorkspaceInviteRolePayload(
-  matrix: UserAppRolesMatrix,
+  targetRolesMatrix: UserAppRolesMatrix,
   roleGroups: readonly InviteRoleGroupRef[],
 ): {
   roleGroupId: string;
@@ -26,7 +26,7 @@ export function buildWorkspaceInviteRolePayload(
   const match = roleGroups.find((group) => {
     return Permissions.RolesMatrix.areRoleMatricesEqual(
       group.roleMatrix,
-      matrix,
+      targetRolesMatrix,
     );
   });
   const globalViewer = roleGroups.find((g) => {
@@ -46,7 +46,7 @@ export function buildWorkspaceInviteRolePayload(
     roleGroupId: globalViewer.id,
     roleOverrides: Permissions.RolesMatrix.diffBaseMatrixWithOverrides(
       base,
-      matrix,
+      targetRolesMatrix,
     ),
   };
 }

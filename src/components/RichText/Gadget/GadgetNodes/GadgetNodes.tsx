@@ -1,13 +1,10 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
-import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
-import { clsx } from "clsx";
+import { ReactNodeViewRenderer } from "@tiptap/react";
 import { richTextToPlainText } from "$/models/RichTextDocument/RichTextDocument";
-import { GadgetActionsMenu } from "@/components/RichText/Gadget/GadgetActionsMenu/GadgetActionsMenu";
-import { GadgetCard } from "@/components/RichText/Gadget/GadgetCard/GadgetCard";
-import { UnknownGadgetChip } from "@/components/RichText/Gadget/GadgetChip/GadgetChip";
 import { createGadgetRefFromAttrs } from "@/components/RichText/Gadget/GadgetNodes/createGadgetRefFromAttrs";
-import classes from "@/components/RichText/Gadget/GadgetNodes/GadgetNodes.module.css";
+import { GadgetEmbedView } from "@/components/RichText/Gadget/GadgetNodes/GadgetEmbedView";
+import { GadgetLinkView } from "@/components/RichText/Gadget/GadgetNodes/GadgetLinkView";
 import {
   findEmbedInsertRange,
   placeCursorAfterNode,
@@ -16,8 +13,6 @@ import {
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Attribute } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { NodeViewProps } from "@tiptap/react";
-import type { ReactNode } from "react";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -92,59 +87,6 @@ function _readRefFromElement(element: HTMLElement): false | null {
     subId: element.getAttribute("data-sub-id"),
   });
   return ref ? null : false;
-}
-
-function GadgetLinkView({
-  node,
-  editor,
-  getPos,
-  selected,
-}: NodeViewProps): ReactNode {
-  const gadgetRef = createGadgetRefFromAttrs(node.attrs);
-  return (
-    <NodeViewWrapper as="span" className={clsx(selected && classes.selected)}>
-      {gadgetRef ? (
-        <GadgetActionsMenu
-          gadgetRef={gadgetRef}
-          display="link"
-          editor={editor}
-          getPos={getPos}
-        />
-      ) : (
-        <UnknownGadgetChip />
-      )}
-    </NodeViewWrapper>
-  );
-}
-
-function GadgetEmbedView({
-  node,
-  editor,
-  getPos,
-  selected,
-}: NodeViewProps): ReactNode {
-  const gadgetRef = createGadgetRefFromAttrs(node.attrs);
-  return (
-    <NodeViewWrapper
-      className={clsx(classes.embed, selected && classes.selected)}
-    >
-      {gadgetRef ? (
-        <GadgetCard
-          gadgetRef={gadgetRef}
-          menu={
-            <GadgetActionsMenu
-              gadgetRef={gadgetRef}
-              display="embed"
-              editor={editor}
-              getPos={getPos}
-            />
-          }
-        />
-      ) : (
-        <UnknownGadgetChip />
-      )}
-    </NodeViewWrapper>
-  );
 }
 
 /**

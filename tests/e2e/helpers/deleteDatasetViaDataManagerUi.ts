@@ -4,6 +4,46 @@ import { LONG_WAIT } from "./timeouts";
 import type { Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+async function _waitForDatasetDeletionCleanup(options: {
+  admin: SupabaseClient;
+  datasetId: string;
+  workspaceId: string;
+}): Promise<void> {
+  const { admin, datasetId, workspaceId } = options;
+
+  await expect
+    .poll(
+      async () => {
+        const { data, error } = await admin
+          .from("datasets")
+          .select("id")
+          .eq("id", datasetId)
+          .maybeSingle();
+
+        if (error) {
+          throw new Error(`dataset lookup failed: ${error.message}`);
+        }
+
+        return data === null;
+      },
+      { timeout: LONG_WAIT },
+    )
+    .toBe(true);
+
+  await expect
+    .poll(
+      async () => {
+        return !(await isDatasetParquetInStorage({
+          supabaseAdminClient: admin,
+          workspaceId,
+          datasetId,
+        }));
+      },
+      { timeout: LONG_WAIT },
+    )
+    .toBe(true);
+}
+
 /**
  * Deletes the dataset on the current Data Manager metadata page through the
  * header's overflow menu, confirms the modal, then verifies redirect to the
@@ -44,36 +84,5 @@ export async function deleteDatasetViaDataManagerUiAndVerify(options: {
 
   // Deletion success is verified via DB and storage polls below. The Mantine
   // toast auto-dismisses and can be buried under stacked import notifications.
-
-  await expect
-    .poll(
-      async () => {
-        const { data, error } = await admin
-          .from("datasets")
-          .select("id")
-          .eq("id", datasetId)
-          .maybeSingle();
-
-        if (error) {
-          throw new Error(`dataset lookup failed: ${error.message}`);
-        }
-
-        return data === null;
-      },
-      { timeout: LONG_WAIT },
-    )
-    .toBe(true);
-
-  await expect
-    .poll(
-      async () => {
-        return !(await isDatasetParquetInStorage({
-          supabaseAdminClient: admin,
-          workspaceId,
-          datasetId,
-        }));
-      },
-      { timeout: LONG_WAIT },
-    )
-    .toBe(true);
+  await _waitForDatasetDeletionCleanup({ admin, datasetId, workspaceId });
 }

@@ -75,7 +75,7 @@ test.describe("record status", () => {
         supabaseAdminClient: e2eViewerMembership.admin,
         workspaceId: e2eViewerMembership.workspaceId,
         viewerUserId: e2eViewerMembership.viewerUserId,
-        matrix: {
+        rolesMatrix: {
           ...Permissions.RolesMatrix.Builtins.GlobalViewer,
           case_records: "editor",
         },

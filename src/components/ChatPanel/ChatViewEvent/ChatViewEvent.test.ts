@@ -82,14 +82,14 @@ describe("ChatViewEvent", () => {
   });
 
   it("appends a trailing view event when the snapshot is new", () => {
-    const next = ChatViewEvent.applyToMessages({
+    const nextMessages = ChatViewEvent.applyToMessages({
       messages: [],
       snapshot: EXPLORER,
     });
-    expect(next).toHaveLength(1);
-    expect(next[0]?.content).toBe(ChatViewEvent.format(EXPLORER));
-    expect(next[0]?.metadata).toEqual(ChatViewEvent.metadata);
-    expect(next[0]?.role).toBe("user");
+    expect(nextMessages).toHaveLength(1);
+    expect(nextMessages[0]?.content).toBe(ChatViewEvent.format(EXPLORER));
+    expect(nextMessages[0]?.metadata).toEqual(ChatViewEvent.metadata);
+    expect(nextMessages[0]?.role).toBe("user");
   });
 
   it("replaces a trailing view event instead of stacking", () => {
@@ -122,12 +122,12 @@ describe("ChatViewEvent", () => {
       ...ChatViewEvent.applyToMessages({ messages: [], snapshot: EXPLORER }),
       { role: "user", content: "count rows" },
     ];
-    const next = ChatViewEvent.applyToMessages({
+    const nextMessages = ChatViewEvent.applyToMessages({
       messages: withUser,
       snapshot: DASHBOARD,
     });
-    expect(next).toHaveLength(3);
-    expect(next[2]?.content).toBe(ChatViewEvent.format(DASHBOARD));
+    expect(nextMessages).toHaveLength(3);
+    expect(nextMessages[2]?.content).toBe(ChatViewEvent.format(DASHBOARD));
   });
 
   it("hides the case id in a case route, keeping the case type", () => {

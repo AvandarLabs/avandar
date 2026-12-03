@@ -181,6 +181,24 @@ function _createCoreListeners({
   );
 }
 
+function _reportStaleEntries({
+  context,
+  program,
+  appRelativeFile,
+  allowlist,
+  reportedKeys,
+}) {
+  allowlist.forEach((key) => {
+    if (key.startsWith(`${appRelativeFile}#`) && !reportedKeys.has(key)) {
+      context.report({
+        node: program,
+        messageId: "stale",
+        data: { key, maxLines: MAX_LINES_OPTIONS.max },
+      });
+    }
+  });
+}
+
 /** Wraps the core rule so allowlisted functions pass and stale ones fail. */
 function _createRatchetRule(allowlist) {
   return {
@@ -211,17 +229,12 @@ function _createRatchetRule(allowlist) {
       return {
         ...coreListeners,
         "Program:exit": (program) => {
-          allowlist.forEach((key) => {
-            if (
-              key.startsWith(`${appRelativeFile}#`) &&
-              !reportedKeys.has(key)
-            ) {
-              context.report({
-                node: program,
-                messageId: "stale",
-                data: { key, maxLines: MAX_LINES_OPTIONS.max },
-              });
-            }
+          _reportStaleEntries({
+            context,
+            program,
+            appRelativeFile,
+            allowlist,
+            reportedKeys,
           });
         },
       };

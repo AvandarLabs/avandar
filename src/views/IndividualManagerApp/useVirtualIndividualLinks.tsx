@@ -111,37 +111,26 @@ function _makeVirtualLink(
   };
 }
 
-/**
- * Virtualized nav rows for a case type's records, each marked with its
- * status color, plus the trailing loader row while another page exists.
- *
- * Attach `parentRef` to the element the list scrolls inside.
- */
-export function useVirtualIndividualLinks(options: Readonly<Options>): {
-  parentRef: RefObject<HTMLDivElement | null>;
-  individualLinks: VirtualIndividualLink[];
-  listHeight: number;
-} {
-  const { allIndividuals, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    options;
-  const { t } = useLingui();
-  const workspace = useCurrentWorkspace();
-  const parentRef = useRef<HTMLDivElement | null>(null);
-  const rowVirtualizer = useVirtualizer({
-    count: hasNextPage ? allIndividuals.length + 1 : allIndividuals.length,
-    getScrollElement: () => {
-      return parentRef.current;
-    },
-    estimateSize: constant(ROW_HEIGHT_PX),
-    overscan: 5,
-  });
-  const virtualRows = rowVirtualizer.getVirtualItems();
+function useFetchNextPageOnScrollEnd(options: {
+  virtualRows: ReadonlyArray<{ index: number }>;
+  totalLoaded: number;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => unknown;
+}): void {
+  const {
+    virtualRows,
+    totalLoaded,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = options;
 
   useEffect(() => {
     const lastItem = virtualRows[virtualRows.length - 1];
     if (
       lastItem &&
-      lastItem.index >= allIndividuals.length - 1 &&
+      lastItem.index >= totalLoaded - 1 &&
       hasNextPage &&
       !isFetchingNextPage
     ) {
@@ -149,14 +138,22 @@ export function useVirtualIndividualLinks(options: Readonly<Options>): {
     }
   }, [
     virtualRows,
-    allIndividuals.length,
+    totalLoaded,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
   ]);
+}
 
-  const { concept, statusesById, membersById } = options;
-  const individualLinks = useMemo(() => {
+function useVirtualLinkItems(
+  virtualRows: ReadonlyArray<{ index: number; size: number; start: number }>,
+  options: Readonly<Options>,
+): VirtualIndividualLink[] {
+  const { t } = useLingui();
+  const workspace = useCurrentWorkspace();
+  const { allIndividuals, concept, statusesById, membersById } = options;
+
+  return useMemo(() => {
     return virtualRows.map((virtualRow) => {
       return _makeVirtualLink({
         virtualRow,
@@ -179,6 +176,40 @@ export function useVirtualIndividualLinks(options: Readonly<Options>): {
     workspace.slug,
     t,
   ]);
+}
+
+/**
+ * Virtualized nav rows for a case type's records, each marked with its
+ * status color, plus the trailing loader row while another page exists.
+ *
+ * Attach `parentRef` to the element the list scrolls inside.
+ */
+export function useVirtualIndividualLinks(options: Readonly<Options>): {
+  parentRef: RefObject<HTMLDivElement | null>;
+  individualLinks: VirtualIndividualLink[];
+  listHeight: number;
+} {
+  const { allIndividuals, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    options;
+  const parentRef = useRef<HTMLDivElement | null>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: hasNextPage ? allIndividuals.length + 1 : allIndividuals.length,
+    getScrollElement: () => {
+      return parentRef.current;
+    },
+    estimateSize: constant(ROW_HEIGHT_PX),
+    overscan: 5,
+  });
+  const virtualRows = rowVirtualizer.getVirtualItems();
+
+  useFetchNextPageOnScrollEnd({
+    virtualRows,
+    totalLoaded: allIndividuals.length,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  });
+  const individualLinks = useVirtualLinkItems(virtualRows, options);
 
   return {
     parentRef,

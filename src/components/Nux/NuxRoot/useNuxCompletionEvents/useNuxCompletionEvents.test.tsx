@@ -4,6 +4,7 @@ import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { useNuxCompletionEvents } from "@/components/Nux/NuxRoot/useNuxCompletionEvents/useNuxCompletionEvents";
 import { INITIAL_NUX_STATE } from "@/components/Nux/NuxStateManager/initialNuxState";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
+import { createNuxTestWrapper } from "@/components/Nux/test-helpers/createNuxTestWrapper";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { render, screen } from "@/test-utils";
 import type { NuxAppState } from "@/components/Nux/NuxStateManager/NuxAppState.types";
@@ -41,6 +42,9 @@ function CompletionHarness(): ReactNode {
         {state.recentDashboardId ?? ""}
       </div>
       <div data-testid="active-milestone">{state.activeMilestoneKey ?? ""}</div>
+      <div data-testid="panel-expanded">
+        {state.isPanelExpanded ? "yes" : "no"}
+      </div>
     </>
   );
 }
@@ -48,23 +52,16 @@ function CompletionHarness(): ReactNode {
 function renderHarness(
   stateOverrides: Partial<NuxAppState> = {},
 ): ReturnType<typeof render> {
-  function Wrapper({ children }: { children: ReactNode }): ReactNode {
-    return (
-      <NuxStateManager.Provider
-        initialStateOverrides={{
-          ...INITIAL_NUX_STATE,
-          isHydrated: true,
-          status: "in_progress",
-          activeMilestoneKey: "run_query",
-          isPanelExpanded: true,
-          ...stateOverrides,
-        }}
-      >
-        {children}
-      </NuxStateManager.Provider>
-    );
-  }
-  return render(<CompletionHarness />, { wrapper: Wrapper });
+  return render(<CompletionHarness />, {
+    wrapper: createNuxTestWrapper({
+      ...INITIAL_NUX_STATE,
+      isHydrated: true,
+      status: "in_progress",
+      activeMilestoneKey: "run_query",
+      isPanelExpanded: true,
+      ...stateOverrides,
+    }),
+  });
 }
 
 beforeEach(() => {
@@ -168,45 +165,19 @@ describe("useNuxCompletionEvents", () => {
   });
 
   it("closes the add_dataset payoff when dataset.summaryOpened lands", () => {
-    function MilestoneProbe(): ReactNode {
-      useNuxCompletionEvents();
-      const state = NuxStateManager.useState();
-      return (
-        <>
-          <div data-testid="milestone">
-            {state.activeMilestoneKey ?? "none"}
-          </div>
-          <div data-testid="panel-expanded">
-            {state.isPanelExpanded ? "yes" : "no"}
-          </div>
-        </>
-      );
-    }
-    function Wrapper({ children }: { children: ReactNode }): ReactNode {
-      return (
-        <NuxStateManager.Provider
-          initialStateOverrides={{
-            ...INITIAL_NUX_STATE,
-            isHydrated: true,
-            status: "in_progress",
-            completedMilestones: ["add_dataset"],
-            activeMilestoneKey: "add_dataset",
-            activeStepIndex: 2,
-            isPanelExpanded: true,
-            recentDatasetId: "ds1",
-          }}
-        >
-          {children}
-        </NuxStateManager.Provider>
-      );
-    }
-    render(<MilestoneProbe />, { wrapper: Wrapper });
+    renderHarness({
+      completedMilestones: ["add_dataset"],
+      activeMilestoneKey: "add_dataset",
+      activeStepIndex: 2,
+      isPanelExpanded: true,
+      recentDatasetId: "ds1",
+    });
 
     act(() => {
       NuxEvents.emit("dataset.summaryOpened", { datasetId: "ds1" });
     });
 
-    expect(screen.getByTestId("milestone")).toHaveTextContent("none");
+    expect(screen.getByTestId("active-milestone")).toHaveTextContent("");
     expect(screen.getByTestId("panel-expanded")).toHaveTextContent("yes");
   });
 });

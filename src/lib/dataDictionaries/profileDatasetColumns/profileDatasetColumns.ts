@@ -36,33 +36,26 @@ async function _readValueRows(
   return result.data;
 }
 
-/**
- * Profiles one dataset's columns on this device through the QETL query
- * layer, so it works for any dataset the workspace can query, offline-only
- * ones included. Rows stay in DuckDB; only counts, ranges, and the values
- * of short columns come back. Used when a dictionary is learned from
- * datasets. With `readsRawValues`, a converted dataset is read as stored,
- * which is what matching it against dictionaries needs.
- */
-export async function profileDatasetColumns(
+type ProfileDatasetColumnsOptions = {
+  workspaceId: Workspace.Id;
+  dataset: Readonly<{ id: Dataset.Id; name: string }>;
+  columns: readonly ProfiledColumn[];
+  /**
+   * Read the values as stored, through the dataset's raw-values view,
+   * rather than as its conversions show them.
+   */
+  readsRawValues?: boolean;
+};
+
+async function _readSummaryRow(
   options: Readonly<{
     workspaceId: Workspace.Id;
-    dataset: Readonly<{ id: Dataset.Id; name: string }>;
+    dataset: Readonly<{ id: Dataset.Id }>;
     columns: readonly ProfiledColumn[];
-    /**
-     * Read the values as stored, through the dataset's raw-values view,
-     * rather than as its conversions show them.
-     */
-    readsRawValues?: boolean;
+    relationName: string;
   }>,
-): Promise<ColumnProfile.T[]> {
-  const { workspaceId, dataset, columns } = options;
-  if (columns.length === 0) {
-    return [];
-  }
-  const relationName = options.readsRawValues
-    ? getRawValuesViewName(dataset.id)
-    : dataset.id;
+): Promise<Record<string, unknown>> {
+  const { workspaceId, dataset, columns, relationName } = options;
   const summary = await WorkspaceQuerySession.runQuery({
     workspaceId,
     neededColumnsByDatasetId: {
@@ -74,7 +67,33 @@ export async function profileDatasetColumns(
       columns,
     }),
   });
-  const summaryRow = summary.data[0] ?? {};
+  return summary.data[0] ?? {};
+}
+
+/**
+ * Profiles one dataset's columns on this device through the QETL query
+ * layer, so it works for any dataset the workspace can query, offline-only
+ * ones included. Rows stay in DuckDB; only counts, ranges, and the values
+ * of short columns come back. Used when a dictionary is learned from
+ * datasets. With `readsRawValues`, a converted dataset is read as stored,
+ * which is what matching it against dictionaries needs.
+ */
+export async function profileDatasetColumns(
+  options: Readonly<ProfileDatasetColumnsOptions>,
+): Promise<ColumnProfile.T[]> {
+  const { workspaceId, dataset, columns } = options;
+  if (columns.length === 0) {
+    return [];
+  }
+  const relationName = options.readsRawValues
+    ? getRawValuesViewName(dataset.id)
+    : dataset.id;
+  const summaryRow = await _readSummaryRow({
+    workspaceId,
+    dataset,
+    columns,
+    relationName,
+  });
   const listedColumnIndexes = ColumnProfileSql.getListedColumnIndexes({
     columns,
     summaryRow,

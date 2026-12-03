@@ -6,22 +6,22 @@ import type { Brand } from "@avandar/utils";
  * On web this wraps the Supabase JS client. On desktop this is an IPC client
  * that talks to bun:sqlite in the Bun main process.
  */
-export interface RdbClient {
+export type RdbClient = {
   query<TRow>(model: ModelName, filter: RdbFilter): Promise<readonly TRow[]>;
   upsert<TRow>(model: ModelName, row: TRow): Promise<TRow>;
   delete(model: ModelName, id: string): Promise<void>;
   transaction<TResult>(fn: (tx: RdbTx) => Promise<TResult>): Promise<TResult>;
-}
+};
 
 /**
  * Transaction handle. Same surface as {@link RdbClient} minus the nested
  * `transaction` call (transactions don't nest).
  */
-export interface RdbTx {
+export type RdbTx = {
   query<TRow>(model: ModelName, filter: Readonly<RdbFilter>): Promise<TRow[]>;
   upsert<TRow>(model: ModelName, row: TRow): Promise<TRow>;
   delete(model: ModelName, id: string): Promise<void>;
-}
+};
 
 /**
  * Branded model identifier. Use {@link asModelName} to construct.

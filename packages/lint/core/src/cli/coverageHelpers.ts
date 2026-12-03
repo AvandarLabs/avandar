@@ -168,6 +168,49 @@ async function _probeOutcome({
   }
 }
 
+async function _getRuleOutcomes({
+  rule,
+  language,
+  path,
+  probes,
+  cwd,
+}: Readonly<{
+  rule: CatalogRule;
+  language: string;
+  path: string;
+  probes: readonly CoverageProbe[];
+  cwd: string;
+}>): Promise<CoverageOutcome[]> {
+  const base: CoverageOutcome = {
+    ruleId: rule.id,
+    language,
+    path,
+    capability: "all",
+    state: "fallback",
+    operational: true,
+  };
+  if (language !== "unknown" && !rule.applicability.includes(language)) {
+    return [{ ...base, state: "not-applicable" as const }];
+  }
+  const matching = probes.filter((probe) => {
+    return probe.ruleId === rule.id && probe.language === language;
+  });
+  if (!matching.length) {
+    return [
+      {
+        ...base,
+        recovery:
+          "Install and enable an integration-tested engine for this rule, language, and capability. Run fallback review meanwhile.",
+      },
+    ];
+  }
+  return Promise.all(
+    matching.map((probe) => {
+      return _probeOutcome({ base, probe, cwd, rule });
+    }),
+  );
+}
+
 async function _getOutcomes({
   path,
   catalog,
@@ -180,40 +223,8 @@ async function _getOutcomes({
       .filter((rule) => {
         return rule.repair !== "judgment";
       })
-      .map(async (rule) => {
-        const base: CoverageOutcome = {
-          ruleId: rule.id,
-          language,
-          path,
-          capability: "all",
-          state: "fallback",
-          operational: true,
-        };
-        if (language !== "unknown" && !rule.applicability.includes(language)) {
-          return [{ ...base, state: "not-applicable" as const }];
-        }
-        const matching = probes.filter((probe) => {
-          return probe.ruleId === rule.id && probe.language === language;
-        });
-        if (!matching.length) {
-          return [
-            {
-              ...base,
-              recovery:
-                "Install and enable an integration-tested engine for this rule, language, and capability. Run fallback review meanwhile.",
-            },
-          ];
-        }
-        return Promise.all(
-          matching.map((probe) => {
-            return _probeOutcome({
-              base: base,
-              probe: probe,
-              cwd: cwd,
-              rule: rule,
-            });
-          }),
-        );
+      .map((rule) => {
+        return _getRuleOutcomes({ rule, language, path, probes, cwd });
       }),
   );
   return outcomes.flat();

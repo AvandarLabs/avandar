@@ -14,7 +14,7 @@ import { useShareableDashboardLimit } from "@/views/DashboardApp/DashboardShareM
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ShareResourcePublishing } from "@/components/permissions/ShareResourceModal/ShareResourceModal.types";
 import type { ShareableDashboardLimit } from "@/views/DashboardApp/DashboardShareModal/useShareableDashboardLimit/useShareableDashboardLimit";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 type PublishingControl = ReturnType<typeof useDashboardPublishingControl>;
 
@@ -157,19 +157,21 @@ function _getPublishingProps(
   };
 }
 
-/**
- * The dashboard flavour of the share modal: the resource-generic modal plus
- * the publishing section it renders for dashboards only.
- *
- * Only publishing is gated on unsaved changes and connectivity; sharing itself
- * keeps working, because a share write touches no snapshot.
- */
-export function DashboardShareModal({
-  dashboard,
-  hasUnsavedChanges,
-  onClose,
-}: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
+type DashboardShareModalState = {
+  canPublishPublicly: boolean;
+  canManageShares: boolean;
+  isLoadingRole: boolean;
+  isUpgradeModalOpened: boolean;
+  setIsUpgradeModalOpened: Dispatch<SetStateAction<boolean>>;
+  publishing: PublishingControl;
+  limit: ShareableDashboardLimit;
+  blocked: PublishBlockedReason;
+};
+
+function useDashboardShareModalState(
+  options: Readonly<{ dashboard: Dashboard.T; hasUnsavedChanges: boolean }>,
+): DashboardShareModalState {
+  const { dashboard, hasUnsavedChanges } = options;
   const offline = useOfflineGate();
   const canPublishPublicly = useHasPermission(
     "dashboards__can_publish_publicly",
@@ -207,6 +209,32 @@ export function DashboardShareModal({
     limit,
     publishing,
   });
+  return {
+    canPublishPublicly,
+    canManageShares,
+    isLoadingRole,
+    isUpgradeModalOpened,
+    setIsUpgradeModalOpened,
+    publishing,
+    limit,
+    blocked,
+  };
+}
+
+/**
+ * The dashboard flavour of the share modal: the resource-generic modal plus
+ * the publishing section it renders for dashboards only.
+ *
+ * Only publishing is gated on unsaved changes and connectivity; sharing itself
+ * keeps working, because a share write touches no snapshot.
+ */
+export function DashboardShareModal({
+  dashboard,
+  hasUnsavedChanges,
+  onClose,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const state = useDashboardShareModalState({ dashboard, hasUnsavedChanges });
 
   // "Not an admin" and "we have not asked yet" are different answers, and
   // `canManageShares` collapses them into `false`. Rendering on the unknown
@@ -214,33 +242,33 @@ export function DashboardShareModal({
   // the role RPC lands, which reads as the modal changing its mind about what
   // the user is allowed to do. This is the same line `ShareResourceModal`
   // shows while its own lookups are in flight.
-  if (isLoadingRole) {
+  if (state.isLoadingRole) {
     return <SharingSettingsLoading />;
   }
 
   return (
     <>
       <ShareableLimitReachedModal
-        subscription={limit.subscription}
-        isOpened={isUpgradeModalOpened}
+        subscription={state.limit.subscription}
+        isOpened={state.isUpgradeModalOpened}
         onClose={() => {
-          setIsUpgradeModalOpened(false);
+          state.setIsUpgradeModalOpened(false);
         }}
       />
       <ShareResourceModal
         resourceName={dashboard.name}
         resourceType="dashboard"
         resourceId={dashboard.id}
-        canManageShares={canManageShares}
+        canManageShares={state.canManageShares}
         onClose={onClose}
         publishing={_getPublishingProps({
-          publishing,
-          blocked,
-          publicOptionDisabledReason: canPublishPublicly
+          publishing: state.publishing,
+          blocked: state.blocked,
+          publicOptionDisabledReason: state.canPublishPublicly
             ? undefined
             : t`Only workspace admins can publish to the web.`,
           onUpgrade: () => {
-            setIsUpgradeModalOpened(true);
+            state.setIsUpgradeModalOpened(true);
           },
         })}
       />

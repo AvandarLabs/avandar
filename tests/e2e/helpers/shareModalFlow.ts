@@ -168,9 +168,11 @@ export async function expectShareSummaryText(
     name: "Share summary",
   });
   await expect(summary).toBeVisible({ timeout: MEDIUM_WAIT });
-  for (const substring of substrings) {
-    await expect(summary).toContainText(substring, { timeout: MEDIUM_WAIT });
-  }
+  await Promise.all(
+    substrings.map((substring) => {
+      return expect(summary).toContainText(substring, { timeout: MEDIUM_WAIT });
+    }),
+  );
 }
 
 /**

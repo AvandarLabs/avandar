@@ -288,13 +288,13 @@ function fitToPromptBudget(texts: readonly string[]): {
   const isKept: boolean[] = [];
   let usedChars = 0;
   let hiddenCount = 0;
-  for (const text of texts) {
+  texts.forEach((text) => {
     usedChars += text.length;
     const fits =
       text === "" || (hiddenCount === 0 && usedChars <= MAX_PROMPT_CODES_CHARS);
     isKept.push(fits);
     hiddenCount += fits ? 0 : 1;
-  }
+  });
   return { isKept, hiddenCount };
 }
 

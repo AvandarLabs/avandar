@@ -37,11 +37,46 @@ type DatasetImportFormState = {
   onSubmit: FormEventHandler<HTMLFormElement>;
 };
 
+function useDatasetImportFieldProps(
+  validation: ReturnType<typeof useDatasetImportValidation>,
+): DatasetImportFieldsProps {
+  const { t } = useLingui();
+  return {
+    ...validation,
+    nameLabel: t`Dataset name`,
+    namePlaceholder: t`Enter a name for this dataset`,
+    descriptionLabel: t`Description`,
+    descriptionPlaceholder: t`What is in this dataset?`,
+  };
+}
+
+function _buildActionProps(input: {
+  options: Readonly<DatasetImportFormStateOptions>;
+  copy: ReturnType<typeof useDatasetImportCopy>;
+  isOfflineBlocked: boolean;
+  isSavePending: boolean;
+  validation: ReturnType<typeof useDatasetImportValidation>;
+}): DatasetImportActionsProps {
+  const { options } = input;
+  return {
+    copy: input.copy,
+    dataSourceMetadata: options.dataSourceMetadata,
+    // Saving a PDF with no region picked would write an empty dataset.
+    disableSubmit:
+      options.disableSubmit ||
+      isPdfAwaitingSelection(options.dataSourceMetadata),
+    isOfflineBlocked: input.isOfflineBlocked,
+    isSavePending: input.isSavePending,
+    onDataSourceMetadataChange: options.onDataSourceMetadataChange,
+    validation: input.validation,
+  };
+}
+
 function useDatasetImportFormState(
   options: Readonly<DatasetImportFormStateOptions>,
 ): DatasetImportFormState {
-  const { t } = useLingui();
   const validation = useDatasetImportValidation(options.initialDatasetName);
+  const fieldProps = useDatasetImportFieldProps(validation);
   const columns = useImportedColumns(options.dataSourceMetadata);
   const [saveDataset, isSavePending] = useSaveDataset({
     onAfterSave: options.onAfterSave,
@@ -57,13 +92,7 @@ function useDatasetImportFormState(
   });
 
   return {
-    fieldProps: {
-      ...validation,
-      nameLabel: t`Dataset name`,
-      namePlaceholder: t`Enter a name for this dataset`,
-      descriptionLabel: t`Description`,
-      descriptionPlaceholder: t`What is in this dataset?`,
-    },
+    fieldProps,
     feedbackProps: {
       columns,
       copy,
@@ -78,24 +107,15 @@ function useDatasetImportFormState(
       offline.guard((values) => {
         saveDataset({ ...values, ...options.dataSourceMetadata });
       }),
-      (errors) => {
-        return validation.onValidationFailure(errors);
-      },
+      validation.onValidationFailure,
     ),
-    actionProps: {
+    actionProps: _buildActionProps({
+      options,
       copy,
-      dataSourceMetadata: options.dataSourceMetadata,
-      // Saving a PDF with no region picked would write a dataset with no
-      // columns and no rows, so the button stays disabled until there is
-      // something to save.
-      disableSubmit:
-        options.disableSubmit ||
-        isPdfAwaitingSelection(options.dataSourceMetadata),
       isOfflineBlocked: offline.isBlocked,
       isSavePending,
-      onDataSourceMetadataChange: options.onDataSourceMetadataChange,
       validation,
-    },
+    }),
   };
 }
 

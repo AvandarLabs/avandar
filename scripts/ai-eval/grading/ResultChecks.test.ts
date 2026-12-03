@@ -112,3 +112,25 @@ describe("ResultChecks.hasKeySet", () => {
     expect(ResultChecks.hasKeySet(result, ["Ohio"]).pass).toBe(false);
   });
 });
+
+describe("ResultChecks.anyOf", () => {
+  it("observes alternatives appended during traversal and stops at the first pass", () => {
+    const visited: string[] = [];
+    const verdicts: Array<() => { pass: boolean; detail: string }> = [
+      () => {
+        visited.push("first");
+        verdicts.push(() => {
+          visited.push("appended");
+          return { pass: true, detail: "matched appended" };
+        });
+        return { pass: false, detail: "first failed" };
+      },
+    ];
+
+    expect(ResultChecks.anyOf(verdicts)).toEqual({
+      pass: true,
+      detail: "matched appended",
+    });
+    expect(visited).toEqual(["first", "appended"]);
+  });
+});

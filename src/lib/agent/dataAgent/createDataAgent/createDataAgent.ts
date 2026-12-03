@@ -19,80 +19,30 @@ import {
   beginDataAgentRun,
   createDataAgentRunState,
 } from "@/lib/agent/dataAgent/DataAgentRunState";
-import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
-import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
-import type { RunPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
-import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
+import type {
+  CreateDataAgentOptions,
+  DataAgent,
+  DataAgentReply,
+  DataAgentReplyFailure,
+  DataAgentUsage,
+} from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
-import type {
-  AgentEvent,
-  StreamFn,
-  ThinkingLevel,
-} from "@earendil-works/pi-agent-core";
-import type {
-  Api,
-  AssistantMessage,
-  Model,
-  Usage,
-} from "@earendil-works/pi-ai";
+import type { AgentEvent } from "@earendil-works/pi-agent-core";
+import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
+
+export type {
+  CreateDataAgentOptions,
+  DataAgent,
+  DataAgentModelChoice,
+  DataAgentModelPolicy,
+  DataAgentReply,
+  DataAgentReplyFailure,
+  DataAgentUsage,
+} from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 
 /** Model requests per user message, after which the agent stops. */
 const MAX_MODEL_TURNS_PER_ANSWER = 6;
-
-/** A model and how hard it should think. */
-export type DataAgentModelChoice = {
-  model: Model<Api>;
-  thinkingLevel: ThinkingLevel;
-};
-
-/**
- * Which models answer. `primary` answers first; `escalation`, when set, takes
- * over for the rest of an answer after a query fails or finds nothing.
- */
-export type DataAgentModelPolicy = {
-  primary: DataAgentModelChoice;
-  escalation?: DataAgentModelChoice;
-};
-
-/** Tokens and billed cost of the model calls behind one answer. */
-export type DataAgentUsage = {
-  calls: number;
-  inputTokens: number;
-  cachedInputTokens: number;
-  outputTokens: number;
-  reasoningTokens: number;
-  cost: number;
-};
-
-/**
- * Why an answer has no text of its own. The code that shows the reply
- * writes the words, in the user's language.
- *
- * - `chart_not_built`: a chart's query kept failing until the query cap.
- */
-export type DataAgentReplyFailure = "chart_not_built";
-
-/** What one user message produced. */
-export type DataAgentReply = {
-  /**
-   * The text to show: the model's reply, or the query summary. Empty when
-   * `failure` is set.
-   */
-  text: string;
-  /** Set when the answer failed in a way the reader must be told. */
-  failure?: DataAgentReplyFailure;
-  state: DataAgentRunState;
-  usage: DataAgentUsage;
-  /** Models that answered, in order. */
-  modelIds: string[];
-};
-
-/** A data agent bound to one conversation. */
-export type DataAgent = {
-  agent: Agent;
-  ask: (message: string) => Promise<DataAgentReply>;
-};
 
 /** The usage of an answer before any model call. */
 const EMPTY_USAGE: DataAgentUsage = {
@@ -347,50 +297,6 @@ function _createAgent(
     },
   });
 }
-
-/** Options for {@link createDataAgent}. */
-export type CreateDataAgentOptions = {
-  datasets: readonly DataAgentDataset[];
-  host: DataAgentHost;
-  policy: DataAgentModelPolicy;
-  streamFn: StreamFn;
-  /** Today's date as `YYYY-MM-DD`, for relative periods. */
-  today: string;
-  /** Lets providers route a conversation's calls to one prompt cache. */
-  sessionId?: string;
-  /**
-   * The prompt version of the local system prompt this agent builds (the
-   * offline agent and evals). The online proxy builds its own prompt from
-   * the version in its URL. Defaults to `DATA_AGENT_PROMPT_ID`.
-   */
-  promptId?: DataAgentPromptId;
-  /**
-   * Rows the model sees after each query, to check its answer. Only for a
-   * model on the user's device; a hosted model never sees rows.
-   */
-  previewRowCount?: number;
-  /**
-   * `plan`: the model answers with `plan_query` (slots that code turns into
-   * SQL) and keeps `run_query` for what a plan cannot express. For small
-   * on-device models. Default `sql`.
-   */
-  queryTools?: "sql" | "plan";
-  /**
-   * The plugin AI tools installed in the workspace. Read at the start of
-   * every `ask`, so a plugin installed mid-conversation is offered on the
-   * next message. Default: none.
-   */
-  getPluginAiTools?: () => readonly PluginAiToolDeclaration[];
-  /** Runs a plugin AI tool the model calls. Without it, none is offered. */
-  runPluginAiTool?: RunPluginAiTool;
-  /**
-   * Whether the next `ask` lists `add_dashboard_block`, for a prompt version
-   * that serves it. Read at the start of every `ask`. A model that reads a
-   * long tool list less well, such as the offline one, lists it only on
-   * turns that can use it. Default: always listed.
-   */
-  shouldOfferDashboardTool?: () => boolean;
-};
 
 /**
  * Creates the Pi-based data agent for one conversation: three tools (run a

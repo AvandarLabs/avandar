@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-misused-new -- External constructor. */
 import type {
   GPicker,
   GPickerDocsUploadView,
@@ -23,7 +22,7 @@ import type {
  * API documentation here:
  * https://developers.google.com/workspace/drive/picker/reference/picker.picker
  */
-export interface GPickerBuilder {
+export type GPickerBuilder = {
   new (): GPickerBuilder;
 
   /** Add a view to the navigation pane. */
@@ -171,4 +170,4 @@ export interface GPickerBuilder {
    * @returns The URI string.
    */
   toUri(): string;
-}
+};

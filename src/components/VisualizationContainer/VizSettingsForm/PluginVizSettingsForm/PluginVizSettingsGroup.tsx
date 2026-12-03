@@ -30,14 +30,9 @@ type Props = {
  * cannot be read, a notice that resets it to the defaults a new pick of the
  * chart type gets. The controls only ever receive a config that parsed.
  */
-export function PluginVizSettingsGroup({
-  fields,
-  config,
-  manifestModule,
-  vizType,
-  layout,
-  onConfigChange,
-}: Props): ReactNode {
+export function PluginVizSettingsGroup(props: Props): ReactNode {
+  const { fields, config, manifestModule, vizType, layout, onConfigChange } =
+    props;
   const { t } = useLingui();
   const { settings } = vizType;
   if (!isPluginVizConfigReadable({ config, settings, fields })) {

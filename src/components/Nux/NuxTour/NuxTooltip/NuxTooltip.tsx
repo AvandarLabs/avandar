@@ -28,17 +28,9 @@ function _tourButtonVisibility(options: {
  * widget wearing our colours. Step copy, including any links, arrives as
  * `step.content` from the tutorial definition.
  */
-export function NuxTooltip({
-  backProps,
-  closeProps,
-  index,
-  primaryProps,
-  size,
-  step,
-  tooltipProps,
-}: Readonly<TooltipRenderProps>): ReactNode {
+export function NuxTooltip(props: Readonly<TooltipRenderProps>): ReactNode {
+  const { index, size, step } = props;
   const dispatch = NuxStateManager.useDispatch();
-  const isLastStep = index === size - 1;
   const stepData = step.data as NuxJoyrideStepData | undefined;
   const isGateAnchorPresent = useNuxAnchorPresent(
     stepData?.disableNextUntilAnchor,
@@ -51,7 +43,7 @@ export function NuxTooltip({
 
   return (
     <Card
-      {...tooltipProps}
+      {...props.tooltipProps}
       className={ANIMATION_PRESET.popIn.className}
       withBorder
       shadow="md"
@@ -66,13 +58,13 @@ export function NuxTooltip({
         ) : null}
         <Text size="sm">{step.content}</Text>
         <NuxTooltipFooter
-          backProps={backProps}
-          closeProps={closeProps}
+          backProps={props.backProps}
+          closeProps={props.closeProps}
           closeTour={dispatch.closeTour}
           hasBack={hasBack}
           hasNext={hasNext}
-          isLastStep={isLastStep}
-          primaryProps={primaryProps}
+          isLastStep={index === size - 1}
+          primaryProps={props.primaryProps}
         />
         <Text size="xs" c="dimmed" ta="right">
           {index + 1} / {size}

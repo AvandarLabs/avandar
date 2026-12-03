@@ -17,12 +17,8 @@ function _toNumber(value: string | number): number | undefined {
 }
 
 /** The unit and the valid range of a number entry. */
-export function EntryNumberFields({
-  entry,
-  issues,
-  canEdit,
-  onChange,
-}: Readonly<Props>): ReactNode {
+export function EntryNumberFields(props: Readonly<Props>): ReactNode {
+  const { entry, issues, canEdit, onChange } = props;
   const { t } = useLingui();
   const copy = useDictionaryCopy();
   const rangeIssue = findEntryIssue({

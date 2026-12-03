@@ -48,7 +48,54 @@ function _getResendRateLimiterSingleton(): Ratelimit {
   return g.__resendRateLimiter;
 }
 
-function createResendClient(): IResendClient {
+async function _withRateLimiter<
+  T extends { data: unknown; error: ErrorResponse | null },
+>(fn: () => Promise<T>): Promise<T> {
+  const resendLimiter = _getResendRateLimiterSingleton();
+  const key = "global"; // single global bucket
+
+  // Schedule-like behavior: wait until a slot is available.
+  // `reset` is the timestamp of when the next token becomes available. That
+  // way we know exactly how long to wait before trying to call `fn`.
+  // If `reset` is undefined, we default to 500ms and then try again.
+  // If `reset` is imminent (or in the past), we will always wait at least
+  // 100ms to be sure that the rate limit is not violated.
+  // This loop will pass quickly when we aren't limited.
+  // This whole thing is edge-safe because it uses timers only.
+  while (true) {
+    const { success, reset } = await resendLimiter.limit(key);
+    if (success) {
+      const result = await fn();
+      if (result.error && result.error.statusCode === 429) {
+        // if this is a rate limit error then let's retry
+        continue;
+      }
+      return result;
+    }
+    const ms =
+      typeof reset === "number" ? Math.max(reset - Date.now(), 100) : 500;
+    await new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  }
+}
+
+function _wrapResendCall<
+  TArgs extends unknown[],
+  TResult extends { data: unknown; error: ErrorResponse | null },
+>(
+  getClient: () => Resend,
+  invoke: (resend: Resend, ...params: TArgs) => Promise<TResult>,
+): (...params: TArgs) => Promise<TResult> {
+  return async (...params: TArgs) => {
+    const resend = getClient();
+    return await _withRateLimiter(async () => {
+      return await invoke(resend, ...params);
+    });
+  };
+}
+
+function _createResendClient(): IResendClient {
   // Fail fast if upstash redis env vars are missing
   if (!process.env.UPSTASH_REDIS_API_URL) {
     throw new Error("UPSTASH_REDIS_API_URL is not set");
@@ -61,102 +108,39 @@ function createResendClient(): IResendClient {
   let sendingResend: Resend | undefined;
   let fullAccessResend: Resend | undefined;
 
-  const _getSendingResend = (): Resend => {
+  const getSending = (): Resend => {
     sendingResend ??= new Resend(getResendSendingAPIKey());
     return sendingResend;
   };
 
-  const _getFullAccessResend = (): Resend => {
+  const getFullAccess = (): Resend => {
     fullAccessResend ??= new Resend(getResendFullAccessAPIKey());
     return fullAccessResend;
   };
 
-  const _withRateLimiter = async <
-    T extends { data: unknown; error: ErrorResponse | null },
-  >(
-    fn: () => Promise<T>,
-  ) => {
-    const resendLimiter = _getResendRateLimiterSingleton();
-    const key = "global"; // single global bucket
-
-    // Schedule-like behavior: wait until a slot is available.
-    // `reset` is the timestamp of when the next token becomes available. That
-    // way we know exactly how long to wait before trying to call `fn`.
-    // If `reset` is undefined, we default to 500ms and then try again.
-    // If `reset` is imminent (or in the past), we will always wait at least
-    // 100ms to be sure that the rate limit is not violated.
-    // This loop will pass quickly when we aren't limited.
-    // This whole thing is edge-safe because it uses timers only.
-    while (true) {
-      const { success, reset } = await resendLimiter.limit(key);
-      if (success) {
-        const result = await fn();
-        if (result.error && result.error.statusCode === 429) {
-          // if this is a rate limit error then let's retry
-          continue;
-        }
-        return result;
-      }
-      const ms =
-        typeof reset === "number" ? Math.max(reset - Date.now(), 100) : 500;
-      await new Promise((resolve) => {
-        setTimeout(resolve, ms);
-      });
-    }
-  };
-
   return {
-    sendEmail: async (...params: Parameters<Resend["emails"]["send"]>) => {
-      const resend = _getSendingResend();
-      return await _withRateLimiter(async () => {
-        return await resend.emails.send(...params);
-      });
-    },
-    createContact: async (
-      ...params: Parameters<Resend["contacts"]["create"]>
-    ) => {
-      const resend = _getFullAccessResend();
-      return await _withRateLimiter(async () => {
-        return await resend.contacts.create(...params);
-      });
-    },
-    updateContact: async (
-      ...params: Parameters<Resend["contacts"]["update"]>
-    ) => {
-      const resend = _getFullAccessResend();
-      return await _withRateLimiter(async () => {
-        return await resend.contacts.update(...params);
-      });
-    },
-    getContact: async (...params: Parameters<Resend["contacts"]["get"]>) => {
-      const resend = _getFullAccessResend();
-      return await _withRateLimiter(async () => {
-        return await resend.contacts.get(...params);
-      });
-    },
-    createBroadcast: async (
-      ...params: Parameters<Resend["broadcasts"]["create"]>
-    ) => {
-      const resend = _getFullAccessResend();
-      return await _withRateLimiter(async () => {
-        return await resend.broadcasts.create(...params);
-      });
-    },
-    sendBroadcast: async (
-      ...params: Parameters<Resend["broadcasts"]["send"]>
-    ) => {
-      const resend = _getSendingResend();
-      return await _withRateLimiter(async () => {
-        return await resend.broadcasts.send(...params);
-      });
-    },
-    listTopics: async (...params: Parameters<Resend["topics"]["list"]>) => {
-      const resend = _getFullAccessResend();
-      return await _withRateLimiter(async () => {
-        return await resend.topics.list(...params);
-      });
-    },
+    sendEmail: _wrapResendCall(getSending, (resend, ...params) => {
+      return resend.emails.send(...params);
+    }),
+    createContact: _wrapResendCall(getFullAccess, (resend, ...params) => {
+      return resend.contacts.create(...params);
+    }),
+    updateContact: _wrapResendCall(getFullAccess, (resend, ...params) => {
+      return resend.contacts.update(...params);
+    }),
+    getContact: _wrapResendCall(getFullAccess, (resend, ...params) => {
+      return resend.contacts.get(...params);
+    }),
+    createBroadcast: _wrapResendCall(getFullAccess, (resend, ...params) => {
+      return resend.broadcasts.create(...params);
+    }),
+    sendBroadcast: _wrapResendCall(getSending, (resend, ...params) => {
+      return resend.broadcasts.send(...params);
+    }),
+    listTopics: _wrapResendCall(getFullAccess, (resend, ...params) => {
+      return resend.topics.list(...params);
+    }),
   };
 }
 
-export const ResendClient = createResendClient();
+export const ResendClient = _createResendClient();

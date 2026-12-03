@@ -205,6 +205,26 @@ async function _deleteDashboardAfterCleanup(
   }
 }
 
+async function _finalizeCleanupToDraft(
+  options: Readonly<{
+    context: DashboardMutationContext;
+    dashboard: Dashboard.T;
+  }>,
+): Promise<Dashboard.T> {
+  const updatedDashboard = await updateDashboardModelIfUnchanged({
+    ...options,
+    updateModel: {
+      visibility: "draft",
+      snapshotRevision: undefined,
+      ...CLEAR_SNAPSHOT_TRANSITION,
+    },
+  });
+  if (updatedDashboard === undefined) {
+    throw new Error("Dashboard changed before snapshot cleanup could finish.");
+  }
+  return updatedDashboard;
+}
+
 /**
  * Empties every snapshot bucket for a dashboard, then either deletes the row
  * or returns it to draft, depending on the claimed transition kind.
@@ -243,19 +263,10 @@ export async function finishCleanupTransition(
     });
     return undefined;
   }
-  const updatedDashboard = await updateDashboardModelIfUnchanged({
-    ...options,
+  return _finalizeCleanupToDraft({
+    context: options.context,
     dashboard: cleanupDashboard,
-    updateModel: {
-      visibility: "draft",
-      snapshotRevision: undefined,
-      ...CLEAR_SNAPSHOT_TRANSITION,
-    },
   });
-  if (updatedDashboard === undefined) {
-    throw new Error("Dashboard changed before snapshot cleanup could finish.");
-  }
-  return updatedDashboard;
 }
 
 async function _fencePublishTransitionForAbort(

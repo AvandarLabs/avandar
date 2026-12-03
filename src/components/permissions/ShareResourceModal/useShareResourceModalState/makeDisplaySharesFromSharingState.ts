@@ -11,6 +11,18 @@ import type {
 } from "@/clients/permissions/ResourceShareClient";
 import type { I18n } from "@lingui/core";
 
+type MakeDisplaySharesOptions = Readonly<{
+  sharingState: ResourceSharingState;
+  resourceType: ResourceType;
+  resourceId: string;
+  workspaceId: WorkspaceId;
+  directShares: readonly ResourceShareRow[];
+  userById: Readonly<Record<string, string>>;
+  groupById: Readonly<Record<string, string>>;
+  members: WorkspaceMemberProfile[] | undefined;
+  i18n: I18n;
+}>;
+
 /**
  * Resolves the display name for the resource owner from the available
  * lookup tables. Fallback chain: `userById[ownerId]` (preferred display
@@ -38,6 +50,52 @@ function _getOwnerDisplayName(
   );
 }
 
+function _compareByDisplayName(
+  left: DisplayShare,
+  right: DisplayShare,
+): number {
+  return left.displayName.localeCompare(right.displayName);
+}
+
+function _buildOwnerShare(options: MakeDisplaySharesOptions): DisplayShare {
+  const { sharingState, resourceType, resourceId, workspaceId } = options;
+  return {
+    id: `__owner__:${sharingState.ownerId}`,
+    workspaceId,
+    resourceType,
+    resourceId,
+    principalType: "user",
+    principalId: sharingState.ownerId,
+    role: "admin",
+    requiresAppAccess: false,
+    displayName: _getOwnerDisplayName({
+      ownerId: sharingState.ownerId,
+      members: options.members,
+      userById: options.userById,
+      i18n: options.i18n,
+    }),
+    isOwnerRow: true,
+  };
+}
+
+function _mapPrincipalShares(
+  directShares: readonly ResourceShareRow[],
+  principalType: "user" | "user_group",
+  nameById: Readonly<Record<string, string>>,
+  fallbackLabel: string,
+): DisplayShare[] {
+  return directShares
+    .filter(hasPrincipalId)
+    .filter(propEq("principalType", principalType))
+    .map((share): DisplayShare => {
+      return {
+        ...share,
+        displayName: nameById[share.principalId] ?? fallbackLabel,
+      };
+    })
+    .sort(_compareByDisplayName);
+}
+
 /**
  * The rows the principal list renders: owner first, then users, then groups,
  * each group alphabetical by display name.
@@ -55,73 +113,21 @@ function _getOwnerDisplayName(
  *   row and of any row naming the owner, which the Owner row shadows.
  */
 export function makeDisplaySharesFromSharingState(
-  options: Readonly<{
-    sharingState: ResourceSharingState;
-    resourceType: ResourceType;
-    resourceId: string;
-    workspaceId: WorkspaceId;
-    directShares: readonly ResourceShareRow[];
-    userById: Readonly<Record<string, string>>;
-    groupById: Readonly<Record<string, string>>;
-    members: WorkspaceMemberProfile[] | undefined;
-    i18n: I18n;
-  }>,
+  options: MakeDisplaySharesOptions,
 ): DisplayShare[] {
-  const {
-    sharingState,
-    resourceType,
-    resourceId,
-    workspaceId,
+  const { directShares, userById, groupById, i18n } = options;
+  const ownerShare = _buildOwnerShare(options);
+  const userShares = _mapPrincipalShares(
     directShares,
+    "user",
     userById,
+    i18n._(msg`Unknown user`),
+  );
+  const groupShares = _mapPrincipalShares(
+    directShares,
+    "user_group",
     groupById,
-    members,
-    i18n,
-  } = options;
-
-  const ownerShare: DisplayShare = {
-    id: `__owner__:${sharingState.ownerId}`,
-    workspaceId,
-    resourceType,
-    resourceId,
-    principalType: "user",
-    principalId: sharingState.ownerId,
-    role: "admin",
-    requiresAppAccess: false,
-    displayName: _getOwnerDisplayName({
-      ownerId: sharingState.ownerId,
-      members,
-      userById,
-      i18n,
-    }),
-    isOwnerRow: true,
-  };
-
-  const byDisplayName = (a: DisplayShare, b: DisplayShare): number => {
-    return a.displayName.localeCompare(b.displayName);
-  };
-
-  const userShares = directShares
-    .filter(hasPrincipalId)
-    .filter(propEq("principalType", "user"))
-    .map((share): DisplayShare => {
-      return {
-        ...share,
-        displayName: userById[share.principalId] ?? i18n._(msg`Unknown user`),
-      };
-    })
-    .sort(byDisplayName);
-
-  const groupShares = directShares
-    .filter(hasPrincipalId)
-    .filter(propEq("principalType", "user_group"))
-    .map((share): DisplayShare => {
-      return {
-        ...share,
-        displayName: groupById[share.principalId] ?? i18n._(msg`Unknown group`),
-      };
-    })
-    .sort(byDisplayName);
-
+    i18n._(msg`Unknown group`),
+  );
   return [ownerShare, ...userShares, ...groupShares];
 }

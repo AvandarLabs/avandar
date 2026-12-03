@@ -16,15 +16,24 @@ type Props = {
   geoBinding: MapLayer.GeoBinding | undefined;
 };
 
+function _renderLoadErrorBadge(label: string): ReactNode {
+  return (
+    <Badge
+      color="danger"
+      variant="light"
+      size="xs"
+      leftSection={<IconCircleX size={9} stroke={2.4} />}
+    >
+      {label}
+    </Badge>
+  );
+}
+
 /** Reports load, empty, error, and ready counts for a layer row. */
-export function LayerLoadStatus({
-  viewState,
-  operationalState,
-  geoBinding,
-}: Props): ReactNode {
+export function LayerLoadStatus(props: Readonly<Props>): ReactNode {
+  const { viewState, operationalState, geoBinding } = props;
   const { t } = useLingui();
-  const { droppedRowCount, featureCount, status } = viewState;
-  return match(status)
+  return match(viewState.status)
     .with("unbound", () => {
       return <>{t`Needs geometry`}</>;
     })
@@ -37,16 +46,7 @@ export function LayerLoadStatus({
       );
     })
     .with("error", () => {
-      return (
-        <Badge
-          color="danger"
-          variant="light"
-          size="xs"
-          leftSection={<IconCircleX size={9} stroke={2.4} />}
-        >
-          {t`Could not load`}
-        </Badge>
-      );
+      return _renderLoadErrorBadge(t`Could not load`);
     })
     .with("empty", () => {
       return (
@@ -58,8 +58,8 @@ export function LayerLoadStatus({
     .with("ready", () => {
       return (
         <ReadyOperationalStatus
-          droppedRowCount={droppedRowCount}
-          featureCount={featureCount}
+          droppedRowCount={viewState.droppedRowCount}
+          featureCount={viewState.featureCount}
           operationalState={operationalState}
           geoBinding={geoBinding}
         />

@@ -21,11 +21,8 @@ type Props = {
 };
 
 /** The Puck editor surface, its toolbar, and the shared-access notice. */
-export function DashboardEditorContent({
-  dashboard,
-  state,
-  workspaceSlug,
-}: Readonly<Props>): ReactElement {
+export function DashboardEditorContent(props: Readonly<Props>): ReactElement {
+  const { dashboard, state, workspaceSlug } = props;
   const { onAction: onPuckAction, PuckOverride: FullWidthCanvasOverride } =
     useFullWidthCanvasViewport();
 

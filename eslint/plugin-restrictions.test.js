@@ -118,44 +118,46 @@ function _buildImportFixtures(options) {
   });
 }
 
+const IMPORT_FIXTURE_GROUPS = [
+  {
+    specifiers: BLOCKED_RELATIVE_SPECIFIERS,
+    keyPrefix: "rel",
+    fileStem: "rel",
+    extension: "ts",
+  },
+  {
+    specifiers: BLOCKED_PACKAGE_SPECIFIERS,
+    keyPrefix: "pkg",
+    fileStem: "pkg",
+    extension: "ts",
+  },
+  {
+    specifiers: ALLOWED_SOURCE_SPECIFIERS,
+    keyPrefix: "ok",
+    fileStem: "ok",
+    extension: "ts",
+  },
+  {
+    specifiers: ALLOWED_TEST_ONLY_SPECIFIERS,
+    keyPrefix: "test-ok",
+    fileStem: "ok",
+    extension: "test.ts",
+  },
+  {
+    specifiers: BLOCKED_TEST_BOUNDARY_SPECIFIERS,
+    keyPrefix: "test-bad",
+    fileStem: "bad",
+    extension: "test.ts",
+  },
+];
+
 function _makeFixtures(options) {
   const { pluginFolder, siblingFolder } = options;
+  const importFixtures = IMPORT_FIXTURE_GROUPS.flatMap((group) => {
+    return _buildImportFixtures({ ...group, pluginFolder });
+  });
   return [
-    ..._buildImportFixtures({
-      specifiers: BLOCKED_RELATIVE_SPECIFIERS,
-      keyPrefix: "rel",
-      pluginFolder,
-      fileStem: "rel",
-      extension: "ts",
-    }),
-    ..._buildImportFixtures({
-      specifiers: BLOCKED_PACKAGE_SPECIFIERS,
-      keyPrefix: "pkg",
-      pluginFolder,
-      fileStem: "pkg",
-      extension: "ts",
-    }),
-    ..._buildImportFixtures({
-      specifiers: ALLOWED_SOURCE_SPECIFIERS,
-      keyPrefix: "ok",
-      pluginFolder,
-      fileStem: "ok",
-      extension: "ts",
-    }),
-    ..._buildImportFixtures({
-      specifiers: ALLOWED_TEST_ONLY_SPECIFIERS,
-      keyPrefix: "test-ok",
-      pluginFolder,
-      fileStem: "ok",
-      extension: "test.ts",
-    }),
-    ..._buildImportFixtures({
-      specifiers: BLOCKED_TEST_BOUNDARY_SPECIFIERS,
-      keyPrefix: "test-bad",
-      pluginFolder,
-      fileStem: "bad",
-      extension: "test.ts",
-    }),
+    ...importFixtures,
     {
       key: "sibling-escape",
       relativePath: `plugins/${siblingFolder}/src/index.ts`,

@@ -1,13 +1,12 @@
 import { propEq } from "@avandar/utils";
 import { BarChart as MantineBarChart } from "@mantine/charts";
-import { useMemo } from "react";
-import { Label } from "recharts";
+import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import { useBarChartStyleProps } from "@/lib/ui/viz/axis/useBarChartStyleProps";
-import { X_AXIS_PADDING } from "@/lib/ui/viz/ChartConstants";
+import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
 import { formatChartNumber } from "@/lib/ui/viz/formatChartNumber/formatChartNumber";
-import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
 import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
 import type { BarSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
+import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
 import type { BarProps } from "recharts";
 
@@ -34,154 +33,89 @@ const BAR_LAYOUT_TO_MANTINE: Record<
   percent: "percent",
 };
 
-export function BarChart({
-  data,
-  xAxisKey,
-  series,
-  height = 500,
-  dateColumns,
-  dateFormat = "YYYY-MM-DD",
-  timezone,
-  withLegend = false,
-  chartStyle,
-  layout = "group",
-  barGap,
-}: Props): JSX.Element {
-  const isDateAxis = dateColumns?.has(xAxisKey) ?? false;
+function _getBarProps(
+  barSeries: readonly BarSeries[],
+  seriesName: string,
+): Partial<Omit<BarProps, "ref">> {
+  const found = barSeries.find(propEq("key", seriesName));
+  if (found === undefined) {
+    return {};
+  }
+  return {
+    ...(found.fillOpacity !== undefined
+      ? { fillOpacity: found.fillOpacity }
+      : {}),
+    ...(found.stackId !== undefined ? { stackId: found.stackId } : {}),
+  };
+}
 
-  const baseXAxisProps = useMemo(() => {
-    if (!isDateAxis) {
-      return { padding: X_AXIS_PADDING };
-    }
-    return {
-      padding: X_AXIS_PADDING,
-      tickFormatter: (value: unknown) => {
-        return formatQueryResultDate(value, { format: dateFormat, timezone });
-      },
-    };
-  }, [isDateAxis, dateFormat, timezone]);
-
-  const tooltipProps = useMemo(() => {
-    if (!isDateAxis) {
-      return undefined;
-    }
-    return {
-      labelFormatter: (label: unknown) => {
-        return formatQueryResultDate(label, { format: dateFormat, timezone });
-      },
-    };
-  }, [isDateAxis, dateFormat, timezone]);
-
-  const valueFormatter = formatChartNumber;
-
-  const allBars = series.every(propEq("renderAs", "bar"));
-
+function useBarChartSetup(props: Props): {
+  allBars: boolean;
+  tooltipProps: { labelFormatter: (label: unknown) => string } | undefined;
+  styleProps: ChartStyleProps;
+} {
+  const { tickFormatter, baseXAxisProps, tooltipProps } = useDateAxisFormatters(
+    {
+      dateColumns: props.dateColumns,
+      xAxisKey: props.xAxisKey,
+      dateFormat: props.dateFormat ?? "YYYY-MM-DD",
+      timezone: props.timezone,
+    },
+  );
+  const allBars = props.series.every(propEq("renderAs", "bar"));
   const styleProps = useBarChartStyleProps({
-    data,
-    series,
-    chartStyle,
-    xAxisKey,
-    tickFormatter: baseXAxisProps.tickFormatter,
+    data: props.data,
+    series: props.series,
+    chartStyle: props.chartStyle,
+    xAxisKey: props.xAxisKey,
+    tickFormatter,
     baseXAxisProps,
-    layout,
+    layout: props.layout ?? "group",
     allBars,
   });
+  return { allBars, tooltipProps, styleProps };
+}
+
+export function BarChart(props: Props): JSX.Element {
+  const { height = 500, withLegend = false, layout = "group", barGap } = props;
+  const { allBars, tooltipProps, styleProps } = useBarChartSetup(props);
 
   if (!allBars) {
     return renderXYComposite({
-      data,
-      xAxisKey,
-      series,
+      ...props,
       height,
       withLegend,
       tooltipProps,
       styleProps,
-      valueFormatter,
-      chartStyle,
-      barGap,
+      valueFormatter: formatChartNumber,
     });
   }
 
-  const barSeries = series as readonly BarSeries[];
-
-  // Mantine shares one label fill across both axes. Use Recharts labels to
-  // preserve per-axis colors and reserve their margins.
-  const {
-    styles: _sharedAxisLabelStyle,
-    xAxisLabel: _xAxisLabel,
-    yAxisLabel: _yAxisLabel,
-    xAxisProps,
-    yAxisProps,
-    ...restStyleProps
-  } = styleProps;
-
-  const xLabelText = chartStyle?.xAxis?.label;
-  const yLabelText = chartStyle?.yAxis?.label;
-  const hasXLabel = xLabelText !== undefined && xLabelText !== "";
-  const hasYLabel = yLabelText !== undefined && yLabelText !== "";
+  const barSeries = props.series as readonly BarSeries[];
+  const { chartMargin, xAxisProps, yAxisProps, restStyleProps } =
+    buildMantineAxisLabelProps(styleProps, props.chartStyle);
 
   return (
     <MantineBarChart
       h={height}
-      data={data}
-      dataKey={xAxisKey}
+      data={props.data}
+      dataKey={props.xAxisKey}
       type={BAR_LAYOUT_TO_MANTINE[layout]}
       withLegend={withLegend}
       tooltipProps={tooltipProps}
-      valueFormatter={valueFormatter}
+      valueFormatter={formatChartNumber}
       series={barSeries.map((s) => {
         return { name: s.key, label: s.label, color: s.color };
       })}
-      barProps={(s): Partial<Omit<BarProps, "ref">> => {
-        const found = barSeries.find(propEq("key", s.name));
-        if (found === undefined) {
-          return {};
-        }
-        return {
-          ...(found.fillOpacity !== undefined
-            ? { fillOpacity: found.fillOpacity }
-            : {}),
-          ...(found.stackId !== undefined ? { stackId: found.stackId } : {}),
-        };
+      barProps={(s) => {
+        return _getBarProps(barSeries, s.name);
       }}
       barChartProps={{
-        margin: {
-          bottom: hasXLabel ? 30 : undefined,
-          left: hasYLabel ? 10 : undefined,
-          right: hasYLabel ? 5 : undefined,
-        },
+        margin: chartMargin,
         ...(barGap === "none" ? { barCategoryGap: 0 } : {}),
       }}
-      xAxisProps={{
-        ...xAxisProps,
-        children: hasXLabel ? (
-          <Label
-            value={xLabelText}
-            position="insideBottom"
-            offset={-20}
-            fontSize={12}
-            fill={chartStyle?.xAxis?.labelColor}
-          />
-        ) : (
-          xAxisProps?.children
-        ),
-      }}
-      yAxisProps={{
-        ...yAxisProps,
-        children: hasYLabel ? (
-          <Label
-            value={yLabelText}
-            position="insideLeft"
-            angle={-90}
-            textAnchor="middle"
-            offset={-5}
-            fontSize={12}
-            fill={chartStyle?.yAxis?.labelColor}
-          />
-        ) : (
-          yAxisProps?.children
-        ),
-      }}
+      xAxisProps={xAxisProps}
+      yAxisProps={yAxisProps}
       {...restStyleProps}
     />
   );

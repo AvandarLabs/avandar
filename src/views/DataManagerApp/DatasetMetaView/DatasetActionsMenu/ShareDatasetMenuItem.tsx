@@ -12,6 +12,23 @@ type Props = {
   dataset: Dataset.T;
 };
 
+function _openShareDatasetModal(dataset: Dataset.T, title: string): void {
+  modals.open({
+    title,
+    size: "lg",
+    children: (
+      <ShareResourceModal
+        resourceName={dataset.name}
+        resourceType="dataset"
+        resourceId={dataset.id}
+        onClose={() => {
+          modals.closeAll();
+        }}
+      />
+    ),
+  });
+}
+
 /**
  * Menu entry in `DatasetActionsMenu` that opens the dataset's sharing modal
  * for resource admins and shows an explanatory disabled state for everyone
@@ -43,20 +60,7 @@ export function ShareDatasetMenuItem({ dataset }: Readonly<Props>): ReactNode {
             return;
           }
 
-          modals.open({
-            title: t`Share “${dataset.name}”`,
-            size: "lg",
-            children: (
-              <ShareResourceModal
-                resourceName={dataset.name}
-                resourceType="dataset"
-                resourceId={dataset.id}
-                onClose={() => {
-                  modals.closeAll();
-                }}
-              />
-            ),
-          });
+          _openShareDatasetModal(dataset, t`Share “${dataset.name}”`);
         }}
       >
         <Text size="sm">

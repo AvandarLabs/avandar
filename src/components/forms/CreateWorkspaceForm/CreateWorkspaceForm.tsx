@@ -60,93 +60,142 @@ function _getSlugFieldStatusProps(slugCheck: WorkspaceSlugCheck): {
   };
 }
 
-export function CreateWorkspaceForm({
-  onSubmit,
-  introText,
-  onWorkspaceCreated,
-}: Props): JSX.Element {
+type OwnerInfo = {
+  fullName: string;
+  displayName: string;
+};
+
+type CreateWorkspaceSubmitValues = {
+  workspaceName: string;
+  workspaceSlug: string;
+  fullName: string;
+  displayName: string;
+};
+
+function _validateWorkspaceSlug(value: string): ReactNode {
+  const problem = getWorkspaceSlugFormatProblem(value);
+  return problem ? <SlugFormatMessage problem={problem} /> : undefined;
+}
+
+function _buildWorkspaceFields(params: {
+  slugCheck: WorkspaceSlugCheck;
+  checkSlug: (value: string) => void;
+  slugDescription: string;
+  slugLabel: string;
+  displayNameDescription: string;
+}) {
+  return {
+    workspaceName: {
+      key: "workspaceName",
+      type: "text",
+      initialValue: "",
+      required: true,
+    },
+    workspaceSlug: {
+      key: "workspaceSlug",
+      type: "text",
+      description: params.slugDescription,
+      initialValue: "",
+      label: params.slugLabel,
+      required: true,
+      syncWhileUntouched: { syncFrom: "workspaceName", transform: slugify },
+      onChange: params.checkSlug,
+      debounceMs: SLUG_CHECK_DEBOUNCE_MS,
+      validateFn: _validateWorkspaceSlug,
+      ..._getSlugFieldStatusProps(params.slugCheck),
+    },
+    fullName: {
+      key: "fullName",
+      type: "text",
+      initialValue: "",
+      required: true,
+    },
+    displayName: {
+      key: "displayName",
+      type: "text",
+      description: params.displayNameDescription,
+      initialValue: "",
+      required: true,
+      syncWhileUntouched: { syncFrom: "fullName" },
+    },
+  } as const;
+}
+
+type CreateWorkspaceSubmitState = {
+  isWorkspaceCreating: boolean;
+  onFormSubmit: (values: CreateWorkspaceSubmitValues) => void;
+};
+
+function useCreateWorkspaceSubmit(
+  onWorkspaceCreated: (() => void) | undefined,
+  onSubmit: Props["onSubmit"],
+  slugCheck: WorkspaceSlugCheck,
+): CreateWorkspaceSubmitState {
   const { t } = useLingui();
   const navigate = useNavigate();
-  const [submittedOnwerInfo, setSubmittedOnwerInfo] = useState<
-    | {
-        fullName: string;
-        displayName: string;
-      }
-    | undefined
-  >(undefined);
+  const [submittedOwner, setSubmittedOwner] = useState<OwnerInfo | undefined>();
   const [createWorkspace, isWorkspaceCreating] =
     WorkspaceClient.useCreateWorkspaceWithOwner({
       queryToInvalidate: [WorkspaceClient.getClientName()],
       onSuccess: (newWorkspace) => {
         notifySuccess(t`Workspace created successfully!`);
         onWorkspaceCreated?.();
-
-        // navigate to the new workspace
         navigate(AppLinks.workspaceHome(newWorkspace.slug));
-
-        if (onSubmit && submittedOnwerInfo) {
+        if (onSubmit && submittedOwner) {
           onSubmit({
             workspaceName: newWorkspace.name,
             workspaceIdentifier: newWorkspace.slug,
-            fullName: submittedOnwerInfo.fullName,
-            displayName: submittedOnwerInfo.displayName,
+            ...submittedOwner,
           });
         }
       },
     });
 
+  return {
+    isWorkspaceCreating,
+    onFormSubmit: (values: CreateWorkspaceSubmitValues): void => {
+      const isSlugReady =
+        slugCheck.status === "available" &&
+        values.workspaceSlug === slugCheck.slug;
+      if (!isSlugReady) {
+        return;
+      }
+      const { workspaceName, workspaceSlug, fullName, displayName } = values;
+      createWorkspace({
+        workspaceName,
+        workspaceSlug,
+        ownerName: fullName,
+        ownerDisplayName: displayName,
+      });
+      setSubmittedOwner({ fullName, displayName });
+    },
+  };
+}
+
+/** Form for creating a new workspace and its initial owner profile. */
+export function CreateWorkspaceForm({
+  onSubmit,
+  introText,
+  onWorkspaceCreated,
+}: Props): JSX.Element {
+  const { t } = useLingui();
   const [slugCheck, checkSlug] = useWorkspaceSlugCheck();
-  const isSlugAvailable = slugCheck.status === "available";
+  const { isWorkspaceCreating, onFormSubmit } = useCreateWorkspaceSubmit(
+    onWorkspaceCreated,
+    onSubmit,
+    slugCheck,
+  );
+  const fields = _buildWorkspaceFields({
+    slugCheck,
+    checkSlug,
+    slugDescription: t`This is the unique ID of your organization used in URLs.`,
+    slugLabel: t`Workspace ID`,
+    displayNameDescription: t`The name you want other team members to see.`,
+  });
 
   return (
     <AvaForm
-      fields={
-        {
-          workspaceName: {
-            key: "workspaceName",
-            type: "text",
-            initialValue: "",
-            required: true,
-          },
-          workspaceSlug: {
-            key: "workspaceSlug",
-            type: "text",
-            description: t`This is the unique ID of your organization used in URLs.`,
-            initialValue: "",
-            label: t`Workspace ID`,
-            required: true,
-            syncWhileUntouched: {
-              syncFrom: "workspaceName",
-              transform: slugify,
-            },
-            onChange: checkSlug,
-            debounceMs: SLUG_CHECK_DEBOUNCE_MS,
-            validateFn: (value: string) => {
-              const problem = getWorkspaceSlugFormatProblem(value);
-              return problem ? (
-                <SlugFormatMessage problem={problem} />
-              ) : undefined;
-            },
-            ..._getSlugFieldStatusProps(slugCheck),
-          },
-          fullName: {
-            key: "fullName",
-            type: "text",
-            initialValue: "",
-            required: true,
-          },
-          displayName: {
-            key: "displayName",
-            type: "text",
-            description: t`The name you want other team members to see.`,
-            initialValue: "",
-            required: true,
-            syncWhileUntouched: {
-              syncFrom: "fullName",
-            },
-          },
-        } as const
-      }
+      fields={fields}
       formElements={[
         <Title order={4}>
           <Trans>About your workspace</Trans>
@@ -161,24 +210,8 @@ export function CreateWorkspaceForm({
         "displayName",
       ]}
       submitIsLoading={isWorkspaceCreating}
-      submitIsDisabled={!isSlugAvailable}
-      onSubmit={({ workspaceName, workspaceSlug, fullName, displayName }) => {
-        // due to our input's debounce, it is technically possible to submit
-        // a slug that has not yet been checked. So here we check that the
-        // submitted slug is indeed the one that was confirmed available.
-        // If it's not, we do nothing.
-        if (!isSlugAvailable || workspaceSlug !== slugCheck.slug) {
-          return;
-        }
-
-        createWorkspace({
-          workspaceName,
-          workspaceSlug,
-          ownerName: fullName,
-          ownerDisplayName: displayName,
-        });
-        setSubmittedOnwerInfo({ fullName, displayName });
-      }}
+      submitIsDisabled={slugCheck.status !== "available"}
+      onSubmit={onFormSubmit}
       introContent={introText}
     />
   );

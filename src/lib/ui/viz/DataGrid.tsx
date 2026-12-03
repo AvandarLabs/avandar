@@ -49,30 +49,36 @@ const avandarGridTheme = themeMaterial.withParams({
   primaryColor: mantineColorVar("primary"),
 });
 
-/**
- * A table of rows. A column title that does not fit ends in an ellipsis,
- * and hovering that title shows the full name, via `DataGridColumnTitle`.
- *
- * Used wherever a result set is shown as a table, such as a dataset
- * preview or the Explorer.
- */
-export function DataGrid({
-  columnNames,
-  className,
-  data,
-  dateColumns,
-  height = 500,
-  dateFormat = "YYYY-MM-DD HH:mm:ss",
-  timezone,
-  bucketGrains,
-  periodFormatters,
-  style,
-  pagination = true,
-  onRowDataUpdated,
-  onGridReady,
-  onGridSizeChanged,
-}: Props): JSX.Element {
-  const columnDefs = useMemo(() => {
+const GRID_CONTAINER_STYLE = { flex: 1, minHeight: 0, width: "100%" } as const;
+
+const DEFAULT_COL_DEF = {
+  flex: 1,
+  headerComponentParams: { innerHeaderComponent: DataGridColumnTitle },
+  minWidth: 120,
+} as const;
+
+function useDataGridColumnDefs(
+  props: Pick<
+    Props,
+    | "columnNames"
+    | "data"
+    | "dateColumns"
+    | "dateFormat"
+    | "timezone"
+    | "bucketGrains"
+    | "periodFormatters"
+  >,
+): ReturnType<typeof makeDataGridColumnDefs> {
+  const {
+    columnNames,
+    data,
+    dateColumns,
+    dateFormat = "YYYY-MM-DD HH:mm:ss",
+    timezone,
+    bucketGrains,
+    periodFormatters,
+  } = props;
+  return useMemo(() => {
     return makeDataGridColumnDefs({
       columnNames,
       data,
@@ -91,36 +97,42 @@ export function DataGrid({
     bucketGrains,
     periodFormatters,
   ]);
+}
+
+/**
+ * A table of rows. A column title that does not fit ends in an ellipsis,
+ * and hovering that title shows the full name, via `DataGridColumnTitle`.
+ *
+ * Used wherever a result set is shown as a table, such as a dataset
+ * preview or the Explorer.
+ */
+export function DataGrid(props: Props): JSX.Element {
+  const { height = 500, pagination = true } = props;
+  const columnDefs = useDataGridColumnDefs(props);
 
   // AgGrid will fill the size of the parent container
   return (
     <Box
-      className={className}
+      className={props.className}
       style={{
         display: "flex",
         height,
         minHeight: 0,
         width: "100%",
-        ...style,
+        ...props.style,
       }}
     >
       <AgGridReact
-        containerStyle={{ flex: 1, minHeight: 0, width: "100%" }}
-        defaultColDef={{
-          flex: 1,
-          headerComponentParams: {
-            innerHeaderComponent: DataGridColumnTitle,
-          },
-          minWidth: 120,
-        }}
+        containerStyle={GRID_CONTAINER_STYLE}
+        defaultColDef={DEFAULT_COL_DEF}
         columnDefs={columnDefs}
         theme={avandarGridTheme}
-        rowData={data as Writable<UnknownDataFrame>}
+        rowData={props.data as Writable<UnknownDataFrame>}
         pagination={pagination}
         paginationPageSize={50}
-        onGridReady={onGridReady}
-        onGridSizeChanged={onGridSizeChanged}
-        onRowDataUpdated={onRowDataUpdated}
+        onGridReady={props.onGridReady}
+        onGridSizeChanged={props.onGridSizeChanged}
+        onRowDataUpdated={props.onRowDataUpdated}
       />
     </Box>
   );

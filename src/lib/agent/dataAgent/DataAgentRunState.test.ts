@@ -16,15 +16,15 @@ describe("beginDataAgentRun", () => {
       outcome: { kind: "rows", columns: [], rowCount: 1 },
     };
 
-    const next = beginDataAgentRun(previous, "Try again");
+    const nextState = beginDataAgentRun(previous, "Try again");
 
-    expect(next.userTexts).toEqual([
+    expect(nextState.userTexts).toEqual([
       "Are the two datasets appendable?",
       "Try again",
     ]);
-    expect(next.queryRuns).toBe(0);
-    expect(next.needsEscalation).toBe(false);
-    expect(next.lastQuery).toBeUndefined();
+    expect(nextState.queryRuns).toBe(0);
+    expect(nextState.needsEscalation).toBe(false);
+    expect(nextState.lastQuery).toBeUndefined();
   });
 
   it("clears the previous query when merged into the live state", () => {

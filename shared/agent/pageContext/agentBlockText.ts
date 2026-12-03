@@ -48,8 +48,9 @@ function _escapeBlockTagStarts(text: string): string {
   for (const character of text) {
     if (!INVISIBLE_CHARACTER.test(character)) {
       visible += character;
-      for (let unit = 0; unit < character.length; unit += 1) {
-        originalIndexes.push(index + unit);
+      originalIndexes.push(index);
+      if (character.length === 2) {
+        originalIndexes.push(index + 1);
       }
     }
     index += character.length;

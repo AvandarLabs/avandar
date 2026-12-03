@@ -1,9 +1,5 @@
-import { clsx } from "clsx";
-import { buildSqlDisplaySegments } from "@/components/sql/sql-helpers/buildSqlDisplaySegments/buildSqlDisplaySegments";
-import { useSqlDisplayCatalog } from "@/components/sql/sql-helpers/useSqlDisplayCatalog";
-import { SqlEditor } from "@/components/sql/SqlEditor/SqlEditor";
-import css from "./AvaSqlBlock.module.css";
-import { AvaSqlBlockEditable } from "./AvaSqlBlockEditable";
+import { AvaSqlBlockInner } from "./AvaSqlBlockInner";
+import { AvaSqlBlockWithHookCatalog } from "./AvaSqlBlockWithHookCatalog";
 import type { SqlDisplayCatalog } from "@/components/sql/sql-helpers/sqlDisplay.types";
 import type { ReactNode } from "react";
 
@@ -20,7 +16,7 @@ export type AvaSqlBlockProps = {
    * dispatched via a pill swap). Required to make the block editable;
    * ignored when `readOnly` is true.
    */
-  onChange?: (next: string) => void;
+  onChange?: (nextSql: string) => void;
   /** Approximate minimum visible rows for the editable variant. */
   minRows?: number;
   /**
@@ -34,8 +30,6 @@ export type AvaSqlBlockProps = {
   "data-testid"?: string;
 };
 
-type ResolvedProps = AvaSqlBlockProps & { catalog: SqlDisplayCatalog };
-
 /**
  * Render a SQL string with workspace dataset and column tokens replaced by
  * pills. Two render paths:
@@ -43,7 +37,7 @@ type ResolvedProps = AvaSqlBlockProps & { catalog: SqlDisplayCatalog };
  *   1. `readOnly` (default when no `onChange`): lightweight HTML using
  *      `buildSqlDisplaySegments`. Cheap for many instances in chat markdown.
  *   2. editable (`onChange` provided and `readOnly` is not `true`):
- *      delegates to {@link SqlEditor} which uses CodeMirror with the pill
+ *      delegates to `SqlEditor` which uses CodeMirror with the pill
  *      decoration extension. Pills are interactive in this path: a caret
  *      opens a Combobox to swap the underlying token, and out-of-scope
  *      column pills render in an error state.
@@ -54,85 +48,7 @@ type ResolvedProps = AvaSqlBlockProps & { catalog: SqlDisplayCatalog };
  */
 export function AvaSqlBlock(props: AvaSqlBlockProps): ReactNode {
   if (props.catalog !== undefined) {
-    return <_AvaSqlBlockInner {...props} catalog={props.catalog} />;
+    return <AvaSqlBlockInner {...props} catalog={props.catalog} />;
   }
   return <AvaSqlBlockWithHookCatalog {...props} />;
-}
-
-function AvaSqlBlockWithHookCatalog(props: AvaSqlBlockProps): ReactNode {
-  const { catalog } = useSqlDisplayCatalog();
-  return <_AvaSqlBlockInner {...props} catalog={catalog} />;
-}
-
-function _AvaSqlBlockInner({
-  value,
-  catalog,
-  readOnly,
-  onChange,
-  minRows = 4,
-  outOfScopeColumns,
-  className,
-  "data-testid": dataTestId,
-}: ResolvedProps): ReactNode {
-  const isEditable = readOnly !== true && onChange !== undefined;
-
-  if (isEditable) {
-    return (
-      <AvaSqlBlockEditable
-        value={value}
-        catalog={catalog}
-        onChange={onChange}
-        minRows={minRows}
-        className={className}
-        dataTestId={dataTestId}
-      />
-    );
-  }
-
-  const segments = buildSqlDisplaySegments({ sql: value, catalog });
-  const outOfScopeSet = new Set(outOfScopeColumns ?? []);
-
-  return (
-    <pre className={clsx(css.root, className)} data-testid={dataTestId}>
-      <code className={css.code}>
-        {segments.map((segment, idx) => {
-          if (segment.kind === "text") {
-            return <span key={`text-${idx}`}>{segment.value}</span>;
-          }
-          if (segment.kind === "dataset") {
-            return (
-              <span
-                key={`ds-${idx}`}
-                className="sqlPill sqlPill--dataset"
-                data-sql-pill="dataset"
-              >
-                {segment.label}
-              </span>
-            );
-          }
-          const isError = outOfScopeSet.has(segment.name);
-          return (
-            <span
-              key={`col-${idx}`}
-              className={clsx(
-                "sqlPill",
-                "sqlPill--column",
-                isError && "sqlPill--error",
-              )}
-              data-sql-pill={isError ? "column-error" : "column"}
-            >
-              {segment.label}
-            </span>
-          );
-        })}
-      </code>
-      {outOfScopeSet.size > 0 ? (
-        <div className={css.errorNotice} data-testid="ava-sql-out-of-scope">
-          {outOfScopeSet.size === 1
-            ? `1 column is not in the current dataset scope.`
-            : `${outOfScopeSet.size} columns are not in the current dataset scope.`}
-        </div>
-      ) : null}
-    </pre>
-  );
 }

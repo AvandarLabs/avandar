@@ -107,6 +107,10 @@ function _cappedDiscovery(): CkanDiscoveryClient {
 async function _collect(
   discovery: CkanDiscoveryClient,
   window: EtlRunWindow = OPEN_WINDOW,
+  options: {
+    pageSize?: number;
+    resourceFormats?: readonly string[];
+  } = { pageSize: 2 },
 ): Promise<CkanPackage[][]> {
   const pages: CkanPackage[][] = [];
   // Sequential on purpose: the generator pages one request at a time.
@@ -114,7 +118,7 @@ async function _collect(
     drive: DRIVE,
     window,
     discovery,
-    pageSize: 2,
+    ...options,
   })) {
     pages.push([...page]);
   }
@@ -137,16 +141,10 @@ describe("extractHdxDatasets", () => {
   it("asks for the given resource formats on every request", async () => {
     const discovery = _keysetDiscovery(CATALOG);
 
-    // Sequential on purpose: the generator pages one request at a time.
-    for await (const _drainedPage of extractHdxDatasets({
-      drive: DRIVE,
-      window: OPEN_WINDOW,
-      discovery,
+    await _collect(discovery, OPEN_WINDOW, {
       pageSize: 2,
       resourceFormats: ["CSV"],
-    })) {
-      // Draining the crawl is all this test needs.
-    }
+    });
 
     expect(
       vi.mocked(discovery.searchDatasets).mock.calls.map(([params]) => {
@@ -157,14 +155,10 @@ describe("extractHdxDatasets", () => {
 
   it("requests 100 rows per page by default", async () => {
     const discovery = _keysetDiscovery(CATALOG);
-    // Sequential on purpose: the generator pages one request at a time.
-    for await (const page of extractHdxDatasets({
-      drive: DRIVE,
-      window: OPEN_WINDOW,
-      discovery,
-    })) {
+    const pages = await _collect(discovery, OPEN_WINDOW, {});
+    pages.forEach((page) => {
       expect(page).toHaveLength(CATALOG.length);
-    }
+    });
     expect(discovery.searchDatasets).toHaveBeenCalledWith(
       expect.objectContaining({ rows: 100 }),
     );

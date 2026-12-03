@@ -19,39 +19,33 @@ type Props = {
 };
 
 /** Renders the rename, zoom, feature list, duplicate, and delete actions. */
-export function LayerActionItems({
-  onRename,
-  onDuplicate,
-  onZoomToLayer,
-  onDelete,
-  onOpenFeatureList,
-}: Props): ReactNode {
+export function LayerActionItems(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <>
       <Menu.Item
         leftSection={<IconPencil size={14} stroke={1.5} />}
-        onClick={onRename}
+        onClick={props.onRename}
       >
         {t`Rename`}
       </Menu.Item>
       <Menu.Item
         leftSection={<IconZoomScan size={14} stroke={1.5} />}
-        onClick={onZoomToLayer}
+        onClick={props.onZoomToLayer}
       >
         {t`Zoom to layer`}
       </Menu.Item>
-      {onOpenFeatureList ? (
+      {props.onOpenFeatureList ? (
         <Menu.Item
           leftSection={<IconTable size={14} stroke={1.5} />}
-          onClick={onOpenFeatureList}
+          onClick={props.onOpenFeatureList}
         >
           {t`Feature list`}
         </Menu.Item>
       ) : null}
       <Menu.Item
         leftSection={<IconCopy size={14} stroke={1.5} />}
-        onClick={onDuplicate}
+        onClick={props.onDuplicate}
       >
         {t`Duplicate`}
       </Menu.Item>
@@ -59,7 +53,7 @@ export function LayerActionItems({
       <Menu.Item
         color="danger"
         leftSection={<IconTrash size={14} stroke={1.5} />}
-        onClick={onDelete}
+        onClick={props.onDelete}
       >
         {t`Delete`}
       </Menu.Item>

@@ -20,13 +20,10 @@ export const Route = createFileRoute("/update-password")({
   },
 });
 
-function UpdatePasswordPage() {
+function useUpdatePasswordMutation(redirectTarget: string | undefined) {
   const router = useRouter();
-  const { user } = Route.useRouteContext();
-  const searchParams = Route.useSearch();
   const { t } = useLingui();
-
-  const [sendUpdatedPassword, isPasswordUpdatePending] = useMutation({
+  return useMutation({
     mutationFn: async (values: {
       password: string;
       confirmPassword: string;
@@ -43,8 +40,8 @@ function UpdatePasswordPage() {
       }
     },
     onSuccess: () => {
-      if (searchParams.redirect) {
-        router.history.push(searchParams.redirect);
+      if (redirectTarget) {
+        router.history.push(redirectTarget);
       } else {
         router.navigate({ to: "/" });
       }
@@ -62,6 +59,12 @@ function UpdatePasswordPage() {
       });
     },
   });
+}
+
+function useUpdatePasswordForm(redirectTarget: string | undefined) {
+  const { t } = useLingui();
+  const [sendUpdatedPassword, isPasswordUpdatePending] =
+    useUpdatePasswordMutation(redirectTarget);
 
   const form = useForm({
     mode: "uncontrolled",
@@ -84,6 +87,17 @@ function UpdatePasswordPage() {
     }
     sendUpdatedPassword(values);
   });
+
+  return { form, onFormSubmit, isPasswordUpdatePending };
+}
+
+function UpdatePasswordPage() {
+  const { user } = Route.useRouteContext();
+  const searchParams = Route.useSearch();
+  const { t } = useLingui();
+  const { form, onFormSubmit, isPasswordUpdatePending } = useUpdatePasswordForm(
+    searchParams.redirect,
+  );
 
   if (!user) {
     return <Loader />;

@@ -4,35 +4,21 @@ export type FormatSegment =
   | { kind: "literal"; text: string }
   | { kind: "pattern"; text: string };
 
+const FORMAT_SEGMENT_REGEX = /\[[^\]]*(?:\]|$)|[^[]+/g;
+
 /**
  * Splits on `[` … `]` pairs (dayjs / moment style). Text inside brackets is
  * literal. `L` macros run only on pattern segments.
  */
 export function parseFormatSegments(format: string): FormatSegment[] {
-  const segments: FormatSegment[] = [];
-  let index = 0;
-  while (index < format.length) {
-    if (format[index] === "[") {
-      const end = format.indexOf("]", index + 1);
-      if (end === -1) {
-        segments.push({ kind: "literal", text: format.slice(index + 1) });
-        break;
-      }
-      segments.push({
-        kind: "literal",
-        text: format.slice(index + 1, end),
-      });
-      index = end + 1;
-    } else {
-      const start = index;
-      while (index < format.length && format[index] !== "[") {
-        index++;
-      }
-      segments.push({
-        kind: "pattern",
-        text: expandMacrosInRawSegment(format.slice(start, index)),
-      });
+  const rawSegments = format.match(FORMAT_SEGMENT_REGEX) ?? [];
+  return rawSegments.map((segment): FormatSegment => {
+    if (segment.startsWith("[")) {
+      const text = segment.endsWith("]")
+        ? segment.slice(1, -1)
+        : segment.slice(1);
+      return { kind: "literal", text };
     }
-  }
-  return segments;
+    return { kind: "pattern", text: expandMacrosInRawSegment(segment) };
+  });
 }

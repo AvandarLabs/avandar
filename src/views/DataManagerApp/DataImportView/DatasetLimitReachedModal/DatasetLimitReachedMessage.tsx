@@ -1,0 +1,45 @@
+import { Trans } from "@lingui/react/macro";
+import { Text } from "@mantine/core";
+import type { Subscription } from "$/models/Subscription/Subscription";
+import type { ReactNode } from "react";
+
+type Props = {
+  subscription: Subscription.T | undefined;
+};
+
+/** Plan-specific explanation shown inside DatasetLimitReachedModal. */
+export function DatasetLimitReachedMessage({ subscription }: Props): ReactNode {
+  if (subscription === undefined) {
+    return (
+      <Text>
+        <Trans>
+          Your workspace is on the Free plan, which supports up to 5 datasets.
+          Upgrade to our Starter or Impact plan to increase the number of
+          datasets you can add to your workspace.
+        </Trans>
+      </Text>
+    );
+  }
+  const message =
+    subscription.featurePlanType === "free" ? (
+      <Trans>
+        Your current plan only supports up to {subscription.maxDatasetsAllowed}{" "}
+        datasets. Upgrade to our Starter or Impact plan to increase the number
+        of datasets you can add to your workspace.
+      </Trans>
+    ) : subscription.featurePlanType === "basic" ? (
+      <Trans>
+        Your current plan only supports up to {subscription.maxDatasetsAllowed}{" "}
+        datasets. Upgrade to our Impact plan to increase the number of datasets
+        you can add to your workspace.
+      </Trans>
+    ) : (
+      <Trans>
+        Your current plan only supports up to {subscription.maxDatasetsAllowed}{" "}
+        datasets. To increase the number of datasets you can add to your
+        workspace you can purchase more seats. Each seat allows you to add 10
+        more datasets!
+      </Trans>
+    );
+  return <Text>{message}</Text>;
+}

@@ -5,6 +5,7 @@ import { ColumnNameHint } from "./ColumnNameHint";
 import { PiiHitBadges } from "./PiiHitBadges";
 import { RowValueList } from "./RowValueList";
 import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import type { ChangeEvent } from "react";
 
 type Props = {
   /** PII findings driving the health-data warning. */
@@ -31,26 +32,35 @@ type Props = {
   acknowledgeLabel: string;
 };
 
+function _onInputValue(
+  callback: (value: string) => void,
+): (event: ChangeEvent<HTMLInputElement>) => void {
+  return (event) => {
+    callback(event.currentTarget.value);
+  };
+}
+
+function _onCheckboxValue(
+  callback: (checked: boolean) => void,
+): (event: ChangeEvent<HTMLInputElement>) => void {
+  return (event) => {
+    callback(event.currentTarget.checked);
+  };
+}
+
+const ALERT_ICON = <IconHeartbeat size={18} />;
+
 /**
  * Renders the consent modal content for medical-data findings.
  * Returns the strict confirmation panel with acknowledgement controls.
  */
 export function MedicalStrictPanel({
-  pii,
-  columnName,
-  previewValues,
   confirmationTarget,
-  confirmationPhrase,
-  onConfirmationPhraseChange,
-  piiAcknowledged,
-  onPiiAcknowledgedChange,
-  alertTitle,
-  phraseAriaLabel,
-  acknowledgeLabel,
+  ...props
 }: Props): React.ReactNode {
   return (
     <>
-      <Alert color="red" icon={<IconHeartbeat size={18} />} title={alertTitle}>
+      <Alert color="red" icon={ALERT_ICON} title={props.alertTitle}>
         <Text size="sm">
           <Trans>
             This data appears to contain health or patient information. Sending
@@ -59,17 +69,13 @@ export function MedicalStrictPanel({
           </Trans>
         </Text>
       </Alert>
-
-      <ColumnNameHint columnName={columnName} />
-
+      <ColumnNameHint columnName={props.columnName} />
       <PiiHitBadges
         label={<Trans>Detected:</Trans>}
-        hits={pii.hits}
+        hits={props.pii.hits}
         color="red"
       />
-
-      <RowValueList values={previewValues} />
-
+      <RowValueList values={props.previewValues} />
       <Stack gap={4}>
         <Text size="sm" fw={500}>
           <Trans>
@@ -77,22 +83,17 @@ export function MedicalStrictPanel({
           </Trans>
         </Text>
         <TextInput
-          value={confirmationPhrase}
-          onChange={(e) => {
-            return onConfirmationPhraseChange(e.currentTarget.value);
-          }}
+          value={props.confirmationPhrase}
+          onChange={_onInputValue(props.onConfirmationPhraseChange)}
           placeholder={confirmationTarget}
           autoComplete="off"
-          aria-label={phraseAriaLabel}
+          aria-label={props.phraseAriaLabel}
         />
       </Stack>
-
       <Checkbox
-        label={acknowledgeLabel}
-        checked={piiAcknowledged}
-        onChange={(e) => {
-          return onPiiAcknowledgedChange(e.currentTarget.checked);
-        }}
+        label={props.acknowledgeLabel}
+        checked={props.piiAcknowledged}
+        onChange={_onCheckboxValue(props.onPiiAcknowledgedChange)}
       />
     </>
   );

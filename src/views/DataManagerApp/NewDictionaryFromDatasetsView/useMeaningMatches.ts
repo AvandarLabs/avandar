@@ -41,6 +41,20 @@ async function _requestMatches(
   return parseDictionaryMeaningMatches(reply, names) ?? [];
 }
 
+function _toMatchStatus(result: {
+  isPending: boolean;
+  isError: boolean;
+  isSuccess: boolean;
+}): MeaningMatchStatus {
+  if (result.isPending) {
+    return "finding";
+  }
+  if (result.isError) {
+    return "failed";
+  }
+  return result.isSuccess ? "done" : "idle";
+}
+
 /**
  * Asks the suggestion model, once, which columns of different datasets
  * record the same thing, and hands back the matches with the proposal
@@ -81,17 +95,10 @@ export function useMeaningMatches(
       // The Review step's status line says the search did not finish.
     },
   });
-  const status: MeaningMatchStatus = result.isPending
-    ? "finding"
-    : result.isError
-      ? "failed"
-      : result.isSuccess
-        ? "done"
-        : "idle";
   return {
     findMatches: (proposal, readId) => {
       findMatchesFor({ proposal, readId });
     },
-    status,
+    status: _toMatchStatus(result),
   };
 }

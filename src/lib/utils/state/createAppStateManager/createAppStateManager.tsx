@@ -87,6 +87,144 @@ type AppStateManager<
 type ActionPayload<ActionRegistry extends GenericActionRegistry<any>> =
   Parameters<ActionRegistry[keyof ActionRegistry]>[1];
 
+type CreateAppStateOptions<
+  InitArg,
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+> = {
+  name: string;
+  initialState?: State;
+  defaultState?: State | undefined;
+  initArg?: InitArg;
+  initFn?: (initArg: InitArg) => State;
+  actions: ActionRegistry;
+};
+
+function _createDefaultActions<
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+>(actions: ActionRegistry, name: string): ActionFunctionRecord<ActionRegistry> {
+  return objectValuesMap(actions, (_handler, actionKey) => {
+    return () => {
+      throw new Error(
+        `Dispatch cannot be called for action "${String(actionKey)}" outside of a <${name}.Provider>`,
+      );
+    };
+  }) as ActionFunctionRecord<ActionRegistry>;
+}
+
+function _createAppStateReducer<
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+>(actions: ActionRegistry) {
+  return (
+    state: State,
+    action: {
+      type: keyof ActionRegistry;
+      payload: ActionPayload<ActionRegistry>;
+    },
+  ): State => {
+    const { type, payload } = action;
+    const actionFn = actions[type];
+    assertIsDefined(
+      actionFn,
+      `No reducer function found for action type: ${String(type)}`,
+    );
+    return actionFn(state, payload);
+  };
+}
+
+type CreateAppStateProviderOptions<
+  InitArg,
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+> = {
+  AppStateContext: React.Context<
+    AppStateContextTuple<State, ActionRegistry> | undefined
+  >;
+  reducer: ReturnType<typeof _createAppStateReducer<State, ActionRegistry>>;
+  actionTypes: Array<keyof ActionRegistry>;
+  initialState: State | undefined;
+  initArg: InitArg | undefined;
+  initFn: ((initArg: InitArg) => State) | undefined;
+};
+
+function _buildDispatchRecord<
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+>(
+  actionTypes: ReadonlyArray<keyof ActionRegistry>,
+  dispatch: (action: {
+    type: keyof ActionRegistry;
+    payload: ActionPayload<ActionRegistry>;
+  }) => void,
+): ActionFunctionRecord<ActionRegistry> {
+  const fnRecord = {} as Record<
+    keyof ActionRegistry,
+    (payload: ActionPayload<ActionRegistry>) => void
+  >;
+  actionTypes.forEach((actionType) => {
+    fnRecord[actionType] = (payload) => {
+      dispatch({ type: actionType, payload });
+    };
+  });
+  return fnRecord as ActionFunctionRecord<ActionRegistry>;
+}
+
+function _createAppStateProvider<
+  InitArg,
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+>(
+  options: CreateAppStateProviderOptions<InitArg, State, ActionRegistry>,
+): AppStateManager<InitArg, State, ActionRegistry>["Provider"] {
+  const { AppStateContext, reducer, actionTypes, initialState } = options;
+  return ({ children, initialStateOverrides, initArgOverrides }) => {
+    const reducerInitialState =
+      initialState !== undefined
+        ? { ...initialState, ...initialStateOverrides }
+        : { ...options.initArg, ...initArgOverrides };
+    const reducerInitFn =
+      initialState !== undefined ? undefined : options.initFn;
+    const [state, dispatch] = useReducer(
+      reducer,
+      // oxlint-disable-next-line typescript/no-explicit-any
+      reducerInitialState as any,
+      // oxlint-disable-next-line typescript/no-explicit-any
+      reducerInitFn as any,
+    );
+    const appDispatch = useMemo(() => {
+      return _buildDispatchRecord<State, ActionRegistry>(actionTypes, dispatch);
+    }, [dispatch]);
+    const context = useMemo(() => {
+      return [state, appDispatch] as const;
+    }, [state, appDispatch]);
+    return (
+      <AppStateContext.Provider value={context}>
+        {children}
+      </AppStateContext.Provider>
+    );
+  };
+}
+
+function useAppStateContext<
+  State,
+  ActionRegistry extends GenericActionRegistry<State>,
+>(
+  AppStateContext: React.Context<
+    AppStateContextTuple<State, ActionRegistry> | undefined
+  >,
+  name: string,
+  hookName: string,
+): AppStateContextTuple<State, ActionRegistry> {
+  const context = useContext(AppStateContext);
+  assertIsDefined(
+    context,
+    `${name}.${hookName}() must be called within a <${name}.Provider>`,
+  );
+  return context;
+}
+
 /**
  * Creates an app state manager.
  *
@@ -166,123 +304,40 @@ export function createAppStateManager<
   InitArg,
   State,
   ActionRegistry extends GenericActionRegistry<State>,
->({
-  name,
-  initialState,
-  defaultState,
-  initArg,
-  initFn,
-  actions,
-}: {
-  name: string;
-  initialState?: State;
-  defaultState?: State | undefined;
-  initArg?: InitArg;
-  initFn?: (initArg: InitArg) => State;
-  actions: ActionRegistry;
-}): AppStateManager<InitArg, State, ActionRegistry> {
-  // create the default action registry filled with error-throwing functions.
-  // this will be used if the manager is used outside of a <Provider> tree.
-  const defaultActions = objectValuesMap(actions, (_handler, actionKey) => {
-    return () => {
-      throw new Error(
-        `Dispatch cannot be called for action "${String(actionKey)}" outside of a <${name}.Provider>`,
-      );
-    };
-  }) as ActionFunctionRecord<ActionRegistry>;
-
+>(
+  options: CreateAppStateOptions<InitArg, State, ActionRegistry>,
+): AppStateManager<InitArg, State, ActionRegistry> {
+  const { name, initialState, defaultState, initArg, initFn, actions } =
+    options;
+  // Default action registry filled with error-throwing functions, used if the
+  // manager is used outside of a <Provider> tree.
+  const defaultActions = _createDefaultActions<State, ActionRegistry>(
+    actions,
+    name,
+  );
   const AppStateContext = createContext<
     AppStateContextTuple<State, ActionRegistry> | undefined
   >(defaultState !== undefined ? [defaultState, defaultActions] : undefined);
-
-  const reducer = (
-    state: State,
-    action: {
-      type: keyof ActionRegistry;
-      payload: ActionPayload<ActionRegistry>;
-    },
-  ): State => {
-    const { type, payload } = action;
-    const actionFn = actions[type];
-    assertIsDefined(
-      actionFn,
-      `No reducer function found for action type: ${String(type)}`,
-    );
-    return actionFn(state, payload);
-  };
-
+  const reducer = _createAppStateReducer<State, ActionRegistry>(actions);
   const actionTypes = objectKeys(actions);
 
   return {
     useContext: () => {
-      const context = useContext(AppStateContext);
-      assertIsDefined(
-        context,
-        `${name}.useContext() must be called within a <${name}.Provider>`,
-      );
-      return context;
+      return useAppStateContext(AppStateContext, name, "useContext");
     },
-
     useState: () => {
-      const context = useContext(AppStateContext);
-      assertIsDefined(
-        context,
-        `${name}.useState() must be called within a <${name}.Provider>`,
-      );
-      return context[0];
+      return useAppStateContext(AppStateContext, name, "useState")[0];
     },
-
     useDispatch: () => {
-      const context = useContext(AppStateContext);
-      assertIsDefined(
-        context,
-        `${name}.useDispatch() must be called within a <${name}.Provider>`,
-      );
-      return context[1];
+      return useAppStateContext(AppStateContext, name, "useDispatch")[1];
     },
-
-    Provider: ({ children, initialStateOverrides, initArgOverrides }) => {
-      const reducerInitialState =
-        initialState !== undefined
-          ? {
-              ...initialState,
-              ...initialStateOverrides,
-            }
-          : {
-              ...initArg,
-              ...initArgOverrides,
-            };
-      const reducerInitFn = initialState !== undefined ? undefined : initFn;
-
-      const [state, dispatch] = useReducer(
-        reducer,
-        // oxlint-disable-next-line typescript/no-explicit-any
-        reducerInitialState as any,
-        // oxlint-disable-next-line typescript/no-explicit-any
-        reducerInitFn as any,
-      );
-      const appDispatch = useMemo(() => {
-        const fnRecord = {} as Record<
-          keyof ActionRegistry,
-          (payload: ActionPayload<ActionRegistry>) => void
-        >;
-        actionTypes.forEach((actionType) => {
-          fnRecord[actionType] = (payload) => {
-            dispatch({ type: actionType, payload });
-          };
-        });
-        return fnRecord as ActionFunctionRecord<ActionRegistry>;
-      }, [dispatch]);
-
-      const context = useMemo(() => {
-        return [state, appDispatch] as const;
-      }, [state, appDispatch]);
-
-      return (
-        <AppStateContext.Provider value={context}>
-          {children}
-        </AppStateContext.Provider>
-      );
-    },
+    Provider: _createAppStateProvider<InitArg, State, ActionRegistry>({
+      AppStateContext,
+      reducer,
+      actionTypes,
+      initialState,
+      initArg,
+      initFn,
+    }),
   };
 }

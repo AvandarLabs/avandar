@@ -3,7 +3,12 @@ import { detectGraphicType } from "../detectGraphicType/detectGraphicType";
 import { groupLines } from "../groupLines/groupLines";
 import { parseRunInLabels } from "../parseRunInLabels/parseRunInLabels";
 import type { GraphicType } from "../detectGraphicType/detectGraphicType";
-import type { PdfRegionShape, RegionGeometry } from "../pdfSniff.types";
+import type {
+  PdfRegionShape,
+  RegionGeometry,
+  TextItem,
+  TextLine,
+} from "../pdfSniff.types";
 
 export type RegionClassification = {
   shape: PdfRegionShape;
@@ -32,6 +37,106 @@ function _isNumeric(text: string): boolean {
   return /^[$€£¥]?\s*-?[\d][\d,. ]*\s*%?$/u.test(text.trim());
 }
 
+function _classifyRuledGrid(
+  region: RegionGeometry,
+  lines: readonly TextLine[],
+  evidence: string[],
+): RegionClassification | null {
+  /*
+   * Ruling lines are a strong signal, but only together with the text they
+   * are supposed to be ruling. `deriveColumns` is the same function
+   * `extractGridTable` uses to decide where the columns are, so the
+   * classifier and the extractor agree by construction.
+   */
+  const horizontalRules = region.rules.filter((rule) => {
+    return rule.orientation === "horizontal";
+  });
+  const columns = deriveColumns(lines);
+  const isRuled = horizontalRules.length >= 2 && lines.length >= 2;
+  if (isRuled && columns.length >= 2) {
+    evidence.push(
+      `${region.rules.length} ruling lines, and ${lines.length} rows aligned in ${columns.length} columns.`,
+    );
+    return { shape: "grid_table", confidence: "high", evidence };
+  }
+  if (isRuled) {
+    // Said out loud rather than dropped: the rules are the first thing a user
+    // sees in the region, so the reason we discounted them belongs beside
+    // whatever verdict follows.
+    evidence.push(
+      `${horizontalRules.length} horizontal ruling lines, but the text does not line up in columns underneath them, so they are borders or gridlines rather than a table's rules.`,
+    );
+  }
+  return null;
+}
+
+function _classifyLabelledGraphic(
+  region: RegionGeometry,
+  numericCount: number,
+  shortLabelCount: number,
+  evidence: string[],
+): RegionClassification {
+  evidence.push(
+    `${numericCount} numbers and ${shortLabelCount} short labels, scattered rather than tabulated.`,
+  );
+  const graphic = detectGraphicType(region);
+  evidence.push(...graphic.evidence);
+  return {
+    shape: "labelled_graphic",
+    // Marks that form a chart are a far stronger signal than word counts.
+    confidence: graphic.kind === "unknown" ? "medium" : "high",
+    evidence,
+    graphicKind: graphic.kind,
+  };
+}
+
+function _classifyGraphicOrProse(
+  region: RegionGeometry,
+  items: readonly TextItem[],
+  wordsPerLine: number,
+  evidence: string[],
+): RegionClassification {
+  const numericItems = items.filter((item) => {
+    return _isNumeric(item.text);
+  });
+  const shortLabels = items.filter((item) => {
+    return (
+      !_isNumeric(item.text) &&
+      item.text.trim().split(/\s+/u).length <= MAX_GRAPHIC_LABEL_WORDS
+    );
+  });
+
+  // A graphic is numbers and short captions with no columns and no sentences.
+  if (
+    numericItems.length >= 2 &&
+    shortLabels.length >= 2 &&
+    wordsPerLine < PROSE_WORDS_PER_LINE
+  ) {
+    return _classifyLabelledGraphic(
+      region,
+      numericItems.length,
+      shortLabels.length,
+      evidence,
+    );
+  }
+
+  if (wordsPerLine >= PROSE_WORDS_PER_LINE) {
+    evidence.push(
+      `${Math.round(wordsPerLine)} words per line on average, ${numericItems.length} standalone numbers.`,
+    );
+    return {
+      shape: "prose_measures",
+      confidence: numericItems.length > 0 ? "medium" : "low",
+      evidence,
+    };
+  }
+
+  evidence.push(
+    `${items.length} text items, ${numericItems.length} numeric, no clear structure.`,
+  );
+  return { shape: "prose_measures", confidence: "low", evidence };
+}
+
 /**
  * Decides which extractor should read a region, and says why.
  *
@@ -54,53 +159,9 @@ export function classifyRegion(region: RegionGeometry): RegionClassification {
     };
   }
 
-  const numericItems = items.filter((item) => {
-    return _isNumeric(item.text);
-  });
-  const wordsPerLine =
-    lines.reduce((sum, line) => {
-      return sum + line.text.split(/\s+/u).length;
-    }, 0) / Math.max(1, lines.length);
-
-  /*
-   * Ruling lines are a strong signal, but only together with the text they
-   * are supposed to be ruling.
-   *
-   * On their own they say almost nothing: a map's borders, a chart's axes and
-   * gridlines, and a figure's frame all reach `extractPageGeometry` as
-   * `RuleSegment`s, and measured on the gate documents they are WIDER and more
-   * numerous than a real table's. The OCHA choropleth carries 17 horizontal
-   * rules and its weekly trend chart 34, five of which span 88% or more of the
-   * region; Table 1 of the Frontiers paper is ruled by three. So neither the
-   * count nor the width of the rules separates a table from a graphic.
-   *
-   * What does separate them is whether the text lines up underneath the rules.
-   * `deriveColumns` is the same function `extractGridTable` uses to decide
-   * where the columns are, and it finds none in either OCHA region and three
-   * in each page of the Frontiers table. Asking it here means the classifier
-   * and the extractor agree by construction: we only call a region a grid
-   * table when the grid extractor can actually read one out of it. Calling it
-   * one when the columns are absent is not a harmless guess, because
-   * `extractGridTable` returns zero rows in that case.
-   */
-  const horizontalRules = region.rules.filter((rule) => {
-    return rule.orientation === "horizontal";
-  });
-  const columns = deriveColumns(lines);
-  const isRuled = horizontalRules.length >= 2 && lines.length >= 2;
-  if (isRuled && columns.length >= 2) {
-    evidence.push(
-      `${region.rules.length} ruling lines, and ${lines.length} rows aligned in ${columns.length} columns.`,
-    );
-    return { shape: "grid_table", confidence: "high", evidence };
-  }
-  if (isRuled) {
-    // Said out loud rather than dropped: the rules are the first thing a user
-    // sees in the region, so the reason we discounted them belongs beside
-    // whatever verdict follows.
-    evidence.push(
-      `${horizontalRules.length} horizontal ruling lines, but the text does not line up in columns underneath them, so they are borders or gridlines rather than a table's rules.`,
-    );
+  const ruledVerdict = _classifyRuledGrid(region, lines, evidence);
+  if (ruledVerdict !== null) {
+    return ruledVerdict;
   }
 
   // Run-in labels under a heading are unambiguous when present.
@@ -112,54 +173,10 @@ export function classifyRegion(region: RegionGeometry): RegionClassification {
     return { shape: "repeating_blocks", confidence: "high", evidence };
   }
 
-  const shortLabels = items.filter((item) => {
-    return (
-      !_isNumeric(item.text) &&
-      item.text.trim().split(/\s+/u).length <= MAX_GRAPHIC_LABEL_WORDS
-    );
-  });
+  const wordsPerLine =
+    lines.reduce((sum, line) => {
+      return sum + line.text.split(/\s+/u).length;
+    }, 0) / Math.max(1, lines.length);
 
-  // A graphic is numbers and short captions with no columns and no sentences.
-  if (
-    numericItems.length >= 2 &&
-    shortLabels.length >= 2 &&
-    wordsPerLine < PROSE_WORDS_PER_LINE
-  ) {
-    evidence.push(
-      `${numericItems.length} numbers and ${shortLabels.length} short labels, scattered rather than tabulated.`,
-    );
-    /*
-     * What the region was DRAWN as, which the cascade above cannot see. It
-     * does not change the shape, because every one of these is read by the
-     * same extractor and the shape enum is persisted. It changes what we can
-     * say about it, and the user is choosing whether to override us from that
-     * sentence: "5 bars growing from a shared left edge" is a reason, where
-     * "scattered rather than tabulated" is only a description.
-     */
-    const graphic = detectGraphicType(region);
-    evidence.push(...graphic.evidence);
-    return {
-      shape: "labelled_graphic",
-      // Marks that form a chart are a far stronger signal than word counts.
-      confidence: graphic.kind === "unknown" ? "medium" : "high",
-      evidence,
-      graphicKind: graphic.kind,
-    };
-  }
-
-  if (wordsPerLine >= PROSE_WORDS_PER_LINE) {
-    evidence.push(
-      `${Math.round(wordsPerLine)} words per line on average, ${numericItems.length} standalone numbers.`,
-    );
-    return {
-      shape: "prose_measures",
-      confidence: numericItems.length > 0 ? "medium" : "low",
-      evidence,
-    };
-  }
-
-  evidence.push(
-    `${items.length} text items, ${numericItems.length} numeric, no clear structure.`,
-  );
-  return { shape: "prose_measures", confidence: "low", evidence };
+  return _classifyGraphicOrProse(region, items, wordsPerLine, evidence);
 }

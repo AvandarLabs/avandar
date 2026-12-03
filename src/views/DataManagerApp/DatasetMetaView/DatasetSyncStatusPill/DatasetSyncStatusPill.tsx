@@ -12,6 +12,44 @@ type Props = {
   status: DatasetCloudSyncStatus;
 };
 
+const SYNC_STATUS_STYLE = {
+  synced_online: { color: "primary", isOfflineTone: false },
+  offline_only: { color: "neutral", isOfflineTone: true },
+  syncing_online: { color: "primary", isOfflineTone: false },
+  making_offline_only: { color: "neutral", isOfflineTone: true },
+} as const;
+
+function useSyncStatusCopy(status: DatasetCloudSyncStatus) {
+  const { t } = useLingui();
+
+  return match(status)
+    .with("synced_online", () => {
+      return {
+        label: <Trans>Synced online</Trans>,
+        tooltip: t`Stored online so teammates and other devices can open it.`,
+      };
+    })
+    .with("offline_only", () => {
+      return {
+        label: <Trans>Offline-only</Trans>,
+        tooltip: t`Stored only on this computer. Teammates and other devices cannot open it.`,
+      };
+    })
+    .with("syncing_online", () => {
+      return {
+        label: <Trans>Syncing online…</Trans>,
+        tooltip: t`Uploading this dataset so it is available online.`,
+      };
+    })
+    .with("making_offline_only", () => {
+      return {
+        label: <Trans>Making offline-only…</Trans>,
+        tooltip: t`Removing the online copy so this dataset stays on this computer only.`,
+      };
+    })
+    .exhaustive();
+}
+
 /**
  * Pill shown beside a dataset's title stating whether it is synced online or
  * kept offline-only, with an explanatory tooltip reachable by hover and
@@ -19,65 +57,38 @@ type Props = {
  * `titleAccessory`.
  */
 export function DatasetSyncStatusPill({ status }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
-
-  const presentation = match(status)
+  const style = SYNC_STATUS_STYLE[status];
+  const copy = useSyncStatusCopy(status);
+  const icon = match(status)
     .with("synced_online", () => {
-      return {
-        color: "primary" as const,
-        icon: <IconCloudCheck size={14} stroke={1.75} aria-hidden />,
-        isOfflineTone: false,
-        label: <Trans>Synced online</Trans>,
-        tooltip: t`Stored online so teammates and other devices can open it.`,
-      };
+      return <IconCloudCheck size={14} stroke={1.75} aria-hidden />;
     })
     .with("offline_only", () => {
-      return {
-        color: "neutral" as const,
-        icon: <IconCloudOff size={14} stroke={1.75} aria-hidden />,
-        isOfflineTone: true,
-        label: <Trans>Offline-only</Trans>,
-        tooltip: t`Stored only on this computer. Teammates and other devices cannot open it.`,
-      };
+      return <IconCloudOff size={14} stroke={1.75} aria-hidden />;
     })
     .with("syncing_online", () => {
-      return {
-        color: "primary" as const,
-        icon: <Loader size={12} color="primary" aria-hidden />,
-        isOfflineTone: false,
-        label: <Trans>Syncing online…</Trans>,
-        tooltip: t`Uploading this dataset so it is available online.`,
-      };
+      return <Loader size={12} color="primary" aria-hidden />;
     })
     .with("making_offline_only", () => {
-      return {
-        color: "neutral" as const,
-        icon: <Loader size={12} color="neutral" aria-hidden />,
-        isOfflineTone: true,
-        label: <Trans>Making offline-only…</Trans>,
-        tooltip: t`Removing the online copy so this dataset stays on this computer only.`,
-      };
+      return <Loader size={12} color="neutral" aria-hidden />;
     })
     .exhaustive();
 
   return (
     <span className={css.liveRegion} aria-live="polite">
-      <Tooltip label={presentation.tooltip} multiline maw={280}>
+      <Tooltip label={copy.tooltip} multiline maw={280}>
         <Badge
           variant="light"
-          color={presentation.color}
+          color={style.color}
           radius="xl"
           size="lg"
           tt="none"
           fw={500}
           tabIndex={0}
-          leftSection={presentation.icon}
-          className={clsx(
-            css.pill,
-            presentation.isOfflineTone && css.pillOfflineOnly,
-          )}
+          leftSection={icon}
+          className={clsx(css.pill, style.isOfflineTone && css.pillOfflineOnly)}
         >
-          {presentation.label}
+          {copy.label}
         </Badge>
       </Tooltip>
     </span>

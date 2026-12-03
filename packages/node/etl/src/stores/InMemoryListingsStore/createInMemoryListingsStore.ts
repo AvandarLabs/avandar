@@ -74,6 +74,29 @@ function _isKeepingStoredColumns(
   );
 }
 
+function _upsertEntry(
+  entry: ListingWithColumns,
+  rowsByKey: Map<string, StoredListingRow>,
+  columnsByListingId: Map<string, readonly RelationColumnRow[]>,
+): string {
+  const key = buildListingKeyFromRow(entry.row);
+  const existing = rowsByKey.get(key);
+  const isKeepingStoredColumns = _isKeepingStoredColumns(entry, existing);
+  const stored = {
+    ...existing,
+    ..._copyThroughJson(entry.row),
+    id: existing?.id ?? randomUUID(),
+    date_column_type_last_verified: isKeepingStoredColumns
+      ? (existing?.date_column_type_last_verified ?? null)
+      : entry.row.date_column_type_last_verified,
+  };
+  rowsByKey.set(key, stored);
+  if (!isKeepingStoredColumns) {
+    columnsByListingId.set(stored.id, _copyThroughJson([...entry.columns]));
+  }
+  return stored.id;
+}
+
 /**
  * Creates a listings store that keeps rows in memory, for testing a pipeline
  * or the engine without Supabase. It behaves like Postgres where a pipeline
@@ -101,11 +124,7 @@ export function createInMemoryListingsStore(
   return {
     readRowsMatching: async (rows) => {
       readBatchSizes.push(rows.length);
-      const keys = new Set(
-        rows.map((row) => {
-          return buildListingKeyFromRow(row);
-        }),
-      );
+      const keys = new Set(rows.map(buildListingKeyFromRow));
       return _copyThroughJson(
         [...keys].flatMap((key) => {
           const stored = rowsByKey.get(key);
@@ -117,25 +136,7 @@ export function createInMemoryListingsStore(
       _throwOnInvalidEntries(entries);
       upsertBatches.push(_copyThroughJson([...entries]));
       return entries.map((entry) => {
-        const key = buildListingKeyFromRow(entry.row);
-        const existing = rowsByKey.get(key);
-        const isKeepingStoredColumns = _isKeepingStoredColumns(entry, existing);
-        const stored = {
-          ...existing,
-          ..._copyThroughJson(entry.row),
-          id: existing?.id ?? randomUUID(),
-          date_column_type_last_verified: isKeepingStoredColumns
-            ? (existing?.date_column_type_last_verified ?? null)
-            : entry.row.date_column_type_last_verified,
-        };
-        rowsByKey.set(key, stored);
-        if (!isKeepingStoredColumns) {
-          columnsByListingId.set(
-            stored.id,
-            _copyThroughJson([...entry.columns]),
-          );
-        }
-        return stored.id;
+        return _upsertEntry(entry, rowsByKey, columnsByListingId);
       });
     },
     getRows: () => {

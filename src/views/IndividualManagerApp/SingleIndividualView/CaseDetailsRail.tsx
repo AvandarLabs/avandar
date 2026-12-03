@@ -1,9 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Text } from "@mantine/core";
+import { Trans } from "@lingui/react/macro";
 import { AppViewRail } from "@/components/layouts/AppView/AppViewRail/AppViewRail";
+import { CaseDetailsAttributeFact } from "@/views/IndividualManagerApp/SingleIndividualView/CaseDetailsAttributeFact";
 import css from "@/views/IndividualManagerApp/SingleIndividualView/CaseDetailsRail.module.css";
 import { DetailsStatus } from "@/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus";
-import { RecordFieldValue } from "@/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldValue";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { ReactNode } from "react";
@@ -48,42 +47,16 @@ export function CaseDetailsRail({
   loadError,
   children,
 }: Props): ReactNode {
-  const { t } = useLingui();
   return (
     <AppViewRail>
       <div className={css.details}>
         <AppViewRail.Group title={<Trans>Details</Trans>}>
           {attributes?.map((attribute) => {
             return (
-              <AppViewRail.Fact key={attribute.id} label={attribute.name}>
-                <RecordFieldValue
-                  fieldName={attribute.name}
-                  valueShape={attribute.valueShape}
-                  bucketGrain={attribute.bucketGrain}
-                  dataType={attribute.dataType}
-                  value={attribute.value}
-                />
-                {attribute.sourceNames.length > 0 ? (
-                  <ul
-                    role="list"
-                    aria-label={t`Sources of ${attribute.name}`}
-                    className={css.sourceList}
-                  >
-                    {attribute.sourceNames.map((sourceName, index) => {
-                      return (
-                        <Text
-                          component="li"
-                          key={`${index}-${sourceName}`}
-                          size="xs"
-                          c="dimmed"
-                        >
-                          {sourceName}
-                        </Text>
-                      );
-                    })}
-                  </ul>
-                ) : null}
-              </AppViewRail.Fact>
+              <CaseDetailsAttributeFact
+                key={attribute.id}
+                attribute={attribute}
+              />
             );
           })}
         </AppViewRail.Group>

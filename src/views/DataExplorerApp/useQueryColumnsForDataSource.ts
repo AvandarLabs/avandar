@@ -6,6 +6,9 @@ import { QueryColumn as QueryColumnFns } from "$/models/queries/QueryColumn/Quer
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { makeQueryColumnsFromConcept } from "@/views/DataExplorerApp/makeQueryColumnsFromConcept/makeQueryColumnsFromConcept";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Concept } from "$/models/ontology/Concept/Concept";
+import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
 
@@ -20,6 +23,61 @@ type Result = {
    */
   isReady: boolean;
 };
+
+function _buildColumnsForDataSource(params: {
+  sourceType: QueryDataSource.TypedId["__type"] | undefined;
+  sourceId: QueryDataSource.TypedId["id"] | undefined;
+  conceptId: Concept.Id | undefined;
+  datasetColumns: readonly DatasetColumn.T[] | undefined;
+  conceptAttributes: readonly ConceptAttribute.T[] | undefined;
+}): QueryColumn.T[] {
+  const { sourceType, sourceId, conceptId, datasetColumns, conceptAttributes } =
+    params;
+  if (!sourceId) {
+    return [];
+  }
+  return [
+    ...(sourceType === "Dataset" ? (datasetColumns ?? []) : []).map(
+      (column) => {
+        return QueryColumnFns.makeFromDatasetColumn(column);
+      },
+    ),
+    // The status column waits for the attributes, so a case type's columns
+    // arrive together rather than `status` first and alone.
+    ...(conceptId && conceptAttributes
+      ? makeQueryColumnsFromConcept({
+          conceptId,
+          attributes: conceptAttributes,
+        })
+      : []),
+  ];
+}
+
+function _getSourceReadiness(params: {
+  sourceType: QueryDataSource.TypedId["__type"] | undefined;
+  datasetQuery: { isSuccess: boolean } | undefined;
+  isLoadingDatasetColumns: boolean;
+  conceptQuery: { isSuccess: boolean } | undefined;
+  isLoadingConceptAttributes: boolean;
+}): Pick<Result, "isReady" | "isLoading"> {
+  return match(params.sourceType)
+    .with("Dataset", () => {
+      return {
+        isReady: params.datasetQuery?.isSuccess ?? false,
+        isLoading: params.isLoadingDatasetColumns,
+      };
+    })
+    .with("Concept", () => {
+      return {
+        isReady: params.conceptQuery?.isSuccess ?? false,
+        isLoading: params.isLoadingConceptAttributes,
+      };
+    })
+    .with(undefined, () => {
+      return { isReady: true, isLoading: false };
+    })
+    .exhaustive();
+}
 
 /**
  * Loads every column of a data source, whether it is a Dataset or a Concept.
@@ -39,7 +97,6 @@ export function useQueryColumnsForDataSource(
         enabled: Model.isOfModelType(dataSourceId, "Dataset"),
       },
     });
-
   const [conceptAttributes, isLoadingConceptAttributes, conceptQuery] =
     ConceptAttributeClient.useGetAll({
       ...where("concept_id", "eq", dataSourceId?.id),
@@ -50,49 +107,26 @@ export function useQueryColumnsForDataSource(
 
   const sourceType = dataSourceId?.__type;
   const sourceId = dataSourceId?.id;
-  // Narrowed on `__type` so the id is a `Concept.Id`, which the status column
-  // is derived from.
   const conceptId =
     dataSourceId?.__type === "Concept" ? dataSourceId.id : undefined;
   const columns = useMemo(() => {
-    if (!sourceId) {
-      return [];
-    }
-    return [
-      ...(sourceType === "Dataset" ? (datasetColumns ?? []) : []).map(
-        (column) => {
-          return QueryColumnFns.makeFromDatasetColumn(column);
-        },
-      ),
-      // The status column waits for the attributes, so a case type's columns
-      // arrive together rather than `status` first and alone.
-      ...(conceptId && conceptAttributes
-        ? makeQueryColumnsFromConcept({
-            conceptId,
-            attributes: conceptAttributes,
-          })
-        : []),
-    ];
+    return _buildColumnsForDataSource({
+      sourceType,
+      sourceId,
+      conceptId,
+      datasetColumns,
+      conceptAttributes,
+    });
   }, [datasetColumns, conceptAttributes, sourceType, sourceId, conceptId]);
 
   return {
     columns,
-    ...match(sourceType)
-      .with("Dataset", () => {
-        return {
-          isReady: datasetQuery.isSuccess,
-          isLoading: isLoadingDatasetColumns,
-        };
-      })
-      .with("Concept", () => {
-        return {
-          isReady: conceptQuery.isSuccess,
-          isLoading: isLoadingConceptAttributes,
-        };
-      })
-      .with(undefined, () => {
-        return { isReady: true, isLoading: false };
-      })
-      .exhaustive(),
+    ..._getSourceReadiness({
+      sourceType,
+      datasetQuery,
+      isLoadingDatasetColumns,
+      conceptQuery,
+      isLoadingConceptAttributes,
+    }),
   };
 }

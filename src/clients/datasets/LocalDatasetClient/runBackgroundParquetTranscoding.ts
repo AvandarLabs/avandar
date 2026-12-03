@@ -24,6 +24,10 @@ import type {
   LocalDatasetXlsxParseOptions,
 } from "@/models/LocalDataset/LocalDataset.types";
 
+type BackgroundTranscodeSource =
+  | { kind: "csv"; file: File; options: LocalDatasetCsvParseOptions }
+  | { kind: "xlsx"; file: File; options: LocalDatasetXlsxParseOptions };
+
 /**
  * The columns background transcoding may reconcile, by original name. A
  * keep-original copy shares its converted column's original name but is not
@@ -41,19 +45,9 @@ export function getReconcilableColumnsByOriginalName(
   );
 }
 
-/**
- * Reconciles the background parquet transcoding's authoritative column
- * schema against the Dataset's stored `detectedDataType`. For each name-matched
- * column whose detected type changed, we update the Supabase row + tally
- * for the warning toast.
- *
- * We intentionally only touch `detectedDataType` (not `dataType`) so user
- * overrides of the queryable type are preserved.
- */
-async function _reconcileColumns(params: {
-  datasetId: DatasetId;
-  transcodeColumns: DuckDbColumnSchema[];
-}): Promise<{ changedCount: number }> {
+async function _loadReconcilableColumns(
+  datasetId: DatasetId,
+): Promise<DatasetColumn.T[] | undefined> {
   // Lazy import to avoid a circular module load; these clients pull in
   // LocalDatasetClient transitively for cloud-fetch fallbacks.
   const { DatasetClient } =
@@ -64,54 +58,61 @@ async function _reconcileColumns(params: {
   let existingDataset;
   try {
     existingDataset = await DatasetClient.getOne({
-      where: { id: { eq: params.datasetId } },
+      where: { id: { eq: datasetId } },
     });
   } catch {
-    // Dataset hasn't been saved yet (user hasn't submitted the import form).
-    // Nothing to reconcile against; Dataset creation will pick up the
-    // transcoded schema directly from the load result.
-    return { changedCount: 0 };
+    return undefined;
   }
   if (!existingDataset) {
-    return { changedCount: 0 };
+    return undefined;
   }
 
-  let existingColumns;
   try {
-    existingColumns = await DatasetColumnClient.getAll({
-      where: { dataset_id: { eq: params.datasetId } },
+    const existingColumns = await DatasetColumnClient.getAll({
+      where: { dataset_id: { eq: datasetId } },
     });
+    return existingColumns && existingColumns.length > 0
+      ? existingColumns
+      : undefined;
   } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Reconciles the background parquet transcoding's authoritative column
+ * schema against the Dataset's stored `detectedDataType`.
+ */
+async function _reconcileColumns(params: {
+  datasetId: DatasetId;
+  transcodeColumns: DuckDbColumnSchema[];
+}): Promise<{ changedCount: number }> {
+  const existingColumns = await _loadReconcilableColumns(params.datasetId);
+  if (!existingColumns) {
     return { changedCount: 0 };
   }
-
-  if (!existingColumns || existingColumns.length === 0) {
-    return { changedCount: 0 };
-  }
-
+  const { DatasetColumnClient } =
+    await import("@/clients/datasets/DatasetColumnClient");
   const byName = getReconcilableColumnsByOriginalName(existingColumns);
 
   let changedCount = 0;
   for (const detected of params.transcodeColumns) {
     const existing = byName.get(detected.column_name);
-    if (!existing) {
+    if (!existing || existing.detectedDataType === detected.column_type) {
       continue;
     }
-    if (existing.detectedDataType !== detected.column_type) {
-      try {
-        await DatasetColumnClient.update({
-          id: existing.id,
-          data: { detectedDataType: detected.column_type },
-        });
-        changedCount += 1;
-      } catch {
-        // Best-effort: surface the discrepancy via the toast even if the
-        // write fails.
-        changedCount += 1;
-      }
+    try {
+      await DatasetColumnClient.update({
+        id: existing.id,
+        data: { detectedDataType: detected.column_type },
+      });
+      changedCount += 1;
+    } catch {
+      // Best-effort: surface the discrepancy via the toast even if the
+      // write fails.
+      changedCount += 1;
     }
   }
-
   return { changedCount };
 }
 
@@ -119,12 +120,8 @@ async function _reconcileColumns(params: {
  * Builds the Dexie update applied once the parquet transcode succeeds.
  *
  * For a pinned row (a retained original, e.g. a PDF) `sourceBytes` must be
- * left untouched, which means the key has to be omitted from the update
- * object entirely: Dexie's `update()` treats an explicitly-passed
- * `undefined` value as an instruction to delete that key from the stored
- * row, so including `sourceBytes: undefined` here would destroy exactly the
- * bytes we're supposed to protect. For an unpinned row `sourceBytes` was
- * only ever a resume cache, so it's cleared now that the parquet has landed.
+ * left untouched. For an unpinned row `sourceBytes` was only a resume cache,
+ * so it is cleared once parquet has landed.
  */
 export function makeTranscodeCompletionUpdateFromParquet(params: {
   parquetData: Blob;
@@ -135,46 +132,98 @@ export function makeTranscodeCompletionUpdateFromParquet(params: {
     parseStatus: "ready" as const,
     parseFailedReason: undefined,
   };
-
   if (params.isSourcePinned) {
     return base;
   }
-
   return {
     ...base,
-    // Drop the cached source bytes now that the parquet has landed; we no
-    // longer need them for resume.
     sourceBytes: undefined,
     lastSourceAccessedAt: undefined,
   };
 }
 
+function _loadSourceIntoDuckDb(
+  datasetId: DatasetId,
+  source: BackgroundTranscodeSource,
+): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
+  if (source.kind === "csv") {
+    return DuckDbClient.loadCsv({
+      tableName: datasetId,
+      file: source.file,
+      numRowsToSkip: source.options.numRowsToSkip,
+      delimiter: source.options.delimiter,
+    });
+  }
+  return DuckDbClient.loadXlsx({
+    tableName: datasetId,
+    file: source.file,
+    sheet: source.options.sheet,
+    hasHeader: source.options.hasHeader,
+    rowsToSkip: source.options.rowsToSkip,
+  });
+}
+
+function _notifyTranscodeSuccess(
+  displayName: string,
+  changedCount: number,
+): void {
+  notifySuccess({
+    title: i18n._(msg`Dataset ready`),
+    message: i18n._(
+      msg`"${displayName}" finished processing and is ready to use.`,
+    ),
+  });
+  if (changedCount <= 0) {
+    return;
+  }
+  notifyWarning({
+    title: i18n._(msg`Column types updated`),
+    message:
+      changedCount === 1
+        ? i18n._(
+            msg`Detected column types for 1 column in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
+          )
+        : i18n._(
+            msg`Detected column types for ${changedCount} columns in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
+          ),
+  });
+}
+
+async function _handleTranscodeFailure(
+  datasetId: DatasetId,
+  displayName: string,
+  err: unknown,
+): Promise<void> {
+  const message = err instanceof Error ? err.message : String(err);
+  await AvaDexie.DB.LocalDataset.update(datasetId, {
+    parseStatus: "failed",
+    parseFailedReason: message,
+  });
+  ImportJobsManager.markFailed(datasetId, message);
+  notifyError({
+    title: i18n._(msg`Dataset failed to process`),
+    message: i18n._(msg`"${displayName}" could not be parsed.`),
+    detail: message,
+  });
+  setTimeout(() => {
+    ImportJobsManager.clearJob(datasetId);
+  }, 2000);
+}
+
 /**
- * The background parquet transcoding engine. Updates the
- * LocalDataset row through its parsing → ready lifecycle, drives the
- * DuckDB transcode,
- * reconciles columns, and emits the success / failure toast. Always
- * swallows its own errors (they're surfaced via the toast +
- * `parseStatus="failed"`).
- *
- * Resolves with the final load result on success, or throws on failure.
+ * The background parquet transcoding engine. Updates the LocalDataset row
+ * through its parsing -> ready lifecycle, drives the DuckDB transcode,
+ * reconciles columns, and emits the success / failure toast.
  */
 export async function runBackgroundParquetTranscoding(params: {
   datasetId: DatasetId;
   workspaceId: Workspace.Id;
   userId: UserId;
-  /**
-   * What the toasts call the data. Defaults to the file's name. Pass it when
-   * the dataset is named before the file finishes processing.
-   */
   displayName?: string;
-  source:
-    | { kind: "csv"; file: File; options: LocalDatasetCsvParseOptions }
-    | { kind: "xlsx"; file: File; options: LocalDatasetXlsxParseOptions };
+  source: BackgroundTranscodeSource;
 }): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
   const { datasetId } = params;
   const startedAt = Date.now();
-  const sourceFileSize = params.source.file.size;
   const displayName = params.displayName ?? params.source.file.name;
 
   await AvaDexie.DB.LocalDataset.update(datasetId, {
@@ -182,25 +231,14 @@ export async function runBackgroundParquetTranscoding(params: {
     parseStartedAt: startedAt,
     parseFailedReason: undefined,
   });
-  ImportJobsManager.startJob({ datasetId, sourceFileSize, startedAt });
+  ImportJobsManager.startJob({
+    datasetId,
+    sourceFileSize: params.source.file.size,
+    startedAt,
+  });
 
   try {
-    const result =
-      params.source.kind === "csv"
-        ? await DuckDbClient.loadCsv({
-            tableName: datasetId,
-            file: params.source.file,
-            numRowsToSkip: params.source.options.numRowsToSkip,
-            delimiter: params.source.options.delimiter,
-          })
-        : await DuckDbClient.loadXlsx({
-            tableName: datasetId,
-            file: params.source.file,
-            sheet: params.source.options.sheet,
-            hasHeader: params.source.options.hasHeader,
-            rowsToSkip: params.source.options.rowsToSkip,
-          });
-
+    const result = await _loadSourceIntoDuckDb(datasetId, params.source);
     const currentRow = await AvaDexie.DB.LocalDataset.get(datasetId);
     await AvaDexie.DB.LocalDataset.update(
       datasetId,
@@ -209,57 +247,20 @@ export async function runBackgroundParquetTranscoding(params: {
         isSourcePinned: currentRow?.isSourcePinned,
       }),
     );
-
     const { changedCount } = await _reconcileColumns({
       datasetId,
       transcodeColumns: result.columns,
     });
-
     ImportJobsManager.markSucceeded(datasetId);
-
-    notifySuccess({
-      title: i18n._(msg`Dataset ready`),
-      message: i18n._(
-        msg`"${displayName}" finished processing and is ready to use.`,
-      ),
-    });
-    if (changedCount > 0) {
-      notifyWarning({
-        title: i18n._(msg`Column types updated`),
-        message:
-          changedCount === 1
-            ? i18n._(
-                msg`Detected column types for 1 column in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
-              )
-            : i18n._(
-                msg`Detected column types for ${changedCount} columns in "${displayName}" differed from the import preview and have been overwritten with the actual values.`,
-              ),
-      });
-    }
-
-    // Hold the terminal job entry for a tick so the upload coordinator
-    // (which awaits `waitForCompletion`) can observe success before the
-    // entry disappears.
+    _notifyTranscodeSuccess(displayName, changedCount);
+    // Hold the terminal job entry briefly so the upload coordinator can
+    // observe success before the entry disappears.
     setTimeout(() => {
       ImportJobsManager.clearJob(datasetId);
     }, 2000);
-
     return result;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await AvaDexie.DB.LocalDataset.update(datasetId, {
-      parseStatus: "failed",
-      parseFailedReason: message,
-    });
-    ImportJobsManager.markFailed(datasetId, message);
-    notifyError({
-      title: i18n._(msg`Dataset failed to process`),
-      message: i18n._(msg`"${displayName}" could not be parsed.`),
-      detail: message,
-    });
-    setTimeout(() => {
-      ImportJobsManager.clearJob(datasetId);
-    }, 2000);
+    await _handleTranscodeFailure(datasetId, displayName, err);
     throw err;
   }
 }

@@ -1,12 +1,9 @@
 import { Trans } from "@lingui/react/macro";
-import { Card, Group, Radio, Stack, Text, Title } from "@mantine/core";
+import { Card, Radio, Stack, Text, Title } from "@mantine/core";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import {
-  isSupportedLocale,
-  LOCALE_META,
-  SUPPORTED_LOCALES,
-} from "@/i18n/locales";
+import { isSupportedLocale, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { useWorkspaceLanguage } from "@/i18n/useLanguagePreference";
+import { WorkspaceLanguageOption } from "./WorkspaceLanguageOption";
 import type { SupportedLocale } from "@/i18n/locales";
 
 /**
@@ -44,26 +41,7 @@ export function WorkspaceLanguageTab(): JSX.Element {
         >
           <Stack gap="sm">
             {SUPPORTED_LOCALES.map((code) => {
-              const meta = LOCALE_META[code];
-              return (
-                <Radio
-                  key={code}
-                  value={code}
-                  label={
-                    <Group gap="xs" wrap="nowrap">
-                      <Text fw={500}>{meta.label}</Text>
-                      <Text c="dimmed" size="sm">
-                        ({meta.englishName})
-                      </Text>
-                      {meta.direction === "rtl" ? (
-                        <Text c="dimmed" size="xs">
-                          RTL
-                        </Text>
-                      ) : null}
-                    </Group>
-                  }
-                />
-              );
+              return <WorkspaceLanguageOption key={code} code={code} />;
             })}
           </Stack>
         </Radio.Group>

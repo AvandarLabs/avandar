@@ -1,7 +1,6 @@
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { Badge, Text } from "@mantine/core";
-import { StatusBadge } from "@/components/caseStatuses/StatusBadge/StatusBadge";
+import { useLingui } from "@lingui/react/macro";
 import css from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusList.module.css";
+import { CaseTypeStatusListRow } from "@/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { ReactNode } from "react";
 
@@ -29,45 +28,16 @@ export function CaseTypeStatusList({
     <ul className={css.caseTypeStatusList} aria-label={t`Statuses`}>
       {statuses.map((status) => {
         return (
-          <li key={status.id} className={css.caseTypeStatusListRow}>
-            <div className={css.caseTypeStatusListName}>
-              <StatusBadge
-                name={status.name}
-                color={status.color}
-                withTooltip={false}
-              />
-              {status.id === defaultStatusId ? (
-                <Badge
-                  variant="outline"
-                  color="neutral"
-                  radius="sm"
-                  size="sm"
-                  tt="none"
-                  fw={500}
-                >
-                  <Trans>Default</Trans>
-                </Badge>
-              ) : null}
-            </div>
-            {status.description ? (
-              <Text size="sm" c="dimmed">
-                {status.description}
-              </Text>
-            ) : null}
-            {recordCounts === undefined ? null : (
-              <Text
-                size="sm"
-                c="dimmed"
-                className={css.caseTypeStatusListCount}
-              >
-                <Plural
-                  value={recordCounts[status.id] ?? 0}
-                  one="# record"
-                  other="# records"
-                />
-              </Text>
-            )}
-          </li>
+          <CaseTypeStatusListRow
+            key={status.id}
+            status={status}
+            isDefault={status.id === defaultStatusId}
+            recordCount={
+              recordCounts === undefined
+                ? undefined
+                : (recordCounts[status.id] ?? 0)
+            }
+          />
         );
       })}
     </ul>

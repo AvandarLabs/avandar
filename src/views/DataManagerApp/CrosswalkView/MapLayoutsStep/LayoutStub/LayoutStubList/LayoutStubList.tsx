@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useId, useRef } from "react";
@@ -180,9 +181,7 @@ export function LayoutStubList(
   const scrollerRef = useRef<HTMLDivElement>(null);
   const { layouts } = props;
   const virtualizer = useLayoutVirtualizer(layouts, scrollerRef);
-  const layoutIds = layouts.map((layout) => {
-    return layout.id;
-  });
+  const layoutIds = layouts.map(prop("id"));
   const getOptionId = (layoutId: CrosswalkLayout.Id): string => {
     return `${listId}-${layoutId}`;
   };
@@ -194,7 +193,6 @@ export function LayoutStubList(
     scrollToLayout: _makeScrollToLayout(virtualizer, layoutIds),
   });
   const rowOptions: RowOptions = { props, keyboard, getOptionId };
-  const { activeLayoutId } = keyboard;
   return (
     <div
       ref={scrollerRef}
@@ -202,7 +200,7 @@ export function LayoutStubList(
       tabIndex={0}
       aria-label={t`Map each dataset`}
       aria-activedescendant={_getActiveDescendantId({
-        activeLayoutId,
+        activeLayoutId: keyboard.activeLayoutId,
         layouts,
         virtualizer,
         getOptionId,

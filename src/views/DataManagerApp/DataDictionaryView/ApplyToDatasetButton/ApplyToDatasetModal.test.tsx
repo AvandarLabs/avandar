@@ -4,9 +4,15 @@ import { render, screen } from "@/test-utils";
 import { ApplyToDatasetModal } from "@/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetModal";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 
-const { mockEditableIds } = vi.hoisted(() => {
-  return { mockEditableIds: { current: [] as string[] } };
-});
+const { mockEditableIds, mockIsFetchingEditableIds, mockNavigate } = vi.hoisted(
+  () => {
+    return {
+      mockEditableIds: { current: [] as string[] },
+      mockIsFetchingEditableIds: { current: false },
+      mockNavigate: vi.fn(),
+    };
+  },
+);
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   return {
@@ -22,7 +28,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   return {
     ...actual,
     useNavigate: () => {
-      return vi.fn();
+      return mockNavigate;
     },
   };
 });
@@ -40,7 +46,11 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
         ];
       },
       useGetEditableIds: () => {
-        return [mockEditableIds.current, false];
+        return [
+          mockEditableIds.current,
+          false,
+          { isFetching: mockIsFetchingEditableIds.current },
+        ];
       },
     },
   };
@@ -67,6 +77,8 @@ function getOptionNames(): string[] {
 describe("ApplyToDatasetModal", () => {
   beforeEach(() => {
     mockEditableIds.current = [];
+    mockIsFetchingEditableIds.current = false;
+    mockNavigate.mockReset();
   });
 
   it("offers only the datasets the user can edit", async () => {
@@ -90,5 +102,33 @@ describe("ApplyToDatasetModal", () => {
     expect(
       await screen.findByText("You can't edit any dataset in this workspace"),
     ).toBeInTheDocument();
+  });
+
+  it("gates Continue while permissions refetch and when a chosen dataset is revoked", () => {
+    mockEditableIds.current = ["ds-bronx"];
+    const { rerender } = render(
+      <ApplyToDatasetModal dictionary={DICTIONARY} isOpen onClose={vi.fn()} />,
+    );
+
+    openDatasetSelect();
+    fireEvent.click(
+      screen.getByRole("option", { name: "Bronx line list", hidden: true }),
+    );
+    const continueButton = screen.getByRole("button", { name: "Continue" });
+    expect(continueButton).toBeEnabled();
+
+    mockIsFetchingEditableIds.current = true;
+    rerender(
+      <ApplyToDatasetModal dictionary={DICTIONARY} isOpen onClose={vi.fn()} />,
+    );
+    expect(continueButton).toBeDisabled();
+
+    mockIsFetchingEditableIds.current = false;
+    mockEditableIds.current = ["ds-kings"];
+    rerender(
+      <ApplyToDatasetModal dictionary={DICTIONARY} isOpen onClose={vi.fn()} />,
+    );
+    expect(continueButton).toBeDisabled();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

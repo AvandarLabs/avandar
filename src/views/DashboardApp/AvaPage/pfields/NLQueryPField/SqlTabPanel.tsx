@@ -1,21 +1,8 @@
-import { cssAvaVar } from "@avandar/ui";
-import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  Alert,
-  Button,
-  Fieldset,
-  Group,
-  List,
-  Paper,
-  Stack,
-  Text,
-} from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { Trans } from "@lingui/react/macro";
+import { Button, Fieldset, Group, Stack } from "@mantine/core";
 import { useState } from "react";
-import { sqlFailedMappingReasonLabel } from "$/copy/sqlFailedMappingReasonLabel";
-import { sqlFailedMappingReasonKey } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
-import { AvaSqlBlock } from "@/components/sql/AvaSqlBlock/AvaSqlBlock";
-import { SqlQueryEditPanel } from "@/components/sql/SqlEditor/SqlQueryEditPanel";
+import { SqlSyncWarningAlert } from "./SqlSyncWarningAlert";
+import { SqlTabContent } from "./SqlTabContent";
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types";
 import type { ReactElement } from "react";
 
@@ -27,42 +14,13 @@ type Props = {
 };
 
 /** Shows generated SQL and lets the user edit it directly. */
-export function SqlTabPanel({
-  rawSql,
-  isStructuredQueryInSync,
-  sqlSyncWarnings,
-  onSubmitSql,
-}: Props): ReactElement {
-  const { t } = useLingui();
+export function SqlTabPanel(props: Props): ReactElement {
   const [isEditSQLMode, setIsEditSQLMode] = useState(false);
 
   return (
     <Stack gap="sm" px="sm">
-      {!isStructuredQueryInSync && sqlSyncWarnings.length > 0 ? (
-        <Alert
-          icon={<IconAlertTriangle size={16} />}
-          color="yellow"
-          variant="light"
-          title={t`Manual form shows an approximation`}
-          data-testid="sql-sync-warning"
-        >
-          <Text size="xs" mb="xs">
-            <Trans>
-              Parts of this SQL could not be represented in the Manual form. The
-              form shows a best-effort approximation; the SQL above is what
-              actually runs.
-            </Trans>
-          </Text>
-          <List size="xs" spacing={2}>
-            {sqlSyncWarnings.map((reason) => {
-              return (
-                <List.Item key={sqlFailedMappingReasonKey(reason)}>
-                  {sqlFailedMappingReasonLabel(reason)}
-                </List.Item>
-              );
-            })}
-          </List>
-        </Alert>
+      {!props.isStructuredQueryInSync && props.sqlSyncWarnings.length > 0 ? (
+        <SqlSyncWarningAlert sqlSyncWarnings={props.sqlSyncWarnings} />
       ) : null}
       <Fieldset
         legend={
@@ -70,7 +28,7 @@ export function SqlTabPanel({
             <span>
               <Trans>Generated SQL</Trans>
             </span>
-            {!isEditSQLMode && (
+            {!isEditSQLMode ? (
               <Button
                 size="xs"
                 variant="subtle"
@@ -80,36 +38,23 @@ export function SqlTabPanel({
               >
                 <Trans>Edit query</Trans>
               </Button>
-            )}
+            ) : null}
           </Group>
         }
         style={{ backgroundColor: "rgba(255, 255, 255, 0.4)" }}
       >
         <Stack gap="sm">
-          {isEditSQLMode ? (
-            <SqlQueryEditPanel
-              initialSql={rawSql}
-              submitButtonLabel={t`Save and re-run query`}
-              cancelButtonLabel={t`Cancel`}
-              onSubmit={(nextRawSql) => {
-                setIsEditSQLMode(false);
-                onSubmitSql(nextRawSql);
-              }}
-              onCancel={() => {
-                setIsEditSQLMode(false);
-              }}
-            />
-          ) : (
-            <Paper
-              p="sm"
-              style={{
-                backgroundColor: cssAvaVar("surface-body"),
-                border: `1px solid ${cssAvaVar("border-default")}`,
-              }}
-            >
-              <AvaSqlBlock value={rawSql} readOnly minRows={6} />
-            </Paper>
-          )}
+          <SqlTabContent
+            rawSql={props.rawSql}
+            isEditMode={isEditSQLMode}
+            onSubmitSql={(nextRawSql) => {
+              setIsEditSQLMode(false);
+              props.onSubmitSql(nextRawSql);
+            }}
+            onCancelEdit={() => {
+              setIsEditSQLMode(false);
+            }}
+          />
         </Stack>
       </Fieldset>
     </Stack>

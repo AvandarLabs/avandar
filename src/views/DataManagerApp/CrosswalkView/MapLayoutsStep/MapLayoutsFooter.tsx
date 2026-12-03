@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
 import { OfflineGated } from "@/components/offline/OfflineGated/OfflineGated";
+import { SkipLayoutButton } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SkipLayoutButton";
 import { NewDictionaryFooter } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryFooter/NewDictionaryFooter";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { ReactNode } from "react";
@@ -16,24 +17,6 @@ type Props = {
   /** Suggest matches, rendered before Accept all suggestions. */
   suggestMatches?: ReactNode;
 };
-
-function SkipButton(props: Readonly<Props>): ReactNode {
-  if (props.layout.isReference) {
-    return null;
-  }
-  return (
-    <OfflineGated>
-      <Button
-        variant="subtle"
-        color="neutral"
-        disabled={props.isSaving}
-        onClick={props.onSkip}
-      >
-        <Trans>Skip this dataset</Trans>
-      </Button>
-    </OfflineGated>
-  );
-}
 
 /**
  * Step 2's action bar for the shown layout: Skip this dataset (never for
@@ -54,7 +37,15 @@ export function MapLayoutsFooter(props: Readonly<Props>): ReactNode {
     );
   }
   return (
-    <NewDictionaryFooter start={<SkipButton {...props} />}>
+    <NewDictionaryFooter
+      start={
+        <SkipLayoutButton
+          isReference={props.layout.isReference}
+          isSaving={props.isSaving}
+          onSkip={props.onSkip}
+        />
+      }
+    >
       {props.suggestMatches}
       <OfflineGated>
         <Button

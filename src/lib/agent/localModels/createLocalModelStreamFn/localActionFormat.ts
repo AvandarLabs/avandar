@@ -145,15 +145,19 @@ export function closeOpenJson(text: string): string {
   return `${text}${isInString ? '"' : ""}${closers.reverse().join("")}`;
 }
 
-function _parseJson(text: string): unknown {
-  for (const candidate of [text, closeOpenJson(text.trimEnd())]) {
-    try {
-      return JSON.parse(candidate);
-    } catch {
-      // Try the next candidate.
-    }
+function _tryParseJson(candidate: string): unknown {
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    return undefined;
   }
-  return undefined;
+}
+
+function _parseJson(text: string): unknown {
+  const direct = _tryParseJson(text);
+  return direct !== undefined
+    ? direct
+    : _tryParseJson(closeOpenJson(text.trimEnd()));
 }
 
 function _findNamedTool(

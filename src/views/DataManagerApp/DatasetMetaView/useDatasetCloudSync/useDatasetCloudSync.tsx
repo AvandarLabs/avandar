@@ -130,6 +130,63 @@ function _openCloudSyncConfirmModal(
   });
 }
 
+type OfflineOnlyTarget = Readonly<{
+  source: CloudSyncableDatasetSource;
+  sourceType: DatasetSource.ManuallyUploadableSourceType;
+}>;
+
+function _getCloudSyncSourceType(
+  source: CloudSyncableDatasetSource | undefined,
+): DatasetSource.ManuallyUploadableSourceType | undefined {
+  const rawSourceType = source
+    ? DatasetSource.getSourceType(source)
+    : undefined;
+  return rawSourceType && DatasetSource.canBeOfflineOnly(rawSourceType)
+    ? rawSourceType
+    : undefined;
+}
+
+function _buildOfflineMutationInvalidationKeys(
+  source: CloudSyncableDatasetSource | undefined,
+  sourceType: DatasetSource.ManuallyUploadableSourceType | undefined,
+) {
+  if (!source || !sourceType) {
+    return [DatasetClient.QueryKeys.getAll()];
+  }
+  return [
+    DatasetClient.QueryKeys.getAll(),
+    DatasetClient.QueryKeys.getSourceDataset({
+      datasetId: source.datasetId,
+      sourceType,
+    }),
+  ];
+}
+
+function useOfflineOnlyMutationHandlers() {
+  const { t } = useLingui();
+
+  return {
+    onSuccess: (updatedSource: DatasetSource.T) => {
+      if (DatasetSource.canBeOfflineOnly(updatedSource)) {
+        notifySuccess(
+          updatedSource.isInCloudStorage
+            ? t`Dataset is now synced online`
+            : t`Dataset is now offline-only`,
+        );
+      }
+    },
+    onError: (error: unknown) => {
+      const errorMessage =
+        error instanceof Error ? error.message : t`Unknown error`;
+
+      notifyError({
+        title: t`Unable to make dataset offline-only`,
+        message: errorMessage,
+      });
+    },
+  };
+}
+
 function useMakeOfflineOnlyMutation(
   options: Readonly<{
     source: CloudSyncableDatasetSource | undefined;
@@ -137,19 +194,14 @@ function useMakeOfflineOnlyMutation(
     workspaceId: Workspace.Id;
   }>,
 ) {
-  const { t } = useLingui();
   const { source, sourceType, workspaceId } = options;
   const [pendingDatasetId, setPendingDatasetId] = useState<
     Dataset.Id | undefined
   >(undefined);
+  const handlers = useOfflineOnlyMutationHandlers();
 
   const [makeOfflineOnly, isMutationPending] = useMutation({
-    mutationFn: async (
-      target: Readonly<{
-        source: CloudSyncableDatasetSource;
-        sourceType: DatasetSource.ManuallyUploadableSourceType;
-      }>,
-    ) => {
+    mutationFn: async (target: OfflineOnlyTarget) => {
       setPendingDatasetId(target.source.datasetId);
       try {
         return await _removeDatasetFromCloudStorage({
@@ -162,34 +214,11 @@ function useMakeOfflineOnlyMutation(
         });
       }
     },
-    queriesToInvalidate:
-      source && sourceType
-        ? [
-            DatasetClient.QueryKeys.getAll(),
-            DatasetClient.QueryKeys.getSourceDataset({
-              datasetId: source.datasetId,
-              sourceType,
-            }),
-          ]
-        : [DatasetClient.QueryKeys.getAll()],
-    onSuccess: (updatedSource) => {
-      if (DatasetSource.canBeOfflineOnly(updatedSource)) {
-        notifySuccess(
-          updatedSource.isInCloudStorage
-            ? t`Dataset is now synced online`
-            : t`Dataset is now offline-only`,
-        );
-      }
-    },
-    onError: (error) => {
-      const errorMessage =
-        error instanceof Error ? error.message : t`Unknown error`;
-
-      notifyError({
-        title: t`Unable to make dataset offline-only`,
-        message: errorMessage,
-      });
-    },
+    queriesToInvalidate: _buildOfflineMutationInvalidationKeys(
+      source,
+      sourceType,
+    ),
+    ...handlers,
   });
 
   return {
@@ -198,6 +227,80 @@ function useMakeOfflineOnlyMutation(
       source !== undefined &&
       isMutationPending &&
       pendingDatasetId === source.datasetId,
+  };
+}
+
+function useStartCloudUpload(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id | undefined;
+  }>,
+) {
+  const { workspaceId, datasetId } = options;
+  const [pendingUploadDatasetId, setPendingUploadDatasetId] = useState<
+    Dataset.Id | undefined
+  >(undefined);
+
+  const startUpload = (
+    targetDatasetId: Dataset.Id,
+    sourceType: DatasetSource.ManuallyUploadableSourceType,
+  ): Promise<void> => {
+    setPendingUploadDatasetId(targetDatasetId);
+    return DatasetParquetStorageClient.startDatasetUpload({
+      workspaceId,
+      datasetId: targetDatasetId,
+      sourceType,
+    })
+      .catch(() => {
+        // startDatasetUpload already reports the failure to the user.
+      })
+      .finally(() => {
+        setPendingUploadDatasetId((current) => {
+          return current === targetDatasetId ? undefined : current;
+        });
+      });
+  };
+
+  return {
+    isUploadPending:
+      datasetId !== undefined && pendingUploadDatasetId === datasetId,
+    startUpload,
+  };
+}
+
+function useCloudSyncToggleConfirm(
+  options: Readonly<{
+    isInCloudStorage: boolean;
+    isPending: boolean;
+    onConfirm: () => unknown;
+  }>,
+) {
+  const { t } = useLingui();
+  const offline = useOfflineGate();
+  const { isInCloudStorage, isPending, onConfirm } = options;
+
+  const openToggleConfirm = offline.guard(() => {
+    if (isPending) {
+      return;
+    }
+
+    _openCloudSyncConfirmModal({
+      isInCloudStorage,
+      isPending,
+      labels: {
+        title: isInCloudStorage
+          ? t`Make dataset offline-only?`
+          : t`Sync dataset online?`,
+        confirm: isInCloudStorage ? t`Make offline-only` : t`Sync online`,
+        cancel: t`Cancel`,
+      },
+      onConfirm,
+    });
+  });
+
+  return {
+    isOfflineBlocked: offline.isBlocked,
+    openToggleConfirm,
   };
 }
 
@@ -212,21 +315,12 @@ function useMakeOfflineOnlyMutation(
 export function useDatasetCloudSync(
   source: CloudSyncableDatasetSource | undefined,
 ): DatasetCloudSyncControl | undefined {
-  const { t } = useLingui();
   const workspace = useCurrentWorkspace();
-  const offline = useOfflineGate();
-  const [pendingUploadDatasetId, setPendingUploadDatasetId] = useState<
-    Dataset.Id | undefined
-  >(undefined);
-
-  const rawSourceType = source
-    ? DatasetSource.getSourceType(source)
-    : undefined;
-  const sourceType =
-    rawSourceType && DatasetSource.canBeOfflineOnly(rawSourceType)
-      ? rawSourceType
-      : undefined;
-
+  const sourceType = _getCloudSyncSourceType(source);
+  const { isUploadPending, startUpload } = useStartCloudUpload({
+    workspaceId: workspace.id,
+    datasetId: source?.datasetId,
+  });
   const { makeOfflineOnly, isPendingForSource: isMakeOfflinePending } =
     useMakeOfflineOnlyMutation({
       source,
@@ -234,63 +328,34 @@ export function useDatasetCloudSync(
       workspaceId: workspace.id,
     });
 
+  const isInCloudStorage = source?.isInCloudStorage ?? false;
+  const isPending = isUploadPending || isMakeOfflinePending;
+  const { isOfflineBlocked, openToggleConfirm } = useCloudSyncToggleConfirm({
+    isInCloudStorage,
+    isPending,
+    onConfirm: () => {
+      if (!source || !sourceType) {
+        return undefined;
+      }
+      return source.isInCloudStorage
+        ? makeOfflineOnly({ source, sourceType })
+        : startUpload(source.datasetId, sourceType);
+    },
+  });
+
   if (!source || !sourceType) {
     return undefined;
   }
 
-  const isUploadPending = pendingUploadDatasetId === source.datasetId;
-  const isPending = isUploadPending || isMakeOfflinePending;
-
-  const openToggleConfirm = offline.guard(() => {
-    if (isPending) {
-      return;
-    }
-
-    _openCloudSyncConfirmModal({
-      isInCloudStorage: source.isInCloudStorage,
-      isPending,
-      labels: {
-        title: source.isInCloudStorage
-          ? t`Make dataset offline-only?`
-          : t`Sync dataset online?`,
-        confirm: source.isInCloudStorage
-          ? t`Make offline-only`
-          : t`Sync online`,
-        cancel: t`Cancel`,
-      },
-      onConfirm: () => {
-        if (source.isInCloudStorage) {
-          return makeOfflineOnly({ source, sourceType });
-        }
-
-        const targetDatasetId = source.datasetId;
-        setPendingUploadDatasetId(targetDatasetId);
-        return DatasetParquetStorageClient.startDatasetUpload({
-          workspaceId: workspace.id,
-          datasetId: targetDatasetId,
-          sourceType,
-        })
-          .catch(() => {
-            // startDatasetUpload already reports the failure to the user.
-          })
-          .finally(() => {
-            setPendingUploadDatasetId((current) => {
-              return current === targetDatasetId ? undefined : current;
-            });
-          });
-      },
-    });
-  });
-
   return {
     status: _getCloudSyncStatus({
-      isInCloudStorage: source.isInCloudStorage,
+      isInCloudStorage,
       isUploadPending,
       isMakeOfflinePending,
     }),
-    isInCloudStorage: source.isInCloudStorage,
+    isInCloudStorage,
     isPending,
-    isOfflineBlocked: offline.isBlocked,
+    isOfflineBlocked,
     openToggleConfirm,
   };
 }

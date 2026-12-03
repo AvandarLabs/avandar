@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 type Props = { gallery: ReturnType<typeof useCompositionGallery> };
 /** Display the active live preview and its neighboring catalog entries. */
 export function CompositionDialog({ gallery }: Readonly<Props>): ReactNode {
-  const { open, previous, next, selection } = gallery;
+  const { open, previous, nextEntry, selection } = gallery;
   return (
     <>
       {open ? (
@@ -25,9 +25,9 @@ export function CompositionDialog({ gallery }: Readonly<Props>): ReactNode {
               : undefined
           }
           onNext={
-            next
+            nextEntry
               ? () => {
-                  return gallery.openEntry(next.id);
+                  return gallery.openEntry(nextEntry.id);
                 }
               : undefined
           }

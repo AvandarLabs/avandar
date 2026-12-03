@@ -11,7 +11,7 @@ type CompositionGalleryState = {
   entries: ContinuityCatalogEntry[];
   open: ContinuityCatalogEntry | undefined;
   previous: ContinuityCatalogEntry | undefined;
-  next: ContinuityCatalogEntry | undefined;
+  nextEntry: ContinuityCatalogEntry | undefined;
   openEntry: (id: string) => void;
   close: () => void;
   chooseCategory: (category: string) => void;
@@ -75,7 +75,7 @@ function _getPreviewNavigation({
 }: Readonly<{
   selection: GallerySelection;
   entries: ContinuityCatalogEntry[];
-}>): Pick<CompositionGalleryState, "open" | "previous" | "next"> {
+}>): Pick<CompositionGalleryState, "open" | "previous" | "nextEntry"> {
   const open =
     selection.openId === undefined
       ? undefined
@@ -86,7 +86,7 @@ function _getPreviewNavigation({
   return {
     open,
     previous: index > 0 ? browsable[index - 1] : undefined,
-    next: index >= 0 ? browsable[index + 1] : undefined,
+    nextEntry: index >= 0 ? browsable[index + 1] : undefined,
   };
 }
 

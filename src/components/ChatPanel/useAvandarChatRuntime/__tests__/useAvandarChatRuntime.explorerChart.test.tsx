@@ -26,7 +26,7 @@ import {
 beforeEach(() => {
   resetHarness();
   runQueryMock.mockResolvedValue({
-    result: { id: "rows", columns: [], data: [{ n: 1 }], numRows: 1 },
+    result: { id: "rows", columns: [], data: [{ count: 1 }], numRows: 1 },
     didAutoLimit: false,
   });
 });

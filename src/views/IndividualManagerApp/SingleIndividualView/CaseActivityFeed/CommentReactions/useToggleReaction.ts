@@ -134,6 +134,35 @@ async function _saveReaction(
   });
 }
 
+async function _commitReactionToggle(options: {
+  queryClient: QueryClient;
+  change: ReactionChange;
+  getErrorMessage: () => string;
+}): Promise<void> {
+  const { queryClient, change, getErrorMessage } = options;
+  const queryKey = buildCaseActivityFeedQueryKey(change.comment.individualId);
+  await queryClient.cancelQueries({ queryKey });
+  _setCachedReaction(
+    queryClient,
+    queryKey,
+    change,
+    _buildOptimisticReaction(change),
+  );
+  try {
+    _setCachedReaction(
+      queryClient,
+      queryKey,
+      change,
+      await _saveReaction(change),
+    );
+  } catch {
+    _setCachedReaction(queryClient, queryKey, change, change.myReaction);
+    notifyError(getErrorMessage());
+  }
+  // Settle on the server's state before another toggle is allowed.
+  await queryClient.invalidateQueries({ queryKey });
+}
+
 /**
  * Sets, swaps, or clears the current member's reaction on a comment. The
  * case feed shows the change at once; if saving fails only that comment's
@@ -153,34 +182,19 @@ export function useToggleReaction(options: {
     if (!currentUserId || isSaving) {
       return;
     }
-    const change: ReactionChange = {
-      comment,
-      userId: currentUserId,
-      myReaction,
-      nextKind: getNextReactionKind(myReaction?.kind, pickedKind),
-    };
-    const queryKey = buildCaseActivityFeedQueryKey(comment.individualId);
     setIsSaving(true);
-    await queryClient.cancelQueries({ queryKey });
-    _setCachedReaction(
+    await _commitReactionToggle({
       queryClient,
-      queryKey,
-      change,
-      _buildOptimisticReaction(change),
-    );
-    try {
-      _setCachedReaction(
-        queryClient,
-        queryKey,
-        change,
-        await _saveReaction(change),
-      );
-    } catch {
-      _setCachedReaction(queryClient, queryKey, change, myReaction);
-      notifyError(t`Your reaction could not be saved. Try again.`);
-    }
-    // Settle on the server's state before another toggle is allowed.
-    await queryClient.invalidateQueries({ queryKey });
+      change: {
+        comment,
+        userId: currentUserId,
+        myReaction,
+        nextKind: getNextReactionKind(myReaction?.kind, pickedKind),
+      },
+      getErrorMessage: () => {
+        return t`Your reaction could not be saved. Try again.`;
+      },
+    });
     setIsSaving(false);
   };
 

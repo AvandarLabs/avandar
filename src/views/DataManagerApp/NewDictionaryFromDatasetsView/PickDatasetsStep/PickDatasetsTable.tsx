@@ -22,33 +22,19 @@ type Props = {
   onToggle: (datasetId: Dataset.Id) => void;
 };
 
-/** What the table says when there is no dataset to list. */
-function NoDatasetsMessage(props: Readonly<{ message: ReactNode }>): ReactNode {
-  return (
-    <Text size="sm" c="dimmed">
-      {props.message ?? (
-        <Trans>
-          There are no datasets yet. Add one, then learn a dictionary from it.
-        </Trans>
-      )}
-    </Text>
-  );
-}
-
 /** Every dataset in the workspace, each with a checkbox to pick it. */
-export function PickDatasetsTable({
-  datasets,
-  columnCounts,
-  pickedDatasetIds,
-  lockedDatasetIds,
-  lockedReason,
-  unavailableDatasetIds,
-  unavailableReason,
-  emptyMessage,
-  onToggle,
-}: Readonly<Props>): ReactNode {
+export function PickDatasetsTable(props: Readonly<Props>): ReactNode {
+  const { datasets, columnCounts, pickedDatasetIds, onToggle } = props;
   if (datasets.length === 0) {
-    return <NoDatasetsMessage message={emptyMessage} />;
+    return (
+      <Text size="sm" c="dimmed">
+        {props.emptyMessage ?? (
+          <Trans>
+            There are no datasets yet. Add one, then learn a dictionary from it.
+          </Trans>
+        )}
+      </Text>
+    );
   }
   return (
     <Table highlightOnHover verticalSpacing="xs">
@@ -56,16 +42,18 @@ export function PickDatasetsTable({
       <Table.Tbody>
         {datasets.map((dataset) => {
           const isUnavailable =
-            unavailableDatasetIds?.includes(dataset.id) ?? false;
+            props.unavailableDatasetIds?.includes(dataset.id) ?? false;
           return (
             <PickDatasetRow
               key={dataset.id}
               dataset={dataset}
               columnCount={columnCounts.get(dataset.id) ?? 0}
               isPicked={pickedDatasetIds.includes(dataset.id)}
-              isLocked={lockedDatasetIds?.includes(dataset.id) ?? false}
-              lockedReason={lockedReason}
-              unavailableReason={isUnavailable ? unavailableReason : undefined}
+              isLocked={props.lockedDatasetIds?.includes(dataset.id) ?? false}
+              lockedReason={props.lockedReason}
+              unavailableReason={
+                isUnavailable ? props.unavailableReason : undefined
+              }
               onToggle={onToggle}
             />
           );

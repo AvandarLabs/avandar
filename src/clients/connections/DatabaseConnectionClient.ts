@@ -7,6 +7,7 @@ import { PostgresDatabaseConnectionParsers } from "$/models/connections/Postgres
 import type { DatabaseConnection } from "$/models/connections/DatabaseConnection/DatabaseConnection";
 import type { PostgresDatabaseConnection } from "$/models/connections/PostgresDatabaseConnection/PostgresDatabaseConnection";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { ServiceClient } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
@@ -46,6 +47,69 @@ type DatabaseConnectionClientQueries = {
 type IDatabaseConnectionClient = ServiceClient<"DatabaseConnectionClient"> &
   DatabaseConnectionClientQueries;
 
+type ConnectionOpDeps = {
+  dbClient: AvaSupabaseDBClient;
+  baseLogger: ILogger;
+};
+
+async function _getAllConnections(
+  { dbClient, baseLogger }: ConnectionOpDeps,
+  { workspaceId }: Readonly<{ workspaceId: Workspace.Id }>,
+): Promise<DatabaseConnection.T[]> {
+  const logger = baseLogger.appendName("getAll");
+  logger.log("Getting saved connections", { workspaceId });
+  const { data } = await dbClient
+    .from("connections")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .throwOnError();
+  return data.map(DatabaseConnectionParsers.fromDBReadToModelRead);
+}
+
+async function _getConnectionById(
+  { dbClient, baseLogger }: ConnectionOpDeps,
+  { id }: Readonly<{ id: DatabaseConnection.Id }>,
+): Promise<DatabaseConnection.T | undefined> {
+  const logger = baseLogger.appendName("getById");
+  logger.log("Getting saved connection", { id });
+  const { data } = await dbClient
+    .from("connections")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle()
+    .throwOnError();
+  return data
+    ? DatabaseConnectionParsers.fromDBReadToModelRead(data)
+    : undefined;
+}
+
+async function _getAllPostgresConnections(
+  { dbClient, baseLogger }: ConnectionOpDeps,
+  { workspaceId }: Readonly<{ workspaceId: Workspace.Id }>,
+): Promise<PostgresDatabaseConnectionWithDetails[]> {
+  const logger = baseLogger.appendName("getAllPostgres");
+  logger.log("Getting saved Postgres connections", { workspaceId });
+  const { data } = await dbClient
+    .from("connections")
+    .select("*, postgres:connections__postgres(*)")
+    .eq("workspace_id", workspaceId)
+    .eq("connection_type", "postgres")
+    .throwOnError();
+  return data.flatMap(({ postgres, ...connectionRow }) => {
+    if (postgres === null) {
+      return [];
+    }
+    return [
+      {
+        connection:
+          DatabaseConnectionParsers.fromDBReadToModelRead(connectionRow),
+        postgres:
+          PostgresDatabaseConnectionParsers.fromDBReadToModelRead(postgres),
+      },
+    ];
+  });
+}
+
 /**
  * Read/list only, deliberately. `connections` and its satellite tables
  * grant `insert`/`update`/`delete` to `service_role` only - only the
@@ -53,7 +117,7 @@ type IDatabaseConnectionClient = ServiceClient<"DatabaseConnectionClient"> &
  * since only it can create the matching Vault secret. Do not add a write
  * method here, even for internal convenience.
  */
-function createDatabaseConnectionClient(): WithLogger<
+function _createDatabaseConnectionClient(): WithLogger<
   WithQueryHooks<
     IDatabaseConnectionClient,
     keyof DatabaseConnectionClientQueries,
@@ -64,59 +128,18 @@ function createDatabaseConnectionClient(): WithLogger<
   const baseClient = createServiceClient("DatabaseConnectionClient");
 
   return withLogger(baseClient, (baseLogger: ILogger) => {
+    const deps: ConnectionOpDeps = { dbClient, baseLogger };
     const queries: DatabaseConnectionClientQueries = {
-      getAll: async ({ workspaceId }) => {
-        const logger = baseLogger.appendName("getAll");
-        logger.log("Getting saved connections", { workspaceId });
-        const { data } = await dbClient
-          .from("connections")
-          .select("*")
-          .eq("workspace_id", workspaceId)
-          .throwOnError();
-        return data.map(DatabaseConnectionParsers.fromDBReadToModelRead);
+      getAll: (params) => {
+        return _getAllConnections(deps, params);
       },
-
-      getById: async ({ id }) => {
-        const logger = baseLogger.appendName("getById");
-        logger.log("Getting saved connection", { id });
-        const { data } = await dbClient
-          .from("connections")
-          .select("*")
-          .eq("id", id)
-          .maybeSingle()
-          .throwOnError();
-        return data
-          ? DatabaseConnectionParsers.fromDBReadToModelRead(data)
-          : undefined;
+      getById: (params) => {
+        return _getConnectionById(deps, params);
       },
-
-      getAllPostgres: async ({ workspaceId }) => {
-        const logger = baseLogger.appendName("getAllPostgres");
-        logger.log("Getting saved Postgres connections", { workspaceId });
-        const { data } = await dbClient
-          .from("connections")
-          .select("*, postgres:connections__postgres(*)")
-          .eq("workspace_id", workspaceId)
-          .eq("connection_type", "postgres")
-          .throwOnError();
-        return data.flatMap(({ postgres, ...connectionRow }) => {
-          if (postgres === null) {
-            return [];
-          }
-          return [
-            {
-              connection:
-                DatabaseConnectionParsers.fromDBReadToModelRead(connectionRow),
-              postgres:
-                PostgresDatabaseConnectionParsers.fromDBReadToModelRead(
-                  postgres,
-                ),
-            },
-          ];
-        });
+      getAllPostgres: (params) => {
+        return _getAllPostgresConnections(deps, params);
       },
     };
-
     return withQueryHooks(
       { ...baseClient, ...queries },
       { queryFns: ["getAll", "getById", "getAllPostgres"], mutationFns: [] },
@@ -125,4 +148,4 @@ function createDatabaseConnectionClient(): WithLogger<
 }
 
 /** Client for saved external-datasource connections (read/list only). */
-export const DatabaseConnectionClient = createDatabaseConnectionClient();
+export const DatabaseConnectionClient = _createDatabaseConnectionClient();

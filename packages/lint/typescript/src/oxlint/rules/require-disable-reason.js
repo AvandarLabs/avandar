@@ -9,7 +9,7 @@ import { getRuleMetadataFromIdentity } from "@avandar/lint/metadata";
  * Reports `eslint-disable` and `oxlint-disable` directives that turn off an
  * `avandar/*` rule without a meaningful ` -- reason`.
  */
-const rule = {
+export const requireDisableReason = {
   meta: {
     ...getRuleMetadataFromIdentity({
       ruleId: "avlint-common-025",
@@ -38,4 +38,3 @@ const rule = {
     };
   },
 };
-export default rule;

@@ -17,6 +17,95 @@ const TSCONFIG_PATH = "tsconfig.base.json";
 const DENO_JSON_PATH = "deno.json";
 const VITE_CONFIG_PATH = "vite.config.ts";
 
+type PackageTemplateSpec = Readonly<{
+  templateFileName: string;
+  outputDir: string;
+  outputFileName: string;
+}>;
+
+function _buildPackageTemplateSpecs(
+  options: Readonly<{ outputDir: string; packageType: PackageType }>,
+): readonly PackageTemplateSpec[] {
+  const { outputDir, packageType } = options;
+  const srcDir = `${outputDir}/src`;
+  return [
+    {
+      templateFileName: `package.json.${packageType}.template`,
+      outputDir,
+      outputFileName: "package.json",
+    },
+    {
+      templateFileName: `tsconfig.${packageType}.json.template`,
+      outputDir,
+      outputFileName: "tsconfig.json",
+    },
+    {
+      templateFileName: `vitest.${packageType}.config.template`,
+      outputDir,
+      outputFileName: "vitest.config.ts",
+    },
+    {
+      templateFileName: "helloWorld.ts.template",
+      outputDir: srcDir,
+      outputFileName: "helloWorld.ts",
+    },
+    {
+      templateFileName: "index.ts.template",
+      outputDir: srcDir,
+      outputFileName: "index.ts",
+    },
+  ];
+}
+
+function _writePackageTemplates(
+  options: Readonly<{
+    outputDir: string;
+    packageName: string;
+    packageType: PackageType;
+  }>,
+): void {
+  const { outputDir, packageName, packageType } = options;
+  const templateParams = {
+    PACKAGE_NAME: packageName,
+    PACKAGE_TYPE: packageType,
+  };
+  _buildPackageTemplateSpecs({ outputDir, packageType }).forEach((fileSpec) => {
+    writeFileFromTemplate({
+      templateDir: TEMPLATES_DIR,
+      params: templateParams,
+      ...fileSpec,
+    });
+  });
+}
+
+function _registerSharedPackageDenoConfig(
+  options: Readonly<{
+    alias: string;
+    packageImportName: string;
+    pkgSrcDir: string;
+    packageDir: string;
+  }>,
+): void {
+  const { alias, packageImportName, pkgSrcDir, packageDir } = options;
+  // Two Deno mappings per package: `@name/` resolves internal deep imports,
+  // and `@avandar/name` resolves the published package name.
+  _addDenoImportAlias({ alias: `${alias}/`, aliasTarget: `./${pkgSrcDir}/` });
+  _addDenoImportAlias({
+    alias: packageImportName,
+    aliasTarget: `./${pkgSrcDir}/index.ts`,
+  });
+  _addDenoWorkspaceEntry(packageDir);
+  _addEdgeFunctionTemplateImportAlias({
+    alias: `${alias}/`,
+    aliasTarget: `../../../${pkgSrcDir}/`,
+  });
+  _addEdgeFunctionTemplateImportAlias({
+    alias: packageImportName,
+    aliasTarget: `../../../${pkgSrcDir}/index.ts`,
+  });
+  _addVscodeDenoEnablePath(packageDir);
+}
+
 /**
  * Writes all boilerplate files for a new workspace package and registers
  * path aliases (barrel `@name` and `@name/*`). Deno integration applies only
@@ -28,97 +117,27 @@ export function writeNewPackageBoilerplate(options: {
 }): void {
   const { packageName, packageType } = options;
   const outputDir = `${PACKAGES_DIR}/${packageType}/${packageName}`;
-  const srcDir = `${outputDir}/src`;
-  const templateParams = {
-    PACKAGE_NAME: packageName,
-    PACKAGE_TYPE: packageType,
-  };
-
-  const pkgJSONTemplate = `package.json.${packageType}.template`;
-  const tsconfigTemplate = `tsconfig.${packageType}.json.template`;
-  const vitestTemplate = `vitest.${packageType}.config.template`;
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: pkgJSONTemplate,
-    params: templateParams,
-    outputDir,
-    outputFileName: "package.json",
-  });
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: tsconfigTemplate,
-    params: templateParams,
-    outputDir,
-    outputFileName: "tsconfig.json",
-  });
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: vitestTemplate,
-    params: templateParams,
-    outputDir,
-    outputFileName: "vitest.config.ts",
-  });
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: "helloWorld.ts.template",
-    params: templateParams,
-    outputDir: srcDir,
-    outputFileName: "helloWorld.ts",
-  });
-
-  writeFileFromTemplate({
-    templateDir: TEMPLATES_DIR,
-    templateFileName: "index.ts.template",
-    params: templateParams,
-    outputDir: srcDir,
-    outputFileName: "index.ts",
-  });
+  _writePackageTemplates({ outputDir, packageName, packageType });
 
   const alias = `@${packageName}`;
   const packageImportName = `@avandar/${packageName}`;
   const pkgSrcDir = `packages/${packageType}/${packageName}/src`;
   const packageDir = `./packages/${packageType}/${packageName}`;
 
-  _registerNewPackageTsconfigBasePaths({
-    barrelAlias: alias,
-    pkgSrcDir,
-  });
+  _registerNewPackageTsconfigBasePaths({ barrelAlias: alias, pkgSrcDir });
   _addTsconfigAppInclude(`./${pkgSrcDir}`);
 
   if (packageType === "shared") {
-    // Two Deno mappings per package. The `@name/` prefix resolves the
-    // package's own internal deep imports; the bare `@avandar/name` resolves
-    // the published package name that consumers outside the package use.
-    // Deno has no pnpm workspace links, so both must point at source.
-    _addDenoImportAlias({
-      alias: `${alias}/`,
-      aliasTarget: `./${pkgSrcDir}/`,
+    _registerSharedPackageDenoConfig({
+      alias,
+      packageImportName,
+      pkgSrcDir,
+      packageDir,
     });
-    _addDenoImportAlias({
-      alias: packageImportName,
-      aliasTarget: `./${pkgSrcDir}/index.ts`,
-    });
-    _addDenoWorkspaceEntry(packageDir);
-    _addEdgeFunctionTemplateImportAlias({
-      alias: `${alias}/`,
-      aliasTarget: `../../../${pkgSrcDir}/`,
-    });
-    _addEdgeFunctionTemplateImportAlias({
-      alias: packageImportName,
-      aliasTarget: `../../../${pkgSrcDir}/index.ts`,
-    });
-    _addVscodeDenoEnablePath(packageDir);
   }
 
   if (packageType === "shared" || packageType === "web") {
-    _addViteConfigAlias({
-      alias,
-      aliasTarget: `/${pkgSrcDir}`,
-    });
+    _addViteConfigAlias({ alias, aliasTarget: `/${pkgSrcDir}` });
   }
 
   Acclimate.log(`|green|📦 Created package in: ${outputDir}|`);

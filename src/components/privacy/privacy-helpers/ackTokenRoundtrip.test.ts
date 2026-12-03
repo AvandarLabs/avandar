@@ -15,18 +15,15 @@ import { describe, expect, it } from "vitest";
 const TEXT_ENCODER = new TextEncoder();
 
 function _toHex(bytes: Uint8Array): string {
-  let out = "";
-  for (const b of bytes) {
-    out += b.toString(16).padStart(2, "0");
-  }
-  return out;
+  return Array.from(bytes, (byte) => {
+    return byte.toString(16).padStart(2, "0");
+  }).join("");
 }
 
 function _base64UrlEncode(bytes: Uint8Array): string {
-  let binary = "";
-  for (const b of bytes) {
-    binary += String.fromCharCode(b);
-  }
+  const binary = Array.from(bytes, (byte) => {
+    return String.fromCharCode(byte);
+  }).join("");
   return btoa(binary)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -37,19 +34,15 @@ function _base64UrlDecode(input: string): Uint8Array {
   const pad = input.length % 4 === 0 ? 0 : 4 - (input.length % 4);
   const b64 = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat(pad);
   const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i);
-  }
-  return bytes;
+  return Uint8Array.from(bin, (character) => {
+    return character.charCodeAt(0);
+  });
 }
 
 function _hexDecode(input: string): Uint8Array {
-  const out = new Uint8Array(input.length / 2);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = parseInt(input.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
+  return Uint8Array.from({ length: input.length / 2 }, (_, idx) => {
+    return parseInt(input.slice(idx * 2, idx * 2 + 2), 16);
+  });
 }
 
 async function _deriveKey(
@@ -132,13 +125,43 @@ type ServerResult =
         | "payload_hash_mismatch";
     };
 
-async function serverVerify(args: {
+type AckHeader = {
+  nonce: string;
+  workspaceId: string;
+  userId: string;
+  issuedAt: number;
+  expiresAt: number;
+  payloadHash: string;
+};
+
+type ServerVerifyArgs = {
   token: string;
   expectedWorkspaceId: string;
   expectedUserId: string;
   expectedPayloadHash: string;
   serverSecret: string;
-}): Promise<ServerResult> {
+};
+
+function _validateHeaderClaims(
+  header: AckHeader,
+  args: ServerVerifyArgs,
+): ServerResult {
+  if (Date.now() > header.expiresAt) {
+    return { valid: false, reason: "expired" };
+  }
+  if (header.workspaceId !== args.expectedWorkspaceId) {
+    return { valid: false, reason: "wrong_workspace" };
+  }
+  if (header.userId !== args.expectedUserId) {
+    return { valid: false, reason: "wrong_user" };
+  }
+  if (header.payloadHash !== args.expectedPayloadHash) {
+    return { valid: false, reason: "payload_hash_mismatch" };
+  }
+  return { valid: true };
+}
+
+async function _serverVerify(args: ServerVerifyArgs): Promise<ServerResult> {
   const dot = args.token.lastIndexOf(".");
   if (dot <= 0) {
     return { valid: false, reason: "malformed" };
@@ -146,14 +169,7 @@ async function serverVerify(args: {
   const headerB64 = args.token.slice(0, dot);
   const sigHex = args.token.slice(dot + 1);
 
-  let header: {
-    nonce: string;
-    workspaceId: string;
-    userId: string;
-    issuedAt: number;
-    expiresAt: number;
-    payloadHash: string;
-  };
+  let header: AckHeader;
   try {
     header = JSON.parse(new TextDecoder().decode(_base64UrlDecode(headerB64)));
   } catch {
@@ -172,26 +188,13 @@ async function serverVerify(args: {
   if (sigBytes.length !== expectedSig.length) {
     return { valid: false, reason: "bad_signature" };
   }
-  let diff = 0;
-  for (let i = 0; i < expectedSig.length; i++) {
-    diff |= sigBytes[i]! ^ expectedSig[i]!;
-  }
+  const diff = expectedSig.reduce((acc, byte, idx) => {
+    return acc | (sigBytes[idx]! ^ byte);
+  }, 0);
   if (diff !== 0) {
     return { valid: false, reason: "bad_signature" };
   }
-  if (Date.now() > header.expiresAt) {
-    return { valid: false, reason: "expired" };
-  }
-  if (header.workspaceId !== args.expectedWorkspaceId) {
-    return { valid: false, reason: "wrong_workspace" };
-  }
-  if (header.userId !== args.expectedUserId) {
-    return { valid: false, reason: "wrong_user" };
-  }
-  if (header.payloadHash !== args.expectedPayloadHash) {
-    return { valid: false, reason: "payload_hash_mismatch" };
-  }
-  return { valid: true };
+  return _validateHeaderClaims(header, args);
 }
 
 const SECRET = "test-server-secret-do-not-use-in-prod";
@@ -207,7 +210,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: SECRET,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -225,7 +228,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: "different-secret",
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -246,7 +249,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: SECRET,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -266,7 +269,7 @@ describe("ack-token HMAC round trip", () => {
       serverSecret: SECRET,
     });
     const differentHash = await _hashText("different text");
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -288,7 +291,7 @@ describe("ack-token HMAC round trip", () => {
       serverSecret: SECRET,
       expiresInMs: -1,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -302,7 +305,7 @@ describe("ack-token HMAC round trip", () => {
   });
 
   it("rejects a malformed token", async () => {
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token: "not-a-real-token",
       expectedWorkspaceId: WS,
       expectedUserId: USER,

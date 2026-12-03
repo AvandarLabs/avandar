@@ -146,6 +146,64 @@ function _buildPublishArgs({
       ];
 }
 
+async function _generateNotesOrFail(
+  options: Readonly<{
+    git: ReleaseCommands;
+    releaseTag: string;
+    commits: readonly ReleaseChangelogCommitInput[];
+    fetchImpl?: typeof fetch;
+  }>,
+): Promise<{ ok: true; notes: string } | { ok: false; reason: string }> {
+  const { git, releaseTag, commits, fetchImpl } = options;
+  try {
+    const credits = _getCredits({ git, commits });
+    const notes = await generateReleaseNotes({
+      credits,
+      releaseVersion: releaseTag.replace(/^v/, ""),
+      commits,
+      apiKey: AvaEnv.requireVar("OPENAI_API_KEY"),
+      model: RELEASE_CHANGELOG_MODEL,
+      fetchImpl,
+    });
+    return { ok: true, notes };
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function _publishGeneratedNotes(
+  args: Readonly<{
+    git: ReleaseCommands;
+    releaseTag: string;
+    notes: string;
+    dryRun: boolean;
+    options: PublishReleaseNotesOptions;
+  }>,
+): PublishReleaseNotesOutcome {
+  const { git, releaseTag, notes, dryRun, options } = args;
+  if (notes.trim().length === 0) {
+    return { kind: "no-changes" };
+  }
+  if (dryRun) {
+    return { kind: "previewed", notes };
+  }
+
+  const createResult = git.mutate(
+    "gh",
+    _buildPublishArgs({ releaseTag, notes, update: options.update }),
+  );
+  if (!createResult.ok) {
+    return {
+      kind: "failed",
+      reason: describeCommandFailure(createResult, "gh gave no reason"),
+    };
+  }
+  return { kind: "published", url: _releaseUrl(git, releaseTag, undefined) };
+}
+
 /**
  * Generates and publishes a GitHub Release's notes for `releaseTag`.
  *
@@ -185,41 +243,20 @@ export async function publishReleaseNotes(
     return { kind: "no-changes" };
   }
 
-  let notes: string;
-  try {
-    const credits = _getCredits({ git, commits });
-    notes = await generateReleaseNotes({
-      credits,
-      releaseVersion: releaseTag.replace(/^v/, ""),
-      commits,
-      apiKey: AvaEnv.requireVar("OPENAI_API_KEY"),
-      model: RELEASE_CHANGELOG_MODEL,
-      fetchImpl,
-    });
-  } catch (error: unknown) {
-    return {
-      kind: "failed",
-      reason: error instanceof Error ? error.message : String(error),
-    };
+  const generated = await _generateNotesOrFail({
+    git,
+    releaseTag,
+    commits,
+    fetchImpl,
+  });
+  if (!generated.ok) {
+    return { kind: "failed", reason: generated.reason };
   }
-
-  if (notes.trim().length === 0) {
-    return { kind: "no-changes" };
-  }
-
-  if (dryRun) {
-    return { kind: "previewed", notes };
-  }
-
-  const createResult = git.mutate(
-    "gh",
-    _buildPublishArgs({ releaseTag, notes, update: options.update }),
-  );
-  if (!createResult.ok) {
-    return {
-      kind: "failed",
-      reason: describeCommandFailure(createResult, "gh gave no reason"),
-    };
-  }
-  return { kind: "published", url: _releaseUrl(git, releaseTag, undefined) };
+  return _publishGeneratedNotes({
+    git,
+    releaseTag,
+    notes: generated.notes,
+    dryRun,
+    options,
+  });
 }

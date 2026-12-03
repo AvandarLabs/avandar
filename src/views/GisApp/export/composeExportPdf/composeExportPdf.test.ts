@@ -80,19 +80,31 @@ function _makeFeatureTable(rowCount: number): ExportFeatureTable {
   };
 }
 
+type TestPdfOverrides = Readonly<{
+  legendEntryCount?: number;
+  title?: string;
+  producedAt?: Date;
+  workspaceName?: string;
+  hasAoi?: boolean;
+  timeWindow?: string | undefined;
+  hasDrawnDisputedFeature?: boolean;
+  featureRowCount?: number;
+}>;
+
+const DEFAULT_EXPORT_LAYOUT: ExportPdfInput["layout"] = {
+  paper: "a4",
+  orientation: "landscape",
+  title: { isVisible: true, text: "" },
+  subtitle: { isVisible: true, text: "" },
+  northArrow: true,
+  scaleBar: true,
+  sourceLine: "",
+  disclaimer: undefined,
+  featureList: undefined,
+};
+
 /** Builds a complete `ExportPdfInput`, overridden per test scenario. */
-function _options(
-  overrides: Readonly<{
-    legendEntryCount?: number;
-    title?: string;
-    producedAt?: Date;
-    workspaceName?: string;
-    hasAoi?: boolean;
-    timeWindow?: string | undefined;
-    hasDrawnDisputedFeature?: boolean;
-    featureRowCount?: number;
-  }>,
-): ExportPdfInput {
+function _options(overrides: TestPdfOverrides): ExportPdfInput {
   const producedAt = overrides.producedAt ?? new Date("2026-08-18T09:00:00Z");
   const hasAoi = overrides.hasAoi ?? false;
   const timeWindow =
@@ -101,6 +113,8 @@ function _options(
     ...(timeWindow !== undefined ? [`Dates: ${timeWindow}`] : []),
     ...(hasAoi ? ["Area of interest applied"] : []),
   ];
+  const dateStamp = producedAt.toISOString().slice(0, 10);
+  const title = overrides.title ?? "Cholera response";
 
   return {
     canvas: Object.assign(document.createElement("canvas"), {
@@ -109,19 +123,9 @@ function _options(
       },
     }),
     page: PAGE,
-    layout: {
-      paper: "a4",
-      orientation: "landscape",
-      title: { isVisible: true, text: "" },
-      subtitle: { isVisible: true, text: "" },
-      northArrow: true,
-      scaleBar: true,
-      sourceLine: "",
-      disclaimer: undefined,
-      featureList: undefined,
-    },
+    layout: DEFAULT_EXPORT_LAYOUT,
     text: {
-      title: overrides.title ?? "Cholera response",
+      title,
       subtitle: "Case density",
       sourceLine: "Health cluster, OpenStreetMap contributors",
     },
@@ -132,10 +136,8 @@ function _options(
     hasDrawnDisputedFeature: overrides.hasDrawnDisputedFeature ?? false,
     disputedLegendLabel: "Disputed or undetermined boundary",
     scaleLabel: "0    50    100 km",
-    producedAtLabel: `Produced ${producedAt.toISOString().slice(0, 10)}`,
-    filename: `${(overrides.title ?? "Cholera response")
-      .toLowerCase()
-      .replace(/\s+/g, "-")}-${producedAt.toISOString().slice(0, 10)}.pdf`,
+    producedAtLabel: `Produced ${dateStamp}`,
+    filename: `${title.toLowerCase().replace(/\s+/g, "-")}-${dateStamp}.pdf`,
     pageNumberLabel: ({ page, total }) => {
       return `Page ${page} of ${total}`;
     },

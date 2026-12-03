@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { MapLayerData } from "@/views/GisApp/layers/useMapLayersData/MapLayerData";
+import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 

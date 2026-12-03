@@ -64,23 +64,14 @@ async function _prepareChart({
   return { ...props, ...runtimeColumnBindings.props };
 }
 
-/**
- * Binds every chart in the saved document to its query's column IDs at the
- * explicit dashboard save.
- */
-async function _prepareDocument({
-  data,
-  auth,
-  queryClient,
-}: Readonly<{
-  data: AvaPageData;
-  auth: StructuredQueryAuth;
-  queryClient: QueryClient;
-}>): Promise<AvaPageData> {
+function _collectChartsAndFilters(data: AvaPageData): {
+  charts: Array<DataVizProps & { id: string }>;
+  filters: DashboardFilterRecord[];
+} {
   const charts: Array<DataVizProps & { id: string }> = [];
   const filters: DashboardFilterRecord[] = [];
   transformAvaPageProps<PBlockPropsRegistry, AvaPageRootProps>({
-    data: data,
+    data,
     transforms: {
       DataViz: (props) => {
         charts.push(props as DataVizProps & { id: string });
@@ -102,19 +93,31 @@ async function _prepareDocument({
       },
     },
   });
+  return { charts, filters };
+}
+
+/**
+ * Binds every chart in the saved document to its query's column IDs at the
+ * explicit dashboard save.
+ */
+async function _prepareDocument({
+  data,
+  auth,
+  queryClient,
+}: Readonly<{
+  data: AvaPageData;
+  auth: StructuredQueryAuth;
+  queryClient: QueryClient;
+}>): Promise<AvaPageData> {
+  const { charts, filters } = _collectChartsAndFilters(data);
   const prepared = await Promise.all(
     charts.map((props) => {
-      return _prepareChart({
-        props: props,
-        auth: auth,
-        queryClient: queryClient,
-        filters: filters,
-      });
+      return _prepareChart({ props, auth, queryClient, filters });
     }),
   );
   const byId = makeIdLookupMap(prepared);
   return transformAvaPageProps<PBlockPropsRegistry, AvaPageRootProps>({
-    data: data,
+    data,
     transforms: {
       DataViz: (props) => {
         return byId.get(props.id as string) ?? props;

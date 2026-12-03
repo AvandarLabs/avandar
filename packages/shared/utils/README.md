@@ -277,7 +277,7 @@ and `pipe`.
 | `RawCellValue`        | A primitive cell value                                           |
 | `RawDataRow`          | A `{ [column]: RawCellValue }` row                               |
 | `RawDataArrayRow`     | An array-of-cells row                                            |
-| `IExternalStore`      | Generic `subscribe`/`getSnapshot` external store interface       |
+| `IExternalStore`      | Generic `subscribe`/`getSnapshot` external-store type alias      |
 
 ### Utility types
 

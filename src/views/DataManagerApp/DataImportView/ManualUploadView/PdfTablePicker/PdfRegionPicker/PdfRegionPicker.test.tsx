@@ -78,7 +78,7 @@ type PickerProps = {
   regions: readonly PdfRegion[];
   tables: readonly ExtractedTable[];
   classifications: Readonly<Record<string, RegionClassification>>;
-  activeRegionId: string | null;
+  activeRegionId: string | undefined;
   workspaceId: Workspace.Id;
   userId: string | undefined;
   onRegionsChange: (regions: readonly PdfRegion[]) => void;

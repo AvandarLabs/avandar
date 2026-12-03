@@ -46,15 +46,10 @@ vi.mock("@polar-sh/sdk", () => {
     }),
   };
 
-  class Polar {
-    public constructor(_args: PolarConstructorArgs) {}
-
-    public organizations = {
-      list: polarMocks.organizationsList,
-    };
-
-    public customers = {
-      list: polarMocks.customersList,
+  function Polar(_args: PolarConstructorArgs) {
+    return {
+      organizations: { list: polarMocks.organizationsList },
+      customers: { list: polarMocks.customersList },
     };
   }
 
