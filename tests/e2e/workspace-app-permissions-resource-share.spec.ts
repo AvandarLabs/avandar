@@ -53,12 +53,16 @@ async function _cleanupResourceShareFixtures(options: {
   }
 }
 
-async function _runDatasetShareUpdateCheck(options: {
+type DatasetShareUpdateOptions = {
   role: "editor" | "admin";
   secondaryEmail: string;
   secondaryPassword: string;
   membership: E2EGlobalViewerMembership;
-}): Promise<void> {
+};
+
+async function _runDatasetShareUpdateCheck(
+  options: Readonly<DatasetShareUpdateOptions>,
+): Promise<void> {
   const { role, secondaryEmail, secondaryPassword, membership } = options;
   const { admin, workspaceId } = membership;
   const createdDatasetIds: string[] = [];
@@ -94,12 +98,9 @@ async function _runDatasetShareUpdateCheck(options: {
   }
 }
 
-async function _assertDatasetShareAllowsUpdate(options: {
-  role: "editor" | "admin";
-  secondaryEmail: string;
-  secondaryPassword: string;
-  membership: E2EGlobalViewerMembership;
-}): Promise<void> {
+async function _assertDatasetShareAllowsUpdate(
+  options: Readonly<DatasetShareUpdateOptions>,
+): Promise<void> {
   const { admin, workspaceId, viewerUserId } = options.membership;
   const assignResult = await assignE2ESecondaryMemberCustomMatrix({
     supabaseAdminClient: admin,

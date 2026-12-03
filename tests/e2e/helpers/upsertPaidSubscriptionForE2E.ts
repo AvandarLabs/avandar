@@ -17,14 +17,14 @@ type UpsertPaidSubscriptionForE2EResult = {
   polarSubscriptionId: string;
 };
 
-type BuildPaidSubscriptionFieldsOptions = Readonly<{
+type BuildPaidSubscriptionFieldsOptions = {
   workspaceId: string;
   userId: string;
   polarProductId: string;
   polarSubscriptionId: string;
   featurePlanType: FeaturePlanType;
   checkoutEmail: string;
-}>;
+};
 
 type WritableSubscriptionFields = Omit<
   TablesInsert<"subscriptions">,
@@ -32,7 +32,7 @@ type WritableSubscriptionFields = Omit<
 >;
 
 function _buildPaidSubscriptionFields(
-  options: BuildPaidSubscriptionFieldsOptions,
+  options: Readonly<BuildPaidSubscriptionFieldsOptions>,
 ): WritableSubscriptionFields {
   const startedAt = new Date().toISOString();
   return {
