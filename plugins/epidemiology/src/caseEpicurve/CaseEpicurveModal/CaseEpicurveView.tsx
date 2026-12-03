@@ -20,14 +20,11 @@ type Props = {
  * latest buckets the curve keeps. `CaseEpicurveModal` renders it once the
  * cases are read.
  */
-export function CaseEpicurveView({
-  rows,
-  isTruncated,
-}: Readonly<Props>): ReactNode {
+export function CaseEpicurveView(props: Readonly<Props>): ReactNode {
   const t = useT();
-  const data = useCaseEpicurveData(rows, isTruncated);
+  const data = useCaseEpicurveData(props.rows, props.isTruncated);
 
-  if (rows.length === 0) {
+  if (props.rows.length === 0) {
     return (
       <Text size="sm" c="dimmed">
         {t("caseEpicurve.noCases")}
@@ -37,9 +34,9 @@ export function CaseEpicurveView({
 
   return (
     <Stack>
-      {isTruncated ? (
+      {props.isTruncated ? (
         <Alert color="yellow">
-          {t("caseEpicurve.truncated", { count: rows.length })}
+          {t("caseEpicurve.truncated", { count: props.rows.length })}
         </Alert>
       ) : null}
       <CaseEpicurveControls
