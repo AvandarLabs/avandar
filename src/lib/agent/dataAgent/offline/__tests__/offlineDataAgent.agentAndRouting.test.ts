@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createHost,
   createLlm,
@@ -7,6 +7,34 @@ import {
 } from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
 import { routeOfflineMessageByRules } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
+
+vi.mock(
+  "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage")
+      >();
+    return {
+      ...actual,
+      classifyOfflineMessage: vi.fn(actual.classifyOfflineMessage),
+    };
+  },
+);
+
+vi.mock(
+  "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues")
+      >();
+    return {
+      ...actual,
+      findQuestionValues: vi.fn(actual.findQuestionValues),
+    };
+  },
+);
 
 describe("createOfflineDataAgent", () => {
   const MODELS = { answer: "answer-model", router: "router-model" };

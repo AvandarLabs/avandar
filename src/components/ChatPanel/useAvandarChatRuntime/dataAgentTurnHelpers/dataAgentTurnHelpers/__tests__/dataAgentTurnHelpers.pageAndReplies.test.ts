@@ -13,9 +13,25 @@ import {
   PAGE_BLOCK,
 } from "./dataAgentTurnHelpers.fixtures";
 
+vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
+  return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
+});
+
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
 });
+
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome",
+  () => {
+    return {
+      waitForAppliedSqlOutcome: vi.fn().mockResolvedValue("rows"),
+      readAppliedSqlResult: () => {
+        return { result: undefined };
+      },
+    };
+  },
+);
 
 describe("askConversationDataAgent page blocks and replies", () => {
   it("sends the page block first, then 'unchanged' on the same page", async () => {

@@ -16,6 +16,34 @@ import {
 } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
 import { profileOfflineDatasets } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
 
+vi.mock(
+  "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage")
+      >();
+    return {
+      ...actual,
+      classifyOfflineMessage: vi.fn(actual.classifyOfflineMessage),
+    };
+  },
+);
+
+vi.mock(
+  "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues")
+      >();
+    return {
+      ...actual,
+      findQuestionValues: vi.fn(actual.findQuestionValues),
+    };
+  },
+);
+
 describe("extractQuestionTerms", () => {
   it("keeps place names and capitalized short codes, not common words", () => {
     const terms = extractQuestionTerms("Show us deaths in New York vs the US");

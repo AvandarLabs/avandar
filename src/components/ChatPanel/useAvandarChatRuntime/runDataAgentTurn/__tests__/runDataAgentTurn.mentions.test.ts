@@ -35,6 +35,18 @@ const {
   };
 });
 
+vi.mock("@/lib/plugins/pluginIndexHelpers", () => {
+  return {
+    getPluginIndexEntry: () => {
+      return undefined;
+    },
+  };
+});
+
+vi.mock("@/lib/plugins/runPluginAiTool/runPluginAiTool", () => {
+  return { runPluginAiTool: vi.fn() };
+});
+
 vi.mock("@/lib/agent/dataAgent/createDataAgent/createDataAgent", () => {
   return { createDataAgent: createDataAgentMock };
 });

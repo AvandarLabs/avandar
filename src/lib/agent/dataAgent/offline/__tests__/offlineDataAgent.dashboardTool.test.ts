@@ -15,6 +15,20 @@ import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionVa
 import type { LocalLlmRequest } from "@/lib/agent/localModels/LocalLlm";
 
 vi.mock(
+  "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage")
+      >();
+    return {
+      ...actual,
+      classifyOfflineMessage: vi.fn(actual.classifyOfflineMessage),
+    };
+  },
+);
+
+vi.mock(
   "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues",
   async (importOriginal) => {
     const actual =
