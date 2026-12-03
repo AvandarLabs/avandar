@@ -57,6 +57,13 @@ vi.mock("@/clients/qetl/PublicQetlClient/PublicQetlClient", () => {
 });
 
 vi.mock(
+  "@/views/DataExplorerApp/makeExecutableQueryFromManualQuery/makeExecutableQueryFromManualQuery",
+  () => {
+    return { makeExecutableQueryFromManualQuery: vi.fn() };
+  },
+);
+
+vi.mock(
   "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata",
   () => {
     return {

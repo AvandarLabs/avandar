@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildDictionarySuggestionsMessages,
   DICTIONARY_SUGGESTIONS_MAX_VALUE_LENGTH,
@@ -18,6 +18,17 @@ import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStor
 import type { DictionarySuggestionsRequest } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+
+vi.mock(
+  "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary",
+  () => {
+    return { decideIfDataCanCrossBoundary: vi.fn() };
+  },
+);
+
+vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
+  return { PendingAcks: { consumeAckForText: vi.fn() } };
+});
 
 describe("DictionarySuggestions requests", () => {
   it("cuts a shared list's long name so the route's schema takes the request", () => {

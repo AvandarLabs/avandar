@@ -63,6 +63,118 @@ vi.mock("@/lib/ui/viz/BarChart/BarChart", () => {
   };
 });
 
+vi.mock("@/lib/ui/viz/LineChart/LineChart", () => {
+  return {
+    LineChart: (props: {
+      xAxisKey?: string;
+      series?: ReadonlyArray<{ key: string }>;
+    }) => {
+      return (
+        <div
+          data-testid="line-chart"
+          data-x={props.xAxisKey}
+          data-y={props.series?.[0]?.key}
+        />
+      );
+    },
+  };
+});
+
+vi.mock("@/lib/ui/viz/AreaChart", () => {
+  return {
+    AreaChart: (props: {
+      xAxisKey?: string;
+      series?: ReadonlyArray<{ key: string }>;
+    }) => {
+      return (
+        <div
+          data-testid="area-chart"
+          data-x={props.xAxisKey}
+          data-y={props.series?.[0]?.key}
+        />
+      );
+    },
+  };
+});
+
+vi.mock("@/lib/ui/viz/ScatterChart/ScatterChart", () => {
+  return {
+    ScatterChart: (props: {
+      series?: ReadonlyArray<{ xKey: string; key: string }>;
+    }) => {
+      return (
+        <div
+          data-testid="scatter-chart"
+          data-x={props.series?.[0]?.xKey}
+          data-y={props.series?.[0]?.key}
+        />
+      );
+    },
+  };
+});
+
+vi.mock("@/lib/ui/viz/PieChart", () => {
+  return {
+    PieChart: (props: { nameKey?: string; valueKey?: string }) => {
+      return (
+        <div
+          data-testid="pie-chart"
+          data-name={props.nameKey}
+          data-value={props.valueKey}
+        />
+      );
+    },
+  };
+});
+
+vi.mock("@/lib/ui/viz/FunnelChart", () => {
+  return {
+    FunnelChart: (props: { nameKey?: string; valueKey?: string }) => {
+      return (
+        <div
+          data-testid="funnel-chart"
+          data-name={props.nameKey}
+          data-value={props.valueKey}
+        />
+      );
+    },
+  };
+});
+
+vi.mock("@/lib/ui/viz/RadarChart/RadarChart", () => {
+  return {
+    RadarChart: (props: {
+      nameKey?: string;
+      series?: ReadonlyArray<{ key: string }>;
+    }) => {
+      return (
+        <div
+          data-testid="radar-chart"
+          data-name={props.nameKey}
+          data-value={props.series?.[0]?.key}
+        />
+      );
+    },
+  };
+});
+
+vi.mock("@/lib/ui/viz/BubbleChart", () => {
+  return {
+    BubbleChart: (props: {
+      series?: ReadonlyArray<{ xKey: string; key: string; sizeKey: string }>;
+    }) => {
+      return (
+        <div
+          data-testid="bubble-chart"
+          data-x={props.series?.[0]?.xKey}
+          data-y={props.series?.[0]?.key}
+          data-size={props.series?.[0]?.sizeKey}
+        />
+      );
+    },
+  };
+});
+
 const { renderViz } = VisualizationContainerTestFixtures;
 
 describe("VisualizationContainer table and render limits", () => {

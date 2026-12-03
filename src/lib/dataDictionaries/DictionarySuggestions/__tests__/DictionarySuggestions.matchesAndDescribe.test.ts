@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DICTIONARY_SUGGESTIONS_MAX_VALUE_LENGTH,
   DictionarySuggestionsRequestSchema,
@@ -12,6 +12,17 @@ import {
 } from "@/lib/dataDictionaries/DictionarySuggestions/__tests__/DictionarySuggestions.fixtures";
 import { DictionarySuggestions } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+
+vi.mock(
+  "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary",
+  () => {
+    return { decideIfDataCanCrossBoundary: vi.fn() };
+  },
+);
+
+vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
+  return { PendingAcks: { consumeAckForText: vi.fn() } };
+});
 
 describe("DictionarySuggestions.getLabelsBlockReason", () => {
   it("says nothing blocks a list that can be sent", () => {

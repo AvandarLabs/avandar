@@ -1,8 +1,23 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@/test-utils";
 import { VisualizationContainerTestFixtures } from "./VisualizationContainerTestFixtures";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { UnknownDataFrame } from "@avandar/utils";
+
+const { notifyWarningMock } = vi.hoisted<{
+  notifyWarningMock: ReturnType<typeof vi.fn>;
+}>(() => {
+  return { notifyWarningMock: vi.fn() };
+});
+
+vi.mock("@/utils/notifications/notify", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/utils/notifications/notify")>();
+  return {
+    ...actual,
+    notifyWarning: notifyWarningMock,
+  };
+});
 
 vi.mock("@/lib/ui/viz/DataGrid", () => {
   return {
@@ -160,6 +175,10 @@ vi.mock("@/lib/ui/viz/BubbleChart", () => {
 const { renderViz } = VisualizationContainerTestFixtures;
 
 describe("VisualizationContainer", () => {
+  beforeEach(() => {
+    notifyWarningMock.mockClear();
+  });
+
   it("renders the data grid for the 'table' viz type", () => {
     renderViz({ vizType: "table" });
     const grid = screen.getByTestId("data-grid");
