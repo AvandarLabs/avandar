@@ -97,9 +97,11 @@ function _makeFixture(
   return {
     id: options.id,
     label: options.id.toUpperCase(),
+    presetId: options.id,
+    fixtureId: "default",
     check: () => {
       options.onCheck?.();
-      return options.passes;
+      return options.passes ? [] : [OVERFLOW_ISSUE];
     },
   };
 }
@@ -385,6 +387,7 @@ test("catalog summary and save warning use plain non-engineering copy without fi
     pending: 60,
     failed: 3,
     failedIds: ["a", "b", "c"],
+    failedExamples: [],
     isComplete: false,
   });
   assert.doesNotMatch(
@@ -400,6 +403,7 @@ test("catalog summary and save warning use plain non-engineering copy without fi
     pending: 0,
     failed: 4,
     failedIds: ["a", "b", "c", "d"],
+    failedExamples: [],
     isComplete: true,
   });
   assert.doesNotMatch(
@@ -480,6 +484,20 @@ test("getFitIssuesForTokenRow highlights both the offending text style and its l
     getFitIssuesForTokenRow({ row: codeRow, rows, fitIssues }),
     undefined,
   );
+  const catalogGuidance = getFitIssuesForTokenRow({
+    row: labelRow,
+    rows,
+    fitIssues: [
+      {
+        ...OVERFLOW_ISSUE,
+        item: "decision-fork",
+        tokenPath: "text.graphic.label",
+      },
+    ],
+    currentItemId: "network-graph",
+  });
+  assert.match(catalogGuidance?.summary ?? "", /Choose one branch/);
+  assert.doesNotMatch(catalogGuidance?.summary ?? "", /this animation/);
   const labelGuidance = getFitIssuesForTokenRow({
     row: labelRow,
     rows,
@@ -488,4 +506,43 @@ test("getFitIssuesForTokenRow highlights both the offending text style and its l
   assert.ok(labelGuidance);
   assert.equal(labelGuidance.issueCount, 1);
   assert.match(labelGuidance.howToFix, /line height|font/i);
+});
+
+test("catalog snapshot retains at most three issues per failing example", () => {
+  const manual = _makeManualScheduler();
+  const runner = createCatalogFitRunner({
+    scheduler: manual.scheduler,
+    onUpdate: () => {},
+  });
+  runner.start({
+    revision: "evidence",
+    fixtures: [
+      {
+        id: "motion:default",
+        presetId: "motion",
+        fixtureId: "default",
+        label: "Motion (default)",
+        check: () => {
+          return [
+            OVERFLOW_ISSUE,
+            OVERFLOW_ISSUE,
+            OVERFLOW_ISSUE,
+            OVERFLOW_ISSUE,
+          ];
+        },
+      },
+    ],
+  });
+  manual.flushNext();
+  assert.equal(runner.getSnapshot().failedExamples[0]?.issues.length, 3);
+});
+
+test("catalog-only warning directs the user to examples", () => {
+  const policy = FontFitStatus.getThemeSavePolicy({
+    hasCapabilityIssues: false,
+    currentItemFitIssues: [],
+    catalogFailedCount: 2,
+  });
+  assert.match(policy.warningMessage ?? "", /examples below/i);
+  assert.doesNotMatch(policy.warningMessage ?? "", /highlighted/i);
 });

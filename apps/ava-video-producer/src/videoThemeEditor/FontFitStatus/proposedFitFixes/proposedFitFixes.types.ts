@@ -29,6 +29,7 @@ export type CreateProposedFitFixesOptions = Readonly<{
   issues: readonly FilmTextFitIssue[];
   evaluateDraft?: (candidateDraft: ThemeDraft) => ProposedFitFixEvaluation;
   maxFixes?: number;
+  evaluationExampleCount?: number;
 }>;
 
 /** Internal unverified candidate fix before schema and live-fit filtering. */

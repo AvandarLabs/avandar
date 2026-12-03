@@ -1,8 +1,16 @@
+import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
+
 /** One shipped default or declared fixture evaluated by the catalog runner. */
 export type CatalogFitFixture = {
   id: string;
+  presetId: string;
+  fixtureId: string;
   label: string;
-  check: () => boolean;
+  check: () => readonly FilmTextFitIssue[];
+};
+
+export type CatalogFitFailure = Omit<CatalogFitFixture, "check"> & {
+  issues: readonly FilmTextFitIssue[];
 };
 
 /** Progress and failure counts for one draft revision's background check. */
@@ -13,6 +21,7 @@ export type CatalogFitSnapshot = {
   pending: number;
   failed: number;
   failedIds: string[];
+  failedExamples: CatalogFitFailure[];
   isComplete: boolean;
 };
 

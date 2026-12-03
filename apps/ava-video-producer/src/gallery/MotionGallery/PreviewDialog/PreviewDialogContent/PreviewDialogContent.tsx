@@ -29,6 +29,7 @@ import type { Preset } from "../../Preset.types";
 /** Per-motion player, content editor, theme editor, and export controls. */
 export type Props = {
   preset: Preset;
+  onOpenExample?: (presetId: string, fixtureId: string) => void;
   contentState: ContentDraft;
   onContentChange: (state: ContentDraft) => void;
   saved: boolean;

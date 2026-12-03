@@ -1,4 +1,4 @@
-import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
+import { useCatalogProposedFitFixes } from "../../videoThemeEditor/catalogFitReport/useCatalogProposedFitFixes";
 import { FitReportPanel } from "../../videoThemeEditor/FitReportPanel/FitReportPanel";
 import { useProposedCapabilityFixes } from "../../videoThemeEditor/FontFitStatus/capabilityIssues/useProposedCapabilityFixes";
 import { FontFitStatus } from "../../videoThemeEditor/FontFitStatus/FontFitStatus";
@@ -7,6 +7,7 @@ import { ChangedOnDiskBanner } from "../../videoThemeEditor/ThemeBar/ChangedOnDi
 import { ThemeBar } from "../../videoThemeEditor/ThemeBar/ThemeBar";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type { VideoThemeIssue } from "../../videoTheme/videoTheme.types";
+import type { CatalogFitSnapshot } from "../../videoThemeEditor/catalogFitReport/catalogFitReport.types";
 import type { ProposedFitFixEvaluation } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 import type {
   ThemeDraft,
@@ -26,6 +27,8 @@ type HeaderProps = Readonly<{
 type FitReportProps = Readonly<{
   gallery: ReturnType<typeof useGalleryVideoTheme>;
   scope: ThemeEditScope;
+  catalogReport: CatalogFitSnapshot;
+  onOpenExample?: (presetId: string, fixtureId: string) => void;
   currentFitIssues: readonly FilmTextFitIssue[];
   evaluateDraft?: (candidateDraft: ThemeDraft) => ProposedFitFixEvaluation;
 }>;
@@ -72,13 +75,9 @@ export function ThemePanelFitReport({
   scope,
   currentFitIssues,
   evaluateDraft,
+  catalogReport,
+  onOpenExample,
 }: FitReportProps): ReactNode {
-  const catalogReport = useCatalogFitReport({
-    library: gallery.library,
-    themeId: gallery.themeId,
-    draft: gallery.validDraft,
-    hasCapabilityIssues: gallery.hasIssues,
-  });
   const savePolicy = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: gallery.hasIssues,
     currentItemFitIssues: currentFitIssues,
@@ -101,11 +100,19 @@ export function ThemePanelFitReport({
     issues: currentFitIssues,
     evaluateDraft,
   });
+  const catalogFixes = useCatalogProposedFitFixes({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.draft,
+    report: catalogReport,
+  });
   return (
     <FitReportPanel
       currentFitIssues={currentFitIssues}
       capabilityIssues={capabilityIssues}
       catalogReport={catalogReport}
+      catalogFixes={catalogFixes}
+      onOpenExample={onOpenExample}
       savePolicy={savePolicy}
       proposedFixes={proposedFixes}
       capabilityFixes={capabilityFixes}

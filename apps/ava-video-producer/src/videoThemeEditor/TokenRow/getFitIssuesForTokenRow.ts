@@ -1,3 +1,4 @@
+import { STOCK_CATALOG } from "../../stock/stockEntry";
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import { isRecord } from "../isRecord";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
@@ -79,6 +80,7 @@ export function getFitIssuesForTokenRow(
     row: Readonly<TokenRow>;
     rows: readonly TokenRow[];
     fitIssues: readonly FilmTextFitIssue[];
+    currentItemId?: string;
   }>,
 ): TokenRowFitGuidance | undefined {
   const matching = _findMatchingFitIssues(options);
@@ -89,7 +91,14 @@ export function getFitIssuesForTokenRow(
   const isFontFamilyRow = options.row.path.startsWith("atomic.fontFamily.");
   return {
     issueCount: matching.length,
-    summary: formatted.why,
+    summary:
+      options.currentItemId && matching[0].item !== options.currentItemId
+        ? `${
+            STOCK_CATALOG.find((preset) => {
+              return preset.id === matching[0].item;
+            })?.name ?? matching[0].item
+          }: ${formatted.why.replace(/this animation/gi, "the animation")}`
+        : formatted.why,
     howToFix: _buildRowFixHint({
       isFontFamilyRow,
       reason: matching[0].reason,

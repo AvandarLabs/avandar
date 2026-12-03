@@ -29,9 +29,10 @@ function _rankCandidateFix(
     candidate: ProposedFixCandidate;
     initialIssueCount: number;
     evaluation?: ProposedFitFixEvaluation;
+    isCatalog?: boolean;
   }>,
 ): { fix: ProposedFitFix; priority: number } | undefined {
-  const { candidate, initialIssueCount, evaluation } = options;
+  const { candidate, initialIssueCount, evaluation, isCatalog } = options;
   if (!evaluation) {
     return {
       priority: 1,
@@ -40,8 +41,9 @@ function _rankCandidateFix(
   }
   if (evaluation.ok) {
     const areaWord = initialIssueCount === 1 ? "text area" : "text areas";
-    const resolvedNote =
-      initialIssueCount > 1
+    const resolvedNote = isCatalog
+      ? `Fixes all ${initialIssueCount} failing ${initialIssueCount === 1 ? "example" : "examples"}.`
+      : initialIssueCount > 1
         ? `Fixes all ${initialIssueCount} ${areaWord} in this preview.`
         : "Fixes this preview cleanly.";
     return {
@@ -58,7 +60,9 @@ function _rankCandidateFix(
       priority: 2,
       fix: {
         ...candidate,
-        description: `${candidate.description} Reduces issues from ${initialIssueCount} to ${evaluation.issueCount}.`,
+        description: isCatalog
+          ? `${candidate.description} Fixes ${initialIssueCount - evaluation.issueCount} of ${initialIssueCount} failing examples.`
+          : `${candidate.description} Reduces issues from ${initialIssueCount} to ${evaluation.issueCount}.`,
         isVerifiedFix: false,
       },
     };
@@ -100,7 +104,8 @@ function _filterAndRankCandidates(
     }
     const outcome = _rankCandidateFix({
       candidate,
-      initialIssueCount: issues.length,
+      initialIssueCount: request.evaluationExampleCount ?? issues.length,
+      isCatalog: request.evaluationExampleCount !== undefined,
       evaluation: evaluateDraft?.(candidate.draft),
     });
     return outcome ? [outcome] : [];

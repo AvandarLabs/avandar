@@ -55,6 +55,7 @@ export function TokenRow({ row }: Readonly<Props>): ReactNode {
     row,
     rows: editor.rows,
     fitIssues: editor.fitIssues,
+    currentItemId: editor.item?.id,
   });
   const hasProblem = issue !== undefined || fitGuidance !== undefined;
   const isInherited =
