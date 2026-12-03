@@ -18,17 +18,17 @@ import type { HdxDrive } from "@pipelines/hdx/hdxDrive";
 import type { HdxScope } from "@pipelines/hdx/hdxScopes";
 import type { HdxFileColumnReader } from "@pipelines/hdx/readHdxResourceColumns/readHdxResourceColumns";
 
-type TransformHdxPackageOptions = Readonly<{
+type TransformHdxPackageOptions = {
   drive: HdxDrive;
   scope: HdxScope;
   connection: CkanPackage;
   metrics: EtlPipelineMetrics;
   mapper: CatalogFieldMapper;
   readFileColumns?: HdxFileColumnReader;
-}>;
+};
 
 async function _transformHdxPackage(
-  args: TransformHdxPackageOptions,
+  args: Readonly<TransformHdxPackageOptions>,
 ): ReturnType<typeof makeApiResourceRelationsFromCkanPackage> {
   const { drive, scope, connection, metrics, mapper, readFileColumns } = args;
   const { fields, problems } = mapper.mapFields(

@@ -133,18 +133,18 @@ async function _runRpcRequest(
   return JSON.parse(text) as unknown;
 }
 
-type InvokeEdgeFunctionRequestInput = Readonly<{
+type InvokeEdgeFunctionRequestInput = {
   route: string;
   method: string;
   pathParams?: Record<string, string | number>;
   queryParams?: Record<string, unknown>;
   body?: unknown;
-}>;
+};
 
 async function _invokeEdgeFunctionRequest(
   options: Readonly<{
     context: Readonly<ServerApiContext>;
-    request: InvokeEdgeFunctionRequestInput;
+    request: Readonly<InvokeEdgeFunctionRequestInput>;
   }>,
 ): Promise<{ data: unknown; status: number }> {
   const { context, request } = options;

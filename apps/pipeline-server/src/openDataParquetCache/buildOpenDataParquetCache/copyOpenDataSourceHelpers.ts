@@ -238,18 +238,20 @@ export async function copyCompleteSample(
   });
 }
 
-type CopyPagesArgs = Readonly<{
+type CopyPagesArgs = {
   context: CopyContext;
   download: PagedListingDownload;
   pageRows: number;
-}>;
+};
 
 /**
  * Downloads a paged source one page at a time, staging each page as Parquet
  * and uploading a part whenever the staged pages reach the part size. Called
  * by `buildOpenDataParquetCache`.
  */
-export async function copyPages(args: CopyPagesArgs): Promise<WrittenParts> {
+export async function copyPages(
+  args: Readonly<CopyPagesArgs>,
+): Promise<WrittenParts> {
   const { context, download, pageRows } = args;
   const staged: StagedPages = { paths: [], byteSize: 0 };
   const written = { partCount: 0, rowCount: 0, byteSize: 0 };

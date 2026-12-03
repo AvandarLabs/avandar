@@ -79,14 +79,14 @@ async function _runSecurityCommand(
   return { exitCode, stdout, stderr };
 }
 
-type KeychainAccountTarget = Readonly<{
+type KeychainAccountTarget = {
   spawnFn: KeychainSpawner;
   serviceName: string;
   accountName: string;
-}>;
+};
 
 async function _setKeychainPassword(
-  options: KeychainAccountTarget & Readonly<{ password: string }>,
+  options: Readonly<KeychainAccountTarget & { password: string }>,
 ): Promise<void> {
   const { spawnFn, serviceName, accountName, password } = options;
   // `-w` without a value forces `security` to read the password from stdin so
@@ -112,7 +112,7 @@ async function _setKeychainPassword(
 }
 
 async function _getKeychainPassword(
-  options: KeychainAccountTarget,
+  options: Readonly<KeychainAccountTarget>,
 ): Promise<string | null> {
   const { spawnFn, serviceName, accountName } = options;
   const { exitCode, stdout, stderr } = await _runSecurityCommand({
@@ -132,7 +132,7 @@ async function _getKeychainPassword(
 }
 
 async function _deleteKeychainPassword(
-  options: KeychainAccountTarget,
+  options: Readonly<KeychainAccountTarget>,
 ): Promise<void> {
   const { spawnFn, serviceName, accountName } = options;
   const { exitCode, stderr } = await _runSecurityCommand({

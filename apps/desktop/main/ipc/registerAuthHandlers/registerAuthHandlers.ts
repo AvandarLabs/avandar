@@ -204,13 +204,13 @@ async function _restoreOfflineCachedSession(
   };
 }
 
+type OnlineSessionResponseFields = Omit<
+  NonNullable<(typeof AuthContracts.getSession)["__response"]["session"]>,
+  "mode"
+>;
+
 function _buildOnlineSessionResponse(
-  options: Readonly<{
-    userId: string;
-    email: string;
-    accessToken: string;
-    accessTokenExpiresAt: number;
-  }>,
+  options: Readonly<OnlineSessionResponseFields>,
 ): (typeof AuthContracts.getSession)["__response"] {
   return { session: { ...options, mode: "online" } };
 }
