@@ -17,6 +17,8 @@ import { Acclimate } from "@avandar/acclimate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FakeCheckout } from "@ava-cli/ReleaseCli/runRelease/releaseStageHelpers/__tests__/releaseStageHelpers.fixtures";
 
+vi.mock("@ava-cli/ReleaseCli/releasePromptHelpers");
+
 describe("release stages", () => {
   beforeEach(() => {
     vi.spyOn(Acclimate, "log").mockImplementation(() => {

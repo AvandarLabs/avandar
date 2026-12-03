@@ -19,6 +19,13 @@ import type { CiStatus } from "@ava-cli/ReleaseCli/checkSourceBranchCi/checkSour
 
 vi.mock("@ava-cli/ReleaseCli/checkSourceBranchCi/checkSourceBranchCi");
 vi.mock("@ava-cli/ReleaseCli/releasePromptHelpers");
+vi.mock("@ava-cli/ReleaseCli/runRelease/runRelease", async (importOriginal) => {
+  const actualModule =
+    await importOriginal<
+      typeof import("@ava-cli/ReleaseCli/runRelease/runRelease")
+    >();
+  return { ...actualModule, runRelease: vi.fn(actualModule.runRelease) };
+});
 
 /** One release the CI gate must let through, and the verdict it sees. */
 type CiGateProceedCase = {

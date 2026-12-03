@@ -16,6 +16,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@ava-cli/ReleaseCli/checkSourceBranchCi/checkSourceBranchCi");
 vi.mock("@ava-cli/ReleaseCli/releasePromptHelpers");
+vi.mock("@ava-cli/ReleaseCli/runRelease/runRelease", async (importOriginal) => {
+  const actualModule =
+    await importOriginal<
+      typeof import("@ava-cli/ReleaseCli/runRelease/runRelease")
+    >();
+  return { ...actualModule, runRelease: vi.fn(actualModule.runRelease) };
+});
 
 describe.each(END_TO_END_RELEASE_CASES)(
   "ava release end to end on $sourceBranch",

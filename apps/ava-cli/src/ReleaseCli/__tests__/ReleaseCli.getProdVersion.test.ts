@@ -10,6 +10,16 @@ import { ReleaseCli } from "@ava-cli/ReleaseCli/ReleaseCli";
 import { noop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@ava-cli/ReleaseCli/checkSourceBranchCi/checkSourceBranchCi");
+vi.mock("@ava-cli/ReleaseCli/releasePromptHelpers");
+vi.mock("@ava-cli/ReleaseCli/runRelease/runRelease", async (importOriginal) => {
+  const actualModule =
+    await importOriginal<
+      typeof import("@ava-cli/ReleaseCli/runRelease/runRelease")
+    >();
+  return { ...actualModule, runRelease: vi.fn(actualModule.runRelease) };
+});
+
 describe("ava release get-prod-version", () => {
   let directory: string;
   let origin: string;
