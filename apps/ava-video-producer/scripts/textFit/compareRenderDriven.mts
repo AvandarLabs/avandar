@@ -25,7 +25,7 @@ const ROOT = process.cwd();
 const require = createRequire(`${ROOT}/package.json`);
 const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
-const load = (path: string) => import(`${ROOT}/src/${path}`);
+const _load = (path: string) => import(`${ROOT}/src/${path}`);
 const [
   { stockContracts },
   { getStockRequestTextFitReport },
@@ -35,15 +35,15 @@ const [
   { VideoThemeSnapshots },
   { getRenderedTextFitReport },
 ] = await Promise.all([
-  load("stock/registry/stockContracts"),
-  load("showcase/textFit/getStockRequestTextFitReport"),
-  load("stock/StockGraphic/StockGraphic"),
-  load("videoTheme/VideoThemeProvider/VideoThemeProvider"),
-  load(
+  _load("stock/registry/stockContracts"),
+  _load("showcase/textFit/getStockRequestTextFitReport"),
+  _load("stock/StockGraphic/StockGraphic"),
+  _load("videoTheme/VideoThemeProvider/VideoThemeProvider"),
+  _load(
     "videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments",
   ),
-  load("videoTheme/VideoThemeSnapshots/VideoThemeSnapshots"),
-  load("stock/textFit/getRenderedTextFitReport"),
+  _load("videoTheme/VideoThemeSnapshots/VideoThemeSnapshots"),
+  _load("stock/textFit/getRenderedTextFitReport"),
 ]);
 
 const presets = (process.env.PRESETS ?? "").split(",").filter(Boolean);
@@ -62,9 +62,11 @@ const goldenDir = resolve(
   process.env.GOLDEN_DIR ?? `${ROOT}/../../.temp/render-driven`,
 );
 mkdirSync(goldenDir, { recursive: true });
-const hash = (text: string) =>
+const _buildHash = (text: string) =>
   createHash("sha1").update(text).digest("hex").slice(0, 12);
-const issueSet = (issues: ReadonlyArray<{ slotId: string; reason: string }>) =>
+const _buildIssueSet = (
+  issues: ReadonlyArray<{ slotId: string; reason: string }>,
+) =>
   [...new Set(issues.map((issue) => `${issue.slotId}|${issue.reason}`))]
     .sort()
     .join(",");
@@ -128,7 +130,7 @@ for (const preset of presets) {
       let threw = false;
       for (const frame of MARKUP_FRAMES) {
         try {
-          markup[frame] = hash(
+          markup[frame] = _buildHash(
             renderToStaticMarkup(
               createElement(VideoThemeProvider, {
                 source,
@@ -159,7 +161,7 @@ for (const preset of presets) {
           markup,
           threw,
           ok: declared.ok,
-          issues: issueSet(declared.issues),
+          issues: _buildIssueSet(declared.issues),
         };
         continue;
       }
@@ -179,9 +181,9 @@ for (const preset of presets) {
       if (rendered.ok !== before.ok) {
         row.verdictDiffs++;
         console.log(
-          `VERDICT ${preset} ${key}: declared ${before.ok ? "ok" : "fail"}, rendered ${rendered.ok ? "ok" : "fail"} :: ${issueSet(rendered.issues).slice(0, 160)}`,
+          `VERDICT ${preset} ${key}: declared ${before.ok ? "ok" : "fail"}, rendered ${rendered.ok ? "ok" : "fail"} :: ${_buildIssueSet(rendered.issues).slice(0, 160)}`,
         );
-      } else if (issueSet(rendered.issues) !== before.issues) {
+      } else if (_buildIssueSet(rendered.issues) !== before.issues) {
         row.slotSetDiffs++;
       }
       if (before && !before.threw) {
