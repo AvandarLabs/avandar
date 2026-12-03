@@ -56,6 +56,13 @@ export type TextFitCollector = Readonly<{
   /** Marks which sampled frame the following reports belong to. */
   setFrame: (frame: number) => void;
   /**
+   * A view of this collector that records painted shapes. Shapes report
+   * nothing unless a preset opts in with `TextFitObstacles`, because boxes are
+   * reported in local coordinates and only scopes that mirror a transform
+   * keep them correct.
+   */
+  withObstacles: () => TextFitCollector;
+  /**
    * Records a painted shape. Text reported after it in the same frame is
    * unaffected. Text reported before it must clear its box.
    */

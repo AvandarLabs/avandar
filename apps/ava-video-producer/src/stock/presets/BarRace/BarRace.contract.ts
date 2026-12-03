@@ -19,7 +19,6 @@ export const barRaceContract: StockContract<typeof barRaceDefaultInput> =
     inputSchema: barRaceInputSchema,
     textLayout: createStockTextLayoutContract({
       structuralSchema: barRaceStructuralInputSchema,
-      isRenderDriven: true,
       getSlots: getBarRaceTextSlots,
     }),
     defaultInput: barRaceDefaultInput,

@@ -1,3 +1,4 @@
+import { TextFitObstacles } from "../../textFit/TextFitObstacles";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DEFAULT_INPUT } from "./CommunityCoordinationTable.fixtures";
 import { CommunityCoordinationTableRequestTag } from "./CommunityCoordinationTableRequestTag/CommunityCoordinationTableRequestTag";
@@ -23,6 +24,7 @@ export function CommunityCoordinationTable({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
+    <TextFitObstacles>
       <g>
         <CoordinationTableSurface
           atomic={theme.atomic}
@@ -44,5 +46,6 @@ export function CommunityCoordinationTable({
         />
         <CoordinationLabels input={input} frame={frame} accent={accent} />
       </g>
+    </TextFitObstacles>
   );
 }

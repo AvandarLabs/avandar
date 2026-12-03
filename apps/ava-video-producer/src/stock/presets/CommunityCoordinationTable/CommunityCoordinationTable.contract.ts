@@ -32,7 +32,6 @@ export const communityCoordinationTableContract = {
   bindingExamples,
   textLayout: createStockTextLayoutContract({
     structuralSchema: inputSchema,
-    isRenderDriven: true,
     getSlots: getCommunityCoordinationTableTextSlots,
   }),
 } satisfies StockContract<Input>;

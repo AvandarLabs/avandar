@@ -23,7 +23,6 @@ export const schemaMappingContract: StockContract<
   inputSchema: schemaMappingInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: schemaMappingStructuralInputSchema,
-    isRenderDriven: true,
     getSlots: getSchemaMappingTextSlots,
   }),
   defaultInput: SCHEMA_MAPPING_DEFAULT_INPUT,

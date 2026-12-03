@@ -10,7 +10,7 @@ import { objectEntries, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DemoTheme } from "../../../gallery/HelperGallery/demos/DemoTheme";
-import { getRenderedTextFitReport } from "../../../stock/textFit/getRenderedTextFitReport";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../../stock/registry/stockContracts";
 import { getTextStyleFromTypeStyle } from "../../../textMetrics/theme/getTextStyleFromTypeStyle/getTextStyleFromTypeStyle";
 import { makeResolvedVideoThemeFromLibrary } from "../../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
@@ -258,7 +258,6 @@ const KNOWN_SVG_OVERLAP_PRESETS = new Set([
   "gis-layer-intersection-tally",
   "journal-receipts",
   "linked-parameter-rehearsal",
-  "orbital-system",
   "outreach-household-revisits",
   "person-led-support-calendar",
   "pooled-donor-allocation",
@@ -287,14 +286,16 @@ test("studio themes pass every geometry-clean default stock preset with zero fon
         library: BUILT_IN_VIDEO_THEMES,
         themeId: id,
       });
-      // Preflight renders the preset, so it also sees shapes painted over text.
-      const report = getRenderedTextFitReport({
+      const report = getStockRequestTextFitReport({
         request: {
           preset: presetId,
           schemaVersion: 1,
           input: contract.defaultInput,
         } as StockRequest,
         theme: snapshot,
+        revision: "studio-admission",
+        item: presetId,
+        overrideIds: [presetId],
       });
       const isKnownOverlap = KNOWN_SVG_OVERLAP_PRESETS.has(presetId);
       if (!isKnownOverlap && !report.ok) {

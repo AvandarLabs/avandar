@@ -67,7 +67,7 @@ export function parseStockInput({
       }),
     );
   }
-  if (capability && theme && !capability.isRenderDriven) {
+  if (capability && theme) {
     const report = getTextFitReportFromContent({
       item: preset,
       revision: 0,

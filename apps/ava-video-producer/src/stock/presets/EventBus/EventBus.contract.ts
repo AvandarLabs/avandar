@@ -19,7 +19,6 @@ export const eventBusContract: StockContract<typeof EVENT_BUS_DEFAULT_INPUT> =
     inputSchema: eventBusInputSchema,
     textLayout: createStockTextLayoutContract({
       structuralSchema: eventBusStructuralInputSchema,
-      isRenderDriven: true,
     getSlots: getEventBusTextSlots,
     }),
     defaultInput: EVENT_BUS_DEFAULT_INPUT,

@@ -1,6 +1,7 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Pill } from "../../graphics-common/Pill";
 import { Text } from "../../graphics-common/Text";
+import { getMetricCounterValueSlot } from "../../presets/MetricCounter/getMetricCounterTextSlots";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FIGURE_SIZE, PILL_AT } from "./MetricCounter.constants";
@@ -19,6 +20,11 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
     135 +
     (theme.components.Panel.strokeWidth * theme.semantic.stroke.scale) / 2;
   const unit = options.input.unit;
+  // Every legal counter state is a witness, not only the sampled frames.
+  const { envelopeTexts } = getMetricCounterValueSlot({
+    input: options.input,
+    theme,
+  });
   return (
     <>
       <Text
@@ -45,6 +51,7 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
           slotId: "value",
           fieldPath: ["value"],
           width: 624,
+          envelopeTexts,
           bounds: { x: 165, y: 200, width: 624, height: 126 },
           classicReference: { fontId: "arial", fontSize: 103 },
           classicValidation: {

@@ -23,7 +23,6 @@ export const sourceMergeContract: StockContract<
   inputSchema: sourceMergeInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: sourceMergeStructuralInputSchema,
-    isRenderDriven: true,
     getSlots: getSourceMergeTextSlots,
   }),
   defaultInput: sourceMergeDefaultInput,

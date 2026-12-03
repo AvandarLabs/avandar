@@ -25,7 +25,6 @@ export const decisionForkContract = {
   inputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: inputSchema,
-    isRenderDriven: true,
     getSlots: getDecisionTextSlots,
   }),
   jsonSchema: decisionForkJsonSchema,

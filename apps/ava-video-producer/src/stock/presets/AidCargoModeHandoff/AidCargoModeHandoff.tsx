@@ -1,5 +1,6 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { TextFitObstacles } from "../../textFit/TextFitObstacles";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoCarrier } from "./CargoCarrier";
 import { CargoLabels } from "./CargoLabels";
@@ -18,7 +19,8 @@ export function AidCargoModeHandoff({
   const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
-      <g>
+      <TextFitObstacles>
+    <g>
         <CargoLabels input={input} accent={accent} />
         <PersonGlyph x={910} y={330} size={36} role="worker" color={accent} />
         <SketchedShape
@@ -50,5 +52,6 @@ export function AidCargoModeHandoff({
           );
         })}
       </g>
+      </TextFitObstacles>
   );
 }

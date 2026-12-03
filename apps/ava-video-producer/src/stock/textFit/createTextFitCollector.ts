@@ -95,14 +95,18 @@ export function createTextFitCollector({
     obstacles = [];
     order = 0;
   };
-  return {
+  const acceptObstacle = (box: StockObstacleBox): void => {
+    obstacles.push({ box, order: order++ });
+  };
+  const collector: TextFitCollector = {
     item,
     setFrame: (nextFrame) => {
       flush();
       frame = nextFrame;
     },
-    reportObstacle: (box) => {
-      obstacles.push({ box, order: order++ });
+    reportObstacle: () => undefined,
+    withObstacles: () => {
+      return { ...collector, reportObstacle: acceptObstacle };
     },
     report: (slot: TextSlot, options) => {
       if (options?.clearsObstacles !== false) {
@@ -124,4 +128,5 @@ export function createTextFitCollector({
       };
     },
   };
+  return collector;
 }

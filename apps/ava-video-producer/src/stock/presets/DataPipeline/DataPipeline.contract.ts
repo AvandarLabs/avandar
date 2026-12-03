@@ -23,7 +23,6 @@ export const dataPipelineContract: StockContract<
   inputSchema: dataPipelineInputSchema,
   textLayout: createStockTextLayoutContract({
     structuralSchema: dataPipelineStructuralInputSchema,
-    isRenderDriven: true,
     getSlots: getDataPipelineTextSlots,
   }),
   defaultInput: DATA_PIPELINE_DEFAULT_INPUT,

@@ -92,7 +92,7 @@ function _readNumbers(tokens: readonly string[], from: number, count: number) {
 }
 
 const ARGUMENTS: Record<string, number> = {
-  m: 2, l: 2, h: 1, v: 1, q: 4, t: 2, c: 6, z: 0,
+  m: 2, l: 2, h: 1, v: 1, q: 4, t: 2, c: 6, a: 7, z: 0,
 };
 
 function _applyCommand(
@@ -114,6 +114,8 @@ function _applyCommand(
     _lineTo(state, { x: base.x + values[0], y: state.point.y });
   } else if (kind === "v") {
     _lineTo(state, { x: state.point.x, y: base.y + values[0] });
+  } else if (kind === "a") {
+    _lineTo(state, at(values[5], values[6]));
   } else if (kind === "q") {
     const control = at(values[0], values[1]);
     _curveTo(state, [control, at(values[2], values[3])], control);
@@ -205,7 +207,7 @@ function _getPolylines(shape: SketchShape): Polyline[] {
 /**
  * Returns the boxes a stroked shape paints, as edge boxes rather than a
  * filled region, so text enclosed by the shape is not an overlap. Curves are
- * sampled, and arcs are ignored.
+ * sampled, and an arc is a straight line to its end point.
  */
 export function getObstacleBoxesFromShape(
   shape: SketchShape,
