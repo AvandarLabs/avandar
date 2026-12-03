@@ -792,7 +792,7 @@ msgstr "Datasets"
 msgid "Custom role"
 msgstr "Custom role"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Dictionary entry"
 msgstr "Dictionary entry"
 
@@ -2318,7 +2318,7 @@ msgstr "The catalog is in <0/> and grows from what people ask for. Missing a "
 #: src/components/DatasetPreviewBlock/DatasetPreviewBlock.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetCards.tsx
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsHeader.tsx
@@ -7612,7 +7612,7 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 msgstr "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Some layouts hold only datasets you can't open and may fill this column, "
 "so it can't be removed."
 msgstr "Some layouts hold only datasets you can't open and may fill this "
@@ -11417,7 +11417,7 @@ msgstr "This tool needs geometry support, which could not be loaded."
 msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "Save your changes first: the PDF reflects the saved dashboard."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column"
 msgstr "Remove column"
 
@@ -11900,12 +11900,12 @@ msgid "Form is an approximation"
 msgstr "Form is an approximation"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
-msgid "{count, plural, one {# layout holds only datasets you can't open. It "
-"stays as it is when you save.} other {# layouts hold only datasets you "
-"can't open. They stay as they are when you save.}}"
-msgstr "{count, plural, one {# layout holds only datasets you can't open. It "
-"stays as it is when you save.} other {# layouts hold only datasets you "
-"can't open. They stay as they are when you save.}}"
+#~ msgid "{count, plural, one {# layout holds only datasets you can't open. It "
+#~ "stays as it is when you save.} other {# layouts hold only datasets you "
+#~ "can't open. They stay as they are when you save.}}"
+#~ msgstr "{count, plural, one {# layout holds only datasets you can't open. It "
+#~ "stays as it is when you save.} other {# layouts hold only datasets you "
+#~ "can't open. They stay as they are when you save.}}"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -13686,7 +13686,7 @@ msgstr "{datasetName} has no values to show here."
 msgid "Keep the notes under 2,000 characters."
 msgstr "Keep the notes under 2,000 characters."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryCodesFields.tsx
 msgid "No code list"
 msgstr "No code list"
@@ -13884,7 +13884,7 @@ msgstr "H2"
 msgid "In the combined dataset"
 msgstr "In the combined dataset"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Entry no longer available"
 msgstr "Entry no longer available"
 
@@ -14244,6 +14244,14 @@ msgstr "Remove {0}"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is between"
 msgstr "is between"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
+msgstr "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -14743,7 +14751,7 @@ msgstr "From your prompt:"
 msgid "Keep this tab open until it finishes."
 msgstr "Keep this tab open until it finishes."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "Remove column {columnName}"
 

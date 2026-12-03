@@ -805,7 +805,7 @@ msgstr "Seti za data"
 msgid "Custom role"
 msgstr "Jukumu la kawaida"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Dictionary entry"
 msgstr "Ingizo la kamusi"
 
@@ -2350,7 +2350,7 @@ msgstr "Katalogi iko katika <0/> na hukua kutokana na mahitaji ya watu. "
 #: src/components/DatasetPreviewBlock/DatasetPreviewBlock.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetCards.tsx
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsHeader.tsx
@@ -7704,7 +7704,7 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 msgstr "Faili hilo ni kubwa kuliko {limitLabel}, ambayo ndiyo ukubwa wa juu "
 "zaidi ambao Avandar inaweza kupakua kutoka kwenye kiungo."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Some layouts hold only datasets you can't open and may fill this column, "
 "so it can't be removed."
 msgstr ""
@@ -11548,7 +11548,7 @@ msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "Hifadhi mabadiliko yako kwanza: PDF inaonyesha dashibodi "
 "iliyohifadhiwa."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column"
 msgstr "Ondoa safu"
 
@@ -12036,10 +12036,10 @@ msgid "Form is an approximation"
 msgstr "Fomu ni makadirio"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
-msgid "{count, plural, one {# layout holds only datasets you can't open. It "
-"stays as it is when you save.} other {# layouts hold only datasets you "
-"can't open. They stay as they are when you save.}}"
-msgstr ""
+#~ msgid "{count, plural, one {# layout holds only datasets you can't open. It "
+#~ "stays as it is when you save.} other {# layouts hold only datasets you "
+#~ "can't open. They stay as they are when you save.}}"
+#~ msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -13834,7 +13834,7 @@ msgstr "{datasetName} haina thamani za kuonyesha hapa."
 msgid "Keep the notes under 2,000 characters."
 msgstr "Weka madokezo yasizidi herufi 2,000."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryCodesFields.tsx
 msgid "No code list"
 msgstr "Hakuna orodha ya misimbo"
@@ -14034,7 +14034,7 @@ msgstr "H2"
 msgid "In the combined dataset"
 msgstr "Katika seti ya data iliyounganishwa"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Entry no longer available"
 msgstr "Ingizo halipatikani tena"
 
@@ -14397,6 +14397,12 @@ msgstr "Ondoa {0}"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is between"
 msgstr "iko kati ya"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
+msgstr ""
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -14900,7 +14906,7 @@ msgstr "Kutoka kwa kichocheo chako:"
 msgid "Keep this tab open until it finishes."
 msgstr "Acha kichupo hiki wazi hadi ikamilike."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "Ondoa safu {columnName}"
 

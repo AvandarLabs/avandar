@@ -790,7 +790,7 @@ msgstr "مجموعات البيانات"
 msgid "Custom role"
 msgstr "دور مخصص"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Dictionary entry"
 msgstr "إدخال القاموس"
 
@@ -2313,7 +2313,7 @@ msgstr "الفهرس متاح في <0/> وينمو استنادًا إلى ما 
 #: src/components/DatasetPreviewBlock/DatasetPreviewBlock.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetCards.tsx
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsHeader.tsx
@@ -7606,7 +7606,7 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 msgstr "حجم هذا الملف أكبر من {limitLabel}، وهو الحد الأقصى الذي يمكن لـ "
 "Avandar تنزيله من رابط."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Some layouts hold only datasets you can't open and may fill this column, "
 "so it can't be removed."
 msgstr ""
@@ -11396,7 +11396,7 @@ msgstr "تتطلب هذه الأداة دعم الأشكال الهندسية، 
 msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "احفظ تغييراتك أولاً: يعكس PDF لوحة التحكم المحفوظة."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column"
 msgstr "إزالة العمود"
 
@@ -11879,10 +11879,10 @@ msgid "Form is an approximation"
 msgstr "النموذج تقريبي"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
-msgid "{count, plural, one {# layout holds only datasets you can't open. It "
-"stays as it is when you save.} other {# layouts hold only datasets you "
-"can't open. They stay as they are when you save.}}"
-msgstr ""
+#~ msgid "{count, plural, one {# layout holds only datasets you can't open. It "
+#~ "stays as it is when you save.} other {# layouts hold only datasets you "
+#~ "can't open. They stay as they are when you save.}}"
+#~ msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -13655,7 +13655,7 @@ msgstr "لا تحتوي {datasetName} على قيم لعرضها هنا."
 msgid "Keep the notes under 2,000 characters."
 msgstr "احرص على ألا تتجاوز الملاحظات 2,000 حرف."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryCodesFields.tsx
 msgid "No code list"
 msgstr "لا توجد قائمة رموز"
@@ -13853,7 +13853,7 @@ msgstr "H2"
 msgid "In the combined dataset"
 msgstr "في مجموعة البيانات المدمجة"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Entry no longer available"
 msgstr "الإدخال لم يعد متاحًا"
 
@@ -14212,6 +14212,12 @@ msgstr "إزالة {0}"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is between"
 msgstr "يقع بين"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
+msgstr ""
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -14713,7 +14719,7 @@ msgstr "من مطالبتك:"
 msgid "Keep this tab open until it finishes."
 msgstr "أبقِ علامة التبويب هذه مفتوحة حتى يكتمل الأمر."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "إزالة العمود {columnName}"
 

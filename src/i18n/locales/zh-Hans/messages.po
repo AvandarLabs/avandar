@@ -768,7 +768,7 @@ msgstr "数据集"
 msgid "Custom role"
 msgstr "自定义角色"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Dictionary entry"
 msgstr "字典条目"
 
@@ -2244,7 +2244,7 @@ msgstr "目录位于 <0/>，并根据人们的需求不断扩充。没找到需�
 #: src/components/DatasetPreviewBlock/DatasetPreviewBlock.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetCards.tsx
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogResultsHeader.tsx
@@ -7385,7 +7385,7 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
 msgstr "该文件大于 {limitLabel}，这是 Avandar 从链接下载的最大大小。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Some layouts hold only datasets you can't open and may fill this column, "
 "so it can't be removed."
 msgstr ""
@@ -11080,7 +11080,7 @@ msgstr "此工具需要几何功能，但该功能无法加载。"
 msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "请先保存您的更改：PDF反映已保存的仪表板。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column"
 msgstr "移除列"
 
@@ -11544,10 +11544,10 @@ msgid "Form is an approximation"
 msgstr "表单为近似结果"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
-msgid "{count, plural, one {# layout holds only datasets you can't open. It "
-"stays as it is when you save.} other {# layouts hold only datasets you "
-"can't open. They stay as they are when you save.}}"
-msgstr ""
+#~ msgid "{count, plural, one {# layout holds only datasets you can't open. It "
+#~ "stays as it is when you save.} other {# layouts hold only datasets you "
+#~ "can't open. They stay as they are when you save.}}"
+#~ msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -13271,7 +13271,7 @@ msgstr "{datasetName} 没有可在此处显示的值。"
 msgid "Keep the notes under 2,000 characters."
 msgstr "备注不得超过 2,000 个字符。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryCodesFields.tsx
 msgid "No code list"
 msgstr "无代码列表"
@@ -13463,7 +13463,7 @@ msgstr "H2"
 msgid "In the combined dataset"
 msgstr "在合并后的数据集中"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings.tsx
 msgid "Entry no longer available"
 msgstr "条目不再可用"
 
@@ -13815,6 +13815,12 @@ msgstr "移除 {0}"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is between"
 msgstr "介于"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
+msgstr ""
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -14297,7 +14303,7 @@ msgstr "来自您的提示："
 msgid "Keep this tab open until it finishes."
 msgstr "请保持此标签页打开，直到完成。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "移除列 {columnName}"
 
