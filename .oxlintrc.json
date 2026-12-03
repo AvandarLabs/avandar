@@ -266,7 +266,7 @@
             "count": 1
           }
         ],
-        "import/no-default-export": "off",
+        "import/no-default-export": "error",
         "import/prefer-default-export": "off",
         "react/rules-of-hooks": "error",
         "react/exhaustive-deps": "error",
@@ -284,12 +284,67 @@
           }
         ],
         "typescript/consistent-type-exports": "error",
-        "typescript/no-unnecessary-type-assertion": "off"
+        "typescript/no-unnecessary-type-assertion": "off",
+        "max-lines": [
+          "error",
+          { "max": 400, "skipBlankLines": false, "skipComments": false }
+        ],
+        "eslint-js/max-lines": [
+          "error",
+          { "max": 500, "skipBlankLines": false, "skipComments": false }
+        ],
+        "func-style": ["error", "declaration", { "allowArrowFunctions": true }],
+        "react/no-multi-comp": ["error", { "ignoreStateless": false }]
       },
       "env": {
         "browser": true,
         "es2024": true,
         "node": true
+      }
+    },
+    {
+      "files": [
+        "**/*.{test,spec}.{js,jsx,ts,tsx,mjs}",
+        "tests/e2e/**/*.{js,jsx,ts,tsx,mjs}"
+      ],
+      "plugins": ["vitest"],
+      "rules": {
+        "vitest/expect-expect": [
+          "error",
+          {
+            "assertFunctionNames": [
+              "expect",
+              "expect*",
+              "assert*",
+              "_expect*",
+              "_assert*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.config.{js,cjs,mjs,ts,mts,cts}", "**/*.d.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": [
+        "eslint/video-theme-restrictions.js",
+        "eslint/video-producer-function-length.js",
+        "eslint/plugin-restrictions.js",
+        "packages/lint/typescript/src/oxlint/index.js",
+        "packages/lint/css/src/stylelint/index.js",
+        "packages/lint/core/src/__tests__/agentOutputVariants.fixtures.js",
+        "tests/e2e/setup/globalSetup.ts",
+        "tests/e2e/setup/globalTeardown.ts",
+        "tests/vitestReusableHappyDomEnv.mjs",
+        "shared/emails/*.tsx",
+        "plugins/*/src/index.tsx"
+      ],
+      "rules": {
+        "import/no-default-export": "off"
       }
     },
     {

@@ -15,6 +15,7 @@ copied here from its JSON output.
 | phase-4-diagnostic-contract-first | 10677 | 9636 | 9484 | 9639 | 9815 | 9962 | 9639 | 0, 0, 0, 0, 0, 0 |
 | phase-4-before-diagnostic-contract | 13546 | 11025 | 10217 | 10098 | 10260 | 10202 | 10217 | 0, 0, 0, 0, 0, 0 |
 | phase-4-diagnostic-contract | 13352 | 10547 | 9578 | 9636 | 9610 | 9526 | 9610 | 0, 0, 0, 0, 0, 0 |
+| ava-727-builtin-rules | 12120 | 10862 | 11095 | 10842 | 11314 | 10714 | 10862 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -28,3 +29,11 @@ removed (`phase-4-before-diagnostic-contract`) and enabled again
 disabled one, which is run-to-run noise: one comment pass per file adds no
 measurable cost. Use `phase-4-diagnostic-contract` at 9,610 ms as the
 preceding baseline for the next phase 4 batch.
+
+## Built-in guided rules batch
+
+The batch enables Oxlint's built-in `max-lines`, `import/no-default-export`,
+`func-style`, `react/no-multi-comp` and `vitest/expect-expect`, plus
+`eslint-js/max-lines` from `oxlint-plugin-eslint`. Against
+`phase-4-diagnostic-contract` at 9,610 ms, `ava-727-builtin-rules` adds
+1,252 ms (13.0 percent), within the stop rule.
