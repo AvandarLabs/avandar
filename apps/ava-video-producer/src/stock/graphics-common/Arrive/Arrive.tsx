@@ -32,12 +32,14 @@ export function Arrive({
   });
   return (
     <TextFitVisible isVisible={progress >= 0.5}>
-      {_getArrival({ motion, frame, start, progress, children })}
+      <Arrival motion={motion} frame={frame} start={start} progress={progress}>
+        {children}
+      </Arrival>
     </TextFitVisible>
   );
 }
 
-function _getArrival({
+function Arrival({
   motion,
   frame,
   start,

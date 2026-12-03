@@ -93,11 +93,11 @@ function _getCheckedLayout(
   return measured.value;
 }
 
-/** Without a collector, drawing a hinted line checks it, as a slot did. */
+/** Checks hinted text during drawing when no collector is active. */
 function _getFitLayout(
   props: Readonly<Props>,
   effective: ReturnType<typeof getEffectiveStockTextStyle>,
-  isDrawing: boolean,
+  { isDrawing }: Readonly<{ isDrawing: boolean }>,
 ): StockTextLayout | undefined {
   if (!isDrawing || !props.fit || props.fit.skip || props.slotContext) {
     return undefined;
@@ -130,7 +130,7 @@ function _getFitLayout(
 function _getMetricStyle(
   effective: ReturnType<typeof getEffectiveStockTextStyle>,
   checkedLayout?: StockTextLayout,
-  hasFit = false,
+  { hasFit = false }: Readonly<{ hasFit?: boolean }> = {},
 ) {
   if (checkedLayout) {
     return checkedLayout.style;
@@ -147,6 +147,34 @@ function _getMetricStyle(
   }
   return metricStyle.value;
 }
+function _reportFit(
+  props: Readonly<Props>,
+  effective: ReturnType<typeof getEffectiveStockTextStyle>,
+  collector: ReturnType<typeof useTextFitCollector>,
+  role: GraphicTextRole,
+  anchor: NonNullable<Props["anchor"]>,
+): boolean {
+  if (collector && !props.slotContext && !props.fit?.skip) {
+    const reported = collector.report(
+      getSingleLineSlotFromHint({
+        item: collector.item,
+        role: effective.role,
+        tokenPath: `text.graphic.${role}`,
+        text: getScalarTextFromChildren(props.children),
+        fontSize: effective.fontSize,
+        x: props.x,
+        y: props.y,
+        anchor,
+        hint: props.fit,
+      }),
+    );
+    if (!reported.ok) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * SVG text in a graphic type role (`body` unless named), for headings,
  * labels, and figures inside a stock graphic. `size` sets the text at
@@ -171,32 +199,15 @@ export function Text(props: Readonly<Props>): ReactNode {
     mono,
   });
   const collector = useTextFitCollector();
-  if (collector && !props.slotContext && !props.fit?.skip) {
-    const reported = collector.report(
-      getSingleLineSlotFromHint({
-        item: collector.item,
-        role: effective.role,
-        tokenPath: `text.graphic.${role}`,
-        text: getScalarTextFromChildren(props.children),
-        fontSize: effective.fontSize,
-        x: props.x,
-        y: props.y,
-        anchor,
-        hint: props.fit,
-      }),
-    );
-    if (!reported.ok) {
-      return null;
-    }
+  if (!_reportFit(props, effective, collector, role, anchor)) {
+    return null;
   }
   const checkedLayout =
     _getCheckedLayout(props, effective) ??
-    _getFitLayout(props, effective, collector === undefined);
-  const metricStyle = _getMetricStyle(
-    effective,
-    checkedLayout,
-    props.fit !== undefined,
-  );
+    _getFitLayout(props, effective, { isDrawing: collector === undefined });
+  const metricStyle = _getMetricStyle(effective, checkedLayout, {
+    hasFit: props.fit !== undefined,
+  });
   if (metricStyle.profile === "generic") {
     return (
       <GenericText
