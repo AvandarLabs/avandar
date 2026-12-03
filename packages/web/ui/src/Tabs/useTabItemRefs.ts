@@ -1,7 +1,9 @@
 import { makeObject } from "@avandar/utils";
 import { useMemo, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 
-type TabItemRefsState<TabId extends string> = {
+/** Active tab selection and DOM ref bindings used by `Tabs` and `TabsList`. */
+export type TabItemRefsState<TabId extends string> = {
   currentTab: TabId;
   onSelectTab: (selectedValue: string | null) => void;
   tabListRef: HTMLDivElement | null;
@@ -9,6 +11,28 @@ type TabItemRefsState<TabId extends string> = {
   tabItemRefs: Record<TabId, HTMLButtonElement | null>;
   tabItemRefCallbacks: Record<TabId, (node: HTMLButtonElement | null) => void>;
 };
+
+function _buildTabItemRefCallbacks<TabId extends string>(
+  tabIds: readonly [TabId, ...TabId[]],
+  setTabItemRefs: Dispatch<
+    SetStateAction<Record<TabId, HTMLButtonElement | null>>
+  >,
+): Record<TabId, (node: HTMLButtonElement | null) => void> {
+  return Object.fromEntries(
+    tabIds.map((tabItemId) => {
+      return [
+        tabItemId,
+        (node: HTMLButtonElement | null) => {
+          setTabItemRefs((currentRefs) => {
+            return currentRefs[tabItemId] === node
+              ? currentRefs
+              : { ...currentRefs, [tabItemId]: node };
+          });
+        },
+      ];
+    }),
+  ) as Record<TabId, (node: HTMLButtonElement | null) => void>;
+}
 
 /** Tracks active tab selection and DOM refs for the floating indicator. */
 export function useTabItemRefs<TabId extends string>(
@@ -27,20 +51,7 @@ export function useTabItemRefs<TabId extends string>(
   });
 
   const tabItemRefCallbacks = useMemo(() => {
-    return Object.fromEntries(
-      tabIds.map((tabItemId) => {
-        return [
-          tabItemId,
-          (node: HTMLButtonElement | null) => {
-            setTabItemRefs((currentRefs) => {
-              return currentRefs[tabItemId] === node
-                ? currentRefs
-                : { ...currentRefs, [tabItemId]: node };
-            });
-          },
-        ];
-      }),
-    ) as Record<TabId, (node: HTMLButtonElement | null) => void>;
+    return _buildTabItemRefCallbacks(tabIds, setTabItemRefs);
   }, [tabIds]);
 
   const onSelectTab = (selectedValue: string | null): void => {

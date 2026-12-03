@@ -14,32 +14,31 @@ type Props = {
 };
 
 /** Read-only display state for `EditableDisplayText` with an edit trigger. */
-export function EditableDisplayTextView({
-  name,
-  value,
-  emptyDisplayText,
-  disabled,
-  isTextarea,
-  displayTextProps,
-  onStartEditing,
-}: Props): JSX.Element {
-  const hasText = value.trim().length > 0;
-  const shownText = hasText ? value : emptyDisplayText;
+export function EditableDisplayTextView(props: Readonly<Props>): JSX.Element {
+  const hasText = props.value.trim().length > 0;
+  const shownText = hasText ? props.value : props.emptyDisplayText;
   const color = hasText ? undefined : "dimmed";
   const fontStyle = hasText ? undefined : "italic";
+  const editButton = (
+    <EditButton
+      onClick={props.onStartEditing}
+      disabled={props.disabled}
+      name={props.name}
+    />
+  );
 
-  if (isTextarea) {
+  if (props.isTextarea) {
     return (
       <Group gap="xxs" align="center" wrap="nowrap" justify="space-between">
         <Text
           style={{ whiteSpace: "pre-wrap" }}
           c={color}
           fs={fontStyle}
-          {...displayTextProps}
+          {...props.displayTextProps}
         >
           {shownText}
         </Text>
-        <EditButton onClick={onStartEditing} disabled={disabled} name={name} />
+        {editButton}
       </Group>
     );
   }
@@ -51,14 +50,12 @@ export function EditableDisplayTextView({
           c={color}
           fs={fontStyle}
           tooltipProps={{ position: "top" }}
-          {...displayTextProps}
+          {...props.displayTextProps}
         >
           {shownText}
         </TruncatedText>
       </Box>
-      <Box style={{ flexShrink: 0 }}>
-        <EditButton onClick={onStartEditing} disabled={disabled} name={name} />
-      </Box>
+      <Box style={{ flexShrink: 0 }}>{editButton}</Box>
     </Group>
   );
 }

@@ -115,13 +115,7 @@ export function Tabs<TabId extends string>({
   classNames: tabsClassNames,
   ...restProps
 }: Props<TabId>): JSX.Element {
-  const tabsClassNamesObj =
-    typeof tabsClassNames === "function" ? undefined : tabsClassNames;
-  const { currentTab, onSelectTab, ...tabRefs } = useTabItemRefs(
-    tabIds,
-    value,
-    onTabChange,
-  );
+  const tabState = useTabItemRefs(tabIds, value, onTabChange);
   // Evaluate panel renderers before headers and `wrapPanels` to preserve order.
   const panelItems = _buildTabPanelItems(tabIds, renderTabPanel);
 
@@ -129,21 +123,20 @@ export function Tabs<TabId extends string>({
     <MantineTabs
       variant="none"
       classNames={tabsClassNames}
-      value={currentTab}
-      onChange={onSelectTab}
+      value={tabState.currentTab}
+      onChange={tabState.onSelectTab}
       {...restProps}
     >
       <TabsList
         tabIds={tabIds}
-        currentTab={currentTab}
         renderTabHeader={renderTabHeader}
         isFloating={indicatorVariant === "floating"}
         isSmall={size === "sm"}
-        listClassName={tabsClassNamesObj?.list}
+        tabsClassNames={tabsClassNames}
         listRightSection={listRightSection}
         withActiveIndicator={withActiveIndicator}
         indicatorRemountKey={indicatorRemountKey}
-        {...tabRefs}
+        tabState={tabState}
       />
       <TabsPanels panelItems={panelItems} wrapPanels={wrapPanels} />
     </MantineTabs>
