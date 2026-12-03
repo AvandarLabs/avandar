@@ -19,20 +19,12 @@ export function makeVirtualRelationDefinition(
 }
 
 /**
- * Each virtual dataset's definition among `datasetIds`, read through the
- * `VirtualDatasetClient` query cache that acquisition reads records from,
- * under a query key built from `datasetIds`. Other datasets are left out:
- * they have no defining text. The query runner checks each definition against
- * the tables already loaded into DuckDB, and against the storage tier for any
- * dataset the loaded tables cannot serve. Acquisition runs that same SQL, see
- * `alignVirtualSourcesWithDefinitions`, so the rows it stores match the next
- * probe.
+ * Each virtual dataset's definition among `datasetIds`, by dataset id, so a
+ * loaded table or stored rows built from other SQL are seen as out of date.
+ * Other datasets are left out: they have no defining text. A failed read is
+ * logged and returns no definitions, so the query still runs.
  *
- * A failed read is logged and returns no definitions, so the query still runs.
- * A table already loaded into DuckDB skips the definition check and is
- * otherwise checked as usual. A virtual dataset probes the storage tier with
- * no definition, so only rows stored without one can serve it, and otherwise
- * it is acquired again.
+ * Called by `readQueryCatalog` before the query's relations are probed.
  */
 export async function getVirtualRelationDefinitions(
   datasetIds: readonly Dataset.Id[],
@@ -41,6 +33,12 @@ export async function getVirtualRelationDefinitions(
     return {};
   }
   try {
+    // Read under a query key built from `datasetIds`, separate from the one
+    // acquisition reads records under. `alignVirtualSourcesWithDefinitions`
+    // makes acquisition run the SQL read here, so the rows it stores match
+    // the next probe. Each definition is checked against the tables already
+    // loaded into DuckDB, then against the storage tier for any dataset those
+    // tables cannot serve.
     const sources = await VirtualDatasetClient.withCache(AvaQueryClient)
       .withEnsureQueryData()
       .getAll(where("dataset_id", "in", datasetIds));
@@ -50,6 +48,10 @@ export async function getVirtualRelationDefinitions(
       }),
     );
   } catch (error) {
+    // Without definitions, a table already loaded into DuckDB is served
+    // without a definition check. A virtual dataset probes the storage tier
+    // with no definition, so only rows stored without one can serve it, and
+    // otherwise it is acquired again.
     Logger.error(
       "Could not read virtual dataset definitions; the query runs without them",
       { error },

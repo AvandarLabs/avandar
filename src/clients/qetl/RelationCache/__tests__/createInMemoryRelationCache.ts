@@ -10,14 +10,6 @@ import type {
   RelationCachePort,
 } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 
-/** Whether two definitions are the same, as the Dexie port's token says. */
-function _isSameDefinition(
-  stored: LogicalDefinition | undefined,
-  probed: LogicalDefinition | undefined,
-): boolean {
-  return stored?.kind === probed?.kind && stored?.text === probed?.text;
-}
-
 /**
  * An in-memory `RelationCachePort` for tests that need a real storage tier
  * rather than a stub.
@@ -62,10 +54,12 @@ export function createInMemoryRelationCache(): RelationCachePort & {
       keys.forEach((key) => {
         const stored = entriesByKey.get(toKey(key.principal, key.relation.id));
         // A stale entry, or one stored under another definition, is neither
-        // served nor grown, same as the Dexie port.
+        // served nor grown, same as the Dexie port. Definitions match when
+        // their kind and text do, as the Dexie port's token compares them.
         if (
           stored === undefined ||
-          !_isSameDefinition(stored.definition, key.definition) ||
+          stored.definition?.kind !== key.definition?.kind ||
+          stored.definition?.text !== key.definition?.text ||
           !isFreshAt({
             staleAt: stored.entry.staleAt,
             now: getRelationFreshnessNow(),

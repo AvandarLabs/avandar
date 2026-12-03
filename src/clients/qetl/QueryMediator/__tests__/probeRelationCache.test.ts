@@ -204,7 +204,7 @@ describe("probeRelationCache", () => {
     expect(result).toEqual([]);
   });
 
-  it("compares no definitions when the caller passes none", async () => {
+  it("serves a loaded table when the caller passes no definitions", async () => {
     getTableOrViewNamesMock.mockResolvedValue([LOADED_ID]);
     QueryableRelationColumns.remember({
       datasetId: LOADED_ID,

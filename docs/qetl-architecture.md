@@ -137,7 +137,7 @@ states (section 7), and connector touch points (section 10).
 ## 4. The fourteen steps of the per-query pipeline
 
 All steps are called from
-[`queryRunner.ts`](../src/clients/qetl/QueryMediator/queryRunner.ts); the links
+[`queryRunner.ts`](../src/clients/qetl/QueryMediator/queryRunner/queryRunner.ts); the links
 point at the file that implements a step when it lives elsewhere. Steps 1 to 3
 run before any lock; steps 4 to 14 run inside one coordinated operation.
 
@@ -161,11 +161,15 @@ run before any lock; steps 4 to 14 run inside one coordinated operation.
 5. **`prepareDuckDbDatasets`** (session policy). Workspace: drop any table that
    a snapshot owns or that is invalid. Public: assert every table is owned by
    this snapshot.
-6. **`_getNeededParquetColumnsForQuery`**. Infers needed columns
+6. **`getNeededParquetColumnsForQuery`**
+   ([getNeededParquetColumnsForQuery.ts](../src/clients/qetl/QueryMediator/queryRunner/getNeededParquetColumnsForQuery.ts)).
+   Infers needed columns
    (`getNeededColumnsFromQuery`), applies caller overrides
    (`neededColumnsByDatasetId`), and maps names to Parquet headers
    (`getParquetColumnNamesFromNeeded`).
-7. **`_readQueryCatalog`** (`queryRunner.ts`). In a `catalog` session that
+7. **`readQueryCatalog`**
+   ([readQueryCatalog.ts](../src/clients/qetl/QueryMediator/queryRunner/readQueryCatalog.ts)).
+   In a `catalog` session that
    names a dataset, reads each dataset's replacements and projection key with
    `loadColumnReplacements`: every column, the convert bindings, and the live
    code lists they use. A failed columns read is logged and leaves those
@@ -181,7 +185,7 @@ run before any lock; steps 4 to 14 run inside one coordinated operation.
    ([getRelationSources.ts](../src/clients/qetl/QueryMediator/getRelationSources.ts)).
 9. **`probeStorageRelationCache`**. Probes the session's port for the rest,
    reads hit payloads, and returns `growFrom` for misses
-   ([relationLoading.ts](../src/clients/qetl/QueryMediator/relationLoading.ts)).
+   ([probeStorageRelationCache.ts](../src/clients/qetl/QueryMediator/relationLoading/probeStorageRelationCache.ts)).
 10. **`getRelationSources`**. Reads `datasets` rows and per-type source rows
     for uncached ids. Skipped when nothing is uncached.
 11. **`fetchRelationBytes`** (`relationLoading.ts`). Builds a registry, then for

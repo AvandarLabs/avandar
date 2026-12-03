@@ -39,7 +39,10 @@ const {
     loadColumnReplacementsMock: vi.fn(),
     loadParquetMock: vi.fn(),
     localDatasetGetAllMock: vi.fn(),
-    runRawQueryMock: vi.fn(),
+    runRawQueryMock:
+      vi.fn<
+        (rawSql: string, options?: { returnType?: string }) => Promise<unknown>
+      >(),
     sourceDatasetGetAllMock: vi.fn(),
     virtualDatasetGetAllMock: vi.fn(),
   };
@@ -150,7 +153,7 @@ async function _runQuery(): Promise<void> {
 /** The defining SQL of every nested query QETL ran to acquire the dataset. */
 function _getAcquiredSql(): string[] {
   return runRawQueryMock.mock.calls.flatMap(([rawSql, options]) => {
-    return options?.returnType === "parquet" ? [rawSql as string] : [];
+    return options?.returnType === "parquet" ? [rawSql] : [];
   });
 }
 
@@ -175,13 +178,11 @@ beforeEach(() => {
     projectionKeyByDatasetId: { [VIRTUAL_ID]: "no-projection" },
   });
   loadParquetMock.mockResolvedValue({});
-  runRawQueryMock.mockImplementation(
-    async (_rawSql: string, options?: { returnType?: string }) => {
-      return options?.returnType === "parquet"
-        ? new Blob(["nested"], { type: MIMEType.APPLICATION_PARQUET })
-        : { data: [] };
-    },
-  );
+  runRawQueryMock.mockImplementation(async (_rawSql, options) => {
+    return options?.returnType === "parquet"
+      ? new Blob(["nested"], { type: MIMEType.APPLICATION_PARQUET })
+      : { data: [] };
+  });
   _editVirtualSql(SQL_BEFORE_EDIT);
 });
 

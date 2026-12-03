@@ -1,22 +1,18 @@
-import { makeBucketRecord, prop, where } from "@avandar/utils";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { prop } from "@avandar/utils";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
-import { getNeededColumnsFromQuery } from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/getNeededColumnsFromQuery";
-import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import {
   getRelationSources,
   probeRelationCache,
 } from "@/clients/qetl/QueryMediator/getRelationSources";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
+import { getNeededParquetColumnsForQuery } from "@/clients/qetl/QueryMediator/queryRunner/getNeededParquetColumnsForQuery";
+import { readQueryCatalog } from "@/clients/qetl/QueryMediator/queryRunner/readQueryCatalog";
 import { alignVirtualSourcesWithDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/alignVirtualSourcesWithDefinitions/alignVirtualSourcesWithDefinitions";
-import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
@@ -25,8 +21,6 @@ import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type {
   AcquiredRelationBytes,
-  DatasetColumnSource,
-  LoadedColumnReplacements,
   NeededColumnsByDatasetId,
   QetlRunnerOptions,
   QetlRunQuery,
@@ -35,117 +29,6 @@ import type {
   RunQetlQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { UnknownObject } from "@avandar/utils";
-
-function _hasFiniteColumnSet(
-  neededByDatasetId: NeededColumnsByDatasetId,
-  datasetIds: readonly Dataset.Id[],
-): boolean {
-  return datasetIds.some((datasetId) => {
-    return (neededByDatasetId[datasetId] ?? "all") !== "all";
-  });
-}
-
-/**
- * Maps query-facing names to Parquet headers. Skips the column catalog when
- * every dataset already needs `"all"`, so an `"all"` cache hit still costs
- * no extra dataset-column read, and when the session's relations are
- * `stored`, whose Parquet headers already are the query-facing names.
- */
-async function _getParquetNeededByDatasetId(
-  options: Readonly<{
-    datasetColumnSource: DatasetColumnSource;
-    datasetIds: readonly Dataset.Id[];
-    neededByDatasetId: NeededColumnsByDatasetId;
-  }>,
-): Promise<NeededColumnsByDatasetId> {
-  if (
-    options.datasetColumnSource === "stored" ||
-    !_hasFiniteColumnSet(options.neededByDatasetId, options.datasetIds)
-  ) {
-    return options.neededByDatasetId;
-  }
-  const columns = await DatasetColumnClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", options.datasetIds));
-  const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
-  return Object.fromEntries(
-    options.datasetIds.map((datasetId) => {
-      return [
-        datasetId,
-        getParquetColumnNamesFromNeeded({
-          datasetColumns: columnsByDatasetId[datasetId] ?? [],
-          needed: options.neededByDatasetId[datasetId] ?? "all",
-        }),
-      ];
-    }),
-  );
-}
-
-async function _getNeededParquetColumnsForQuery(
-  options: Readonly<{
-    datasetColumnSource: DatasetColumnSource;
-    queryOptions: RunLeasedQueryOptions;
-  }>,
-): Promise<NeededColumnsByDatasetId> {
-  const { queryOptions } = options;
-  const inferred = getNeededColumnsFromQuery({
-    conceptRelations: queryOptions.conceptRelations,
-    datasetIds: queryOptions.queryDependencies,
-    rawSql: queryOptions.rawSql,
-  });
-  return _getParquetNeededByDatasetId({
-    datasetColumnSource: options.datasetColumnSource,
-    datasetIds: queryOptions.queryDependencies,
-    // A caller-stated set replaces inference for the datasets it names, and
-    // only those. Inference reads a select list, which a `CREATE TABLE AS
-    // SELECT` does not expose, so without an override that shape always
-    // acquires `"all"`.
-    neededByDatasetId: {
-      ...inferred,
-      ...queryOptions.neededColumnsByDatasetId,
-    },
-  });
-}
-
-/** What a query reads from the dataset catalog before it loads relations. */
-type QueryCatalog = {
-  /** Undefined for a `stored` session and for a query that names no dataset. */
-  columnReplacements: LoadedColumnReplacements | undefined;
-  /**
-   * Each virtual dataset's definition: its storage entries' key, and what its
-   * loaded table must have been built from.
-   */
-  definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
-};
-
-/**
- * Reads each dataset's renames, casts, and conversions, with the projection
- * key its loaded view is checked against, and each virtual dataset's
- * definition. A `stored` session reads nothing: its Parquet already holds
- * the query-facing columns, and its visitor may hold no grant on the
- * catalog. A query that names no dataset reads nothing either. Every other
- * query reads it, mostly from the query cache, because a view already in
- * DuckDB is only current if its projection, and a virtual dataset's
- * definition, still is.
- */
-async function _readQueryCatalog(
-  options: Readonly<{
-    datasetColumnSource: DatasetColumnSource;
-    queryDependencies: readonly Dataset.Id[];
-  }>,
-): Promise<QueryCatalog> {
-  if (
-    options.datasetColumnSource === "stored" ||
-    options.queryDependencies.length === 0
-  ) {
-    return { columnReplacements: undefined, definitionByDatasetId: {} };
-  }
-  const [columnReplacements, definitionByDatasetId] = await Promise.all([
-    loadColumnReplacements(options.queryDependencies),
-    getVirtualRelationDefinitions(options.queryDependencies),
-  ]);
-  return { columnReplacements, definitionByDatasetId };
-}
 
 /**
  * Tells the caller each of these datasets is in hand, leaving out
@@ -237,11 +120,11 @@ async function _loadQueryRelations(
 ): Promise<void> {
   const { queryOptions, runnerOptions } = options;
   const datasetColumnSource = runnerOptions.datasetColumnSource ?? "catalog";
-  const neededByDatasetId = await _getNeededParquetColumnsForQuery({
+  const neededByDatasetId = await getNeededParquetColumnsForQuery({
     datasetColumnSource,
     queryOptions,
   });
-  const catalog = await _readQueryCatalog({
+  const catalog = await readQueryCatalog({
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
   });

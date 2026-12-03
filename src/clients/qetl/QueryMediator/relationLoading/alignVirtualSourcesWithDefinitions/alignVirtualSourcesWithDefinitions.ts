@@ -4,14 +4,11 @@ import type { RelationSource } from "@/clients/qetl/QueryMediator/QueryMediator.
 
 /**
  * Gives each virtual relation source the SQL of its dataset's definition, so
- * the query runner acquires a virtual dataset with exactly the SQL its cache
- * probes compared against. The definitions and the virtual records are read
- * from separate cached entries, and when those disagree, acquiring with the
- * record's SQL would load a table the next probe sees as not current, so
- * every query would reload it.
- *
- * Sources that are not virtual, or whose dataset has no virtual SQL
+ * a virtual dataset is acquired from the SQL its cache probes compared
+ * against. Sources that are not virtual, or whose dataset has no virtual SQL
  * definition, are returned unchanged. The inputs are never mutated.
+ *
+ * Called by `_acquireRelations` on the sources it is about to acquire.
  */
 export function alignVirtualSourcesWithDefinitions(
   options: Readonly<{
@@ -20,19 +17,19 @@ export function alignVirtualSourcesWithDefinitions(
   }>,
 ): RelationSource[] {
   return options.relationSources.map((relationSource) => {
+    // The definitions and the virtual records come from separate cached
+    // entries. When they disagree, the record's SQL would load a table the
+    // next probe sees as not current, so every query would reload it.
     const definition = options.definitionByDatasetId[relationSource.dataset.id];
-    if (
-      relationSource.sourceType !== "virtual" ||
+    return relationSource.sourceType !== "virtual" ||
       definition?.kind !== VIRTUAL_SQL_DEFINITION_KIND
-    ) {
-      return relationSource;
-    }
-    return {
-      ...relationSource,
-      sourceDataset: {
-        ...relationSource.sourceDataset,
-        rawSql: definition.text,
-      },
-    };
+      ? relationSource
+      : {
+          ...relationSource,
+          sourceDataset: {
+            ...relationSource.sourceDataset,
+            rawSql: definition.text,
+          },
+        };
   });
 }

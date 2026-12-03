@@ -1,5 +1,5 @@
 import { createModuleFactory } from "@avandar/modules";
-import { createQetlQueryRunner } from "@/clients/qetl/QueryMediator/queryRunner";
+import { createQetlQueryRunner } from "@/clients/qetl/QueryMediator/queryRunner/queryRunner";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
