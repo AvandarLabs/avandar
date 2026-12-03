@@ -697,6 +697,8 @@ msgid "is not between"
 msgstr "不在范围内"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Expand"
 msgstr "展开"
 
@@ -1623,6 +1625,10 @@ msgstr "暂无数据"
 msgid "Go to Privacy log"
 msgstr "前往隐私日志"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
+msgid "Search tables and views"
+msgstr "搜索表和视图"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect.tsx
@@ -2214,6 +2220,10 @@ msgstr "测量距离和面积"
 msgid "Filter data"
 msgstr "筛选数据"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
+msgid "Collapse Postgres"
+msgstr "折叠 Postgres"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetail.tsx
 msgid "Add to workspace"
 msgstr "添加到工作区"
@@ -2454,7 +2464,7 @@ msgstr "已发布的副本仍面向之前的受众。请使用下面的按钮应
 msgid "Hide tutorial"
 msgstr "隐藏教程"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 msgid "Username"
 msgstr "用户名"
 
@@ -2549,7 +2559,7 @@ msgstr "按值调整大小"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
 msgid "Label"
 msgstr "标签"
 
@@ -2747,6 +2757,10 @@ msgstr "{0}，以及另外 {remainingCount} 个用于命名页面和文档的项
 msgid "Not in the list"
 msgstr "不在列表中"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+msgid "Connect to a database"
+msgstr "连接到数据库"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/PdfRegionPicker.tsx
 msgid "The assistant read nothing we could use. Kept the rule-based results."
 msgstr "助手未读取到任何可用内容。已保留基于规则的结果。"
@@ -2765,7 +2779,7 @@ msgstr "移除 {valueName}"
 
 #: src/routes/signin.tsx
 #: src/routes/update-password.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 #: src/views/ProfileView/PasswordSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Password"
@@ -3254,7 +3268,7 @@ msgid "Avandar can't import a Google Doc or a Slides deck. Paste a link to a "
 "CSV, Excel, or PDF file."
 msgstr "Avandar 无法导入 Google 文档或 Google 幻灯片。请粘贴 CSV、Excel 或 PDF 文件的链接。"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Host"
 msgstr "主机"
 
@@ -3921,7 +3935,7 @@ msgstr "存储"
 msgid "Publish it"
 msgstr "发布"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
 msgid "Prod reporting replica"
 msgstr "生产环境报表副本"
 
@@ -4070,6 +4084,10 @@ msgstr "其功能已从此工作区中移除。"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Made from"
 msgstr "创建自"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
+msgid "Expand Postgres"
+msgstr "展开 Postgres"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryHeader.tsx
 msgid "Updated {updatedDate}"
@@ -4372,7 +4390,7 @@ msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboards as you like."
 msgstr "您的工作区使用的是免费套餐，该套餐允许您分享或发布一个仪表板。升级到 Starter 或 Impact 套餐，即可随意分享任意数量的仪表板。"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable"
 msgstr "禁用"
@@ -4786,6 +4804,7 @@ msgstr "几何功能正在下载。在网络较慢时可能需要稍等。"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal.tsx
@@ -5166,10 +5185,6 @@ msgstr "不超过"
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Per year"
 msgstr "按年"
-
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
-msgid "Use a database"
-msgstr "使用数据库"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is"
@@ -5666,7 +5681,7 @@ msgid "The datasets that use this dictionary failed to load. Please try again "
 "later or reach out to support."
 msgstr "使用此字典的数据集加载失败。请稍后重试，或联系支持团队。"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "Table or view to import"
 msgstr "要导入的表或视图"
 
@@ -6632,6 +6647,8 @@ msgid "Apply every global filter on the dashboard."
 msgstr "在仪表板上应用每个全局过滤器。"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Collapse"
 msgstr "折叠"
 
@@ -7088,7 +7105,7 @@ msgstr "下一步"
 msgid "Fields that come from datasets"
 msgstr "来自数据集的字段"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Port"
 msgstr "端口"
 
@@ -7196,6 +7213,10 @@ msgstr "为真"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
 msgid "URL"
 msgstr "URL"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
+msgid "db.example.org"
+msgstr "db.example.org"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
@@ -7462,7 +7483,7 @@ msgid "Draw a region on the page"
 msgstr "在页面上绘制区域"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsImportView.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 msgid "Connect"
 msgstr "连接"
 
@@ -8030,8 +8051,8 @@ msgstr "此 SQL 的部分内容无法在手动表单中表示。表单显示的�
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "Database"
 msgstr "数据库"
@@ -8830,7 +8851,7 @@ msgstr "您的工作区处于免费计划，支持最多 2 个席位。要邀请
 msgid "Options (comma-separated, for select modes)"
 msgstr "选项（逗号分隔，用于选择模式）"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorAccordion.tsx
 msgid "Postgres"
 msgstr "Postgres"
 
@@ -9263,6 +9284,10 @@ msgstr "数据集保存成功！"
 #: src/views/OntologyDesignerApp/ConceptMetaView/index.tsx
 msgid "Attributes"
 msgstr "属性"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/PostgresHeaderAction.tsx
+msgid "Loading saved databases"
+msgstr "正在加载已保存的数据库"
 
 #: src/views/GisApp/panels/LayerInspector/StyleSection/ClusterControls.tsx
 msgid "Cluster radius"
@@ -10298,6 +10323,11 @@ msgstr "{code} - UTM 北带 {0}"
 msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "部分插件无法加载。请重新加载页面后重试。"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
+msgid "No tables or views were found in this database. Check that the database "
+"user has permission to read the schemas you want to import."
+msgstr "在此数据库中未找到表或视图。请检查数据库用户是否有权限读取您要导入的架构。"
+
 #. placeholder {0}: concept.name
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "Finished syncing {0} records"
@@ -10680,7 +10710,7 @@ msgstr "乘法"
 msgid "{datasetName} is already up to date."
 msgstr "{datasetName}已是最新版本。"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 msgid "The database user should ideally have read-only access to the table or "
 "view you plan to import."
 msgstr "数据库用户最好对您计划导入的表或视图拥有只读权限。"
@@ -12358,7 +12388,7 @@ msgstr "有访问权限的人"
 msgid "Google Sheets"
 msgstr "Google Sheets"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "+ New database"
 msgstr "+ 新建数据库"
 
@@ -12519,11 +12549,11 @@ msgstr "已达到您套餐的数据集上限，无法添加新数据集。"
 msgid "Install"
 msgstr "安装"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
 msgstr "要求"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorStatus.tsx
 msgid "Import a table or view from a database your organization runs"
 msgstr "从您所在组织运行的数据库中导入表或视图"
 
@@ -13948,6 +13978,10 @@ msgstr "感谢您的关注！"
 msgid "Case type"
 msgstr "案例类型"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
+msgid "Loading preview..."
+msgstr "正在加载预览..."
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Dashboard tile"
 msgstr "仪表板磁贴"
@@ -14206,8 +14240,8 @@ msgid "Avandar couldn't check your access to the combined dataset. Reload the "
 "page and try again."
 msgstr "Avandar 无法检查您对合并数据集的访问权限。请重新加载页面后重试。"
 
-#. placeholder {0}: load.savedConnections?.length ?? 0
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorImportView.tsx
+#. placeholder {0}: savedConnections.length
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorStatus.tsx
 msgid "{0, plural, one {# saved database available} other {# saved databases "
 "available}}"
 msgstr "{0, plural, one {# 个已保存的数据库可用} other {# 个已保存的数据库可用}}"
@@ -14846,6 +14880,10 @@ msgstr "应使用哪个字段作为 {singularConceptName} 的名称？"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Delete {name}"
 msgstr "删除 {name}"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
+msgid "Loading tables and views..."
+msgstr "正在加载表和视图..."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "You need Case Records editor access to assign a record."
@@ -15607,7 +15645,7 @@ msgid "The field for {attributeTitle} has the wrong type. It needs: "
 "{typeLabel}."
 msgstr "{attributeTitle} 的字段类型错误。需要：{typeLabel}。"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "SSL mode"
 msgstr "SSL 模式"
 

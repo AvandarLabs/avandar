@@ -132,6 +132,33 @@ export function renderWithProviders(
   });
 }
 
+/** A saved Postgres database stub with one relation (`public.orders`). */
+export function mockSavedReplicaWithOrders(): void {
+  getAllPostgresMock.mockReturnValue([
+    {
+      connection: {
+        id: "20000000-0000-4000-8000-000000000001",
+        name: "Prod reporting replica",
+      },
+      postgres: {
+        host: "db.example.org",
+        port: 5432,
+        databaseName: "reporting",
+        lastVerifiedAt: new Date().toISOString(),
+      },
+    },
+  ]);
+  apiGetMock.mockResolvedValue({
+    relations: [
+      {
+        relationId: "public.orders",
+        label: "public.orders",
+        kind: "table",
+      },
+    ],
+  });
+}
+
 /** Resets every mock to a workspace with no saved databases. */
 export function resetPostgresConnectorImportViewMocks(): void {
   vi.mocked(useCurrentWorkspace).mockReturnValue({
@@ -151,11 +178,15 @@ export function resetPostgresConnectorImportViewMocks(): void {
 
 /** Fills the required connection fields and submits the form. */
 export async function connectThroughForm(): Promise<void> {
+  // A text box, since the saved-database picker is also labeled "Database".
+  // Awaited because the form lives inside a Collapse disclosure.
+  const databaseInput = await screen.findByRole("textbox", {
+    name: /^database$/i,
+  });
   fireEvent.change(screen.getByLabelText(/^host$/i), {
     target: { value: "db.example.org" },
   });
-  // A text box, since the saved-database picker is also labeled "Database".
-  fireEvent.change(screen.getByRole("textbox", { name: /^database$/i }), {
+  fireEvent.change(databaseInput, {
     target: { value: "reporting" },
   });
   fireEvent.change(screen.getByLabelText(/^username$/i), {
