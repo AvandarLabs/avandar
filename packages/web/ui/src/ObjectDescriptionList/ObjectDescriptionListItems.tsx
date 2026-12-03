@@ -36,88 +36,65 @@ type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   onSubmitChange?: (newValue: GetChildObjects<RootData>) => void;
 };
 
-function _getChildRenderOptions<
+function _buildItemRow<
   T extends DescribableObject,
   RootData extends GenericRootData,
 >(
-  parentPrimitiveValueRenderOptions: Props<
-    T,
-    RootData
-  >["parentPrimitiveValueRenderOptions"],
-  renderOptions: Props<T, RootData>["renderOptions"],
+  props: Readonly<Props<T, RootData>>,
   key: StringKeyOf<T>,
-): AnyDescribableValueRenderOptions {
-  return {
-    ...parentPrimitiveValueRenderOptions,
-    ...(renderOptions?.itemRenderOptions ?? {}),
-    ...(renderOptions?.keyRenderOptions?.[key] ?? {}),
-  } as AnyDescribableValueRenderOptions;
-}
-
-function _getItemLabel<
-  T extends DescribableObject,
-  RootData extends GenericRootData,
->(
-  key: StringKeyOf<T>,
-  data: T,
-  rootData: RootData,
   transformKey: (rawKey: string) => string,
-  renderObjectKeyLabel?: Props<T, RootData>["renderObjectKeyLabel"],
-): ReactNode {
-  const customLabel = renderObjectKeyLabel?.(key, data, rootData);
-  return customLabel === undefined ? transformKey(String(key)) : customLabel;
+): {
+  customContent: ReactNode;
+  label: ReactNode;
+  childOptions: AnyDescribableValueRenderOptions;
+} {
+  const customLabel = props.renderObjectKeyLabel?.(
+    key,
+    props.data,
+    props.rootData,
+  );
+  return {
+    customContent: props.renderObjectKeyValue?.(
+      key,
+      props.data,
+      props.rootData,
+    ),
+    label: customLabel === undefined ? transformKey(String(key)) : customLabel,
+    childOptions: {
+      ...props.parentPrimitiveValueRenderOptions,
+      ...(props.renderOptions?.itemRenderOptions ?? {}),
+      ...(props.renderOptions?.keyRenderOptions?.[key] ?? {}),
+    } as AnyDescribableValueRenderOptions,
+  };
 }
 
 /** Renders ordered key/value rows inside a `DescriptionList`. */
 export function ObjectDescriptionListItems<
   T extends DescribableObject,
   RootData extends GenericRootData,
->({
-  data,
-  rootData,
-  orderedKeys,
-  maxHeight,
-  customRenderedObject,
-  parentPrimitiveValueRenderOptions,
-  renderOptions,
-  renderObjectKeyValue,
-  renderObjectKeyLabel,
-  renderObjectKeyTransform,
-  onSubmitChange,
-}: Props<T, RootData>): JSX.Element {
-  const transformKey = getObjectKeyTransformFn(renderObjectKeyTransform);
+>(props: Readonly<Props<T, RootData>>): JSX.Element {
+  const { data, rootData, customRenderedObject, maxHeight } = props;
+  const transformKey = getObjectKeyTransformFn(props.renderObjectKeyTransform);
   const contentBlock =
     customRenderedObject !== undefined ? (
       <>{customRenderedObject}</>
     ) : (
       <DescriptionList>
-        {orderedKeys.map((key) => {
-          const customContent = renderObjectKeyValue?.(key, data, rootData);
-          const label = _getItemLabel(
-            key,
-            data,
-            rootData,
-            transformKey,
-            renderObjectKeyLabel,
-          );
-          const childOptions = _getChildRenderOptions(
-            parentPrimitiveValueRenderOptions,
-            renderOptions,
-            key,
-          );
+        {props.orderedKeys.map((key) => {
+          const item = _buildItemRow(props, key, transformKey);
           return (
-            <DescriptionList.Item key={key} label={label}>
-              {customContent === undefined ? (
+            <DescriptionList.Item key={key} label={item.label}>
+              {item.customContent === undefined ? (
                 <ValueItemContainer
                   type="unknown"
                   value={data[key]}
                   rootData={rootData}
                   parentObject={data}
-                  onSubmitChange={onSubmitChange}
-                  {...childOptions}
+                  onSubmitChange={props.onSubmitChange}
+                  {...item.childOptions}
                 />
               ) : (
-                customContent
+                item.customContent
               )}
             </DescriptionList.Item>
           );

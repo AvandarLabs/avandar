@@ -51,6 +51,36 @@ function _partitionDescribableValues<T>(
   return [objects, arrays, primitives];
 }
 
+function _buildArrayContentRenderOptions<T, RootData extends GenericRootData>(
+  moreRenderOptions: Readonly<DescribableValueArrayRenderOptions<T, RootData>>,
+): {
+  parentPrimitiveRenderOptions: Partial<
+    PrimitiveValueRenderOptions<unknown, RootData>
+  >;
+  objectArrayRenderOptions: ReturnType<
+    typeof buildObjectArrayRenderOptions<T, RootData>
+  >;
+  nestedArrayRenderOptions: ReturnType<
+    typeof buildNestedArrayRenderOptions<T, RootData>
+  >;
+} {
+  const parentPrimitiveRenderOptions = pick(
+    moreRenderOptions as PrimitiveValueRenderOptions<unknown, RootData>,
+    PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
+  );
+  return {
+    parentPrimitiveRenderOptions,
+    objectArrayRenderOptions: buildObjectArrayRenderOptions(
+      parentPrimitiveRenderOptions,
+      moreRenderOptions,
+    ),
+    nestedArrayRenderOptions: buildNestedArrayRenderOptions<T, RootData>(
+      parentPrimitiveRenderOptions,
+      moreRenderOptions,
+    ),
+  };
+}
+
 /**
  * Renders an array of potentially mixed describable values, so it
  * splits it between primitive values, object values, and array values.
@@ -85,11 +115,6 @@ export function DescribableValueArrayBlock<
     );
   }
 
-  const parentPrimitiveRenderOptions = pick(
-    moreRenderOptions as PrimitiveValueRenderOptions<unknown, RootData>,
-    PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
-  );
-
   return (
     <DescribableValueArrayContent
       primitiveValues={primitiveValues}
@@ -100,15 +125,7 @@ export function DescribableValueArrayBlock<
       customRenderedArray={renderArray?.(data as readonly T[], rootData)}
       rootData={rootData}
       onSubmitChange={onSubmitChange}
-      parentPrimitiveRenderOptions={parentPrimitiveRenderOptions}
-      objectArrayRenderOptions={buildObjectArrayRenderOptions(
-        parentPrimitiveRenderOptions,
-        moreRenderOptions,
-      )}
-      nestedArrayRenderOptions={buildNestedArrayRenderOptions<T, RootData>(
-        parentPrimitiveRenderOptions,
-        moreRenderOptions,
-      )}
+      {..._buildArrayContentRenderOptions(moreRenderOptions)}
     />
   );
 }

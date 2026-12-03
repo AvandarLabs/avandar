@@ -56,15 +56,10 @@ function _getHeaderKeys<
 export function ObjectArrayTable<
   T extends DescribableObject,
   RootData extends GenericRootData,
->({
-  valuesToRender,
-  rootData,
-  itemRenderOptions,
-  onSubmitChange,
-  tableRenderOptions,
-}: Props<T, RootData>): JSX.Element {
+>(props: Readonly<Props<T, RootData>>): JSX.Element {
+  const { valuesToRender, rootData, itemRenderOptions } = props;
   const { idKey, renderTableHeader, editable, ...primitiveOptions } =
-    tableRenderOptions;
+    props.tableRenderOptions;
   const parentRenderOptions = {
     ...primitiveOptions,
     ...itemRenderOptions,
@@ -96,7 +91,7 @@ export function ObjectArrayTable<
               rootData={rootData}
               parentRenderOptions={parentRenderOptions}
               itemRenderOptions={itemRenderOptions}
-              onSubmitChange={onSubmitChange}
+              onSubmitChange={props.onSubmitChange}
             />
           );
         })}

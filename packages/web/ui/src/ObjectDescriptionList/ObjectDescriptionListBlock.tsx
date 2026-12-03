@@ -36,6 +36,37 @@ function _getSingleRenderableValue<
     : data[getRenderableValue];
 }
 
+function _buildListItemsConfig<
+  T extends DescribableObject,
+  RootData extends GenericRootData,
+>(
+  props: Readonly<Props<T, RootData>>,
+): {
+  orderedKeys: ReturnType<typeof getOrderedKeys<T>>;
+  renderOptions: {
+    itemRenderOptions: Props<T, RootData>["itemRenderOptions"];
+    keyRenderOptions: Props<T, RootData>["keyRenderOptions"];
+  };
+  renderObjectKeyTransform: NonNullable<
+    Props<T, RootData>["renderObjectKeyTransform"]
+  >;
+} {
+  return {
+    orderedKeys: getOrderedKeys({
+      allKeys: objectKeys(props.data),
+      includeKeys: props.includeKeys,
+      excludeKeys: props.excludeKeys,
+      excludeKeysPattern: props.excludeKeysPattern ?? "_",
+    }),
+    renderOptions: {
+      itemRenderOptions: props.itemRenderOptions,
+      keyRenderOptions: props.keyRenderOptions,
+    },
+    renderObjectKeyTransform:
+      props.renderObjectKeyTransform ?? "camel-to-title-case",
+  };
+}
+
 /**
  * This is the internal ObjectDescriptionList component which only accepts
  * objects as the data.
@@ -43,23 +74,10 @@ function _getSingleRenderableValue<
 export function ObjectDescriptionListBlock<
   T extends DescribableObject,
   RootData extends GenericRootData,
->({
-  data,
-  rootData,
-  onSubmitChange,
-  excludeKeys,
-  includeKeys,
-  excludeKeysPattern = "_",
-  maxHeight,
-  getRenderableValue,
-  renderObject,
-  renderObjectKeyValue,
-  renderObjectKeyLabel,
-  renderObjectKeyTransform = "camel-to-title-case",
-  ...renderOptions
-}: Props<T, RootData>): JSX.Element {
+>(props: Readonly<Props<T, RootData>>): JSX.Element {
+  const { data, rootData, onSubmitChange, getRenderableValue } = props;
   const parentPrimitiveOptions = pick(
-    renderOptions,
+    props,
     PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
   );
 
@@ -82,20 +100,13 @@ export function ObjectDescriptionListBlock<
     <ObjectDescriptionListItems
       data={data}
       rootData={rootData}
-      maxHeight={maxHeight}
-      customRenderedObject={renderObject?.(data, rootData)}
-      orderedKeys={getOrderedKeys({
-        allKeys: objectKeys(data),
-        includeKeys,
-        excludeKeys,
-        excludeKeysPattern,
-      })}
+      maxHeight={props.maxHeight}
+      customRenderedObject={props.renderObject?.(data, rootData)}
       parentPrimitiveValueRenderOptions={parentPrimitiveOptions}
-      renderOptions={renderOptions}
-      renderObjectKeyValue={renderObjectKeyValue}
-      renderObjectKeyLabel={renderObjectKeyLabel}
-      renderObjectKeyTransform={renderObjectKeyTransform}
+      renderObjectKeyValue={props.renderObjectKeyValue}
+      renderObjectKeyLabel={props.renderObjectKeyLabel}
       onSubmitChange={onSubmitChange}
+      {..._buildListItemsConfig(props)}
     />
   );
 }

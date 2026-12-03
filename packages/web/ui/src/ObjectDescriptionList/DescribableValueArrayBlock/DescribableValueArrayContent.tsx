@@ -36,43 +36,32 @@ type Props<T, RootData extends GenericRootData> = {
 export function DescribableValueArrayContent<
   T,
   RootData extends GenericRootData,
->({
-  primitiveValues,
-  describableObjects,
-  describableValueArrays,
-  maxItemsCount,
-  maxHeight,
-  customRenderedArray,
-  rootData,
-  onSubmitChange,
-  parentPrimitiveRenderOptions,
-  objectArrayRenderOptions,
-  nestedArrayRenderOptions,
-}: Props<T, RootData>): JSX.Element {
+>(props: Readonly<Props<T, RootData>>): JSX.Element {
+  const { customRenderedArray, maxItemsCount, maxHeight, rootData } = props;
   const contentBlock =
     customRenderedArray !== undefined ? (
       customRenderedArray
     ) : (
       <Stack>
         <PrimitiveFieldValueArrayBlock
-          values={primitiveValues}
+          values={props.primitiveValues}
           maxItemsCount={maxItemsCount}
           rootData={rootData}
-          {...parentPrimitiveRenderOptions}
+          {...props.parentPrimitiveRenderOptions}
         />
         <ObjectArrayBlock
-          values={describableObjects}
+          values={props.describableObjects}
           maxItemsCount={maxItemsCount}
           rootData={rootData}
-          onSubmitChange={onSubmitChange}
-          {...objectArrayRenderOptions}
+          onSubmitChange={props.onSubmitChange}
+          {...props.objectArrayRenderOptions}
         />
         <NestedArraysBlock
-          values={describableValueArrays}
+          values={props.describableValueArrays}
           maxItemsCount={maxItemsCount}
           rootData={rootData}
-          onSubmitChange={onSubmitChange}
-          {...nestedArrayRenderOptions}
+          onSubmitChange={props.onSubmitChange}
+          {...props.nestedArrayRenderOptions}
         />
       </Stack>
     );

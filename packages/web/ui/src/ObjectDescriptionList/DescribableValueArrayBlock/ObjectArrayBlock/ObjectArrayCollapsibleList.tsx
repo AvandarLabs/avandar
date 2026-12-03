@@ -34,27 +34,20 @@ const LIST_CLASS_NAMES = {
 export function ObjectArrayCollapsibleList<
   T extends DescribableObject,
   RootData extends GenericRootData,
->({
-  valuesToRender,
-  totalCount,
-  rootData,
-  itemRenderOptions,
-  onSubmitChange,
-  listRenderOptions,
-}: Props<T, RootData>): JSX.Element {
+>(props: Readonly<Props<T, RootData>>): JSX.Element {
   const i18n = useI18nMessages();
   const { idKey, defaultExpanded, titleKey, ...primitiveOptions } =
-    listRenderOptions;
+    props.listRenderOptions;
   const parentRenderOptions = {
     ...primitiveOptions,
-    ...itemRenderOptions,
+    ...props.itemRenderOptions,
   } as ObjectRenderOptions<DescribableObject, RootData>;
-  const remainingCount = totalCount - valuesToRender.length;
+  const remainingCount = props.totalCount - props.valuesToRender.length;
 
   return (
     <>
       <List listStyleType="none" classNames={LIST_CLASS_NAMES}>
-        {createDescriptionValueEntries(valuesToRender, idKey).map(
+        {createDescriptionValueEntries(props.valuesToRender, idKey).map(
           ({ value: entityValue, key: entityKey }, idx) => {
             return (
               <CollapsibleItem
@@ -67,8 +60,8 @@ export function ObjectArrayCollapsibleList<
                 <ValueItemContainer
                   type="object"
                   value={entityValue}
-                  rootData={rootData}
-                  onSubmitChange={onSubmitChange}
+                  rootData={props.rootData}
+                  onSubmitChange={props.onSubmitChange}
                   {...parentRenderOptions}
                 />
               </CollapsibleItem>
