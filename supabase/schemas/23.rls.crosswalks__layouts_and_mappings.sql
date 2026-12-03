@@ -57,7 +57,6 @@ execute on function public.crosswalks__can_view_layout (uuid) to authenticated;
  * for each mapping row.
  *
  * SECURITY DEFINER for the same reason as `crosswalks__can_view_layout`.
- * The role is checked once per membership, not once per layout.
  */
 create or replace function public.crosswalks__visible_layout_ids () returns setof uuid language sql stable security definer
 set
@@ -66,6 +65,7 @@ set
   from public.workspace_memberships wm
   join public.crosswalks c on c.workspace_id = wm.workspace_id
   join public.crosswalks__layouts l on l.crosswalk_id = c.id
+  -- The role is checked once per membership, not once per layout.
   where
     wm.user_id = (select auth.uid ()) and
     public.util__auth_user_meets_min_app_role (
@@ -101,7 +101,8 @@ select
     public.crosswalks__can_view_layout (public.crosswalks__layouts.id)
   );
 
--- A mapping is visible exactly when its layout is. The visible layouts are read once per query, not once per mapping row.
+-- A mapping is visible exactly when its layout is. The visible layouts are
+-- read once per query, not once per mapping row.
 create policy "Dataset viewers can select their crosswalk mappings" on public.crosswalks__mappings for
 select
   to authenticated using (

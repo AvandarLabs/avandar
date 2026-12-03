@@ -13,8 +13,8 @@
  * are deleted (a layout only after the memberships are written). A null set
  * is refused, never read as empty. Memberships are upserted by dataset, and
  * one left out is deleted only when the caller could view its dataset when
- * the save began and still can, so a save never removes a dataset the
- * caller cannot see. For the same reason, a layout left out that still
+ * the save began, so a save never removes a dataset the caller could not
+ * see then. For the same reason, a layout left out that still
  * holds such a dataset is kept as stored, with its mappings, and a change
  * it depends on (the reference, a column it fills, an entry its code lists
  * belong to) is refused. A dataset the caller can view leaves a kept layout
@@ -142,9 +142,9 @@ $$;
 
 /**
  * The datasets of the crosswalk's memberships that the caller cannot view.
- * Read once per save, after the crosswalk is locked, so a dataset shared
- * with the caller partway through the save still keeps its membership and
- * its layout.
+ * Read once by `rpc_crosswalks__save`, after the crosswalk is locked, so a
+ * dataset shared with the caller partway through the save still keeps its
+ * membership and its layout.
  */
 create or replace function public.crosswalks__get_unreadable_dataset_ids (p_crosswalk_id uuid) returns uuid[] language sql stable
 set
@@ -193,10 +193,10 @@ $$;
  * Raises with a stable hint when a save touches a layout the caller cannot
  * see or one it keeps: `dataset_not_readable` for a layout of this
  * crosswalk that holds only datasets the caller cannot view, or a mapping
- * of a kept layout; `layout_used_by_unreadable_dataset` for a layout with
- * a kept layout's signature. While a layout is kept,
- * `crosswalks__check_preserved_layout_edits` checks what it depends on.
- * Called only by `rpc_crosswalks__save`.
+ * of a kept layout, `layout_used_by_unreadable_dataset` for a layout with
+ * a kept layout's signature, and `crosswalk_has_hidden_layouts` when a
+ * layout is kept and the save changes something it depends on. Called
+ * only by `rpc_crosswalks__save`.
  */
 create or replace function public.crosswalks__check_preserved_layouts (
   p_crosswalk_id uuid,
@@ -233,6 +233,8 @@ begin
       using errcode = '23505', hint = 'layout_used_by_unreadable_dataset';
   end if;
 
+  -- A kept layout's dependencies are checked by
+  -- `crosswalks__check_preserved_layout_edits`.
   if cardinality(p_preserved_layout_ids) > 0 then
     perform public.crosswalks__check_preserved_layout_edits (p_crosswalk_id, p_columns, p_layouts, p_preserved_layout_ids);
   end if;
@@ -825,8 +827,9 @@ $$;
 /**
  * Deletes the crosswalk's layouts that the given set leaves out, except
  * the kept ones. Their memberships and mappings go with them. A left-out
- * layout that is not kept holds no membership the caller cannot view, and
- * the memberships of the given set were moved off it before this runs.
+ * layout that is not kept holds no dataset the caller could not view when
+ * the save began, and the memberships of the given set were moved off it
+ * before this runs.
  */
 create or replace function public.crosswalks__delete_left_out_layouts (
   p_crosswalk_id uuid,
@@ -891,9 +894,10 @@ $$;
 /**
  * Deletes the mappings of the set's layouts that the set leaves out, and
  * any whose layout or column the set changes, then upserts the given ones
- * by id. A kept layout's mappings are never touched; a dropped layout's
- * went with it. A mapping's layout and column never change in place, so
- * the unique `(layout_id, column_id)` pair is never met partway through.
+ * by id. A kept layout's mappings are never touched. A dropped layout's
+ * mappings were deleted with it. A mapping's layout and column never
+ * change in place, so the unique `(layout_id, column_id)` pair is never
+ * met partway through.
  */
 create or replace function public.crosswalks__write_mappings (
   p_crosswalk_id uuid,

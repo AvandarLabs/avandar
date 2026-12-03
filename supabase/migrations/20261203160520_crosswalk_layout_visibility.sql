@@ -167,6 +167,8 @@ begin
       using errcode = '23505', hint = 'layout_used_by_unreadable_dataset';
   end if;
 
+  -- A kept layout's dependencies are checked by
+  -- `crosswalks__check_preserved_layout_edits`.
   if cardinality(p_preserved_layout_ids) > 0 then
     perform public.crosswalks__check_preserved_layout_edits (p_crosswalk_id, p_columns, p_layouts, p_preserved_layout_ids);
   end if;
@@ -277,6 +279,7 @@ AS $function$
   from public.workspace_memberships wm
   join public.crosswalks c on c.workspace_id = wm.workspace_id
   join public.crosswalks__layouts l on l.crosswalk_id = c.id
+  -- The role is checked once per membership, not once per layout.
   where
     wm.user_id = (select auth.uid ()) and
     public.util__auth_user_meets_min_app_role (
