@@ -1428,6 +1428,7 @@ select ok (
       'public.crosswalks__check_reference_layout(jsonb, uuid[])',
       'public.crosswalks__check_datasets(uuid, jsonb, jsonb)',
       'public.crosswalks__write_layouts(uuid, uuid, jsonb, uuid[])',
+      'public.crosswalks__write_datasets(uuid, uuid, jsonb, uuid[])',
       'public.crosswalks__delete_left_out_layouts(uuid, jsonb, uuid[])',
       'public.crosswalks__write_mappings(uuid, uuid, jsonb, jsonb)'
     ]) as f (signature)

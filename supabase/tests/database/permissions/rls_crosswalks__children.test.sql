@@ -159,7 +159,7 @@ begin
 end;
 $$;
 
-select plan (43);
+select plan (44);
 
 -- Reading.
 
@@ -358,6 +358,14 @@ select is (
 
 -- 16.
 select is (
+  pg_temp.visible_rows ('c2000005-0000-4000-8000-000000000005'::uuid, 'crosswalks__layouts') +
+  pg_temp.visible_rows ('c2000005-0000-4000-8000-000000000005'::uuid, 'crosswalks__mappings'),
+  0,
+  'a workspace member with no Data Sources role reads no crosswalk layouts or mappings'
+);
+
+-- 17.
+select is (
   pg_temp.read_as (
     'c2000002-0000-4000-8000-000000000002'::uuid,
     $q$
@@ -371,7 +379,7 @@ select is (
 
 -- Direct writes, refused by the missing grants whatever the role.
 
--- 17.
+-- 18.
 select throws_ok (
   $t8$
   set local role authenticated;
@@ -385,7 +393,7 @@ select throws_ok (
 );
 reset role;
 
--- 18.
+-- 19.
 select throws_ok (
   $t9$
   set local role authenticated;
@@ -398,7 +406,7 @@ select throws_ok (
 );
 reset role;
 
--- 19.
+-- 20.
 select throws_ok (
   $t10$
   set local role authenticated;
@@ -412,7 +420,7 @@ select throws_ok (
 );
 reset role;
 
--- 20.
+-- 21.
 select throws_ok (
   $t11$
   set local role authenticated;
@@ -427,7 +435,7 @@ reset role;
 
 -- Integrity, as the table owner.
 
--- 21.
+-- 22.
 select throws_ok (
   $t12$
   insert into public.crosswalks__layouts (workspace_id, crosswalk_id, signature, column_names, is_reference, status)
@@ -438,7 +446,7 @@ select throws_ok (
   'a crosswalk has at most one reference layout'
 );
 
--- 22.
+-- 23.
 select throws_ok (
   $t13$
   update public.crosswalks__layouts set status = 'review' where id = 'c2710001-0000-4000-8000-000000000001'::uuid;
@@ -448,7 +456,7 @@ select throws_ok (
   'the reference layout is always mapped'
 );
 
--- 23.
+-- 24.
 select throws_ok (
   $t14$
   insert into public.crosswalks__layouts (workspace_id, crosswalk_id, signature, column_names)
@@ -459,7 +467,7 @@ select throws_ok (
   'two layouts of one crosswalk cannot share a signature'
 );
 
--- 24.
+-- 25.
 select throws_ok (
   $t15$
   insert into public.crosswalks__layouts (workspace_id, crosswalk_id, signature, column_names)
@@ -470,7 +478,7 @@ select throws_ok (
   'a layout has at least one column'
 );
 
--- 25.
+-- 26.
 select throws_ok (
   $t16$
   insert into public.crosswalks__columns (workspace_id, crosswalk_id, name, position, data_type)
@@ -481,7 +489,7 @@ select throws_ok (
   'two columns of one crosswalk cannot share a name ignoring case'
 );
 
--- 26.
+-- 27.
 select throws_ok (
   $t17$
   insert into public.crosswalks__columns (workspace_id, crosswalk_id, name, position, data_type)
@@ -492,7 +500,7 @@ select throws_ok (
   'a column name is stored trimmed'
 );
 
--- 27.
+-- 28.
 select throws_ok (
   $t18$
   insert into public.crosswalks__columns (workspace_id, crosswalk_id, name, position, data_type)
@@ -503,7 +511,7 @@ select throws_ok (
   'a column needs a name'
 );
 
--- 28.
+-- 29.
 select throws_ok (
   $t19$
   insert into public.crosswalks__mappings (workspace_id, crosswalk_id, layout_id, column_id, fill)
@@ -514,7 +522,7 @@ select throws_ok (
   'a mapping cannot use another crosswalk''s layout'
 );
 
--- 29.
+-- 30.
 select throws_ok (
   $t20$
   insert into public.crosswalks__mappings (workspace_id, crosswalk_id, layout_id, column_id, fill)
@@ -525,7 +533,7 @@ select throws_ok (
   'a mapping cannot fill another crosswalk''s column'
 );
 
--- 30.
+-- 31.
 select throws_ok (
   $t21$
   insert into public.crosswalks__datasets (workspace_id, crosswalk_id, dataset_id, layout_id)
@@ -536,7 +544,7 @@ select throws_ok (
   'a dataset cannot join another crosswalk''s layout'
 );
 
--- 31.
+-- 32.
 select throws_ok (
   $t22$
   insert into public.crosswalks__mappings (workspace_id, crosswalk_id, layout_id, column_id, fill)
@@ -547,7 +555,7 @@ select throws_ok (
   'a layout fills a column at most once'
 );
 
--- 32.
+-- 33.
 select throws_ok (
   $t23$
   update public.crosswalks__mappings set confidence = 1.5 where id = 'c2740003-0000-4000-8000-000000000003'::uuid;
@@ -557,7 +565,7 @@ select throws_ok (
   'a confidence is between 0 and 1'
 );
 
--- 33.
+-- 34.
 select throws_ok (
   $t24$
   update public.crosswalks__mappings set fill = '[]'::jsonb where id = 'c2740003-0000-4000-8000-000000000003'::uuid;
@@ -567,7 +575,7 @@ select throws_ok (
   'a fill is an object'
 );
 
--- 34.
+-- 35.
 select throws_ok (
   $t25$
   insert into public.crosswalks__datasets (workspace_id, crosswalk_id, dataset_id, layout_id)
@@ -582,7 +590,7 @@ select throws_ok (
 
 delete from public.data_dictionaries__entries where id = 'c2600001-0000-4000-8000-000000000001'::uuid;
 
--- 35.
+-- 36.
 select is (
   (select entry_id from public.crosswalks__columns where id = 'c2720002-0000-4000-8000-000000000002'::uuid),
   null::uuid,
@@ -591,7 +599,7 @@ select is (
 
 delete from public.crosswalks__columns where id = 'c2720002-0000-4000-8000-000000000002'::uuid;
 
--- 36.
+-- 37.
 select is (
   (select count(*)::int from public.crosswalks__mappings where column_id = 'c2720002-0000-4000-8000-000000000002'::uuid),
   0,
@@ -600,7 +608,7 @@ select is (
 
 delete from public.crosswalks__layouts where id = 'c2710002-0000-4000-8000-000000000002'::uuid;
 
--- 37.
+-- 38.
 select is (
   (select count(*)::int from public.crosswalks__datasets where layout_id = 'c2710002-0000-4000-8000-000000000002'::uuid) +
   (select count(*)::int from public.crosswalks__mappings where layout_id = 'c2710002-0000-4000-8000-000000000002'::uuid),
@@ -610,7 +618,7 @@ select is (
 
 delete from public.datasets where id = 'c2450001-0000-4000-8000-000000000001'::uuid;
 
--- 38.
+-- 39.
 select is (
   (select count(*)::int from public.crosswalks__datasets where dataset_id = 'c2450001-0000-4000-8000-000000000001'::uuid),
   0,
@@ -619,7 +627,7 @@ select is (
 
 delete from public.crosswalks where id = 'c2700001-0000-4000-8000-000000000001'::uuid;
 
--- 39.
+-- 40.
 select is (
   (select count(*)::int from public.crosswalks__layouts where crosswalk_id = 'c2700001-0000-4000-8000-000000000001'::uuid) +
   (select count(*)::int from public.crosswalks__columns where crosswalk_id = 'c2700001-0000-4000-8000-000000000001'::uuid) +
@@ -631,16 +639,16 @@ select is (
 
 -- Shape.
 
--- 40.
+-- 41.
 select col_type_is ('public', 'crosswalks__layouts', 'status', 'public', 'crosswalks__layout_status', 'a layout''s status is the layout status enum');
 
--- 41.
+-- 42.
 select col_type_is ('public', 'crosswalks__mappings', 'reason', 'public', 'crosswalks__mapping_reason', 'a mapping''s reason is the mapping reason enum');
 
--- 42.
+-- 43.
 select has_index ('public', 'crosswalks__datasets', 'idx_crosswalks__datasets__dataset_id', 'deleting a dataset finds its memberships by index');
 
--- 43.
+-- 44.
 select has_index (
   'public',
   'crosswalks__datasets',
