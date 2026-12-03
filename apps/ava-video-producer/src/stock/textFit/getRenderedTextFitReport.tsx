@@ -17,6 +17,23 @@ export const DEFAULT_TEXT_FIT_FRAMES: readonly number[] = [
   179,
 ];
 
+/** Every second frame, for presets whose shapes cross text for a few frames. */
+export const DENSE_TEXT_FIT_FRAMES: readonly number[] = [
+  ...Array.from({ length: 90 }, (_unused, index) => {
+    return index * 2;
+  }),
+  179,
+];
+
+/**
+ * Presets where default sampling misses a short overlap. Frames and shapes
+ * that move past text need every 2nd frame to be seen reliably.
+ */
+const DENSE_FRAME_PRESETS: ReadonlySet<string> = new Set([
+  "community-coordination-table",
+  "aid-cargo-mode-handoff",
+]);
+
 type Options = Readonly<{
   request: StockRequest;
   theme: Parameters<typeof VideoThemeSnapshots.toSource>[0]["snapshot"];
@@ -34,7 +51,9 @@ type Options = Readonly<{
 export function getRenderedTextFitReport({
   request,
   theme,
-  frames = DEFAULT_TEXT_FIT_FRAMES,
+  frames = DENSE_FRAME_PRESETS.has(request.preset)
+    ? DENSE_TEXT_FIT_FRAMES
+    : DEFAULT_TEXT_FIT_FRAMES,
   revision = "0",
   onCollector,
 }: Options): TextFitReport {

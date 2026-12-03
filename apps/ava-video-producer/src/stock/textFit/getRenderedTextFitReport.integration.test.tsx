@@ -4,7 +4,10 @@ import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockReq
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { stockContracts } from "../registry/stockContracts";
-import { getRenderedTextFitReport } from "./getRenderedTextFitReport";
+import {
+  DEFAULT_TEXT_FIT_FRAMES,
+  getRenderedTextFitReport,
+} from "./getRenderedTextFitReport";
 import type { StockPresetId } from "../contracts/StockContract.types";
 
 const RENDER_DRIVEN_PRESETS = [
@@ -24,9 +27,6 @@ const RENDER_DRIVEN_PRESETS = [
   "line-trace",
 ] as const satisfies readonly StockPresetId[];
 const THEME_IDS = ["classic", "figtree-studio", "inter-studio"] as const;
-const EVERY_FRAME = Array.from({ length: 180 }, (_unused, frame) => {
-  return frame;
-});
 
 function _getInputs(preset: StockPresetId) {
   const contract = stockContracts[preset];
@@ -60,9 +60,8 @@ function _getVerdicts(
 
 RENDER_DRIVEN_PRESETS.forEach((preset) => {
   THEME_IDS.forEach((themeId) => {
-    // Frame sampling cannot see a one-frame overlap between moving markers.
-    const frames =
-      preset === "community-coordination-table" ? EVERY_FRAME : undefined;
+    // Presets with moving shapes sample every 2nd frame by default.
+    const frames = undefined;
     test(`${preset} under ${themeId}: the render-driven verdict equals the declared-slot verdict`, () => {
       _getVerdicts(preset, themeId, frames).forEach((verdict) => {
         assert.equal(verdict.rendered, verdict.oracle, verdict.id);
@@ -71,10 +70,11 @@ RENDER_DRIVEN_PRESETS.forEach((preset) => {
   });
 });
 
-test("default sampling misses a one-frame marker overlap that every-frame sampling finds", () => {
+test("every-10th-frame sampling misses a one-frame marker overlap that the default for moving presets finds", () => {
   const sampled = _getVerdicts(
     "community-coordination-table",
     "figtree-studio",
+    DEFAULT_TEXT_FIT_FRAMES,
   ).find(({ id }) => {
     return id === "changed";
   });
