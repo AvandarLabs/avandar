@@ -1,7 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BallotCheckedLabel } from "../BallotCheckedLabel";
 import { BallotMark } from "./BallotMark";
 import type { getBallotGeometryFromInputAndFrame } from "../getBallotGeometryFromInputAndFrame";
 import type { Input } from "../ResidentBudgetBallots.schema";
@@ -21,7 +20,6 @@ export function BallotPaper({
   index,
   frame,
   geometry,
-  isRows,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -45,12 +43,17 @@ export function BallotPaper({
       />
       <BallotMark
         ballotId={ballot.id}
-        {...{ x, y, index, frame, unfold, color }}
+        x={x}
+        y={y}
+        index={index}
+        frame={frame}
+        unfold={unfold}
+        color={color}
       />
       {unfold === 1 ? (
-        <LabelSlots
-          labels={[[ballot.id, x + 7, y + 12, width - 14, 12, isRows ? 3 : 2]]}
-        />
+        <g>
+          <BallotCheckedLabel slotId={`ballots.${index}.id`} text={ballot.id} />
+        </g>
       ) : undefined}
     </g>
   );

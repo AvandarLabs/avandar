@@ -2,7 +2,53 @@ import { z } from "zod";
 import { contentColorSchema } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
-/** Strict authored content within the fixed SourceMerge layout. */
+/** Content shape and character limits without a font-specific width gate. */
+export const sourceMergeStructuralInputSchema: z.ZodObject<
+  {
+    sources: z.ZodArray<
+      z.ZodObject<
+        {
+          name: z.ZodString;
+          kind: z.ZodString;
+          color: typeof contentColorSchema;
+        },
+        z.core.$strict
+      >
+    >;
+    destination: z.ZodObject<
+      { label: z.ZodString; detail: z.ZodString },
+      z.core.$strict
+    >;
+    showPackets: z.ZodBoolean;
+  },
+  z.core.$strict
+> = z.strictObject({
+  sources: z
+    .array(
+      z.strictObject({
+        name: createLabelSchema({
+          maxLength: 12,
+        }),
+        kind: createLabelSchema({
+          maxLength: 3,
+        }),
+        color: contentColorSchema,
+      }),
+    )
+    .min(1)
+    .max(3),
+  destination: z.strictObject({
+    label: createLabelSchema({
+      maxLength: 20,
+    }),
+    detail: createLabelSchema({
+      maxLength: 24,
+    }),
+  }),
+  showPackets: z.boolean(),
+});
+
+/** Standalone classic validation retains frozen authored width budgets. */
 export const sourceMergeInputSchema: z.ZodObject<
   {
     sources: z.ZodArray<

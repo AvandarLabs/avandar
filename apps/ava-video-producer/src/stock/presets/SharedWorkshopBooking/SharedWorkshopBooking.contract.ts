@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSharedWorkshopBookingTextSlots } from "./getSharedWorkshopBookingTextSlots/getSharedWorkshopBookingTextSlots";
 import { controls } from "./SharedWorkshopBooking.controls";
 import { defaultInput, fixtures } from "./SharedWorkshopBooking.fixtures";
 import {
@@ -25,6 +27,10 @@ export const sharedWorkshopBookingContract = {
   defaultInput,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSharedWorkshopBookingTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

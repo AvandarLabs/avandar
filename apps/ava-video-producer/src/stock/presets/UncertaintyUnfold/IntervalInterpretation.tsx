@@ -1,4 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { UncertaintyCheckedLabel } from "./UncertaintyCheckedLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./UncertaintyUnfold.schema";
@@ -10,7 +10,6 @@ type ParentProps = GraphicProps & {
 
 type Props = {
   frame: Readonly<ParentProps>["frame"];
-  input: Readonly<ParentProps>["input"];
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
 
@@ -18,16 +17,7 @@ type Props = {
 export function IntervalInterpretation(options: Readonly<Props>): ReactNode {
   return (
     <g opacity={options.motion.reveal(options.frame, 108)}>
-      <FitText
-        text={options.input.interpretation}
-        x={100}
-        y={540}
-        width={760}
-        fontSize={14}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <UncertaintyCheckedLabel slotId="interpretation" />
     </g>
   );
 }

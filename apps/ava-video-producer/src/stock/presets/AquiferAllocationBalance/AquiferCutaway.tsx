@@ -135,15 +135,18 @@ export function AquiferCutaway({
   return (
     <g>
       <AquiferReservoirBoundary tokens={tokens} scales={scales} />
-      <AquiferStorageFill {...{ height, accent, tokens }} />
+      <AquiferStorageFill height={height} accent={accent} tokens={tokens} />
       <AquiferStorageBoundary tokens={tokens} scales={scales} />
       <AquiferFlowPaths
-        {...{ paths, tokens, scales, atomic }}
+        paths={paths}
+        tokens={tokens}
+        scales={scales}
+        atomic={atomic}
         drawOnLength={DRAW_ON_LENGTH}
       />
-      <AquiferRequestBoundary {...{ scales, tokens, atomic }} />
-      <AquiferCutawayRequestedLabel input={input} />
-      <AquiferCutawayUnallocated {...{ input, flows, tokens }} />
+      <AquiferRequestBoundary scales={scales} tokens={tokens} atomic={atomic} />
+      <AquiferCutawayRequestedLabel />
+      <AquiferCutawayUnallocated input={input} flows={flows} tokens={tokens} />
     </g>
   );
 }

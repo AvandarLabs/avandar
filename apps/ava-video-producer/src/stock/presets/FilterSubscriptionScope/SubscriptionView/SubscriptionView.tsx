@@ -21,13 +21,8 @@ const VIEW_STAGGER_FRAMES = 3;
 const VIEW_FRAMES = 25;
 
 /** One view retains the common denominator unless it subscribes. */
-export function SubscriptionView({
-  view,
-  index,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function SubscriptionView(props: Readonly<Props>): ReactNode {
+  const { view, index, input, frame, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const x = 48 + index * (864 / input.views.length),
     width = 864 / input.views.length - 18;
@@ -55,6 +50,7 @@ export function SubscriptionView({
     >
       <SubscriptionRecords
         view={view}
+        viewIndex={index}
         input={input}
         frame={frame}
         accent={accent}

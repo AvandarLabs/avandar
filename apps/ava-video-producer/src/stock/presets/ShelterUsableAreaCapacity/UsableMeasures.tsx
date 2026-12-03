@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCapacityFromFloorTiles } from "./getCapacityFromFloorTiles";
+import { ShelterCapacityCheckedLabel } from "./ShelterCapacityCheckedLabel";
 import type { Input } from "./ShelterUsableAreaCapacity.schema";
 import type { ReactNode } from "react";
 
@@ -13,15 +13,28 @@ export function UsableMeasures({ input, frame }: Readonly<Props>): ReactNode {
   const { usable } = getCapacityFromFloorTiles(input);
   return (
     <g data-usable-measures="" opacity={motion.reveal(frame, 108)}>
-      <LabelSlots
-        labels={[
-          [input.copy.usable, 60, 350, 330, 12, 3],
-          [String(usable), 410, 350, 70, 14, 1],
-          [input.copy.benchmark, 60, 445, 380, 12, 3],
-          [String(input.illustrativeAreaPerPlace), 60, 498, 350, 16, 1],
-          [input.copy.areaUnit, 60, 535, 380, 12, 3],
-        ]}
-      />
+      <g>
+        <ShelterCapacityCheckedLabel
+          slotId="copy.usable"
+          text={input.copy.usable}
+        />
+        <ShelterCapacityCheckedLabel
+          slotId="values.usable"
+          text={String(usable)}
+        />
+        <ShelterCapacityCheckedLabel
+          slotId="copy.benchmark"
+          text={input.copy.benchmark}
+        />
+        <ShelterCapacityCheckedLabel
+          slotId="illustrativeAreaPerPlace"
+          text={String(input.illustrativeAreaPerPlace)}
+        />
+        <ShelterCapacityCheckedLabel
+          slotId="copy.areaUnit"
+          text={input.copy.areaUnit}
+        />
+      </g>
     </g>
   );
 }

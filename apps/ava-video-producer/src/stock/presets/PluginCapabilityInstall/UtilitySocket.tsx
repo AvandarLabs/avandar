@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PluginCheckedText } from "./PluginCheckedText";
 import { UtilityModule } from "./UtilityModule";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
@@ -11,6 +11,24 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+/** Installed once the utility seats, deferred once declined, else empty. */
+function _getSocketStatusSlotId({
+  input,
+  frame,
+  installation,
+}: Readonly<{
+  input: Input;
+  frame: number;
+  installation: number;
+}>): string {
+  return installation === 1
+    ? "copy.installed"
+    : input.installation.choice === "defer" && frame >= 56
+      ? "copy.deferred"
+      : "copy.emptySocket";
+}
+
 /** A single utility approaches and enters only the authored install socket. */
 export function UtilitySocket({
   input,
@@ -25,12 +43,8 @@ export function UtilitySocket({
     input.installation.choice === "install"
       ? motion.ramp(frame, 56, motion.scale(34), motion.travel.easing)
       : 0;
-  const y = Motion.mix({
-    t: installation,
-    from: 78,
-    to: 197,
-  });
-  const status = _getSocketStatus({ input, frame, installation });
+  const y = Motion.mix({ t: installation, from: 78, to: 197 });
+  const statusSlotId = _getSocketStatusSlotId({ input, frame, installation });
   return (
     <g>
       <StockRect
@@ -50,26 +64,12 @@ export function UtilitySocket({
           opacity={motion.ramp(frame, 12, motion.scale(30))}
           data-installed-utility={installation === 1 ? "single" : undefined}
         >
-          <UtilityModule {...{ input, y, accent }} />
+          <UtilityModule y={y} accent={accent} />
         </g>
       ) : null}
-      <LabelSlots labels={[[status, 500, 317, 395, 12, 3]]} />
+      <g>
+        <PluginCheckedText slotId={statusSlotId} />
+      </g>
     </g>
   );
-}
-/** Installed once the utility seats, deferred once declined, else empty. */
-function _getSocketStatus({
-  input,
-  frame,
-  installation,
-}: Readonly<{
-  input: Input;
-  frame: number;
-  installation: number;
-}>): string {
-  return installation === 1
-    ? input.copy.installed
-    : input.installation.choice === "defer" && frame >= 56
-      ? input.copy.deferred
-      : input.copy.emptySocket;
 }

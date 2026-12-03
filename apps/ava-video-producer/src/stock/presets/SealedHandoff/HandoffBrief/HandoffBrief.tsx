@@ -1,8 +1,7 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SealedHandoffCheckedLabel } from "../SealedHandoffCheckedLabel";
 import { BriefLinePlaceholder } from "./BriefLinePlaceholder";
 import type { Input } from "../SealedHandoff.schema";
 import type { ReactNode } from "react";
@@ -34,19 +33,13 @@ export function HandoffBrief({ frame, input }: Readonly<Props>): ReactNode {
         fill={tokens.color.ground}
         stroke={tokens.color.line}
       />
-      {input.brief.map(({ id, line }, index) => {
+      {input.brief.map(({ id }, index) => {
         return (
           <g key={id} data-brief-line={id}>
             {input.showLabels ? (
-              <FitText
-                text={line}
-                x={36}
-                y={y + 24 + index * 48}
-                width={464}
-                fontSize={14}
-                maxLines={2}
-                normalizeWhitespace
-                breakLongWords
+              <SealedHandoffCheckedLabel
+                slotId={`brief.${index}.line`}
+                liveY={y + 24 + index * 48}
               />
             ) : (
               <BriefLinePlaceholder y={y} index={index} />

@@ -1,17 +1,22 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { useChartTextSlots } from "../../graphics-charts/useChartTextSlots";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
-import { Text } from "../../graphics-common/Text";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getStaggerCardsTextSlots } from "../../presets/StaggerCards/getStaggerCardsTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CardsFooter } from "./CardsFooter";
 import { StaggerCard } from "./StaggerCard";
-import { HEADING_SIZE } from "./StaggerCards.constants";
 import type { Props } from "./StaggerCards.types";
 import type { ReactNode } from "react";
 
 /** Renders the authored card study for StockGraphic at a given frame. */
 export function StaggerCards(props: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const { atomic, textSlots } = useChartTextSlots(
+    props.input,
+    getStaggerCardsTextSlots,
+  );
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { stroke, alpha, sketch } = tokens;
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -19,6 +24,7 @@ export function StaggerCards(props: Readonly<Props>): ReactNode {
   const drawing = {
     ...props,
     atomic,
+    textSlots,
     tokens,
     alpha,
     sketch,
@@ -28,20 +34,22 @@ export function StaggerCards(props: Readonly<Props>): ReactNode {
   };
   return (
     <g>
-      <Eyebrow>
+      <Eyebrow
+        slotContext={getChartSlot(textSlots, "displayCopy.staggeredAssembly")}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["stagger-cards"].staggeredAssembly,
         })}
       </Eyebrow>
-      <Text role="title" x={64} y={111} size={HEADING_SIZE}>
+      <ChartText slot={getChartSlot(textSlots, "heading")} role="title">
         {props.input.heading}
-      </Text>
+      </ChartText>
       {props.input.cards.map((card, cardIndex) => {
         return (
           <StaggerCard key={card.label} {...{ ...drawing, card, cardIndex }} />
         );
       })}
-      <CardsFooter />
+      <CardsFooter textSlots={textSlots} />
     </g>
   );
 }

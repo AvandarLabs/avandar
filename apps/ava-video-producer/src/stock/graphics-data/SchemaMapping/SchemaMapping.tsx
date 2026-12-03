@@ -1,11 +1,9 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
-import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Text } from "../../graphics-common/Text";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getSchemaMappingPanelPosition } from "../../presets/SchemaMapping/getSchemaMappingPanelLayout";
+import { getSchemaMappingStaticTextSlots } from "../../presets/SchemaMapping/getSchemaMappingStaticTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MappingRow } from "./MappingRow/MappingRow";
-import { CAPTION_Y, PANEL_WIDTH } from "./SchemaMapping.constants";
 import { SchemaPanel } from "./SchemaPanel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { SchemaMappingInput } from "../../presets/SchemaMapping/SchemaMapping.schema";
@@ -18,15 +16,10 @@ export function SchemaMapping({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { layout } = GraphicThemeHooks.useGraphicTokens();
-  const left = layout.graphic.margin;
-  const right = GRAPHIC_WIDTH - layout.graphic.margin - PANEL_WIDTH;
-  const copy = LEGACY_DISPLAY_COPY["schema-mapping"];
+  const { left, right, heading, caption } = useSchemaMappingLayout();
   return (
     <g>
-      <Eyebrow>
-        {getStockDisplayCopyFromDescriptor({ descriptor: copy.schemaMapping })}
-      </Eyebrow>
+      <Eyebrow slotContext={heading}>{heading.text}</Eyebrow>
       <SchemaPanel x={left} title={input.sourceLabel} frame={frame} index={0} />
       <SchemaPanel
         x={right}
@@ -50,11 +43,23 @@ export function SchemaMapping({
           />
         );
       })}
-      <Text role="note" x={GRAPHIC_WIDTH / 2} y={CAPTION_Y} anchor="middle">
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: copy.differentNamesExplicitConnections,
-        })}
+      <Text
+        role="note"
+        x={caption.x}
+        y={caption.y}
+        anchor="middle"
+        slotContext={caption}
+      >
+        {caption.text}
       </Text>
     </g>
   );
+}
+
+function useSchemaMappingLayout() {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const left = getSchemaMappingPanelPosition({ index: 0, theme });
+  const right = getSchemaMappingPanelPosition({ index: 1, theme });
+  const { heading, caption } = getSchemaMappingStaticTextSlots(theme);
+  return { left, right, heading, caption };
 }

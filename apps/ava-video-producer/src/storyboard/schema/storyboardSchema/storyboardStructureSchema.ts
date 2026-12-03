@@ -6,7 +6,7 @@ import {
   positiveFrames,
   text,
 } from "../primitives";
-import { shotSchema } from "../shotSchema";
+import { shotStructureSchema } from "../shotSchema/shotSchema";
 import { themeSchema } from "../themeSchema";
 
 const cueSchema = z.strictObject({
@@ -34,7 +34,7 @@ export const storyboardStructureSchema = z.strictObject({
     height: z.number().int().min(240).max(2160),
   }),
   theme: themeSchema.optional(),
-  shots: z.array(shotSchema).min(1).max(100),
+  shots: z.array(shotStructureSchema).min(1).max(100),
   narration: z.array(cueSchema).default([]),
   captions: z.boolean().default(true),
   narrationTrack: z

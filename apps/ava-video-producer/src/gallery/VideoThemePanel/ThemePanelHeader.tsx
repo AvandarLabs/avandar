@@ -1,34 +1,46 @@
+import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
+import { FitReportPanel } from "../../videoThemeEditor/FitReportPanel/FitReportPanel";
+import { useProposedCapabilityFixes } from "../../videoThemeEditor/FontFitStatus/capabilityIssues/useProposedCapabilityFixes";
+import { FontFitStatus } from "../../videoThemeEditor/FontFitStatus/FontFitStatus";
+import { useProposedFitFixes } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/useProposedFitFixes";
 import { ChangedOnDiskBanner } from "../../videoThemeEditor/ThemeBar/ChangedOnDiskBanner/ChangedOnDiskBanner";
 import { ThemeBar } from "../../videoThemeEditor/ThemeBar/ThemeBar";
+import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
+import type { VideoThemeIssue } from "../../videoTheme/videoTheme.types";
+import type { ProposedFitFixEvaluation } from "../../videoThemeEditor/FontFitStatus/proposedFitFixes/proposedFitFixes.types";
+import type {
+  ThemeDraft,
+  ThemeEditScope,
+} from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import type { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
 import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+const EMPTY_CAPABILITY_ISSUES: readonly VideoThemeIssue[] = [];
+
+type HeaderProps = Readonly<{
   gallery: ReturnType<typeof useGalleryVideoTheme>;
   barRef: RefObject<HTMLDivElement | null>;
   onReloadTheme: () => void;
 }>;
 
-/**
- * The theme bar, and the changed-on-disk banner when the theme file changed
- * under the draft.
- */
+type FitReportProps = Readonly<{
+  gallery: ReturnType<typeof useGalleryVideoTheme>;
+  scope: ThemeEditScope;
+  currentFitIssues: readonly FilmTextFitIssue[];
+  evaluateDraft?: (candidateDraft: ThemeDraft) => ProposedFitFixEvaluation;
+}>;
+
+/** The theme bar and changed-on-disk banner pinned above the editor toolbar. */
 export function ThemePanelHeader({
   gallery,
   barRef,
   onReloadTheme,
-}: Props): ReactNode {
+}: HeaderProps): ReactNode {
   return (
     <>
       <ThemeBar
-        themes={gallery.themes}
-        themeId={gallery.themeId}
-        isBuiltIn={gallery.isBuiltIn}
-        isDirty={gallery.isDirty}
-        hasIssues={gallery.hasIssues}
-        isChangedOnDisk={gallery.isChangedOnDisk}
-        status={gallery.status}
-        copyStatus={gallery.copyStatus}
+        {...gallery}
+        barRef={barRef}
         onSelectTheme={gallery.selectTheme}
         onSave={() => {
           return void gallery.save();
@@ -36,7 +48,6 @@ export function ThemePanelHeader({
         onSaveAsNew={gallery.saveAsNew}
         onDiscard={gallery.discard}
         onReloadTheme={onReloadTheme}
-        barRef={barRef}
         onCopyJson={() => {
           return void gallery.copyThemeJson();
         }}
@@ -49,5 +60,58 @@ export function ThemePanelHeader({
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Current-item text-fit diagnostics, save warning, and background catalog
+ * summary rendered unpinned below the sticky theme header so alerts never clip.
+ */
+export function ThemePanelFitReport({
+  gallery,
+  scope,
+  currentFitIssues,
+  evaluateDraft,
+}: FitReportProps): ReactNode {
+  const catalogReport = useCatalogFitReport({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.validDraft,
+    hasCapabilityIssues: gallery.hasIssues,
+  });
+  const savePolicy = FontFitStatus.getThemeSavePolicy({
+    hasCapabilityIssues: gallery.hasIssues,
+    currentItemFitIssues: currentFitIssues,
+    catalogFailedCount: catalogReport.failed,
+  });
+  const capabilityIssues = gallery.draftIssues ?? EMPTY_CAPABILITY_ISSUES;
+  const capabilityScope = gallery.draftIssueScope ?? scope;
+  const capabilityFixes = useProposedCapabilityFixes({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.draft,
+    scope: capabilityScope,
+    issues: capabilityIssues,
+  });
+  const proposedFixes = useProposedFitFixes({
+    library: gallery.library,
+    themeId: gallery.themeId,
+    draft: gallery.draft,
+    scope,
+    issues: currentFitIssues,
+    evaluateDraft,
+  });
+  return (
+    <FitReportPanel
+      currentFitIssues={currentFitIssues}
+      capabilityIssues={capabilityIssues}
+      catalogReport={catalogReport}
+      savePolicy={savePolicy}
+      proposedFixes={proposedFixes}
+      capabilityFixes={capabilityFixes}
+      onApplyFix={(fix) => {
+        gallery.setDraft(fix.draft);
+      }}
+    />
   );
 }

@@ -7,6 +7,7 @@ import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
 const MARK_FRAMES = 2;
+
 type Props = {
   input: Input;
   frame: number;
@@ -15,17 +16,13 @@ type Props = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   group: (readonly PickerValueGroup[])[number];
+  groupIndex: number;
 };
+
 /** Keeps frequency marks inside their keyed counting bay. */
-export function PickerFrequencyBay({
-  input,
-  frame,
-  accent,
-  tokens,
-  scales,
-  motion,
-  group,
-}: Readonly<Props>): ReactNode {
+export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent, tokens, scales, motion, group, groupIndex } =
+    props;
   return (
     <g key={String(group.value)} data-mode-group={String(group.value)}>
       <StockRect
@@ -38,7 +35,13 @@ export function PickerFrequencyBay({
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <PickerModeGroupsLabels {...{ frame, motion, group, input }} />
+      <PickerModeGroupsLabels
+        frame={frame}
+        motion={motion}
+        group={group}
+        groupIndex={groupIndex}
+        input={input}
+      />
       {Array.from({ length: group.count }, (_, index) => {
         return (
           // prettier-ignore

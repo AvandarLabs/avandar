@@ -86,6 +86,7 @@ export function ScopeTopic({
       frame={frame}
       accent={accent}
       topic={topic}
+      index={index}
       showExcluded={showExcluded}
       x={x}
       y={y}

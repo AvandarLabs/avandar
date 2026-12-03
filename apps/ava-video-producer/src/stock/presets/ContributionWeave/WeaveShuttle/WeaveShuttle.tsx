@@ -21,28 +21,29 @@ type PatternOptions = {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
 
+type ShuttleBandRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+type ShuttleEndRect = ShuttleBandRect & { fill: string };
+
+type ShuttleCrossingProps = {
+  row: Readonly<Props>["index"];
+  weft: Readonly<Props>["contributor"];
+  input: Readonly<Props>["input"];
+  id: Readonly<Props>["id"];
+  y: number;
+};
+
 type PatternResult = {
   pattern: string;
   clipId: string;
-  band: { x: number; y: number; width: number; height: number };
-  end: { x: number; y: number; width: number; height: number; fill: string };
-  label: {
-    text: Readonly<Props>["contributor"]["label"];
-    x: number;
-    y: number;
-    width: number;
-    fontSize: 12;
-    maxLines: number;
-    breakLongWords: boolean;
-    normalizeWhitespace: boolean;
-  };
-  crossingProps: {
-    row: Readonly<Props>["index"];
-    weft: Readonly<Props>["contributor"];
-    input: Readonly<Props>["input"];
-    id: Readonly<Props>["id"];
-    y: number;
-  };
+  band: ShuttleBandRect;
+  end: ShuttleEndRect;
+  crossingProps: ShuttleCrossingProps;
 };
 
 /** Frames one shuttle pass takes, which also spaces the passes. */
@@ -71,18 +72,8 @@ function _getWeaveShuttlePatternState({
   const clipId = `${id}-shuttle-${index}`;
   const band = { x: 330, y: y - 24, width: 530 * progress, height: 48 };
   const end = { x: 300, y: y - 24, width: 30, height: 48, fill: pattern };
-  const label = {
-    text: contributor.label,
-    x: 40,
-    y: y - 3,
-    width: 240,
-    fontSize: 12 as const,
-    maxLines: 3,
-    breakLongWords: true,
-    normalizeWhitespace: true,
-  };
   const crossingProps = { row: index, weft: contributor, input, id, y };
-  return { pattern, clipId, band, end, label, crossingProps };
+  return { pattern, clipId, band, end, crossingProps };
 }
 
 /** A single clipped shuttle pass reveals alternating over-under patches. */
@@ -94,7 +85,7 @@ export function WeaveShuttle({
   id,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { pattern, clipId, band, end, label, crossingProps } =
+  const { pattern, clipId, band, end, crossingProps } =
     _getWeaveShuttlePatternState({
       contributor,
       index,
@@ -119,7 +110,7 @@ export function WeaveShuttle({
         clipId={clipId}
         band={band}
         end={end}
-        label={label}
+        labelSlotId={`weft.${index}.label`}
         crossingProps={crossingProps}
       />
     </g>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { getConservativeWidthFromText } from "../../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SharedReadingCircles } from "../../SharedReadingCircles";
 import { sharedReadingCirclesContract as contract } from "../../SharedReadingCircles.contract";
 import {
@@ -187,20 +187,17 @@ function _getReaderKeyBounds({
   segment: string;
   key: string;
 }): Bounds {
-  const keyText = segment.match(
-    new RegExp(
-      `<text aria-label="${key}" x="([-.\\d]+)" y="([-.\\d]+)"[^>]*font-size="([-.\\d]+)"`,
-    ),
-  );
-  assert.ok(keyText);
-  const x = Number(keyText[1]);
-  const y = Number(keyText[2]);
-  const fontSize = Number(keyText[3]);
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+    segment,
+  ).find((entry) => {
+    return entry.ariaLabel === key;
+  });
+  assert.ok(envelope);
   return {
-    left: x,
-    right: x + getConservativeWidthFromText({ text: key, fontSize }),
-    top: y - fontSize,
-    bottom: y + fontSize / 4,
+    left: envelope.left,
+    right: envelope.right,
+    top: envelope.top,
+    bottom: envelope.bottom,
   };
 }
 function _getReaderBounds({

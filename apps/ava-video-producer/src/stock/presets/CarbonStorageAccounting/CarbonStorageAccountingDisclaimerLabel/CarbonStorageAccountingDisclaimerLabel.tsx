@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { CarbonCheckedFitText } from "../CarbonCheckedFitText";
 import type { CarbonStorageAccounting } from "../CarbonStorageAccounting";
 import type { ReactNode } from "react";
 
@@ -8,18 +8,7 @@ type Props = {
 
 /** Renders the disclaimer label with authored geometry. */
 export function CarbonStorageAccountingDisclaimerLabel({
-  input,
+  input: _input,
 }: Readonly<Props>): ReactNode {
-  return (
-    <FitText
-      text={input.copy.disclaimer}
-      x={50}
-      y={585}
-      width={870}
-      fontSize={12}
-      maxLines={1}
-      breakLongWords
-      normalizeWhitespace
-    />
-  );
+  return <CarbonCheckedFitText slotId="copy.disclaimer" />;
 }

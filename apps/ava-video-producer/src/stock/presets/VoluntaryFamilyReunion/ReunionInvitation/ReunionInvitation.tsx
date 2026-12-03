@@ -1,5 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { StockRect } from "../../../primitives/StockRect";
+import { ReunionCheckedLabel } from "../ReunionCheckedLabel";
 import { ReunionAcceptance } from "./ReunionAcceptance";
 import { useReunionInvitationPresentation } from "./useReunionInvitationPresentation";
 import type { Input } from "../VoluntaryFamilyReunion.schema.ts";
@@ -31,15 +31,9 @@ export function ReunionInvitation(props: Readonly<Props>): ReactNode {
           presentation.accepted ? props.accent : presentation.tokens.color.line
         }
       />
-      <FitText
+      <ReunionCheckedLabel
+        slotId={`invitations.${props.groupIndex}.heading`}
         text={props.input.invitationLabels.heading}
-        x={presentation.x + 14}
-        y={216}
-        width={192}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
       />
       {presentation.accepted ? (
         <ReunionAcceptance {...presentation} />

@@ -1,5 +1,5 @@
-import { Text } from "../../../graphics-common/Text";
 import { StockRect } from "../../../primitives/StockRect";
+import { ClassroomDayPresenceCheckedText } from "../ClassroomDayPresenceCheckedText";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ClassroomDayPresence.schema";
 import type { ReactNode } from "react";
@@ -24,6 +24,7 @@ type DeskResult = {
 
 type Props = {
   desk: Readonly<ParentProps>["desk"];
+  learnerIndex: number;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   unknown: number;
@@ -35,14 +36,12 @@ export function DeskTopAndUnknownMarker(options: Readonly<Props>): ReactNode {
     <>
       {options.unknown > 0 ? (
         <g data-unknown-marker={options.desk.id} opacity={options.unknown}>
-          <Text
-            x={options.desk.x}
-            y={options.desk.y - 8}
-            anchor="middle"
+          <ClassroomDayPresenceCheckedText
+            slotId={`learners.${options.learnerIndex}.unknown`}
             fill={options.tokens.color.highlight}
           >
             ?
-          </Text>
+          </ClassroomDayPresenceCheckedText>
         </g>
       ) : undefined}
       <StockRect

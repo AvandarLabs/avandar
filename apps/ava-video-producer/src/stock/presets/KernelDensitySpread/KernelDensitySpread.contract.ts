@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getKernelDensitySpreadTextSlots } from "./getKernelDensitySpreadTextSlots";
 import { controls } from "./KernelDensitySpread.controls";
 import { DEFAULT_INPUT, fixtures } from "./KernelDensitySpread.fixtures";
 import {
@@ -20,6 +22,10 @@ export const kernelDensitySpreadContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getKernelDensitySpreadTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

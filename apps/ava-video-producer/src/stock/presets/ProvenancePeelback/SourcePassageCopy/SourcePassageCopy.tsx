@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   source: Input["sources"][number];
+  sourceIndex: number;
   selected: boolean;
   showLocators: boolean;
   height: number;

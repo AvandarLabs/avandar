@@ -1,45 +1,39 @@
 import { StockRect } from "../../../primitives/StockRect";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getJoinRowLayoutFromInputAndFrame } from "../getJoinRowLayoutFromInputAndFrame";
 import type { Input } from "../KeyedRowZipper.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   side: "left" | "right";
-  isContext: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["isContext"];
   row: Input["leftRows"][number];
-  x: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["x"];
-  y: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["y"];
-  height: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>["height"];
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  layout: ReturnType<typeof getJoinRowLayoutFromInputAndFrame>;
   accent: string;
 };
 
 /** Renders the side with authored geometry. */
 export function JoinRowSurface({
   side,
-  isContext,
   row,
-  x,
-  y,
-  height,
-  scales,
-  tokens,
+  layout,
   accent,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <StockRect
       data-side={side}
-      data-result-key={side === "left" && !isContext ? row.key : undefined}
-      data-context-key={isContext ? row.key : undefined}
-      x={x}
-      y={y}
+      data-result-key={
+        side === "left" && !layout.isContext ? row.key : undefined
+      }
+      data-context-key={layout.isContext ? row.key : undefined}
+      x={layout.x}
+      y={layout.y}
       width={416}
-      height={height}
+      height={layout.height}
       rx={scales.corner(tokens.corner.chip)}
       fill={tokens.color.surface}
-      stroke={isContext ? tokens.color.line : accent}
+      stroke={layout.isContext ? tokens.color.line : accent}
     />
   );
 }

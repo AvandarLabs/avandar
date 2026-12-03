@@ -1,7 +1,6 @@
-import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PluginCheckedText } from "./PluginCheckedText";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 
@@ -21,7 +20,6 @@ export function RetainedRecord({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const y = 153 + index * 48;
-  const category = input.categories.find(propEq("id", record.categoryId))!;
   return (
     <g data-source-record={record.id} data-source-category={record.categoryId}>
       <StockRect
@@ -35,9 +33,13 @@ export function RetainedRecord({
       />
       <circle cx={53} cy={y + 14} r={3} fill={accent} />
       {input.showRecordIds ? (
-        <LabelSlots labels={[[record.id, 63, y + 12, 180, 12, 3]]} />
+        <g>
+          <PluginCheckedText slotId={`records.${index}.id`} />
+        </g>
       ) : null}
-      <LabelSlots labels={[[category.label, 250, y + 12, 205, 12, 3]]} />
+      <g>
+        <PluginCheckedText slotId={`records.${index}.categoryLabel`} />
+      </g>
     </g>
   );
 }

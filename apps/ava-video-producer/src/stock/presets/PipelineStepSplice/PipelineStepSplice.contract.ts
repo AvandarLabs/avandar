@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPipelineStepSpliceTextSlots } from "./getPipelineStepSpliceTextSlots/getPipelineStepSpliceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PipelineStepSplice.fixtures";
 import {
   METADATA,
@@ -15,6 +17,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
 export const pipelineStepSpliceContract = {
   id: "pipeline-step-splice",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPipelineStepSpliceTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

@@ -1,5 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClusterCheckedFitLabel } from "../ClusterCheckedFitLabel";
+import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
 import { BinLabel } from "./BinLabel";
 import type { Input } from "../ClusterEpicurveLink.schema";
 import type { ReactNode } from "react";
@@ -11,19 +12,26 @@ export function HistogramLabels({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
       {input.timeBins.map((bin, index) => {
-        return <BinLabel key={bin.id} label={bin.label} index={index} />;
+        return <BinLabel key={bin.id} index={index} />;
       })}
-      <text
-        x={620}
-        y={84}
+      <ClusterCheckedRawText
+        slotId="copy.unknownMarker"
         fill={tokens.color.textMuted}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
       >
-        ?
-      </text>
-      <LabelSlots labels={[[input.copy.unknown, 640, 84, 290, 12, 4]]} />
+        <text
+          x={620}
+          y={84}
+          fill={tokens.color.textMuted}
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+        >
+          ?
+        </text>
+      </ClusterCheckedRawText>
+      <g>
+        <ClusterCheckedFitLabel slotId="copy.unknown" />
+      </g>
     </g>
   );
 }

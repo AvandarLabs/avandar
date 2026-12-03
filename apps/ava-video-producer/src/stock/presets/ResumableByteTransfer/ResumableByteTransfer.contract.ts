@@ -1,3 +1,5 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getByteTransferTextSlots } from "./getByteTransferTextSlots";
 import { controls } from "./ResumableByteTransfer.controls";
 import { DEFAULT_INPUT, fixtures } from "./ResumableByteTransfer.fixtures";
 import { METADATA } from "./ResumableByteTransfer.metadata";
@@ -16,6 +18,10 @@ export const resumableByteTransferContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getByteTransferTextSlots,
+  }),
   jsonSchema,
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

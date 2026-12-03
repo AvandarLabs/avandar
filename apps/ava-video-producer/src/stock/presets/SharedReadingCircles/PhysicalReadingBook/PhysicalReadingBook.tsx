@@ -1,5 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { SceneText } from "../SceneText";
+import { ReadingCheckedLabel } from "../ReadingCheckedLabel";
 import { ReadingBookCover } from "./ReadingBookCover";
 import { ReadingBookPageTurn } from "./ReadingBookPageTurn";
 import { usePhysicalReadingBookPresentation } from "./usePhysicalReadingBookPresentation";
@@ -42,10 +42,10 @@ export function PhysicalReadingBook(props: Readonly<Props>): ReactNode {
             fill={presentation.tokens.color.surface}
             stroke={props.accent}
           />
-          <SceneText
-            text={String(props.groupIndex + 1)}
-            anchor="middle"
-            slot={[0, 4, 18, 12, 1]}
+          <ReadingCheckedLabel
+            slotId={`readingGroups.${props.groupIndex}.bookKey`}
+            x={0}
+            y={4}
           />
         </g>
       </g>

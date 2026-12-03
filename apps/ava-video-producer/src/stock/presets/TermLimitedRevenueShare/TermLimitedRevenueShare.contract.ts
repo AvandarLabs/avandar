@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getTermLimitedRevenueShareTextSlots } from "./getTermLimitedRevenueShareTextSlots/getTermLimitedRevenueShareTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./TermLimitedRevenueShare.fixtures";
 import {
   METADATA,
@@ -28,4 +30,8 @@ export const termLimitedRevenueShareContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getTermLimitedRevenueShareTextSlots,
+  }),
 } satisfies StockContract<Input>;

@@ -264,7 +264,12 @@ test("dense late and long numeric glyphs avoid the actual review-bracket strokes
             item.ariaLabel === input.values.at(-1))
         );
       });
-      assert.ok(glyphs.length >= 32);
+      assert.ok(glyphs.length >= 2);
+      assert.ok(
+        glyphs.reduce((sum, glyph) => {
+          return sum + (glyph.text ?? "").length;
+        }, 0) >= 32,
+      );
       _getBracketStrokes(markup).forEach((stroke) => {
         return glyphs.forEach((glyph) => {
           return assert.equal(
@@ -313,7 +318,12 @@ test("moving cell stroke shields use the configured graphic background", () => {
     glyphs = paint.filter((item) => {
       return item.kind === "text" && item.ariaLabel === input.values.at(-1);
     });
-  assert.ok(glyphs.length >= 16);
+  assert.ok(glyphs.length >= 1);
+  assert.ok(
+    glyphs.reduce((sum, glyph) => {
+      return sum + (glyph.text ?? "").length;
+    }, 0) >= 16,
+  );
   glyphs.forEach((glyph) => {
     return assert.ok(
       paint.some((backing) => {

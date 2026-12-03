@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   crate: CustodyLaneProps["crate"];
+  crateIndex: number;
   x: number;
   y: number;
   accent: string;
@@ -13,6 +14,7 @@ type Props = {
 /** The container itself, with its identity ribbon when shown. */
 export function MovingContainer({
   crate,
+  crateIndex,
   x,
   y,
   accent,
@@ -28,7 +30,7 @@ export function MovingContainer({
         color={accent}
       />
       {showIdentity ? (
-        <SceneLabel text={crate.id} x={22} y={-5} width={185} lines={2} />
+        <SceneLabel slotId={`crates.${crateIndex}.id`} />
       ) : undefined}
     </g>
   );

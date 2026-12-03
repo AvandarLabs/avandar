@@ -1,6 +1,6 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheRequestCards } from "./CacheRequestCards";
 import { CacheRequestRoutes } from "./CacheRequestRoutes/CacheRequestRoutes";
+import { CacheSetNotation } from "./CacheSetNotation";
 import { MissingCacheColumns } from "./MissingCacheColumns";
 import type { getCacheSceneFromFrame } from "./getCacheSceneFromFrame";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
@@ -21,7 +21,6 @@ export function CacheRequests({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { text } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
       <CacheRequestCards input={input} frame={frame} accent={accent} />
@@ -35,17 +34,7 @@ export function CacheRequests({
         <MissingCacheColumns input={input} missingIds={scene.missingIds} />
       ) : undefined}
       {input.showSetNotation ? (
-        <text
-          data-set-notation="true"
-          x={60}
-          y={32}
-          fill={accent}
-          fontSize={text.graphic.label.fontSize}
-          fontFamily={text.graphic.label.fontFamily}
-          fontWeight={text.graphic.label.fontWeight}
-        >
-          {frame < 61 ? "R₁ ⊆ C" : frame < 106 ? "R₂ ∖ C" : "C ∪ R₂"}
-        </text>
+        <CacheSetNotation frame={frame} accent={accent} />
       ) : undefined}
     </g>
   );

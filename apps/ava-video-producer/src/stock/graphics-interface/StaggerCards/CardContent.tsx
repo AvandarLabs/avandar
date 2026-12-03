@@ -1,28 +1,36 @@
-import { Text } from "../../graphics-common/Text";
-import { CARD_LABEL_SIZE } from "./StaggerCards.constants";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import type { CardCompletionData } from "./StaggerCards.types";
 import type { ReactNode } from "react";
 
 type Props = CardCompletionData;
 
 /** Renders the card content layer for StaggerCards. */
-export function CardContent(props: Readonly<Props>): ReactNode {
+export function CardContent({
+  textSlots,
+  cardIndex,
+  card,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="pill" x={props.x + 239} y={props.y + 43} anchor="end">
-        0{props.cardIndex + 1}
-      </Text>
-      <Text
-        role="title"
-        x={props.x + 22}
-        y={props.y + 99}
-        size={CARD_LABEL_SIZE}
+      <ChartText
+        slot={getChartSlot(textSlots, `cards.${cardIndex}.number`)}
+        role="pill"
       >
-        {props.card.label}
-      </Text>
-      <Text role="secondary" x={props.x + 22} y={props.y + 130}>
-        {props.card.detail}
-      </Text>
+        0{cardIndex + 1}
+      </ChartText>
+      <ChartText
+        slot={getChartSlot(textSlots, `cards.${cardIndex}.label`)}
+        role="title"
+      >
+        {card.label}
+      </ChartText>
+      <ChartText
+        slot={getChartSlot(textSlots, `cards.${cardIndex}.detail`)}
+        role="secondary"
+      >
+        {card.detail}
+      </ChartText>
     </>
   );
 }

@@ -1,10 +1,21 @@
 import type { ReceivedThemeAcknowledgement } from "../ThemeExportState/ThemeExportState";
 import type { RefObject } from "react";
-/** Replies scoped to the film whose iframe produced them. */
-export type PlayerReplies = Readonly<{
+
+/** Identity tuple tying a draft preview and export to one revision. */
+export type DraftRevisionIdentity = {
+  requestKey: string;
+  themeHash: string;
+  filmFontSignature?: string;
+};
+
+/** Replies and revision-scoped acknowledgement state for one film iframe. */
+export type PlayerReplies = {
   id: string;
-  acknowledgement?: ReceivedThemeAcknowledgement;
-  paths: readonly string[];
-}>;
+  currentRevision: DraftRevisionIdentity;
+  lastValidRevision?: DraftRevisionIdentity;
+  currentAcknowledgement?: ReceivedThemeAcknowledgement;
+  paths: string[];
+};
+
 /** Ref to the live same-origin film player. */
 export type Player = RefObject<HTMLIFrameElement | null>;

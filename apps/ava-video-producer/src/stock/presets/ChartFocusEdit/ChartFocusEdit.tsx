@@ -1,8 +1,10 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartCategory } from "./ChartCategory/ChartCategory";
 import { ChartHeadings } from "./ChartHeadings";
 import { ChartScale } from "./ChartScale/ChartScale";
+import { ChartUnitLabel } from "./ChartUnitLabel";
+import { getChartFocusEditTextSlots } from "./getChartFocusEditTextSlots/getChartFocusEditTextSlots";
 import { RefinementMotion } from "./RefinementMotion";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ChartFocusEdit.schema";
@@ -17,37 +19,33 @@ export function ChartFocusEdit({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const refinement = RefinementMotion.getRefinementFromFrame({ frame, motion });
+  const slots = getChartFocusEditTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   return (
-    <g data-axis-maximum={input.axisMaximum}>
-      <ChartHeadings input={input} frame={frame} accent={accent} />
-      <ChartScale axisMaximum={input.axisMaximum} refinement={refinement} />
-      {input.categories.map((category, index) => {
-        return (
-          <ChartCategory
-            key={category.id}
-            category={category}
-            index={index}
-            input={input}
-            frame={frame}
-            accent={accent}
-          />
-        );
-      })}
-      <FitText
-        text={input.unitLabel}
-        x={544}
-        y={582}
-        width={600}
-        fontSize={14}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
-        anchor="middle"
-        color={tokens.color.textMuted}
-      />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g data-axis-maximum={input.axisMaximum}>
+        <ChartHeadings input={input} frame={frame} accent={accent} />
+        <ChartScale axisMaximum={input.axisMaximum} refinement={refinement} />
+        {input.categories.map((category, index) => {
+          return (
+            <ChartCategory
+              key={category.id}
+              category={category}
+              index={index}
+              input={input}
+              frame={frame}
+              accent={accent}
+            />
+          );
+        })}
+        <ChartUnitLabel unitLabel={input.unitLabel} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

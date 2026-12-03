@@ -2,7 +2,12 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { excludeUndefinedShallow, omit, propEq } from "@avandar/utils";
+import {
+  excludeUndefinedShallow,
+  omit,
+  propEq,
+  valNotEq,
+} from "@avandar/utils";
 import { z } from "zod";
 import { STARTER_VIDEO_THEME_ID } from "../../../src/compositions/StarterVideoTheme/makeStarterVideoThemeSourceFromItemId/makeStarterVideoThemeSourceFromItemId";
 import { createContinuityPlanFromOptions } from "../../../src/continuity/continuityAppearance/continuityAppearance";
@@ -12,12 +17,18 @@ import {
   HELPER_CANVAS,
   HelperFilmIds,
 } from "../../../src/gallery/HelperGallery/HelperFilmIds";
-import { storyboardSchema } from "../../../src/storyboard/schema/schema";
+import { assertTextFitReport } from "../../../src/showcase/textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../../../src/showcase/textFit/getFilmTextFitReport";
+import {
+  makeStoryboardSchemaFromOptions,
+  storyboardStructureSchema,
+} from "../../../src/storyboard/schema/storyboardSchema/storyboardSchema";
 import { StoryboardTimeline } from "../../../src/storyboard/schema/StoryboardTimeline";
 import {
   VIDEO_THEME_SLUG_PATTERN,
   videoThemePatchSchema,
 } from "../../../src/videoTheme/VideoThemeSchemas/VideoThemeSchemas";
+import { VideoThemeSnapshots } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
   buildStockContracts,
   type StockContractGeneration,
@@ -89,6 +100,7 @@ const optionsSchema = z.strictObject({
     .strictObject({
       id: z.string().regex(VIDEO_THEME_SLUG_PATTERN),
       patch: videoThemePatchSchema.optional(),
+      expectedTypographySignature: z.string().min(1).max(128).optional(),
     })
     .optional(),
 }) satisfies z.ZodType;
@@ -125,17 +137,14 @@ async function _loadHelperFilm({
   if (!helper) {
     return undefined;
   }
-  if (
-    Object.keys(options).some((key) => {
-      return key !== "theme";
-    })
-  ) {
+  if (Object.keys(options).some(valNotEq("theme"))) {
     throw new Error("Helper previews accept only a theme");
   }
   return {
     id,
     theme: await loadVideoThemeSnapshot({
       request: options.theme ?? { id: "classic" },
+      options: { overrideIds: [helper.id] },
     }),
     kind: "helper",
     helper: helper.id,
@@ -190,6 +199,7 @@ async function _loadBaseFilm({
   return {
     theme: await loadVideoThemeSnapshot({
       request: options.theme ?? { id: defaultThemeId },
+      options: { overrideIds: [id] },
     }),
     id,
     fps: 30,
@@ -244,11 +254,11 @@ function _loadStockFilm({
   contracts: StockContractGeneration;
   options: FilmOptions;
 }>): Film {
-  const { STOCK_FPS, stockRequestSchema } = contracts;
+  const { STOCK_FPS, stockRequestStructureSchema } = contracts;
   const film: Film = _freezeSnapshot({
     ...base,
     kind: "stock",
-    ...stockRequestSchema.parse({
+    ...stockRequestStructureSchema.parse({
       preset: stock.id,
       ...excludeUndefinedShallow(omit(options, ["captions", "theme"])),
     }),
@@ -259,6 +269,9 @@ function _loadStockFilm({
     delivery: { width: 1280, height: 800 },
     source: "apps/ava-video-producer/src/stock/StockGraphic/StockGraphic.tsx",
   });
+  assertTextFitReport(
+    getFilmTextFitReport({ film, revision: contracts.sourceHash }),
+  );
   stockGenerations.set(film, contracts);
   return film;
 }
@@ -285,6 +298,48 @@ async function _loadCompositionFilm({
     source: `apps/ava-video-producer/src/compositions/${id === "title-study" ? "TitleStudy" : "MotionLab"}.tsx`,
   };
 }
+type BuildStoryboardFilmOptions = {
+  base: BaseFilm;
+  id: string;
+  source: string;
+  configuredPlan: ReturnType<typeof storyboardStructureSchema.parse>;
+};
+
+function _buildAndVerifyStoryboardFilm({
+  base,
+  id,
+  source,
+  configuredPlan,
+}: Readonly<BuildStoryboardFilmOptions>): Film {
+  const film: Film = {
+    ...base,
+    kind: "storyboard",
+    plan: configuredPlan,
+    // The film keeps the authored plan; FilmComposition applies the theme,
+    // whose camera preset can lengthen beats.
+    frames: StoryboardTimeline.durationInFrames(
+      ContinuityThemePlans.fromVideoThemeSnapshot({
+        plan: configuredPlan,
+        snapshot: base.theme,
+        overrideIds: [id],
+      }),
+    ),
+    fps: configuredPlan.fps,
+    width: configuredPlan.width,
+    height: configuredPlan.height,
+    delivery: configuredPlan.delivery,
+    loop: configuredPlan.purpose === "loop",
+    source: `apps/ava-video-producer/${source}`,
+  };
+  assertTextFitReport(getFilmTextFitReport({ film, revision: source }));
+  makeStoryboardSchemaFromOptions({
+    themeSource: VideoThemeSnapshots.toSource({
+      snapshot: base.theme,
+      overrideIds: [id],
+    }),
+  }).parse(configuredPlan);
+  return film;
+}
 /** A storyboard film, with a continuity film's options applied to its shots. */
 async function _loadStoryboardFilm({
   base,
@@ -301,7 +356,7 @@ async function _loadStoryboardFilm({
     throw new Error("Unknown showcase film");
   }
   const source = `storyboards/${PLANS[id]}.json`;
-  const plan = storyboardSchema.parse(
+  const plan = storyboardStructureSchema.parse(
     JSON.parse(await fs.readFile(path.join(appRoot, source), "utf8")),
   );
   const configuredPlan = isContinuity
@@ -310,26 +365,7 @@ async function _loadStoryboardFilm({
         raw: _renderOptions(options),
       })
     : plan;
-  return {
-    ...base,
-    kind: "storyboard",
-    plan: configuredPlan,
-    // The film keeps the authored plan; FilmComposition applies the theme,
-    // whose camera preset can lengthen beats.
-    frames: StoryboardTimeline.durationInFrames(
-      ContinuityThemePlans.fromVideoThemeSnapshot({
-        plan: configuredPlan,
-        snapshot: base.theme,
-        overrideIds: [id],
-      }),
-    ),
-    fps: plan.fps,
-    width: plan.width,
-    height: plan.height,
-    delivery: plan.delivery,
-    loop: plan.purpose === "loop",
-    source: `apps/ava-video-producer/${source}`,
-  };
+  return _buildAndVerifyStoryboardFilm({ base, id, source, configuredPlan });
 }
 /**
  * Read current authored inputs and reject unknown IDs or unsupported options.

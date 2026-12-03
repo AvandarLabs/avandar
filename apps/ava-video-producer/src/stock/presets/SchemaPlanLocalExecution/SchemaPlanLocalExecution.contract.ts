@@ -1,3 +1,5 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSchemaPlanLocalExecutionTextSlots } from "./getSchemaPlanLocalExecutionTextSlots/getSchemaPlanLocalExecutionTextSlots";
 import { controls } from "./SchemaPlanLocalExecution.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./SchemaPlanLocalExecution.fixtures";
 import { METADATA } from "./SchemaPlanLocalExecution.metadata";
@@ -11,6 +13,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract. */
 export const schemaPlanLocalExecutionContract = {
   id: "schema-plan-local-execution",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSchemaPlanLocalExecutionTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

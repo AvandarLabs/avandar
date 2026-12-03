@@ -1,4 +1,3 @@
-import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ComputeCapacityConsolidation.schema";
@@ -11,33 +10,15 @@ export function ComputeSummary({ input, frame }: Readonly<Props>): ReactNode {
   const total = input.jobs.reduce((sum, job) => {
     return sum + job.cpuHours;
   }, 0);
-  const occupied = new Set(input.jobs.map(prop("finalHostId"))).size;
   return (
     <g>
       <g data-work="total" data-quantity={total}>
-        <SceneLabel
-          text={`${input.copy.work}: ${total} ${input.copy.unit}`}
-          x={55}
-          y={532}
-          width={425}
-        />
+        <SceneLabel slotId="summary.work" />
       </g>
       <g opacity={motion.reveal(frame, 108)}>
-        <SceneLabel
-          text={`${input.copy.occupied}: ${occupied} · ${input.copy[input.emptyHostState]}: ${input.hosts.length - occupied}`}
-          x={500}
-          y={532}
-          width={410}
-          lines={4}
-        />
+        <SceneLabel slotId="summary.occupied" />
       </g>
-      <SceneLabel
-        text={input.copy.disclaimer}
-        x={55}
-        y={592}
-        width={850}
-        lines={1}
-      />
+      <SceneLabel slotId="copy.disclaimer" />
     </g>
   );
 }

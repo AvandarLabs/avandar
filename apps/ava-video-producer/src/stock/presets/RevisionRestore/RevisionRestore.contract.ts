@@ -1,3 +1,5 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getRevisionRestoreTextSlots } from "./getRevisionRestoreTextSlots/getRevisionRestoreTextSlots";
 import { CONTROLS } from "./RevisionRestore.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./RevisionRestore.fixtures";
 import { METADATA } from "./RevisionRestore.metadata";
@@ -22,6 +24,10 @@ export const revisionRestoreContract = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getRevisionRestoreTextSlots,
+  }),
   defaultTextPaths: [
     ["revisions", 0, "label"],
     ["revisions", 0, "content", 0],

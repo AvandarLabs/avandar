@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
 
@@ -12,6 +13,7 @@ type ParentProps = {
 
 type Props = {
   input: Readonly<ParentProps>["input"];
+  index: number;
   source: Readonly<ParentProps>["input"]["sourceRows"][number] | undefined;
   y: number;
   isApplied: boolean;
@@ -20,6 +22,9 @@ type Props = {
 
 /** Renders the refresh outcome label in authored paint order. */
 export function RefreshOutcomeLabel(options: Readonly<Props>): ReactNode {
+  const outcomeSlot = useStockWrappedTextSlot(
+    `records.${options.index}.outcome`,
+  );
   return (
     <>
       {options.isApplied ? (
@@ -38,6 +43,7 @@ export function RefreshOutcomeLabel(options: Readonly<Props>): ReactNode {
               3,
             ],
           ]}
+          slotContexts={[outcomeSlot]}
         />
       ) : null}
     </>

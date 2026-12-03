@@ -1,9 +1,9 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSocketPointFromIndex } from "../getSocketPointFromIndex";
 import { LeaseCollar } from "../LeaseCollar";
 import { EXPIRY_CUE } from "../leaseShape";
+import { LeaseParticipantLabel } from "./LeaseParticipantLabel";
 import { SocketRing } from "./SocketRing";
 import type { Input } from "../ExpiringLease.schema";
 import type { ReactNode } from "react";
@@ -15,34 +15,11 @@ type Props = {
   frame: number;
   accent: string;
 };
-const LABEL = {
-  y: 100,
-  width: 170,
-  fontSize: 12 as const,
-  maxLines: 3,
-  anchor: "middle" as const,
-  breakLongWords: true,
-  normalizeWhitespace: true,
-} satisfies Pick<
-  Parameters<typeof FitText>[0],
-  | "y"
-  | "width"
-  | "fontSize"
-  | "maxLines"
-  | "anchor"
-  | "breakLongWords"
-  | "normalizeWhitespace"
->;
 /** Frames the holder's socket takes to open at expiry. */
 const OPEN_FRAMES = 8;
 /** Expiry opens a socket while preserving its previous empty location. */
-export function LeaseSocket({
-  participant,
-  index,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function LeaseSocket(props: Readonly<Props>): ReactNode {
+  const { participant, index, input, frame, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { x, y } = getSocketPointFromIndex({
     index,
@@ -72,7 +49,7 @@ export function LeaseSocket({
         <LeaseCollar {...collarProps} />
       ) : undefined}
       {input.showLabels ? (
-        <FitText {...LABEL} text={participant.label} x={x} />
+        <LeaseParticipantLabel index={index} label={participant.label} x={x} />
       ) : undefined}
     </g>
   );

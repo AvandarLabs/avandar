@@ -1,3 +1,4 @@
+import { CoordinationCheckedKey } from "../CoordinationCheckedKey";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getTeamMarkerPoseFromInputAndFrame } from "../getTeamMarkerPoseFromInputAndFrame";
 import type { ReactNode } from "react";
@@ -16,19 +17,12 @@ export function CoordinationTeamOrdinal({
   y,
 }: Readonly<Props>): ReactNode {
   return (
-    <>
-      <text
-        data-team-key
-        x={x}
-        y={y + 3}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
-        textAnchor="middle"
-        fill={tokens.color.text}
-      >
-        {index + 1}
-      </text>
-    </>
+    <CoordinationCheckedKey
+      slotId={`teams.${index}.ordinal`}
+      dataAttribute="team-key"
+      x={x}
+      y={y + 3}
+      fill={tokens.color.text}
+    />
   );
 }

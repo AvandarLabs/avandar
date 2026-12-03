@@ -1,5 +1,6 @@
 import { Motion } from "../../../../motion";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
 import type { Input } from "../GroupedValuePicker.schema";
@@ -9,16 +10,21 @@ type Props = {
   frame: number;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   group: (readonly PickerValueGroup[])[number];
+  groupIndex: number;
   input: Input;
 };
 
-/** Renders the labels with authored geometry. */
+/** Renders the mode-group bay label with checked authored geometry. */
 export function PickerModeGroupsLabels({
   frame,
   motion,
   group,
+  groupIndex,
   input,
 }: Readonly<Props>): ReactNode {
+  const slot = useStockWrappedTextSlot(
+    `calculation.modeGroups.${groupIndex}.label`,
+  );
   return (
     <g
       opacity={Motion.ramp({
@@ -39,6 +45,7 @@ export function PickerModeGroupsLabels({
             5,
           ],
         ]}
+        slotContexts={[slot]}
       />
     </g>
   );

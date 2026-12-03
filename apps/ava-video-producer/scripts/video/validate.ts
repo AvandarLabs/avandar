@@ -1,28 +1,73 @@
+import { promiseMapSequential } from "@avandar/utils";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getStoryboardTextFitReport } from "../../src/showcase/textFit/getStoryboardTextFitReport";
+import {
+  makeStoryboardSchemaFromOptions,
+  type StoryboardCaptionOptions,
+} from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
+import {
+  VideoThemeSnapshots,
+  type VideoThemeSnapshot,
+} from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import {
   getAssetReferencesFromPlan,
   getPublicAssetPathFromAsset,
 } from "../lib/planHelpers/planHelpers";
+import type { FilmTextFitReport } from "../../src/showcase/textFit/filmTextFit.types";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
-/** Checks that a plan's assets exist and its media timing fits its cues. */
+
+type ValidatePlanOptions = {
+  plan: Storyboard;
+  workspace: string;
+  theme?: VideoThemeSnapshot;
+  revision?: string;
+  showCaptions?: boolean;
+  captionOptions?: StoryboardCaptionOptions;
+};
+
+/**
+ * Preflights themed text fit, enforces non-text storyboard semantics in the
+ * same scoped theme, and checks that assets exist and media timing fits cues.
+ * Defaults to `classic` when `theme` is omitted.
+ */
 export async function validate({
   plan,
   workspace,
-}: Readonly<{
-  plan: Storyboard;
-  workspace: string;
-}>): Promise<void> {
-  for (const asset of getAssetReferencesFromPlan(plan)) {
-    // Reject the first unsafe asset before resolving later paths or probing any
-    // media.
-    // react-doctor-disable-next-line async-await-in-loop
-    await getPublicAssetPathFromAsset({
-      root: workspace,
-      asset,
-    });
-  }
+  theme,
+  revision = "0",
+  showCaptions,
+  captionOptions,
+}: Readonly<ValidatePlanOptions>): Promise<FilmTextFitReport> {
+  const report = assertTextFitReport(
+    getStoryboardTextFitReport({
+      plan,
+      theme,
+      revision,
+      showCaptions,
+      captionOptions,
+    }),
+  );
+  makeStoryboardSchemaFromOptions({
+    themeSource: VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds: [plan.id],
+    }),
+    captionOptions,
+  }).parse(plan);
+  // Reject the first unsafe asset before probing any media.
+  await promiseMapSequential(
+    getAssetReferencesFromPlan(plan),
+    async (asset) => {
+      await getPublicAssetPathFromAsset({
+        root: workspace,
+        asset,
+      });
+    },
+  );
   await MediaHelpers.validateMedia({
     plan,
     root: workspace,
   });
+  return report;
 }

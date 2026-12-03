@@ -1,5 +1,9 @@
 {
   "@/hooks/workspaces/useCurrentWorkspace": "avandar-adapter/shims/useCurrentWorkspace.ts",
+  "$/db/supabase/AvaSupabase": "avandar-adapter/shims/AvaSupabase.ts",
+  "$/db/supabase/AvaSupabase.ts": "avandar-adapter/shims/AvaSupabase.ts",
   "$/models/queries/StructuredQuery/structuredQueryToSql/sqlBuilder": "avandar-adapter/shims/sqlBuilder.ts",
+  "$/models/queries/StructuredQuery/structuredQueryToSql/sqlBuilder.ts": "avandar-adapter/shims/sqlBuilder.ts",
+  "knex": "avandar-adapter/shims/knex.ts",
   "virtual:ava-plugin-index": "avandar-adapter/shims/pluginIndex.ts"
 }

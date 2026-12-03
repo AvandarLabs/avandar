@@ -1,12 +1,34 @@
-import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ConvoyCheckedRawText } from "../ConvoyCheckedRawText";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { ArrivalGate } from "./ArrivalGate";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+function _buildDepotPath(origin: Readonly<{ x: number; y: number }>): string {
+  const x = 80 + origin.x * 800 - 20;
+  const y = 180 + origin.y * 280 - 22;
+  return `M${x} ${y} v-20 l20 -15 l20 15 v20 Z`;
+}
+
+function _getLandmarkEntries(
+  points: ReadonlyArray<Readonly<{ x: number; y: number }>>,
+): ReadonlyArray<
+  Readonly<{
+    slotId: string;
+    point: Readonly<{ x: number; y: number }>;
+    number: number;
+  }>
+> {
+  return [
+    { slotId: "landmarks.0", point: points[0], number: 1 },
+    { slotId: "landmarks.1", point: points[points.length - 1], number: 2 },
+    { slotId: "landmarks.2", point: points[1], number: 3 },
+  ];
+}
+
 /** Numbered depot, receiving gate and branch junction match the label rail. */
 export function ConvoyLandmarks({
   input,
@@ -14,33 +36,34 @@ export function ConvoyLandmarks({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  // ConvoyRouteDetour.schema requires exactly one blocked route with at
-  // least four points.
+  const valueStyle = tokens.text.graphic.value;
   const points = getConvoyRouteFromRole({ input, role: "blocked" }).points;
-  const destination = points.at(-1)!;
+  const destination = points[points.length - 1];
   return (
     <g>
-      {[points[0], destination, points[1]].map((point, index) => {
+      {_getLandmarkEntries(points).map(({ slotId, point, number }) => {
         return (
-          <text
-            key={index}
-            x={80 + point.x * 800}
-            y={180 + point.y * 280 + 44}
+          <ConvoyCheckedRawText
+            key={slotId}
+            slotId={slotId}
             fill={tokens.color.accentAlt}
-            fontFamily={tokens.text.graphic.value.fontFamily}
-            fontWeight={tokens.text.graphic.value.fontWeight}
-            fontSize={tokens.text.graphic.value.fontSize}
-            textAnchor="middle"
           >
-            {index + 1}
-          </text>
+            <text
+              x={80 + point.x * 800}
+              y={180 + point.y * 280 + 44}
+              fill={tokens.color.accentAlt}
+              fontFamily={valueStyle.fontFamily}
+              fontWeight={valueStyle.fontWeight}
+              fontSize={valueStyle.fontSize}
+              textAnchor="middle"
+            >
+              {number}
+            </text>
+          </ConvoyCheckedRawText>
         );
       })}
       <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${80 + points[0].x * 800 - 20} ${180 + points[0].y * 280 - 22} v-20 l20 -15 l20 15 v20 Z`,
-        }}
+        shape={{ kind: "path", d: _buildDepotPath(points[0]) }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={tokens.color.accentAlt}

@@ -5,20 +5,19 @@ import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  receipt: Input["receipts"][number];
+  receiptIndex: number;
   input: Input;
   accent: string;
   width: number;
 };
 /** Receipt wording and identity remain readable on the registered half. */
 export function ReceiptText({
-  receipt,
+  receiptIndex,
   input,
   accent,
   width,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const horizontal = input.foldDirection === "horizontal";
   if (!input.showLabels) {
     return (
       <SketchedShape
@@ -31,27 +30,13 @@ export function ReceiptText({
       />
     );
   }
-  const labels = [
-    {
-      text: receipt.label,
-      y: 18,
-      maxLines: horizontal ? 4 : 2,
-      color: undefined,
-    },
-    ...(input.showIdentifiers
-      ? [
-          {
-            text: receipt.entryId,
-            y: horizontal ? 84 : 46,
-            maxLines: 2,
-            color: accent,
-          },
-        ]
-      : []),
-  ];
   return (
     <g>
-      <ReceiptLabelSlots labels={labels} width={width} />
+      <ReceiptLabelSlots
+        receiptIndex={receiptIndex}
+        showIdentifiers={input.showIdentifiers}
+        accent={accent}
+      />
     </g>
   );
 }

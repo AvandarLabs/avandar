@@ -1,6 +1,6 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { HandoverCheckedLabel } from "../HandoverCheckedLabel";
 import { HandoverUnit } from "../HandoverUnit/HandoverUnit";
 import { QuantityLine } from "./QuantityLine";
 import type { Input } from "../RecipientConfirmedHandover.schema";
@@ -19,16 +19,7 @@ export function HandoverGoodsRow({
   const content = input.contents[index];
   return (
     <g>
-      <FitText
-        text={content.label}
-        x={40}
-        y={182 + index * 80}
-        width={142}
-        fontSize={12}
-        maxLines={4}
-        normalizeWhitespace
-        breakLongWords
-      />
+      <HandoverCheckedLabel slotId={`contents.${index}.label`} />
       <SketchedShape
         shape={{ kind: "path", d: `M190 ${210 + index * 80} H335` }}
         profile={tokens.sketch.shape}

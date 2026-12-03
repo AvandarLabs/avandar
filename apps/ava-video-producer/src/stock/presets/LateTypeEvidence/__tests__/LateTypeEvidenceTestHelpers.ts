@@ -154,7 +154,12 @@ function _assertStationaryStrokeShielding({
     glyphs = paint.filter((item) => {
       return item.kind === "text" && item.ariaLabel === value;
     });
-  assert.ok(glyphs.length >= 16);
+  assert.ok(glyphs.length >= 1);
+  assert.ok(
+    glyphs.reduce((sum, glyph) => {
+      return sum + (glyph.text ?? "").length;
+    }, 0) >= 16,
+  );
   paint
     .filter((item) => {
       return (

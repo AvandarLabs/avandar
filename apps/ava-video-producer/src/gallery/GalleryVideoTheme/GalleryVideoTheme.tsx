@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from "react";
+import { FontHostProvider } from "../../textMetrics/loading/FontHostProvider";
 import { makeResolvedVideoThemeFromLibrary } from "../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { VideoThemeContext } from "../../videoTheme/videoThemeHelpers";
 import { useDraftTheme } from "../../videoThemeEditor/DraftThemeResolution/useDraftTheme";
@@ -10,12 +11,20 @@ import {
 } from "../../videoThemeEditor/useVideoThemeDraft/useVideoThemeDraft";
 import { copyTextToClipboard } from "../copyTextToClipboard";
 import { GalleryVideoThemeContext } from "./GalleryVideoThemeContext";
+import type { FontHostConfig } from "../../textMetrics/loading/fontReadiness.types";
 import type { GalleryVideoThemeValue } from "./GalleryVideoThemeContext";
 
 type Props = {
   children: ReactNode;
 };
 const THEME_SCOPE = { kind: "theme" } as const;
+const GALLERY_FONT_HOST: Readonly<FontHostConfig> = {
+  mode: "browser",
+  urlForAsset: (asset) => {
+    return `/${asset.publicPath}`;
+  },
+  loadBundledLegacyFonts: true,
+};
 /** Copies the active theme and its draft as the JSON a save would write. */
 function useCopyThemeJson(state: VideoThemeDraftState): () => Promise<void> {
   const { library, themeId, draft, setCopyStatus } = state;
@@ -69,14 +78,27 @@ export function GalleryVideoTheme({ children }: Readonly<Props>): ReactNode {
       validDraft: valid.draft,
       galleryTheme: draftTheme.theme,
       hasIssues: !valid.isValid,
+      draftIssueCount: valid.issues.length,
+      draftIssues: valid.issues,
+      draftIssueScope: valid.issueScope,
       copyThemeJson,
     };
-  }, [state, valid.draft, valid.isValid, draftTheme.theme, copyThemeJson]);
+  }, [
+    state,
+    valid.draft,
+    valid.isValid,
+    valid.issues,
+    valid.issueScope,
+    draftTheme.theme,
+    copyThemeJson,
+  ]);
   return (
-    <GalleryVideoThemeContext.Provider value={value}>
-      <VideoThemeContext.Provider value={videoContext}>
-        {children}
-      </VideoThemeContext.Provider>
-    </GalleryVideoThemeContext.Provider>
+    <FontHostProvider config={GALLERY_FONT_HOST}>
+      <GalleryVideoThemeContext.Provider value={value}>
+        <VideoThemeContext.Provider value={videoContext}>
+          {children}
+        </VideoThemeContext.Provider>
+      </GalleryVideoThemeContext.Provider>
+    </FontHostProvider>
   );
 }

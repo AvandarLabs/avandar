@@ -1,8 +1,8 @@
 import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ObservationCard } from "./ObservationCard";
+import { ObservationValueLabel } from "./ObservationValueLabel";
 import { type Props } from "./SpineObservationShared.types";
 import type { ReactNode } from "react";
 /**
@@ -13,13 +13,13 @@ export function SpineObservation({
   observation,
   index,
   frame,
-  accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const entityIndex = input.entities.findIndex(
       propEq("id", observation.entityId),
     ),
+    originalIndex = input.observations.findIndex(propEq("id", observation.id)),
     sourceY = 104 + index * 60;
   const targetY = 164 + entityIndex * 100;
   return (
@@ -34,10 +34,16 @@ export function SpineObservation({
         stroke={tokens.color.line}
         opacity={motion.reveal(frame, 49)}
       />
-      <ObservationCard observation={observation} y={sourceY} />
+      <ObservationCard
+        observation={observation}
+        originalIndex={originalIndex}
+        y={sourceY}
+      />
       {frame < 49 || frame >= 139 ? (
-        <LabelSlots
-          labels={[[String(observation.value), 60, sourceY + 50, 320, 12, 1]]}
+        <ObservationValueLabel
+          originalIndex={originalIndex}
+          value={observation.value}
+          y={sourceY + 50}
         />
       ) : null}
     </g>

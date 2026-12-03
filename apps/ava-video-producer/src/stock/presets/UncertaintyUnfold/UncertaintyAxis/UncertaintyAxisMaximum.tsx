@@ -1,25 +1,11 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { UncertaintyCheckedLabel } from "../UncertaintyCheckedLabel";
 import type { useUncertaintyAxisPresentation } from "./useUncertaintyAxisPresentation";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useUncertaintyAxisPresentation>,
-  "input" | "tokens"
->;
+type Props = Pick<ReturnType<typeof useUncertaintyAxisPresentation>, "tokens">;
 /** Render the uncertainty axis maximum. */
-export function UncertaintyAxisMaximum(props: Readonly<Props>): ReactNode {
+export function UncertaintyAxisMaximum({ tokens }: Readonly<Props>): ReactNode {
   return (
-    <FitText
-      text={String(props.input.axis.max)}
-      x={860}
-      y={238}
-      width={200}
-      fontSize={12}
-      maxLines={2}
-      anchor="end"
-      breakLongWords
-      normalizeWhitespace
-      color={props.tokens.color.textMuted}
-    />
+    <UncertaintyCheckedLabel slotId="axis.max" color={tokens.color.textMuted} />
   );
 }

@@ -1,5 +1,9 @@
+import { useContext } from "react";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
+import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
+import { useStockRawTextSlot } from "../../../primitives/useStockRawTextSlot";
+import { getCheckedCacheWrappedSlot } from "../CacheReuseTextGeometry";
 import { type Props as CacheStoredEntrySharedProps } from "./CacheStoredEntryShared.types";
 import type { ReactNode } from "react";
 
@@ -10,6 +14,11 @@ export function StoredEntryLabel({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const keySlot = useStockRawTextSlot("request.key.stored");
+  const labelSlot = getCheckedCacheWrappedSlot(
+    useContext(StockTextSlotsContext),
+    "result.label.stored",
+  );
   return (
     <>
       <LiteralDataText
@@ -17,6 +26,7 @@ export function StoredEntryLabel({
         x={430}
         y={245}
         color={accent}
+        slotContext={keySlot}
       />
       <FitText
         text={input.result.label}
@@ -27,6 +37,7 @@ export function StoredEntryLabel({
         maxLines={2}
         normalizeWhitespace
         breakLongWords
+        slotContext={labelSlot}
       />
     </>
   );

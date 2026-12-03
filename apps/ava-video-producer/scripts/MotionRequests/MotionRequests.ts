@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import {
   STOCK_CATALOG,
   stockEntry,
@@ -109,12 +111,19 @@ async function _makeMotionRequestsFromArgs(
       )
     : undefined;
   return args.entries.map((entry) => {
-    const request = contracts.stockRequestSchema.parse(
+    const request = contracts.stockRequestStructureSchema.parse(
       args.inputFile ? supplied : { preset: entry.id },
     );
     if (request.preset !== entry.id) {
       throw new Error("Input preset must equal the selected CLI preset");
     }
+    assertTextFitReport(
+      getStockRequestTextFitReport({
+        request,
+        theme,
+        revision: contracts.sourceHash,
+      }),
+    );
     return {
       entry,
       request: _freezeSnapshot(request),

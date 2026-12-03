@@ -2,13 +2,12 @@ import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
-  FIELD_BASELINE,
-  FIELD_INSET,
   ROW_HALF_HEIGHT,
   ROW_HEIGHT,
   ROW_INSET,
   ROW_WIDTH,
 } from "./SchemaMapping.constants";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,6 +17,7 @@ type Props = {
   color: string;
   label: string;
   isPortFirst: boolean;
+  textSlot: SingleLineTextSlot;
 };
 /**
  * A field row's card, port dot, and name. A target row draws its port before
@@ -30,6 +30,7 @@ export function FieldRow({
   color,
   label,
   isPortFirst,
+  textSlot,
 }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SchemaMapping",
@@ -49,7 +50,7 @@ export function FieldRow({
         fill={tokens.color.elevated}
       />
       {isPortFirst ? port : null}
-      <Text role="field" x={x + ROW_INSET + FIELD_INSET} y={y + FIELD_BASELINE}>
+      <Text role="field" x={textSlot.x} y={textSlot.y} slotContext={textSlot}>
         {label}
       </Text>
       {isPortFirst ? null : port}

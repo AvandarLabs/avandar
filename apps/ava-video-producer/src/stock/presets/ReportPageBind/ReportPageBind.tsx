@@ -1,4 +1,7 @@
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DestinationTray } from "./DestinationTray";
+import { getReportPageBindTextSlots } from "./getReportPageBindTextSlots/getReportPageBindTextSlots";
 import { ReportHeader } from "./ReportHeader/ReportHeader";
 import { ReportPage } from "./ReportPage/ReportPage";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -14,26 +17,31 @@ export function ReportPageBind({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   return (
-    <g>
-      <ReportHeader input={input} frame={frame} accent={accent} />
-      {input.sections.map((section, index) => {
-        return (
-          <ReportPage
-            key={section.id}
-            section={section}
-            index={index}
-            frame={frame}
-            input={input}
-            accent={accent}
-          />
-        );
-      })}
-      <DestinationTray
-        label={input.destinationLabel}
-        frame={frame}
-        accent={accent}
-      />
-    </g>
+    <StockTextSlotsContext.Provider
+      value={getReportPageBindTextSlots({ input, theme })}
+    >
+      <g>
+        <ReportHeader input={input} frame={frame} accent={accent} />
+        {input.sections.map((section, index) => {
+          return (
+            <ReportPage
+              key={section.id}
+              section={section}
+              index={index}
+              frame={frame}
+              input={input}
+              accent={accent}
+            />
+          );
+        })}
+        <DestinationTray
+          label={input.destinationLabel}
+          frame={frame}
+          accent={accent}
+        />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

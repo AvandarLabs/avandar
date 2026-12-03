@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPersonLedSupportCalendarTextSlots } from "./getPersonLedSupportCalendarTextSlots/getPersonLedSupportCalendarTextSlots";
 import { controls } from "./PersonLedSupportCalendar.controls";
 import { DEFAULT_INPUT, fixtures } from "./PersonLedSupportCalendar.fixtures";
 import {
@@ -25,6 +27,10 @@ export const personLedSupportCalendarContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPersonLedSupportCalendarTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

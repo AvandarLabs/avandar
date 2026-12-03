@@ -1,5 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
 import { BufferClassificationToken } from "./BufferClassificationToken/BufferClassificationToken";
+import { useBufferTextSlots } from "./BufferTextSlotsContext";
+import { getBufferIncludedLocations } from "./getBufferIncludedLocations";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
@@ -12,16 +14,8 @@ export function BufferInclusionLedger({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const included = input.locations
-    .map((location, index) => {
-      return { location, index };
-    })
-    .filter(({ location }) => {
-      return (
-        Math.hypot(location.x - input.origin.x, location.y - input.origin.y) <=
-        input.radiusUnits
-      );
-    });
+  const slots = useBufferTextSlots();
+  const included = getBufferIncludedLocations(input);
   return (
     <g>
       {included.map(({ location, index }, ledgerIndex) => {
@@ -36,10 +30,9 @@ export function BufferInclusionLedger({
               accent={accent}
             />
             {frame >= 129 + index * 2 ? (
-              <LabelSlots
-                labels={[
-                  [location.label, 720, 282 + ledgerIndex * 48, 200, 12, 3],
-                ]}
+              <GeospatialLabels
+                slots={slots}
+                ids={[`locations.${index}.result`]}
               />
             ) : undefined}
           </g>

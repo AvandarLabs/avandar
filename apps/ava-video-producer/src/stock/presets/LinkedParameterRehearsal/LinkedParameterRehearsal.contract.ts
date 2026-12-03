@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getLinkedParameterRehearsalTextSlots } from "./getLinkedParameterRehearsalTextSlots/getLinkedParameterRehearsalTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./LinkedParameterRehearsal.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const linkedParameterRehearsalContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getLinkedParameterRehearsalTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples: BINDING_EXAMPLES,
 } satisfies StockContract<Input>;

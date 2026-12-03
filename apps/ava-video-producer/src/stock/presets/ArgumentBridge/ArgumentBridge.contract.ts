@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ArgumentBridge.fixtures";
 import {
   METADATA,
@@ -7,6 +8,7 @@ import {
   bindingExamples,
 } from "./ArgumentBridge.metadata";
 import { inputSchema, SEMANTIC_RULES } from "./ArgumentBridge.schema";
+import { getArgumentTextSlots } from "./getArgumentTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./ArgumentBridge.schema";
 /** Complete versioned content contract, independent of renderer imports. */
@@ -17,6 +19,10 @@ export const argumentBridgeContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getArgumentTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

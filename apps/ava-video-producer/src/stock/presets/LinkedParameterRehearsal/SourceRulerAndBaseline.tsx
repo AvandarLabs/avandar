@@ -22,14 +22,7 @@ type Props = {
 export function SourceRulerAndBaseline(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <RehearsalRuler
-        label={options.input.source.label}
-        unit={options.input.source.unit}
-        min={options.input.source.min}
-        max={options.input.source.max}
-        value={options.value}
-        y={170}
-      />
+      <RehearsalRuler slotPrefix="source" value={options.value} y={170} />
       {options.input.showBaselineMarkers ? (
         <SketchedShape
           shape={{ kind: "circle", cx: options.baselineX, cy: 170, r: 10 }}

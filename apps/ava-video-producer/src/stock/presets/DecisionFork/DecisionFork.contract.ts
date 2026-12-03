@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { defaultInput, fixtures } from "./DecisionFork.fixtures";
 import {
   metadata,
@@ -10,6 +11,7 @@ import {
   decisionForkJsonSchema,
   DECISION_FORK_SEMANTIC_RULES,
 } from "./DecisionFork.schema";
+import { getDecisionTextSlots } from "./getDecisionTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 import type { Input } from "./DecisionFork.schema";
 
@@ -21,6 +23,10 @@ export const decisionForkContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getDecisionTextSlots,
+  }),
   jsonSchema: decisionForkJsonSchema,
   semanticRules: DECISION_FORK_SEMANTIC_RULES,
   defaultInput,

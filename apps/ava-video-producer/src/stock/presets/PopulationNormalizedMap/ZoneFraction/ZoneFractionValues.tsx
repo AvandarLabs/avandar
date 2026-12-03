@@ -1,12 +1,14 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { PopulationCheckedLabel } from "../PopulationCheckedLabel";
 import type { useZoneFractionPresentation } from "./useZoneFractionPresentation";
 import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useZoneFractionPresentation>,
   "zone" | "input" | "frame" | "tokens" | "motion" | "y"
->;
+> & {
+  index: number;
+};
 /** Render the zone fraction values. */
 export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
   return (
@@ -20,11 +22,12 @@ export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
     >
       {props.input.keepFractionsVisible || props.frame < 108 ? (
         <g>
-          <LabelSlots
-            labels={[
-              [String(props.zone.records), 655, props.y + 37, 90, 14, 1],
-            ]}
-          />
+          <g>
+            <PopulationCheckedLabel
+              slotId={`zones.${props.index}.records`}
+              text={String(props.zone.records)}
+            />
+          </g>
           <SketchedShape
             shape={{
               kind: "line",
@@ -38,9 +41,12 @@ export function ZoneFractionValues(props: Readonly<Props>): ReactNode {
           />
         </g>
       ) : undefined}
-      <LabelSlots
-        labels={[[String(props.zone.population), 655, props.y + 60, 90, 14, 1]]}
-      />
+      <g>
+        <PopulationCheckedLabel
+          slotId={`zones.${props.index}.population`}
+          text={String(props.zone.population)}
+        />
+      </g>
     </g>
   );
 }

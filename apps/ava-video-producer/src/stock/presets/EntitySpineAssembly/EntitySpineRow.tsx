@@ -5,6 +5,7 @@ import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataTex
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EntitySpineRowLabels } from "./EntitySpineRowLabels/EntitySpineRowLabels";
+import { useSpineRowSlots } from "./useSpineRowSlots";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";
 
@@ -70,41 +71,46 @@ function _getSpineRowAttachment({
 }
 
 /** One spine row receives a nullable aggregate without changing membership. */
-export function EntitySpineRow({
-  input,
-  entity,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function EntitySpineRow(props: Readonly<Props>): ReactNode {
+  const { input, entity, index, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { value, y, attachment, x } = _getSpineRowAttachment({
-    input,
-    entity,
-    index,
-    frame,
-    motion,
-  });
+  const state = _getSpineRowAttachment({ ...props, motion });
+  const { labelSlot, idSlot } = useSpineRowSlots(index, state);
   return (
     <g
       data-entity-row={entity.id}
-      data-value={attachment === 1 ? String(value) : "pending"}
+      data-value={state.attachment === 1 ? String(state.value) : "pending"}
     >
       <StockRect
         data-spine-body={entity.id}
-        x={x}
-        y={y}
+        x={state.x}
+        y={state.y}
         width={440}
         height={84}
         rx={scales.corner(ROW_CORNER)}
         fill={tokens.color.surface}
         stroke={accent}
       />
-      <LabelSlots labels={[[entity.label, x + 15, y + 18, 200, 14, 3]]} />
-      <LiteralDataText value={entity.id} x={x + 15} y={y + 75} />
-      <EntitySpineRowLabels {...{ value, attachment, frame, input, y }} />
+      <LabelSlots
+        slotContexts={[labelSlot]}
+        labels={[[entity.label, state.x + 15, state.y + 18, 200, 14, 3]]}
+      />
+      <LiteralDataText
+        slotContext={idSlot}
+        value={entity.id}
+        x={state.x + 15}
+        y={state.y + 75}
+      />
+      <EntitySpineRowLabels
+        entityIndex={index}
+        value={state.value}
+        attachment={state.attachment}
+        frame={frame}
+        input={input}
+        y={state.y}
+      />
     </g>
   );
 }

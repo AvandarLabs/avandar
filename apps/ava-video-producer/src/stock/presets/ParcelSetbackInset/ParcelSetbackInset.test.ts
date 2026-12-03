@@ -216,7 +216,7 @@ test("dimension toggles cover original, inset and footprint rectangles without h
   });
 });
 
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 
 type TextBox = {
   text: string;
@@ -226,36 +226,18 @@ type TextBox = {
   bottom: number;
 };
 function _getTextBoxes(markup: string): TextBox[] {
-  return [...markup.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].map(
-    ([, attributes, content]) => {
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "font-size",
-      });
-      const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-      const baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      const spans = [...content.matchAll(/<tspan\b([^>]*)>([^<]*)<\/tspan>/g)];
-      assert.ok(spans.length > 0, "Expected explicit emitted FitText lines");
-      const width = Math.max(
-        ...spans.map(([, , text]) => {
-          return getConservativeWidthFromText({ text, fontSize });
-        }),
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).map(
+    (envelope) => {
+      assert.ok(
+        envelope.lines.length > 0,
+        "Expected explicit emitted FitText lines",
       );
-      const lineOffset = spans.reduce((sum, [, span]) => {
-        return (
-          sum +
-          SvgAttributes.getNumberFromMarkup({ attributes: span, name: "dy" })
-        );
-      }, 0);
       return {
-        text: content,
-        left,
-        right: left + width,
-        top: baseline - fontSize,
-        bottom: baseline + lineOffset + fontSize * 0.3,
+        text: envelope.text,
+        left: envelope.left,
+        right: envelope.right,
+        top: envelope.top,
+        bottom: envelope.bottom,
       };
     },
   );

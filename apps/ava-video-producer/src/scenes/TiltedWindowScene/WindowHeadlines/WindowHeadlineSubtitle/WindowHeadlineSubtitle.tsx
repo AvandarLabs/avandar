@@ -32,6 +32,7 @@ export function WindowHeadlineSubtitle({
         ...StageTheme.getStageTextStyle({
           role: theme.semantic.text.stage.windowSubtitle,
           fields: ["fontFamily", "color"],
+          sizePx: Math.round(height * 0.024),
         }),
         fontSize: Math.round(height * 0.024),
         ...TextReveal.getLineRevealStyle({

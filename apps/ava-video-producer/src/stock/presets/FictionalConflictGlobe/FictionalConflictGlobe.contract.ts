@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./FictionalConflictGlobe.fixtures";
 import {
   METADATA,
@@ -11,7 +12,9 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./FictionalConflictGlobe.schema";
+import { getFictionalConflictGlobeTextSlots } from "./getFictionalConflictGlobeTextSlots/getFictionalConflictGlobeTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
+
 /** Complete renderer-free content contract. */
 export const fictionalConflictGlobeContract = {
   id: "fictional-conflict-globe",
@@ -26,6 +29,10 @@ export const fictionalConflictGlobeContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getFictionalConflictGlobeTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

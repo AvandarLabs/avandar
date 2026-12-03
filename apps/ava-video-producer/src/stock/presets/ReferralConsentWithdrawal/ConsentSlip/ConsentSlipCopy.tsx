@@ -1,34 +1,39 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { ConsentCheckedLabel } from "../ConsentCheckedLabel";
 import type { useConsentSlipPresentation } from "./useConsentSlipPresentation";
 import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useConsentSlipPresentation>,
-  "turn" | "permission" | "y" | "input"
+  "turn" | "index" | "input" | "permission"
 >;
 /** Render the consent slip copy. */
-export function ConsentSlipCopy(props: Readonly<Props>): ReactNode {
+export function ConsentSlipCopy({
+  turn,
+  input,
+  index,
+  permission,
+}: Readonly<Props>): ReactNode {
+  const statusText =
+    turn > 0.5 ? input.labels.withdrawn : input.labels.permitted;
   return (
-    <g opacity={Math.abs(2 * props.turn - 1)}>
-      <LabelSlots
-        labels={[
-          [props.permission.recipient, 58, props.y + 18, 440, 12, 1],
-          [
-            props.turn > 0.5
-              ? props.input.labels.withdrawn
-              : props.input.labels.permitted,
-            58,
-            props.y + 76,
-            440,
-            12,
-            1,
-          ],
-        ]}
-      />
-      {props.input.showPurpose ? (
-        <LabelSlots
-          labels={[[props.permission.purpose, 58, props.y + 49, 440, 12, 1]]}
+    <g opacity={Math.abs(2 * turn - 1)}>
+      <g>
+        <ConsentCheckedLabel
+          slotId={`permissions.${index}.recipient`}
+          text={permission.recipient}
         />
+        <ConsentCheckedLabel
+          slotId={`permissions.${index}.status`}
+          text={statusText}
+        />
+      </g>
+      {input.showPurpose ? (
+        <g>
+          <ConsentCheckedLabel
+            slotId={`permissions.${index}.purpose`}
+            text={permission.purpose}
+          />
+        </g>
       ) : undefined}
     </g>
   );

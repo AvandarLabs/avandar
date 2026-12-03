@@ -1,5 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
@@ -14,6 +15,9 @@ export function DraftReview({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const reviewerSlot = useStockWrappedTextSlot("review.reviewerLabel");
+  const noteSlot = useStockWrappedTextSlot("review.note");
+  const statusSlot = useStockWrappedTextSlot("review.status");
   return (
     <g opacity={motion.ramp(frame, 106, motion.scale(29))}>
       <LabelSlots
@@ -31,6 +35,7 @@ export function DraftReview({
             2,
           ],
         ]}
+        slotContexts={[reviewerSlot, noteSlot, statusSlot]}
       />
       {input.review.outcome === "accept" ? (
         <SketchedShape

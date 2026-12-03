@@ -1,4 +1,5 @@
-import { Text } from "../../graphics-common/Text";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { ChartText } from "../ChartText";
 import type { Drawing } from "./LineTrace.types";
 import type { ReactNode } from "react";
 
@@ -8,16 +9,25 @@ type Props = Drawing;
 export function ChartLegend(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="footnote" x={121} y={491}>
+      <ChartText
+        role="footnote"
+        slot={getChartSlot(props.textSlots, "period.first")}
+      >
         01
-      </Text>
-      <Text role="footnote" x={839} y={491} anchor="end">
+      </ChartText>
+      <ChartText
+        role="footnote"
+        slot={getChartSlot(props.textSlots, "period.last")}
+      >
         {String(props.input.points.length).padStart(2, "0")}
-      </Text>
+      </ChartText>
       <circle cx={121} cy={543} r={4} fill={props.accent} />
-      <Text role="note" x={137} y={548}>
+      <ChartText
+        role="note"
+        slot={getChartSlot(props.textSlots, "seriesLabel")}
+      >
         {props.input.seriesLabel}
-      </Text>
+      </ChartText>
       {props.input.showReference ? (
         <>
           <circle
@@ -27,9 +37,12 @@ export function ChartLegend(props: Readonly<Props>): ReactNode {
             fill={props.color.accentAlt}
             fillOpacity={props.atomic.opacity["50"]}
           />
-          <Text role="note" x={276} y={548}>
+          <ChartText
+            role="note"
+            slot={getChartSlot(props.textSlots, "referenceLabel")}
+          >
             {props.input.referenceLabel}
-          </Text>
+          </ChartText>
         </>
       ) : null}
     </>

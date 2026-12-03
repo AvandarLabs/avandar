@@ -1,6 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RevisionCheckedLabel } from "./RevisionCheckedLabel";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 
@@ -28,15 +28,9 @@ export function RevisionCurrentLines({
         return (
           <g key={index}>
             {content[index] !== undefined ? (
-              <FitText
+              <RevisionCheckedLabel
+                slotId={`current.content.${index}`}
                 text={content[index]}
-                x={294}
-                y={176 + index * 53}
-                width={370}
-                fontSize={16}
-                maxLines={3}
-                normalizeWhitespace
-                breakLongWords
               />
             ) : undefined}
             {input.showChangedLines &&

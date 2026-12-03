@@ -1,5 +1,6 @@
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { StockRect } from "../../../primitives/StockRect";
+import { DECISION_GEOMETRY, DECISION_TIMING } from "../decisionGeometry";
 import { ForkLabel } from "../ForkLabel/ForkLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Props as BranchProps } from "../DecisionBranch";
@@ -30,21 +31,31 @@ type Props = {
 /** Renders the decision condition arrive in authored paint order. */
 export function DecisionConditionArrive(options: Readonly<Props>): ReactNode {
   return (
-    <Arrive frame={options.frame} at={20} index={options.index}>
+    <Arrive
+      frame={options.frame}
+      at={DECISION_TIMING.conditionArrival}
+      index={options.index}
+    >
       <StockRect
-        x={options.x - 96}
-        y={302}
-        width={192}
-        height={72}
+        x={options.x - DECISION_GEOMETRY.condition.halfWidth}
+        y={DECISION_GEOMETRY.condition.top}
+        width={DECISION_GEOMETRY.condition.width}
+        height={DECISION_GEOMETRY.condition.height}
         rx={options.scales.corner(options.style.conditionRadius)}
         fill={options.color.ground}
       />
-      <ForkLabel text={options.branch.condition} x={options.x} y={321} />
+      <ForkLabel
+        slotId={`branches.${options.index}.condition`}
+        text={options.branch.condition}
+        x={options.x}
+        y={DECISION_GEOMETRY.condition.baseline}
+        width={DECISION_GEOMETRY.condition.wrapWidth}
+      />
       <StockRect
-        x={options.x - 96}
-        y={302}
-        width={192}
-        height={72}
+        x={options.x - DECISION_GEOMETRY.condition.halfWidth}
+        y={DECISION_GEOMETRY.condition.top}
+        width={DECISION_GEOMETRY.condition.width}
+        height={DECISION_GEOMETRY.condition.height}
         rx={options.scales.corner(options.style.conditionRadius)}
         fill="none"
         stroke={options.accent}

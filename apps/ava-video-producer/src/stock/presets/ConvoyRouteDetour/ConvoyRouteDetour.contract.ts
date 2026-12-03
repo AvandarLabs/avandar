@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ConvoyRouteDetour.fixtures";
 import {
   METADATA,
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ConvoyRouteDetour.schema";
+import { getConvoyRouteDetourTextSlots } from "./getConvoyRouteDetourTextSlots/getConvoyRouteDetourTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
 export const convoyRouteDetourContract = {
@@ -26,6 +28,10 @@ export const convoyRouteDetourContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getConvoyRouteDetourTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

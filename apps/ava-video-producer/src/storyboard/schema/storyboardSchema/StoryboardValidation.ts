@@ -2,15 +2,18 @@ import { prop, propEq } from "@avandar/utils";
 import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import { STEPPED_COLUMN_WIPE_DEFAULTS } from "../../StoryFilm/SteppedColumnWipe/SteppedColumnWipe";
 import { type TiltedWindowProps } from "./StoryboardValidation.types";
-import type { shotSchema } from "../shotSchema";
+import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { shotSchema } from "../shotSchema/shotSchema";
 import type { z } from "zod";
 /** Explains why a shot's transition object cannot render as authored. */
 function _checkShotTransition({
   shot,
   isFirstShot,
+  motion = StageTheme.getClassicStageMotion(),
 }: Readonly<{
   shot: z.infer<typeof shotSchema>;
   isFirstShot: boolean;
+  motion?: VideoMotion;
 }>): string[] {
   const { transition } = shot;
   if (!transition) {
@@ -29,10 +32,7 @@ function _checkShotTransition({
   }
   if (transition.kind === "stepped-column-wipe") {
     const columns = transition.columns ?? STEPPED_COLUMN_WIPE_DEFAULTS.columns;
-    // An omitted stagger is the theme's; plans are checked against `classic`.
-    const stagger =
-      transition.staggerFrames ??
-      StageTheme.getClassicStageMotion().stagger.column;
+    const stagger = transition.staggerFrames ?? motion.stagger.column;
     if (stagger * (columns - 1) >= shot.transitionInFrames) {
       return [
         `${shot.id}: the last wipe column starts after the transition ends; lower columns or staggerFrames`,

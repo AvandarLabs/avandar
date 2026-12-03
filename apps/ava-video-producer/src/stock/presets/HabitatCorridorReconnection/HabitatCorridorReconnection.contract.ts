@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getHabitatCorridorReconnectionTextSlots } from "./getHabitatCorridorReconnectionTextSlots/getHabitatCorridorReconnectionTextSlots";
 import {
   DEFAULT_INPUT,
   fixtures,
@@ -31,4 +33,8 @@ export const habitatCorridorReconnectionContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getHabitatCorridorReconnectionTextSlots,
+  }),
 } satisfies StockContract<Input>;

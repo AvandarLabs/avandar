@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EvidenceGeometry } from "./EvidenceGeometry";
 import { LATE_CUE, RESOLVED_CUE, TRANSFER_CUE } from "./evidenceTiming";
 import type { Input } from "./LateTypeEvidence.schema";
 import type { ReactNode } from "react";
@@ -29,7 +30,7 @@ export function TypeReviewBracket({
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M 414 225 h 14 v ${(input.values.length * 50 - 8) * progress} h -14`,
+          d: EvidenceGeometry.bracketPath(input, progress),
         }}
         profile={tokens.sketch.shape}
         fill="none"

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./DistanceBufferEnvelope.controls";
 import { DEFAULT_INPUT, fixtures } from "./DistanceBufferEnvelope.fixtures";
 import {
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./DistanceBufferEnvelope.schema";
+import { getBufferTextSlots } from "./getBufferTextSlots/getBufferTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authoring contract. */
 export const distanceBufferEnvelopeContract = {
@@ -20,6 +22,10 @@ export const distanceBufferEnvelopeContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getBufferTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

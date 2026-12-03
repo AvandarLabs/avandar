@@ -1,10 +1,14 @@
 import { propEq } from "@avandar/utils";
+import { getFontDependenciesFromFilm } from "../../../src/showcase/fontDependencies/getFontDependenciesFromFilm/getFontDependenciesFromFilm";
 import { DRAFT_THEME_ID } from "../../../src/videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
 import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import type { Film } from "../../../src/showcase/showcase.types";
+import type {
+  DeliveryThemeMetadata,
+  Film,
+} from "../../../src/showcase/showcase.types";
 // A built-in theme's draft renders as the unsaved theme that extends it, so
 // the saved theme it started from is that theme's `extends`.
 function _savedThemeId(snapshot: VideoThemeSnapshot | undefined): string {
@@ -14,27 +18,29 @@ function _savedThemeId(snapshot: VideoThemeSnapshot | undefined): string {
         DRAFT_THEME_ID);
 }
 /**
- * The theme an export rendered, for its `delivery.json`: the saved theme it
- * started from, the resolved hash (which matches the hash the live player
- * acknowledged for the same draft), and `themeDraft: true` when unsaved
- * edits were applied on top of that theme.
+ * The theme and scoped font closure an export rendered, for its
+ * `delivery.json`: the saved theme it started from, the top-level resolved
+ * hash (which matches the hash the live player acknowledged for the same
+ * draft), optional `themeDraft: true`, the deterministic `filmFontSignature`,
+ * and sorted `fontInstanceDigests`.
  */
 export function getDeliveryThemeFromFilm(
-  film: Readonly<Pick<Film, "id" | "theme">>,
-): {
-  themeId: string;
-  themeHash: string;
-  themeDraft?: true;
-} {
+  film: Readonly<Film>,
+): DeliveryThemeMetadata {
   const hasDraft =
     film.theme !== undefined &&
     (film.theme.themeId === DRAFT_THEME_ID || film.theme.patches.length > 0);
+  const overrideIds = film.kind === "helper" ? [film.helper] : [film.id];
+  const resolved = VideoThemeSnapshots.toResolvedTheme({
+    snapshot: film.theme,
+    overrideIds,
+  });
+  const dependencies = getFontDependenciesFromFilm(film);
   return {
     themeId: _savedThemeId(film.theme),
-    themeHash: VideoThemeSnapshots.toResolvedTheme({
-      snapshot: film.theme,
-      overrideIds: [film.id],
-    }).hash,
+    themeHash: resolved.hash,
     ...(hasDraft ? { themeDraft: true as const } : {}),
+    filmFontSignature: dependencies.filmFontSignature,
+    fontInstanceDigests: dependencies.instanceDigests,
   };
 }

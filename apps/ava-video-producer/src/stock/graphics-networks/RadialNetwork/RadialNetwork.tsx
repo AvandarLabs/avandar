@@ -1,8 +1,9 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Caption } from "../../graphics-common/Caption";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Guide } from "../../graphics-common/Guide";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getRadialNetworkTextSlots } from "../../presets/RadialNetwork/getRadialNetworkTextSlots";
+import { getRadialNodes } from "../../presets/RadialNetwork/getRadialNodes";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RadialHub } from "./RadialHub/RadialHub";
 import { CENTER, ORBIT } from "./RadialNetwork.constants";
 import { RadialSpoke } from "./RadialSpoke";
@@ -12,32 +13,17 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: RadialNetworkInput };
 
-/** Each spoke's endpoint around the orbit, clockwise from the top. */
-function _createRadialNodes(spokes: readonly string[]) {
-  return spokes.map((label, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI * 2) / spokes.length;
-    return {
-      label,
-      x: CENTER.x + Math.cos(angle) * ORBIT.radiusX,
-      y: CENTER.y + Math.sin(angle) * ORBIT.radiusY,
-    };
-  });
-}
-
 /** Draws the bounded authored radial-network study at an explicit frame. */
 export function RadialNetwork({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const nodes = _createRadialNodes(input.spokes);
+  const textSlots = useTextSlots(input);
+  const nodes = getRadialNodes(input.spokes);
   return (
     <g>
-      <Eyebrow>
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["radial-network"].hubSpoke,
-        })}
-      </Eyebrow>
+      <Eyebrow slotContext={textSlots[0]}>{textSlots[0].text}</Eyebrow>
       {input.showOrbit ? (
         <Guide
           cx={CENTER.x}
@@ -50,6 +36,7 @@ export function RadialNetwork({
         return (
           <RadialSpoke
             key={node.label}
+            textSlot={textSlots[i + 1]}
             node={node}
             index={i}
             frame={frame}
@@ -57,13 +44,26 @@ export function RadialNetwork({
           />
         );
       })}
-      <RadialHub input={input} frame={frame} accent={accent} />
-      <Caption>
-        {getStockDisplayCopyFromDescriptor({
-          descriptor:
-            LEGACY_DISPLAY_COPY["radial-network"].manyEndpointsOneSharedCenter,
-        })}
+      <RadialHub
+        textSlots={textSlots}
+        input={input}
+        frame={frame}
+        accent={accent}
+      />
+      <Caption slotContext={textSlots[textSlots.length - 1]}>
+        {textSlots[textSlots.length - 1].text}
       </Caption>
     </g>
   );
+}
+
+function useTextSlots(input: RadialNetworkInput) {
+  const resolved = GraphicThemeHooks.useGraphicTheme();
+  const semantic = GraphicThemeHooks.useGraphicTokens();
+  const textSlots = getRadialNetworkTextSlots({
+    input: input,
+    theme: { ...resolved, semantic },
+    canvas: { width: 960, height: 600 },
+  });
+  return textSlots;
 }

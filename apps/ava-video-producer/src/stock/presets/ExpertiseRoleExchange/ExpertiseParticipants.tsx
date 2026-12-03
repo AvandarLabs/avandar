@@ -101,42 +101,43 @@ function _getExpertiseHandContact({
 }
 
 /** Equal-scale participants retain names and organizational roles. */
-export function ExpertiseParticipants({
-  input,
-  frame,
-  accent,
-  toolX,
-}: Readonly<Props>): ReactNode {
+export function ExpertiseParticipants(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent, toolX } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { topic, reach } = _getExpertiseTopicAndReach({ input, frame, motion });
+  const transfer = frame >= HANDOFF_CUE && frame <= SECOND_DEMONSTRATION_CUE;
   return (
     <g>
       {input.people.map((person, index) => {
-        const { x, labelX } = _getExpertiseSeatGeometry({ input, index });
+        const { x } = _getExpertiseSeatGeometry({ input, index });
         const isExpert = person.id === topic.expertId;
         const restingX = x + (index === 0 ? 22 : -22);
-        const isOutgoing = person.id === input.topics[0].expertId;
-        // The handoff keeps its cue spans: one hand lets go as the other takes
-        // hold, and both finish as the second demonstration starts.
-        const transfer =
-          frame >= HANDOFF_CUE && frame <= SECOND_DEMONSTRATION_CUE;
         const contact = _getExpertiseHandContact({
           transfer,
-          isOutgoing,
+          isOutgoing: person.id === input.topics[0].expertId,
           frame,
           motion,
           isExpert,
           reach,
         });
-        const handX = Motion.mix({ t: contact, from: restingX, to: toolX });
-        const handY = Motion.mix({ t: contact, from: 315, to: 325 });
         return (
           <ExpertiseParticipantBody
             key={person.id}
-            {...{ person, motion, frame, index, labelX, input, x, accent }}
-            {...{ handX, handY, tokens, isExpert, scales, transfer }}
+            person={person}
+            motion={motion}
+            frame={frame}
+            index={index}
+            input={input}
+            x={x}
+            accent={accent}
+            handX={Motion.mix({ t: contact, from: restingX, to: toolX })}
+            handY={Motion.mix({ t: contact, from: 315, to: 325 })}
+            tokens={tokens}
+            isExpert={isExpert}
+            scales={scales}
+            transfer={transfer}
           />
         );
       })}

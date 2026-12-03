@@ -1,3 +1,4 @@
+import { getPacketStreamLaneLayout } from "../../presets/PacketStream/getPacketStreamLaneLayout";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { StreamFooter } from "./StreamFooter";
 import { StreamHeading } from "./StreamHeading";
@@ -7,7 +8,8 @@ import type { ReactNode } from "react";
 
 /** Renders the authored packet study for StockGraphic at a given frame. */
 export function PacketStream(props: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const { atomic } = theme;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const { color, stroke, alpha, sketch } = tokens;
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -33,7 +35,14 @@ export function PacketStream(props: Readonly<Props>): ReactNode {
             key={lane.label}
             {...{
               ...drawing,
-              lane: { ...lane, y: 208 + laneIndex * 102 },
+              lane: {
+                ...lane,
+                y: getPacketStreamLaneLayout({
+                  label: lane.label,
+                  index: laneIndex,
+                  theme,
+                }).y,
+              },
               laneIndex,
             }}
           />

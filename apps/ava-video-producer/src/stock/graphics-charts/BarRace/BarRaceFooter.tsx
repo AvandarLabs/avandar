@@ -1,7 +1,8 @@
 import { Motion } from "../../../motion";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { Text } from "../../graphics-common/Text";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { ChartText } from "../ChartText";
 import type { BarRaceFooterData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -11,13 +12,28 @@ type Props = BarRaceFooterData;
 export function BarRaceFooter(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="data" x={64} y={580} fill={options.color.textMuted}>
+      <ChartText
+        role="data"
+        slot={getChartSlot(
+          options.textSlots,
+          "displayCopy.illustrativeValuesFixed0100Scale",
+        )}
+        fill={options.color.textMuted}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor:
             LEGACY_DISPLAY_COPY["bar-race"].illustrativeValuesFixed0100Scale,
         })}
-      </Text>
-      <Text role="detail" x={896} y={580} anchor="end">
+      </ChartText>
+      <ChartText
+        role="detail"
+        slot={getChartSlot(
+          options.textSlots,
+          Math.round(Motion.mix({ t: options.t, from: 1, to: 2 })) === 1
+            ? "displayCopy.periodTransition"
+            : "displayCopy.periodFinal",
+        )}
+      >
         {Math.round(
           Motion.mix({
             t: options.t,
@@ -31,7 +47,7 @@ export function BarRaceFooter(options: Readonly<Props>): ReactNode {
           : getStockDisplayCopyFromDescriptor({
               descriptor: LEGACY_DISPLAY_COPY["bar-race"].periodFinal,
             })}
-      </Text>
+      </ChartText>
     </>
   );
 }

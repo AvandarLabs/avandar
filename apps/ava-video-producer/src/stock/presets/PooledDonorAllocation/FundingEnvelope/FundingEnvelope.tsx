@@ -1,5 +1,6 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { AllocationCheckedLabel } from "../AllocationCheckedLabel";
+import { AllocationCheckedRawText } from "../AllocationCheckedRawText";
 import { AllocationCreditTotal } from "./AllocationCreditTotal";
 import { useFundingEnvelopePresentation } from "./useFundingEnvelopePresentation";
 import type { Input } from "../PooledDonorAllocation.schema.ts";
@@ -29,28 +30,18 @@ export function FundingEnvelope(props: Readonly<Props>): ReactNode {
           stroke={props.accent}
         />
       </g>
-      <text
-        x={presentation.x + 12}
-        y={presentation.top + 27}
+      <AllocationCheckedRawText
+        slotId={`requests.${props.index}.ordinal`}
         fill={presentation.tokens.color.highlight}
-        fontSize={presentation.tokens.text.graphic.value.fontSize}
-        fontFamily={presentation.tokens.text.graphic.value.fontFamily}
-        fontWeight={presentation.tokens.text.graphic.value.fontWeight}
-      >
-        {props.index + 1}
-      </text>
-      <FitText
-        text={presentation.request.label}
-        x={presentation.x + 12}
-        y={497}
-        width={presentation.width - 42}
-        fontSize={12}
-        maxLines={3}
-        normalizeWhitespace
-        breakLongWords
       />
+      <AllocationCheckedLabel slotId={`requests.${props.index}.label`} />
       {props.input.showAllocationTotals ? (
-        <AllocationCreditTotal {...presentation} />
+        <AllocationCreditTotal
+          index={props.index}
+          accent={presentation.accent}
+          allocatedCredits={presentation.allocatedCredits}
+          request={presentation.request}
+        />
       ) : undefined}
     </g>
   );

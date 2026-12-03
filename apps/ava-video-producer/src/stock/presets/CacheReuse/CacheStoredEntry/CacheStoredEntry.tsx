@@ -1,5 +1,8 @@
+import { useContext } from "react";
 import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { getStockRawTextSlot } from "../../../primitives/stockTextSlots";
+import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { type Props } from "./CacheStoredEntryShared.types";
 import { StoredEntryLabel } from "./StoredEntryLabel";
@@ -14,6 +17,11 @@ export function CacheStoredEntry({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const slots = useContext(StockTextSlotsContext);
+  const storedValueSlot =
+    input.showStoredValue && slots
+      ? getStockRawTextSlot(slots, "result.value.stored")
+      : undefined;
   return (
     <g
       data-stored-entry={input.request.key}
@@ -33,6 +41,7 @@ export function CacheStoredEntry({
           x={430}
           y={325}
           color={tokens.color.text}
+          slotContext={storedValueSlot}
         />
       ) : undefined}
     </g>

@@ -1,3 +1,4 @@
+import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import type { useVideoMotion } from "../../videoTheme/useVideoMotion";
 import type { useVideoShapeScales } from "../../videoTheme/useVideoShapeScales";
 import type { ResolvedVideoComponents } from "../../videoTheme/videoTheme.types";
@@ -31,6 +32,10 @@ export function getContinuityTokenStyle({
   const fade = motion.reveal.easing;
   const isSketched = tokens.sketch.box.roughness > 0;
   return {
+    ...StageTheme.getStageTextStyle({
+      role: tokens.text.stage.sharedObject,
+      fields: [],
+    }),
     borderColor: isSketched ? "transparent" : undefined,
     borderRadius: isSketched ? 0 : scales.corner(tokens.corner.sharedObject),
     background: appearance === "outline" ? "transparent" : undefined,

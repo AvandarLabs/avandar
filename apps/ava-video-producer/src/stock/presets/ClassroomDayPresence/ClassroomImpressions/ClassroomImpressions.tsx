@@ -1,8 +1,6 @@
 import { propEq } from "@avandar/utils";
-import { Text } from "../../../graphics-common/Text";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClassroomDayPresenceCheckedText } from "../ClassroomDayPresenceCheckedText";
 import { DayImpressionMark } from "./DayImpressionMark";
 import type { Input } from "../ClassroomDayPresence.schema";
 import type { ReactNode } from "react";
@@ -10,6 +8,7 @@ import type { ReactNode } from "react";
 type Props = {
   input: Input;
   learnerId: string;
+  learnerIndex: number;
   x: number;
   y: number;
   activeIndex: number;
@@ -21,6 +20,7 @@ type Props = {
 export function ClassroomImpressions({
   input,
   learnerId,
+  learnerIndex,
   x,
   y,
   activeIndex,
@@ -33,8 +33,9 @@ export function ClassroomImpressions({
   return (
     <g>
       {input.days.map((day, index) => {
-        const state = day.records.find(propEq("learnerId", learnerId))!.state,
-          center = x - 40 + index * 40;
+        const record = day.records.find(propEq("learnerId", learnerId));
+        const state = record ? record.state : "absent";
+        const center = x - 40 + index * 40;
         return (
           <g
             key={day.id}
@@ -42,14 +43,13 @@ export function ClassroomImpressions({
             data-learner={learnerId}
             opacity={index <= activeIndex ? 1 : atomic.opacity["20"]}
           >
-            <Text
-              x={center - 11}
-              y={y + 4}
+            <ClassroomDayPresenceCheckedText
+              slotId={`learners.${learnerIndex}.impressions.${index}`}
               role="data"
               fill={tokens.color.textMuted}
             >
               {index + 1}
-            </Text>
+            </ClassroomDayPresenceCheckedText>
             <DayImpressionMark state={state} center={center} y={y} />
           </g>
         );

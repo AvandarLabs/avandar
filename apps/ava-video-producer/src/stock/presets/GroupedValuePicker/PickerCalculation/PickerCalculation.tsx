@@ -1,8 +1,7 @@
-import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPickerGroupsFromInput } from "../getPickerGroupsFromInput";
 import { PickerCalculationResult } from "./PickerCalculationResult";
+import { PickerCountStep } from "./PickerCountStep";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -19,8 +18,8 @@ export function PickerCalculation({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const groups = getPickerGroupsFromInput(input),
-    isMode = input.rule === "most-frequent";
+  const groups = getPickerGroupsFromInput(input);
+  const isMode = input.rule === "most-frequent";
   return (
     <g data-calculation-rule={input.rule}>
       <PickerCalculationResult
@@ -37,19 +36,12 @@ export function PickerCalculation({
             })
             .map((observation, index) => {
               return (
-                <g
+                <PickerCountStep
                   key={observation.id}
-                  opacity={Motion.ramp({
-                    frame,
-                    at: 94,
-                    dur: motion.chip,
-                    easing: motion.reveal.easing,
-                  })}
-                >
-                  <LabelSlots
-                    labels={[["↦ 1", 56 + index * 144, 402, 128, 12, 1]]}
-                  />
-                </g>
+                  index={index}
+                  frame={frame}
+                  motion={motion}
+                />
               );
             })
         : null}

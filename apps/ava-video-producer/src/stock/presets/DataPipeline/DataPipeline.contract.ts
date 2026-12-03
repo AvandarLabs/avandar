@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
 import {
   DATA_PIPELINE_DEFAULT_INPUT,
@@ -7,7 +8,11 @@ import {
   dataPipelineMetadata,
   DATA_PIPELINE_DEFAULT_TEXT_PATHS,
 } from "./DataPipeline.metadata";
-import { dataPipelineInputSchema } from "./DataPipeline.schema";
+import {
+  dataPipelineInputSchema,
+  dataPipelineStructuralInputSchema,
+} from "./DataPipeline.schema";
+import { getDataPipelineTextSlots } from "./getDataPipelineTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
@@ -16,6 +21,10 @@ export const dataPipelineContract: StockContract<
 > = makeLegacyContractFromDefinition({
   id: "data-pipeline",
   inputSchema: dataPipelineInputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: dataPipelineStructuralInputSchema,
+    getSlots: getDataPipelineTextSlots,
+  }),
   defaultInput: DATA_PIPELINE_DEFAULT_INPUT,
   fixtures: dataPipelineFixtures,
   metadata: dataPipelineMetadata,

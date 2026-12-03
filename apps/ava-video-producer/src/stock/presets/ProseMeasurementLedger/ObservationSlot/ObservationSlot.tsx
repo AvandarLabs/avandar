@@ -1,8 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getObservationSlotFromFrame } from "../getObservationSlotFromFrame";
 import { ObservationFrame } from "../ObservationFrame";
-import { roleMessages } from "../ProseMeasurementLedger.controls";
 import { TravelingFragment } from "./TravelingFragment";
 import type { Input } from "../ProseMeasurementLedger.schema";
 import type { ReactNode } from "react";
@@ -15,8 +13,15 @@ export function ObservationSlot({
   accent,
   index,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const scene = getObservationSlotFromFrame({ motion, input, frame, index });
+  const scene = getObservationSlotFromFrame({
+    motion,
+    input,
+    frame,
+    index,
+    theme,
+  });
   return (
     <g
       data-role={scene.role}

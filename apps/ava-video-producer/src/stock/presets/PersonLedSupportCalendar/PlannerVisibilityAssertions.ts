@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 
 type Box = { x: number; y: number; width: number; height: number };
+
 /** Read actual booking rectangle geometry from emitted markup. */
 function _getBookingBoxFromMarkup(markup: string): Box {
   return {
@@ -18,6 +20,7 @@ function _getBookingBoxFromMarkup(markup: string): Box {
     }),
   };
 }
+
 function _overlaps({ first, second }: { first: Box; second: Box }): boolean {
   return (
     first.x < second.x + second.width &&
@@ -26,31 +29,34 @@ function _overlaps({ first, second }: { first: Box; second: Box }): boolean {
     second.y < first.y + first.height
   );
 }
-function _getTextBox(markup: string): Box {
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: markup,
-    name: "font-size",
+
+type LabelledBox = { box: Box; index: number; label: string };
+
+function _getCommitmentTextBoxes(
+  markup: string,
+  labels: readonly string[],
+): LabelledBox[] {
+  const textElements =
+    SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(markup);
+  return labels.map((label) => {
+    const matches = textElements.filter((entry) => {
+      return entry.ariaLabel === label;
+    });
+    assert.equal(matches.length, 1, `One complete label for ${label}`);
+    const match = matches[0];
+    return {
+      box: {
+        x: match.left,
+        y: match.top,
+        width: match.width,
+        height: match.height,
+      },
+      index: match.paintIndex,
+      label,
+    };
   });
-  const spans = [
-    ...markup.matchAll(/<tspan[^>]*dy="([^"]*)"[^>]*>([^<]*)<\/tspan>/g),
-  ];
-  return {
-    x: SvgAttributes.getNumberFromMarkup({ attributes: markup, name: "x" }),
-    y:
-      SvgAttributes.getNumberFromMarkup({ attributes: markup, name: "y" }) -
-      fontSize,
-    width: Math.max(
-      ...spans.map((span) => {
-        return getConservativeWidthFromText({ text: span[2], fontSize });
-      }),
-    ),
-    height:
-      fontSize * 1.3 +
-      spans.reduce((sum, span) => {
-        return sum + Number(span[1]);
-      }, 0),
-  };
 }
+
 /**
  * Detect actual later opaque-booking paint and overlapping commitment labels.
  */
@@ -58,28 +64,32 @@ function _assertCommitmentLabelsVisible({
   markup,
   labels,
 }: Readonly<{ markup: string; labels: string[] }>): void {
-  const texts = labels.map((label) => {
-    const matches = [
-      ...markup.matchAll(
-        new RegExp(`<text aria-label="${label}"[^>]*>[\\s\\S]*?<\\/text>`, "g"),
-      ),
-    ];
-    assert.equal(matches.length, 1, `One complete label for ${label}`);
-    return { box: _getTextBox(matches[0][0]), index: matches[0].index!, label };
+  const texts = _getCommitmentTextBoxes(markup, labels);
+  const bookings = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
+    markup,
+  ).filter((entry) => {
+    return (
+      entry.kind === "rect" &&
+      entry.attributes["data-booking"] !== undefined &&
+      entry.fill !== "none" &&
+      entry.fillOpacity > 0
+    );
   });
-  const bookings = [...markup.matchAll(/<rect data-booking[^>]*>/g)];
   texts.forEach((text, index) => {
     bookings
       .filter((booking) => {
-        return (
-          booking.index! > text.index && !booking[0].includes('fill="none"')
-        );
+        return booking.paintIndex > text.index;
       })
       .forEach((booking) => {
         assert.ok(
           !_overlaps({
             first: text.box,
-            second: _getBookingBoxFromMarkup(booking[0]),
+            second: {
+              x: booking.left,
+              y: booking.top,
+              width: booking.right - booking.left,
+              height: booking.bottom - booking.top,
+            },
           }),
           `Opaque booking covers ${text.label}`,
         );

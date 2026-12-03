@@ -1,3 +1,5 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getScheduleBufferTextSlots } from "./getScheduleBufferTextSlots/getScheduleBufferTextSlots";
 import { CONTROLS } from "./ScheduleBuffer.controls";
 import { DEFAULT_INPUT, FIXTURES } from "./ScheduleBuffer.fixtures";
 import { METADATA } from "./ScheduleBuffer.metadata";
@@ -22,6 +24,10 @@ export const scheduleBufferContract = {
   fixtures: FIXTURES,
   metadata: METADATA,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getScheduleBufferTextSlots,
+  }),
   defaultTextPaths: [
     ["tasks", 0, "label"],
     ["tasks", 1, "label"],

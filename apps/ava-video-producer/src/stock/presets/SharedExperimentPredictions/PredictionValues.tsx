@@ -1,24 +1,11 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { ExperimentCheckedLabel } from "./ExperimentCheckedLabel";
 import type { Input } from "./SharedExperimentPredictions.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; learner: Input["learners"][number]; y: number };
+type Props = { input: Input; index: number };
 /** Prediction Values for the authored scene. */
-export function PredictionValues({
-  input,
-  learner,
-  y,
-}: Readonly<Props>): ReactNode {
+export function PredictionValues({ input, index }: Readonly<Props>): ReactNode {
   return input.showPredictionValues ? (
-    <FitText
-      text={`${learner.predictionDistance} ${input.track.unit}`}
-      x={210}
-      y={y - 12}
-      width={196}
-      fontSize={12}
-      maxLines={2}
-      breakLongWords
-      normalizeWhitespace
-    />
+    <ExperimentCheckedLabel slotId={`learners.${index}.value`} />
   ) : undefined;
 }

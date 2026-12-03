@@ -1,19 +1,9 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LunchCheckedLabel } from "./LunchCheckedLabel";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; complete: number };
-type Slot = [
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  fontSize: FitTextSize,
-  maxLines: number,
-  color?: string,
-];
 /**
  * Authored labels occupy fixed slots with complete text at every accepted
  * bound.
@@ -24,32 +14,21 @@ export function LunchTally({
   complete,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots: Slot[] = [
-    [`${complete} / ${input.trays.length}`, 48, 550, 110, 24, 1],
-    [input.labels.matchesPlan, 180, 532, 230, 14, 3],
-    [input.labels.plannedTrays, 440, 532, 220, 14, 3],
-    ...(input.emphasizeMissingComponents
-      ? ([
-          [input.labels.missing, 690, 532, 220, 14, 3, tokens.color.highlight],
-        ] satisfies Slot[])
-      : []),
-  ];
   return (
     <g
       opacity={frame >= 108 ? 1 : 0}
       data-complete-trays={complete}
       data-planned-trays={input.trays.length}
     >
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize, maxLines, color }}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
-      })}
+      <LunchCheckedLabel slotId="tally.count" />
+      <LunchCheckedLabel slotId="labels.matchesPlan" />
+      <LunchCheckedLabel slotId="labels.plannedTrays" />
+      {input.emphasizeMissingComponents ? (
+        <LunchCheckedLabel
+          slotId="labels.missing"
+          color={tokens.color.highlight}
+        />
+      ) : null}
     </g>
   );
 }

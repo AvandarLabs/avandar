@@ -19,6 +19,7 @@ import { TierSwitch } from "./TierSwitch";
 import { TokenSections } from "./TokenSections/TokenSections";
 import { useTokenEditorValue } from "./useTokenEditorValue";
 import css from "./VideoThemeEditor.module.css";
+import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 
 type Props = Readonly<{
@@ -30,8 +31,12 @@ type Props = Readonly<{
   item?: EditorItem;
   /** Token paths the previewed item read; enables the usage filter. */
   usedTokens?: readonly string[];
+  /** Active item text-fit issues used to highlight offending settings. */
+  currentFitIssues?: readonly FilmTextFitIssue[];
   /** Pinned above the toolbar, so it stays visible while the rows scroll. */
   header?: ReactNode;
+  /** Unpinned fit diagnostics rendered below the sticky header and toolbar. */
+  fitReport?: ReactNode;
   onDraftChange: (draft: ThemeDraft) => void;
   onScopeChange: (scope: ThemeEditScope) => void;
 }>;
@@ -41,14 +46,24 @@ function useEditorView(
   ReturnType<typeof useEditorRows> &
     ReturnType<typeof useEditorFilters> & { overrideCount: number }
 > {
-  const { library, themeId, draft, scope, item, usedTokens, onDraftChange } =
-    options;
+  const {
+    library,
+    themeId,
+    draft,
+    scope,
+    item,
+    usedTokens,
+    currentFitIssues,
+    onDraftChange,
+  } = options;
   const { rows, context } = useEditorRows({
     library,
     themeId,
     draft,
     scope,
     item,
+    usedTokens,
+    currentFitIssues,
     onDraftChange,
   });
   const { filters, setFilters, visibleRows, emptyGroups } = useEditorFilters({
@@ -148,10 +163,19 @@ function useEditorRows({
   draft,
   scope,
   item,
+  usedTokens,
+  currentFitIssues,
   onDraftChange,
 }: Pick<
   Props,
-  "library" | "themeId" | "draft" | "scope" | "item" | "onDraftChange"
+  | "library"
+  | "themeId"
+  | "draft"
+  | "scope"
+  | "item"
+  | "usedTokens"
+  | "currentFitIssues"
+  | "onDraftChange"
 >) {
   const draftTheme = useDraftTheme({ library, themeId, draft, scope });
   const itemTheme = useItemTheme({ library, themeId, draft, item });
@@ -181,7 +205,9 @@ function useEditorRows({
     rows,
     theme: draftTheme.theme,
     issues: draftTheme.issues,
+    fitIssues: currentFitIssues,
     item,
+    usedTokens,
     onDraftChange,
   });
   return { rows, context };
@@ -193,7 +219,7 @@ function useEditorRows({
  * producer surface can host it with a theme library and a draft.
  */
 export function VideoThemeEditor(options: Props): ReactNode {
-  const { scope, item, header, usedTokens, onScopeChange } = options;
+  const { scope, item, header, fitReport, usedTokens, onScopeChange } = options;
   const {
     rows,
     context,
@@ -218,7 +244,10 @@ export function VideoThemeEditor(options: Props): ReactNode {
             onScopeChange={onScopeChange}
           />
         </div>
-        {filters.query ? null : <EssentialsGroup rows={rows} />}
+        {fitReport}
+        {filters.query ? null : (
+          <EssentialsGroup rows={rows} surface={item?.surface} />
+        )}
         <TierSwitch filters={filters} onFiltersChange={setFilters} />
         <TokenSections
           rows={visibleRows}

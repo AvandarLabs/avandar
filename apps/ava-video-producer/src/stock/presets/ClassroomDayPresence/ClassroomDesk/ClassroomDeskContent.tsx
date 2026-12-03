@@ -31,6 +31,7 @@ type DeskResult = {
 
 type Props = {
   desk: Readonly<ParentProps>["desk"];
+  learnerIndex: number;
   accent: Readonly<ParentProps>["accent"];
   input: Readonly<ParentProps>["input"];
   activeIndex: Readonly<ParentProps>["activeIndex"];
@@ -60,14 +61,20 @@ export function ClassroomDeskContent(options: Readonly<Props>): ReactNode {
       />
       <DeskTopAndUnknownMarker
         desk={options.desk}
+        learnerIndex={options.learnerIndex}
         tokens={options.tokens}
         scales={options.scales}
         unknown={options.unknown}
       />
-      <DeskLegsAndCaption desk={options.desk} tokens={options.tokens} />
+      <DeskLegsAndCaption
+        desk={options.desk}
+        learnerIndex={options.learnerIndex}
+        tokens={options.tokens}
+      />
       <ClassroomImpressions
         input={options.input}
         learnerId={options.desk.id}
+        learnerIndex={options.learnerIndex}
         x={options.desk.x}
         y={options.desk.y + 109}
         activeIndex={options.activeIndex}

@@ -1,29 +1,45 @@
 import { Text } from "../../graphics-common/Text";
+import { getPacketStreamLaneLayout } from "../../presets/PacketStream/getPacketStreamLaneLayout";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LANE_LABEL_SIZE } from "./PacketStream.constants";
 import type { LaneTrackData } from "./PacketStream.types";
 import type { ReactNode } from "react";
 
-type Props = LaneTrackData;
+type Props = LaneTrackData & { laneIndex: number };
 
 /** Renders the lane track layer for PacketStream. */
-export function LaneTrack(props: Readonly<Props>): ReactNode {
+export function LaneTrack({
+  lane,
+  laneIndex,
+  laneColor,
+  sketch,
+  color,
+  shapes,
+  stroke,
+}: Readonly<Props>): ReactNode {
+  const { label } = getPacketStreamLaneLayout({
+    label: lane.label,
+    index: laneIndex,
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  });
   return (
     <>
       <Text
         role="field"
-        x={64}
-        y={props.lane.y + 5}
+        x={label.x}
+        y={label.y}
+        slotContext={label}
         size={LANE_LABEL_SIZE}
-        fill={props.laneColor}
+        fill={laneColor}
       >
-        {props.lane.label}
+        {lane.label}
       </Text>
       <SketchedShape
-        shape={{ kind: "path", d: `M230 ${props.lane.y} H805` }}
-        profile={props.sketch.shape}
-        stroke={props.color.line}
-        strokeWidth={props.shapes.stroke(props.stroke.outline)}
+        shape={{ kind: "path", d: `M230 ${lane.y} H805` }}
+        profile={sketch.shape}
+        stroke={color.line}
+        strokeWidth={shapes.stroke(stroke.outline)}
       />
     </>
   );

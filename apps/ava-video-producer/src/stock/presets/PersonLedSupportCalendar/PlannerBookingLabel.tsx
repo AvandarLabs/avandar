@@ -1,10 +1,10 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PlannerCheckedLabel } from "./PlannerCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  label: string;
+  slotId: string;
   bookingId: string;
   x: number;
   y: number;
@@ -12,12 +12,13 @@ type Props = {
   height: number;
   accent: string;
   isProposal?: boolean;
+  useLiveLabelPosition?: boolean;
 };
 /**
  * A connected caption keeps a travelling proposal clear of fixed commitments.
  */
 export function PlannerBookingLabel({
-  label,
+  slotId,
   bookingId,
   x,
   y,
@@ -25,6 +26,7 @@ export function PlannerBookingLabel({
   height,
   accent,
   isProposal = false,
+  useLiveLabelPosition = false,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -44,18 +46,13 @@ export function PlannerBookingLabel({
           />
         </g>
       ) : undefined}
-      <LabelSlots
-        labels={[
-          [
-            label,
-            isProposal ? 240 : x + 4,
-            isProposal ? 465 : y + 20,
-            isProposal ? 540 : width - 8,
-            12,
-            isProposal ? 1 : 4,
-          ],
-        ]}
-      />
+      <g>
+        <PlannerCheckedLabel
+          slotId={slotId}
+          x={useLiveLabelPosition ? x + 4 : undefined}
+          y={useLiveLabelPosition ? y + 20 : undefined}
+        />
+      </g>
     </g>
   );
 }

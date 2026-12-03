@@ -1,8 +1,10 @@
 import { Text } from "../../graphics-common/Text";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getRegistrationTextSlot } from "./getCoordinateFrameRegistrationTextSlots";
 import { makeRegisteredLandmarksFromInputAndFrame } from "./makeRegisteredLandmarksFromInputAndFrame";
+import { RegistrationLabels } from "./RegistrationLabels";
 import { RegistrationLedgerCoordinatePair } from "./RegistrationLedgerCoordinatePair/RegistrationLedgerCoordinatePair";
+import { useRegistrationTextSlots } from "./useRegistrationTextSlots";
 import type { Input } from "./CoordinateFrameRegistration.schema";
 import type { ReactNode } from "react";
 
@@ -14,6 +16,7 @@ export function RegistrationLedger({
   input,
   frame,
 }: Readonly<Props>): ReactNode {
+  const slots = useRegistrationTextSlots(input);
   const motion = GraphicThemeHooks.useGraphicMotion();
   const points = makeRegisteredLandmarksFromInputAndFrame({
     input,
@@ -23,18 +26,29 @@ export function RegistrationLedger({
   return (
     <g>
       {points.map((point) => {
+        const prefix = `landmarks.${point.index}`;
+        const number = getRegistrationTextSlot(slots, `${prefix}.number`);
+        if (number.policy !== "single-line") {
+          throw new Error(`Expected raw registration slot ${number.slotId}`);
+        }
         return (
           <g key={point.id}>
-            <Text role="data" x={40 + point.index * 220} y={445}>
-              {point.index + 1}·
+            <Text role="data" x={number.x} y={number.y} slotContext={number}>
+              {number.text}
             </Text>
-            <LabelSlots
-              labels={[
-                [point.label, 66 + point.index * 220, 445, 190, 12, 3],
-                [point.id, 40 + point.index * 220, 493, 210, 12, 1],
-              ]}
+            <RegistrationLabels
+              slots={slots.filter((slot) => {
+                return (
+                  slot.slotId === `${prefix}.label` ||
+                  slot.slotId === `${prefix}.id`
+                );
+              })}
             />
-            <RegistrationLedgerCoordinatePair input={input} point={point} />
+            <RegistrationLedgerCoordinatePair
+              input={input}
+              point={point}
+              slots={slots}
+            />
           </g>
         );
       })}

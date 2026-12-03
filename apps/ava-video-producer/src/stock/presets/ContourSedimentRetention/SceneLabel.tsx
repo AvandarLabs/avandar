@@ -1,34 +1,12 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { StockCheckedLabel } from "../../primitives/StockCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  text: string;
-  x: number;
-  y: number;
-  width?: number;
-  lines?: number;
+  slotId: string;
   color?: string;
 };
-/** Fixed readable labels keep exact authored copy in aria. */
-export function SceneLabel({
-  text,
-  x,
-  y,
-  width = 400,
-  lines = 3,
-  color,
-}: Readonly<Props>): ReactNode {
-  return (
-    <FitText
-      text={text}
-      x={x}
-      y={y}
-      width={width}
-      maxLines={lines}
-      fontSize={12}
-      color={color}
-      normalizeWhitespace
-      breakLongWords
-    />
-  );
+
+/** Paints one checked `contour-sediment-retention` label through `FitText`. */
+export function SceneLabel({ slotId, color }: Readonly<Props>): ReactNode {
+  return <StockCheckedLabel slotId={slotId} color={color} />;
 }

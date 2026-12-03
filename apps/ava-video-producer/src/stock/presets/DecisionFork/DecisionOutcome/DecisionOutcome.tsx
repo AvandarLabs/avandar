@@ -1,6 +1,7 @@
 import { Motion } from "../../../../motion";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DECISION_GEOMETRY } from "../decisionGeometry";
 import { ForkLabel } from "../ForkLabel/ForkLabel";
 import { OutcomeCard } from "./OutcomeCard";
 import type { Props as BranchProps } from "../DecisionBranch";
@@ -9,7 +10,7 @@ import type { ReactNode } from "react";
 type Props = Pick<
   BranchProps,
   "branch" | "x" | "frame" | "accent" | "isSelected" | "showUnchosenOutcomes"
->;
+> & { index?: number };
 const SELECTION_CUE = 46;
 const HOLD_CUE = 114;
 /**
@@ -17,6 +18,7 @@ const HOLD_CUE = 114;
  */
 export function DecisionOutcome({
   branch,
+  index,
   x,
   frame,
   accent,
@@ -48,7 +50,13 @@ export function DecisionOutcome({
     <g opacity={opacity}>
       <OutcomeCard x={x} fill={color.surface} stroke={color.line} />
       <OutcomeCard x={x} fill="none" stroke={accent} strokeOpacity={selected} />
-      <ForkLabel text={branch.outcome} x={x} y={449} width={184} />
+      <ForkLabel
+        slotId={index === undefined ? undefined : `branches.${index}.outcome`}
+        text={branch.outcome}
+        x={x}
+        y={DECISION_GEOMETRY.outcome.baseline}
+        width={DECISION_GEOMETRY.outcome.wrapWidth}
+      />
     </g>
   );
 }

@@ -1,10 +1,11 @@
-import { SceneText } from "../SceneText";
+import { SatchelCheckedLabel } from "../SatchelCheckedLabel";
 import { useExpenseAmountsPresentation } from "./useExpenseAmountsPresentation";
 import type { Input } from "../SchoolCostSatchel.schema.ts";
 import type { ReactNode } from "react";
 
 type Props = {
   expense: Input["expenses"][number];
+  originalIndex: number;
   targetX: number;
   total: number;
   accent: string;
@@ -17,15 +18,9 @@ export function ExpenseAmounts(props: Readonly<Props>): ReactNode {
   return (
     <>
       <g>
-        <SceneText
-          text={props.expense.label}
-          anchor="middle"
-          slot={[props.targetX, 330, 100, 14, 5]}
-        />
-        <SceneText
-          text={String(props.expense.amount)}
-          anchor="middle"
-          slot={[props.targetX, 435, 90, 20, 1]}
+        <SatchelCheckedLabel slotId={`expenses.${props.originalIndex}.label`} />
+        <SatchelCheckedLabel
+          slotId={`expenses.${props.originalIndex}.amount`}
         />
         {props.showShares ? (
           <g>
@@ -44,10 +39,8 @@ export function ExpenseAmounts(props: Readonly<Props>): ReactNode {
               height={6}
               fill={props.accent}
             />
-            <SceneText
-              text={`${props.expense.amount} / ${props.total}`}
-              anchor="middle"
-              slot={[props.targetX, 479, 96, 12, 1]}
+            <SatchelCheckedLabel
+              slotId={`expenses.${props.originalIndex}.share`}
             />
           </g>
         ) : undefined}

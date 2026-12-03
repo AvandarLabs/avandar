@@ -1,34 +1,12 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { StockCheckedLabel } from "../../primitives/StockCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  lines?: number;
+  slotId: string;
   color?: string;
 };
+
 /** Fixed readable labels preserve original authored copy in aria. */
-export function SceneLabel({
-  text,
-  x,
-  y,
-  width,
-  lines = 3,
-  color,
-}: Readonly<Props>): ReactNode {
-  return (
-    <FitText
-      text={text}
-      x={x}
-      y={y}
-      width={width}
-      fontSize={12}
-      maxLines={lines}
-      breakLongWords
-      normalizeWhitespace
-      color={color}
-    />
-  );
+export function SceneLabel({ slotId, color }: Readonly<Props>): ReactNode {
+  return <StockCheckedLabel slotId={slotId} color={color} />;
 }

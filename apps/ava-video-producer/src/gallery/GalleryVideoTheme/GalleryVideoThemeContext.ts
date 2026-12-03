@@ -1,6 +1,12 @@
 import { createContext } from "react";
-import type { ResolvedVideoTheme } from "../../videoTheme/videoTheme.types";
-import type { ThemeDraft } from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import type {
+  ResolvedVideoTheme,
+  VideoThemeIssue,
+} from "../../videoTheme/videoTheme.types";
+import type {
+  ThemeDraft,
+  ThemeEditScope,
+} from "../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
 import type { VideoThemeDraftState } from "../../videoThemeEditor/useVideoThemeDraft/useVideoThemeDraft";
 
 /** The gallery's theme state plus what previews and exports need from it. */
@@ -16,6 +22,9 @@ export type GalleryVideoThemeValue = VideoThemeDraftState &
      */
     galleryTheme: ResolvedVideoTheme;
     hasIssues: boolean;
+    draftIssueCount?: number;
+    draftIssues?: readonly VideoThemeIssue[];
+    draftIssueScope?: ThemeEditScope;
     copyThemeJson: () => Promise<void>;
   }>;
 

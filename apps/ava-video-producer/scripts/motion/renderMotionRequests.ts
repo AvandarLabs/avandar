@@ -1,11 +1,15 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { propEq } from "@avandar/utils";
+import { getFontDependenciesFromStockRequest } from "../../src/showcase/fontDependencies/hostFontDependencyHelpers";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import { STOCK_LOOP_FRAMES, STOCK_FPS } from "../../src/stock/stockEntry";
 import { VideoThemeSnapshots } from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { getSha256FromFile } from "../lib/getSha256FromFile";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import { ensureDirectory } from "../lib/planHelpers/planHelpers";
+import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
 import {
   type StockFingerprint,
   StockFingerprintModule,
@@ -180,6 +184,26 @@ async function _writeDeliveryRecord(
     `${JSON.stringify(record, null, 2)}\n`,
   );
 }
+async function _stageStockRequestPublicDirectory(
+  options: Readonly<{
+    directory: string;
+    motionRequest: Readonly<MotionRequest>;
+  }>,
+): Promise<string> {
+  const publicDirectory = path.join(options.directory, "public");
+  await stageSelectedPublicAssets({
+    targetDirectory: publicDirectory,
+    fontRoot: ROOT,
+    mediaRoot: ROOT,
+    fontAssets: getFontDependenciesFromStockRequest({
+      request: options.motionRequest.request,
+      theme: options.motionRequest.theme,
+    }).assets,
+    mediaAssets: [],
+  });
+  return publicDirectory;
+}
+
 /** Renders, gates, and delivers one preset under `out/motion/deliveries/`. */
 async function _renderRequest({
   motionRequest,
@@ -189,7 +213,6 @@ async function _renderRequest({
   options: Readonly<{
     digest: string;
     destination: string;
-    publicDirectory: string;
   }>;
 }>): Promise<void> {
   const { entry, request, sourceHash } = motionRequest;
@@ -203,10 +226,14 @@ async function _renderRequest({
   const directory = await makeFreshMotionDirectory(
     `render/${entry.id}/${fingerprint.configurationHash}`,
   );
+  const publicDirectory = await _stageStockRequestPublicDirectory({
+    directory,
+    motionRequest,
+  });
   const { video, info } = await _renderAndCheckStock({
     motionRequest,
     directory,
-    publicDirectory: options.publicDirectory,
+    publicDirectory,
   });
   await StockFingerprintModule.verifySources(sourceCheck);
   const { destination } = options;
@@ -228,6 +255,15 @@ async function _renderRequest({
 export async function renderMotionRequests(
   requests: readonly MotionRequest[],
 ): Promise<void> {
+  requests.forEach(({ request, theme, sourceHash }) => {
+    assertTextFitReport(
+      getStockRequestTextFitReport({
+        request,
+        theme,
+        revision: sourceHash,
+      }),
+    );
+  });
   const digest = await StockFingerprintModule.getSourceHashFromRoot(ROOT);
   // Check the whole selection before spending time on a partial batch.
   await Promise.all(
@@ -247,10 +283,6 @@ export async function renderMotionRequests(
     root: ROOT,
     relative: "out/motion/deliveries",
   });
-  const publicDirectory = await ensureDirectory({
-    root: ROOT,
-    relative: "out/motion/empty-public",
-  });
   // Renders are serial: Remotion renders run with concurrency 1.
   for (const motionRequest of requests) {
     await _renderRequest({
@@ -258,7 +290,6 @@ export async function renderMotionRequests(
       options: {
         digest,
         destination,
-        publicDirectory,
       },
     });
   }

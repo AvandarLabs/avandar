@@ -1,4 +1,5 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./GeometryDetailBudget.controls";
 import { DEFAULT_INPUT, fixtures } from "./GeometryDetailBudget.fixtures";
 import {
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./GeometryDetailBudget.schema";
+import { getDetailTextSlots } from "./getDetailTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free validated authoring contract. */
 export const geometryDetailBudgetContract = {
@@ -20,6 +22,10 @@ export const geometryDetailBudgetContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getDetailTextSlots,
+  }),
   jsonSchema: makeStockJsonSchemaFromZodSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

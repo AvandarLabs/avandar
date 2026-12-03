@@ -67,11 +67,10 @@ export function ScopeBoundary({
   );
   return (
     <g>
-      <ScopeHeading {...{ frame, input, accent, id: "heading" }} />
+      <ScopeHeading frame={frame} input={input} accent={accent} id="heading" />
       <StockRect
         data-aperture="true"
         {..._getScopeBoundaryBounds(contraction)}
-
         rx={scales.corner(tokens.corner.cell)}
         fill="none"
         stroke={accent}
@@ -82,8 +81,18 @@ export function ScopeBoundary({
           DRAW_ON_LENGTH * (1 - motion.ramp(frame, 20, motion.scale(16)))
         }
       />
-      <FocusedQuestion {...{ frame, input, accent, id: "question" }} />
-      <OutsideCaption {...{ frame, input, accent, id: "outside" }} />
+      <FocusedQuestion
+        frame={frame}
+        input={input}
+        accent={accent}
+        id="question"
+      />
+      <OutsideCaption
+        frame={frame}
+        input={input}
+        accent={accent}
+        id="outside"
+      />
     </g>
   );
 }

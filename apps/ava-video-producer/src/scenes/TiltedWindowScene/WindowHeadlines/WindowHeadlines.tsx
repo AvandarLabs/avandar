@@ -28,42 +28,37 @@ export function WindowHeadlines({
   width,
   height,
   exitAtFrame,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const theme = useVideoTheme();
   const stage = useWindowStage();
   const { motion } = stage;
-  const scene = theme.semantic.color.scene;
-  const lineStagger = motion.rise.stagger;
   const { index, opacity } = WindowMotion.getActiveHeadline({
     frame,
     headlines,
     stage,
   });
   const headline = headlines[index];
-  const { columnWidth, fitted, exitOpacity } = _getHeadlineLayoutFromStage({
+  const layout = _getHeadlineLayoutFromStage({
     frame,
     width,
     height,
     headline,
     exitAtFrame,
     stage,
+    role: theme.semantic.text.stage.windowHeadline,
   });
   return (
     <WindowHeadlineColumn
-      {...{
-        frame,
-        width,
-        height,
-        theme,
-        motion,
-        scene,
-        lineStagger,
-        headline,
-        fitted,
-        columnWidth,
-        opacity,
-        exitOpacity,
-      }}
+      {...layout}
+      frame={frame}
+      width={width}
+      height={height}
+      theme={theme}
+      motion={motion}
+      scene={theme.semantic.color.scene}
+      lineStagger={motion.rise.stagger}
+      headline={headline}
+      opacity={opacity}
     />
   );
 }
@@ -75,6 +70,9 @@ type HeadlineLayoutOptions = {
   headline: WindowHeadline;
   exitAtFrame: number | undefined;
   stage: ReturnType<typeof useWindowStage>;
+  role: ReturnType<
+    typeof useVideoTheme
+  >["semantic"]["text"]["stage"]["windowHeadline"];
 };
 /** Fits headline copy and samples its independently staged exit. */
 function _getHeadlineLayoutFromStage({
@@ -84,6 +82,7 @@ function _getHeadlineLayoutFromStage({
   headline,
   exitAtFrame,
   stage,
+  role,
 }: Readonly<HeadlineLayoutOptions>): {
   columnWidth: number;
   fitted: ReturnType<typeof TextLayout.fitTextLines>;
@@ -97,6 +96,7 @@ function _getHeadlineLayoutFromStage({
     height: height * 0.3,
     requested: Math.round(height * 0.066),
     minimum: 32,
+    role,
   });
   const exitOpacity =
     exitAtFrame === undefined

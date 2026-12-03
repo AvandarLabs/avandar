@@ -1,6 +1,8 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { getGridGeometry } from "./getGridGeometry";
+import { useGridTextSlots } from "./GridTextSlotsContext";
 import type { makeGridSceneFromInputAndFrame } from "./makeGridSceneFromInputAndFrame";
 import type { Input } from "./SpatialGridBinning.schema";
 import type { ReactNode } from "react";
@@ -19,39 +21,24 @@ export function GridCell({ input, cell, frame }: Readonly<Props>): ReactNode {
   const { color, stroke } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { columns, rows } = input.grid;
+  const geometry = getGridGeometry(input).cells[cell.index];
+  const slots = useGridTextSlots();
   return (
     <g>
       <StockRect
         data-cell-count={cell.arrived}
-        x={450 + (cell.column * 420) / columns}
-        y={164 + (cell.row * 300) / rows}
-        width={420 / columns}
-        height={300 / rows}
+        x={geometry.x}
+        y={geometry.y}
+        width={geometry.width}
+        height={geometry.height}
         fill="none"
         stroke={color.line}
         strokeWidth={shapes.stroke(stroke.hairline)}
         opacity={motion.ramp(frame, OUTLINE_AT, motion.scale(OUTLINE_FRAMES))}
       />
-      <LabelSlots
-        labels={[
-          [
-            `${cell.column + 1} · ${cell.row + 1}`,
-            460 + (cell.column * 420) / columns,
-            188 + (cell.row * 300) / rows,
-            60,
-            12,
-            1,
-          ],
-          [
-            String(cell.arrived),
-            450 + ((cell.column + 1) * 420) / columns - 56,
-            190 + (cell.row * 300) / rows,
-            50,
-            20,
-            1,
-          ],
-        ]}
+      <GeospatialLabels
+        slots={slots}
+        ids={[`cells.${cell.index}.coordinates`, `cells.${cell.index}.count`]}
       />
     </g>
   );

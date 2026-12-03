@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { CONTROLS } from "./DashboardSlotAssembly.controls";
 import { DEFAULT_INPUT, fixtures } from "./DashboardSlotAssembly.fixtures";
 import { METADATA } from "./DashboardSlotAssembly.metadata";
@@ -7,6 +8,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./DashboardSlotAssembly.schema";
+import { getDashboardSlotAssemblyTextSlots } from "./getDashboardSlotAssemblyTextSlots/getDashboardSlotAssemblyTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
@@ -23,6 +25,10 @@ export const dashboardSlotAssemblyContract = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getDashboardSlotAssemblyTextSlots,
+  }),
   defaultTextPaths: [
     ["boardTitle"],
     ["widgets", 0, "title"],

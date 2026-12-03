@@ -92,19 +92,38 @@ function _makeDraftThemeResultFromDraft(
     throw error;
   }
 }
+/** First failing scope and its resolver issues for a theme draft. */
+export type DraftIssueSummary = Readonly<{
+  scope: ThemeEditScope;
+  issues: readonly VideoThemeIssue[];
+}>;
+/**
+ * Finds the first failing scope (theme scope first, then overridden items)
+ * and its issues, or `undefined` when every scope resolves cleanly.
+ */
+function _findFirstDraftIssues(
+  input: DraftInput,
+): DraftIssueSummary | undefined {
+  const scopes: ThemeEditScope[] = [
+    { kind: "theme" },
+    ...Object.keys(input.draft.overrides).map((itemId): ThemeEditScope => {
+      return { kind: "item", itemId };
+    }),
+  ];
+  for (const scope of scopes) {
+    const result = _makeDraftThemeResultFromDraft({ ...input, scope });
+    if (!result.ok) {
+      return { scope, issues: result.issues };
+    }
+  }
+  return undefined;
+}
 /**
  * Whether every part of a draft resolves: the theme scope and each item it
  * overrides. Only a valid draft reaches previews and exports.
  */
 function _isThemeDraftValid(input: DraftInput): boolean {
-  return [
-    { kind: "theme" } as const,
-    ...Object.keys(input.draft.overrides).map((itemId) => {
-      return { kind: "item", itemId } as const;
-    }),
-  ].every((scope) => {
-    return _makeDraftThemeResultFromDraft({ ...input, scope }).ok;
-  });
+  return _findFirstDraftIssues(input) === undefined;
 }
 /**
  * The most recent draft of a theme that resolved, and the theme it belongs to.
@@ -144,6 +163,11 @@ export const DraftThemeResolution = {
    * item with its draft on top.
    */
   makeDraftThemeResultFromDraft: _makeDraftThemeResultFromDraft,
+  /**
+   * Finds the first failing scope and its resolver issues, or `undefined`
+   * when every scope resolves cleanly.
+   */
+  findFirstDraftIssues: _findFirstDraftIssues,
   /**
    * Whether every part of a draft resolves: the theme scope and each item it
    * overrides.

@@ -36,7 +36,11 @@ type EdgeGeometry = {
 function _getEdgeGeometry({
   edge,
   rects,
-}: Readonly<Pick<Props, "edge" | "rects">>): EdgeGeometry {
+  tokens,
+  fontSizes,
+}: Readonly<
+  Pick<Props, "edge" | "rects" | "tokens" | "fontSizes">
+>): EdgeGeometry {
   const { start, end } = GraphLayout.offsetEdgeEndpoints({
     from: rects.get(edge.from)!,
     to: rects.get(edge.to)!,
@@ -44,24 +48,28 @@ function _getEdgeGeometry({
   });
   const path = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
   const labelWidth = edge.label
-    ? TextLayout.textUnits(edge.label) * 18 + 24
+    ? TextLayout.measureTextWidth({
+        text: edge.label,
+        fontSize: Number.parseFloat(fontSizes.xl),
+        role: tokens.text.stage.sceneBody,
+      }) + 24
     : 0;
 
   return { start, end, path, labelWidth };
 }
 
 /** Samples endpoint geometry, reveal and traversal for one edge. */
-function _makeGraphEdgeStateFromEdge({
-  edge,
-  frame,
-  rects,
-  indices,
-  revealAtFrame,
-  motion,
-  traversal,
-  ...context
-}: Readonly<Props>): ComponentProps<typeof GraphEdgeArtwork> {
-  const { start, end, path, labelWidth } = _getEdgeGeometry({ edge, rects });
+function _makeGraphEdgeStateFromEdge(
+  props: Readonly<Props>,
+): ComponentProps<typeof GraphEdgeArtwork> {
+  const { edge, frame, rects, indices, revealAtFrame, motion, traversal } =
+    props;
+  const geometry = _getEdgeGeometry({
+    edge,
+    rects,
+    tokens: props.tokens,
+    fontSizes: props.fontSizes,
+  });
   const revealAt =
     revealAtFrame +
     Math.max(indices.get(edge.from)!, indices.get(edge.to)!) *
@@ -79,19 +87,7 @@ function _makeGraphEdgeStateFromEdge({
     traversal,
     motion,
   });
-
-  return {
-    ...context,
-    edge,
-    frame,
-    motion,
-    start,
-    end,
-    reveal,
-    highlight,
-    path,
-    labelWidth,
-  };
+  return { ...props, ...geometry, reveal, highlight };
 }
 
 /** Renders one graph edge view. */

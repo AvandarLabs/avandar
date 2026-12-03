@@ -41,7 +41,7 @@ export function useMediaSceneState({
   const cardTitle = tokens.text.stage.cardTitle;
   const caption = tokens.text.stage.caption;
   const captionLineHeight = caption.lineHeight ?? 1;
-  const geometry = _getMediaGeometryFromScene(input);
+  const geometry = _getMediaGeometryFromScene({ input, cardTitle });
   return {
     ...input,
     title: input.title,
@@ -63,9 +63,13 @@ type MediaGeometry = {
   mediaStyle: CSSProperties;
 };
 /** Fits header copy and the fixed media crop into the authored canvas. */
-function _getMediaGeometryFromScene(
-  input: Readonly<MediaInput>,
-): MediaGeometry {
+function _getMediaGeometryFromScene({
+  input,
+  cardTitle,
+}: Readonly<{
+  input: Readonly<MediaInput>;
+  cardTitle: ReturnType<typeof useVideoTokens>["text"]["stage"]["cardTitle"];
+}>): MediaGeometry {
   const top = input.title || input.kicker ? 92 : 24;
   const bounds = {
     x: 24,
@@ -80,6 +84,7 @@ function _getMediaGeometryFromScene(
         height: 54,
         requested: 36,
         minimum: 28,
+        role: cardTitle,
       })
     : undefined;
   const subtitle = input.kicker
@@ -89,6 +94,7 @@ function _getMediaGeometryFromScene(
         height: 54,
         requested: 24,
         minimum: 18,
+        role: cardTitle,
       })
     : undefined;
   const mediaStyle: CSSProperties = {

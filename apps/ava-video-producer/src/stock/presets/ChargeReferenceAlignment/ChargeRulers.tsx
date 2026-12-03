@@ -6,9 +6,8 @@ import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
-/**
- * Amount rulers share a zero and exact domain only after eligible alignment.
- */
+
+/** Amount rulers share a zero and exact domain only after alignment. */
 export function ChargeRulers({
   input,
   frame,
@@ -21,7 +20,6 @@ export function ChargeRulers({
     : 0;
   const width = comparison.isMatched ? 600 : 260;
   const amounts = [comparison.billed, comparison.reference];
-  const precision = input.money.minorUnitsPerUnit === 100 ? 2 : 0;
   return (
     <g>
       {amounts.map((total, index) => {
@@ -32,22 +30,21 @@ export function ChargeRulers({
           // totals change.
           // react-doctor-disable-next-line no-array-index-as-key
           <AmountRuler key={index}
-            {...{
-              input,
-              total,
-              index,
-              comparison,
-              progress,
-              width,
-              precision,
-              accent,
-            }}
+            input={input}
+            total={total}
+            index={index}
+            comparison={comparison}
+            progress={progress}
+            width={width}
+            accent={accent}
           />
         );
       })}
       {comparison.isMatched && input.showDifference && frame >= 71 ? (
         <DifferenceBracket
-          {...{ input, comparison, progress, precision, accent }}
+          comparison={comparison}
+          progress={progress}
+          accent={accent}
         />
       ) : null}
     </g>

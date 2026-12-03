@@ -1,8 +1,8 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getOrderSlipPoseFromFrame } from "./getOrderSlipPoseFromFrame";
+import { ShelfCheckedLabel } from "./ShelfCheckedLabel";
 import type { Input } from "./RetailShelfReplenishment.schema";
 import type { ReactNode } from "react";
 
@@ -38,16 +38,7 @@ export function ShelfOrder({ input, frame }: Readonly<Props>): ReactNode {
         </g>
       ) : undefined}
       {input.showOrderSlip ? (
-        <FitText
-          text={input.labels.order}
-          x={42}
-          y={80}
-          width={470}
-          fontSize={14}
-          maxLines={2}
-          breakLongWords
-          normalizeWhitespace
-        />
+        <ShelfCheckedLabel slotId="labels.order" text={input.labels.order} />
       ) : undefined}
     </g>
   );

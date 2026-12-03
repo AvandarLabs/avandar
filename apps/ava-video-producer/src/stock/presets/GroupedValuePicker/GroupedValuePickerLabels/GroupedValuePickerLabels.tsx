@@ -1,35 +1,29 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import type {
-  GroupedValuePicker,
-  GroupedValuePickerGetSelectLabelCallable,
-} from "../GroupedValuePicker";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
+import { getPickerSelectLabel } from "../GroupedValuePickerTextGeometry";
+import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Parameters<typeof GroupedValuePicker>[0]["input"];
-  _getSelectLabel: GroupedValuePickerGetSelectLabelCallable;
+  input: Input;
 };
 
-/** Renders the labels with authored geometry. */
+/** Renders the picker header labels with checked authored geometry. */
 export function GroupedValuePickerLabels({
   input,
-  _getSelectLabel,
 }: Readonly<Props>): ReactNode {
+  const entitySlot = useStockWrappedTextSlot("labels.entity");
+  const fieldSlot = useStockWrappedTextSlot("labels.field");
+  const ruleSlot = useStockWrappedTextSlot("rule");
+  const nullPolicySlot = useStockWrappedTextSlot("nullPolicy");
   return (
     <LabelSlots
       labels={[
         [input.labels.entity, 48, 35, 864, 18, 1],
         [input.labels.field, 48, 80, 864, 16, 1],
+        [getPickerSelectLabel("rule", input.rule), 48, 120, 390, 14, 2],
         [
-          _getSelectLabel({ path: "rule", value: input.rule }),
-          48,
-          120,
-          390,
-          14,
-          2,
-        ],
-        [
-          _getSelectLabel({ path: "nullPolicy", value: input.nullPolicy }),
+          getPickerSelectLabel("nullPolicy", input.nullPolicy),
           490,
           120,
           422,
@@ -37,6 +31,7 @@ export function GroupedValuePickerLabels({
           2,
         ],
       ]}
+      slotContexts={[entitySlot, fieldSlot, ruleSlot, nullPolicySlot]}
     />
   );
 }

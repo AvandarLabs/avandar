@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getRepeatingBlocksToTableTextSlots } from "./getRepeatingBlocksToTableTextSlots/getRepeatingBlocksToTableTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./RepeatingBlocksToTable.fixtures";
 import {
   METADATA,
@@ -15,6 +17,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free versioned authored-content contract. */
 export const repeatingBlocksToTableContract = {
   id: "repeating-blocks-to-table",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getRepeatingBlocksToTableTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

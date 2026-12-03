@@ -1,33 +1,22 @@
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CoordinationCheckedKey } from "../CoordinationCheckedKey";
 import type { getCoordinationPlaceColorFromIndex } from "../getCoordinationPlaceColorFromIndex";
 import type { ReactNode } from "react";
 
 type Props = {
-  y: number;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  slotId: string;
   color: ReturnType<typeof getCoordinationPlaceColorFromIndex>;
-  placeIndex: number;
 };
 
 /** Renders the assignment key with authored geometry. */
 export function CoordinationTeamCopyAssignmentKey({
-  y,
-  tokens,
+  slotId,
   color,
-  placeIndex,
 }: Readonly<Props>): ReactNode {
   return (
-    <text
-      data-assignment-key
-      x={642}
-      y={y + 47}
-      textAnchor="middle"
-      fontFamily={tokens.text.graphic.data.fontFamily}
-      fontWeight={tokens.text.graphic.data.fontWeight}
-      fontSize={tokens.text.graphic.data.fontSize}
+    <CoordinationCheckedKey
+      slotId={slotId}
+      dataAttribute="assignment-key"
       fill={color}
-    >
-      {String.fromCharCode(65 + placeIndex)}
-    </text>
+    />
   );
 }

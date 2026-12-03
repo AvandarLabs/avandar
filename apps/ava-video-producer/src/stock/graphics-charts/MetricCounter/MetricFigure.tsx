@@ -1,8 +1,14 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Pill } from "../../graphics-common/Pill";
-import { Text } from "../../graphics-common/Text";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { PILL_AT, FIGURE_SIZE } from "./MetricCounter.constants";
+import {
+  buildMetricCounterText,
+  getMetricCounterValueSlot,
+} from "../../presets/MetricCounter/getMetricCounterTextSlots";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChartText } from "../ChartText";
+import { PILL_AT } from "./MetricCounter.constants";
 import type { MetricFigureData } from "./MetricCounter.types";
 import type { ReactNode } from "react";
 
@@ -10,14 +16,23 @@ type Props = MetricFigureData;
 
 /** Renders the metric figure layer for MetricCounter. */
 export function MetricFigure(options: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const valueSlot = getMetricCounterValueSlot({
+    input: options.input,
+    theme,
+    value: options.value,
+  });
   return (
     <>
-      <Text x={170} y={185} fill={options.color.textMuted}>
+      <ChartText
+        slot={getChartSlot(options.textSlots, "label")}
+        fill={options.color.textMuted}
+      >
         {options.input.label}
-      </Text>
-      <Text role="figure" x={165} y={301} size={FIGURE_SIZE}>
-        {`${options.value.toLocaleString("en-US")}${options.input.unit}`}
-      </Text>
+      </ChartText>
+      <ChartText role="figure" slot={valueSlot}>
+        {buildMetricCounterText(options.value, options.input.unit)}
+      </ChartText>
       <g
         opacity={options.motion.ramp(
           options.frame,
@@ -26,6 +41,10 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
         )}
       >
         <Pill
+          slotContext={getChartSlot(
+            options.textSlots,
+            "displayCopy.sampleTotal",
+          )}
           x={170}
           y={326}
           width={173}

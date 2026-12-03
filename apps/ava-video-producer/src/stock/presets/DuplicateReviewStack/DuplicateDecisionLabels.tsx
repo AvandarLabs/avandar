@@ -1,9 +1,11 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { DuplicateDecisionAlternatives } from "./DuplicateDecisionAlternatives";
+import { DuplicateDecisionStatus } from "./DuplicateDecisionStatus";
 import type { Input } from "./DuplicateReviewStack.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   frame: number;
+  groupIndex: number;
   labels: Input["labels"];
   isResolved: boolean;
   x: number;
@@ -14,6 +16,7 @@ type Props = {
 /** Stack decisions and open-group review status stay in the group heading. */
 export function DuplicateDecisionLabels({
   frame,
+  groupIndex,
   labels,
   isResolved,
   x,
@@ -24,29 +27,19 @@ export function DuplicateDecisionLabels({
   return (
     <g>
       {frame >= 70 && (!isPair || !isResolved) ? (
-        <g opacity={progress}>
-          <FitText
-            text={isResolved ? labels.retained : labels.unresolved}
-            x={x}
-            y={y - 22}
-            width={416}
-            fontSize={12}
-            maxLines={1}
-            breakLongWords
-            normalizeWhitespace
-          />
-        </g>
+        <DuplicateDecisionStatus
+          groupIndex={groupIndex}
+          text={isResolved ? labels.retained : labels.unresolved}
+          x={x}
+          y={y}
+          progress={progress}
+        />
       ) : undefined}
       {isResolved && !isPair && frame >= 100 ? (
-        <FitText
+        <DuplicateDecisionAlternatives
+          groupIndex={groupIndex}
           text={labels.alternatives}
           x={x}
-          y={418}
-          width={416}
-          fontSize={12}
-          maxLines={1}
-          breakLongWords
-          normalizeWhitespace
         />
       ) : undefined}
     </g>

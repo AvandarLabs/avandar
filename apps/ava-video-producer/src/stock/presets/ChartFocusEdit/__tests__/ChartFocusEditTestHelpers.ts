@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { ChartFocusEdit } from "../ChartFocusEdit";
 import { DEFAULT_INPUT } from "../ChartFocusEdit.fixtures";
 import { type Input } from "../ChartFocusEdit.schema";
@@ -34,36 +34,15 @@ type TextBox = {
 };
 
 function _contextBox(markup: string): TextBox {
-  const text = markup.match(/<text[^>]*>/)?.[0];
-  assert.ok(text);
-  const x = SvgAttributes.getNumberFromMarkup({ attributes: text, name: "x" }),
-    y = SvgAttributes.getNumberFromMarkup({ attributes: text, name: "y" }),
-    fontSize = SvgAttributes.getNumberFromMarkup({
-      attributes: text,
-      name: "font-size",
-    });
-  const lines = [...markup.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map(
-    (match) => {
-      return match[1];
-    },
-  );
-  const leading = [...markup.matchAll(/<tspan[^>]* dy="([^"]*)"/g)].reduce(
-    (sum, match) => {
-      return sum + Number(match[1]);
-    },
-    0,
-  );
-  const width = Math.max(
-    ...lines.map((line) => {
-      return getConservativeWidthFromText({ text: line, fontSize });
-    }),
-  );
+  const envelope =
+    SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup)[0];
+  assert.ok(envelope);
   return {
-    x,
-    y,
-    width,
-    top: y - fontSize,
-    bottom: y + leading + fontSize * 0.3,
+    x: envelope.x,
+    y: envelope.y,
+    width: envelope.width,
+    top: envelope.top,
+    bottom: envelope.bottom,
   };
 }
 

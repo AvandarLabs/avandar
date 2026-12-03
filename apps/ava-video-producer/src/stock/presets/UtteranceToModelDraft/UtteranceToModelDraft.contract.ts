@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getUtteranceDraftTextSlots } from "./getUtteranceDraftTextSlots/getUtteranceDraftTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./UtteranceToModelDraft.fixtures";
 import {
   METADATA,
@@ -15,6 +17,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content contract. */
 export const utteranceToModelDraftContract = {
   id: "utterance-to-model-draft",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getUtteranceDraftTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { PriorityCheckedLabel } from "./PriorityCheckedLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./PriorityInsertion.schema";
@@ -19,17 +19,7 @@ type Props = {
 export function ServiceHeadingAndGuide(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <FitText
-        text={options.input.serviceLabel}
-        x={100}
-        y={108}
-        width={400}
-        fontSize={20}
-        maxLines={2}
-        breakLongWords
-        normalizeWhitespace
-        color={options.accent}
-      />
+      <PriorityCheckedLabel slotId="serviceLabel" color={options.accent} />
       <SketchedShape
         shape={{
           kind: "path",

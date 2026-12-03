@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./BenefitShortfallCorrection.controls";
 import { DEFAULT_INPUT, fixtures } from "./BenefitShortfallCorrection.fixtures";
 import {
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./BenefitShortfallCorrection.schema";
+import { getBenefitShortfallCorrectionTextSlots } from "./getBenefitShortfallCorrectionTextSlots/getBenefitShortfallCorrectionTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
 export const benefitShortfallCorrectionContract = {
@@ -25,6 +27,10 @@ export const benefitShortfallCorrectionContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getBenefitShortfallCorrectionTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

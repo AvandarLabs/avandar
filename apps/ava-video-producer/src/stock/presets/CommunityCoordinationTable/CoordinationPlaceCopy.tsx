@@ -38,12 +38,22 @@ export function CoordinationPlaceCopy({
         fill={tokens.color.surface}
         stroke={color}
       />
-      <CoordinationPlaceCopyPlaceKey {...{ place, y, tokens, color, index }} />
-      <CoordinationPlaceName place={place} y={y} />
-      <CoordinationPlaceCopyRequestCard
-        {...{ place, index, scales, tokens, color, frame, atomic }}
+      <CoordinationPlaceCopyPlaceKey
+        place={place}
+        color={color}
+        index={index}
       />
-      <CoordinationRequestLabel place={place} index={index} />
+      <CoordinationPlaceName index={index} />
+      <CoordinationPlaceCopyRequestCard
+        place={place}
+        index={index}
+        scales={scales}
+        tokens={tokens}
+        color={color}
+        frame={frame}
+        atomic={atomic}
+      />
+      <CoordinationRequestLabel index={index} />
     </g>
   );
 }

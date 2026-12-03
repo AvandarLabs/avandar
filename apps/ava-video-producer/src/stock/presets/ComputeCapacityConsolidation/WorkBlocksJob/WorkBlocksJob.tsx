@@ -51,13 +51,7 @@ export function WorkBlocksJob({
         height={10}
         fill={color}
       />
-      <SceneLabel
-        text={job.label}
-        x={legendX + 18}
-        y={legendY}
-        width={195}
-        lines={3}
-      />
+      <SceneLabel slotId={`jobs.${index}.label`} />
     </g>
   );
 }

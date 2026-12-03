@@ -52,7 +52,7 @@ export function BufferClassificationToken({
         r={8}
         fill={accent}
       />
-      {progress === 1 ? <TokenKey point={point} index={index} /> : undefined}
+      {progress === 1 ? <TokenKey index={index} /> : undefined}
     </g>
   ) : undefined;
 }

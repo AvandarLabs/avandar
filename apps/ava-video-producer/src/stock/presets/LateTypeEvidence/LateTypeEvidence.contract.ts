@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getEvidenceTextSlots } from "./getEvidenceTextSlots";
 import { controls } from "./LateTypeEvidence.controls";
 import { DEFAULT_INPUT, fixtures } from "./LateTypeEvidence.fixtures";
 import {
@@ -20,6 +22,10 @@ export const lateTypeEvidenceContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getEvidenceTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

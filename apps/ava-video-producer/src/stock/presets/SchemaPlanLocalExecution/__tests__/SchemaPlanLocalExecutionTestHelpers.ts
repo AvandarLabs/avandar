@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SchemaPlanLocalExecution } from "../SchemaPlanLocalExecution";
 import { schemaPlanLocalExecutionContract } from "../SchemaPlanLocalExecution.contract";
 import {
@@ -97,32 +97,16 @@ function _getTextLineBounds({
   x?: number;
   y?: number;
 }): TextBounds[] {
-  return [...markup.matchAll(/<text[^>]*>[\s\S]*?<\/text>/g)].flatMap(
-    ([text]) => {
-      const size = SvgAttributes.getNumberFromMarkup({
-        attributes: text,
-        name: "font-size",
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).flatMap(
+    (envelope) => {
+      return envelope.lines.map(({ left, top, right, bottom }) => {
+        return {
+          left: x + left,
+          top: y + top,
+          right: x + right,
+          bottom: y + bottom,
+        };
       });
-      let baseline =
-        y + SvgAttributes.getNumberFromMarkup({ attributes: text, name: "y" });
-      return [...text.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)].map(
-        ([, attributes, line]) => {
-          baseline += SvgAttributes.getNumberFromMarkup({
-            attributes,
-            name: "dy",
-          });
-          const left =
-            x + SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-          return {
-            left,
-            top: baseline - size,
-            right:
-              left +
-              getConservativeWidthFromText({ text: line, fontSize: size }),
-            bottom: baseline + size * 0.3,
-          };
-        },
-      );
     },
   );
 }

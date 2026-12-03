@@ -1,6 +1,9 @@
+import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
 import { StockRect } from "../primitives/StockRect";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPillTextSlot } from "./getSharedGraphicTextSlots";
 import { Text } from "./Text";
+import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -9,9 +12,40 @@ type Props = {
   text: string;
   color: string;
   width: number;
+  alignment?: "cap" | "ink";
+  slotContext?: SingleLineTextSlot;
 };
+function _getCheckedPillSlot(
+  slot: SingleLineTextSlot,
+  context?: SingleLineTextSlot,
+): SingleLineTextSlot | undefined {
+  if (context) {
+    return {
+      ...context,
+      width: slot.width,
+      height: slot.height,
+      availableBounds: slot.availableBounds,
+      unsupportedGeometry: slot.unsupportedGeometry,
+    };
+  }
+  return VIDEO_FONT_REGISTRY[slot.role.fontId].source === "curated"
+    ? slot
+    : undefined;
+}
+
 /** A themed pill-shaped tag in the caller's colour and width. */
-export function Pill({ x, y, text, color, width }: Readonly<Props>): ReactNode {
+export function Pill({
+  x,
+  y,
+  text,
+  color,
+  width,
+  alignment,
+  slotContext,
+}: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slot = getPillTextSlot({ theme, x, y, text, width, alignment });
+  const checkedSlot = _getCheckedPillSlot(slot, slotContext);
   const pill = GraphicThemeHooks.useGraphicProps({
     name: "Pill",
     props: {},
@@ -32,10 +66,11 @@ export function Pill({ x, y, text, color, width }: Readonly<Props>): ReactNode {
       />
       <Text
         role="pill"
-        x={x + width / 2}
-        y={y + pill.textBaseline}
+        x={slot.x}
+        y={slot.y}
         fill={color}
         anchor="middle"
+        slotContext={checkedSlot}
       >
         {text}
       </Text>

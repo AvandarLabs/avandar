@@ -1,14 +1,17 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../../primitives/CheckedLabels";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { JigPattern } from "../JigPattern/JigPattern";
 import { JigWorkpiece } from "./JigWorkpiece";
 import { useJigStationPresentation } from "./useJigStationPresentation";
+import type { TextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SharedJigPreparation.schema.ts";
 import type { ReactNode } from "react";
 
 type Props = {
   collaborator: Input["collaborators"][number];
+  index: number;
+  slots: readonly TextSlot[];
   x: number;
   hasApplication: boolean;
   isAligned: boolean;
@@ -26,10 +29,11 @@ export function JigStation(props: Readonly<Props>): ReactNode {
         y={275}
         color={presentation.tokens.color.accentAlt}
       />
-      <LabelSlots
-        labels={[
-          [props.collaborator.label, props.x - 88, 200, 176, 18, 3],
-          [props.collaborator.workpieceLabel, props.x - 100, 480, 200, 14, 3],
+      <CheckedLabels
+        slots={props.slots}
+        ids={[
+          `collaborators.${props.index}.label`,
+          `collaborators.${props.index}.workpieceLabel`,
         ]}
       />
       <JigWorkpiece {...presentation} />

@@ -1,6 +1,6 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChargeCheckedLiteralData } from "./ChargeCheckedLiteralData";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -35,7 +35,13 @@ export function SourceContextCell({
         fill={tokens.color.surface}
         stroke={stroke}
       />
-      <LiteralDataText value={value} x={x + 10} y={y + 13} />
+      <ChargeCheckedLiteralData
+        slotId={`${isReference ? "reference" : "invoice"}.${field}`}
+        value={value}
+        x={x + 10}
+        y={y + 13}
+        isAnimatedY={isReference}
+      />
     </g>
   );
 }

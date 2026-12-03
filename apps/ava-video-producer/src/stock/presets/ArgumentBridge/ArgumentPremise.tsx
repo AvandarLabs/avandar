@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getArgumentGeometry } from "./getArgumentGeometry";
 import { PremiseStrip } from "./PremiseStrip";
 import { PremiseSupport } from "./PremiseSupport/PremiseSupport";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -21,47 +22,6 @@ const ARRIVAL_STAGGER_FRAMES = 6;
 const JOIN_STAGGER_FRAMES = 4;
 /** Frames a premise's arms take to reach the deck. */
 const JOIN_FRAMES = 28;
-/** Each reason remains readable below its own joining section of the deck. */
-export function ArgumentPremise({
-  frame,
-  accent,
-  premise,
-  index,
-  count: numPremises,
-  showSupport,
-  relationship,
-}: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const slotWidth = 900 / numPremises;
-  const x = 30 + index * slotWidth;
-  const center = x + slotWidth / 2;
-  const { arrival, joining } = _getPremiseProgress({ frame, index, motion });
-  return (
-    <g
-      data-premise={premise.id}
-      opacity={arrival}
-      transform={`translate(0 ${Motion.mix({
-        t: arrival,
-        from: 12,
-        to: 0,
-      })})`}
-    >
-      <PremiseStrip {...{ premise, x, center, slotWidth }} />
-      <PremiseSupport
-        {...{
-          joining,
-          center,
-          x,
-          slotWidth,
-          accent,
-          premise,
-          showSupport,
-          relationship,
-        }}
-      />
-    </g>
-  );
-}
 /** A premise's arrival and its arms joining the deck, both 0 to 1. */
 function _getPremiseProgress({
   frame,
@@ -86,4 +46,44 @@ function _getPremiseProgress({
       easing: motion.travel.easing,
     }),
   };
+}
+
+/** Each reason remains readable below its own joining section of the deck. */
+export function ArgumentPremise({
+  frame,
+  accent,
+  premise,
+  index,
+  count: numPremises,
+  showSupport,
+  relationship,
+}: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { slotWidth, x, center } = getArgumentGeometry(index, numPremises);
+  const { arrival, joining } = _getPremiseProgress({ frame, index, motion });
+  return (
+    <g
+      data-premise={premise.id}
+      opacity={arrival}
+      transform={`translate(0 ${Motion.mix({
+        t: arrival,
+        from: 12,
+        to: 0,
+      })})`}
+    >
+      <PremiseStrip {...{ premise, x, center, slotWidth, index }} />
+      <PremiseSupport
+        {...{
+          joining,
+          center,
+          x,
+          slotWidth,
+          accent,
+          premise,
+          showSupport,
+          relationship,
+        }}
+      />
+    </g>
+  );
 }

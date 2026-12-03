@@ -4,62 +4,51 @@ import {
   type VideoThemeSnapshot,
   VideoThemeSnapshots,
 } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { advanceCompositionRequestRevision } from "./advanceCompositionRequestRevision";
 import {
-  type ThemeExportState,
-  ThemeExportState as ThemeExportStateModule,
-} from "../ThemeExportState/ThemeExportState";
+  makeCompositionThemeStateFromReplies,
+  type CompositionThemeState,
+} from "./makeCompositionThemeStateFromReplies";
 import { usePlayerReplies } from "./usePlayerReplies";
-import type { Player } from "./useCompositionTheme.types";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
+import type {
+  DraftRevisionIdentity,
+  Player,
+} from "./useCompositionTheme.types";
 
 type Options = {
   id: string;
   player: Player;
   snapshot: VideoThemeSnapshot | undefined;
+  appearanceKey?: string;
+  expectedFilmFontSignature?: string;
   isScene: boolean;
   hasDraftIssues: boolean;
 };
-function useThemeRequest({
-  snapshot,
-  id,
-}: Readonly<Pick<Options, "snapshot" | "id">>): Readonly<{
+
+type ThemeRequestState = {
   snapshotKey: string;
-  expected: ReturnType<typeof _expectedTheme>;
+  expectedHash: string | undefined;
   requestKey: string | undefined;
-  setAttempt: import("react").Dispatch<import("react").SetStateAction<number>>;
-}> {
-  const snapshotKey = snapshot ? JSON.stringify(snapshot) : "";
-  const expected = useMemo(() => {
-    return _expectedTheme({
-      snapshotKey,
-      id,
-    });
-  }, [snapshotKey, id]);
-  const [attempt, setAttempt] = useState(0);
-  const requestKey = snapshotKey
-    ? `${id}:${expected?.hash}:${attempt}`
-    : undefined;
-  return { snapshotKey, expected, requestKey, setAttempt };
-}
+  setAttempt: (updater: (current: number) => number) => void;
+};
+
 /** About 100 ms, so dragging a slider does not flood the player. */
 const THEME_SEND_DELAY_MS = 100;
+
 /**
  * How long the player has to acknowledge a theme before the gallery offers a
  * retry.
  */
 const ACKNOWLEDGEMENT_TIMEOUT_MS = 8000;
-/** The live player's theme export state, read tokens, and retry action. */
-type CompositionThemeState = {
-  exportState: ThemeExportState;
-  usedTokens: readonly string[];
-  retry: () => void;
-};
+
 function _expectedTheme({
   snapshotKey,
   id,
 }: Readonly<{
   snapshotKey: string;
   id: string;
-}>) {
+}>): ResolvedVideoTheme | undefined {
   if (!snapshotKey) {
     return undefined;
   }
@@ -74,11 +63,33 @@ function _expectedTheme({
     return undefined;
   }
 }
-/**
- * Whether the request named by `requestKey` has gone unanswered for too
- * long. The timeout clears whenever the key changes, so returning to a key
- * that timed out earlier starts a fresh wait.
- */
+
+function useThemeRequest(
+  options: Readonly<Pick<Options, "snapshot" | "id" | "appearanceKey">>,
+): ThemeRequestState {
+  const { snapshot, id, appearanceKey = "" } = options;
+  const snapshotKey = snapshot ? JSON.stringify(snapshot) : "";
+  const expected = useMemo(() => {
+    return _expectedTheme({ snapshotKey, id });
+  }, [snapshotKey, id]);
+  const [attempt, setAttempt] = useState(0);
+  const triggerKey = JSON.stringify([id, snapshotKey, appearanceKey, attempt]);
+  const [revisionState, setRevisionState] = useState(() => {
+    return { triggerKey, revision: 1 };
+  });
+  const nextRevision = advanceCompositionRequestRevision({
+    current: revisionState,
+    triggerKey,
+  });
+  if (nextRevision.revision !== revisionState.revision) {
+    setRevisionState(nextRevision);
+  }
+  const requestKey = snapshotKey
+    ? `${id}:r${nextRevision.revision}:${expected?.hash ?? "invalid"}:${attempt}`
+    : undefined;
+  return { snapshotKey, expectedHash: expected?.hash, requestKey, setAttempt };
+}
+
 function useRequestTimeout(requestKey: string | undefined): boolean {
   const [timedOutKey, setTimedOutKey] = useState<string>();
   useEffect(
@@ -98,22 +109,16 @@ function useRequestTimeout(requestKey: string | undefined): boolean {
   );
   return requestKey !== undefined && timedOutKey === requestKey;
 }
-/**
- * Posts the snapshot to the player, debounced while it keeps changing. Each
- * post names its request, which the player echoes in its answer.
- */
+
 function useThemeSender({
   request,
   player,
   snapshotKey,
 }: Readonly<{
-  request: Readonly<{
-    id: string;
-    key: string | undefined;
-  }>;
+  request: Readonly<{ id: string; key: string | undefined }>;
   player: Player;
   snapshotKey: string;
-}>) {
+}>): () => void {
   const { id, key: requestKey } = request;
   const send = useCallback(() => {
     if (snapshotKey) {
@@ -140,22 +145,25 @@ function useThemeSender({
   );
   return send;
 }
+
 /**
- * Keeps the live player on the draft's theme: sends the item's snapshot
- * (debounced while editing, and again whenever the player reports its
- * options after loading), tracks what it acknowledges, and collects the
- * tokens it reports reading. Downloads use `exportState`, which never stays
- * pending: a refusal names its reason and a silent player times out with a
- * retry.
+ * Keeps the live player on the draft's theme: sends monotonic revisions across
+ * theme and appearance edits, tracks strict acknowledgements through
+ * `FontFitStatus`, exposes fit diagnostics and stale-preview state, and
+ * collects read tokens.
  */
 export function useCompositionTheme(
   options: Readonly<Options>,
 ): CompositionThemeState {
-  const { id, player, snapshot, isScene, hasDraftIssues } = options;
-  const { snapshotKey, expected, requestKey, setAttempt } = useThemeRequest({
-    snapshot,
-    id,
-  });
+  const { id, player, expectedFilmFontSignature, isScene, hasDraftIssues } =
+    options;
+  const { snapshotKey, expectedHash, requestKey, setAttempt } =
+    useThemeRequest(options);
+  const currentRevision: DraftRevisionIdentity = {
+    requestKey: requestKey ?? "",
+    themeHash: expectedHash ?? "",
+    filmFontSignature: expectedFilmFontSignature,
+  };
   const send = useThemeSender({
     request: { id, key: requestKey },
     player,
@@ -164,27 +172,22 @@ export function useCompositionTheme(
   const replies = usePlayerReplies({
     id,
     player,
+    currentRevision,
     onOptions: send,
   });
-  const isTimedOut = useRequestTimeout(requestKey);
-  return {
-    exportState: ThemeExportStateModule.getThemeExportState({
-      isScene,
-      hasDraftIssues,
-      expectedHash: expected?.hash,
-      acknowledgement: ThemeExportStateModule.getCurrentAcknowledgement({
-        acknowledgement: replies.acknowledgement,
-        requestKey,
-      }),
-      isTimedOut,
-    }),
-    usedTokens: replies.paths,
-    // A new attempt is a new request, so the debounced sender posts it
-    // under its own key rather than the one that was refused or timed out.
-    retry: () => {
-      return setAttempt((current) => {
-        return current + 1;
-      });
-    },
-  };
+  const retry = useCallback(() => {
+    setAttempt((current) => {
+      return current + 1;
+    });
+  }, [setAttempt]);
+  return makeCompositionThemeStateFromReplies({
+    isScene,
+    hasDraftIssues,
+    expectedHash,
+    expectedFilmFontSignature,
+    requestKey,
+    isTimedOut: useRequestTimeout(requestKey),
+    replies,
+    retry,
+  });
 }

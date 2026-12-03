@@ -24,6 +24,7 @@ export function IncomingPriorityItem(options: Readonly<Props>): ReactNode {
   return (
     <PriorityQueueItem
       item={options.input.incomingItem}
+      slotId="incomingItem.label"
       x={Motion.mix({
         t: options.incoming,
         from: 580,

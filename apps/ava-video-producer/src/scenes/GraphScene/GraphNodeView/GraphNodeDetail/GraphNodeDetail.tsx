@@ -1,3 +1,4 @@
+import { StageTheme } from "../../../StageTheme/StageTheme";
 import type {
   useVideoTheme,
   useVideoTokens,
@@ -27,7 +28,11 @@ export function GraphNodeDetail({
         marginTop: spacing["10"],
         fontSize: detail.fontSize,
         color: scene.mutedForeground,
-        lineHeight: cardTitle.lineHeight,
+        ...StageTheme.getStageTextStyle({
+          role: cardTitle,
+          fields: ["lineHeight"],
+          sizePx: detail.fontSize,
+        }),
       }}
     >
       {detail.lines.map((line, i) => {

@@ -1,7 +1,18 @@
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { prop } from "@avandar/utils";
+import { ClassicTextMetrics } from "../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
+import type {
+  StockTextLayout,
+  TextSlotIdentity,
+  CheckedWrappedTextSlotContext,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
+
+/** Supported fixed pixel sizes for fitted stock typography. */
+export const FIT_TEXT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32] as const;
 
 /** Fixed supported font sizes keep typography stable at every frame. */
-export type FitTextSize = 12 | 14 | 16 | 18 | 20 | 24 | 28 | 32;
+export type FitTextSize = (typeof FIT_TEXT_SIZES)[number];
 
 type TextBounds = {
   text: string;
@@ -12,175 +23,104 @@ type TextBounds = {
   breakLongWords?: boolean;
   /** Treat plain-label hard breaks and tabs as layout spaces only. */
   normalizeWhitespace?: boolean;
+  /** Explicit effective role. Omission retains classic direct-call behavior. */
+  role?: Readonly<ResolvedTypeStyle>;
+  /** Stable producer identity for diagnostics and consumer annotations. */
+  slotContext?: TextSlotIdentity | CheckedWrappedTextSlotContext;
 };
-
-const SUPPORTED_SIZES: number[] = [12, 14, 16, 18, 20, 24, 28, 32];
-
-const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
-  granularity: "grapheme",
-});
-
-function _wrapParagraph({
-  paragraph,
-  width,
-  fontSize,
-  breakLongWords,
-}: WrapParagraphOptions): string[] {
-  const lines: string[] = [];
-  paragraph
-    .trim()
-    .split(/\s+/)
-    .forEach((word) => {
-      if (_estimateWidth({ text: word, fontSize }) > width) {
-        if (!breakLongWords) {
-          throw new Error(
-            "An unbreakable word cannot fit within the declared width.",
-          );
-        }
-        _appendOversizedToken({ lines, word, width, fontSize });
-        return;
-      }
-      const candidate = lines.length ? `${lines.at(-1)} ${word}` : word;
-      if (
-        lines.length &&
-        _estimateWidth({ text: candidate, fontSize }) <= width
-      ) {
-        lines[lines.length - 1] = candidate;
-      } else {
-        lines.push(word);
-      }
-    });
-  return lines;
-}
 
 /**
- * Wraps complete words using conservative, deterministic Arial width estimates.
+ * Wraps fitted labels with an explicit role, or classic widths when omitted.
  */
-export function wrapTextToLines({
-  text,
-  width,
-  fontSize,
-  maxLines,
-  breakLongWords = false,
-  normalizeWhitespace = false,
-}: Readonly<TextBounds>): string[] {
-  if (!SUPPORTED_SIZES.includes(fontSize)) {
-    throw new Error("Unsupported fixed text size.");
+export function wrapTextToLines(options: Readonly<TextBounds>): string[] {
+  if (!options.role) {
+    return ClassicTextMetrics.wrapStockText(options);
   }
+  const fitted = getFittedStockTextLayout({ ...options, role: options.role });
+  return fitted.profile === "classic"
+    ? [...fitted.lines]
+    : fitted.layout.lines.map(prop("text"));
+}
+
+type FittedOptions = Readonly<
+  TextBounds & {
+    role: Readonly<ResolvedTypeStyle>;
+    x?: number;
+    y?: number;
+    anchor?: "start" | "middle" | "end";
+  }
+>;
+function _assertContext(options: FittedOptions): void {
+  const context = options.slotContext;
+  if (!context || !("checked" in context) || context.checked !== true) {
+    return;
+  }
+  const fields = [
+    "fontId",
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "fontStyle",
+    "letterSpacing",
+    "lineHeight",
+    "textTransform",
+    "fontVariantNumeric",
+    "strokeWidth",
+  ] as const;
   if (
-    !Number.isFinite(width) ||
-    width <= 0 ||
-    !Number.isInteger(maxLines) ||
-    maxLines < 1 ||
-    maxLines > 8
+    context.text !== options.text ||
+    context.x !== (options.x ?? 0) ||
+    context.y !== (options.y ?? 0) ||
+    context.width !== options.width ||
+    context.fontSize !== options.fontSize ||
+    context.maxLines !== options.maxLines ||
+    (context.anchor ?? "start") !== (options.anchor ?? "start") ||
+    (context.normalizeWhitespace ?? false) !==
+      (options.normalizeWhitespace ?? false) ||
+    (context.breakLongWords ?? false) !== (options.breakLongWords ?? false) ||
+    fields.some((field) => {
+      return context.role[field] !== options.role[field];
+    })
   ) {
     throw new Error(
-      "Text bounds need a positive finite width and one to eight lines.",
+      `${context.item}/${context.slotId}: invalid-input slotContext`,
     );
   }
-  const layoutText = normalizeWhitespace
-    ? text.replace(/\s+/gu, " ").trim()
-    : text;
-  const lines = layoutText.split("\n").flatMap((paragraph) => {
-    return _wrapParagraph({ paragraph, width, fontSize, breakLongWords });
+}
+/** Resolves fitted drawing and wrapping with identical authored constraints. */
+export function getFittedStockTextLayout(
+  options: FittedOptions,
+): StockTextLayout {
+  _assertContext(options);
+  const context = options.slotContext;
+  // Validate the fixed size and line limits without applying classic widths.
+  ClassicTextMetrics.wrapStockText({ ...options, text: "" });
+  const result = getStockTextLayoutFromSlot({
+    ...(context && "checked" in context && context.checked === true
+      ? context
+      : {}),
+    item: options.slotContext?.item ?? "stock-graphic",
+    slotId: options.slotContext?.slotId ?? "fitted-text",
+    fieldPath: options.slotContext?.fieldPath ?? [],
+    tokenPath: options.slotContext?.tokenPath ?? "text.graphic.data",
+    text: options.text,
+    role: options.role,
+    fontSize: options.fontSize,
+    width: options.width,
+    maxLines: options.maxLines,
+    normalizeWhitespace: options.normalizeWhitespace,
+    breakLongWords: options.breakLongWords,
+    anchor: options.anchor,
+    x: options.x ?? 0,
+    y: options.y ?? 0,
   });
-  if (lines.length > maxLines) {
-    throw new Error("Text cannot fit within the declared line count.");
+  if (!result.ok) {
+    const issue = result.issues[0];
+    throw new Error(
+      issue.message ??
+        `Text slot ${issue.item}/${issue.slotId}: ${issue.reason}`,
+    );
   }
-  return lines;
-}
-/** Inputs for wrapParagraph. */
-type WrapParagraphOptions = {
-  paragraph: string;
-  width: number;
-  fontSize: number;
-  breakLongWords: boolean;
-};
-
-function _estimateWidth({
-  text,
-  fontSize,
-}: {
-  text: string;
-  fontSize: number;
-}): number {
-  return Array.from(GRAPHEMES.segment(text)).reduce((total, { segment }) => {
-    return total + _getWidthFromGrapheme({ grapheme: segment, fontSize });
-  }, 0);
-}
-
-function _getWidthFromGrapheme({
-  grapheme,
-  fontSize,
-}: {
-  grapheme: string;
-  fontSize: number;
-}): number {
-  // Sum base advances to cover fallback glyphs without charging marks or
-  // joiners.
-  const bases = Array.from(grapheme).filter((character) => {
-    return !/[\p{Nonspacing_Mark}\p{Enclosing_Mark}\p{Default_Ignorable_Code_Point}\p{Emoji_Modifier}]/u.test(
-      character,
-    );
-  });
-  const baseWidth = bases.reduce((total, character) => {
-    const factor = /\s/.test(character)
-      ? 0.35
-      : /[MW@#%]/.test(character)
-        ? 1
-        : /[ilI.,'!:|]/.test(character)
-          ? 0.4
-          : (character.codePointAt(0) ?? 0) > 0x024f
-            ? 1.1
-            : /[A-Z]/.test(character)
-              ? 0.8
-              : 0.7;
-    return (
-      total +
-      Math.max(
-        fontSize * factor,
-        getConservativeWidthFromText({ text: character, fontSize }),
-      )
-    );
-  }, 0);
-  const needsFallbackFloor =
-    !bases.length ||
-    /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3\ufe0f]/u.test(
-      grapheme,
-    );
-  return Math.max(
-    baseWidth,
-    needsFallbackFloor ? Math.ceil(fontSize * 1.1) : 0,
-  );
-}
-/** Inputs for appendOversizedToken. */
-type AppendOversizedTokenOptions = {
-  lines: string[];
-  word: string;
-  width: number;
-  fontSize: number;
-};
-
-function _appendOversizedToken({
-  lines,
-  word,
-  width,
-  fontSize,
-}: AppendOversizedTokenOptions): void {
-  Array.from(GRAPHEMES.segment(word)).forEach(({ segment }, index) => {
-    if (_estimateWidth({ text: segment, fontSize }) > width) {
-      throw new Error("A whole grapheme cannot fit within the declared width.");
-    }
-    const separator = index === 0 && lines.at(-1) ? " " : "";
-    const candidate = `${lines.at(-1) ?? ""}${separator}${segment}`;
-    if (
-      lines.length &&
-      _estimateWidth({ text: candidate, fontSize }) <= width
-    ) {
-      lines[lines.length - 1] = candidate;
-    } else {
-      lines.push(segment);
-    }
-  });
+  return result.value;
 }
 export type { TextBounds };

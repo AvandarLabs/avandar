@@ -1,0 +1,117 @@
+import {
+  clearDualAxisObstacleBands,
+  type DualAxisObstacle,
+} from "../../../primitives/clearDualAxisObstacleBands";
+import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockBoundsEdges,
+  StockObstacleBox,
+} from "../../../primitives/getBoundsClearedOfObstacles";
+import type { StockSlotLineBox } from "../../../primitives/getStockSlotLineBounds";
+import type { ConsentMotionKind } from "../ReferralConsentWithdrawalTextGeometry";
+
+/** A 2D point in Referral Consent Withdrawal viewBox coordinates. */
+export type ConsentPoint = Readonly<{ x: number; y: number }>;
+
+type ConsentBoxObstacle = Readonly<{
+  shape: "box";
+  box: StockObstacleBox;
+  kind: "box" | "shape" | "static";
+  motions: readonly ConsentMotionKind[];
+}>;
+
+type ConsentPolygonObstacle = Readonly<{
+  shape: "polygon";
+  points: readonly ConsentPoint[];
+  kind: "box" | "shape" | "static";
+  motions: readonly ConsentMotionKind[];
+}>;
+
+type ConsentCircleObstacle = Readonly<{
+  shape: "circle";
+  cx: number;
+  cy: number;
+  radius: number;
+  kind: "box" | "shape" | "static";
+  motions: readonly ConsentMotionKind[];
+}>;
+
+/** Obstacles with exact geometry, sketch kind, and motion tags. */
+export type ConsentObstacle =
+  | ConsentBoxObstacle
+  | ConsentPolygonObstacle
+  | ConsentCircleObstacle;
+
+function _createEdgesFromRectangle(
+  rectangle: Readonly<StockTextRectangle>,
+): StockBoundsEdges {
+  return {
+    left: rectangle.x,
+    top: rectangle.y,
+    right: rectangle.x + rectangle.width,
+    bottom: rectangle.y + rectangle.height,
+  };
+}
+
+function _mapObstacleToDualAxis(
+  obstacle: Readonly<ConsentObstacle>,
+): DualAxisObstacle {
+  if (obstacle.shape === "circle") {
+    return {
+      shape: "circle",
+      centerX: obstacle.cx,
+      centerY: obstacle.cy,
+      radius: obstacle.radius,
+    };
+  }
+  return obstacle;
+}
+
+/** Tightens `baseRect` against dual-axis boxes, polygons, and circles. */
+export function clearConsentObstacleBands(
+  bands: readonly StockSlotLineBox[],
+  baseRect: Readonly<StockTextRectangle>,
+  obstacles: readonly ConsentObstacle[],
+): StockTextRectangle {
+  return clearDualAxisObstacleBands({
+    bands,
+    baseRectangle: baseRect,
+    obstacles: obstacles.map(_mapObstacleToDualAxis),
+  });
+}
+
+/** Checks whether `categoryRect` hits a tightened edge of `allRect`. */
+export function doesConsentCategoryContribute(
+  baseRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+  categoryRect: Readonly<StockTextRectangle>,
+): boolean {
+  const baseEdges = _createEdgesFromRectangle(baseRect);
+  const allEdges = _createEdgesFromRectangle(allRect);
+  const categoryEdges = _createEdgesFromRectangle(categoryRect);
+  return (
+    (allEdges.left > baseEdges.left + 1e-6 &&
+      Math.abs(categoryEdges.left - allEdges.left) < 1e-6) ||
+    (allEdges.top > baseEdges.top + 1e-6 &&
+      Math.abs(categoryEdges.top - allEdges.top) < 1e-6) ||
+    (allEdges.right < baseEdges.right - 1e-6 &&
+      Math.abs(categoryEdges.right - allEdges.right) < 1e-6) ||
+    (allEdges.bottom < baseEdges.bottom - 1e-6 &&
+      Math.abs(categoryEdges.bottom - allEdges.bottom) < 1e-6)
+  );
+}
+
+/** Checks whether motion obstacles strictly tighten any edge beyond static. */
+export function doesConsentMotionStrictlyTighten(
+  withoutMotionRect: Readonly<StockTextRectangle>,
+  allRect: Readonly<StockTextRectangle>,
+): boolean {
+  const withoutEdges = _createEdgesFromRectangle(withoutMotionRect);
+  const allEdges = _createEdgesFromRectangle(allRect);
+  return (
+    allEdges.left > withoutEdges.left + 1e-6 ||
+    allEdges.top > withoutEdges.top + 1e-6 ||
+    allEdges.right < withoutEdges.right - 1e-6 ||
+    allEdges.bottom < withoutEdges.bottom - 1e-6
+  );
+}

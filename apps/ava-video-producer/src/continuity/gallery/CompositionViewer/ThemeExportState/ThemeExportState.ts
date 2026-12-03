@@ -2,40 +2,59 @@ import {
   FILM_REFUSAL_CODES,
   FilmThemeMessages,
 } from "../../../../showcase/FilmThemeMessages/FilmThemeMessages";
+import type { FilmTextFitIssue } from "../../../../showcase/textFit/filmTextFit.types";
 import type { VideoThemeIssue } from "../../../../videoTheme/videoTheme.types";
+
 /** Why an export cannot use the draft's theme. */
 export type ThemeRefusalReason =
   | (typeof FILM_REFUSAL_CODES)[number]
   | "theme-issues"
   | "draft-issues";
+
 /** Whether a download may render the theme the live player shows. */
 export type ThemeExportState =
-  | Readonly<{
-      kind: "ready";
-    }>
-  | Readonly<{
-      kind: "pending";
-    }>
-  | Readonly<{
-      kind: "timed-out";
-    }>
-  | Readonly<{
-      kind: "refused";
-      reason: ThemeRefusalReason;
-    }>;
+  | { kind: "ready" }
+  | { kind: "pending" }
+  | { kind: "timed-out" }
+  | { kind: "refused"; reason: ThemeRefusalReason };
+
 /**
- * The live player's latest answer: a resolved hash, or the issues it refused
- * with.
+ * The live player's latest answer: a resolved hash and readiness flags, or the
+ * issues it refused with.
  */
-export type ThemeAcknowledgement = Readonly<{
+export type ThemeAcknowledgement = {
   hash?: string;
-  issues: readonly VideoThemeIssue[];
-}>;
+  issues: VideoThemeIssue[];
+  filmFontSignature?: string;
+  fitOk?: boolean;
+  fontsReady?: boolean;
+  fitIssues?: FilmTextFitIssue[];
+};
+
+/** An acknowledgement with the theme request the player echoed in it. */
+export type ReceivedThemeAcknowledgement = ThemeAcknowledgement & {
+  requestKey: string | undefined;
+};
+
+type ThemeExportStateInput = {
+  isScene: boolean;
+  hasDraftIssues: boolean;
+  expectedHash: string | undefined;
+  expectedRequestKey?: string;
+  expectedFilmFontSignature?: string;
+  requireStrictReadiness?: boolean;
+  acknowledgement:
+    | Readonly<ReceivedThemeAcknowledgement | ThemeAcknowledgement>
+    | undefined;
+  isTimedOut: boolean;
+};
+
 function _isPlayerErrorCode(
   message: string,
 ): message is (typeof FILM_REFUSAL_CODES)[number] {
   return (FILM_REFUSAL_CODES as readonly string[]).includes(message);
 }
+
 function _reasonFromIssues(
   issues: readonly VideoThemeIssue[],
 ): ThemeRefusalReason {
@@ -46,25 +65,43 @@ function _reasonFromIssues(
     ? first.message
     : "theme-issues";
 }
-/**
- * Where a composition's export stands against its live player. Scene
- * studies take no theme, so they are always ready. Otherwise draft issues
- * and player refusals block the export with a reason, a matching hash makes
- * it ready, and a player that has not answered in time is timed out rather
- * than pending forever.
- */
+
+function _isForExpectedRequest(
+  input: Readonly<ThemeExportStateInput>,
+): boolean {
+  const { acknowledgement, expectedRequestKey } = input;
+  if (!acknowledgement) {
+    return false;
+  }
+  if (expectedRequestKey === undefined) {
+    return true;
+  }
+  const ackRequestKey =
+    "requestKey" in acknowledgement ? acknowledgement.requestKey : undefined;
+  return ackRequestKey === expectedRequestKey;
+}
+
+function _matchesExpectedReadiness(
+  input: Readonly<ThemeExportStateInput>,
+): boolean {
+  const { acknowledgement, expectedHash } = input;
+  return (
+    acknowledgement !== undefined &&
+    _isForExpectedRequest(input) &&
+    acknowledgement.hash === expectedHash &&
+    (input.expectedFilmFontSignature === undefined ||
+      acknowledgement.filmFontSignature === input.expectedFilmFontSignature) &&
+    acknowledgement.fontsReady !== false &&
+    (!input.requireStrictReadiness ||
+      (acknowledgement.fitOk === true &&
+        acknowledgement.fontsReady === true &&
+        typeof acknowledgement.filmFontSignature === "string" &&
+        acknowledgement.filmFontSignature.length > 0))
+  );
+}
+
 function _getThemeExportState(
-  input: Readonly<{
-    isScene: boolean;
-    hasDraftIssues: boolean;
-    /**
-     * The hash the gallery resolves for its snapshot, or undefined if it
-     * cannot.
-     */
-    expectedHash: string | undefined;
-    acknowledgement: ThemeAcknowledgement | undefined;
-    isTimedOut: boolean;
-  }>,
+  input: Readonly<ThemeExportStateInput>,
 ): ThemeExportState {
   const { isScene, hasDraftIssues, expectedHash, acknowledgement } = input;
   if (isScene) {
@@ -76,50 +113,49 @@ function _getThemeExportState(
   if (expectedHash === undefined) {
     return { kind: "refused", reason: "theme-unresolvable" };
   }
-  if (acknowledgement && acknowledgement.hash === undefined) {
+  const isCurrentRequest = _isForExpectedRequest(input);
+  if (
+    isCurrentRequest &&
+    acknowledgement &&
+    acknowledgement.hash === undefined
+  ) {
     return {
       kind: "refused",
       reason: _reasonFromIssues(acknowledgement.issues),
     };
   }
-  return acknowledgement?.hash === expectedHash
+  if (isCurrentRequest && acknowledgement?.fitOk === false) {
+    return { kind: "refused", reason: "text-fit-failed" };
+  }
+  return _matchesExpectedReadiness(input)
     ? { kind: "ready" }
     : input.isTimedOut
       ? { kind: "timed-out" }
       : { kind: "pending" };
 }
-/** An acknowledgement with the theme request the player echoed in it. */
-export type ReceivedThemeAcknowledgement = ThemeAcknowledgement &
-  Readonly<{
-    requestKey: string | undefined;
-  }>;
-/**
- * The acknowledgement that still answers the current theme request. A
- * resolved hash always stays, because `getThemeExportState` compares it with
- * the expected hash. A refusal names no hash, so it only counts for the
- * request it answers: a new snapshot or a retry waits for a new answer.
- */
+
 function _getCurrentAcknowledgement({
   acknowledgement,
   requestKey,
 }: Readonly<{
-  acknowledgement: ReceivedThemeAcknowledgement | undefined;
+  acknowledgement: Readonly<ReceivedThemeAcknowledgement> | undefined;
   requestKey: string | undefined;
 }>): ReceivedThemeAcknowledgement | undefined {
-  if (!acknowledgement || acknowledgement.hash !== undefined) {
+  if (!acknowledgement) {
+    return undefined;
+  }
+  const isRefusalOrIncomplete =
+    acknowledgement.hash === undefined ||
+    acknowledgement.fitOk === false ||
+    acknowledgement.fontsReady === false;
+  if (!isRefusalOrIncomplete) {
     return acknowledgement;
   }
   return acknowledgement.requestKey === requestKey
     ? acknowledgement
     : undefined;
 }
-/**
- * Reads a posted message as the theme answer for film `id`, tagged with the
- * request the player says it answers. The tag comes from the message, never
- * from whichever request is current on arrival: a refusal for an earlier
- * request can land after a newer one is current, and must not be taken as
- * that newer request's answer. A message that names no request answers none.
- */
+
 function _receiveThemeAcknowledgement({
   data,
   id,
@@ -132,10 +168,30 @@ function _receiveThemeAcknowledgement({
     return undefined;
   }
   const { data: acknowledgement } = message;
-  const { requestKey } = acknowledgement;
-  return acknowledgement.type === "film-theme"
-    ? { hash: acknowledgement.hash, issues: [], requestKey }
-    : { issues: acknowledgement.issues, requestKey };
+  const { requestKey, filmFontSignature } = acknowledgement;
+  const shared = filmFontSignature === undefined ? {} : { filmFontSignature };
+  if (acknowledgement.type === "film-theme") {
+    return {
+      hash: acknowledgement.hash,
+      issues: [],
+      requestKey,
+      ...shared,
+      ...(acknowledgement.fitOk === undefined
+        ? {}
+        : { fitOk: acknowledgement.fitOk }),
+      ...(acknowledgement.fontsReady === undefined
+        ? {}
+        : { fontsReady: acknowledgement.fontsReady }),
+    };
+  }
+  return {
+    issues: [...acknowledgement.issues],
+    requestKey,
+    ...shared,
+    ...(acknowledgement.fitIssues === undefined
+      ? {}
+      : { fitIssues: [...acknowledgement.fitIssues] }),
+  };
 }
 
 /**

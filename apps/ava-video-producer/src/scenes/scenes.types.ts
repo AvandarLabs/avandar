@@ -158,6 +158,7 @@ export type CaptionOverlayProps = {
   height?: number;
   bottom?: number;
   fontSize?: number;
+  borderWidth?: number;
 };
 /** One hero number over its ranked rows in a `BarComparisonScene`. */
 export type BarComparisonPanel = {

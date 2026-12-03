@@ -1,10 +1,11 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DECISION_GEOMETRY, DECISION_TIMING } from "./decisionGeometry";
 import type { Props as BranchProps } from "./DecisionBranch";
 import type { ReactNode } from "react";
 
 type Props = Pick<BranchProps, "branch" | "x" | "frame" | "isSelected">;
-const CLOSE_CUE = 60;
+const CLOSE_CUE = DECISION_TIMING.gateClose;
 /** Untaken alternatives close gently before the marker leaves the junction. */
 export function DecisionGate({
   branch,
@@ -40,7 +41,7 @@ export function DecisionGate({
       data-closed-gate={branch.id}
     >
       <path
-        d={`M${x - spread} 382 L${x + spread} 400 M${x + spread} 382 L${x - spread} 400`}
+        d={`M${x - spread} ${DECISION_GEOMETRY.gate.top} L${x + spread} ${DECISION_GEOMETRY.gate.bottom} M${x + spread} ${DECISION_GEOMETRY.gate.top} L${x - spread} ${DECISION_GEOMETRY.gate.bottom}`}
       />
     </g>
   );

@@ -8,6 +8,8 @@ type Props = {
   frame: number;
   input: Input;
   group: Input["groups"][number];
+  groupIndex: number;
+  recordIndex: number;
   layout: ReturnType<typeof getDuplicateCardLayoutFromGroupAndFrame>;
   accent: string;
 };
@@ -17,6 +19,8 @@ export function DuplicateCandidateRole({
   frame,
   input,
   group,
+  groupIndex,
+  recordIndex,
   layout,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -35,6 +39,8 @@ export function DuplicateCandidateRole({
     <CandidateRoleCaption
       frame={frame}
       input={input}
+      groupIndex={groupIndex}
+      recordIndex={recordIndex}
       tokens={tokens}
       motion={motion}
       x={x}

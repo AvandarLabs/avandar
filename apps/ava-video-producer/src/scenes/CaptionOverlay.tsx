@@ -1,36 +1,12 @@
 import { useVideoMotion } from "../videoTheme/useVideoMotion";
 import { useVideoShapeScales } from "../videoTheme/useVideoShapeScales";
-import { useVideoTokens } from "../videoTheme/videoThemeHelpers";
+import { useVideoTheme, useVideoTokens } from "../videoTheme/videoThemeHelpers";
 import { CaptionLayout } from "./layout/CaptionLayout";
 import { StageTheme } from "./StageTheme/StageTheme";
 import type { VideoMotion } from "../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { CaptionOverlayProps as Props } from "./scenes.types";
 import type { CSSProperties, ReactNode } from "react";
-/**
- * The caption box, hung from the bottom centre of the canvas and sized by
- * its fitted geometry, through its line height.
- */
-function _getCaptionGeometry({
-  options,
-  tokens,
-  scales,
-  text,
-}: Readonly<{
-  options: Props;
-  tokens: ReturnType<typeof useVideoTokens>;
-  scales: ReturnType<typeof useVideoShapeScales>;
-  text: string;
-}>): ReturnType<typeof CaptionLayout.captionGeometry> {
-  const caption = tokens.text.stage.caption;
-  return CaptionLayout.captionGeometry({
-    text,
-    width: options.width ?? 1600,
-    height: options.height ?? 1000,
-    fontSize: options.fontSize ?? caption.fontSize,
-    bottom: options.bottom ?? 48,
-    borderWidth: scales.stroke(tokens.stroke.hairline),
-  });
-}
+
 function _buildCaptionBoxStyle({
   geometry,
   tokens,
@@ -55,23 +31,21 @@ function _buildCaptionBoxStyle({
     background: tokens.color.scene.ground,
     ...StageTheme.getStageTextStyle({
       role: tokens.text.stage.caption,
-      fields: ["fontFamily", "fontWeight", "color"],
+      fields: ["fontFamily", "fontWeight", "letterSpacing", "color"],
+      sizePx: geometry.fontSize,
     }),
     fontSize: geometry.fontSize,
     lineHeight: geometry.lineHeight,
   };
 }
-/** A cue's fade in, never longer than a third of the cue. */
+
 function _getCueFadeIn({
   frame,
   cue,
   motion,
 }: Readonly<{
   frame: number;
-  cue: Readonly<{
-    startFrame: number;
-    endFrame: number;
-  }>;
+  cue: Readonly<{ startFrame: number; endFrame: number }>;
   motion: VideoMotion;
 }>): number {
   const fadeDuration = Math.min(
@@ -85,6 +59,7 @@ function _getCueFadeIn({
     motion.entrance.easing,
   );
 }
+
 /**
  * Whole-cue captions. Alignment comes from authored or imported cue times.
  * Type is `text.stage.caption`, its size the default the fit starts from,
@@ -92,22 +67,23 @@ function _getCueFadeIn({
  */
 export function CaptionOverlay(options: Props): ReactNode {
   const { frame, cues } = options;
+  const theme = useVideoTheme();
   const tokens = useVideoTokens();
   const motion = useVideoMotion();
   const scales = useVideoShapeScales();
   CaptionLayout.validateCaptions(cues);
-  const cue = CaptionLayout.activeCaption({
-    frame,
-    cues,
-  });
+  const cue = CaptionLayout.activeCaption({ frame, cues });
   if (!cue) {
     return null;
   }
-  const geometry = _getCaptionGeometry({
-    options,
-    tokens,
-    scales,
+  const geometry = CaptionLayout.captionGeometry({
     text: cue.text,
+    width: options.width ?? 1600,
+    height: options.height ?? 1000,
+    theme,
+    fontSize: options.fontSize,
+    bottom: options.bottom,
+    borderWidth: options.borderWidth,
   });
   return (
     <div

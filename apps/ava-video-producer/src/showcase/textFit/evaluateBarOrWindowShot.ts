@@ -1,0 +1,155 @@
+import { StageSceneGeometryValidation } from "../../storyboard/schema/storyboardSchema/validateStoryboard/StageSceneGeometryValidation";
+import {
+  runStageGeometryCheck,
+  type StageBodyCheckOptions,
+} from "./stageSceneCheckHelpers";
+import type { FilmTextFitIssue } from "./filmTextFit.types";
+
+function _evaluateBarComparisonShot(
+  options: Readonly<StageBodyCheckOptions>,
+): FilmTextFitIssue[] {
+  const { shot, shotIndex, bounds, theme, item, scopePath } = options;
+  if (shot.scene !== "bar-comparison") {
+    return [];
+  }
+  const panelWidth = StageSceneGeometryValidation.getBarPanelWidth({
+    boundsWidth: bounds.width,
+    panelCount: shot.props.panels.length,
+  });
+  const { heroFigure } = theme.semantic.text.stage;
+  return shot.props.panels.flatMap((panel, panelIndex) => {
+    const heroText = StageSceneGeometryValidation.formatBarPanelHero(panel);
+    return runStageGeometryCheck({
+      check: () => {
+        StageSceneGeometryValidation.checkBarComparisonPanel({
+          heroText,
+          panelWidth,
+          boundsHeight: bounds.height,
+          theme,
+        });
+      },
+      spec: {
+        item,
+        scopePath,
+        slotId: `bar-comparison.panel.${panelIndex}`,
+        fieldPath: ["shots", shotIndex, "props", "panels", panelIndex, "value"],
+        tokenPath: "text.stage.heroFigure",
+        role: heroFigure,
+        offendingText: heroText,
+      },
+    });
+  });
+}
+
+function _evaluateTiltedHeadlines(
+  options: Readonly<StageBodyCheckOptions>,
+): FilmTextFitIssue[] {
+  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
+    options;
+  if (shot.scene !== "tilted-window") {
+    return [];
+  }
+  const role = theme.semantic.text.stage.windowHeadline;
+  return (shot.props.headlines ?? []).flatMap((headline, headlineIndex) => {
+    return runStageGeometryCheck({
+      check: () => {
+        StageSceneGeometryValidation.checkTiltedHeadline({
+          lines: headline.lines,
+          width: plan.width,
+          height: sceneHeight,
+          theme,
+        });
+      },
+      spec: {
+        item,
+        scopePath,
+        slotId: `tilted-window.headline.${headlineIndex}`,
+        fieldPath: [
+          "shots",
+          shotIndex,
+          "props",
+          "headlines",
+          headlineIndex,
+          "lines",
+        ],
+        tokenPath: "text.stage.windowHeadline",
+        role,
+        offendingText: headline.lines.join(" "),
+      },
+    });
+  });
+}
+
+function _evaluateTiltedPairs(
+  options: Readonly<StageBodyCheckOptions>,
+): FilmTextFitIssue[] {
+  const { shot, shotIndex, sceneHeight, theme, item, scopePath } = options;
+  if (shot.scene !== "tilted-window") {
+    return [];
+  }
+  const role = theme.semantic.text.stage.windowHeadline;
+  return (shot.props.pair ?? []).flatMap((column, columnIndex) => {
+    return runStageGeometryCheck({
+      check: () => {
+        StageSceneGeometryValidation.checkTiltedPair({
+          counter: column.counter,
+          height: sceneHeight,
+          theme,
+        });
+      },
+      spec: {
+        item,
+        scopePath,
+        slotId: `tilted-window.pair.${columnIndex}`,
+        fieldPath: [
+          "shots",
+          shotIndex,
+          "props",
+          "pair",
+          columnIndex,
+          "counter",
+        ],
+        tokenPath: "text.stage.windowHeadline",
+        role,
+      },
+    });
+  });
+}
+
+/**
+ * Checks bar-comparison panels, brand-lockup wordmark, and tilted-window
+ * headlines and counters under their exact stage roles.
+ */
+export function evaluateBarOrWindowShot(
+  options: Readonly<StageBodyCheckOptions>,
+): FilmTextFitIssue[] {
+  const { shot, shotIndex, sceneHeight, theme, item, scopePath } = options;
+  if (shot.scene === "brand-lockup" && shot.props.wordmark) {
+    const wordmarkRole = theme.semantic.text.stage.wordmark;
+    const wordmarkText = shot.props.wordmark;
+    return runStageGeometryCheck({
+      check: () => {
+        StageSceneGeometryValidation.checkBrandWordmark({
+          wordmark: wordmarkText,
+          logoHeight: shot.props.logo.height,
+          height: sceneHeight,
+          theme,
+        });
+      },
+      spec: {
+        item,
+        scopePath,
+        slotId: "brand-lockup.wordmark",
+        fieldPath: ["shots", shotIndex, "props", "wordmark"],
+        tokenPath: "text.stage.wordmark",
+        role: wordmarkRole,
+        offendingText: wordmarkText,
+      },
+    });
+  }
+  return [
+    ..._evaluateBarComparisonShot(options),
+    ..._evaluateTiltedHeadlines(options),
+    ..._evaluateTiltedPairs(options),
+  ];
+}

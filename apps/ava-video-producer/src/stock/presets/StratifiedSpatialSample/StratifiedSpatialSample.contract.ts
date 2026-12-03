@@ -1,4 +1,6 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getStratifiedSpatialSampleTextSlots } from "./getStratifiedSpatialSampleTextSlots/getStratifiedSpatialSampleTextSlots";
 import { controls } from "./StratifiedSpatialSample.controls";
 import { defaultInput, fixtures } from "./StratifiedSpatialSample.fixtures";
 import {
@@ -25,6 +27,10 @@ export const stratifiedSpatialSampleContract = {
   defaultInput,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getStratifiedSpatialSampleTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

@@ -1,11 +1,34 @@
-import { prop } from "@avandar/utils";
+import { propEq } from "@avandar/utils";
+import { useContext } from "react";
+import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { StockTextSlotsContext } from "../../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSentenceGlyphsFromInput } from "../getSentenceGlyphsFromInput";
-import { SourceGlyph } from "./SourceGlyph";
+import { getProseSentenceSlot } from "../getProseLedgerTextSlots/getProseSentenceSlot";
+import { getProseFragmentSpans } from "../ProseLedgerTextGeometry";
+import { ClassicSentenceSpans } from "./ClassicSentenceSpans";
+import { GenericSentenceSpans } from "./GenericSentenceSpans";
+import type {
+  StockTextLayout,
+  TextSlot,
+} from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ProseMeasurementLedger.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
+
+function _getCheckedSentenceLayout(slot: TextSlot): StockTextLayout {
+  const measured = getStockTextLayoutFromSlot(slot);
+  if (!measured.ok) {
+    throw new Error(
+      measured.issues
+        .map((issue) => {
+          return `${issue.item}/${issue.slotId}: ${issue.reason}`;
+        })
+        .join("\n"),
+    );
+  }
+  return measured.value;
+}
 
 /** Original sentence stays intact while exact authored spans gain guides. */
 export function SentenceSpans({
@@ -13,38 +36,30 @@ export function SentenceSpans({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  let offset = 0;
-  const spans: Array<
-    Input["fragments"][number] & { start: number; end: number }
-  > = input.fragments.map((fragment) => {
-    const start = offset + fragment.contentStart,
-      end = offset + fragment.contentEnd;
-    offset += fragment.text.length;
-    return { ...fragment, start, end };
-  });
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = useContext(StockTextSlotsContext);
+  const declaredSlot = slots?.find(propEq("slotId", "sentence"));
+  const measured = _getCheckedSentenceLayout(
+    declaredSlot ?? getProseSentenceSlot({ input, theme }),
+  );
+  const spans = getProseFragmentSpans(input);
+  if (measured.profile === "generic") {
+    return (
+      <GenericSentenceSpans
+        input={input}
+        frame={frame}
+        accent={accent}
+        spans={spans}
+        measured={measured}
+      />
+    );
+  }
   return (
-    <g
-      aria-label={input.fragments.map(prop("text")).join("")}
-      data-source-glyph-run
-    >
-      {getSentenceGlyphsFromInput(input).map((glyph) => {
-        return (
-          <SourceGlyph
-            key={glyph.start}
-            input={input}
-            frame={frame}
-            accent={accent}
-            tokens={tokens}
-            atomic={atomic}
-            motion={motion}
-            spans={spans}
-            glyph={glyph}
-          />
-        );
-      })}
-    </g>
+    <ClassicSentenceSpans
+      input={input}
+      frame={frame}
+      accent={accent}
+      spans={spans}
+    />
   );
 }

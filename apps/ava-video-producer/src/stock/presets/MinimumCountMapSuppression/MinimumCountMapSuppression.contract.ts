@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getMinimumCountTextSlots } from "./getMinimumCountTextSlots/getMinimumCountTextSlots";
 import { controls } from "./MinimumCountMapSuppression.controls";
 import { DEFAULT_INPUT, fixtures } from "./MinimumCountMapSuppression.fixtures";
 import {
@@ -25,6 +27,10 @@ export const minimumCountMapSuppressionContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getMinimumCountTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

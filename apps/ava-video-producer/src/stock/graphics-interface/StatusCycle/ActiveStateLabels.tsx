@@ -1,5 +1,5 @@
-import { Text } from "../../graphics-common/Text";
-import { STATE_SIZE } from "./StatusCycle.constants";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import type { Drawing } from "./StatusCycle.types";
 import type { ReactNode } from "react";
 
@@ -22,20 +22,22 @@ export function ActiveStateLabels(props: Readonly<Props>): ReactNode {
             : 1);
         return (
           <g key={state.label} opacity={opacity}>
-            <Text
+            <ChartText
+              slot={getChartSlot(props.textSlots, `states.${i}.label`)}
               role="title"
-              x={338}
-              y={277}
-              size={STATE_SIZE}
               fill={
                 i === props.states.length - 1 ? props.accent : props.color.text
               }
             >
               {state.label}
-            </Text>
-            <Text role="label" x={338} y={310} fill={props.color.textMuted}>
+            </ChartText>
+            <ChartText
+              slot={getChartSlot(props.textSlots, `states.${i}.detail`)}
+              role="label"
+              fill={props.color.textMuted}
+            >
               {state.detail}
-            </Text>
+            </ChartText>
           </g>
         );
       })}

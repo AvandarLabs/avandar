@@ -3,7 +3,19 @@ import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
+import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
+import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import {
+  CLASSIC_VIDEO_THEME_SNAPSHOT,
+  VideoThemeSnapshots,
+} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { CarbonPhysicalLabels } from "./CarbonPhysicalLabels";
 import { CarbonStorageAccounting } from "./CarbonStorageAccounting";
+import { carbonStorageAccountingContract } from "./CarbonStorageAccounting.contract";
 import {
   DEFAULT_INPUT,
   CHANGED_INPUT,
@@ -12,6 +24,9 @@ import {
   DENSE_INPUT,
   MINIMUM_INPUT,
 } from "./CarbonStorageAccounting.fixtures";
+import { inputSchema, type Input } from "./CarbonStorageAccounting.schema";
+import { getCarbonStorageTextSlots } from "./getCarbonStorageTextSlots/getCarbonStorageTextSlots";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 
 function _render({
   frame,
@@ -46,9 +61,6 @@ test("changed authored input emits its physical scene", () => {
     "",
   );
 });
-
-import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
-import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 
 test("negative, all-released, tiny positive and zero-operation inputs retain exact physical and signed accounting values", () => {
   fixtures.forEach(({ input }) => {
@@ -94,10 +106,6 @@ test("negative, all-released, tiny positive and zero-operation inputs retain exa
   });
   assert.match(_render({ frame: 150, input: CHANGED_INPUT }), /data-net="-6"/);
 });
-
-import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
-import { carbonStorageAccountingContract } from "./CarbonStorageAccounting.contract";
-import { inputSchema, type Input } from "./CarbonStorageAccounting.schema";
 
 function _assertBudgetValueCell({
   markup,
@@ -271,42 +279,60 @@ test("physical separation starts after the operator cue and accounting follows t
   assert.match(_render({ frame: 120 }), /data-net="9"/);
 });
 
-test("the precise captured quantity and unit sit beside the continuous physical pipe", async () => {
-  const { CarbonPhysicalLabels } = await import("./CarbonPhysicalLabels");
-  const { carbonStorageAccountingContract: correctionContract } =
-    await import("./CarbonStorageAccounting.contract");
-  const { SvgPaintAssertions } =
-    await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
-  [
-    correctionContract.defaultInput,
-    correctionContract.fixtures.find(propEq("id", "dense"))!.input,
-  ].forEach((input) => {
-    const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-      renderToStaticMarkup(createElement(CarbonPhysicalLabels, { input })),
+function _assertCapturedQuantityClearance(
+  input: Input,
+  classicTheme: ResolvedVideoTheme,
+): void {
+  const slots = getCarbonStorageTextSlots({ input, theme: classicTheme });
+  const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
+    renderToStaticMarkup(
+      createElement(
+        StockTextSlotsContext.Provider,
+        { value: slots },
+        createElement(CarbonPhysicalLabels, { input }),
+      ),
+    ),
+  );
+  const captured = paint.filter((item) => {
+    return (
+      item.kind === "text" &&
+      item.top >= 374 &&
+      item.bottom < 432 &&
+      item.left < 248
     );
-    const captured = paint.filter((item) => {
-      return (
-        item.kind === "text" &&
-        item.top >= 374 &&
-        item.bottom < 432 &&
-        item.left < 248
-      );
-    });
-    assert.ok(captured.length >= 2);
-    captured.forEach((line) => {
-      return assert.ok(
-        Math.abs(line.right - 236) < 1e-6,
-        "Captured numerical copy stays beside the tower and clears the pipe at248",
-      );
-    });
-    assert.equal(
-      paint.filter(propEq("kind", "rect")).length,
-      0,
-      "No broad backing erases the physical transfer",
-    );
-    SvgPaintAssertions.assertPaintClearance({
-      texts: paint.filter(propEq("kind", "text")),
-      rectangles: [],
-    });
   });
+  assert.ok(captured.length >= 2);
+  captured.forEach((line) => {
+    return assert.ok(
+      Math.abs(line.right - 236) < 1e-6,
+      "Captured numerical copy stays beside the tower and clears the pipe at248",
+    );
+  });
+  assert.equal(
+    paint.filter(propEq("kind", "rect")).length,
+    0,
+    "No broad backing erases the physical transfer",
+  );
+  SvgPaintAssertions.assertPaintClearance({
+    texts: paint.filter(propEq("kind", "text")),
+    rectangles: [],
+  });
+}
+
+test("the precise captured quantity and unit sit beside the continuous physical pipe", () => {
+  const classicTheme = makeResolvedVideoThemeFromSource(
+    VideoThemeSnapshots.toSource({
+      snapshot: CLASSIC_VIDEO_THEME_SNAPSHOT,
+      overrideIds: [],
+    }),
+  );
+  const denseFixture = carbonStorageAccountingContract.fixtures.find(
+    propEq("id", "dense"),
+  );
+  assert.ok(denseFixture);
+  [carbonStorageAccountingContract.defaultInput, denseFixture.input].forEach(
+    (input) => {
+      _assertCapturedQuantityClearance(input, classicTheme);
+    },
+  );
 });

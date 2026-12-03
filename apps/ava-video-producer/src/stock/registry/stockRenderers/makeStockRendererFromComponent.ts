@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { parseStockInput } from "../../contracts/parseStockInput/parseStockInput";
+import type { ResolvedVideoTheme } from "../../../videoTheme/videoTheme.types";
 import type {
   StockInputByPreset,
   StockPresetId,
@@ -14,11 +15,15 @@ export function makeStockRendererFromComponent<Id extends StockPresetId>({
 }: Readonly<{
   preset: Id;
   Renderer: ComponentType<GraphicProps & { input: StockInputByPreset[Id] }>;
-}>): (props: GraphicProps, rawInput?: unknown) => React.JSX.Element {
-  return (props, rawInput) => {
+}>): (
+  props: GraphicProps,
+  rawInput?: unknown,
+  theme?: ResolvedVideoTheme,
+) => React.JSX.Element {
+  return (props, rawInput, theme) => {
     return createElement(Renderer, {
       ...props,
-      input: parseStockInput({ preset: preset, rawInput: rawInput }),
+      input: parseStockInput({ preset: preset, rawInput: rawInput, theme }),
     });
   };
 }

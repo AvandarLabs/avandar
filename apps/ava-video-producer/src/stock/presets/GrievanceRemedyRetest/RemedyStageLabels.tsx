@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { GrievanceCheckedLabel } from "./GrievanceCheckedLabel";
 import type { Input } from "./GrievanceRemedyRetest.schema";
 import type { ReactNode } from "react";
 /** Inputs for RemedyStageLabels. */
@@ -11,12 +11,12 @@ export function RemedyStageLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <LabelSlots labels={[[input.labels.issue, 48, 466, 260, 14, 3]]} />
+      <GrievanceCheckedLabel slotId="labels.issue" />
       {frame >= 78 ? (
-        <LabelSlots labels={[[input.labels.repair, 350, 466, 260, 14, 3]]} />
+        <GrievanceCheckedLabel slotId="labels.repair" />
       ) : undefined}
       {frame >= 88 && input.testResults.after !== "not-tested" ? (
-        <LabelSlots labels={[[input.labels.test, 652, 466, 260, 14, 3]]} />
+        <GrievanceCheckedLabel slotId="labels.test" />
       ) : undefined}
     </g>
   );

@@ -5,13 +5,20 @@ import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./MissedVisitReconnect.schema";
 import type { ReactNode } from "react";
 
-type Props = { item: Input["cases"][number]; y: number };
+type Props = { item: Input["cases"][number]; index: number; y: number };
 /** The original person label, home and empty appointment remain visible. */
-export function CaseHome({ item, y }: Readonly<Props>): ReactNode {
+export function CaseHome({ item, index, y }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <SceneLabel text={item.label} x={32} y={y - 6} width={165} lines={3} />
+      <SceneLabel
+        slotId={`cases.${index}.label`}
+        text={item.label}
+        x={32}
+        y={y - 6}
+        width={165}
+        lines={3}
+      />
       <ObjectGlyph
         kind="building"
         x={205}

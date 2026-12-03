@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   frame: number;
   person: Input["people"][number];
+  personIndex: number;
   waitingOpacity: number;
   accent: string;
 };
@@ -15,6 +16,7 @@ type Props = {
 export function ConversationPerson({
   frame,
   person,
+  personIndex,
   waitingOpacity,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -41,6 +43,7 @@ export function ConversationPerson({
   return (
     <ConversationParticipant
       person={person}
+      personIndex={personIndex}
       waitingOpacity={waitingOpacity}
       accent={accent}
       tokens={tokens}

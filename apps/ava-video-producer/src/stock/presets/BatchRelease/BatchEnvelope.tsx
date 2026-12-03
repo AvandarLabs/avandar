@@ -20,48 +20,6 @@ const FIRST_DISPATCH_FRAMES = 30;
 const LATER_DISPATCH_FRAMES = 18;
 /** How far before its first member a batch starts to fade in. */
 const LEAD_IN_FRAMES = 6;
-/**
- * The open cradle closes only when all its members have reached their slots.
- */
-export function BatchEnvelope({
-  batch,
-  index,
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { start, completeAt, x } = _getBatchLayout({ frame, index, motion });
-  const y = 210 + index * 200;
-  return (
-    <g opacity={motion.reveal(frame, start - LEAD_IN_FRAMES)}>
-      <BatchFrame
-        batchId={batch.id}
-        isComplete={frame >= completeAt}
-        x={x}
-        y={y}
-        width={360}
-        frame={frame}
-        completeAt={completeAt}
-        accent={accent}
-      />
-      <BatchMembers
-        batch={batch}
-        input={input}
-        frame={frame}
-        accent={accent}
-        layout={{ x, y, start, completeAt }}
-      />
-      <BatchReleaseCaption
-        frame={frame}
-        completeAt={completeAt}
-        x={x}
-        y={y}
-        text={input.releaseLabel}
-      />
-    </g>
-  );
-}
 /** A batch's cues and its position as it crosses the dispatch boundary. */
 function _getBatchLayout({
   frame,
@@ -90,4 +48,49 @@ function _getBatchLayout({
       to: 560,
     }),
   };
+}
+
+/**
+ * The open cradle closes only when all its members have reached their slots.
+ */
+export function BatchEnvelope({
+  batch,
+  index,
+  input,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { start, completeAt, x } = _getBatchLayout({ frame, index, motion });
+  const y = 210 + index * 200;
+  return (
+    <g opacity={motion.reveal(frame, start - LEAD_IN_FRAMES)}>
+      <BatchFrame
+        batchId={batch.id}
+        isComplete={frame >= completeAt}
+        x={x}
+        y={y}
+        width={360}
+        frame={frame}
+        completeAt={completeAt}
+        accent={accent}
+      />
+      <BatchMembers
+        batchIndex={index}
+        batch={batch}
+        input={input}
+        frame={frame}
+        accent={accent}
+        layout={{ x, y, start, completeAt }}
+      />
+      <BatchReleaseCaption
+        slotId={`batches.${index}.releaseLabel`}
+        frame={frame}
+        completeAt={completeAt}
+        x={x}
+        y={y}
+        text={input.releaseLabel}
+      />
+    </g>
+  );
 }

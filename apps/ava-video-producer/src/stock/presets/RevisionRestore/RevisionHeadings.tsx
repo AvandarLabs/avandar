@@ -1,4 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { RevisionCheckedLabel } from "./RevisionCheckedLabel";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 
@@ -11,27 +11,12 @@ export function RevisionHeadings({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <FitText
-        text={input.artifactLabel}
-        x={40}
-        y={60}
-        width={880}
-        maxLines={2}
-        fontSize={24}
-        normalizeWhitespace
-        breakLongWords
-      />
-      <FitText
+      <RevisionCheckedLabel slotId="artifactLabel" />
+      <RevisionCheckedLabel
+        slotId="statusLabels.current"
         text={
           frame < 126 ? input.statusLabels.current : input.statusLabels.restored
         }
-        x={270}
-        y={108}
-        width={420}
-        maxLines={2}
-        fontSize={16}
-        normalizeWhitespace
-        breakLongWords
         color={accent}
       />
     </g>

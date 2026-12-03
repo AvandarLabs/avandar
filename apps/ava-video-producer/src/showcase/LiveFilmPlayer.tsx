@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { type PlayerRef } from "@remotion/player";
 import {
   useEffect,
@@ -17,11 +18,11 @@ import { StoryboardTimeline } from "../storyboard/schema/StoryboardTimeline";
 import { VideoTokenUsageContext } from "../videoTheme/TokenUsage/TokenUsage";
 import { useObservedTokenUsage } from "../videoThemeEditor/createObservedTokenUsage/useObservedTokenUsage";
 import { CaptionToggle } from "./CaptionToggle";
-import { LiveFilm } from "./LiveFilm";
+import { GatedLiveFilm } from "./GatedLiveFilm/GatedLiveFilm";
 import { LIVE_FILM_ID } from "./liveFilmId";
 import { postToParentGallery } from "./postToParentGallery";
 import { readSavedPlayback } from "./readSavedPlayback/readSavedPlayback";
-import { useFilmControl } from "./useFilmControl";
+import { useFilmControl, type AppliedThemeRequest } from "./useFilmControl";
 import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Film } from "./showcase.types";
 
@@ -85,9 +86,7 @@ function useFilmPlayerControls({
   });
 }
 function _findContinuityShot(film: Film): ContinuityShot | undefined {
-  const shot = film.plan?.shots.find((candidate) => {
-    return candidate.scene === "continuity";
-  });
+  const shot = film.plan?.shots.find(propEq("scene", "continuity"));
   return shot?.scene === "continuity" ? shot : undefined;
 }
 function _getInitialAppearance(
@@ -108,6 +107,10 @@ function _getInitialFrame(previewFrames: number): number {
     LIVE_FILM_ID === "avandar-home" ? 490 : Math.min(100, previewFrames - 1);
   return Math.min(previewFrames - 1, saved?.frame ?? fallbackFrame);
 }
+function _notifyParentFilmPlaying(): void {
+  postToParentGallery({ type: "film-playing", id: LIVE_FILM_ID });
+}
+
 function useSavedPlayback({
   player,
   state,
@@ -134,16 +137,6 @@ function useSavedPlayback({
       );
     };
   }, [player, captions, speed, loop]);
-  useEffect(() => {
-    const current = player.current;
-    const play = () => {
-      postToParentGallery({ type: "film-playing", id: LIVE_FILM_ID });
-    };
-    current?.addEventListener("play", play);
-    return () => {
-      current?.removeEventListener("play", play);
-    };
-  }, [player]);
 }
 /**
  * The live film's appearance, theme, and transport, seeded from the film and
@@ -159,17 +152,25 @@ function useLiveFilmState({
   const [appearance, setAppearance] = useState(() => {
     return _getInitialAppearance(continuity);
   });
-  const [theme, setTheme] = useState<VideoThemeSnapshot | undefined>(
-    film.theme,
-  );
+  const [themeRequest, setThemeRequest] = useState<{
+    snapshot: VideoThemeSnapshot | undefined;
+    hash?: string;
+    requestKey?: string;
+  }>(() => {
+    return { snapshot: film.theme };
+  });
   const [captions, setCaptions] = useState(saved?.captions ?? true);
   const [speed, setSpeed] = useState(saved?.speed ?? 1);
   const [loop, setLoop] = useState(saved?.loop ?? false);
   return {
     appearance,
     setAppearance,
-    theme,
-    setTheme,
+    theme: themeRequest.snapshot,
+    themeHash: themeRequest.hash,
+    requestKey: themeRequest.requestKey,
+    setThemeRequest: (applied: Readonly<AppliedThemeRequest>) => {
+      setThemeRequest({ ...applied });
+    },
     captions,
     setCaptions,
     speed,
@@ -240,7 +241,7 @@ function useLiveFilmControl(options: LiveFilmControlOptions) {
       state.setAppearance(nextAppearance);
       state.setCaptions(nextAppearance.captions);
     },
-    onTheme: state.setTheme,
+    onTheme: state.setThemeRequest,
     onSpeed: state.setSpeed,
     onLoop: state.setLoop,
   });
@@ -252,18 +253,17 @@ function useLiveFilmControl(options: LiveFilmControlOptions) {
 export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
   const player = useRef<PlayerRef>(null);
   const continuity = _findContinuityShot(film);
-  const state = useLiveFilmState({
-    film,
-    continuity,
-  });
-  const { appearance, theme, captions, speed, loop } = state;
+  const state = useLiveFilmState({ film, continuity });
   const usage = useObservedTokenUsage();
   const { previewPlan, previewFrames } = usePreviewTiming({
     film,
-    appearance,
-    theme,
+    appearance: state.appearance,
+    theme: state.theme,
     isContinuity: Boolean(continuity),
   });
+  const effectiveFilm = useMemo(() => {
+    return { ...film, theme: state.theme, plan: previewPlan };
+  }, [film, state.theme, previewPlan]);
   useFilmPlayerControls({
     player,
     state,
@@ -274,19 +274,23 @@ export function LiveFilmPlayer({ film }: Readonly<Props>): ReactNode {
   return (
     <div className="liveFilm">
       <VideoTokenUsageContext.Provider value={usage.report}>
-        <LiveFilm
-          film={{ ...film, theme, plan: previewPlan }}
+        <GatedLiveFilm
+          film={effectiveFilm}
           player={player}
           previewFrames={previewFrames}
-          captions={captions}
-          speed={speed}
-          loop={loop}
+          captions={state.captions}
+          speed={state.speed}
+          loop={state.loop}
           autoPlay={saved?.playing ?? false}
           initialFrame={_getInitialFrame(previewFrames)}
+          themeHash={state.themeHash}
+          requestKey={state.requestKey}
+          shouldPostToParent
+          onPlay={_notifyParentFilmPlaying}
         />
       </VideoTokenUsageContext.Provider>
       {film.plan?.captions && !continuity ? (
-        <CaptionToggle captions={captions} onChange={state.setCaptions} />
+        <CaptionToggle captions={state.captions} onChange={state.setCaptions} />
       ) : null}
     </div>
   );

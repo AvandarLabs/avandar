@@ -1,12 +1,13 @@
 import { PlanarPolygon } from "../../geography/PlanarPolygon/PlanarPolygon";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
+import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { ReactNode } from "react";
 /** Inputs for CatchmentSummary. */
-type Props = { input: Input; accent: string };
+type Props = { input: Input; accent: string; slots: readonly TextSlot[] };
 
 /** Unique union membership and its complete denominator use the chosen unit. */
-export function CatchmentSummary({ input }: Readonly<Props>): ReactNode {
+export function CatchmentSummary({ input, slots }: Readonly<Props>): ReactNode {
   const denominator = input.households.reduce((sum, home) => {
     return sum + (input.measure === "members" ? home.members : 1);
   }, 0);
@@ -24,21 +25,20 @@ export function CatchmentSummary({ input }: Readonly<Props>): ReactNode {
     .reduce((sum, home) => {
       return sum + (input.measure === "members" ? home.members : 1);
     }, 0);
+  const slotIds = [
+    "copy.context",
+    "copy.covered",
+    "copy.uncovered",
+    "copy.total",
+    "summary.coveredCount",
+    "summary.uncoveredCount",
+    "summary.denominatorCount",
+    `copy.${input.measure}`,
+    "copy.overlap",
+  ];
   return (
     <g data-covered={covered} data-denominator={denominator}>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 36, 880, 18, 2],
-          [input.copy.covered, 40, 482, 290, 12, 3],
-          [input.copy.uncovered, 350, 482, 290, 12, 3],
-          [input.copy.total, 660, 482, 290, 12, 3],
-          [String(covered), 40, 544, 100, 24, 1],
-          [String(denominator - covered), 350, 544, 100, 24, 1],
-          [String(denominator), 660, 544, 100, 24, 1],
-          [input.copy[input.measure], 40, 461, 880, 12, 2],
-          [input.copy.overlap, 40, 580, 880, 12, 1],
-        ]}
-      />
+      <CheckedLabels slots={slots} ids={slotIds} />
     </g>
   );
 }

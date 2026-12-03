@@ -1,19 +1,11 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { ReunionCheckedLabel } from "../ReunionCheckedLabel";
 import type { Input } from "../VoluntaryFamilyReunion.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  member: Input["groups"][number]["members"][number];
-  index: number;
-  groupIndex: number;
-  input: Input;
-  frame: number;
-  accent: string;
-};
-
 type Props = {
-  member: Readonly<ParentProps>["member"];
-  input: Readonly<ParentProps>["input"];
+  input: Input;
+  groupIndex: number;
+  index: number;
   x: number;
 };
 
@@ -22,16 +14,13 @@ export function ReunionMemberCaption(options: Readonly<Props>): ReactNode {
   return (
     <>
       {options.input.showMemberLabels ? (
-        <FitText
-          text={options.member.label}
+        <ReunionCheckedLabel
+          slotId={`groups.${options.groupIndex}.members.${options.index}.label`}
+          text={
+            options.input.groups[options.groupIndex].members[options.index]
+              .label
+          }
           x={options.x}
-          y={444}
-          width={82}
-          fontSize={12}
-          maxLines={5}
-          anchor="middle"
-          breakLongWords
-          normalizeWhitespace
         />
       ) : undefined}
     </>

@@ -1,12 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getQuarantineStateFromFrame } from "./getQuarantineStateFromFrame";
-import { InvalidTableQuarantineLabels } from "./InvalidTableQuarantineLabels/InvalidTableQuarantineLabels";
-import { QuarantineAttemptOutcome } from "./QuarantineAttemptOutcome/QuarantineAttemptOutcome";
-import { QuarantineIncomingSheet } from "./QuarantineIncomingSheet/QuarantineIncomingSheet";
-import { QuarantineReadRoute } from "./QuarantineReadRoute/QuarantineReadRoute";
-import { QuarantineShutter } from "./QuarantineShutter/QuarantineShutter";
-import { QuarantineTableFrame } from "./QuarantineTableFrame/QuarantineTableFrame";
+import { getQuarantineTextSlots } from "./getQuarantineTextSlots";
+import { QuarantineContent } from "./QuarantineContent/QuarantineContent";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./InvalidTableQuarantine.schema";
 import type { ReactNode } from "react";
@@ -16,41 +11,16 @@ export type Props = GraphicProps & {
   input: Input;
 };
 /** Invalidation closes reads until a whole replacement precedes reopening. */
-export function InvalidTableQuarantine({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const emphasis = scales.stroke(tokens.stroke.emphasis);
-  const {
-    isReplaced,
-    rows,
-    arrival,
-    height,
-    readable,
-    incoming,
-    showReload,
-    showAttempt,
-  } = getQuarantineStateFromFrame({ frame, input, motion });
+export function InvalidTableQuarantine(props: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getQuarantineTextSlots({
+    input: props.input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   return (
-    <g data-readable={readable}>
-      <QuarantineTableFrame {...{ tokens, scales, rows }} />
-      <QuarantineShutter {...{ input, tokens, scales, height }} />
-      <QuarantineIncomingSheet {...{ input, arrival, incoming }} />
-      <InvalidTableQuarantineLabels readable={readable} input={input} />
-      {showReload ? (
-        <LabelSlots labels={[[input.labels.reload, 680, 390, 230, 16, 4]]} />
-      ) : null}
-      <QuarantineAttemptOutcome
-        {...{ input, accent, tokens, emphasis, isReplaced, arrival }}
-        readable={readable}
-        showAttempt={showAttempt}
-      />
-      <QuarantineReadRoute {...{ accent, atomic, tokens, scales, readable }} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <QuarantineContent {...props} />
+    </StockTextSlotsContext.Provider>
   );
 }

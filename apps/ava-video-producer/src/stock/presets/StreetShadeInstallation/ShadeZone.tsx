@@ -6,6 +6,7 @@ import type { Input } from "./StreetShadeInstallation.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; index: number; frame: number; accent: string };
+
 /** Zone-owned footprints preserve the complete supplied ground area. */
 export function ShadeZone({
   input,
@@ -20,7 +21,7 @@ export function ShadeZone({
   const y = 165 + index * 65;
   return (
     <g data-zone={index} data-zone-id={zone.id}>
-      <SceneLabel text={zone.label} x={45} y={y + 13} width={195} lines={3} />
+      <SceneLabel slotId={`zones.${index}.label`} />
       <StockRect
         data-ground={index}
         x={285}

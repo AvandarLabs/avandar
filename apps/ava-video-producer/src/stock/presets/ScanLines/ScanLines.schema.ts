@@ -18,5 +18,21 @@ export const scanLinesInputSchema: z.ZodObject<
   showChecks: z.boolean(),
 });
 
+/** Content shape and limits without a font-specific width gate. */
+export const scanLinesStructuralInputSchema: z.ZodObject<
+  { fields: z.ZodArray<z.ZodString>; showChecks: z.ZodBoolean },
+  z.core.$strict
+> = z.strictObject({
+  fields: z
+    .array(
+      createLabelSchema({
+        maxLength: 20,
+      }),
+    )
+    .min(1)
+    .max(6),
+  showChecks: z.boolean(),
+});
+
 /** Schema-inferred content supplied to the renderer. */
 export type ScanLinesInput = z.output<typeof scanLinesInputSchema>;

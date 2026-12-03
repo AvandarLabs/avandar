@@ -1,3 +1,6 @@
+import { GeospatialRawText } from "../../geospatial/GeospatialRawText";
+import { getGeospatialRawTextSlot } from "../../geospatial/geospatialTextSlots";
+import { useKernelTextSlots } from "../KernelTextSlotsContext";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { KernelDensitySpread } from "../KernelDensitySpread";
 import type { ReactNode } from "react";
@@ -15,16 +18,19 @@ export function KernelLegendMaximum({
   data,
   input,
 }: Readonly<Props>): ReactNode {
+  const slot = getGeospatialRawTextSlot(useKernelTextSlots(), "legend.maximum");
   return (
-    <text
-      x={890}
-      y={325}
-      fill={data.color}
-      textAnchor="end"
-      fontSize={data.fontSize}
-      fontWeight={data.fontWeight}
-    >
-      {input.legendMaximum}
-    </text>
+    <GeospatialRawText slot={slot}>
+      <text
+        x={slot.x}
+        y={slot.y}
+        fill={data.color}
+        textAnchor="end"
+        fontSize={data.fontSize}
+        fontWeight={data.fontWeight}
+      >
+        {input.legendMaximum}
+      </text>
+    </GeospatialRawText>
   );
 }

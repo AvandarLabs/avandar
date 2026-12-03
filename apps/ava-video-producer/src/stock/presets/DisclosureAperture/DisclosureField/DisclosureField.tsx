@@ -87,7 +87,7 @@ export function DisclosureField({
       {input.showPolicyMarks ? (
         <DisclosurePolicyMark policy={field.disclosure} accent={accent} />
       ) : undefined}
-      <DisclosureFieldText {...{ field, input }} />
+      <DisclosureFieldText input={input} fieldIndex={index} isCopy={isCopy} />
     </g>
   );
 }

@@ -1,5 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { JigGuide } from "./JigGuide/JigGuide";
 import { JigMakerLabel } from "./JigMakerLabel";
 import { JigMakingTool } from "./JigMakingTool";
@@ -16,40 +17,40 @@ export function SharedJigPreparation(props: Readonly<Props>): ReactNode {
   const presentation = useSharedJigPreparationPresentation(props);
 
   return (
-    <g>
-      <LabelSlots
-        labels={[
-          [presentation.action, 48, 66, 864, 24, 2],
-          [props.input.labels.example, 48, 24, 864, 14, 1],
-        ]}
-      />
-      {props.input.collaborators.map((collaborator, index) => {
-        return (
-          <SharedJigStation
-            key={collaborator.id}
-            {...presentation}
-            collaborator={collaborator}
-            index={index}
-          />
-        );
-      })}
-      <PersonGlyph
-        x={presentation.scene.guideX}
-        y={440}
-        size={32}
-        role="worker"
-        color={presentation.tokens.color.highlight}
-      />
-      <JigMakerLabel {...presentation} />
-      <JigGuide input={props.input} scene={presentation.scene} />
-      <JigMarkingHand input={props.input} scene={presentation.scene} />
-      {props.frame < 49 ? (
-        <JigMakingTool
-          frame={props.frame}
-          pattern={props.input.guide.pattern}
-          accent={props.accent}
+    <StockTextSlotsContext.Provider value={presentation.slots}>
+      <g>
+        <CheckedLabels
+          slots={presentation.slots}
+          ids={[presentation.actionSlotId, "labels.example"]}
         />
-      ) : undefined}
-    </g>
+        {props.input.collaborators.map((collaborator, index) => {
+          return (
+            <SharedJigStation
+              key={collaborator.id}
+              {...presentation}
+              collaborator={collaborator}
+              index={index}
+            />
+          );
+        })}
+        <PersonGlyph
+          x={presentation.scene.guideX}
+          y={440}
+          size={32}
+          role="worker"
+          color={presentation.tokens.color.highlight}
+        />
+        <JigMakerLabel {...presentation} />
+        <JigGuide input={props.input} scene={presentation.scene} />
+        <JigMarkingHand input={props.input} scene={presentation.scene} />
+        {props.frame < 49 ? (
+          <JigMakingTool
+            frame={props.frame}
+            pattern={props.input.guide.pattern}
+            accent={props.accent}
+          />
+        ) : undefined}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./AtomicOutboxCommit.controls";
 import { DEFAULT_INPUT, fixtures } from "./AtomicOutboxCommit.fixtures";
 import { METADATA } from "./AtomicOutboxCommit.metadata";
@@ -7,10 +8,15 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./AtomicOutboxCommit.schema";
+import { getAtomicOutboxTextSlots } from "./getAtomicOutboxTextSlots/getAtomicOutboxTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete typed renderer-free contract. */
 export const atomicOutboxCommitContract = {
   id: "atomic-outbox-commit",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getAtomicOutboxTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

@@ -1,5 +1,6 @@
-import { Text } from "../../graphics-common/Text";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { ChartText } from "../ChartText";
 import type { BarGridData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -25,9 +26,12 @@ export function BarGrid(options: Readonly<Props>): ReactNode {
               strokeOpacity={options.alpha.guide}
               strokeWidth={options.hairline}
             />
-            <Text role="footnote" x={205 + value * 6} y={507} anchor="middle">
+            <ChartText
+              role="footnote"
+              slot={getChartSlot(options.textSlots, `ticks.${value}`)}
+            >
               {value}
-            </Text>
+            </ChartText>
           </g>
         );
       })}

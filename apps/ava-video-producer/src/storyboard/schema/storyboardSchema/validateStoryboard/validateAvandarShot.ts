@@ -1,29 +1,36 @@
-import { CaptionLayout } from "../../../../scenes/layout/CaptionLayout";
+import { getSafeSceneHeight } from "./getSafeSceneHeight";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StoryboardCaptionOptions,
   StoryboardIssue,
   StoryboardPlan,
   StoryboardShot,
 } from "./storyboardValidation.types";
+
+type ValidateAvandarShotOptions = {
+  plan: Readonly<StoryboardPlan>;
+  shot: Extract<StoryboardShot, { scene: "avandar" }>;
+  issue: StoryboardIssue;
+  theme?: Readonly<ResolvedVideoTheme>;
+  captionOptions?: StoryboardCaptionOptions;
+  sceneHeight?: number;
+};
+
 /** Checks the authored avandar scene and reports its issues in order. */
 export function validateAvandarShot({
   plan,
   shot,
   issue,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  shot: Extract<StoryboardShot, { scene: "avandar" }>;
-  issue: StoryboardIssue;
-}>): void {
+  theme,
+  captionOptions,
+  sceneHeight,
+}: Readonly<ValidateAvandarShotOptions>): void {
   const stageHeight =
-    plan.height -
-    (plan.captions
-      ? CaptionLayout.captionBand({
-          cues: plan.narration,
-          width: plan.width,
-          height: plan.height,
-        })
-      : 0);
-  if (plan.width !== 1600 || stageHeight !== 840) {
+    sceneHeight ?? getSafeSceneHeight({ plan, theme, captionOptions });
+  if (
+    stageHeight !== undefined &&
+    (plan.width !== 1600 || stageHeight !== 840)
+  ) {
     issue(
       `${shot.id}: measured Avandar scenes require a 1600 × 840 stage (1600 × 1000 with single-line captions)`,
     );

@@ -7,6 +7,7 @@ import {
   ThemeDrafts,
 } from "../ThemeDrafts/ThemeDrafts";
 import { type TokenRow } from "../TokenRows/TokenRows.types";
+import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type {
   ResolvedVideoTheme,
   VideoThemeIssue,
@@ -14,20 +15,34 @@ import type {
 import type { TokenEditorContextValue } from "../TokenEditorContext";
 import type { EditorItem } from "./EditorToolbar/EditorToolbar";
 
+const EMPTY_FIT_ISSUES: readonly FilmTextFitIssue[] = [];
+
 type TokenEditorValueOptions = Readonly<{
   draft: ThemeDraft;
   scope: ThemeEditScope;
   rows: readonly TokenRow[];
   theme: ResolvedVideoTheme;
   issues: readonly VideoThemeIssue[];
+  fitIssues?: readonly FilmTextFitIssue[];
   item?: EditorItem;
+  usedTokens?: readonly string[];
   onDraftChange: (draft: ThemeDraft) => void;
 }>;
 /** The context `VideoThemeEditor` gives its controls; tightly coupled to it. */
 export function useTokenEditorValue(
   options: TokenEditorValueOptions,
 ): TokenEditorContextValue {
-  const { draft, scope, rows, theme, issues, item, onDraftChange } = options;
+  const {
+    draft,
+    scope,
+    rows,
+    theme,
+    issues,
+    fitIssues = EMPTY_FIT_ISSUES,
+    item,
+    usedTokens,
+    onDraftChange,
+  } = options;
   const swatches = useMemo(() => {
     return [
       ...new Set([
@@ -44,8 +59,10 @@ export function useTokenEditorValue(
       rows,
       theme,
       issues,
+      fitIssues,
       swatches,
       item,
+      usedTokens,
       setToken: (tokenPath, value) => {
         return onDraftChange(
           ThemeDrafts.setTokenInDraft({ draft, scope, tokenPath, value }),
@@ -62,5 +79,16 @@ export function useTokenEditorValue(
         );
       },
     };
-  }, [draft, scope, rows, theme, issues, swatches, item, onDraftChange]);
+  }, [
+    draft,
+    scope,
+    rows,
+    theme,
+    issues,
+    fitIssues,
+    swatches,
+    item,
+    usedTokens,
+    onDraftChange,
+  ]);
 }

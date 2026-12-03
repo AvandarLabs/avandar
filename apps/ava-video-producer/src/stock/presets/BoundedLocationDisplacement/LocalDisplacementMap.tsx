@@ -1,6 +1,6 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LocalOffsetMarker } from "./LocalOffsetMarker";
+import { LocalOffsetMarker } from "./LocalOffsetMarker/LocalOffsetMarker";
 import type { Input } from "./BoundedLocationDisplacement.schema";
 import type { ReactNode } from "react";
 

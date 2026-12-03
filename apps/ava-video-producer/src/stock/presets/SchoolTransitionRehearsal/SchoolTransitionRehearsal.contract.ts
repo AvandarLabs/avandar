@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSchoolTransitionRehearsalTextSlots } from "./getSchoolTransitionRehearsalTextSlots/getSchoolTransitionRehearsalTextSlots";
 import { controls } from "./SchoolTransitionRehearsal.controls";
 import { defaultInput, fixtures } from "./SchoolTransitionRehearsal.fixtures";
 import {
@@ -25,6 +27,10 @@ export const schoolTransitionRehearsalContract = {
   defaultInput,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSchoolTransitionRehearsalTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

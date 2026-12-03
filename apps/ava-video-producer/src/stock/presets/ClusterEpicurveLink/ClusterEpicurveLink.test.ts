@@ -1,3 +1,5 @@
+/** Unit tests for Cluster Epicurve Link geometry, schema, and contrast. */
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
@@ -6,8 +8,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeThemePatchFromStockColors } from "../../../videoTheme/makeThemePatchFromStockColors/makeThemePatchFromStockColors";
 import { VideoThemeScope } from "../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { ClusterEpicurveLink } from "./ClusterEpicurveLink";
 import { clusterEpicurveLinkContract } from "./ClusterEpicurveLink.contract";
 import {
@@ -17,6 +22,7 @@ import {
   changedInput,
 } from "./ClusterEpicurveLink.fixtures";
 import { inputSchema, type Input } from "./ClusterEpicurveLink.schema";
+import { getClusterEpicurveLinkTextSlots } from "./getClusterEpicurveLinkTextSlots/getClusterEpicurveLinkTextSlots";
 
 test("default cluster hold frame renders five histogram cases and investigation count three", () => {
   const markup = _render({ frame: 150 });
@@ -198,16 +204,25 @@ test("twelve unknown cases retain twelve non-overlapping keyed histogram units",
   });
   assert.equal((markup.match(/data-map-case=/g) ?? []).length, 12);
 });
+function _getHexLuminance(color: string): number {
+  return (color.slice(1).match(/../g) ?? []).reduce((sum, pair, index) => {
+    const channel = Number.parseInt(pair, 16) / 255;
+    const linear =
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return sum + linear * [0.2126, 0.7152, 0.0722][index];
+  }, 0);
+}
+
 test("selected histogram identity numerals contrast against their bright blocks", async () => {
   const { clusterEpicurveLinkContract: correctionContract } =
     await import("./ClusterEpicurveLink.contract");
   const { ClusterEpicurveLink: Component } =
     await import("./ClusterEpicurveLink");
-  Array.from([
-    correctionContract.defaultInput,
-    correctionContract.fixtures.find(propEq("id", "dense"))!.input,
-  ]).forEach((source) => {
+  const denseFixture = correctionContract.fixtures.find(propEq("id", "dense"));
+  assert.ok(denseFixture, "dense fixture");
+  [correctionContract.defaultInput, denseFixture.input].forEach((source) => {
     const input = { ...source };
+    const investigatedIds = new Set(input.investigationCaseIds);
     const markup = renderToStaticMarkup(
       createElement(Component, {
         input,
@@ -224,11 +239,11 @@ test("selected histogram identity numerals contrast against their bright blocks"
     assert.equal(groups.length, input.cases.length);
     groups
       .filter(([, id]) => {
-        return input.investigationCaseIds.includes(id);
+        return investigatedIds.has(id);
       })
       .forEach(([, , rect, text]) => {
-        const fill = rect.match(/fill="([^"]*)"/)![1];
-        const textFill = text.match(/fill="([^"]*)"/)![1];
+        const fill = rect.match(/fill="([^"]*)"/)?.[1];
+        const textFill = text.match(/fill="([^"]*)"/)?.[1];
         assert.notEqual(
           textFill,
           "#edf7f4",
@@ -238,45 +253,39 @@ test("selected histogram identity numerals contrast against their bright blocks"
       });
   });
 });
+
 test("selected histogram identities keep at least 4.5 contrast under light and dark accents", async () => {
   const { HistogramSegments } =
     await import("./HistogramSegments/HistogramSegments");
-  const { defaultInput: identityInput } =
-    await import("./ClusterEpicurveLink.fixtures");
-  const luminance = (color: string) => {
-    return color
-      .slice(1)
-      .match(/../g)!
-      .map((channel) => {
-        return Number.parseInt(channel, 16) / 255;
-      })
-      .map((channel) => {
-        return channel <= 0.04045
-          ? channel / 12.92
-          : ((channel + 0.055) / 1.055) ** 2.4;
-      })
-      .reduce((sum, channel, index) => {
-        return sum + channel * [0.2126, 0.7152, 0.0722][index];
-      }, 0);
-  };
+  const slots = getClusterEpicurveLinkTextSlots({
+    input: defaultInput,
+    theme: makeResolvedVideoThemeFromSource(
+      VideoThemeSnapshots.toSource({ snapshot: undefined, overrideIds: [] }),
+    ),
+  });
   ["#9fefca", "#3caeff", "#15151a", "#ffffff", "#ff0000", "#777777"].forEach(
     (accent) => {
       const markup = renderToStaticMarkup(
         createElement(VideoThemeScope, {
           patches: [makeThemePatchFromStockColors({ accent })],
-          children: createElement(HistogramSegments, {
-            input: identityInput,
-            frame: 150,
-            accent,
+          children: createElement(StockTextSlotsContext.Provider, {
+            value: slots,
+            children: createElement(HistogramSegments, {
+              input: defaultInput,
+              frame: 150,
+              accent,
+            }),
           }),
         }),
       );
-      const identityFill = markup.match(/<text[^>]*fill="([^"]*)"/)![1];
-      const values = [luminance(identityFill), luminance(accent)].sort(
-        (first, second) => {
-          return first - second;
-        },
-      );
+      const identityFill = markup.match(/<text[^>]*fill="([^"]*)"/)?.[1];
+      assert.ok(identityFill, accent);
+      const values = [
+        _getHexLuminance(identityFill),
+        _getHexLuminance(accent),
+      ].sort((first, second) => {
+        return first - second;
+      });
       assert.ok((values[1] + 0.05) / (values[0] + 0.05) >= 4.5, accent);
     },
   );

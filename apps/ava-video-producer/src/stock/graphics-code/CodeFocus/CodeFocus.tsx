@@ -2,6 +2,7 @@ import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCop
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Pill } from "../../graphics-common/Pill";
+import { getCodeFocusStaticSlots } from "../../presets/CodeFocus/getCodeFocusTextSlots";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BADGE_TOP, BADGE_WIDTH } from "./CodeFocus.constants";
@@ -17,18 +18,20 @@ export function CodeFocus({
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const slots = getCodeFocusStaticSlots(GraphicThemeHooks.useGraphicTheme());
   const line = useHighlightLine({
     highlight: input.highlight,
     frame,
   });
   return (
     <g>
-      <Eyebrow>
+      <Eyebrow slotContext={slots.heading}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["code-focus"].codeFocus,
         })}
       </Eyebrow>
       <Pill
+        slotContext={slots.pill}
         x={GRAPHIC_WIDTH - tokens.layout.graphic.margin - BADGE_WIDTH}
         y={BADGE_TOP}
         width={BADGE_WIDTH}

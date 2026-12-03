@@ -1,30 +1,37 @@
 import { ContinuityTimeline } from "../../../../continuity/ContinuityTimeline/ContinuityTimeline";
-import { CaptionLayout } from "../../../../scenes/layout/CaptionLayout";
+import { getSafeSceneHeight } from "./getSafeSceneHeight";
+import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type {
+  StoryboardCaptionOptions,
   StoryboardIssue,
   StoryboardPlan,
   StoryboardShot,
 } from "./storyboardValidation.types";
+
+type ValidateContinuityShotOptions = {
+  plan: Readonly<StoryboardPlan>;
+  shot: Extract<StoryboardShot, { scene: "continuity" }>;
+  issue: StoryboardIssue;
+  theme?: Readonly<ResolvedVideoTheme>;
+  captionOptions?: StoryboardCaptionOptions;
+  sceneHeight?: number;
+};
+
 /** Checks the authored continuity scene and reports its issues in order. */
 export function validateContinuityShot({
   plan,
   shot,
   issue,
-}: Readonly<{
-  plan: Readonly<StoryboardPlan>;
-  shot: Extract<StoryboardShot, { scene: "continuity" }>;
-  issue: StoryboardIssue;
-}>): void {
+  theme,
+  captionOptions,
+  sceneHeight,
+}: Readonly<ValidateContinuityShotOptions>): void {
   const stageHeight =
-    plan.height -
-    (plan.captions
-      ? CaptionLayout.captionBand({
-          cues: plan.narration,
-          width: plan.width,
-          height: plan.height,
-        })
-      : 0);
-  if (plan.width !== 1600 || stageHeight !== 840) {
+    sceneHeight ?? getSafeSceneHeight({ plan, theme, captionOptions });
+  if (
+    stageHeight !== undefined &&
+    (plan.width !== 1600 || stageHeight !== 840)
+  ) {
     issue(`${shot.id}: continuity requires the validated 1600 by 840 stage`);
   }
   try {

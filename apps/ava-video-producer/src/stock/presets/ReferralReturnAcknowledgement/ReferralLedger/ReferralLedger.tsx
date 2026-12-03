@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { ReferralReturnCheckedLabel } from "../ReferralReturnCheckedLabel";
 import { getReferralLedgerLayout } from "./getReferralLedgerLayout";
 import type { Input } from "../ReferralReturnAcknowledgement.schema.ts";
 import type { ReactNode } from "react";
@@ -10,27 +10,16 @@ export function ReferralLedger(props: Readonly<Props>): ReactNode {
 
   return (
     <g>
-      {presentation.rows.map(({ state, label, value }, index) => {
+      {presentation.rows.map(({ state, value, label }) => {
         return (
           <g key={state} data-referral-category={state} data-quantity={value}>
-            <FitText
+            <ReferralReturnCheckedLabel
+              slotId={`ledger.${state}.value`}
               text={String(value)}
-              x={45 + index * 150}
-              y={454}
-              width={135}
-              fontSize={18}
-              maxLines={1}
-              normalizeWhitespace
             />
-            <FitText
+            <ReferralReturnCheckedLabel
+              slotId={`ledger.${state}.label`}
               text={label}
-              x={45 + index * 150}
-              y={478}
-              width={135}
-              fontSize={12}
-              maxLines={7}
-              breakLongWords
-              normalizeWhitespace
             />
           </g>
         );

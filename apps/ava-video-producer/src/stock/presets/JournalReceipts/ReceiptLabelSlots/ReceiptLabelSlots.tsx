@@ -1,48 +1,27 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import type { Input } from "../JournalReceipts.schema";
+import { JournalCheckedLabel } from "../JournalCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  labels: Array<
-    | {
-        text: Input["receipts"][number]["label"];
-        y: number;
-        maxLines: number;
-        color: undefined;
-      }
-    | (
-        | Array<{
-            text: Input["receipts"][number]["entryId"];
-            y: number;
-            maxLines: number;
-            color: string;
-          }>
-        | never[]
-      )[number]
-  >;
-  width: number;
+  receiptIndex: number;
+  showIdentifiers: boolean;
+  accent: string;
 };
 
-/** Renders the labels layer with authored geometry. */
+/** Renders the receipt label and optional entry identifier slots. */
 export function ReceiptLabelSlots({
-  labels,
-  width,
+  receiptIndex,
+  showIdentifiers,
+  accent,
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      {labels.map((label) => {
-        return (
-          <FitText
-            key={label.y}
-            {...label}
-            x={10}
-            width={width - 20}
-            fontSize={12}
-            normalizeWhitespace
-            breakLongWords
-          />
-        );
-      })}
+      <JournalCheckedLabel slotId={`receipts.${receiptIndex}.label`} />
+      {showIdentifiers ? (
+        <JournalCheckedLabel
+          slotId={`receipts.${receiptIndex}.entryId`}
+          color={accent}
+        />
+      ) : undefined}
     </>
   );
 }

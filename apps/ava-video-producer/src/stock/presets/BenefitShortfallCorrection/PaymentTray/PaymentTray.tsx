@@ -1,7 +1,7 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BenefitCheckedLabelSlot } from "../BenefitCheckedLabelSlot";
 import { GapPointer } from "./GapPointer";
 import { type Props } from "./PaymentTrayShared.types";
 import type { ReactNode } from "react";
@@ -39,7 +39,7 @@ export function PaymentTray({
         fill="none"
         stroke={tokens.color.line}
       />
-      <LabelSlots labels={[[payment.label, 48, y + 24, 220, 14, 3]]} />
+      <BenefitCheckedLabelSlot slotId={`payments.${index}.label`} />
       {frame >= 60 &&
       frame <= 70 &&
       payment.receivedUnits < payment.statedUnits ? (

@@ -1,6 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DashboardCheckedLabel } from "./DashboardCheckedLabel";
 import { DashboardWidgetContent } from "./DashboardWidgetContent";
 import { getWidgetRectFromInput } from "./getWidgetRectFromInput";
 import type { Input } from "./DashboardSlotAssembly.schema";
@@ -12,28 +12,27 @@ type WidgetPanelStyle = {
   stroke: string;
   strokeWidth: number;
 };
-type WidgetPanelGeometry = {
-  panel: ReturnType<typeof getWidgetRectFromInput> & WidgetPanelStyle;
-  title: WidgetTitle;
-  content: WidgetContent;
-};
-type WidgetTitle = {
-  text: string;
+
+type WidgetTitlePlacement = {
   x: number;
   y: number;
-  width: number;
-  fontSize: 14;
-  maxLines: number;
-  breakLongWords: boolean;
-  normalizeWhitespace: boolean;
+  classicWidth: number;
 };
+
 type WidgetContent = {
   widget: Input["widgets"][number];
+  widgetIndex: number;
   x: number;
   y: number;
   width: number;
   bodyLines: number;
   accent: string;
+};
+
+type WidgetPanelGeometry = {
+  panel: ReturnType<typeof getWidgetRectFromInput> & WidgetPanelStyle;
+  title: WidgetTitlePlacement;
+  content: WidgetContent;
 };
 
 type Props = {
@@ -46,6 +45,7 @@ type Props = {
 
 type GetWidgetPanelGeometryOptions = {
   widget: Input["widgets"][number];
+  widgetIndex: number;
   input: Input;
   frame: number;
   accent: string;
@@ -53,9 +53,11 @@ type GetWidgetPanelGeometryOptions = {
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 };
+
 /** Samples the authored widget panel geometry. */
 function _getWidgetPanelGeometry({
   widget,
+  widgetIndex,
   input,
   frame,
   accent,
@@ -80,48 +82,22 @@ function _getWidgetPanelGeometry({
       featured ? tokens.stroke.default : tokens.stroke.outline,
     ),
   };
-  const title = _createWidgetTitleFromGeometry({ widget, rect, compact });
-  const content = _createWidgetContentFromGeometry({
-    widget,
-    rect,
-    compact,
-    accent,
-  });
-  return { panel, title, content };
-}
-
-/** Builds the title layout while keeping the authored fixed font size. */
-function _createWidgetTitleFromGeometry({
-  widget,
-  rect,
-  compact,
-}: Readonly<CreateWidgetTitleFromGeometryOptions>): WidgetTitle {
   return {
-    text: widget.title,
-    x: rect.x + 12,
-    y: rect.y + 22,
-    width: rect.width - 24,
-    fontSize: 14 as const,
-    maxLines: compact ? 2 : 3,
-    breakLongWords: true,
-    normalizeWhitespace: true,
-  };
-}
-
-/** Builds the widget body layout with the authored compact-line limit. */
-function _createWidgetContentFromGeometry({
-  widget,
-  rect,
-  compact,
-  accent,
-}: Readonly<CreateWidgetContentFromGeometryOptions>): WidgetContent {
-  return {
-    widget,
-    x: rect.x,
-    y: rect.y + (compact ? 56 : 84),
-    width: rect.width,
-    bodyLines: compact ? 2 : 3,
-    accent,
+    panel,
+    title: {
+      x: rect.x + 12,
+      y: rect.y + 22,
+      classicWidth: rect.width - 24,
+    },
+    content: {
+      widget,
+      widgetIndex,
+      x: rect.x,
+      y: rect.y + (compact ? 56 : 84),
+      width: rect.width,
+      bodyLines: compact ? 2 : 3,
+      accent,
+    },
   };
 }
 
@@ -140,6 +116,7 @@ export function DashboardWidgetPanel({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { panel, title, content } = _getWidgetPanelGeometry({
     widget,
+    widgetIndex: index,
     input,
     frame,
     accent,
@@ -157,21 +134,13 @@ export function DashboardWidgetPanel({
         data-widget-kind={widget.kind}
         {...panel}
       />
-      <FitText {...title} />
+      <DashboardCheckedLabel
+        slotId={`widgets.${index}.title`}
+        x={title.x}
+        y={title.y}
+        classicWidth={title.classicWidth}
+      />
       <DashboardWidgetContent {...content} />
     </g>
   );
 }
-
-type CreateWidgetTitleFromGeometryOptions = {
-  widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
-  compact: boolean;
-};
-
-type CreateWidgetContentFromGeometryOptions = {
-  widget: Input["widgets"][number];
-  rect: ReturnType<typeof getWidgetRectFromInput>;
-  compact: boolean;
-  accent: string;
-};

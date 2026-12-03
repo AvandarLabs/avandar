@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { HabitatCheckedLabel } from "../HabitatCheckedLabel";
 import { CorridorPlanControl } from "./CorridorPlanControl";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { ReactNode } from "react";
@@ -15,7 +15,7 @@ type Props = {
  * A management cue opens the authored footprint without changing its supplied
  * stage.
  */
-export function CorridorDecision({ frame, input }: Readonly<Props>): ReactNode {
+export function CorridorDecision({ frame }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -27,26 +27,8 @@ export function CorridorDecision({ frame, input }: Readonly<Props>): ReactNode {
     });
   return (
     <g>
-      <FitText
-        text={input.decision.actorLabel}
-        x={32}
-        y={90}
-        width={360}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
-      <FitText
-        text={input.decision.actionLabel}
-        x={550}
-        y={90}
-        width={378}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <HabitatCheckedLabel slotId="decision.actorLabel" />
+      <HabitatCheckedLabel slotId="decision.actionLabel" />
       <CorridorPlanControl tokens={tokens} scales={scales} handX={handX} />
       <circle
         data-plan-hand="true"

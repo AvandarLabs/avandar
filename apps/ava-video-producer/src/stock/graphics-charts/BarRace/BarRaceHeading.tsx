@@ -1,9 +1,9 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Pill } from "../../graphics-common/Pill";
-import { Text } from "../../graphics-common/Text";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { HEADING_SIZE } from "./BarRace.constants";
+import { ChartText } from "../ChartText";
 import type { BarRaceHeadingData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -13,12 +13,21 @@ type Props = BarRaceHeadingData;
 export function BarRaceHeading(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <Eyebrow>
+      <Eyebrow
+        slotContext={getChartSlot(
+          options.textSlots,
+          "displayCopy.rankingInMotion",
+        )}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["bar-race"].rankingInMotion,
         })}
       </Eyebrow>
       <Pill
+        slotContext={getChartSlot(
+          options.textSlots,
+          "displayCopy.fictionalData",
+        )}
         x={748}
         y={44}
         width={148}
@@ -27,9 +36,9 @@ export function BarRaceHeading(options: Readonly<Props>): ReactNode {
         })}
         color={options.accent}
       />
-      <Text role="title" x={64} y={112} size={HEADING_SIZE}>
+      <ChartText role="title" slot={getChartSlot(options.textSlots, "heading")}>
         {options.input.heading}
-      </Text>
+      </ChartText>
     </>
   );
 }

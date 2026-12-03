@@ -6,6 +6,35 @@
   composes: card-still from global;
 }
 
+.motionCardPreviewCardStale {
+  background: var(--atlas-color-warning-banner-bg);
+  border: var(--atlas-border-1) solid var(--atlas-color-warning-banner-border);
+  border-radius: var(--atlas-radius-4);
+  color: var(--atlas-color-warning-banner-ink);
+  font-size: var(--atlas-font-size-10);
+  font-weight: var(--atlas-font-weight-500);
+  inset-block-start: var(--atlas-space-8);
+  inset-inline-start: var(--atlas-space-8);
+  padding: var(--atlas-space-2) var(--atlas-space-6);
+  pointer-events: none;
+  position: absolute;
+  z-index: var(--atlas-layer-2);
+}
+
+.motionCardPreviewCardFitBlocked {
+  align-items: flex-end;
+  background: var(--atlas-color-still-placeholder);
+  color: var(--atlas-color-still-placeholder-text);
+  display: flex;
+  font-size: var(--atlas-font-size-13);
+  font-weight: var(--atlas-font-weight-500);
+  inset: 0;
+  justify-content: center;
+  padding: var(--atlas-space-16);
+  position: absolute;
+  text-align: center;
+}
+
 .motionCardPreviewPreviewOpen {
   composes: preview-open from global;
 }

@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SealedHandoffCheckedLabel } from "./SealedHandoffCheckedLabel";
 import type { Input } from "./SealedHandoff.schema";
 import type { ReactNode } from "react";
 
@@ -15,15 +15,15 @@ export function ExteriorAddress({ frame, input }: Readonly<Props>): ReactNode {
     return undefined;
   }
   const labels = [
-    { text: input.address.sender, y: 64 },
-    { text: input.address.recipient, y: 108 },
+    { slotId: "address.sender", y: 64 },
+    { slotId: "address.recipient", y: 108 },
     ...(input.showExteriorReference
-      ? [{ text: input.address.reference, y: 198 }]
+      ? [{ slotId: "address.reference", y: 198 }]
       : []),
   ];
   return (
     <g data-exterior-address="routing">
-      {labels.map(({ text, y }) => {
+      {labels.map(({ slotId, y }) => {
         return (
           <g key={y}>
             <rect
@@ -33,15 +33,8 @@ export function ExteriorAddress({ frame, input }: Readonly<Props>): ReactNode {
               height={40}
               fill={tokens.color.elevated}
             />
-            <FitText
-              {...{ text, y }}
-              x={268}
-              width={464}
-              fontSize={12}
-              maxLines={2}
-              anchor="middle"
-              normalizeWhitespace
-              breakLongWords
+            <SealedHandoffCheckedLabel
+              slotId={slotId}
               color={tokens.color.textMuted}
             />
           </g>

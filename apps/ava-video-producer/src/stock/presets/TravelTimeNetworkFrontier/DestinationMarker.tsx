@@ -1,5 +1,6 @@
 import { Text } from "../../graphics-common/Text";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useStockRawTextSlot } from "../../primitives/useStockRawTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getTravelCostsFromInput } from "./getTravelCostsFromInput";
 import type { Input } from "./TravelTimeNetworkFrontier.schema";
@@ -23,6 +24,7 @@ export function DestinationMarker({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const markerSlot = useStockRawTextSlot(`nodes.${index}.marker`);
   const reached = node.cost <= input.budgetMinutes;
   const active = reached
     ? motion.ramp(
@@ -45,7 +47,13 @@ export function DestinationMarker({
         />
       </g>
       <circle {...center} r={7} fill={accent} fillOpacity={active} />
-      <Text x={center.cx} y={center.cy + 4} role="data" anchor="middle">
+      <Text
+        slotContext={markerSlot}
+        x={center.cx}
+        y={center.cy + 4}
+        role="data"
+        anchor="middle"
+      >
         {index + 1}
       </Text>
     </g>

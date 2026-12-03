@@ -83,6 +83,7 @@ export function GrantCandidate({
       accent={accent}
       tokens={tokens}
       grant={grant}
+      index={index}
       isExcluded={isExcluded}
       closure={closure}
       x={x}

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getVaccinationSessionBalanceTextSlots } from "./getVaccinationSessionBalanceTextSlots/getVaccinationSessionBalanceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./VaccinationSessionBalance.fixtures";
 import {
   METADATA,
@@ -26,6 +28,10 @@ export const vaccinationSessionBalanceContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getVaccinationSessionBalanceTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

@@ -1,3 +1,5 @@
+import { TextLayout } from "../../../layout/TextLayout";
+import { GraphEdgeText } from "./GraphEdgeText";
 import type { useVideoShapeScales } from "../../../../videoTheme/useVideoShapeScales";
 import type {
   useVideoTheme,
@@ -17,7 +19,8 @@ type Props = {
   end: Point;
   labelWidth: number;
 };
-/** Renders graph edge label. */
+
+/** Renders a graph edge pill, cap-centered for curated faces. */
 export function GraphEdgeLabel({
   tokens,
   scales,
@@ -28,26 +31,36 @@ export function GraphEdgeLabel({
   end,
   labelWidth,
 }: Readonly<Props>): ReactNode {
+  const fontSizePx = Number.parseFloat(fontSizes.xl);
+  const role = tokens.text.stage.sceneBody;
+  const run = edge.label
+    ? TextLayout.measureTextRun({
+        text: edge.label,
+        fontSize: fontSizePx,
+        role,
+      })
+    : undefined;
+  const pillHeight = run ? Math.max(34, Math.ceil(run.bounds.height + 12)) : 34;
   return (
     <g
       transform={`translate(${(start.x + end.x) / 2}, ${(start.y + end.y) / 2})`}
     >
       <rect
         x={-labelWidth / 2}
-        y={-17}
+        y={-pillHeight / 2}
         width={labelWidth}
-        height={34}
+        height={pillHeight}
         rx={scales.corner(tokens.corner.cell)}
         fill={scene.ground}
       />
-      <text
-        fill={scene.mutedForeground}
-        fontSize={fontSizes.xl}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {edge.label}
-      </text>
+      <GraphEdgeText
+        label={edge.label}
+        run={run}
+        role={role}
+        fontSizePx={fontSizePx}
+        fontSizeToken={fontSizes.xl}
+        color={scene.mutedForeground}
+      />
     </g>
   );
 }

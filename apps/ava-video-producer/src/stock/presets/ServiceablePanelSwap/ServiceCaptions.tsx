@@ -1,29 +1,27 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import type { Input } from "./ServiceablePanelSwap.schema";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
+import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number };
+type Props = { slots: readonly TextSlot[]; frame: number };
+
+const ALWAYS_CAPTION_IDS = [
+  "labels.whole",
+  "labels.retained",
+  "labels.example",
+  "workerLabel",
+] as const;
+
+const POST_SWAP_CAPTION_IDS = ["labels.changed", "labels.removed"] as const;
+
 /**
  * Labels distinguish retained neighbors and the physically removed original.
  */
-export function ServiceCaptions({ input, frame }: Readonly<Props>): ReactNode {
+export function ServiceCaptions({ slots, frame }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.labels.whole, 48, 58, 276, 18, 4],
-          [input.labels.retained, 640, 58, 276, 18, 4],
-          [input.labels.example, 48, 582, 864, 14, 1],
-          [input.workerLabel, 48, 150, 220, 16, 3],
-        ]}
-      />
+      <CheckedLabels slots={slots} ids={ALWAYS_CAPTION_IDS} />
       {frame >= 117 ? (
-        <LabelSlots
-          labels={[
-            [input.labels.changed, 345, 58, 270, 18, 4],
-            [input.labels.removed, 230, 450, 640, 14, 3],
-          ]}
-        />
+        <CheckedLabels slots={slots} ids={POST_SWAP_CAPTION_IDS} />
       ) : undefined}
     </g>
   );

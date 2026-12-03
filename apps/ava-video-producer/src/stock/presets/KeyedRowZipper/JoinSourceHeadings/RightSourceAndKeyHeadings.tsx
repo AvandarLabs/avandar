@@ -1,23 +1,23 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import type { Input } from "../KeyedRowZipper.schema";
 import type { ReactNode } from "react";
 
-/** Inputs for JoinSourceHeadings. */
-type ParentProps = {
-  frame: number;
+type Props = {
   input: Input;
 };
 
-type Props = {
-  input: Readonly<ParentProps>["input"];
-};
-
 /** Renders the right source and key headings in authored paint order. */
-export function RightSourceAndKeyHeadings(options: Readonly<Props>): ReactNode {
+export function RightSourceAndKeyHeadings({
+  input,
+}: Readonly<Props>): ReactNode {
+  const rightSlot = useStockWrappedTextSlot("labels.right");
+  const keySlot = useStockWrappedTextSlot("labels.key");
   return (
     <>
       <FitText
-        text={options.input.labels.right}
+        slotContext={rightSlot}
+        text={input.labels.right}
         x={500}
         y={110}
         width={390}
@@ -27,7 +27,8 @@ export function RightSourceAndKeyHeadings(options: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
-        text={options.input.labels.key}
+        slotContext={keySlot}
+        text={input.labels.key}
         x={480}
         y={140}
         width={410}

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSurveillanceReportingBackfillTextSlots } from "./getSurveillanceReportingBackfillTextSlots/getSurveillanceReportingBackfillTextSlots";
 import { controls } from "./SurveillanceReportingBackfill.controls";
 import {
   DEFAULT_INPUT,
@@ -28,6 +30,10 @@ export const surveillanceReportingBackfillContract = {
   defaultInput: DEFAULT_INPUT,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSurveillanceReportingBackfillTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { WeaveCheckedLabel } from "../WeaveCheckedLabel";
 import { WeaveCrossing } from "../WeaveCrossing";
 import type { Input } from "../ContributionWeave.schema";
 import type { ReactNode } from "react";
@@ -11,30 +11,32 @@ type ParentProps = {
   id: string;
 };
 
+type ShuttleBandRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+type ShuttleEndRect = ShuttleBandRect & { fill: string };
+
+type ShuttleCrossingProps = {
+  row: Readonly<ParentProps>["index"];
+  weft: Readonly<ParentProps>["contributor"];
+  input: Readonly<ParentProps>["input"];
+  id: Readonly<ParentProps>["id"];
+  y: number;
+};
+
 type Props = {
   contributor: Readonly<ParentProps>["contributor"];
   input: Readonly<ParentProps>["input"];
   pattern: string;
   clipId: string;
-  band: { x: number; y: number; width: number; height: number };
-  end: { x: number; y: number; width: number; height: number; fill: string };
-  label: {
-    text: Readonly<ParentProps>["contributor"]["label"];
-    x: number;
-    y: number;
-    width: number;
-    fontSize: 12;
-    maxLines: number;
-    breakLongWords: boolean;
-    normalizeWhitespace: boolean;
-  };
-  crossingProps: {
-    row: Readonly<ParentProps>["index"];
-    weft: Readonly<ParentProps>["contributor"];
-    input: Readonly<ParentProps>["input"];
-    id: Readonly<ParentProps>["id"];
-    y: number;
-  };
+  band: ShuttleBandRect;
+  end: ShuttleEndRect;
+  labelSlotId: string;
+  crossingProps: ShuttleCrossingProps;
 };
 
 /** Renders the weave shuttledefs in authored paint order. */
@@ -66,7 +68,9 @@ export function WeftBandAndCrossings(options: Readonly<Props>): ReactNode {
       {options.input.showContributorEnds ? (
         <rect data-contributor-end={options.contributor.id} {...options.end} />
       ) : undefined}
-      {options.input.showLabels ? <FitText {...options.label} /> : undefined}
+      {options.input.showLabels ? (
+        <WeaveCheckedLabel slotId={options.labelSlotId} />
+      ) : undefined}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { propEq, propIsInArray } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { StratifiedCheckedLabel } from "../StratifiedCheckedLabel";
 import { StratumBoundary } from "../StratumBoundary/StratumBoundary";
 import { StratumKey } from "./StratumKey";
 import type { Input } from "../StratifiedSpatialSample.schema";
@@ -13,6 +13,22 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+/** The stratum's eligible sites, and those of them selected. */
+function _getStratumSites({
+  input,
+  stratumId,
+}: Readonly<{ input: Input; stratumId: string }>): {
+  eligible: Input["sites"];
+  selected: Input["sites"];
+} {
+  const eligible = input.sites.filter(propEq("stratumId", stratumId));
+  return {
+    eligible,
+    selected: eligible.filter(propIsInArray("id", input.selectedSiteIds)),
+  };
+}
+
 /**
  * Boundary and keyed label identify the selected fraction of an eligible frame.
  */
@@ -34,8 +50,6 @@ export function StratumRegion({
     tokens.color.highlight,
     tokens.color.positive,
   ][index];
-  const fraction = `${selected.length} / ${eligible.length}`;
-  const labelX = 60 + index * 230;
   return (
     <g
       data-stratum={stratum.id}
@@ -49,23 +63,10 @@ export function StratumRegion({
         color={color}
       />
       <StratumKey index={index} color={color} />
-      <LabelSlots
-        labels={[
-          [stratum.label, 60 + index * 230, 88, 195, 12, 3],
-          [fraction, labelX, 145, 180, 20, 1],
-        ]}
-      />
+      <g>
+        <StratifiedCheckedLabel slotId={`strata.${index}.label`} />
+        <StratifiedCheckedLabel slotId={`strata.${index}.fraction`} />
+      </g>
     </g>
   );
-}
-/** The stratum's eligible sites, and those of them selected. */
-function _getStratumSites({
-  input,
-  stratumId,
-}: Readonly<{ input: Input; stratumId: string }>) {
-  const eligible = input.sites.filter(propEq("stratumId", stratumId));
-  return {
-    eligible,
-    selected: eligible.filter(propIsInArray("id", input.selectedSiteIds)),
-  };
 }

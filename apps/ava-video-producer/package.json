@@ -36,7 +36,11 @@
     "pretest": "node scripts/runProducerCommand/runProducerCommand.mjs pretest",
     "pretypecheck": "node scripts/runProducerCommand/runProducerCommand.mjs pretypecheck",
     "motions": "node scripts/runProducerCommand/runProducerCommand.mjs motions",
-    "captures": "node scripts/runProducerCommand/runProducerCommand.mjs captures"
+    "captures": "node scripts/runProducerCommand/runProducerCommand.mjs captures",
+    "fonts:generate": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:generate",
+    "fonts:verify": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:verify",
+    "fonts:oracle": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:oracle",
+    "fonts:test": "node scripts/runProducerCommand/runProducerCommand.mjs fonts:test"
   },
   "dependencies": {
     "@avandar/utils": "workspace:*",

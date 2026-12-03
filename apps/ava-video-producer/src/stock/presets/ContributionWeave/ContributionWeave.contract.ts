@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { CONTROLS } from "./ContributionWeave.controls";
 import { DEFAULT_INPUT, fixtures } from "./ContributionWeave.fixtures";
 import { METADATA } from "./ContributionWeave.metadata";
@@ -7,6 +8,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ContributionWeave.schema";
+import { getContributionWeaveTextSlots } from "./getContributionWeaveTextSlots/getContributionWeaveTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
@@ -23,6 +25,10 @@ export const contributionWeaveContract = {
   fixtures,
   metadata: METADATA,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getContributionWeaveTextSlots,
+  }),
   defaultTextPaths: [
     ["warp", 0, "label"],
     ["warp", 1, "label"],

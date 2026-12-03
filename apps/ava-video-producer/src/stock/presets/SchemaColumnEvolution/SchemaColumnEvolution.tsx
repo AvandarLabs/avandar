@@ -1,7 +1,9 @@
 import { Motion } from "../../../motion";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EvolutionCaptions } from "./EvolutionCaptions";
 import { EvolvingColumns } from "./EvolvingColumns";
+import { getSchemaEvolutionTextSlots } from "./getSchemaEvolutionTextSlots/getSchemaEvolutionTextSlots";
 import { LaterEvolutionRow } from "./LaterEvolutionRow";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SchemaColumnEvolution.schema";
@@ -18,7 +20,13 @@ export function SchemaColumnEvolution({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getSchemaEvolutionTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   const expansion = motion.ramp(
     frame,
     12,
@@ -31,17 +39,19 @@ export function SchemaColumnEvolution({
     to: 80,
   });
   return (
-    <g>
-      <EvolutionCaptions {...{ input, frame }} />
-      <EvolvingColumns
-        frame={frame}
-        input={input}
-        accent={accent}
-        motion={motion}
-        expansion={expansion}
-        x={x}
-      />
-      <LaterEvolutionRow {...{ input, frame, x, accent, expansion }} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <EvolutionCaptions {...{ input, frame }} />
+        <EvolvingColumns
+          frame={frame}
+          input={input}
+          accent={accent}
+          motion={motion}
+          expansion={expansion}
+          x={x}
+        />
+        <LaterEvolutionRow {...{ input, frame, x, accent, expansion }} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

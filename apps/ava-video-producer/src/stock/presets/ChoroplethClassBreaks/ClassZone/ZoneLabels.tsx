@@ -1,40 +1,36 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import type { Input } from "../ChoroplethClassBreaks.schema";
+import { GeospatialLabels } from "../../geospatial/GeospatialLabels";
+import { useClassTextSlots } from "../ClassTextSlotsContext";
+import { getClassZonePositionFromIndex } from "../getClassGeometry";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  zone: Input["zones"][number];
-  index: number;
-  threshold: number;
-  frame: number;
-  accent: string;
-  noDataLabel: string;
-};
+type Props = { index: number; x: number; y: number };
 
-type Props = {
-  zone: Readonly<ParentProps>["zone"];
-  noDataLabel: Readonly<ParentProps>["noDataLabel"];
-  x: number;
-  y: number;
-};
-
-/** Renders the zone labels in authored paint order. */
-export function ZoneLabels(options: Readonly<Props>): ReactNode {
+/** Applies the tile pose after its intrinsic label layout is fixed. */
+export function ZoneLabels({ index, x, y }: Readonly<Props>): ReactNode {
+  const origin = getClassZonePositionFromIndex(index);
+  const dx = x - origin.x,
+    dy = y - origin.y;
+  const slots = useClassTextSlots().map((slot) => {
+    if (!slot.slotId.startsWith(`zones.${index}.`)) {
+      return slot;
+    }
+    return {
+      ...slot,
+      x: slot.x + dx,
+      y: slot.y + dy,
+      availableBounds: slot.availableBounds
+        ? {
+            ...slot.availableBounds,
+            x: slot.availableBounds.x + dx,
+            y: slot.availableBounds.y + dy,
+          }
+        : undefined,
+    };
+  });
   return (
-    <LabelSlots
-      labels={[
-        [options.zone.label, options.x + 10, options.y + 23, 116, 12, 3],
-        [
-          options.zone.value === null
-            ? options.noDataLabel
-            : String(options.zone.value),
-          options.x + 10,
-          options.y + 80,
-          116,
-          12,
-          4,
-        ],
-      ]}
+    <GeospatialLabels
+      slots={slots}
+      ids={[`zones.${index}.label`, `zones.${index}.value`]}
     />
   );
 }

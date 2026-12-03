@@ -11,20 +11,32 @@ import { getSha256FromFile } from "../getSha256FromFile";
 import { productRequirements } from "../productRequirements/productRequirements";
 import { ProductSources } from "../ProductSources";
 import {
+  hashSelectedFontAssetsFromPlan,
+  listBuiltInThemeFilesFromRoot,
+} from "./fingerprintFontAssetHelpers";
+import {
   getAssetReferencesFromPlan,
   getPublicAssetPathFromAsset,
   safeInputFile,
 } from "./planHelpers";
 import type { Storyboard } from "../../../src/storyboard/schema/schema";
-import type { PlanFingerprint } from "./planHelpers.types";
+import type { VideoThemeSnapshot } from "../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import type {
+  FingerprintPlanOptions,
+  PlanFingerprint,
+} from "./planHelpers.types";
 import type { Dirent } from "node:fs";
+
+type HashPlanAssetsOptions = {
+  root: string;
+  plan: Readonly<Storyboard>;
+  assetRoot: string;
+  theme?: Readonly<VideoThemeSnapshot>;
+};
+
 /** Renderer, gate, and lockfile paths a render depends on beyond `src/`. */
 const RENDER_SUPPORT_FILES = [
   "remotion.config.ts",
-  "themes/classic.theme.json",
-  "themes/avandar.theme.json",
-  "themes/starter.theme.json",
-  "public/fonts/figtree-latin.woff2",
   "../../pnpm-lock.yaml",
   "../../packages/shared/utils/package.json",
   "package.json",
@@ -35,6 +47,7 @@ const RENDER_SUPPORT_FILES = [
   "scripts/requireLicense.ts",
   "scripts/showcase/ThemeStoreError.ts",
 ] as const;
+
 /** Source directories a render depends on, hashed file by file. */
 const RENDER_SUPPORT_DIRECTORIES = [
   "../../packages/shared/utils/src",
@@ -73,6 +86,7 @@ function _isRendererSourceEntry(entry: Readonly<Dirent>): boolean {
     !/\.(?:test|spec)\./.test(entry.name)
   );
 }
+
 async function _rendererFiles({
   root,
   directory = "src",
@@ -94,10 +108,7 @@ async function _rendererFiles({
         throw new Error("Renderer source cannot contain symlinks");
       }
       if (entry.isDirectory()) {
-        return _rendererFiles({
-          root,
-          directory: relative,
-        });
+        return _rendererFiles({ root, directory: relative });
       }
       return /\.(tsx?|[cm]?jsx?|css|json|ya?ml)$/.test(entry.name)
         ? [relative]
@@ -106,35 +117,43 @@ async function _rendererFiles({
   );
   return nestedGroups.flat();
 }
-/** Each referenced public asset's path and hash, in path order. */
+
+/** Each referenced media and selected font asset's path and byte hash. */
 async function _hashPlanAssets({
+  root,
   plan,
   assetRoot,
-}: Readonly<{
-  plan: Readonly<Storyboard>;
-  assetRoot: string;
-}>): Promise<PlanFingerprint["assets"]> {
-  return promiseMapSequential(
-    getAssetReferencesFromPlan(plan).sort(),
-    async (asset) => {
-      return {
-        path: asset,
-        sha256: await getSha256FromFile(
-          await getPublicAssetPathFromAsset({
-            root: assetRoot,
-            asset,
-          }),
-        ),
-      };
-    },
-  );
+  theme,
+}: Readonly<HashPlanAssetsOptions>): Promise<PlanFingerprint["assets"]> {
+  const [mediaAssets, fontAssets] = await Promise.all([
+    promiseMapSequential(
+      getAssetReferencesFromPlan(plan).sort(),
+      async (asset) => {
+        return {
+          path: asset,
+          sha256: await getSha256FromFile(
+            await getPublicAssetPathFromAsset({ root: assetRoot, asset }),
+          ),
+        };
+      },
+    ),
+    hashSelectedFontAssetsFromPlan({
+      root,
+      plan,
+      theme,
+      assertNoSourceSymlinks: _assertNoSourceSymlinks,
+    }),
+  ]);
+  return sortObjList([...mediaAssets, ...fontAssets], {
+    sortBy: prop("path"),
+  });
 }
+
 /** The render support files present under `root`. */
 async function _listSupportFiles(root: string): Promise<string[]> {
   const supportFiles = await promiseMapSequential(
     RENDER_SUPPORT_FILES,
     (supportFile: string) => {
-      // Optional in isolated tests, which copy only part of the app.
       return fs.lstat(path.join(root, supportFile)).then(
         () => {
           return supportFile;
@@ -147,20 +166,19 @@ async function _listSupportFiles(root: string): Promise<string[]> {
   );
   return supportFiles.filter(isDefined);
 }
+
 /** Every renderer file inside the render support directories. */
 async function _listSupportDirectoryFiles(root: string): Promise<string[]> {
   const directoryFiles = await promiseMapSequential(
     RENDER_SUPPORT_DIRECTORIES,
     (directory: string) => {
-      return _rendererFiles({
-        root,
-        directory,
-      }).catch((error: unknown) => {
-        // Optional in isolated tests, which copy only part of the app.
-        if (error instanceof Error && "code" in error) {
-          if (error.code === "ENOENT") {
-            return [];
-          }
+      return _rendererFiles({ root, directory }).catch((error: unknown) => {
+        if (
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "ENOENT"
+        ) {
+          return [];
         }
         throw error;
       });
@@ -168,6 +186,7 @@ async function _listSupportDirectoryFiles(root: string): Promise<string[]> {
   );
   return directoryFiles.flat();
 }
+
 /** Product adapter and build inputs when the plan renders product beats. */
 async function _listProductFiles({
   root,
@@ -194,6 +213,7 @@ async function _listProductFiles({
     ...buildProductFiles,
   ];
 }
+
 /** Every source file whose edit must invalidate the plan's preview. */
 async function _listRendererFiles({
   root,
@@ -202,18 +222,26 @@ async function _listRendererFiles({
   root: string;
   plan: Readonly<Storyboard>;
 }>): Promise<string[]> {
-  const [sourceFiles, productFiles, supportFiles, directoryFiles] =
+  const [sourceFiles, productFiles, supportFiles, themeFiles, directoryFiles] =
     await Promise.all([
       _rendererFiles({ root }),
-      _listProductFiles({
-        root,
-        plan,
-      }),
+      _listProductFiles({ root, plan }),
       _listSupportFiles(root),
+      listBuiltInThemeFilesFromRoot({
+        root,
+        assertNoSourceSymlinks: _assertNoSourceSymlinks,
+      }),
       _listSupportDirectoryFiles(root),
     ]);
-  return [...sourceFiles, ...productFiles, ...supportFiles, ...directoryFiles];
+  return [
+    ...sourceFiles,
+    ...productFiles,
+    ...supportFiles,
+    ...themeFiles,
+    ...directoryFiles,
+  ];
 }
+
 /** One hash over each file's path and contents, in path order. */
 async function _hashFiles({
   root,
@@ -223,8 +251,6 @@ async function _hashFiles({
   files: readonly string[];
 }>): Promise<string> {
   const hash = createHash("sha256");
-  // One file at a time: the list includes full-length videos, and the hash
-  // must absorb them in path order.
   await promiseMapSequential([...files].sort(), async (file) => {
     const filename = path.join(root, file);
     await _assertNoSourceSymlinks(filename);
@@ -233,49 +259,34 @@ async function _hashFiles({
   });
   return hash.digest("hex");
 }
+
 /**
  * Computes a `PlanFingerprint` hashing the source JSON, parsed plan, every
- * referenced public asset, and renderer/support source files. Used by
- * `fingerprintThemedPlan` and preview/render verification tests.
+ * referenced media and selected font asset's actual bytes, built-in theme
+ * documents, and renderer/support source files.
  */
 export async function fingerprintPlan({
   root,
   filename,
   plan,
   assetRoot = root,
-}: Readonly<{
-  root: string;
-  filename: string;
-  plan: Readonly<Storyboard>;
-  assetRoot?: string;
-}>): Promise<PlanFingerprint> {
+  theme,
+}: Readonly<FingerprintPlanOptions>): Promise<PlanFingerprint> {
   root = await fs.realpath(root);
   const sourcePlanSha256 = await getSha256FromFile(
-    await safeInputFile({
-      filename,
-      extensions: [".json"],
-    }),
+    await safeInputFile({ filename, extensions: [".json"] }),
   );
   const parsedPlanSha256 = createHash("sha256")
     .update(JSON.stringify(plan))
     .digest("hex");
   const [assets, files] = await Promise.all([
-    _hashPlanAssets({
-      plan,
-      assetRoot,
-    }),
-    _listRendererFiles({
-      root,
-      plan,
-    }),
+    _hashPlanAssets({ root, plan, assetRoot, theme }),
+    _listRendererFiles({ root, plan }),
   ]);
   return {
     sourcePlanSha256,
     parsedPlanSha256,
     assets,
-    rendererSha256: await _hashFiles({
-      root,
-      files,
-    }),
+    rendererSha256: await _hashFiles({ root, files }),
   };
 }

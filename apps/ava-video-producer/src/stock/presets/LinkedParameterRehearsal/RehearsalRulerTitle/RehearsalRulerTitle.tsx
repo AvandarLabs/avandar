@@ -1,23 +1,11 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { RehearsalCheckedLabel } from "../RehearsalCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  label: string;
-  y: number;
+  slotId: string;
 };
 
-/** Renders the label label with authored geometry. */
-export function RehearsalRulerTitle({ label, y }: Readonly<Props>): ReactNode {
-  return (
-    <FitText
-      text={label}
-      x={64}
-      y={y - 14}
-      width={270}
-      fontSize={14}
-      maxLines={3}
-      breakLongWords
-      normalizeWhitespace
-    />
-  );
+/** Renders the ruler title slot with checked geometry. */
+export function RehearsalRulerTitle({ slotId }: Readonly<Props>): ReactNode {
+  return <RehearsalCheckedLabel slotId={slotId} />;
 }

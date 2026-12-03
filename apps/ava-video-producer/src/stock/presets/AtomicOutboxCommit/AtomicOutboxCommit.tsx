@@ -1,4 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getAtomicOutboxTextSlots } from "./getAtomicOutboxTextSlots/getAtomicOutboxTextSlots";
 import { OutboxCommitMarks } from "./OutboxCommitMarks/OutboxCommitMarks";
 import { OutboxDurableState } from "./OutboxDurableState";
 import { OutboxEnclosure } from "./OutboxEnclosure";
@@ -10,39 +13,46 @@ import type { Input } from "./AtomicOutboxCommit.schema";
 import type { ReactNode } from "react";
 /** Frame-driven authored study props. */
 export type Props = GraphicProps & { input: Input };
+const HEADER_SLOT_IDS = [
+  "copy.context",
+  "change.recordLabel",
+  "labels.local",
+  "labels.outbox",
+] as const;
 /** A single sheet and latch create both durable effects or withdraw both. */
 export function AtomicOutboxCommit({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getAtomicOutboxTextSlots({
+    input,
+    theme,
+    canvas: { width: 960, height: 600 },
+  });
   return (
-    <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 60, 55, 840, 18, 2],
-          [input.change.recordLabel, 70, 105, 820, 16, 1],
-          [input.labels.local, 100, 180, 320, 16, 3],
-          [input.labels.outbox, 540, 180, 320, 16, 3],
-        ]}
-      />
-      <OutboxEnclosure />
-      <OutboxDurableState input={input} frame={frame} accent={accent} />
-      {frame < UNMOUNT_CUE
-        ? (["local", "journal"] as const).map((side) => {
-            return (
-              <OutboxProposal
-                key={side}
-                input={input}
-                frame={frame}
-                side={side}
-                accent={accent}
-              />
-            );
-          })
-        : undefined}
-      <OutboxCommitMarks input={input} frame={frame} accent={accent} />
-      <OutboxOutcome input={input} frame={frame} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <CheckedLabels slots={slots} ids={HEADER_SLOT_IDS} />
+        <OutboxEnclosure />
+        <OutboxDurableState input={input} frame={frame} accent={accent} />
+        {frame < UNMOUNT_CUE
+          ? (["local", "journal"] as const).map((side) => {
+              return (
+                <OutboxProposal
+                  key={side}
+                  input={input}
+                  frame={frame}
+                  side={side}
+                  accent={accent}
+                />
+              );
+            })
+          : undefined}
+        <OutboxCommitMarks input={input} frame={frame} accent={accent} />
+        <OutboxOutcome input={input} frame={frame} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

@@ -31,6 +31,7 @@ type Props = {
   missing: GetRefreshRecordRefreshStateResult["missing"];
   drawing: {
     record: Readonly<ParentProps>["record"];
+    index: number;
     frame: Readonly<ParentProps>["frame"];
     motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
     source: Readonly<ParentProps>["input"]["sourceRows"][number] | undefined;

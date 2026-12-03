@@ -23,7 +23,6 @@ export function CoordinationOpenRequests({
             placeId={place.id}
             index={index}
             x={25 + ordinal * 460}
-            label={input.planLabels.unassigned}
             accent={accent}
           />
         );

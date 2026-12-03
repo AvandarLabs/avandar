@@ -17,6 +17,21 @@ type ParentProps = {
   accent: string;
 };
 
+type DrawingProps = {
+  referral: Readonly<ParentProps>["referral"];
+  index: Readonly<ParentProps>["index"];
+  input: Readonly<ParentProps>["input"];
+  accent: Readonly<ParentProps>["accent"];
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  travel: ReturnType<typeof getReferralLaneStateFromFrame>["travel"];
+  x: ReturnType<typeof getReferralLaneStateFromFrame>["x"];
+  y: ReturnType<typeof getReferralLaneStateFromFrame>["y"];
+  state: ReturnType<typeof getReferralLaneStateFromFrame>["state"];
+  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  returned: ReturnType<typeof getReferralLaneStateFromFrame>["returned"];
+  receiptX: ReturnType<typeof getReferralLaneStateFromFrame>["receiptX"];
+};
+
 type Props = {
   index: Readonly<ParentProps>["index"];
   frame: Readonly<ParentProps>["frame"];
@@ -24,19 +39,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   y: ReturnType<typeof getReferralLaneStateFromFrame>["y"];
-  drawing: {
-    referral: Readonly<ParentProps>["referral"];
-    input: Readonly<ParentProps>["input"];
-    accent: Readonly<ParentProps>["accent"];
-    tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-    travel: ReturnType<typeof getReferralLaneStateFromFrame>["travel"];
-    x: ReturnType<typeof getReferralLaneStateFromFrame>["x"];
-    y: ReturnType<typeof getReferralLaneStateFromFrame>["y"];
-    state: ReturnType<typeof getReferralLaneStateFromFrame>["state"];
-    scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-    returned: ReturnType<typeof getReferralLaneStateFromFrame>["returned"];
-    receiptX: ReturnType<typeof getReferralLaneStateFromFrame>["receiptX"];
-  };
+  drawing: DrawingProps;
 };
 
 /** Renders the referral lane content in authored paint order. */

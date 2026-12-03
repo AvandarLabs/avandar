@@ -1,5 +1,5 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BoundaryCheckedSlot } from "./BoundaryCheckedSlot";
 import { ProtectedSlotBody } from "./ProtectedSlotBody";
 import type { Input } from "./ProtectedWorkBoundary.schema";
 import type { ReactNode } from "react";
@@ -22,8 +22,8 @@ export function ProtectedSlot({
   id,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const width = 860 / input.slots.length,
-    x = 50 + index * width;
+  const width = 860 / input.slots.length;
+  const x = 50 + index * width;
   return (
     <g
       data-slot={slot.id}
@@ -40,16 +40,12 @@ export function ProtectedSlot({
       />
       {input.showSlotLabels ? (
         <g data-slot-label={slot.id}>
-          <LabelSlots labels={[[slot.label, x + 8, 230, width - 16, 12, 5]]} />
+          <BoundaryCheckedSlot slotId={`slots.${index}.label`} />
         </g>
       ) : undefined}
-      <LabelSlots
-        labels={[[input.labels[slot.kind], x + 8, 310, width - 16, 12, 6]]}
-      />
+      <BoundaryCheckedSlot slotId={`slots.${index}.kind`} />
       {slot.workLabel !== null ? (
-        <LabelSlots
-          labels={[[slot.workLabel, x + 8, 425, width - 16, 12, 5]]}
-        />
+        <BoundaryCheckedSlot slotId={`slots.${index}.workLabel`} />
       ) : undefined}
     </g>
   );

@@ -1,8 +1,7 @@
 import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getBlockCellGeometryFromFrame } from "../getBlockCellGeometryFromFrame";
+import { BlockCellLabels } from "./BlockCellLabels";
 import { TransferCell } from "./TransferCell";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
@@ -27,6 +26,13 @@ function _getCellText({
   }
   return cell.text;
 }
+function _getCellColor(
+  accent: string,
+  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>,
+  blockIndex: number,
+): string {
+  return [accent, tokens.color.accentAlt, tokens.color.highlight][blockIndex];
+}
 /** Field identity travels with its value as block stacks become table rows. */
 export function BlockCellStrip({
   input,
@@ -37,36 +43,35 @@ export function BlockCellStrip({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const field = input.fields[fieldIndex],
-    block = input.blocks[blockIndex];
-  // RepeatingBlocksToTable.schema verifies exactly one keyed cell for
-  // every field in each block.
+  const field = input.fields[fieldIndex];
+  const block = input.blocks[blockIndex];
   const value = _getCellText({ block, fieldId: field.id });
-  const { x, y, width } = getBlockCellGeometryFromFrame({
+  const labelValue = value ?? input.missingLabel;
+  const pose = getBlockCellGeometryFromFrame({
     motion,
     input,
     frame,
     blockIndex,
     fieldIndex,
   });
-  const color = [accent, tokens.color.accentAlt, tokens.color.highlight][
-    blockIndex
-  ];
   return (
-    <g data-field={field.id} data-cell-value={value ?? input.missingLabel}>
+    <g data-field={field.id} data-cell-value={labelValue}>
       <TransferCell
         cellKey={`${blockIndex}:${fieldIndex}`}
-        x={x}
-        y={y}
-        width={width}
+        x={pose.x}
+        y={pose.y}
+        width={pose.width}
         isMissing={value === null}
-        color={color}
+        color={_getCellColor(accent, tokens, blockIndex)}
       />
-      <LabelSlots
-        labels={[
-          [field.label, x + 10, y - 30, width - 20, 12, 3],
-          [value ?? input.missingLabel, x + 10, y + 25, width - 20, 12, 3],
-        ]}
+      <BlockCellLabels
+        blockIndex={blockIndex}
+        fieldIndex={fieldIndex}
+        fieldLabel={field.label}
+        valueText={labelValue}
+        x={pose.x}
+        y={pose.y}
+        width={pose.width}
       />
     </g>
   );

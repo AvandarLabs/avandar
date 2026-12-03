@@ -1,12 +1,63 @@
 import { LiteralPatterns } from "./LiteralPatterns";
 
+type PropertyLiteralOptions = {
+  property: string;
+  value: string;
+  isVariable: boolean;
+  isChromeStylesheet: boolean;
+};
+
+type CssLiteralOptions = {
+  source: string;
+  isChromeStylesheet?: boolean;
+};
+
+/**
+ * Properties that place or size a box on a fixed stage. Their lengths are
+ * structural geometry, the CSS counterpart of SVG viewBox coordinates, so
+ * they are not theme literals. Spacing (`gap`, `padding`, `margin`) is not in
+ * this list: it follows the theme's spacing scale.
+ */
+const STRUCTURAL_LAYOUT_PROPERTY =
+  /^(?:(?:min-|max-)?(?:width|height)|top|right|bottom|left|inset(?:-.+)?|grid-template(?:-.+)?|flex-basis)$/;
+/** Values that defer to the cascade rather than naming a value. */
+const CSS_WIDE_KEYWORD = /^(?:inherit|initial|unset|revert|revert-layer)$/;
+/** A duration, a timing function, or a named easing in a transition. */
+const TIMING_LITERAL =
+  /\b\d*\.?\d+m?s\b|cubic-bezier\(|steps\(|\b(?:ease(?:-in|-out|-in-out)?|linear|step-start|step-end)\b/;
+
+/** Removes `/* … *\/` comments, so a commented-out value is not counted. */
+function _stripCssComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+/** A value with every `var(...)` read removed, nested reads included. */
+function _removeVariableReads(value: string): string {
+  let remaining = value;
+  let previous = "";
+  while (remaining !== previous) {
+    previous = remaining;
+    remaining = remaining.replace(/var\([^()]*\)/g, "");
+  }
+  return remaining;
+}
+
 function _countPropertyLiterals({
   property,
   value,
   isVariable,
-}: Readonly<{ property: string; value: string; isVariable: boolean }>): number {
+  isChromeStylesheet,
+}: Readonly<PropertyLiteralOptions>): number {
+  const isChromeFontSynthesisReset =
+    isChromeStylesheet &&
+    property === "font-synthesis" &&
+    value.trim() === "none";
   return [
-    /^font-(?:size|weight|family)$/.test(property) && !isVariable,
+    /^font-(?:size|weight|family|feature-settings|optical-sizing|synthesis)$/.test(
+      property,
+    ) &&
+      !isVariable &&
+      !isChromeFontSynthesisReset,
     property === "letter-spacing" &&
       !isVariable &&
       !/^(?:0|normal)$/.test(value.trim()),
@@ -21,35 +72,12 @@ function _countPropertyLiterals({
       TIMING_LITERAL.test(_removeVariableReads(value)),
   ].filter(Boolean).length;
 }
-/** Removes `/* … *\/` comments, so a commented-out value is not counted. */
-function _stripCssComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "");
-}
-/**
- * Properties that place or size a box on a fixed stage. Their lengths are
- * structural geometry, the CSS counterpart of SVG viewBox coordinates, so
- * they are not theme literals. Spacing (`gap`, `padding`, `margin`) is not in
- * this list: it follows the theme's spacing scale.
- */
-const STRUCTURAL_LAYOUT_PROPERTY =
-  /^(?:(?:min-|max-)?(?:width|height)|top|right|bottom|left|inset(?:-.+)?|grid-template(?:-.+)?|flex-basis)$/;
-/** Values that defer to the cascade rather than naming a value. */
-const CSS_WIDE_KEYWORD = /^(?:inherit|initial|unset|revert|revert-layer)$/;
-/** A duration, a timing function, or a named easing in a transition. */
-const TIMING_LITERAL =
-  /\b\d*\.?\d+m?s\b|cubic-bezier\(|steps\(|\b(?:ease(?:-in|-out|-in-out)?|linear|step-start|step-end)\b/;
-/** A value with every `var(...)` read removed, nested reads included. */
-function _removeVariableReads(value: string): string {
-  let remaining = value;
-  let previous = "";
-  while (remaining !== previous) {
-    previous = remaining;
-    remaining = remaining.replace(/var\([^()]*\)/g, "");
-  }
-  return remaining;
-}
+
 /** Counts theme literals in CSS declarations. */
-export function countCssThemeLiteralsFromSource(source: string): number {
+export function countCssThemeLiteralsFromSource({
+  source,
+  isChromeStylesheet = false,
+}: Readonly<CssLiteralOptions>): number {
   const declarations = _stripCssComments(source)
     .split(/[;{}]/)
     .map((declaration) => {
@@ -84,6 +112,7 @@ export function countCssThemeLiteralsFromSource(source: string): number {
       property,
       value,
       isVariable,
+      isChromeStylesheet,
     });
     return total + valueCount + propertyCount;
   }, 0);

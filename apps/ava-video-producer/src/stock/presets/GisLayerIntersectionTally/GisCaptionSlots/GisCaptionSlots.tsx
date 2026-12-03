@@ -1,34 +1,22 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
+import { GisCheckedLabel } from "../GisCheckedLabel";
 import type { ReactNode } from "react";
 
-type Props = {
-  slots: Slot[];
+type CaptionEntry = {
+  slotId: string;
+  color?: string;
 };
 
-/** Renders the slots layer with authored geometry. */
+type Props = {
+  slots: readonly CaptionEntry[];
+};
+
+/** Renders the GIS caption slots through the checked label wrapper. */
 export function GisCaptionSlots({ slots }: Readonly<Props>): ReactNode {
   return (
     <>
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize, maxLines, color }}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
+      {slots.map(({ slotId, color }) => {
+        return <GisCheckedLabel key={slotId} slotId={slotId} color={color} />;
       })}
     </>
   );
 }
-type Slot = [
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  fontSize: FitTextSize,
-  maxLines: number,
-  color?: string,
-];

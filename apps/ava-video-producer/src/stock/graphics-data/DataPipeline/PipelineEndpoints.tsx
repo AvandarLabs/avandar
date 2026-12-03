@@ -1,26 +1,40 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
+import { getDataPipelineHeaderLayout } from "../../presets/DataPipeline/getDataPipelineHeaderLayout";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { FOOTER_Y } from "./DataPipeline.constants";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Drawing } from "./DataPipeline.types";
 import type { ReactNode } from "react";
 
 type Props = Drawing;
 
 /** Renders the pipeline endpoints layer for DataPipeline. */
-export function PipelineEndpoints(props: Readonly<Props>): ReactNode {
+export function PipelineEndpoints({
+  input,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { input: inputHeader, output } = getDataPipelineHeaderLayout({
+    heading: input.heading,
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  });
   return (
     <>
-      <Text role="meta" x={props.margin} y={FOOTER_Y}>
+      <Text
+        role="meta"
+        x={inputHeader.x}
+        y={inputHeader.y}
+        slotContext={inputHeader}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["data-pipeline"].input,
         })}
       </Text>
       <Text
         role="meta"
-        x={props.margin + props.trackWidth}
-        y={FOOTER_Y}
-        fill={props.accent}
+        x={output.x}
+        y={output.y}
+        slotContext={output}
+        fill={accent}
         anchor="end"
       >
         {getStockDisplayCopyFromDescriptor({

@@ -1,6 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BoundaryRequest } from "./BoundaryRequest/BoundaryRequest";
 import { BoundaryWorker } from "./BoundaryWorker";
+import { getProtectedWorkBoundaryTextSlots } from "./getProtectedWorkBoundaryTextSlots/getProtectedWorkBoundaryTextSlots";
 import { ProtectedBoundaryPattern } from "./ProtectedBoundaryPattern";
 import { ProtectedSlot } from "./ProtectedSlot";
 import { useProtectedWorkBoundaryPresentation } from "./useProtectedWorkBoundaryPresentation";
@@ -12,40 +15,44 @@ export type Props = GraphicProps & { input: Input };
 /** Preserves existing commitments while a worker moves the incoming request. */
 export function ProtectedWorkBoundary(props: Readonly<Props>): ReactNode {
   const presentation = useProtectedWorkBoundaryPresentation(props);
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getProtectedWorkBoundaryTextSlots({
+    input: props.input,
+    theme,
+  });
 
   return (
-    <g>
-      <ProtectedBoundaryPattern {...presentation} />
-      <LabelSlots
-        labels={[
-          [props.input.labels.unit, 45, 550, 400, 14, 3],
-          [props.input.labels.example, 500, 550, 410, 14, 3],
-          [props.input.labels.protected, 45, 195, 500, 12, 2],
-        ]}
-      />
-      <BoundaryWorker
-        frame={props.frame}
-        input={props.input}
-        accent={props.accent}
-      />
-      {props.input.slots.map((slot, index) => {
-        return (
-          <ProtectedSlot
-            key={slot.id}
-            slot={slot}
-            index={index}
-            frame={props.frame}
-            input={props.input}
-            accent={props.accent}
-            id={props.id}
-          />
-        );
-      })}
-      <BoundaryRequest
-        frame={props.frame}
-        input={props.input}
-        accent={props.accent}
-      />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <ProtectedBoundaryPattern {...presentation} />
+        <CheckedLabels
+          slots={slots}
+          ids={["labels.unit", "labels.example", "labels.protected"]}
+        />
+        <BoundaryWorker
+          frame={props.frame}
+          input={props.input}
+          accent={props.accent}
+        />
+        {props.input.slots.map((slot, index) => {
+          return (
+            <ProtectedSlot
+              key={slot.id}
+              slot={slot}
+              index={index}
+              frame={props.frame}
+              input={props.input}
+              accent={props.accent}
+              id={props.id}
+            />
+          );
+        })}
+        <BoundaryRequest
+          frame={props.frame}
+          input={props.input}
+          accent={props.accent}
+        />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

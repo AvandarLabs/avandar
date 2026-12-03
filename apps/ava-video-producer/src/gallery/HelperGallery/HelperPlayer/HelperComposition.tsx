@@ -1,5 +1,4 @@
 import { propEq } from "@avandar/utils";
-import "../../../fonts";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import { HELPER_DEMOS } from "../demos/helperDemoRegistry";
 import { HELPER_CATALOG } from "../HelperFilmIds";
@@ -7,7 +6,6 @@ import { HelperVideoTheme } from "./HelperVideoTheme/HelperVideoTheme";
 import type { VideoThemeSnapshot } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { HelperDemoId } from "../helperDemoIds";
 import type { ReactNode } from "react";
-// Registers the bundled faces the theme's text roles name.
 
 type Props = {
   helperId: string;

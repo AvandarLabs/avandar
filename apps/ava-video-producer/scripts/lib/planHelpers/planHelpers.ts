@@ -4,6 +4,7 @@ import { prop, propEq } from "@avandar/utils";
 import { match, P } from "ts-pattern";
 import {
   storyboardSchema,
+  storyboardStructureSchema,
   assetPathSchema,
   type Storyboard,
 } from "../../../src/storyboard/schema/schema";
@@ -46,23 +47,30 @@ function _shotAssetReferences(shot: Storyboard["shots"][number]): string[] {
     )
     .exhaustive();
 }
-/**
- * Reads and validates a storyboard plan from a JSON file, refusing hidden or
- * non-JSON inputs. The video CLI calls it before planning, previewing, or
- * rendering a film.
- */
-export async function readPlan(filename: string): Promise<Storyboard> {
-  return storyboardSchema.parse(
-    JSON.parse(
-      await fs.readFile(
-        await safeInputFile({
-          filename,
-          extensions: [".json"],
-        }),
-        "utf8",
-      ),
+async function _readPlanJson(filename: string): Promise<unknown> {
+  return JSON.parse(
+    await fs.readFile(
+      await safeInputFile({
+        filename,
+        extensions: [".json"],
+      }),
+      "utf8",
     ),
   );
+}
+/**
+ * Reads and validates a storyboard plan from a JSON file under Classic rules,
+ * refusing hidden or non-JSON inputs.
+ */
+export async function readPlan(filename: string): Promise<Storyboard> {
+  return storyboardSchema.parse(await _readPlanJson(filename));
+}
+/**
+ * Reads and structurally parses a storyboard plan from a JSON file without
+ * running a Classic Arial gate ahead of theme-aware text preflight.
+ */
+export async function readPlanStructure(filename: string): Promise<Storyboard> {
+  return storyboardStructureSchema.parse(await _readPlanJson(filename));
 }
 /**
  * Resolves a public asset path inside `public/` without following symlinks

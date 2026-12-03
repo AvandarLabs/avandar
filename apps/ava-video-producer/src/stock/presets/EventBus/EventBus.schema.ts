@@ -1,7 +1,23 @@
 import { z } from "zod";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
-/** Strict authored content within the fixed EventBus layout. */
+/** Content shape and character limits without a font-specific width gate. */
+export const eventBusStructuralInputSchema = z.strictObject({
+  producers: z
+    .array(createLabelSchema({ maxLength: 9 }))
+    .min(1)
+    .max(3),
+  subscribers: z
+    .array(createLabelSchema({ maxLength: 9 }))
+    .min(1)
+    .max(3),
+  heading: createLabelSchema({
+    maxLength: 30,
+  }),
+  showPackets: z.boolean(),
+}) satisfies z.ZodType;
+
+/** Standalone classic validation retains frozen authored width budgets. */
 export const eventBusInputSchema = z.strictObject({
   producers: z
     .array(

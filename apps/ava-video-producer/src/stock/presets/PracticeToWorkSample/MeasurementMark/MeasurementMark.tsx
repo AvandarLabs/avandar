@@ -1,4 +1,3 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MeasurementLabel } from "./MeasurementLabel";
@@ -45,7 +44,7 @@ export function MeasurementMark({
         strokeWidth={scales.stroke(tokens.stroke.default)}
         opacity={progress}
       />
-      <MeasurementLabel task={input.task} />
+      <MeasurementLabel isPractice={isPractice} />
     </g>
   ) : undefined;
 }

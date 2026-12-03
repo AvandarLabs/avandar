@@ -50,7 +50,7 @@ export function HostBay({
       {input.showCapacityGuides ? (
         <CapacityGuide index={index} x={x} y={370 - capacityHeight} />
       ) : undefined}
-      <HostLabels {...{ input, index, frame }} />
+      <HostLabels input={input} index={index} frame={frame} />
     </g>
   );
 }

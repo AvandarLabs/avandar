@@ -1,42 +1,42 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DisclosureCheckedLabel } from "./DisclosureCheckedLabel";
 import type { Input } from "./DisclosureAperture.schema";
 import type { ReactNode } from "react";
 
-type Props = { field: Input["fields"][number]; input: Input };
+type Props = {
+  input: Input;
+  fieldIndex: number;
+  isCopy: boolean;
+};
 /**
  * Value visibility follows the authored toggle without changing source or
  * disclosure quantities.
  */
 export function DisclosureFieldText({
-  field,
   input,
+  fieldIndex,
+  isCopy,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const labels = [
-    { text: field.label, y: 16, color: tokens.color.text },
-    ...(input.showValues
-      ? [{ text: field.value, y: 46, color: tokens.color.textMuted }]
-      : []),
-  ];
+  const prefix = isCopy ? "copies" : "fields";
   return input.showLabels ? (
     <g>
-      {labels.map((label) => {
-        return (
-          <FitText
-            key={label.y}
-            {...label}
-            x={34}
-            width={304}
-            fontSize={12}
-            maxLines={2}
-            normalizeWhitespace
-            breakLongWords
-          />
-        );
-      })}
+      <DisclosureCheckedLabel
+        slotId={`${prefix}.${fieldIndex}.label`}
+        localX={34}
+        localY={16}
+        color={tokens.color.text}
+      />
+      {input.showValues ? (
+        <DisclosureCheckedLabel
+          slotId={`${prefix}.${fieldIndex}.value`}
+          localX={34}
+          localY={46}
+          color={tokens.color.textMuted}
+        />
+      ) : undefined}
     </g>
   ) : (
     <SketchedShape

@@ -8,6 +8,23 @@ import {
   type StockContractGeneration,
 } from "./buildStockContracts";
 
+test("migrated NetworkGraph slots keep the real stock contract generation renderer-free", async () => {
+  const generation = await buildStockContracts(
+    path.resolve(import.meta.dirname, "../../.."),
+  );
+  const parsed = generation.stockRequestSchema.parse({
+    preset: "network-graph",
+  });
+  assert.equal(parsed.preset, "network-graph");
+  assert.equal("nodes" in parsed.input && parsed.input.nodes.length, 7);
+  assert.throws(() => {
+    return generation.stockRequestSchema.parse({
+      preset: "network-graph",
+      input: {},
+    });
+  });
+});
+
 async function _withContracts(action: (root: string) => Promise<void>) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "stock-contracts-"));
   try {
@@ -27,7 +44,7 @@ async function _withContracts(action: (root: string) => Promise<void>) {
         root,
         "src/stock/contracts/stockRequestSchema/stockRequestSchema.ts",
       ),
-      'import { value } from "../../nested"; export const stockRequestSchema={parse: (input) => ({...input, input: value})};',
+      'import { value } from "../../nested"; export const stockRequestSchema={parse: (input) => ({...input, input: value})}; export const stockRequestStructureSchema=stockRequestSchema;',
     );
     await action(root);
   } finally {
@@ -275,5 +292,117 @@ test("releasing one reference twice preserves another active generation owner", 
     await fs.access(original.filename);
     await releaseSecond();
     await assert.rejects(fs.access(original.filename), { code: "ENOENT" });
+  });
+});
+
+async function _writeMetricDependency(root: string): Promise<string> {
+  const directory = path.join(
+    root,
+    "src/textMetrics/compatibility/ClassicTextMetrics",
+  );
+  await fs.mkdir(directory, { recursive: true });
+  await fs.writeFile(
+    path.join(root, "src/stock/nested.ts"),
+    'export { value } from "../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";',
+  );
+  return path.join(directory, "ClassicTextMetrics.ts");
+}
+
+test("renderer-free metric edits change contract defaults and their generation hash", async () => {
+  await _withContracts(async (root) => {
+    const metricFile = await _writeMetricDependency(root);
+    await fs.writeFile(metricFile, "export const value = 180;");
+    const original = await buildStockContracts(root);
+    await fs.writeFile(metricFile, "export const value = 240;");
+    const changed = await buildStockContracts(root);
+    assert.equal(original.stockRequestSchema.parse({}).input, 180);
+    assert.equal(changed.stockRequestSchema.parse({}).input, 240);
+    assert.notEqual(changed.hash, original.hash);
+    assert.notEqual(changed.sourceHash, original.sourceHash);
+  });
+});
+
+test("metric dependencies cannot transitively import a TSX renderer", async () => {
+  await _withContracts(async (root) => {
+    const metricFile = await _writeMetricDependency(root);
+    await fs.writeFile(metricFile, 'export { value } from "./Picture";');
+    await fs.writeFile(
+      path.join(path.dirname(metricFile), "Picture.tsx"),
+      "export const value = <svg />;",
+    );
+    await assert.rejects(buildStockContracts(root), /renderer|tsx/i);
+  });
+});
+
+test("metric dependencies cannot transitively import outside contract sources", async () => {
+  await _withContracts(async (root) => {
+    const metricFile = await _writeMetricDependency(root);
+    await fs.mkdir(path.join(root, "src/scenes"), { recursive: true });
+    await fs.writeFile(
+      path.join(root, "src/scenes/value.ts"),
+      "export const value = 180;",
+    );
+    await fs.writeFile(
+      metricFile,
+      'export { value } from "../../../scenes/value";',
+    );
+    await assert.rejects(buildStockContracts(root), /renderer-free/);
+  });
+});
+
+async function _writeThemeDependency(
+  root: string,
+  filename = "classic.theme.json",
+): Promise<string> {
+  await fs.mkdir(path.join(root, "themes"), { recursive: true });
+  const themeFile = path.join(root, "themes", filename);
+  await fs.writeFile(themeFile, JSON.stringify({ value: 180 }));
+  await fs.writeFile(
+    path.join(root, "src/stock/nested.ts"),
+    `import theme from "../../themes/${filename}";export const value=theme.value;`,
+  );
+  return themeFile;
+}
+
+test("the exact classic theme data remains a hashed renderer-free contract dependency", async () => {
+  await _withContracts(async (root) => {
+    const themeFile = await _writeThemeDependency(root);
+    const original = await buildStockContracts(root);
+    await fs.writeFile(themeFile, JSON.stringify({ value: 240 }));
+    const changed = await buildStockContracts(root);
+    assert.equal(original.stockRequestSchema.parse({}).input, 180);
+    assert.equal(changed.stockRequestSchema.parse({}).input, 240);
+    assert.notEqual(changed.hash, original.hash);
+    assert.notEqual(changed.sourceHash, original.sourceHash);
+    await fs.writeFile(
+      themeFile,
+      JSON.stringify({ value: 240, unused: "exact bytes" }),
+    );
+    const byteChanged = await buildStockContracts(root);
+    assert.equal(byteChanged.stockRequestSchema.parse({}).input, 240);
+    assert.notEqual(byteChanged.hash, changed.hash);
+    assert.notEqual(byteChanged.sourceHash, changed.sourceHash);
+  });
+});
+
+test("other theme data files remain outside the allowed contract dependency boundary", async () => {
+  await _withContracts(async (root) => {
+    await _writeThemeDependency(root, "other.theme.json");
+    await assert.rejects(buildStockContracts(root), /renderer-free/);
+  });
+});
+
+test("the exact classic theme path cannot admit an outside file through a symlink", async () => {
+  await _withContracts(async (root) => {
+    const themeFile = await _writeThemeDependency(root);
+    await fs.mkdir(path.join(root, "src/scenes"), { recursive: true });
+    const outside = path.join(root, "src/scenes/value.json");
+    await fs.writeFile(outside, JSON.stringify({ value: 180 }));
+    await fs.rm(themeFile);
+    await fs.symlink(outside, themeFile);
+    await assert.rejects(
+      buildStockContracts(root),
+      /renderer-free|symlink cannot escape/,
+    );
   });
 });

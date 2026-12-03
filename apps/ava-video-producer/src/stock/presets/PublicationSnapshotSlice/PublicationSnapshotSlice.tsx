@@ -1,4 +1,7 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPublicationSnapshotSliceTextSlots } from "./getPublicationSnapshotSliceTextSlots/getPublicationSnapshotSliceTextSlots";
 import { PublishedSnapshotFrame } from "./PublishedSnapshotFrame";
 import { SnapshotCell } from "./SnapshotCell/SnapshotCell";
 import { SnapshotHeadings } from "./SnapshotHeadings";
@@ -7,53 +10,54 @@ import { usePublicationSnapshotSlicePresentation } from "./usePublicationSnapsho
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";
+
+const TOP_IDS = ["copy.context", "copy.source", "copy.result"] as const;
+
 /** Complete source table, selected slice, revision and later live edit. */
 export type Props = GraphicProps & { input: Input };
 /**
  * Copies a bounded selection, then changes only the live table's authored cell.
  */
 export function PublicationSnapshotSlice(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const presentation = usePublicationSnapshotSlicePresentation(props);
-
+  const slots = getPublicationSnapshotSliceTextSlots({ input, theme });
   return (
-    <g opacity={presentation.motion.reveal(props.frame, 0)}>
-      <LabelSlots
-        labels={[
-          [props.input.copy.context, 52, 40, 856, 18, 2],
-          [props.input.copy.source, 52, 90, 400, 12, 3],
-          [props.input.copy.result, 508, 90, 400, 12, 3],
-        ]}
-      />
-      <PublishedSnapshotFrame {...presentation} />
-      <SnapshotHeadings input={props.input} frame={props.frame} />
-      {props.input.selection.rowIds.map((rowId, selectedRow) => {
-        return (
-          <SnapshotRowGuide
-            key={rowId}
-            input={props.input}
-            frame={props.frame}
-            accent={props.accent}
-            selectedRow={selectedRow}
-          />
-        );
-      })}
-      {[false, true].flatMap((snapshot) => {
-        return props.input.table.rows.flatMap((row, rowIndex) => {
-          return props.input.table.columns.map((column, columnIndex) => {
-            return (
-              <SnapshotCell
-                key={`${snapshot}:${rowIndex}:${columnIndex}`}
-                input={props.input}
-                frame={props.frame}
-                accent={props.accent}
-                rowIndex={rowIndex}
-                columnIndex={columnIndex}
-                snapshot={snapshot}
-              />
-            );
+    <StockTextSlotsContext.Provider value={slots}>
+      <g opacity={presentation.motion.reveal(frame, 0)}>
+        <CheckedLabels slots={slots} ids={TOP_IDS} />
+        <PublishedSnapshotFrame {...presentation} />
+        <SnapshotHeadings input={input} frame={frame} />
+        {input.selection.rowIds.map((rowId, selectedRow) => {
+          return (
+            <SnapshotRowGuide
+              key={rowId}
+              input={input}
+              frame={frame}
+              accent={accent}
+              selectedRow={selectedRow}
+            />
+          );
+        })}
+        {[false, true].flatMap((snapshot) => {
+          return input.table.rows.flatMap((_row, rowIndex) => {
+            return input.table.columns.map((_column, columnIndex) => {
+              return (
+                <SnapshotCell
+                  key={`${snapshot}:${rowIndex}:${columnIndex}`}
+                  input={input}
+                  frame={frame}
+                  accent={accent}
+                  rowIndex={rowIndex}
+                  columnIndex={columnIndex}
+                  snapshot={snapshot}
+                />
+              );
+            });
           });
-        });
-      })}
-    </g>
+        })}
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

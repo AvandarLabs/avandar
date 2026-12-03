@@ -1,9 +1,12 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { CheckedLabels } from "../../primitives/CheckedLabels";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AttributionGeometry } from "./AttributionGeometry";
+import { useAttributionTextSlots } from "./AttributionTextSlotsContext";
 import type { ReactNode } from "react";
 
 type Props = {
+  index: number;
   eventId: string;
   accountLabel: string;
   x: number;
@@ -15,24 +18,25 @@ const IMPRINT_CORNER = 5;
 /** The permanent ledger imprint retains the recorded account label. */
 export function RecordedStamp({
   eventId,
-  accountLabel,
+  index,
   x,
   y,
   color,
 }: Readonly<Props>): ReactNode {
+  const slots = useAttributionTextSlots();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g data-stamp-event={eventId} transform={`translate(${x} ${y})`}>
       <StockRect
-        width={325}
-        height={43}
-        y={-9}
+        width={AttributionGeometry.imprint.width}
+        height={AttributionGeometry.imprint.height}
+        y={AttributionGeometry.imprint.y}
         rx={scales.corner(IMPRINT_CORNER)}
         fill={tokens.color.elevated}
         stroke={color}
       />
-      <LabelSlots labels={[[accountLabel, 10, 7, 305, 12, 2]]} />
+      <CheckedLabels slots={slots} ids={[`events.${index}.account`]} />
     </g>
   );
 }

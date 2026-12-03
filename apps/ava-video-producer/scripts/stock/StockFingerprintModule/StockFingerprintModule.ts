@@ -8,6 +8,7 @@ const SOURCE_DIRECTORIES = [
   "src/stock",
   "src/showcase",
   "src/videoTheme",
+  "src/textMetrics",
   "themes",
   "scripts/stock",
   "scripts/showcase",

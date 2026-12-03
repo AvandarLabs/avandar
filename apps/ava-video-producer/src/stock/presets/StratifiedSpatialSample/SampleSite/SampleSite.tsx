@@ -1,8 +1,7 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SiteAnchor } from "../SiteAnchor";
 import { SiteKey } from "../SiteKey";
+import { StratifiedCheckedLabel } from "../StratifiedCheckedLabel";
 import { SiteLeader } from "./SiteLeader";
 import type { Input } from "../StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
@@ -15,6 +14,7 @@ type Props = {
   selected: boolean;
   showLabel: boolean;
 };
+
 /** A short sampling stem rises from the exact retained eligible coordinate. */
 export function SampleSite({
   site,
@@ -49,7 +49,9 @@ export function SampleSite({
         selected={selected}
       />
       {showLabel ? (
-        <LabelSlots labels={[[site.label, 660, railY + 4, 282, 12, 1]]} />
+        <g>
+          <StratifiedCheckedLabel slotId={`sites.${index}.label`} />
+        </g>
       ) : undefined}
     </g>
   );

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getParcelSetbackInsetTextSlots } from "./getParcelSetbackInsetTextSlots/getParcelSetbackInsetTextSlots";
 import { controls } from "./ParcelSetbackInset.controls";
 import { defaultInput, fixtures } from "./ParcelSetbackInset.fixtures";
 import {
@@ -28,4 +30,8 @@ export const parcelSetbackInsetContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getParcelSetbackInsetTextSlots,
+  }),
 } satisfies StockContract<Input>;

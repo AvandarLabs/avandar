@@ -1,4 +1,5 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { useStockWrappedTextSlot } from "../../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ServiceSlot } from "./ServiceSlot";
 import type { Input } from "../QueueRelief.schema";
@@ -18,6 +19,7 @@ export function QueueServiceBay({
   expansion,
   accent,
 }: Readonly<Props>): ReactNode {
+  const label = useStockWrappedTextSlot(`serviceSlots.${index}.label`);
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
@@ -31,12 +33,13 @@ export function QueueServiceBay({
         scales={scales}
       />
       <FitText
+        slotContext={label}
         text={slot.label}
-        x={356}
-        y={174 + index * 100}
-        width={248}
+        x={label.x}
+        y={label.y}
+        width={label.width}
         fontSize={14}
-        maxLines={2}
+        maxLines={label.maxLines}
         breakLongWords
         normalizeWhitespace
       />

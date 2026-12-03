@@ -4,6 +4,7 @@ import { getValueAtPath } from "../../videoTheme/getValueAtPath";
 import { makeDraftThemeTargetFromLibrary } from "../../videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
 import { TokenCatalog } from "../../videoTheme/tokenCatalog/TokenCatalog/TokenCatalog";
 import { getDocumentPathFromTokenPath } from "../getDocumentPathFromTokenPath/getDocumentPathFromTokenPath";
+import { isRecord } from "../isRecord";
 import { type ThemeDraft, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
 import { getTokenOverrideStateFromContext as _getOverrideState } from "./getTokenOverrideStateFromContext";
 import {
@@ -34,7 +35,12 @@ export const ESSENTIAL_TOKEN_PATHS = [
   "color.accent",
   "color.ground",
   "color.text",
+  "atomic.fontFamily.primary",
+  "atomic.fontFamily.code",
+  "atomic.fontFamily.arial",
+  "atomic.fontFamily.courier",
   "atomic.fontFamily.figtree",
+  "atomic.fontFamily.systemMono",
   "stroke.default",
   "stroke.scale",
   "corner.panel",
@@ -265,10 +271,47 @@ function _groupTokenRows(rows: readonly TokenRow[]): readonly TokenRowGroup[] {
     return { group, rows: grouped };
   });
 }
-/** The Essentials rows, in their fixed order. */
-function _getEssentialRows(rows: readonly TokenRow[]): readonly TokenRow[] {
+function _isEssentialFontRowIncluded(
+  rows: readonly TokenRow[],
+  row: Readonly<TokenRow>,
+  surface?: "graphic" | "composition",
+): boolean {
+  if (!row.path.startsWith("atomic.fontFamily.")) {
+    return true;
+  }
+  if (row.overrideState !== "none") {
+    return true;
+  }
+  const reference = `$${row.path}`;
+  const linked = rows.filter((candidate) => {
+    return (
+      candidate.definition.kind === "typeStyle" &&
+      isRecord(candidate.value) &&
+      candidate.value.family === reference
+    );
+  });
+  if (surface === "graphic") {
+    return linked.some((candidate) => {
+      return candidate.definition.surface === "graphic";
+    });
+  }
+  return linked.length > 0;
+}
+/**
+ * The Essentials rows, in their fixed order, keeping only font family tokens
+ * referenced by relevant text roles or explicitly edited in the active scope.
+ */
+function _getEssentialRows(
+  rows: readonly TokenRow[],
+  options?: Readonly<{ surface?: "graphic" | "composition" }>,
+): readonly TokenRow[] {
   return ESSENTIAL_TOKEN_PATHS.flatMap((path) => {
-    return rows.filter(propEq("path", path));
+    return rows.filter((row) => {
+      return (
+        row.path === path &&
+        _isEssentialFontRowIncluded(rows, row, options?.surface)
+      );
+    });
   });
 }
 /**

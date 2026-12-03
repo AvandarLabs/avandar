@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./CarbonStorageAccounting.fixtures";
 import {
   METADATA,
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./CarbonStorageAccounting.schema";
+import { getCarbonStorageTextSlots } from "./getCarbonStorageTextSlots/getCarbonStorageTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored content contract. */
 export const carbonStorageAccountingContract = {
@@ -26,6 +28,10 @@ export const carbonStorageAccountingContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getCarbonStorageTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

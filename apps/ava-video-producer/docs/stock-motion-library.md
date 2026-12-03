@@ -316,7 +316,7 @@ privacy guarantees or factual outcomes. Their precise limits remain preset-local
 Exact-match data can use amber underlined whitespace marks: space `·`, tab `⇥`,
 line break `↵`, carriage return `␍` and fallback `␣`. Literal marker glyphs remain
 ordinary text. Raw input, accessible text, data attributes and equality stay
-unchanged. `LiteralDataText` remains fixed 12px single-line text. The cache-cell
+unchanged. `LiteralDataText` remains single-line text at the data role size (12px in classic). Its generic profile measures visible markers and explicit source-font underlines through the shared literal slot policy. The cache-cell
 wrapper alone may split <=16-character raw cells after eight whole graphemes
 into two lines, preserving exact concatenated raw values and cell identities.
 
@@ -510,3 +510,68 @@ R68 is satisfied: the strict three-file local diff and the complete 169-preset c
 R69 keeps exact raw reports, callback/clock traces, session/capture material and full original-report envelopes ignored and in Downloads mirrors. Durable records retain compact per-preset/candidate outcomes, all findings/dispositions/narrative limits and source/configuration/media/report hashes with local evidence pointers. A fresh clone cannot inspect local pixels/session files directly. No original local evidence was deleted.
 
 See [current scoped verification](motion-atlas/implementation-sampling-correction-controller-verification.json) and its linked compact continuity/delivery records.
+
+### Coordinate registration text validation
+
+`coordinate-frame-registration` exposes a checked renderer-free text inventory.
+The themed parser measures all captions, frame names/units, axes, indexed ledger
+rows and optional full-precision coordinate pairs using the effective data role.
+The standalone schema keeps its original structural and affine-domain rules.
+Classic retains historical FitText wrapping and unbudgeted raw axis/row numbers.
+Generic labels use the same pure geometry and all-line anchored ink clearance
+in preflight and drawing, with fixed authored sizes and unchanged line limits.
+Curated fixtures explicitly use lineHeight1.5. Nearby rough grid/reference
+geometry returns structured unsupported-geometry issues instead of a guessed
+margin. The quality-triage and cluster-unfold presets are separate migrations.
+
+### Coordinate triage and cluster text validation
+
+`coordinate-quality-triage` and `map-cluster-unfold` declare complete Node-only
+text contracts and share their authored geometry with drawing. Themed parsing
+checks every fixed label, raw key/count, conditional heading and optional value
+or ID. Triage JSON coordinate strings retain normalized LabelSlots behavior;
+map member IDs retain the exact LiteralDataText marker/underline policy. All
+stock sizes remain authored and fixed. Classic raw text keeps its unbounded
+admission policy and existing markup.
+
+Local generic clearance includes measured neighboring text, shape outlines,
+circle interiors and complete finite counter states. Triage reserves the full
+conservative themed travel envelope for moving numbered keys. Map stationary
+badge reservations use bounded endpoint intervals and may overreserve uncertain
+correlated coincidences, while omitting provably unreachable singletons. Rough
+or mixed legacy neighboring geometry returns structured unsupported diagnostics.
+These local certificates do not claim global collision freedom. The source and
+font style remain explicit: unsupported source sequences and insufficient line
+height still fail without changing authored copy or shrinking text.
+
+### Classification, kernel and area-symbol text validation
+
+`choropleth-class-breaks`, `kernel-density-spread` and
+`proportional-symbol-area` expose checked Node-only text inventories. Their
+renderers consume those same normalized fixed-size slots. The schemas keep
+all existing structural and cross-field validation, without duplicated paired
+refinements. No LiteralDataText is painted by these presets.
+
+Choropleth includes every tile label/value and all five fields in both legends.
+Tile arrival translates its intrinsic slots and local bounds together. Kernel
+includes the six wrapped labels, native legend endpoints and body count, with
+full precision-three radius formatting coverage under one slot identity. Area
+symbols include every site ledger field and center number, the unit reference,
+and the optional complete-precision ratio string even before its reveal.
+
+Curated fixtures explicitly use lineHeight1.5. Every supplied fixture passes
+classic. The area minimum fixture is rejected for Inter and JetBrains Mono
+because its unchanged smallest circle cannot certify the complete measured
+ink/advance rectangle after stroke clearance. Figtree passes that boundary.
+Raw native labels retain their actual inherited body family and data or body
+size/weight, with no introduced casing, tracking or figure features. Classic
+raw-role edits stay unbudgeted and native markup is preserved.
+
+Wrapped animation envelopes use the same pure fixed-size layout and anchored
+bounds as their primary strings. Kernel's finite numeric certificate supports
+positive finite travel hulls in `[1e-6, 1e21)`. It enumerates complete intersected
+decimal magnitude bins and retains actual styled geometric extrema; those bins
+may overreserve unreachable values. A hull outside the domain yields
+`unsupported-numeric-domain`, distinct from font coverage. Positive overshoot
+inside the domain is supported. The local text certificates do not validate
+whole-scene intro travel or claim global collision freedom.

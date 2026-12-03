@@ -110,6 +110,7 @@ export function JournalTab({
     >
       <JournalFoldFace
         entry={entry}
+        entryIndex={index}
         input={input}
         frame={frame}
         accent={accent}

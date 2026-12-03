@@ -1,4 +1,6 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { makeLegacyContractFromDefinition } from "../legacy/makeLegacyContractFromDefinition";
+import { getOrbitalSystemTextSlots } from "./getOrbitalSystemTextSlots";
 import {
   orbitalSystemDefaultInput,
   orbitalSystemFixtures,
@@ -7,7 +9,10 @@ import {
   orbitalSystemMetadata,
   ORBITAL_SYSTEM_DEFAULT_TEXT_PATHS,
 } from "./OrbitalSystem.metadata";
-import { orbitalSystemInputSchema } from "./OrbitalSystem.schema";
+import {
+  orbitalSystemInputSchema,
+  orbitalSystemStructuralInputSchema,
+} from "./OrbitalSystem.schema";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Versioned content, editor controls and valid complete bindings. */
@@ -16,6 +21,10 @@ export const orbitalSystemContract: StockContract<
 > = makeLegacyContractFromDefinition({
   id: "orbital-system",
   inputSchema: orbitalSystemInputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: orbitalSystemStructuralInputSchema,
+    getSlots: getOrbitalSystemTextSlots,
+  }),
   defaultInput: orbitalSystemDefaultInput,
   fixtures: orbitalSystemFixtures,
   metadata: orbitalSystemMetadata,

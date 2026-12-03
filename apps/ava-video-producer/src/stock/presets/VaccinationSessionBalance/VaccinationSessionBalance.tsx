@@ -1,7 +1,7 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DoseToken } from "./DoseToken";
+import { getVaccinationSessionBalanceTextSlots } from "./getVaccinationSessionBalanceTextSlots/getVaccinationSessionBalanceTextSlots";
 import { SessionCarrier } from "./SessionCarrier";
 import { SessionFurniture } from "./SessionFurniture";
 import { SessionHeadings } from "./SessionHeadings";
@@ -18,25 +18,29 @@ export function VaccinationSessionBalance({
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const slots = getVaccinationSessionBalanceTextSlots({ input, theme });
   return (
-    <g>
-      <SessionHeadings input={input} />
-      <SessionCarrier frame={frame} accent={accent} />
-      <SessionFurniture />
-      <SessionRecipients input={input} frame={frame} accent={accent} />
-      {input.units.map((unit, index) => {
-        return (
-          <DoseToken
-            key={unit.id}
-            input={input}
-            unit={unit}
-            index={index}
-            frame={frame}
-            accent={accent}
-          />
-        );
-      })}
-      <SessionTotals input={input} frame={frame} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <SessionHeadings input={input} />
+        <SessionCarrier frame={frame} accent={accent} />
+        <SessionFurniture />
+        <SessionRecipients input={input} frame={frame} accent={accent} />
+        {input.units.map((unit, index) => {
+          return (
+            <DoseToken
+              key={unit.id}
+              input={input}
+              unit={unit}
+              index={index}
+              frame={frame}
+              accent={accent}
+            />
+          );
+        })}
+        <SessionTotals input={input} frame={frame} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

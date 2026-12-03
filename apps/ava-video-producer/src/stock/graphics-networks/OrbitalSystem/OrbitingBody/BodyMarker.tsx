@@ -1,22 +1,26 @@
 import { Text } from "../../../graphics-common/Text";
+import { getPosedOrbitalBodyLabelSlot } from "../../../presets/OrbitalSystem/getPosedOrbitalBodyLabelSlot";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
+  textSlot: SingleLineTextSlot;
   x: number;
   y: number;
   label: string;
   color: string;
 }>;
 /** A body's ringed dot and its label. */
-export function BodyMarker({ x, y, label, color }: Props): ReactNode {
+export function BodyMarker({ x, y, label, color, textSlot }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "OrbitalSystem",
     props: {},
   });
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const posed = getPosedOrbitalBodyLabelSlot(textSlot, { x, y });
   return (
     <>
       <SketchedShape
@@ -30,8 +34,9 @@ export function BodyMarker({ x, y, label, color }: Props): ReactNode {
       <circle cx={x} cy={y} r={style.bodyCoreRadius} fill={color} />
       <Text
         role="data"
-        x={x}
-        y={y - style.bodyLabelOffset}
+        slotContext={posed}
+        x={posed.x}
+        y={posed.y}
         fill={color}
         anchor="middle"
       >

@@ -1,4 +1,5 @@
 import { makeStockControlsFromSchema } from "../../contracts/makeStockControlsFromSchema/makeStockControlsFromSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ExpertiseRoleExchange.fixtures";
 import { METADATA } from "./ExpertiseRoleExchange.metadata";
 import {
@@ -7,6 +8,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ExpertiseRoleExchange.schema";
+import { getExpertiseRoleExchangeTextSlots } from "./getExpertiseRoleExchangeTextSlots/getExpertiseRoleExchangeTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free authored contract and recursive editor data. */
 export const expertiseRoleExchangeContract = {
@@ -50,4 +52,8 @@ export const expertiseRoleExchangeContract = {
       input: DEFAULT_INPUT,
     },
   ],
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getExpertiseRoleExchangeTextSlots,
+  }),
 } satisfies StockContract<Input>;

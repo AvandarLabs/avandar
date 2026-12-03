@@ -51,7 +51,7 @@ export function CustodyLane({
       opacity={motion.reveal(frame, 12 + index * motion.scaleStagger(2))}
     >
       <LaneTrack y={y} />
-      <SceneLabel text={crate.label} x={32} y={y - 5} width={190} lines={3} />
+      <SceneLabel slotId={`crates.${index}.label`} />
       {crate.checkpoints.map((checkpoint, stopIndex) => {
         return (
           <CustodyCheckpoint
@@ -59,13 +59,16 @@ export function CustodyLane({
             checkpoint={checkpoint}
             stopIndex={stopIndex}
             crateIndex={index}
-            {...{ y, frame, accent }}
+            y={y}
+            frame={frame}
+            accent={accent}
             showMonitoring={input.showMonitoring}
           />
         );
       })}
       <MovingContainer
         crate={crate}
+        crateIndex={index}
         x={_getContainerX({ frame, index, motion })}
         y={y}
         accent={accent}

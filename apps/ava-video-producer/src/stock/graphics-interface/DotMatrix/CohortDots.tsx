@@ -1,20 +1,30 @@
-import { Text } from "../../graphics-common/Text";
-import { FILL_AT, HEADING_SIZE } from "./DotMatrix.constants";
+import { ChartText } from "../../graphics-charts/ChartText";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { FILL_AT } from "./DotMatrix.constants";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";
 
 type Props = Drawing;
 
 /** Renders the cohort dots layer for DotMatrix. */
-export function CohortDots(props: Readonly<Props>): ReactNode {
+export function CohortDots({
+  textSlots,
+  input,
+  cohort,
+  motion,
+  frame,
+  color,
+  atomic,
+  accent,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="title" x={64} y={118} size={HEADING_SIZE}>
-        {props.input.heading}
-      </Text>
-      {props.cohort.dots.map((dot, index) => {
+      <ChartText slot={getChartSlot(textSlots, "heading")} role="title">
+        {input.heading}
+      </ChartText>
+      {cohort.dots.map((dot, index) => {
         const t = dot.selected
-          ? props.motion.ramp(props.frame, FILL_AT + index, props.motion.chip)
+          ? motion.ramp(frame, FILL_AT + index, motion.chip)
           : 0;
         return (
           <g key={index}>
@@ -22,17 +32,11 @@ export function CohortDots(props: Readonly<Props>): ReactNode {
               cx={dot.x}
               cy={dot.y}
               r={8}
-              fill={props.color.inactive}
-              fillOpacity={props.atomic.opacity["30"]}
+              fill={color.inactive}
+              fillOpacity={atomic.opacity["30"]}
             />
             {dot.selected ? (
-              <circle
-                cx={dot.x}
-                cy={dot.y}
-                r={8}
-                fill={props.accent}
-                opacity={t}
-              />
+              <circle cx={dot.x} cy={dot.y} r={8} fill={accent} opacity={t} />
             ) : null}
           </g>
         );

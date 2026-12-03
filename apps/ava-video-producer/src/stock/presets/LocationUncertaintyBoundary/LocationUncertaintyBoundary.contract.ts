@@ -1,4 +1,6 @@
 import { makeStockJsonSchemaFromZodSchema } from "../../contracts/makeStockJsonSchemaFromZodSchema/makeStockJsonSchemaFromZodSchema";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getLocationUncertaintyBoundaryTextSlots } from "./getLocationUncertaintyBoundaryTextSlots/getLocationUncertaintyBoundaryTextSlots";
 import { controls } from "./LocationUncertaintyBoundary.controls";
 import {
   DEFAULT_INPUT,
@@ -31,4 +33,8 @@ export const locationUncertaintyBoundaryContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getLocationUncertaintyBoundaryTextSlots,
+  }),
 } satisfies StockContract<Input>;

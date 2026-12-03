@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getInterpretedCaseDialogueTextSlots } from "./getInterpretedCaseDialogueTextSlots/getInterpretedCaseDialogueTextSlots";
 import { controls } from "./InterpretedCaseDialogue.controls";
 import { defaultInput, fixtures } from "./InterpretedCaseDialogue.fixtures";
 import {
@@ -28,4 +30,8 @@ export const interpretedCaseDialogueContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getInterpretedCaseDialogueTextSlots,
+  }),
 } satisfies StockContract<Input>;

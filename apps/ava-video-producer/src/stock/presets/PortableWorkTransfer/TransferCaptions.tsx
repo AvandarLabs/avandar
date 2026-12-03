@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { TransferCheckedText } from "./TransferCheckedText";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
@@ -11,33 +11,28 @@ export function TransferCaptions({
   frame,
   folioX,
 }: Readonly<Props>): ReactNode {
-  const outcome =
-    frame >= 130
-      ? input.transferState === "accepted"
-        ? input.labels.received
-        : input.labels.pending
-      : input.labels.portable;
+  const dynamicSlotId =
+    frame < 93
+      ? "labels.copies"
+      : frame >= 130
+        ? input.transferState === "accepted"
+          ? "labels.received"
+          : "labels.pending"
+        : "labels.portable";
+  const dynamicX =
+    frame < 93
+      ? folioX
+      : frame >= 130 && input.transferState === "accepted"
+        ? 350
+        : 640;
   return (
-    <LabelSlots
-      labels={[
-        [input.tools.source, 48, 40, 280, 20, 3],
-        [input.tools.destination, 640, 40, 280, 20, 3],
-        [input.labels.originals, 48, 124, 270, 16, 4],
-        [
-          frame < 93 ? input.labels.copies : outcome,
-          frame < 93
-            ? folioX
-            : frame >= 130 && input.transferState === "accepted"
-              ? 350
-              : 640,
-          124,
-          264,
-          16,
-          4,
-        ],
-        [input.labels.example, 48, 580, 864, 14, 1],
-        [input.ownerLabel, 335, 58, 280, 16, 3],
-      ]}
-    />
+    <g>
+      <TransferCheckedText slotId="tools.source" />
+      <TransferCheckedText slotId="tools.destination" />
+      <TransferCheckedText slotId="labels.originals" />
+      <TransferCheckedText slotId={dynamicSlotId} x={dynamicX} />
+      <TransferCheckedText slotId="labels.example" />
+      <TransferCheckedText slotId="ownerLabel" />
+    </g>
   );
 }

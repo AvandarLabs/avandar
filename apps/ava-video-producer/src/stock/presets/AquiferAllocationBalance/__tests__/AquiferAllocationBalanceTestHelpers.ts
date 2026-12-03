@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { AquiferAllocationBalance } from ".././AquiferAllocationBalance";
 import { aquiferAllocationBalanceContract as contract } from ".././AquiferAllocationBalance.contract";
 import {
@@ -125,34 +125,11 @@ function _getCircleBounds(circle: string): Bounds {
 }
 
 function _getTextBounds(markup: string): Bounds[] {
-  return Array.from(markup.matchAll(/<text([^>]*)>(.*?)<\/text>/g)).flatMap(
-    ([, attributes, contents]) => {
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "font-size",
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).flatMap(
+    (envelope) => {
+      return envelope.lines.map(({ left, right, top, bottom }) => {
+        return { left, right, top, bottom };
       });
-      let baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      return Array.from(contents.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)).map(
-        ([, span, text]) => {
-          baseline += SvgAttributes.getNumberFromMarkup({
-            attributes: span,
-            name: "dy",
-          });
-          const width = getConservativeWidthFromText({ text, fontSize });
-          const left =
-            SvgAttributes.getNumberFromMarkup({ attributes: span, name: "x" }) -
-            (attributes.includes('text-anchor="middle"') ? width / 2 : 0);
-          return {
-            left,
-            right: left + width,
-            top: baseline - fontSize,
-            bottom: baseline + fontSize * 0.3,
-          };
-        },
-      );
     },
   );
 }

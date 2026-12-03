@@ -2,15 +2,22 @@ import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DisclosedMarker } from "./DisclosedMarker";
 import { PublicDisplacementMapApproximateLabel } from "./PublicDisplacementMapApproximateLabel/PublicDisplacementMapApproximateLabel";
+import type { TextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./BoundedLocationDisplacement.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = {
+  input: Input;
+  frame: number;
+  accent: string;
+  slots: readonly TextSlot[];
+};
 /** An initially empty public map receives only approximate displaced marks. */
 export function PublicDisplacementMap({
   input,
   frame,
   accent,
+  slots,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
@@ -28,12 +35,15 @@ export function PublicDisplacementMap({
             return (
               <DisclosedMarker
                 key={location.id}
-                {...{ location, index, frame, accent }}
+                location={location}
+                index={index}
+                frame={frame}
+                accent={accent}
               />
             );
           })
         : undefined}
-      <PublicDisplacementMapApproximateLabel input={input} />
+      <PublicDisplacementMapApproximateLabel input={input} slots={slots} />
     </g>
   );
 }

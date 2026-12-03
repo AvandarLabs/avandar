@@ -32,16 +32,27 @@ export function CoordinationTeamCopy({
       color: tokens.color,
     });
   const y = 130 + 100 * index;
+  const assignmentSlotId =
+    team.initialPlaceId !== team.agreedPlaceId && frame < 108
+      ? `teams.${index}.initialAssignmentKey`
+      : `teams.${index}.assignmentKey`;
   return (
     <g data-team-legend={team.id} data-assignment-place={reference}>
-      <CoordinationTeamLegendMarker {...{ y, input, scales, tokens, color }} />
-      <CoordinationTeamCopyTeamLegendKey {...{ y, tokens, index }} />
-      <CoordinationAssignmentConnector {...{ tokens, color, y }} />
-      <CoordinationTeamCopyAssignmentKey
-        {...{ y, tokens, color, placeIndex }}
+      <CoordinationTeamLegendMarker
+        y={y}
+        input={input}
+        scales={scales}
+        tokens={tokens}
+        color={color}
       />
-      <CoordinationTeamName team={team} y={y} />
-      <CoordinationTeamServiceLabel team={team} y={y} />
+      <CoordinationTeamCopyTeamLegendKey tokens={tokens} index={index} />
+      <CoordinationAssignmentConnector tokens={tokens} color={color} y={y} />
+      <CoordinationTeamCopyAssignmentKey
+        slotId={assignmentSlotId}
+        color={color}
+      />
+      <CoordinationTeamName index={index} />
+      <CoordinationTeamServiceLabel index={index} />
     </g>
   );
 }

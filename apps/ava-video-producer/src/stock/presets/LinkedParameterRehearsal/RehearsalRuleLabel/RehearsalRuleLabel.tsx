@@ -1,36 +1,23 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { RehearsalCheckedLabel } from "../RehearsalCheckedLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "../LinkedParameterRehearsal.schema";
-import type { RehearsalOutputGetRehearsalPointerStateValue } from "../RehearsalOutput";
 import type { ReactNode } from "react";
 
 type Props = {
-  output: Input["outputs"][number];
-  source: Input["source"];
+  outputIndex: number;
   showRules: boolean;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  y: RehearsalOutputGetRehearsalPointerStateValue["y"];
 };
 /** Displays the affine rule when rule copy is enabled. */
 export function RehearsalRuleLabel({
-  output,
-  source,
+  outputIndex,
   showRules,
   tokens,
-  y,
 }: Readonly<Props>): ReactNode {
   return (
     <>
       {showRules ? (
-        <FitText
-          text={`${output.multiplier} × ${source.label} + (${output.offset})`}
-          x={32}
-          y={y + 56}
-          width={896}
-          fontSize={12}
-          maxLines={1}
-          breakLongWords
-          normalizeWhitespace
+        <RehearsalCheckedLabel
+          slotId={`outputs.${outputIndex}.rule`}
           color={tokens.color.textMuted}
         />
       ) : undefined}

@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PlannerCheckedLabel } from "./PlannerCheckedLabel";
 import { PlannerColumns } from "./PlannerColumns";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ReactNode } from "react";
@@ -24,19 +24,9 @@ export function PlannerGrid({ input }: Readonly<Props>): ReactNode {
       <PlannerColumns input={input} />
       {input.timeBands.map((band, row) => {
         return (
-          <LabelSlots
-            key={band.id}
-            labels={[
-              [
-                band.label,
-                62,
-                244 + (row * 228) / input.timeBands.length,
-                155,
-                12,
-                3,
-              ],
-            ]}
-          />
+          <g key={band.id}>
+            <PlannerCheckedLabel slotId={`timeBands.${row}.label`} />
+          </g>
         );
       })}
     </g>

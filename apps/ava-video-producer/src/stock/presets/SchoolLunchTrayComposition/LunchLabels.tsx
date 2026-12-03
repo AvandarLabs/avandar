@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LunchCheckedLabel } from "./LunchCheckedLabel";
 import { LunchLegend } from "./LunchLegend";
 import { LunchTally } from "./LunchTally";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
@@ -18,29 +18,10 @@ export function LunchLabels({
   }).length;
   return (
     <g>
-      <FitText
-        text={input.labels.plan}
-        x={48}
-        y={34}
-        width={864}
-        fontSize={20}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <LunchCheckedLabel slotId="labels.plan" />
       <LunchLegend input={input} accent={accent} />
       <LunchTally input={input} frame={frame} complete={complete} />
-      <FitText
-        text={input.caption}
-        x={48}
-        y={589}
-        width={864}
-        fontSize={12}
-        maxLines={1}
-        color={tokens.color.textMuted}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <LunchCheckedLabel slotId="caption" color={tokens.color.textMuted} />
     </g>
   );
 }

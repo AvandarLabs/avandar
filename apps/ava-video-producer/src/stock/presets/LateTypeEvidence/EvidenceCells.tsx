@@ -1,5 +1,6 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EvidenceGeometry } from "./EvidenceGeometry";
 import { EvidenceOutputCell } from "./EvidenceOutputCell";
 import { EvidenceSourceCell } from "./EvidenceSourceCell/EvidenceSourceCell";
 import type { Input } from "./LateTypeEvidence.schema";
@@ -26,18 +27,18 @@ export function EvidenceCells({
         return (
           <g key={`${index}:${value}`}>
             <StockRect
-              x={64}
-              y={225 + index * 50}
-              width={330}
-              height={42}
+              x={EvidenceGeometry.cell(index).x}
+              y={EvidenceGeometry.cell(index).y}
+              width={EvidenceGeometry.cell(index).width}
+              height={EvidenceGeometry.cell(index).height}
               fill="none"
               stroke={tokens.color.line}
             />
             <StockRect
-              x={540}
-              y={225 + index * 50}
-              width={330}
-              height={42}
+              x={EvidenceGeometry.cell(index, true).x}
+              y={EvidenceGeometry.cell(index).y}
+              width={EvidenceGeometry.cell(index).width}
+              height={EvidenceGeometry.cell(index).height}
               fill="none"
               stroke={tokens.color.line}
             />

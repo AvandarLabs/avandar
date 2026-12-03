@@ -6,6 +6,18 @@
   min-width: 0;
 }
 
+.compositionStageStaleBanner {
+  background: var(--atlas-color-warning-banner-bg);
+  border-bottom: var(--atlas-border-1) solid
+    var(--atlas-color-warning-banner-border);
+  border-radius: var(--atlas-radius-6) var(--atlas-radius-6) 0 0;
+  color: var(--atlas-color-warning-banner-ink);
+  font-size: var(--atlas-font-size-12);
+  font-weight: var(--atlas-font-weight-600);
+  margin: 0;
+  padding: var(--atlas-space-6) var(--atlas-space-10);
+}
+
 .compositionStagePlayer {
   aspect-ratio: 1.6;
   background: var(--atlas-color-stage-ground);

@@ -1,0 +1,23 @@
+.fitReportPanel {
+  display: grid;
+  gap: var(--atlas-space-8);
+  margin-top: var(--atlas-space-10);
+}
+
+.fitReportPanelWarning {
+  background: var(--atlas-color-warning-banner-bg);
+  border: var(--atlas-border-1) solid var(--atlas-color-warning-banner-border);
+  border-radius: var(--atlas-radius-6);
+  color: var(--atlas-color-warning-banner-ink);
+  font-size: var(--atlas-font-size-13);
+  line-height: 1.5;
+  margin: 0;
+  padding: var(--atlas-space-10) var(--atlas-space-12);
+}
+
+.fitReportPanelCatalog {
+  color: var(--mantine-color-dimmed, var(--atlas-color-muted));
+  font-size: var(--atlas-font-size-13);
+  line-height: 1.45;
+  margin: 0;
+}

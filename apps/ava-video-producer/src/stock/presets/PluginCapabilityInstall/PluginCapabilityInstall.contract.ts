@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getPluginCapabilityInstallTextSlots } from "./getPluginCapabilityInstallTextSlots/getPluginCapabilityInstallTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./PluginCapabilityInstall.fixtures";
 import {
   METADATA,
@@ -28,4 +30,8 @@ export const pluginCapabilityInstallContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getPluginCapabilityInstallTextSlots,
+  }),
 } satisfies StockContract<Input>;

@@ -1,7 +1,5 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Caption } from "../../graphics-common/Caption";
 import { Glyph } from "../../graphics-common/Glyph";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { CENTER, CUBE_GLYPH } from "./OrbitalSystem.constants";
 import type { OrbitalCoreData } from "./OrbitalSystem.types";
@@ -27,12 +25,8 @@ export function OrbitalCore(options: Readonly<Props>): ReactNode {
         strokeWidth={options.shapes.stroke(options.style.coreStrokeWidth)}
       />
       <Glyph d={CUBE_GLYPH} color={options.accent} />
-      <Caption>
-        {getStockDisplayCopyFromDescriptor({
-          descriptor:
-            LEGACY_DISPLAY_COPY["orbital-system"]
-              .independentMotionSharedGravity,
-        })}
+      <Caption slotContext={options.captionSlot}>
+        {options.captionSlot.text}
       </Caption>
     </>
   );

@@ -1,10 +1,13 @@
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { GRAPHIC_HEIGHT, GRAPHIC_WIDTH } from "./graphicCanvas.constants";
+import { getCaptionTextPosition } from "./getSharedGraphicTextSlots";
+import { GRAPHIC_WIDTH } from "./graphicCanvas.constants";
 import { Text } from "./Text";
+import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
   children: ReactNode;
+  slotContext?: SingleLineTextSlot;
   x?: number;
   anchor?: "start" | "middle" | "end";
 };
@@ -14,13 +17,21 @@ type Props = {
  */
 export function Caption({
   children,
+  slotContext,
   x = GRAPHIC_WIDTH / 2,
   anchor = "middle",
 }: Readonly<Props>): ReactNode {
   const baseline =
     GraphicThemeHooks.useGraphicTokens().layout.graphic.captionBaseline;
+  const position = getCaptionTextPosition({ baseline, x });
   return (
-    <Text role="caption" x={x} y={GRAPHIC_HEIGHT - baseline} anchor={anchor}>
+    <Text
+      role="caption"
+      x={position.x}
+      y={position.y}
+      anchor={anchor}
+      slotContext={slotContext}
+    >
       {children}
     </Text>
   );

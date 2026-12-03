@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ConflictCandidateCopy } from "./ConflictCandidateCopy";
+import { ConflictCandidateCopy } from "./ConflictCandidateCopy/ConflictCandidateCopy";
 import { ConflictCandidateSurface } from "./ConflictCandidateSurface/ConflictCandidateSurface";
 import { getConflictCandidateStateFromField } from "./getConflictCandidateStateFromField";
 import type { Input } from "./FieldConflictChoice.schema";
@@ -9,6 +9,7 @@ type Props = {
   source: Input["sources"][number];
   sourceIndex: number;
   field: Input["fields"][number];
+  fieldIndex: number;
   input: Input;
   y: number;
   progress: number;
@@ -21,6 +22,7 @@ export function ConflictCandidate({
   source,
   sourceIndex,
   field,
+  fieldIndex,
   input,
   y,
   progress,
@@ -50,6 +52,8 @@ export function ConflictCandidate({
         accent={accent}
       />
       <ConflictCandidateCopy
+        fieldIndex={fieldIndex}
+        sourceIndex={sourceIndex}
         sourceLabel={source.label}
         value={value}
         labels={input.labels}

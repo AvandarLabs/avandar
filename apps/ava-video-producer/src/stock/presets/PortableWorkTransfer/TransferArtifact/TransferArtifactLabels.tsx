@@ -1,30 +1,31 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { TransferCheckedText } from "../TransferCheckedText";
 import type { useTransferArtifactPresentation } from "./useTransferArtifactPresentation";
 import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useTransferArtifactPresentation>,
-  "artifact" | "x" | "y" | "showIdentityTabs"
+  "index" | "x" | "isCopy" | "showIdentityTabs"
 >;
 /** Render the transfer artifact labels. */
-export function TransferArtifactLabels(props: Readonly<Props>): ReactNode {
+export function TransferArtifactLabels({
+  index,
+  x,
+  isCopy,
+  showIdentityTabs,
+}: Readonly<Props>): ReactNode {
+  const variant = isCopy ? "copy" : "original";
   return (
-    <LabelSlots
-      labels={[
-        [props.artifact.label, props.x + 36, props.y + 15, 196, 14, 3],
-        ...(props.showIdentityTabs
-          ? [
-              [props.artifact.id, props.x + 36, props.y + 62, 196, 12, 2] as [
-                string,
-                number,
-                number,
-                number,
-                12,
-                number,
-              ],
-            ]
-          : []),
-      ]}
-    />
+    <g>
+      <TransferCheckedText
+        slotId={`artifacts.${index}.${variant}.label`}
+        x={x + 36}
+      />
+      {showIdentityTabs ? (
+        <TransferCheckedText
+          slotId={`artifacts.${index}.${variant}.id`}
+          x={x + 36}
+        />
+      ) : null}
+    </g>
   );
 }

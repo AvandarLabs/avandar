@@ -1,5 +1,6 @@
 import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import { useVideoTheme } from "../../../videoTheme/videoThemeHelpers";
+import { StageTheme } from "../../StageTheme/StageTheme";
 import { LockupCtaShared } from "./LockupCtaShared/LockupCtaShared";
 import {
   type CtaLineBox,
@@ -22,13 +23,15 @@ export function CtaSubtitle({
 }: Readonly<Props>): ReactNode {
   const tokens = useVideoTheme().semantic;
   const motion = useVideoMotion();
+  const fontSize = box.height * 0.042;
   return (
     <div
       style={{
-        ...LockupCtaShared.buildCtaLineStyle({
-          box,
-          top: 0.43,
-          fontSize: box.height * 0.042,
+        ...LockupCtaShared.buildCtaLineStyle({ box, top: 0.43, fontSize }),
+        ...StageTheme.getStageTextStyle({
+          role: tokens.text.stage.sceneBody,
+          fields: [],
+          sizePx: fontSize,
         }),
         color: tokens.color.scene.mutedForeground,
         ...motion.enter(frame, beats.subtitleAt, { y: 0 }),

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { valNotEq } from "@avandar/utils";
 import { build } from "esbuild";
 import { ensureDirectory } from "../../lib/planHelpers/planHelpers";
 import { yamlPlugin } from "../../yaml/yamlPlugin";
@@ -13,7 +14,7 @@ type Contracts = Pick<
 > &
   Pick<
     typeof import("../../../src/stock/contracts/stockRequestSchema/stockRequestSchema"),
-    "stockRequestSchema"
+    "stockRequestSchema" | "stockRequestStructureSchema"
   >;
 /** Data for StockContractGeneration. */
 type StockContractGenerationResult = {
@@ -153,7 +154,11 @@ async function _loadGeneration(
  * Directories a stock contract may import from. Content colour fields read
  * the semantic colour roles from the video theme's token catalog.
  */
-const CONTRACT_SOURCE_DIRECTORIES = ["src/stock", "src/videoTheme"] as const;
+const CONTRACT_SOURCE_DIRECTORIES = [
+  "src/stock",
+  "src/videoTheme",
+  "src/textMetrics",
+] as const;
 async function _dependencyHash(
   options: Readonly<{
     root: string;
@@ -164,9 +169,7 @@ async function _dependencyHash(
   const { root, files, contents } = options;
   const hash = createHash("sha256");
   await files
-    .filter((file) => {
-      return file !== "stock-contract-generation.ts";
-    })
+    .filter(valNotEq("stock-contract-generation.ts"))
     .sort()
     .reduce(async (previous, file) => {
       // Each callback waits for the prior update of this shared,
@@ -181,9 +184,16 @@ async function _dependencyHash(
           );
         },
       );
-      if (!isInsideContractSources || filename.endsWith(".tsx")) {
+      // Legacy accent values read this one public data file. Resolve the
+      // dependency first so a symlink cannot expand the admitted boundary.
+      const isClassicThemeData =
+        filename === path.resolve(root, "themes/classic.theme.json");
+      if (
+        (!isInsideContractSources && !isClassicThemeData) ||
+        filename.endsWith(".tsx")
+      ) {
         throw new Error(
-          "Stock contract dependencies must be renderer-free files inside src/stock or src/videoTheme",
+          "Stock contract dependencies must be renderer-free files inside src/stock, src/videoTheme or src/textMetrics, or the exact themes/classic.theme.json data file",
         );
       }
       const bytes = await fs.readFile(filename);
@@ -202,7 +212,7 @@ async function _buildGeneration(
     absWorkingDir: root,
     stdin: {
       contents:
-        'export { STOCK_CATALOG, STOCK_FPS } from "./src/stock/stockEntry"; export { stockRequestSchema } from "./src/stock/contracts/stockRequestSchema/stockRequestSchema";',
+        'export { STOCK_CATALOG, STOCK_FPS } from "./src/stock/stockEntry"; export { stockRequestSchema, stockRequestStructureSchema } from "./src/stock/contracts/stockRequestSchema/stockRequestSchema";',
       resolveDir: root,
       sourcefile: "stock-contract-generation.ts",
     },

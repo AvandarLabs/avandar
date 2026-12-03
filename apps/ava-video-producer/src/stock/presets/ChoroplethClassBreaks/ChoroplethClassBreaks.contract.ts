@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./ChoroplethClassBreaks.controls";
 import { DEFAULT_INPUT, fixtures } from "./ChoroplethClassBreaks.fixtures";
 import {
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ChoroplethClassBreaks.schema";
+import { getChoroplethClassBreaksTextSlots } from "./getChoroplethClassBreaksTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
 export const choroplethClassBreaksContract = {
@@ -20,6 +22,10 @@ export const choroplethClassBreaksContract = {
   collection: "general",
   loopFrames: 180,
   inputSchema,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getChoroplethClassBreaksTextSlots,
+  }),
   jsonSchema: z.toJSONSchema(inputSchema),
   semanticRules: SEMANTIC_RULES,
   defaultInput: DEFAULT_INPUT,

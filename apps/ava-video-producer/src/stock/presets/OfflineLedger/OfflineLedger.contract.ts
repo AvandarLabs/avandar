@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getOfflineLedgerTextSlots } from "./getOfflineLedgerTextSlots/getOfflineLedgerTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./OfflineLedger.fixtures";
 import {
   metadata,
@@ -23,6 +25,10 @@ export const offlineLedgerContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getOfflineLedgerTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

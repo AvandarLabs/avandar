@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { QuarantineGeometry } from "./QuarantineGeometry";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./InvalidTableQuarantine.schema";
 /** Inputs for getQuarantineStateFromFrame. */
@@ -21,7 +22,7 @@ type QuarantineState = {
 /** The cue the shutter starts to close on. */
 const CLOSE_CUE = 13;
 /** The cue a read is attempted on, once the shutter has closed. */
-const ATTEMPT_CUE = 46;
+const ATTEMPT_CUE = QuarantineGeometry.attemptCue;
 /** The cue the replacement sheet starts to slide in on. */
 const INCOMING_CUE = 96;
 /** The cue the replacement takes the table's place on. */

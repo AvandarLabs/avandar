@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSavedSeedSeasonReturnTextSlots } from "./getSavedSeedSeasonReturnTextSlots/getSavedSeedSeasonReturnTextSlots";
 import { controls } from "./SavedSeedSeasonReturn.controls";
 import { defaultInput, fixtures } from "./SavedSeedSeasonReturn.fixtures";
 import {
@@ -25,6 +27,10 @@ export const savedSeedSeasonReturnContract = {
   defaultInput,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSavedSeedSeasonReturnTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

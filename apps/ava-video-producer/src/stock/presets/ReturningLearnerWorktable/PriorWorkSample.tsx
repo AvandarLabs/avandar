@@ -1,7 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneText } from "./SceneText";
+import { ReturningCheckedLabel } from "./ReturningCheckedLabel";
 import type { Input } from "./ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
@@ -48,10 +48,10 @@ export function PriorWorkSample({
           strokeWidth={scales.stroke(tokens.stroke.outline)}
         />
       </g>
-      <SceneText
-        text={String(index + 1)}
-        anchor="middle"
-        slot={[0, -34, 40, 12, 1]}
+      <ReturningCheckedLabel
+        slotId={`priorWork.${index}.sampleNumber`}
+        x={0}
+        y={-34}
       />
     </g>
   );

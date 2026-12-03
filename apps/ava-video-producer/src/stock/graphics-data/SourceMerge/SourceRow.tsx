@@ -3,6 +3,7 @@ import { DrawPath } from "../../graphics-common/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
+import { getSourceMergeSourceLayout } from "../../presets/SourceMerge/getSourceMergeSourceLayout";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SourceChip } from "./SourceChip";
 import {
@@ -11,8 +12,6 @@ import {
   SOURCE_EDGE_STEP,
   SOURCE_HEIGHT,
   SOURCE_PACKET_STEP,
-  SOURCE_STEP,
-  SOURCE_TOP,
   SOURCE_WIDTH,
 } from "./SourceMerge.constants";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
@@ -36,14 +35,10 @@ export function SourceRow({
   color,
   showPackets,
 }: Props): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "SourceMerge",
-    props: {},
-  });
-  const { layout } = GraphicThemeHooks.useGraphicTokens();
-  const x = layout.graphic.margin;
-  const y = SOURCE_TOP + index * SOURCE_STEP;
-  const from = { x: x + SOURCE_WIDTH, y: y + 43 };
+  const { style, x, y, chip, name, kind, from } = useSourceRowDrawing(
+    source,
+    index,
+  );
   return (
     <g>
       <DrawPath
@@ -64,12 +59,27 @@ export function SourceRow({
       ) : null}
       <Arrive frame={frame} index={index}>
         <Panel x={x} y={y} width={SOURCE_WIDTH} height={SOURCE_HEIGHT}>
-          <SourceChip source={source} x={x} y={y} color={color} />
-          <Text role="itemLabel" x={x + 79} y={y + 49}>
+          <SourceChip {...{ source, chip, color }} textSlot={kind} />
+          <Text role="itemLabel" x={name.x} y={name.y} slotContext={name}>
             {source.name}
           </Text>
         </Panel>
       </Arrive>
     </g>
   );
+}
+
+function useSourceRowDrawing(source: Source, index: number) {
+  const style = GraphicThemeHooks.useGraphicProps({
+    name: "SourceMerge",
+    props: {},
+  });
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const { x, y, chip, name, kind } = getSourceMergeSourceLayout({
+    source,
+    index,
+    theme,
+  });
+  const from = { x: x + SOURCE_WIDTH, y: y + 43 };
+  return { style, x, y, chip, name, kind, from };
 }

@@ -1,3 +1,4 @@
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { CONTROLS } from "./ExpiringLease.controls";
 import { DEFAULT_INPUT, fixtures } from "./ExpiringLease.fixtures";
 import { METADATA } from "./ExpiringLease.metadata";
@@ -7,11 +8,16 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ExpiringLease.schema";
+import { getExpiringLeaseTextSlots } from "./getExpiringLeaseTextSlots/getExpiringLeaseTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 
 /** Complete renderer-free contract for this authored animation. */
 export const expiringLeaseContract = {
   id: "expiring-lease",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getExpiringLeaseTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

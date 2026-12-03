@@ -1,6 +1,7 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CarbonCheckedFitText } from "./CarbonCheckedFitText";
+import { CarbonCheckedOperatorMark } from "./CarbonCheckedOperatorMark";
 import { CarbonNetAccountingNetLabel } from "./CarbonNetAccountingNetLabel/CarbonNetAccountingNetLabel";
 import { CarbonNetQuantities } from "./CarbonNetQuantities/CarbonNetQuantities";
 import { CarbonNetSubtractionMark } from "./CarbonNetSubtractionMark/CarbonNetSubtractionMark";
@@ -28,26 +29,8 @@ export function CarbonNetAccounting({
       />
       <CarbonNetQuantities retained={retained} emissions={emissions} />
       <CarbonNetSubtractionMark tokens={tokens} />
-      <text
-        x={793}
-        y={515}
-        fill={tokens.color.text}
-        fontFamily={tokens.text.graphic.secondary.fontFamily}
-        fontWeight={tokens.text.graphic.secondary.fontWeight}
-        fontSize={tokens.text.graphic.secondary.fontSize}
-      >
-        =
-      </text>
-      <FitText
-        text={input.copy.accountingUnit}
-        x={540}
-        y={568}
-        width={380}
-        fontSize={12}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <CarbonCheckedOperatorMark slotId="net.equalsMark" />
+      <CarbonCheckedFitText slotId="copy.accountingUnit" />
     </g>
   );
 }

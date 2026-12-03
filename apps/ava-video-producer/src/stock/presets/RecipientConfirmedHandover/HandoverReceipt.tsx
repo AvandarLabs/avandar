@@ -1,7 +1,7 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HandoverAcknowledgement } from "./HandoverAcknowledgement/HandoverAcknowledgement";
+import { HandoverCheckedLabel } from "./HandoverCheckedLabel";
 import { HandoverReceiptRow } from "./HandoverReceiptRow";
 import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
@@ -28,16 +28,7 @@ export function HandoverReceipt({
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <FitText
-        text={input.receiptLabels.heading}
-        x={718}
-        y={111}
-        width={195}
-        fontSize={12}
-        maxLines={3}
-        normalizeWhitespace
-        breakLongWords
-      />
+      <HandoverCheckedLabel slotId="receiptLabels.heading" />
       {input.contents.map((content, index) => {
         return (
           <HandoverReceiptRow

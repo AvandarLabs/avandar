@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./ClusterEpicurveLink.controls";
 import { defaultInput, fixtures } from "./ClusterEpicurveLink.fixtures";
 import {
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ClusterEpicurveLink.schema";
+import { getClusterEpicurveLinkTextSlots } from "./getClusterEpicurveLinkTextSlots/getClusterEpicurveLinkTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editing contract. */
 export const clusterEpicurveLinkContract = {
@@ -25,6 +27,10 @@ export const clusterEpicurveLinkContract = {
   defaultInput,
   fixtures,
   metadata: METADATA,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getClusterEpicurveLinkTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,

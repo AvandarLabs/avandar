@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { DEFAULT_INPUT, fixtures } from "./ColdChainCustody.fixtures";
 import {
   METADATA,
@@ -11,6 +12,7 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./ColdChainCustody.schema";
+import { getColdChainCustodyTextSlots } from "./getColdChainCustodyTextSlots/getColdChainCustodyTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free typed content contract. */
 export const coldChainCustodyContract = {
@@ -26,6 +28,10 @@ export const coldChainCustodyContract = {
   fixtures,
   metadata: METADATA,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getColdChainCustodyTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

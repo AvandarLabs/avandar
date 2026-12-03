@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getSealedHandoffTextSlots } from "./getSealedHandoffTextSlots/getSealedHandoffTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./SealedHandoff.fixtures";
 import {
   metadata,
@@ -23,6 +25,10 @@ export const sealedHandoffContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getSealedHandoffTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

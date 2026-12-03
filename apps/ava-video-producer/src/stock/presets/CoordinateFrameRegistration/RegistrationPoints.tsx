@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getRegistrationReferenceGeometry } from "./getRegistrationReferenceGeometry";
 import { makeRegisteredLandmarksFromInputAndFrame } from "./makeRegisteredLandmarksFromInputAndFrame";
 import { RegistrationReferences } from "./RegistrationReferences/RegistrationReferences";
 import type { Input } from "./CoordinateFrameRegistration.schema";
@@ -37,7 +38,7 @@ export function RegistrationPoints({
               kind: "circle",
               cx: point.canvasX,
               cy: point.canvasY,
-              r: 5,
+              r: getRegistrationReferenceGeometry(point).source.radius,
             }}
             profile={sketch.shape}
             fill={accent}

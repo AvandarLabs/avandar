@@ -29,6 +29,7 @@ export function CleanupComparisonHeading({
   }
   return (
     <CleanupLaneHeading
+      slotId="headings.comparison"
       text={inline ? input.columnLabels.change : input.columnLabels.original}
       labelRole={inline ? "change" : "original"}
       placement={inline ? "edit" : "retained"}

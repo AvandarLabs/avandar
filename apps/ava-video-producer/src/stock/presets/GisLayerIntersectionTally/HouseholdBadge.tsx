@@ -1,6 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GisCheckedLabel } from "./GisCheckedLabel";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 
@@ -13,6 +13,9 @@ type Props = {
   y: number;
   accent: string;
 };
+
+const BADGE_LOCAL_ORIGIN = { x: 0, y: 4 } as const;
+
 /** Household Badge for the authored scene. */
 export function HouseholdBadge({
   household,
@@ -40,15 +43,9 @@ export function HouseholdBadge({
         stroke={isSelected ? accent : tokens.color.inactive}
         strokeWidth={scales.stroke(tokens.stroke.default)}
       />
-      <FitText
-        text={String(index + 1)}
-        x={0}
-        y={4}
-        width={20}
-        fontSize={12}
-        maxLines={1}
-        anchor="middle"
-        normalizeWhitespace
+      <GisCheckedLabel
+        slotId={`households.${index}.badge`}
+        localOrigin={BADGE_LOCAL_ORIGIN}
       />
     </g>
   );

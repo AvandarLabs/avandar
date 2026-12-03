@@ -12,7 +12,6 @@ type Props = {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   frame: number;
   index: number;
-  labelX: number;
   input: Input;
   x: number;
   accent: string;
@@ -25,37 +24,46 @@ type Props = {
 };
 
 /** Renders the person id with authored geometry. */
-export function ExpertiseParticipantBody({
-  person,
-  motion,
-  frame,
-  index,
-  labelX,
-  input,
-  x,
-  accent,
-  handX,
-  handY,
-  tokens,
-  isExpert,
-  scales,
-  transfer,
-}: Readonly<Props>): ReactNode {
+export function ExpertiseParticipantBody(props: Readonly<Props>): ReactNode {
+  const {
+    person,
+    motion,
+    frame,
+    index,
+    input,
+    x,
+    accent,
+    handX,
+    handY,
+    tokens,
+    isExpert,
+    scales,
+    transfer,
+  } = props;
   return (
     <g
       key={person.id}
       data-person-id={person.id}
       opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
     >
-      <ExpertiseParticipantLabels {...{ person, labelX, input }} />
+      <ExpertiseParticipantLabels index={index} input={input} />
       <PersonGlyph x={x} y={290} size={72} color={accent} />
       <ExpertiseToolContact
-        {...{ person, x, accent, handX, handY, tokens, isExpert }}
+        person={person}
+        x={x}
+        accent={accent}
+        handX={handX}
+        handY={handY}
+        tokens={tokens}
+        isExpert={isExpert}
         scales={scales}
         transfer={transfer}
       />
       <ExpertiseDemonstrationLabel
-        {...{ motion, frame, index, input, isExpert }}
+        motion={motion}
+        frame={frame}
+        index={index}
+        isExpert={isExpert}
       />
     </g>
   );

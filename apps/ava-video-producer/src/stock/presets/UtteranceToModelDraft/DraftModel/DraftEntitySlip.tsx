@@ -9,18 +9,22 @@ type Props = Pick<ReturnType<typeof getDraftModelLayout>, "scene" | "input"> & {
   index: number;
 };
 /** Render one draft entity slip. */
-export function DraftEntitySlip(props: Readonly<Props>): ReactNode {
+export function DraftEntitySlip({
+  entity,
+  index,
+  scene,
+  input,
+}: Readonly<Props>): ReactNode {
   return (
     <DraftSlip
-      key={props.entity.id}
-      item={props.entity}
-      index={props.index}
-      {...props.scene}
-      x={props.input.modelLayout === "horizontal" ? 60 + props.index * 610 : 60}
-      y={
-        props.input.modelLayout === "horizontal" ? 285 : 275 + props.index * 120
-      }
-      role={props.input.copy.entity}
+      key={entity.id}
+      item={entity}
+      index={index}
+      slotPrefix={`draft.entities.${index}`}
+      {...scene}
+      x={input.modelLayout === "horizontal" ? 60 + index * 610 : 60}
+      y={input.modelLayout === "horizontal" ? 285 : 275 + index * 120}
+      role={input.copy.entity}
     />
   );
 }

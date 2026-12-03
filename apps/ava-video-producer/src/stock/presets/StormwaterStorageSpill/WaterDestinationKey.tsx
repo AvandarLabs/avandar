@@ -12,6 +12,7 @@ type Props = {
   x: number;
   y: number;
 };
+
 /**
  * Identical visible numbers and colors bind a physical stream to its caption.
  */
@@ -32,11 +33,7 @@ export function WaterDestinationKey({
         fill={tokens.color.categorical[key.category]}
       />
       <SceneLabel
-        text={String(key.number)}
-        x={x - 4}
-        y={y + 4}
-        width={10}
-        lines={1}
+        slotId={`keys.${location}.${destination}`}
         color={tokens.color.ground}
       />
     </g>

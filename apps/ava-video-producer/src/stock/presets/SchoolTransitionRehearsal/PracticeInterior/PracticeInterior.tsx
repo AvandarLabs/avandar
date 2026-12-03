@@ -1,7 +1,7 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SchoolLocker } from "../SchoolLocker";
+import { SchoolRehearsalCheckedLabel } from "../SchoolRehearsalCheckedLabel";
 import { Footprints } from "./Footprints";
 import type { Input } from "../SchoolTransitionRehearsal.schema";
 import type { ReactNode } from "react";
@@ -46,12 +46,16 @@ export function PracticeInterior({
       {input.showFootprints ? (
         <Footprints finalStep={finalStep} accent={accent} />
       ) : undefined}
-      <LabelSlots
-        labels={[
-          [input.stops[0].label, 290, 190, 290, 14, 3],
-          [input.stops[1].label, 650, 190, 260, 14, 3],
-        ]}
-      />
+      <g>
+        <SchoolRehearsalCheckedLabel
+          slotId="stops.0.label"
+          text={input.stops[0].label}
+        />
+        <SchoolRehearsalCheckedLabel
+          slotId="stops.1.label"
+          text={input.stops[1].label}
+        />
+      </g>
     </g>
   );
 }

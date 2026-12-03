@@ -1,8 +1,10 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BackoffDelay } from "./BackoffDelay";
+import { BackoffGeometry } from "./BackoffGeometry";
 import type { Input } from "./RetryBackoff.schema";
 import type { ReactNode } from "react";
 
@@ -15,7 +17,7 @@ export function BackoffWait({
   width,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const waitX = 40 + index * 290;
+  const waitX = BackoffGeometry.wait(index).x;
   return (
     <g>
       <StockRect
@@ -38,11 +40,8 @@ export function BackoffWait({
       />
       <FitText
         text={input.outcomeLabels.wait}
-        x={waitX}
-        y={160}
-        width={250}
-        maxLines={2}
-        fontSize={14}
+        {...BackoffGeometry.wait(index)}
+        slotContext={useStockWrappedTextSlot(`attempts.${index}.wait`)}
         normalizeWhitespace
         breakLongWords
       />

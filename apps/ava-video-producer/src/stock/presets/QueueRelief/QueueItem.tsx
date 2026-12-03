@@ -1,7 +1,8 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getQueueItemLayoutFromInputAndFrame } from "./getQueueItemLayoutFromInputAndFrame";
+import { QueueGeometry } from "./QueueGeometry";
+import { QueueItemLabel } from "./QueueItemLabel";
 import type { Input } from "./QueueRelief.schema";
 import type { ReactNode } from "react";
 
@@ -33,24 +34,15 @@ export function QueueItem({
         data-service-slot={serviceSlot}
         x={x}
         y={y}
-        width={220}
-        height={44}
-        rx={scales.corner(5)}
+        width={QueueGeometry.item.width}
+        height={QueueGeometry.item.height}
+        rx={scales.corner(QueueGeometry.item.radius)}
         fill={tokens.color.elevated}
         stroke={state === "completed" ? accent : tokens.color.line}
       />
       <circle cx={x + 10} cy={y + 10} r={3} fill={accent} />
       {input.showItemLabels ? (
-        <FitText
-          text={item.label}
-          x={x + 20}
-          y={y + 18}
-          width={192}
-          fontSize={14}
-          maxLines={2}
-          breakLongWords
-          normalizeWhitespace
-        />
+        <QueueItemLabel index={index} x={x} y={y} />
       ) : undefined}
     </g>
   );

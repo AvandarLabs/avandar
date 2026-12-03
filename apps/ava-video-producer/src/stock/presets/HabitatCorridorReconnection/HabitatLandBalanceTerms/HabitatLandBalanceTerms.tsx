@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { HabitatCheckedLabel } from "../HabitatCheckedLabel";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { ReactNode } from "react";
 
@@ -10,33 +10,22 @@ type Props = {
   >;
 };
 
-/** Renders the label label with authored geometry. */
+const LAND_BALANCE_TERM_SLOTS = [
+  { labelSlotId: "copy.habitat", valueSlotId: "landBalance.habitat" },
+  { labelSlotId: "copy.otherLand", valueSlotId: "landBalance.otherLand" },
+  { labelSlotId: "copy.areaUnit", valueSlotId: "landBoundaryHa" },
+] as const;
+
+/** Renders the checked land-balance term labels in authored column order. */
 export function HabitatLandBalanceTerms({ terms }: Readonly<Props>): ReactNode {
   return (
     <>
-      {terms.map(({ label, value }, index) => {
+      {terms.map((_term, index) => {
+        const pair = LAND_BALANCE_TERM_SLOTS[index];
         return (
-          <g key={index}>
-            <FitText
-              text={label}
-              x={32 + index * 310}
-              y={512}
-              width={276}
-              fontSize={12}
-              maxLines={3}
-              breakLongWords
-              normalizeWhitespace
-            />
-            <FitText
-              text={value}
-              x={32 + index * 310}
-              y={555}
-              width={276}
-              fontSize={12}
-              maxLines={2}
-              breakLongWords
-              normalizeWhitespace
-            />
+          <g key={pair.labelSlotId}>
+            <HabitatCheckedLabel slotId={pair.labelSlotId} />
+            <HabitatCheckedLabel slotId={pair.valueSlotId} />
           </g>
         );
       })}

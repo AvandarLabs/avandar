@@ -34,7 +34,14 @@ export function WorkBlocks({ input, frame }: Readonly<Props>): ReactNode {
         return (
           <WorkBlocksJob
             key={job.id}
-            {...{ job, index, x, y, height, color, legendX, legendY }}
+            job={job}
+            index={index}
+            x={x}
+            y={y}
+            height={height}
+            color={color}
+            legendX={legendX}
+            legendY={legendY}
           />
         );
       })}

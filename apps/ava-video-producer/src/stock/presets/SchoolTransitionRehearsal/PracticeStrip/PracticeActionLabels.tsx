@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { SchoolRehearsalCheckedLabel } from "../SchoolRehearsalCheckedLabel";
 import type { usePracticeStripPresentation } from "./usePracticeStripPresentation";
 import type { ReactNode } from "react";
 
@@ -7,19 +7,22 @@ type Props = Pick<
   "input" | "learnerX"
 >;
 /** Render the practice action labels. */
-export function PracticeActionLabels(props: Readonly<Props>): ReactNode {
+export function PracticeActionLabels({
+  input,
+  learnerX,
+}: Readonly<Props>): ReactNode {
   return (
-    <LabelSlots
-      labels={props.input.stops.map((stop, index) => {
-        return [
-          stop.actionLabel,
-          props.learnerX - 150 + index * 160,
-          450,
-          140,
-          12,
-          5,
-        ];
+    <g>
+      {input.stops.map((stop, index) => {
+        return (
+          <SchoolRehearsalCheckedLabel
+            key={stop.id}
+            slotId={`stops.${index}.actionLabel`}
+            text={stop.actionLabel}
+            liveX={learnerX - 150 + index * 160}
+          />
+        );
       })}
-    />
+    </g>
   );
 }

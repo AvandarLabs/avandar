@@ -1,5 +1,7 @@
 import { Eyebrow } from "../../graphics-common/Eyebrow";
+import { getEventBusHeadingSlot } from "../../presets/EventBus/getEventBusHeadingSlot";
 import { StockRect } from "../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BUS_CORNER, BUS_FILL_ALPHA } from "./EventBus.constants";
 import type { BusTrackData } from "./EventBus.types";
 import type { ReactNode } from "react";
@@ -8,9 +10,13 @@ type Props = BusTrackData;
 
 /** Renders the bus track layer for EventBus. */
 export function BusTrack(options: Readonly<Props>): ReactNode {
+  const heading = getEventBusHeadingSlot({
+    heading: options.input.heading,
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  });
   return (
     <>
-      <Eyebrow>{options.input.heading}</Eyebrow>
+      <Eyebrow slotContext={heading}>{options.input.heading}</Eyebrow>
       <StockRect
         x={136}
         y={277}

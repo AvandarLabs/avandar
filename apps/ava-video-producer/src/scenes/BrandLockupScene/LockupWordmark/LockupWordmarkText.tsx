@@ -30,6 +30,7 @@ export function LockupWordmarkText({
         ...StageTheme.getStageTextStyle({
           role: theme.semantic.text.stage.wordmark,
           fields: ["fontWeight", "letterSpacing"],
+          sizePx: fontSize,
         }),
         whiteSpace: "nowrap",
         ...TextReveal.getLineRevealStyle({

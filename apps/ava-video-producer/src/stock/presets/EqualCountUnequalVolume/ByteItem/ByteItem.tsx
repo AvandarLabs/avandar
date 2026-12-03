@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 type Props = {
   item: Input["groups"][number]["items"][number];
   input: Input;
+  groupIndex: number;
+  itemIndex: number;
   x: number;
   y: number;
   frame: number;
@@ -17,14 +19,8 @@ type Props = {
 /** Frames each byte strip takes to unfold to its measured width. */
 const UNFOLD_FRAMES = 61;
 /** Zero-byte items retain their identity tab and count despite zero width. */
-export function ByteItem({
-  item,
-  input,
-  x,
-  y,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function ByteItem(props: Readonly<Props>): ReactNode {
+  const { item, input, groupIndex, itemIndex, x, y, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const unfolding = Motion.ramp({
@@ -36,7 +32,12 @@ export function ByteItem({
   return (
     <g data-item-id={item.id} data-item-bytes={item.bytes}>
       <CountTab itemId={item.id} x={x} y={y} />
-      <ByteItemLabels {...{ input, item, x, y }} />
+      <ByteItemLabels
+        input={input}
+        groupIndex={groupIndex}
+        itemIndex={itemIndex}
+        x={x}
+      />
       <rect
         data-byte-strip={item.id}
         x={440}

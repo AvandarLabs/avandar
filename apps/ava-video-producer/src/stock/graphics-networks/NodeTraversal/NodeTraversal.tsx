@@ -1,6 +1,6 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
+import { getNodeTraversalTextSlots } from "../../presets/NodeTraversal/getNodeTraversalTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   ROUTE_CUE,
@@ -10,6 +10,7 @@ import {
 import { TraversalEdges } from "./TraversalEdges";
 import { TraversalNodes } from "./TraversalNodes";
 import { TraversalRoute } from "./TraversalRoute";
+import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { Props } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
@@ -19,6 +20,7 @@ export function NodeTraversal({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const textSlots = useTextSlots(input);
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { nodes, edges, route } = input;
@@ -40,17 +42,32 @@ export function NodeTraversal({
     edges,
     route,
     progress,
+    textSlots,
   };
   return (
     <g>
-      <Eyebrow>
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["node-traversal"].directedTraversal,
-        })}
+      <Eyebrow
+        slotContext={getNodeTraversalSingleLineSlot(
+          textSlots,
+          "header.directedTraversal",
+        )}
+      >
+        {textSlots[0].text}
       </Eyebrow>
       <TraversalEdges {...drawing} />
       <TraversalRoute {...drawing} />
       <TraversalNodes {...drawing} />
     </g>
   );
+}
+
+function useTextSlots(input: NodeTraversalInput) {
+  const resolved = GraphicThemeHooks.useGraphicTheme();
+  const semantic = GraphicThemeHooks.useGraphicTokens();
+  const textSlots = getNodeTraversalTextSlots({
+    input: input,
+    theme: { ...resolved, semantic },
+    canvas: { width: 960, height: 600 },
+  });
+  return textSlots;
 }

@@ -18,6 +18,7 @@ type Definition<Input> = {
   metadata: StockMetadata;
   defaultTextPaths: Array<Array<string | number>>;
   semanticRules: StockSemanticRule[];
+  textLayout?: StockContract<Input>["textLayout"];
 };
 
 /**

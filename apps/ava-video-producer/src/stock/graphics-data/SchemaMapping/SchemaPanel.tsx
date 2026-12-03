@@ -1,6 +1,7 @@
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
+import { getSchemaMappingPanelLayout } from "../../presets/SchemaMapping/getSchemaMappingPanelLayout";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
@@ -8,8 +9,6 @@ import {
   PANEL_HEIGHT,
   PANEL_TOP,
   PANEL_WIDTH,
-  TITLE_INSET,
-  TITLE_Y,
 } from "./SchemaMapping.constants";
 import type { ReactNode } from "react";
 
@@ -27,10 +26,15 @@ export function SchemaPanel({ x, title, frame, index }: Props): ReactNode {
   });
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const text = getSchemaMappingPanelLayout({
+    title,
+    index,
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  }).title;
   return (
     <Arrive frame={frame} index={index}>
       <Panel x={x} y={PANEL_TOP} width={PANEL_WIDTH} height={PANEL_HEIGHT}>
-        <Text role="panelTitle" x={x + TITLE_INSET} y={TITLE_Y}>
+        <Text role="panelTitle" x={text.x} y={text.y} slotContext={text}>
           {title}
         </Text>
         <SketchedShape

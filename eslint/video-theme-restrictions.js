@@ -2,6 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import eslintPlugin from "oxlint-plugin-eslint";
+import {
+  FONT_GUARD_IMPORT_PATTERNS,
+  getFontAndWidthGuardSelectors,
+} from "./video-theme-font-guards.mjs";
 
 /*
  * Video producer renderers draw every colour, type, stroke, corner, opacity,
@@ -142,6 +146,7 @@ const RENDERER_IMPORT_OPTIONS = [
   {
     patterns: [
       STOCK_PALETTE_PATTERN,
+      ...FONT_GUARD_IMPORT_PATTERNS,
       {
         group: ["**/motion"],
         importNames: ["EASE", "DUR", "STAGGER", "STAGGER_COLUMN"],
@@ -178,6 +183,7 @@ const RENDERER_SYNTAX_OPTIONS = [
   },
   ..._literalAttributeSelectors(),
   ..._durationSelectors(),
+  ...getFontAndWidthGuardSelectors(),
 ];
 
 function _toAppRelativeFile(filename) {

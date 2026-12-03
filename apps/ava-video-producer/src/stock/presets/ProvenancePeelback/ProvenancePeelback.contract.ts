@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getProvenanceTextSlots } from "./getProvenanceTextSlots/getProvenanceTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ProvenancePeelback.fixtures";
 import {
   METADATA,
@@ -15,6 +17,10 @@ import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete versioned content contract, without renderer dependencies. */
 export const provenancePeelbackContract = {
   id: "provenance-peelback",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getProvenanceTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 2,
   collection: "general",

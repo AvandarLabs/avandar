@@ -25,5 +25,29 @@
     "source": "system",
     "stack": "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
     "measured": false
+  },
+  "figtreeStudio": {
+    "label": "Figtree Studio",
+    "source": "curated",
+    "face": "Avandar Grove",
+    "stack": "'Avandar Grove'",
+    "measured": true,
+    "admitted": true
+  },
+  "inter": {
+    "label": "Inter",
+    "source": "curated",
+    "face": "Avandar Screen",
+    "stack": "'Avandar Screen'",
+    "measured": true,
+    "admitted": true
+  },
+  "jetbrainsMono": {
+    "label": "JetBrains Mono",
+    "source": "curated",
+    "face": "Avandar Circuit",
+    "stack": "'Avandar Circuit'",
+    "measured": true,
+    "admitted": true
   }
 }

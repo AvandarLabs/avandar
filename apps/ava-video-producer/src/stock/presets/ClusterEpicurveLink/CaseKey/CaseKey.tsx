@@ -1,5 +1,6 @@
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClusterCheckedRawText } from "../ClusterCheckedRawText";
 import { FocusRing } from "./FocusRing";
 import type { getCasePositionsFromInput } from "../getCasePositionsFromInput";
 import type { ReactNode } from "react";
@@ -32,17 +33,22 @@ export function CaseKey({
       {isFocused ? (
         <FocusRing recordId={record.id} index={index} frame={frame} />
       ) : undefined}
-      <text
-        x={638.5}
-        y={160 + index * 26}
-        textAnchor="middle"
+      <ClusterCheckedRawText
+        slotId={`cases.${index}.key`}
         fill={tokens.color.text}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
       >
-        {index + 1}
-      </text>
+        <text
+          x={638.5}
+          y={160 + index * 26}
+          textAnchor="middle"
+          fill={tokens.color.text}
+          fontFamily={tokens.text.graphic.data.fontFamily}
+          fontWeight={tokens.text.graphic.data.fontWeight}
+          fontSize={tokens.text.graphic.data.fontSize}
+        >
+          {index + 1}
+        </text>
+      </ClusterCheckedRawText>
     </g>
   );
 }

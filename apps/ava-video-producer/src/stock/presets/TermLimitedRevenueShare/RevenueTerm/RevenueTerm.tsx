@@ -1,5 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RevenueCheckedSlot } from "../RevenueCheckedSlot";
+import { getRevenueTermOrigin } from "../RevenueShareTextGeometry";
 import { RevenueOutletTurn } from "./RevenueOutletTurn";
 import type { Input } from "../TermLimitedRevenueShare.schema";
 import type { ReactNode } from "react";
@@ -11,11 +12,7 @@ type Props = {
 };
 
 /** The authored boundary turns and closes only the distribution outlet. */
-export function RevenueTerm({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function RevenueTerm({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -25,8 +22,7 @@ export function RevenueTerm({
     motion.scale(29),
     motion.travel.easing,
   );
-  const x = input.arrangementLayout === "stacked" ? 590 : 460;
-  const y = input.arrangementLayout === "stacked" ? 240 : 355;
+  const { x, y } = getRevenueTermOrigin(input.arrangementLayout);
   return (
     <g>
       <RevenueOutletTurn
@@ -36,18 +32,7 @@ export function RevenueTerm({
         x={x}
         y={y}
       />
-      <LabelSlots
-        labels={[
-          [
-            input.arrangement.termBoundaryLabel,
-            input.arrangementLayout === "stacked" ? 640 : 480,
-            y + 10,
-            input.arrangementLayout === "stacked" ? 260 : 420,
-            14,
-            4,
-          ],
-        ]}
-      />
+      <RevenueCheckedSlot slotId="arrangement.termBoundaryLabel" />
     </g>
   );
 }

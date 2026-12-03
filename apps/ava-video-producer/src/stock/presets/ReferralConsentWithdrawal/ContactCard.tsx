@@ -1,11 +1,12 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ConsentCheckedLabel } from "./ConsentCheckedLabel";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   contact: Input["plannedContacts"][number];
+  index: number;
   x: number;
   y: number;
   isHeld: boolean;
@@ -15,6 +16,7 @@ type Props = {
 /** A prepared or held card never depicts a completed contact. */
 export function ContactCard({
   contact,
+  index,
   x,
   y,
   isHeld,
@@ -35,12 +37,20 @@ export function ContactCard({
         fill={tokens.color.surface}
         stroke={color}
       />
-      <LabelSlots
-        labels={[
-          [contact.label, x + 10, y + 16, 330, 12, 3],
-          [status, x + 10, y + 64, 330, 12, 3],
-        ]}
-      />
+      <g>
+        <ConsentCheckedLabel
+          slotId={`plannedContacts.${index}.label`}
+          text={contact.label}
+          x={x + 10}
+          y={y + 16}
+        />
+        <ConsentCheckedLabel
+          slotId={`plannedContacts.${index}.status`}
+          text={status}
+          x={x + 10}
+          y={y + 64}
+        />
+      </g>
     </g>
   );
 }

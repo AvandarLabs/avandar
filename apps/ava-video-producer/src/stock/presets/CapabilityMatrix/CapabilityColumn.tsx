@@ -1,5 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -27,9 +28,16 @@ export function CapabilityColumn({
     fontSize: 18 as const,
     maxLines: 3,
   };
+  const slot = useStockWrappedTextSlot(`options.${option.id}.label`);
   return (
     <g aria-label={option.label}>
-      <FitText {...label} breakLongWords normalizeWhitespace anchor="middle" />
+      <FitText
+        slotContext={slot}
+        {...label}
+        breakLongWords
+        normalizeWhitespace
+        anchor="middle"
+      />
       <SketchedShape
         shape={{ kind: "line", x1: x, x2: x, y1: 176, y2: 176 + height }}
         profile={tokens.sketch.shape}

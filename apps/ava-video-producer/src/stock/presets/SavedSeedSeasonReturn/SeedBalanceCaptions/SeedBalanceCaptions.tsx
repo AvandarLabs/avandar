@@ -1,4 +1,4 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
+import { SavedSeedCheckedLabel } from "../SavedSeedCheckedLabel";
 import { getSeedBalanceCaptionsLayout } from "./getSeedBalanceCaptionsLayout";
 import type { getSeedSceneFromFrame } from "../getSeedSceneFromFrame";
 import type { Input } from "../SavedSeedSeasonReturn.schema.ts";
@@ -9,6 +9,14 @@ type Props = {
   scene: ReturnType<typeof getSeedSceneFromFrame>;
   frame: number;
 };
+
+const BALANCE_SLOT_IDS = [
+  "balanceLabels.currentUse",
+  "balanceLabels.reserved",
+  "balanceLabels.storageLoss",
+  "balanceLabels.sown",
+] as const;
+
 /**
  * Final accounting replaces the reserved subtotal with the unsown remainder.
  */
@@ -20,20 +28,19 @@ export function SeedBalanceCaptions(props: Readonly<Props>): ReactNode {
       {presentation.names.map((name, index) => {
         return (
           <g key={index}>
-            <LabelSlots labels={[[name, 48 + index * 230, 450, 200, 14, 4]]} />
-            {props.input.showQuantities ? (
-              <LabelSlots
-                labels={[
-                  [
-                    `${presentation.values[index] / 100} ${props.input.crop.unitLabel}`,
-                    48 + index * 230,
-                    535,
-                    200,
-                    14,
-                    3,
-                  ],
-                ]}
+            <g>
+              <SavedSeedCheckedLabel
+                slotId={BALANCE_SLOT_IDS[index]}
+                text={name}
               />
+            </g>
+            {props.input.showQuantities ? (
+              <g>
+                <SavedSeedCheckedLabel
+                  slotId={`quantities.${index}`}
+                  text={`${presentation.values[index] / 100} ${props.input.crop.unitLabel}`}
+                />
+              </g>
             ) : undefined}
           </g>
         );

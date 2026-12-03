@@ -1,39 +1,31 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./ChoroplethClassBreaks.schema";
+import { GeospatialLabels } from "../geospatial/GeospatialLabels";
+import { useClassTextSlots } from "./ClassTextSlotsContext";
+import { getClassLegendGeometryFromIndex } from "./getClassGeometry";
 import type { ReactNode } from "react";
 
-type Props = {
-  scheme: Input["schemes"][number];
-  offset: number;
-  unitLabel: string;
-};
+type Props = { index: number };
 /** The full scheme name and common unit stay inside their own legend panel. */
-export function ClassLegendHeading({
-  scheme,
-  offset,
-  unitLabel,
-}: Readonly<Props>): ReactNode {
+export function ClassLegendHeading({ index }: Readonly<Props>): ReactNode {
   const { color, stroke, corner } = GraphicThemeHooks.useGraphicTokens();
+  const panel = getClassLegendGeometryFromIndex(index);
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
       <StockRect
-        x={542}
-        y={130 + offset}
-        width={370}
-        height={216}
+        x={panel.x}
+        y={panel.y}
+        width={panel.width}
+        height={panel.height}
         rx={shapes.corner(corner.cell)}
         fill={color.surface}
         stroke={color.line}
         strokeWidth={shapes.stroke(stroke.hairline)}
       />
-      <LabelSlots
-        labels={[
-          [scheme.label, 554, 151 + offset, 346, 14, 3],
-          [unitLabel, 554, 208 + offset, 346, 12, 2],
-        ]}
+      <GeospatialLabels
+        slots={useClassTextSlots()}
+        ids={[`schemes.${index}.label`, `schemes.${index}.unit`]}
       />
     </g>
   );

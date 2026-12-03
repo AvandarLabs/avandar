@@ -1,3 +1,4 @@
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { MetricCounterInput } from "../../presets/MetricCounter/MetricCounter.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -19,6 +20,7 @@ export type MetricBarsData = {
 };
 /** Rendering data shared within MetricCounter. */
 export type MetricFigureData = {
+  textSlots: readonly SingleLineTextSlot[];
   input: Props["input"];
   frame: Props["frame"];
   accent: Props["accent"];
@@ -27,7 +29,10 @@ export type MetricFigureData = {
   value: number;
 };
 /** Rendering data shared within MetricCounter. */
-export type MetricHeadingData = { accent: Props["accent"] };
+export type MetricHeadingData = {
+  textSlots: readonly SingleLineTextSlot[];
+  accent: Props["accent"];
+};
 /** Rendering data shared within MetricCounter. */
 export type GetMetricCounterBarsAndValueOptions = {
   input: Props["input"];

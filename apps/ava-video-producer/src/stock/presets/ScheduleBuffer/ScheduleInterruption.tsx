@@ -37,9 +37,12 @@ export function ScheduleInterruption({
       />
       <ScheduleLabelSlot
         index={input.tasks.length + 1}
-        label={input.interruption.label}
+        slotIds={{
+          label: "interruption.label",
+          value: "interruption.duration",
+          unit: "interruption.unitLabel",
+        }}
         value={input.interruption.duration}
-        unitLabel={input.unitLabel}
         showValues={input.showValues}
         targetX={state.delayX + state.delayWidth / 2}
         color={tokens.color.highlight}

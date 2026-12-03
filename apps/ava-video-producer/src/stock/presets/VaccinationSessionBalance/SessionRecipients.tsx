@@ -33,11 +33,8 @@ export function SessionRecipients({
               color={accent}
             />
             <SceneLabel
+              slotId={`recipients.${index}.label`}
               text={recipient.label}
-              x={290 + (index % 2) * 185}
-              y={240 + Math.floor(index / 2) * 90}
-              width={168}
-              lines={3}
             />
           </g>
         );

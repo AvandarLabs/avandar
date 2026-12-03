@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { ConvoyCheckedLabel } from "../ConvoyCheckedLabel";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
@@ -9,7 +9,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the label label with authored geometry. */
+/** Renders optional route rail labels from their checked text slots. */
 export function ConvoyRouteLabels({
   input,
   accent,
@@ -20,19 +20,12 @@ export function ConvoyRouteLabels({
       {input.showRouteLabels
         ? input.routes.map((route, index) => {
             return (
-              <FitText
+              <ConvoyCheckedLabel
                 key={route.role}
-                text={route.label}
-                x={350 + index * 300}
-                y={505}
-                width={270}
-                fontSize={14}
-                maxLines={3}
+                slotId={`routes.${index}.label`}
                 color={
                   route.role === "detour" ? accent : tokens.color.textMuted
                 }
-                normalizeWhitespace
-                breakLongWords
               />
             );
           })

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   artifact: Input["artifacts"][number];
+  index: number;
   x: number;
   y: number;
   isCopy: boolean;

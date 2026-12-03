@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getProtectedWorkBoundaryTextSlots } from "./getProtectedWorkBoundaryTextSlots/getProtectedWorkBoundaryTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./ProtectedWorkBoundary.fixtures";
 import {
   METADATA,
@@ -28,4 +30,8 @@ export const protectedWorkBoundaryContract = {
   controls,
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getProtectedWorkBoundaryTextSlots,
+  }),
 } satisfies StockContract<Input>;

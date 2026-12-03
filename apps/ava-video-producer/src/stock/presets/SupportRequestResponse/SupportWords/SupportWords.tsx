@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { StockRect } from "../../../primitives/StockRect";
+import { SupportCheckedSlot } from "../SupportCheckedSlot";
 import { SupportRequestCopy } from "./SupportRequestCopy";
 import { useSupportWordsPresentation } from "./useSupportWordsPresentation";
 import type { Input } from "../SupportRequestResponse.schema.ts";
@@ -38,9 +38,7 @@ export function SupportWords(props: Readonly<Props>): ReactNode {
           fill={presentation.tokens.color.surface}
           stroke={presentation.tokens.color.accentAlt}
         />
-        <LabelSlots
-          labels={[[props.input.response.text, 530, 86, 350, 18, 4]]}
-        />
+        <SupportCheckedSlot slotId="response.text" />
       </g>
     </g>
   );

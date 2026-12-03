@@ -1,11 +1,9 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./UncertaintyUnfold.schema";
+import { UncertaintyCheckedLabel } from "./UncertaintyCheckedLabel";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
   lowerX: number;
   upperX: number;
   pointX: number;
@@ -16,7 +14,6 @@ type Props = {
  * markers.
  */
 export function UncertaintyValues({
-  input,
   lowerX,
   upperX,
   pointX,
@@ -24,13 +21,13 @@ export function UncertaintyValues({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const values = [
-    { value: input.estimate.lower, x: lowerX, slot: 100 },
-    { value: input.estimate.point, x: pointX, slot: 480 },
-    { value: input.estimate.upper, x: upperX, slot: 860 },
+    { slotId: "estimate.lower", x: lowerX, slot: 100 },
+    { slotId: "estimate.point", x: pointX, slot: 480 },
+    { slotId: "estimate.upper", x: upperX, slot: 860 },
   ];
   return (
     <g opacity={opacity}>
-      {values.map(({ value, x, slot }, index) => {
+      {values.map(({ slotId, x, slot }, index) => {
         return (
           <g key={index}>
             <SketchedShape
@@ -39,17 +36,7 @@ export function UncertaintyValues({
               stroke={tokens.color.line}
               fill="none"
             />
-            <FitText
-              text={String(value)}
-              x={slot}
-              y={384}
-              width={228}
-              fontSize={12}
-              maxLines={2}
-              anchor={index === 0 ? "start" : index === 2 ? "end" : "middle"}
-              normalizeWhitespace
-              breakLongWords
-            />
+            <UncertaintyCheckedLabel slotId={slotId} />
           </g>
         );
       })}

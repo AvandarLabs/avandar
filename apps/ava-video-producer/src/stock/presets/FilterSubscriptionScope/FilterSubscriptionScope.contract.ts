@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
 import { controls } from "./FilterSubscriptionScope.controls";
 import { DEFAULT_INPUT, fixtures } from "./FilterSubscriptionScope.fixtures";
 import {
@@ -11,10 +12,15 @@ import {
   SEMANTIC_RULES,
   type Input,
 } from "./FilterSubscriptionScope.schema";
+import { getFilterSubscriptionTextSlots } from "./getFilterSubscriptionTextSlots/getFilterSubscriptionTextSlots";
 import type { StockContract } from "../../contracts/StockContract.types";
 /** Complete renderer-free content and editor contract. */
 export const filterSubscriptionScopeContract = {
   id: "filter-subscription-scope",
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getFilterSubscriptionTextSlots,
+  }),
   schemaVersion: 1,
   metadataVersion: 1,
   collection: "general",

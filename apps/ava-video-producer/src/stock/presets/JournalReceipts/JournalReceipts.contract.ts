@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getJournalReceiptsTextSlots } from "./getJournalReceiptsTextSlots/getJournalReceiptsTextSlots";
 import { DEFAULT_INPUT, fixtures } from "./JournalReceipts.fixtures";
 import {
   metadata,
@@ -23,6 +25,10 @@ export const journalReceiptsContract = {
   fixtures,
   metadata,
   controls: CONTROLS,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getJournalReceiptsTextSlots,
+  }),
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
 } satisfies StockContract<Input>;

@@ -1,6 +1,8 @@
 import { Motion } from "../../../motion";
 import { normalizeFiniteRange } from "../../numeric/normalizeFiniteRange/normalizeFiniteRange";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getUncertaintyUnfoldTextSlots } from "./getUncertaintyUnfoldTextSlots/getUncertaintyUnfoldTextSlots";
 import { IntervalAxisLabels } from "./IntervalAxisLabels";
 import { IntervalBandAndEndpoints } from "./IntervalBandAndEndpoints";
 import { IntervalInterpretation } from "./IntervalInterpretation";
@@ -99,37 +101,40 @@ export function UncertaintyUnfold({
   accent,
   id,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getUncertaintyUnfoldTextSlots({ input, theme });
   const geometry = _getIntervalGeometry({ frame, input, id, motion });
   const drawing = { input, accent, tokens, frame, motion, ...geometry };
   return (
-    <g opacity={motion.ramp(frame, 12, motion.scale(20))}>
-      <IntervalPatternDefinition {...drawing} />
-      <IntervalBandAndEndpoints {...drawing} />
-      <circle
-        data-estimate-point="true"
-        cx={geometry.pointX}
-        cy={300}
-        r={7}
-        fill={accent}
-      />
-      <UncertaintyReference
-        input={input}
-        referenceProgress={geometry.referenceProgress}
-        referenceX={geometry.referenceX}
-      />
-      {input.showValues ? (
-        <UncertaintyValues
-          input={input}
-          pointX={geometry.pointX}
-          lowerX={geometry.lowerX}
-          upperX={geometry.upperX}
-          opacity={geometry.unfold}
+    <StockTextSlotsContext.Provider value={slots}>
+      <g opacity={motion.ramp(frame, 12, motion.scale(20))}>
+        <IntervalPatternDefinition {...drawing} />
+        <IntervalBandAndEndpoints {...drawing} />
+        <circle
+          data-estimate-point="true"
+          cx={geometry.pointX}
+          cy={300}
+          r={7}
+          fill={accent}
         />
-      ) : undefined}
-      <IntervalAxisLabels {...drawing} />
-      <IntervalInterpretation {...drawing} />
-    </g>
+        <UncertaintyReference
+          input={input}
+          referenceProgress={geometry.referenceProgress}
+          referenceX={geometry.referenceX}
+        />
+        {input.showValues ? (
+          <UncertaintyValues
+            pointX={geometry.pointX}
+            lowerX={geometry.lowerX}
+            upperX={geometry.upperX}
+            opacity={geometry.unfold}
+          />
+        ) : undefined}
+        <IntervalAxisLabels {...drawing} />
+        <IntervalInterpretation {...drawing} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

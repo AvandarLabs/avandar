@@ -1,16 +1,11 @@
 import { Motion } from "../../../motion";
+import {
+  getCoordinateTriageGeometryFromInput,
+  getCoordinateTriageSourcePositionFromIndex,
+  type CoordinateTriageGeometry,
+} from "./getCoordinateTriageGeometryFromInput";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./CoordinateQualityTriage.schema";
-/** Inputs for getReason. */
-type GetReasonArguments = Input["rows"][number];
-
-/** Inputs for getRepresentativeIndex. */
-type GetRepresentativeIndexArguments = {
-  input: Input;
-  row: Input["rows"][number];
-  index: number;
-};
-
 /** Inputs for makeCoordinateTriageFromInputAndFrame. */
 type MakeCoordinateTriageFromInputAndFrameArguments = {
   input: Input;
@@ -18,7 +13,7 @@ type MakeCoordinateTriageFromInputAndFrameArguments = {
   motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
 };
 
-type Reason = "plotted" | "missing" | "nonNumeric" | "range";
+type Reason = CoordinateTriageGeometry["reason"];
 const TRIAGE_AT = 51;
 const TRIAGE_STEP = 3;
 const TRIAGE_FRAMES = 39;
@@ -35,34 +30,6 @@ type TriagedRowResult = {
   y: number;
 };
 type TriagedRow = Input["rows"][number] & TriagedRowResult;
-function _getReason(row: Readonly<GetReasonArguments>): Reason {
-  if (row.latitude === null || row.longitude === null) {
-    return "missing";
-  }
-  return typeof row.latitude !== "number" || typeof row.longitude !== "number"
-    ? "nonNumeric"
-    : row.latitude < -90 ||
-        row.latitude > 90 ||
-        row.longitude < -180 ||
-        row.longitude > 180
-      ? "range"
-      : "plotted";
-}
-function _getRepresentativeIndex({
-  input,
-  row,
-  index,
-}: Readonly<GetRepresentativeIndexArguments>): number {
-  return _getReason(row) === "plotted"
-    ? input.rows.findIndex((candidate) => {
-        return (
-          candidate.latitude === row.latitude &&
-          candidate.longitude === row.longitude
-        );
-      })
-    : index;
-}
-
 /**
  * Keeps each literal coordinate pair and its deterministic tray or map pose.
  */
@@ -70,23 +37,12 @@ function _createTriagedRowFromFrame({
   input,
   row,
   index,
-  reasons,
   frame,
   motion,
 }: Readonly<CreateTriagedRowFromFrameOptions>): TriagedRow {
-  const reason = reasons[index];
-  const rank = reasons.slice(0, index).filter((item) => {
-    return item === reason;
-  }).length;
-  const tray = ["missing", "nonNumeric", "range"].indexOf(reason);
-  const targetX =
-    reason === "plotted" && typeof row.longitude === "number"
-      ? 50 + ((row.longitude + 180) / 360) * 340
-      : 55 + tray * 135 + (rank % 4) * 26;
-  const targetY =
-    reason === "plotted" && typeof row.latitude === "number"
-      ? 180 + ((90 - row.latitude) / 180) * 210
-      : 440 + Math.floor(rank / 4) * 22;
+  const { reason, targetX, targetY, representativeIndex } =
+    getCoordinateTriageGeometryFromInput({ input, row, index });
+  const source = getCoordinateTriageSourcePositionFromIndex(index);
   const departedAt = TRIAGE_AT + index * TRIAGE_STEP;
   const progress = motion.ramp(
     frame,
@@ -98,12 +54,12 @@ function _createTriagedRowFromFrame({
     ...row,
     index,
     reason,
-    representativeIndex: _getRepresentativeIndex({ input, row, index }),
+    representativeIndex,
     arrivedAt: departedAt + motion.scale(TRIAGE_FRAMES),
     targetX,
     targetY,
-    x: Motion.mix({ t: progress, from: 450, to: targetX }),
-    y: Motion.mix({ t: progress, from: 132 + index * 69, to: targetY }),
+    x: Motion.mix({ t: progress, from: source.x, to: targetX }),
+    y: Motion.mix({ t: progress, from: source.y, to: targetY }),
   };
 }
 
@@ -121,13 +77,11 @@ export function makeCoordinateTriageFromInputAndFrame({
     count: number;
   }>;
 } {
-  const reasons = input.rows.map(_getReason);
   const rows = input.rows.map((row, index) => {
     return _createTriagedRowFromFrame({
       input,
       row,
       index,
-      reasons,
       frame,
       motion,
     });
@@ -149,7 +103,6 @@ type CreateTriagedRowFromFrameOptions = {
   input: Input;
   row: Input["rows"][number];
   index: number;
-  reasons: readonly Reason[];
   frame: number;
   motion: Pick<VideoMotion, "ramp" | "scale" | "travel">;
 };

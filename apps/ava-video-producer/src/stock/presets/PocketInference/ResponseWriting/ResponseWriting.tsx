@@ -1,6 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PocketCheckedLabel } from "../PocketCheckedLabel";
 import { ResponseStroke } from "./ResponseStroke";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
@@ -12,41 +11,32 @@ type Props = { input: Input; accent: string };
  */
 export function ResponseWriting({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const labels = [
-    { text: input.response.label, y: 354, maxLines: 1, color: accent },
-    ...input.response.lines.map((text, index) => {
-      return {
-        text,
-        y: 378 + index * 34,
-        maxLines: 2,
-        color: tokens.color.text,
-      };
-    }),
-  ];
   return (
     <g>
-      {input.showLabels
-        ? labels.map((label) => {
+      {input.showLabels ? (
+        <>
+          <PocketCheckedLabel slotId="response.label" color={accent} />
+          {input.response.lines.map((text, index) => {
+            const slotId = `response.lines.${index}`;
             return (
-              <FitText
-                key={label.y}
-                {...label}
-                x={214}
-                width={532}
-                fontSize={12}
-                normalizeWhitespace
-                breakLongWords
+              <PocketCheckedLabel
+                key={`${378 + index * 34}:${text}`}
+                slotId={slotId}
+                color={tokens.color.text}
               />
             );
-          })
-        : input.response.lines.map((_, index) => {
-            // prettier-ignore
-            // This branch draws fixed decorative stroke slots,
-            // not the response-line data. Only the slot index
-            // determines its geometry.
-            // react-doctor-disable-next-line no-array-index-as-key
-            return <ResponseStroke key={index} index={index} accent={accent} />;
           })}
+        </>
+      ) : (
+        input.response.lines.map((_, index) => {
+          // prettier-ignore
+          // This branch draws fixed decorative stroke slots,
+          // not the response-line data. Only the slot index
+          // determines its geometry.
+          // react-doctor-disable-next-line no-array-index-as-key
+          return <ResponseStroke key={index} index={index} accent={accent} />;
+        })
+      )}
     </g>
   );
 }

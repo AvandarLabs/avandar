@@ -1,4 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { CoordinationCheckedLabel } from "./CoordinationCheckedLabel";
 import { CoordinationContextLabels } from "./CoordinationContextLabels/CoordinationContextLabels";
 import { CoordinationLabelsPlacesLayer } from "./CoordinationLabelsPlacesLayer/CoordinationLabelsPlacesLayer";
 import { CoordinationLabelsTeamsLayer } from "./CoordinationLabelsTeamsLayer/CoordinationLabelsTeamsLayer";
@@ -15,22 +15,23 @@ export function CoordinationLabels({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <FitText
-        text={frame >= 108 ? input.planLabels.agreed : input.planLabels.initial}
-        x={50}
-        y={60}
-        width={860}
-        fontSize={16}
-        maxLines={2}
-        breakLongWords
-        normalizeWhitespace
+      <CoordinationCheckedLabel
+        slotId={frame >= 108 ? "planLabels.agreed" : "planLabels.initial"}
       />
-      <CoordinationLabelsPlacesLayer {...{ input, frame, accent }} />
-      <CoordinationLabelsTeamsLayer {...{ input, frame, accent }} />
+      <CoordinationLabelsPlacesLayer
+        input={input}
+        frame={frame}
+        accent={accent}
+      />
+      <CoordinationLabelsTeamsLayer
+        input={input}
+        frame={frame}
+        accent={accent}
+      />
       {input.showUnassignedRequests && frame >= 108 ? (
         <CoordinationOpenRequests input={input} accent={accent} />
       ) : undefined}
-      <CoordinationContextLabels input={input} />
+      <CoordinationContextLabels />
     </g>
   );
 }

@@ -1,5 +1,6 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { StockTextSlotsContext } from "../../primitives/StockTextSlotsContext";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPortableWorkTransferTextSlots } from "./getPortableWorkTransferTextSlots/getPortableWorkTransferTextSlots";
 import { getTransferSceneFromFrame } from "./getTransferSceneFromFrame";
 import { TransferArtifact } from "./TransferArtifact/TransferArtifact";
 import { TransferBenches } from "./TransferBenches";
@@ -19,32 +20,37 @@ export function PortableWorkTransfer({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const theme = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const slots = getPortableWorkTransferTextSlots({ input, theme });
   const scene = getTransferSceneFromFrame({ motion, frame, input });
   return (
-    <g>
-      <TransferCaptions input={input} frame={frame} folioX={scene.folioX} />
-      <TransferBenches />
-      {input.artifacts.map((artifact, index) => {
-        return (
-          <TransferArtifact
-            key={artifact.id}
-            artifact={artifact}
-            x={50}
-            y={210 + index * 86}
-            isCopy={false}
-            showIdentityTabs={input.showIdentityTabs}
-            accent={accent}
-          />
-        );
-      })}
-      <TransferFolio
-        input={input}
-        scene={scene}
-        frame={frame}
-        accent={accent}
-      />
-      <TransferOwner scene={scene} />
-    </g>
+    <StockTextSlotsContext.Provider value={slots}>
+      <g>
+        <TransferCaptions input={input} frame={frame} folioX={scene.folioX} />
+        <TransferBenches />
+        {input.artifacts.map((artifact, index) => {
+          return (
+            <TransferArtifact
+              key={artifact.id}
+              artifact={artifact}
+              index={index}
+              x={50}
+              y={210 + index * 86}
+              isCopy={false}
+              showIdentityTabs={input.showIdentityTabs}
+              accent={accent}
+            />
+          );
+        })}
+        <TransferFolio
+          input={input}
+          scene={scene}
+          frame={frame}
+          accent={accent}
+        />
+        <TransferOwner scene={scene} />
+      </g>
+    </StockTextSlotsContext.Provider>
   );
 }

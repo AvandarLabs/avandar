@@ -1,4 +1,5 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { AidCargoCheckedLabel } from "../AidCargoCheckedLabel";
+import { CargoParcelLegendOrdinal } from "./CargoParcelLegendOrdinal";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
@@ -21,26 +22,12 @@ export function CargoParcelLabels({
         ? input.parcels.map((parcel, index) => {
             return (
               <g key={parcel.id}>
-                <text
-                  x={40 + index * 230}
-                  y={505}
-                  fill={accent}
-                  fontFamily={tokens.text.graphic.secondary.fontFamily}
-                  fontWeight={tokens.text.graphic.secondary.fontWeight}
-                  fontSize={tokens.text.graphic.secondary.fontSize}
-                >
-                  {index + 1}
-                </text>
-                <FitText
-                  text={parcel.label}
-                  x={65 + index * 230}
-                  y={505}
-                  width={195}
-                  fontSize={14}
-                  maxLines={4}
-                  normalizeWhitespace
-                  breakLongWords
+                <CargoParcelLegendOrdinal
+                  index={index}
+                  accent={accent}
+                  tokens={tokens}
                 />
+                <AidCargoCheckedLabel slotId={`parcels.${index}.label`} />
               </g>
             );
           })

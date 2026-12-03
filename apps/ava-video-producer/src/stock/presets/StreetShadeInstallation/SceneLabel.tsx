@@ -1,34 +1,47 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { getFitTextSizeFromSlot } from "../../primitives/FitText/getFitTextSizeFromSlot";
+import { useStockWrappedTextSlot } from "../../primitives/useStockWrappedTextSlot";
+import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  text: string;
-  x: number;
-  y: number;
-  width?: number;
-  lines?: number;
+  slotId: string;
+  text?: string;
   color?: string;
 };
-/** Fixed readable labels keep exact authored copy in aria. */
+
+function _assertLiveTextMatchesSlot(
+  slot: Readonly<WrappedTextSlot>,
+  text: string,
+): void {
+  const allowedTexts = new Set([slot.text, ...(slot.envelopeTexts ?? [])]);
+  if (!allowedTexts.has(text)) {
+    throw new Error(`${slot.item}/${slot.slotId}: invalid-input slotContext`);
+  }
+}
+
+/** Fixed readable checked labels verify live text against the declared slot. */
 export function SceneLabel({
+  slotId,
   text,
-  x,
-  y,
-  width = 400,
-  lines = 3,
   color,
 }: Readonly<Props>): ReactNode {
+  const slot = useStockWrappedTextSlot(slotId);
+  const activeText = text ?? slot.text;
+  _assertLiveTextMatchesSlot(slot, activeText);
+  const slotContext = text === undefined ? slot : { ...slot, text: activeText };
   return (
     <FitText
-      text={text}
-      x={x}
-      y={y}
-      width={width}
-      maxLines={lines}
-      fontSize={12}
+      slotContext={slotContext}
+      text={activeText}
+      x={slot.x}
+      y={slot.y}
+      width={slot.width}
+      maxLines={slot.maxLines}
+      fontSize={getFitTextSizeFromSlot(slot)}
       color={color}
-      normalizeWhitespace
-      breakLongWords
+      normalizeWhitespace={slot.normalizeWhitespace}
+      breakLongWords={slot.breakLongWords}
     />
   );
 }

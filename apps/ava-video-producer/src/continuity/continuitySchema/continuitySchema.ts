@@ -4,7 +4,10 @@ import { cameraTrackSchema } from "../../motion-components/CameraTrack/CameraTra
 import { getOverlayTimings } from "../../motion-components/getOverlayTimings";
 import { SCENE_TRANSITION_KINDS } from "../../motion-components/getSceneTransitionStyle";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
-import { stockRequestSchema } from "../../stock/contracts/stockRequestSchema/stockRequestSchema";
+import {
+  stockRequestSchema,
+  stockRequestStructureSchema,
+} from "../../stock/contracts/stockRequestSchema/stockRequestSchema";
 import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { validateBeatCamera } from "./validateBeatCamera";
@@ -119,7 +122,7 @@ const transition = z.strictObject({
     })
     .optional(),
 });
-const stock = z.strictObject({
+const stockBeatSchema = z.strictObject({
   kind: z.literal("stock"),
   request: stockRequestSchema,
   settleFrame: frame.min(120).max(165).default(150),
@@ -132,7 +135,7 @@ const product = z.strictObject({
   segment: productSegmentSchema,
   annotations,
 });
-const composite = z.strictObject({
+const compositeBeatSchema = z.strictObject({
   kind: z.literal("composite"),
   segment: productSegmentSchema,
   diagrams: z
@@ -175,7 +178,12 @@ export const continuityBeatSchema = z.strictObject({
   title: copy,
   subtitle: copy,
   transition,
-  content: z.discriminatedUnion("kind", [stock, product, composite, thesis]),
+  content: z.discriminatedUnion("kind", [
+    stockBeatSchema,
+    product,
+    compositeBeatSchema,
+    thesis,
+  ]),
   token: z
     .strictObject({
       label: z.string().min(1).max(44),
@@ -187,54 +195,83 @@ export const continuityBeatSchema = z.strictObject({
 /** Why a continuity plan cannot set its own palette or sketch. */
 const THEMED_FIELD_MESSAGE =
   "Colours and sketch roughness come from the video theme. Set them in the theme's overrides for this composition (themes/<theme>.theme.json, overrides.<composition id>).";
+type ParsedContinuityBeat = z.infer<typeof continuityBeatSchema>;
+function _validateContinuityPlan(
+  plan: Readonly<{ beats: readonly ParsedContinuityBeat[] }>,
+  context: z.RefinementCtx,
+): void {
+  const issue = (message: string) => {
+    return context.addIssue({ code: "custom", message });
+  };
+  if (new Set(plan.beats.map(prop("id"))).size !== plan.beats.length) {
+    issue("Beat IDs must be unique");
+  }
+  if (plan.beats[0].transition.frames !== 0) {
+    issue("The first beat has no incoming overlap");
+  }
+  try {
+    ContinuityTimeline.getContinuityTimeline([...plan.beats]);
+  } catch {
+    issue("Transition overlap consumes a beat");
+  }
+  plan.beats.forEach((beat, index) => {
+    validateBeatCamera({ beat, issue });
+    validateBeatProduct({ beat, issue });
+    validateBeatTransition({
+      beat,
+      issue,
+      previousBeat: plan.beats[index - 1],
+    });
+    validateBeatDiagrams({ beat, issue });
+  });
+}
+const continuityBaseSchema = z.strictObject({
+  title: copy,
+  category: z.enum([
+    "motion-motion",
+    "motion-product",
+    "product-motion",
+    "composite",
+  ]),
+  evidence: copy,
+  accent: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
+  background: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
+  cameraMotion: z.boolean().default(true),
+  motionBlur: z.boolean().default(true),
+  annotations: z.boolean().default(true),
+  annotationRoughness: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
+  boxRoughness: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
+  beats: z.array(continuityBeatSchema).min(2).max(12),
+});
 /**
  * Strict film-use grammar shared by long explainers and isolated atlas studies.
  */
-export const continuitySchema = z
-  .strictObject({
-    title: copy,
-    category: z.enum([
-      "motion-motion",
-      "motion-product",
-      "product-motion",
-      "composite",
+export const continuitySchema = continuityBaseSchema.superRefine(
+  _validateContinuityPlan,
+);
+const structuralBeatSchema: typeof continuityBeatSchema =
+  continuityBeatSchema.extend({
+    content: z.discriminatedUnion("kind", [
+      stockBeatSchema.extend({ request: stockRequestStructureSchema }),
+      product,
+      compositeBeatSchema.extend({
+        diagrams: z
+          .array(
+            compositeBeatSchema.shape.diagrams.element.extend({
+              request: stockRequestStructureSchema,
+            }),
+          )
+          .min(1)
+          .max(4),
+      }),
+      thesis,
     ]),
-    evidence: copy,
-    accent: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
-    background: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
-    cameraMotion: z.boolean().default(true),
-    motionBlur: z.boolean().default(true),
-    annotations: z.boolean().default(true),
-    annotationRoughness: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
-    boxRoughness: z.never({ error: THEMED_FIELD_MESSAGE }).optional(),
-    beats: z.array(continuityBeatSchema).min(2).max(12),
-  })
-  .superRefine((plan, context) => {
-    const issue = (message: string) => {
-      return context.addIssue({ code: "custom", message });
-    };
-    if (new Set(plan.beats.map(prop("id"))).size !== plan.beats.length) {
-      issue("Beat IDs must be unique");
-    }
-    if (plan.beats[0].transition.frames !== 0) {
-      issue("The first beat has no incoming overlap");
-    }
-    try {
-      ContinuityTimeline.getContinuityTimeline(plan.beats);
-    } catch {
-      issue("Transition overlap consumes a beat");
-    }
-    plan.beats.forEach((beat, index) => {
-      validateBeatCamera({ beat, issue });
-      validateBeatProduct({ beat, issue });
-      validateBeatTransition({
-        beat,
-        issue,
-        previousBeat: plan.beats[index - 1],
-      });
-      validateBeatDiagrams({ beat, issue });
-    });
   });
+/** Structural continuity schema without theme-blind geometric stock fitting. */
+export const continuityStructureSchema: typeof continuitySchema =
+  continuityBaseSchema
+    .extend({ beats: z.array(structuralBeatSchema).min(2).max(12) })
+    .superRefine(_validateContinuityPlan);
 /** Validated composition input. */
 export type ContinuityPlan = z.infer<typeof continuitySchema>;
 /** One validated beat. */

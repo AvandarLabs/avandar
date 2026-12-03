@@ -1,4 +1,3 @@
-import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AppointmentGeometry } from "./AppointmentGeometry";
 import { PlannerBooking } from "./PlannerBooking";
@@ -12,35 +11,40 @@ export function ExistingPlannerCommitments({
   input,
   labelsOnly = false,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const accentAlt = GraphicThemeHooks.useGraphicTokens().color.accentAlt;
+  const entries = input.commitments.flatMap((commitment, index) => {
+    if (commitment.kind !== "existing") {
+      return [];
+    }
+    const cell = AppointmentGeometry.getCellFromCommitment({
+      input,
+      commitment,
+      agreed: false,
+    });
+    return [{ commitment, cell, slotId: `commitments.${index}.label` }];
+  });
   return (
     <g>
-      {input.commitments
-        .filter(propEq("kind", "existing"))
-        .map((commitment) => {
-          const cell = AppointmentGeometry.getCellFromCommitment({
-            input,
-            commitment,
-            agreed: false,
-          });
-          return labelsOnly ? (
-            <PlannerBookingLabel
-              key={commitment.id}
-              label={commitment.label}
-              bookingId={commitment.id}
-              {...cell}
-              accent={tokens.color.accentAlt}
-            />
-          ) : (
-            <PlannerBooking
-              key={commitment.id}
-              commitment={commitment}
-              {...cell}
-              accent={tokens.color.accentAlt}
-              showLabel={false}
-            />
-          );
-        })}
+      {entries.map(({ commitment, cell, slotId }) => {
+        return labelsOnly ? (
+          <PlannerBookingLabel
+            key={commitment.id}
+            slotId={slotId}
+            bookingId={commitment.id}
+            {...cell}
+            accent={accentAlt}
+          />
+        ) : (
+          <PlannerBooking
+            key={commitment.id}
+            slotId={slotId}
+            commitment={commitment}
+            {...cell}
+            accent={accentAlt}
+            showLabel={false}
+          />
+        );
+      })}
     </g>
   );
 }

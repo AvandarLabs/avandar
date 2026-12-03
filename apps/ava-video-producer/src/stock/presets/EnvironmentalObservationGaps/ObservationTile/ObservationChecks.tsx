@@ -1,5 +1,4 @@
-import { Text } from "../../../graphics-common/Text";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { ObservationCheckPoint } from "./ObservationCheckPoint";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { makeObservationLayoutFromInput } from "../makeObservationLayoutFromInput";
@@ -26,26 +25,12 @@ export function ObservationChecks(options: Readonly<Props>): ReactNode {
     <>
       {options.checks.map((check, index) => {
         return options.frame >= 70 + index * 18 ? (
-          <g key={check.id}>
-            <SketchedShape
-              shape={{ kind: "circle", cx: check.x, cy: check.y, r: 5 }}
-              profile={options.tokens.sketch.shape}
-              data-point-check={check.id}
-              fill={options.tokens.color.highlight}
-              stroke={options.tokens.color.ground}
-              strokeWidth={options.scales.stroke(
-                options.tokens.stroke.hairline,
-              )}
-            />
-            <Text
-              x={check.x + 8}
-              y={check.y + 4}
-              role="data"
-              fill={options.tokens.color.highlight}
-            >
-              {check.key}
-            </Text>
-          </g>
+          <ObservationCheckPoint
+            key={check.id}
+            check={check}
+            tokens={options.tokens}
+            scales={options.scales}
+          />
         ) : undefined;
       })}
     </>

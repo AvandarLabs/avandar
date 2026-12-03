@@ -17,34 +17,6 @@ type Props = {
   accent: string;
   index: number;
 };
-/** Source block headings retain their identities beside the resulting rows. */
-export function BlockIdentity({
-  input,
-  frame,
-  accent,
-  index,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const color = [accent, tokens.color.accentAlt, tokens.color.highlight][index];
-  const poses = _createIdentityPoses({ input, index, frame, motion });
-  return (
-    <g data-output-block={input.blocks[index].id}>
-      {poses.map((pose, poseIndex) => {
-        return (
-          <BlockCaption
-            key={poseIndex}
-            {...pose}
-            heading={input.blocks[index].heading}
-            index={index}
-            showBlockNumbers={input.showBlockNumbers}
-            accent={color}
-          />
-        );
-      })}
-    </g>
-  );
-}
 /**
  * The heading over its source block, fading out, and beside its result row,
  * arriving last block first.
@@ -75,4 +47,34 @@ function _createIdentityPoses({
       opacity: motion.ramp(frame, departure, motion.scale(0.5)),
     },
   ];
+}
+
+/** Source block headings retain their identities beside the resulting rows. */
+export function BlockIdentity({
+  input,
+  frame,
+  accent,
+  index,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const color = [accent, tokens.color.accentAlt, tokens.color.highlight][index];
+  const poses = _createIdentityPoses({ input, index, frame, motion });
+  return (
+    <g data-output-block={input.blocks[index].id}>
+      {poses.map((pose, poseIndex) => {
+        return (
+          <BlockCaption
+            key={poseIndex}
+            {...pose}
+            poseKind={poseIndex === 0 ? "source" : "result"}
+            heading={input.blocks[index].heading}
+            index={index}
+            showBlockNumbers={input.showBlockNumbers}
+            accent={color}
+          />
+        );
+      })}
+    </g>
+  );
 }

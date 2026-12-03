@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createStockTextLayoutContract } from "../../contracts/stockTextLayout/createStockTextLayoutContract";
+import { getReferralConsentWithdrawalTextSlots } from "./getReferralConsentWithdrawalTextSlots/getReferralConsentWithdrawalTextSlots";
 import { controls } from "./ReferralConsentWithdrawal.controls";
 import { DEFAULT_INPUT, fixtures } from "./ReferralConsentWithdrawal.fixtures";
 import {
@@ -28,4 +30,8 @@ export const referralConsentWithdrawalContract = {
   defaultTextPaths: DEFAULT_TEXT_PATHS,
   bindingExamples,
   controls,
+  textLayout: createStockTextLayoutContract({
+    structuralSchema: inputSchema,
+    getSlots: getReferralConsentWithdrawalTextSlots,
+  }),
 } satisfies StockContract<Input>;

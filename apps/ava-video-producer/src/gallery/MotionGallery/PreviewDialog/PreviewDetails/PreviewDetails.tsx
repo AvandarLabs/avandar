@@ -8,11 +8,15 @@ import css from "./PreviewDetails.module.css";
 import { PreviewExportNotice } from "./PreviewExportNotice/PreviewExportNotice";
 import type { Props as PreviewProps } from "../PreviewDialogContent/PreviewDialogContent";
 import type { ReactNode } from "react";
+
 /**
  * Details, content editing, reference actions, and export status for one
  * motion.
  */
-export type Props = Omit<PreviewProps, "initialPlaying">;
+export type Props = Omit<PreviewProps, "initialPlaying"> & {
+  isFitReady?: boolean;
+};
+
 /** Presents the motion description, editable content, and reference actions. */
 export function PreviewDetails({
   preset,
@@ -24,10 +28,12 @@ export function PreviewDetails({
   notice,
   accent,
   background,
+  isFitReady = true,
 }: Readonly<Props>): ReactNode {
   const { exporting, exportStatus, canExport, download } = usePreviewDownload({
     preset,
     contentState,
+    isFitReady,
   });
   return (
     <div className={css.previewDetailsDialogDetails}>
@@ -46,15 +52,15 @@ export function PreviewDetails({
         <h3>Good for</h3>
         <p>{preset.useWhen}</p>
       </div>
-      <PreviewKeywords {...{ preset }} />
-      <PreviewCreativeDirection {...{ preset }} />
+      <PreviewKeywords preset={preset} />
+      <PreviewCreativeDirection preset={preset} />
       <PreviewReferenceActions
         {...{ contentState, preset, accent, background, onCopy, saved, onSave }}
       />
       <PreviewDownloadLinks
         {...{ preset, onCopy, download, exporting, contentState, canExport }}
       />
-      <PreviewExportNotice {...{ exportStatus, notice }} />
+      <PreviewExportNotice exportStatus={exportStatus} notice={notice} />
     </div>
   );
 }

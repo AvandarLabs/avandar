@@ -1,7 +1,8 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { RegistrationGrids } from "./RegistrationGrids";
+import { RegistrationLabels } from "./RegistrationLabels";
 import { RegistrationLedger } from "./RegistrationLedger";
 import { RegistrationPoints } from "./RegistrationPoints";
+import { useRegistrationTextSlots } from "./useRegistrationTextSlots";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./CoordinateFrameRegistration.schema";
 import type { ReactNode } from "react";
@@ -15,14 +16,13 @@ export function CoordinateFrameRegistration({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const slots = useRegistrationTextSlots(input);
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 34, 880, 16, 2],
-          [input.copy.before, 40, 78, 420, 14, 3],
-          [input.copy.after, 520, 78, 400, 14, 3],
-        ]}
+      <RegistrationLabels
+        slots={slots.filter((slot) => {
+          return slot.slotId.startsWith("copy.");
+        })}
       />
       <RegistrationGrids input={input} frame={frame} />
       <RegistrationPoints input={input} frame={frame} accent={accent} />

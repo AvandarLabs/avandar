@@ -1,10 +1,10 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Panel } from "../../graphics-common/Panel";
-import { Text } from "../../graphics-common/Text";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getMetricCounterTextSlots } from "../../presets/MetricCounter/getMetricCounterTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useChartTextSlots } from "../useChartTextSlots";
 import { getMetricCountFromFrame } from "./getMetricCountFromFrame";
 import { MetricBars } from "./MetricBars";
+import { MetricCaption } from "./MetricCaption";
 import { MetricFigure } from "./MetricFigure";
 import { MetricHeading } from "./MetricHeading";
 import type { Props } from "./MetricCounter.types";
@@ -16,7 +16,10 @@ export function MetricCounter({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const { atomic, textSlots } = useChartTextSlots(
+    input,
+    getMetricCounterTextSlots,
+  );
   const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -27,9 +30,11 @@ export function MetricCounter({
   });
   return (
     <g>
-      <MetricHeading {...{ accent }} />
+      <MetricHeading {...{ accent, textSlots }} />
       <Panel x={126} y={135} width={708} height={356}>
-        <MetricFigure {...{ input, frame, accent, color, motion, value }} />
+        <MetricFigure
+          {...{ input, frame, accent, color, motion, value, textSlots }}
+        />
         <MetricBars
           {...{
             input,
@@ -43,13 +48,7 @@ export function MetricCounter({
           }}
         />
       </Panel>
-      <Text role="secondary" x={480} y={550} anchor="middle">
-        {getStockDisplayCopyFromDescriptor({
-          descriptor:
-            LEGACY_DISPLAY_COPY["metric-counter"]
-              .aMeasuredArrivalFollowedByAReadingHold,
-        })}
-      </Text>
+      <MetricCaption textSlots={textSlots} />
     </g>
   );
 }

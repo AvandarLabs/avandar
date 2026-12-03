@@ -1,4 +1,5 @@
 import type { ResolvedVideoComponents } from "../../../videoTheme/videoTheme.types";
+import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { OrbitalSystemInput } from "../../presets/OrbitalSystem/OrbitalSystem.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -9,6 +10,7 @@ export type Props = GraphicProps & {
 };
 /** Rendering data shared within OrbitalSystem. */
 export type OrbitalCoreData = {
+  captionSlot: SingleLineTextSlot;
   accent: Props["accent"];
   style: ResolvedVideoComponents["OrbitalSystem"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;

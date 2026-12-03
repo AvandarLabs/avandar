@@ -4,21 +4,24 @@ import {
   VideoThemeSnapshots,
 } from "./VideoThemeSnapshots/VideoThemeSnapshots";
 import type { VideoThemeLibrary, VideoThemePatch } from "./videoTheme.types";
+
+type SnapshotFromThemeRequestOptions = {
+  library: VideoThemeLibrary;
+  id: string;
+  patch?: VideoThemePatch;
+  expectedTypographySignature?: string;
+};
+
 /**
  * The snapshot a server render takes from a saved theme id and an unsaved
  * patch, under the same draft rule as the gallery preview (see
  * `makeDraftThemeTargetFromLibrary`). A draft on a built-in theme renders as
- * the
- * unsaved theme saving would create, so an MP4 matches its preview.
+ * the unsaved theme saving would create, so an MP4 matches its preview.
  */
 export function makeSnapshotFromThemeRequest(
-  options: Readonly<{
-    library: VideoThemeLibrary;
-    id: string;
-    patch?: VideoThemePatch;
-  }>,
+  options: Readonly<SnapshotFromThemeRequestOptions>,
 ): VideoThemeSnapshot {
-  const { library, id, patch } = options;
+  const { library, id, patch, expectedTypographySignature } = options;
   // A present patch marks a draft, even an empty one: the gallery sends `{}`
   // when only another item's override changed. The patch stays in the
   // snapshot so `delivery.json` can record the draft, and an empty patch
@@ -33,5 +36,6 @@ export function makeSnapshotFromThemeRequest(
     library: target.library,
     themeId: target.themeId,
     patches,
+    expectedTypographySignature,
   });
 }

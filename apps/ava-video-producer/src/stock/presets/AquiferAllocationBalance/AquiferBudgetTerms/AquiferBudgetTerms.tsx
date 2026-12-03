@@ -56,11 +56,13 @@ type Props = {
 export function AquiferBudgetTerms({ terms }: Readonly<Props>): ReactNode {
   return (
     <>
-      {terms.map(({ owner, number, label, value }, index) => {
+      {terms.map(({ owner, number }, index) => {
         return (
           <AquiferBudgetTerm
             key={owner}
-            {...{ owner, number, index, label, value }}
+            owner={owner}
+            number={number}
+            index={index}
           />
         );
       })}

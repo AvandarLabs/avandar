@@ -1,5 +1,6 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BackoffGeometry } from "../BackoffGeometry";
 import { SlotText } from "./SlotText";
 import type { Input } from "../RetryBackoff.schema";
 import type { ReactNode } from "react";
@@ -14,26 +15,21 @@ export function BackoffLabel({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const attempt = input.attempts[index];
-  const slotX = 40 + index * 220;
   const isFinal = index === input.attempts.length - 1;
   return (
     <g>
       <rect
         data-attempt-label-slot={index}
-        x={slotX}
-        y={416}
-        width={190}
-        height={140}
+        {...BackoffGeometry.slot(index)}
         rx={scales.corner(tokens.corner.label)}
         fill={tokens.color.surface}
       />
       {input.showAttemptLabels ? (
-        <SlotText text={attempt.label} slotX={slotX} y={440} />
+        <SlotText text={attempt.label} slotId={`attempts.${index}.label`} />
       ) : undefined}
       <SlotText
+        slotId={`attempts.${index}.outcome`}
         text={input.outcomeLabels[attempt.outcome]}
-        slotX={slotX}
-        y={510}
         color={isFinal ? accent : tokens.color.textMuted}
       />
     </g>

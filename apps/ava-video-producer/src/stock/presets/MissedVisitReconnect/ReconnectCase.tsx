@@ -14,28 +14,27 @@ type Props = {
   accent: string;
 };
 /** Booking folds onto a calendar without moving the person through the door. */
-export function ReconnectCase({
-  item,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function ReconnectCase(props: Readonly<Props>): ReactNode {
+  const { item, index, frame, accent } = props;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const y = 160 + index * 48;
+  const rowProps = { item, index, y, frame, accent };
   return (
     <g
       data-case={item.id}
       data-outcome={item.outcome}
       opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
     >
-      <CaseHome item={item} y={y} />
-      <ReturningPerson {...{ item, index, y, frame, accent }} />
-      <ContactAttempt {...{ item, index, y, frame, accent }} />
-      <ReconnectBookingOutcome {...{ item, index, y, frame, accent }} />
+      <CaseHome item={item} index={index} y={y} />
+      <ReturningPerson {...rowProps} />
+      <ContactAttempt {...rowProps} />
+      <ReconnectBookingOutcome {...rowProps} />
       <ReconnectOutcomeMark
         outcome={item.outcome}
         x={395}
-        {...{ y, frame, accent }}
+        y={y}
+        frame={frame}
+        accent={accent}
       />
     </g>
   );

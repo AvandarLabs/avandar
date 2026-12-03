@@ -5,6 +5,7 @@ import { getContentColorFromValue } from "../../theme/getContentColorFromValue/g
 import { CardCompletion } from "./CardCompletion";
 import { CardContent } from "./CardContent";
 import { CardIcon } from "./CardIcon";
+import { getStaggerCardPosition } from "./getStaggerCardPosition";
 import {
   ARRIVE_AT,
   ARRIVE_STEP,
@@ -22,8 +23,7 @@ type Props = Drawing & {
 
 /** Renders the stagger card layer for StaggerCards. */
 export function StaggerCard(props: Readonly<Props>): ReactNode {
-  const x = 64 + (props.cardIndex % 3) * 284;
-  const y = 151 + Math.floor(props.cardIndex / 3) * 188;
+  const { x, y } = getStaggerCardPosition(props.cardIndex);
   const cardColor = getContentColorFromValue({
     value: props.card.color === LEGACY_ACCENT_HEX ? "accent" : props.card.color,
     options: { tokens: props.tokens, accent: props.accent },

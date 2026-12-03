@@ -1,31 +1,42 @@
-import { Text } from "../../graphics-common/Text";
+import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { HEADING_SIZE } from "./LineTrace.constants";
+import { ChartText } from "../ChartText";
 import type { Drawing } from "./LineTrace.types";
 import type { ReactNode } from "react";
 
 type Props = Drawing;
 
 /** Renders the chart grid layer for LineTrace. */
-export function ChartGrid(props: Readonly<Props>): ReactNode {
+export function ChartGrid({
+  textSlots,
+  input,
+  sketch,
+  color,
+  atomic,
+  shapes,
+  stroke,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="title" x={64} y={111} size={HEADING_SIZE}>
-        {props.input.heading}
-      </Text>
+      <ChartText role="title" slot={getChartSlot(textSlots, "heading")}>
+        {input.heading}
+      </ChartText>
       {[0, 25, 50, 75, 100].map((value) => {
         return (
           <g key={value}>
             <SketchedShape
               shape={{ kind: "path", d: `M121 ${458 - value * 3.1} H839` }}
-              profile={props.sketch.shape}
-              stroke={props.color.line}
-              strokeOpacity={props.atomic.opacity["60"]}
-              strokeWidth={props.shapes.stroke(props.stroke.hairline)}
+              profile={sketch.shape}
+              stroke={color.line}
+              strokeOpacity={atomic.opacity["60"]}
+              strokeWidth={shapes.stroke(stroke.hairline)}
             />
-            <Text role="pill" x={99} y={463 - value * 3.1} anchor="end">
+            <ChartText
+              role="pill"
+              slot={getChartSlot(textSlots, `ticks.${value}`)}
+            >
               {value}
-            </Text>
+            </ChartText>
           </g>
         );
       })}

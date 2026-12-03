@@ -4,7 +4,7 @@ import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SharedWorkshopBooking } from "../SharedWorkshopBooking";
 import { defaultInput } from "../SharedWorkshopBooking.fixtures";
 import { type Input } from "../SharedWorkshopBooking.schema";
@@ -92,24 +92,9 @@ function _assertClear({
 }
 
 function _textBounds(text: string): Bounds[] {
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: text,
-    name: "font-size",
-  });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: text,
-    name: "y",
-  });
-  return [...text.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)].map(
-    ([, attributes, words]) => {
-      baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
-      const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-      return {
-        left,
-        top: baseline - fontSize,
-        bottom: baseline + fontSize * 0.3,
-        right: left + getConservativeWidthFromText({ text: words, fontSize }),
-      };
+  return SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(text).map(
+    ({ left, top, bottom, right }) => {
+      return { left, top, bottom, right };
     },
   );
 }

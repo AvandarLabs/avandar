@@ -1,5 +1,4 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { StandardOutcome } from "../StandardOutcome";
@@ -23,7 +22,7 @@ export function RuleGate({ frame, accent, input }: Readonly<Props>): ReactNode {
         easing: motion.reveal.easing,
       })}
     >
-      <RuleLabel text={input.rule.label} />
+      <RuleLabel />
       <g data-standard-route="true">
         <SketchedShape
           shape={{ kind: "path", d: "M100 300 H880" }}
@@ -40,7 +39,7 @@ export function RuleGate({ frame, accent, input }: Readonly<Props>): ReactNode {
         strokeWidth={emphasis}
       />
       <SideLatch frame={frame} side={side} />
-      <StandardOutcome input={input} />
+      <StandardOutcome />
       {input.showStandardReference ? (
         <circle
           data-standard-reference="true"

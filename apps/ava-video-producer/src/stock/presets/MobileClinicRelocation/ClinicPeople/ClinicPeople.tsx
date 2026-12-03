@@ -25,11 +25,8 @@ function _buildBookingPath({
   return `M${x + 12} 418 V${laneY} H${laneX} V${160 + slotIndex * 44} H642`;
 }
 /** Each person remains present whether booked or explicitly unbooked. */
-export function ClinicPeople({
-  input,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function ClinicPeople(props: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
@@ -53,7 +50,9 @@ export function ClinicPeople({
               <BookingConnector
                 slotId={person.slotId}
                 path={_buildBookingPath({ x, personIndex: index, slotIndex })}
-                {...{ frame, index, accent }}
+                frame={frame}
+                index={index}
+                accent={accent}
               />
             ) : undefined}
             <PersonGlyph
@@ -62,7 +61,7 @@ export function ClinicPeople({
               size={25}
               color={person.slotId === null ? tokens.color.highlight : accent}
             />
-            <ClinicPersonLabel {...{ person, x, y }} />
+            <ClinicPersonLabel person={person} index={index} x={x} y={y} />
           </g>
         );
       })}

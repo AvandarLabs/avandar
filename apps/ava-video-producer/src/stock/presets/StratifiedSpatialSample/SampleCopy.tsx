@@ -1,53 +1,58 @@
-import { Text } from "../../graphics-common/Text";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SampleSummaryCount } from "./SampleSummaryCount";
+import { StratifiedCheckedLabel } from "./StratifiedCheckedLabel";
 import type { Input } from "./StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
-/** How long each aggregate quantity counts up from zero. */
+
 const COUNT_FRAMES = 28;
+const SUMMARY_COUNT_IDS = [
+  "counts.selected",
+  "counts.eligible",
+  "counts.unsampled",
+] as const;
+
 type Props = { input: Input; frame: number };
+
 /** Captions and aggregate quantities retain the eligible sampling frame. */
 export function SampleCopy({ input, frame }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const selectedCount = input.selectedSiteIds.length;
   const eligibleCount = input.sites.length;
+  const totals = [selectedCount, eligibleCount, eligibleCount - selectedCount];
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 36, 880, 18, 2],
-          [input.copy.selected, 40, 490, 290, 12, 3],
-          [input.copy.eligible, 350, 490, 290, 12, 3],
-          [input.copy.unsampled, 660, 490, 290, 12, 3],
-          [input.copy.unit, 40, 578, 880, 12, 1],
-        ]}
-      />
-      {[selectedCount, eligibleCount, eligibleCount - selectedCount].map(
-        (quantity, index) => {
-          const countAt = 108 + index * motion.stagger.list;
-          const displayedQuantity = motion.count(
-            frame,
-            countAt,
-            quantity,
-            motion.scale(COUNT_FRAMES),
-          );
-          return (
-            <g
-              key={index}
-              opacity={motion.ramp(
-                frame,
-                countAt,
-                motion.panel,
-                motion.reveal.easing,
-              )}
-            >
-              <Text x={40 + index * 310} y={552} role="question">
-                {displayedQuantity}
-              </Text>
-            </g>
-          );
-        },
-      )}
+      <g>
+        <StratifiedCheckedLabel slotId="copy.context" />
+        <StratifiedCheckedLabel slotId="copy.selected" />
+        <StratifiedCheckedLabel slotId="copy.eligible" />
+        <StratifiedCheckedLabel slotId="copy.unsampled" />
+        <StratifiedCheckedLabel slotId="copy.unit" />
+      </g>
+      {totals.map((quantity, index) => {
+        const countAt = 108 + index * motion.stagger.list;
+        const displayedQuantity = motion.count(
+          frame,
+          countAt,
+          quantity,
+          motion.scale(COUNT_FRAMES),
+        );
+        return (
+          <g
+            key={SUMMARY_COUNT_IDS[index]}
+            opacity={motion.ramp(
+              frame,
+              countAt,
+              motion.panel,
+              motion.reveal.easing,
+            )}
+          >
+            <SampleSummaryCount
+              slotId={SUMMARY_COUNT_IDS[index]}
+              displayedQuantity={displayedQuantity}
+            />
+          </g>
+        );
+      })}
     </g>
   );
 }

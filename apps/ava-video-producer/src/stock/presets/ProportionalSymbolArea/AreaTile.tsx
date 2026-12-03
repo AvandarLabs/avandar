@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getAreaSiteGeometry } from "./getAreaGeometry";
 import type { Input } from "./ProportionalSymbolArea.schema";
 import type { ReactNode } from "react";
 
@@ -94,11 +95,13 @@ export function AreaTile({
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { stroke, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const side = Math.sqrt(areaPerUnit),
-    columns = Math.ceil(Math.sqrt(site.value)),
-    rows = Math.ceil(site.value / columns);
-  const originX = 48 + site.x * 4,
-    originY = 148 + site.y * 4;
+  const {
+    side,
+    columns,
+    rows,
+    x: originX,
+    y: originY,
+  } = getAreaSiteGeometry(site, areaPerUnit);
   const points = _getAreaTilePoints({
     site,
     unitIndex,

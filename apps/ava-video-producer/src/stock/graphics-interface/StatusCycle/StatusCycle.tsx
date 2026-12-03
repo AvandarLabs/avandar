@@ -1,4 +1,6 @@
+import { useChartTextSlots } from "../../graphics-charts/useChartTextSlots";
 import { Panel } from "../../graphics-common/Panel";
+import { getStatusCycleTextSlots } from "../../presets/StatusCycle/getStatusCycleTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ActiveStateLabels } from "./ActiveStateLabels";
 import { getStatusProgressFromFrame } from "./getStatusProgressFromFrame";
@@ -14,7 +16,7 @@ import type { ReactNode } from "react";
 
 /** Renders the authored status study for StockGraphic at a given frame. */
 export function StatusCycle(props: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const scope = useChartTextSlots(props.input, getStatusCycleTextSlots);
   const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -25,7 +27,7 @@ export function StatusCycle(props: Readonly<Props>): ReactNode {
   });
   const drawing = {
     ...props,
-    atomic,
+    ...scope,
     color,
     stroke,
     sketch,

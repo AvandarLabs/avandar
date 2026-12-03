@@ -1,3 +1,5 @@
+import { getCodeWindowTitleSlot } from "../../presets/legacy/getCodeTextSlot";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CodeWindow } from "../CodeWindow";
 import { CodeFooter } from "./CodeFooter";
 import { CodeHighlight } from "./CodeHighlight";
@@ -10,8 +12,13 @@ type Props = FocusedCodeWindowData;
 
 /** Renders the focused code window layer for CodeFocus. */
 export function FocusedCodeWindow(options: Readonly<Props>): ReactNode {
+  const titleSlot = getCodeWindowTitleSlot({
+    item: "code-focus",
+    text: options.input.title,
+    theme: GraphicThemeHooks.useGraphicTheme(),
+  });
   return (
-    <CodeWindow title={options.input.title}>
+    <CodeWindow title={options.input.title} titleSlot={titleSlot}>
       {options.input.showHighlight ? (
         <CodeHighlight line={options.line} accent={options.accent} />
       ) : null}
