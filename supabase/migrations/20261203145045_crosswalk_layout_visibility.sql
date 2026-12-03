@@ -279,6 +279,11 @@ AS $function$
   join public.crosswalks__layouts l on l.crosswalk_id = c.id
   where
     wm.user_id = (select auth.uid ()) and
+    public.util__auth_user_meets_min_app_role (
+      wm.workspace_id,
+      'data_sources'::public.app_type,
+      'viewer'::public.role_level
+    ) and
     public.crosswalks__can_view_layout (l.id);
 $function$
 ;

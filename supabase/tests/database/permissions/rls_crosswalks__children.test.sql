@@ -25,7 +25,8 @@ values
   ('c2000001-0000-4000-8000-000000000001'::uuid, 'cw_children_owner@test.dev', 'authenticated', 'authenticated'),
   ('c2000002-0000-4000-8000-000000000002'::uuid, 'cw_children_viewer@test.dev', 'authenticated', 'authenticated'),
   ('c2000003-0000-4000-8000-000000000003'::uuid, 'cw_children_editor@test.dev', 'authenticated', 'authenticated'),
-  ('c2000004-0000-4000-8000-000000000004'::uuid, 'cw_children_outsider@test.dev', 'authenticated', 'authenticated')
+  ('c2000004-0000-4000-8000-000000000004'::uuid, 'cw_children_outsider@test.dev', 'authenticated', 'authenticated'),
+  ('c2000005-0000-4000-8000-000000000005'::uuid, 'cw_children_no_role@test.dev', 'authenticated', 'authenticated')
 on conflict (id) do nothing;
 
 insert into public.workspaces (id, owner_id, name, slug)
@@ -64,6 +65,11 @@ where
     when 'c2000002-0000-4000-8000-000000000002'::uuid then 'Global Viewer'
     else 'Global Editor'
   end;
+
+-- A member of the workspace with no role group, so no Data Sources role.
+insert into public.workspace_memberships (id, workspace_id, user_id)
+values ('c2200005-0000-4000-8000-000000000005'::uuid, 'c2100001-0000-4000-8000-000000000001'::uuid, 'c2000005-0000-4000-8000-000000000005'::uuid)
+on conflict (id) do nothing;
 
 -- Kings, Queens, and Bronx everyone in the workspace can see, and two
 -- restricted datasets that app roles do not reach.
@@ -153,7 +159,7 @@ begin
 end;
 $$;
 
-select plan (41);
+select plan (43);
 
 -- Reading.
 
@@ -337,9 +343,35 @@ select ok (
   'the visibility helpers run in signed-in users'' policies and not for anonymous callers'
 );
 
+-- 15.
+select is (
+  pg_temp.read_as (
+    'c2000005-0000-4000-8000-000000000005'::uuid,
+    $q$
+      select count(*)
+      from public.crosswalks__visible_layout_ids ()
+    $q$
+  ),
+  '0',
+  'a workspace member with no Data Sources role lists no visible layout ids'
+);
+
+-- 16.
+select is (
+  pg_temp.read_as (
+    'c2000002-0000-4000-8000-000000000002'::uuid,
+    $q$
+      select string_agg(id::text, ',' order by id)
+      from public.crosswalks__visible_layout_ids () as id
+    $q$
+  ),
+  'c2710001-0000-4000-8000-000000000001,c2710002-0000-4000-8000-000000000002,c2710004-0000-4000-8000-000000000004',
+  'a Data Sources viewer lists the layouts they can see'
+);
+
 -- Direct writes, refused by the missing grants whatever the role.
 
--- 15.
+-- 17.
 select throws_ok (
   $t8$
   set local role authenticated;
@@ -353,7 +385,7 @@ select throws_ok (
 );
 reset role;
 
--- 16.
+-- 18.
 select throws_ok (
   $t9$
   set local role authenticated;
@@ -366,7 +398,7 @@ select throws_ok (
 );
 reset role;
 
--- 17.
+-- 19.
 select throws_ok (
   $t10$
   set local role authenticated;
@@ -380,7 +412,7 @@ select throws_ok (
 );
 reset role;
 
--- 18.
+-- 20.
 select throws_ok (
   $t11$
   set local role authenticated;
@@ -395,7 +427,7 @@ reset role;
 
 -- Integrity, as the table owner.
 
--- 19.
+-- 21.
 select throws_ok (
   $t12$
   insert into public.crosswalks__layouts (workspace_id, crosswalk_id, signature, column_names, is_reference, status)
@@ -406,7 +438,7 @@ select throws_ok (
   'a crosswalk has at most one reference layout'
 );
 
--- 20.
+-- 22.
 select throws_ok (
   $t13$
   update public.crosswalks__layouts set status = 'review' where id = 'c2710001-0000-4000-8000-000000000001'::uuid;
@@ -416,7 +448,7 @@ select throws_ok (
   'the reference layout is always mapped'
 );
 
--- 21.
+-- 23.
 select throws_ok (
   $t14$
   insert into public.crosswalks__layouts (workspace_id, crosswalk_id, signature, column_names)
@@ -427,7 +459,7 @@ select throws_ok (
   'two layouts of one crosswalk cannot share a signature'
 );
 
--- 22.
+-- 24.
 select throws_ok (
   $t15$
   insert into public.crosswalks__layouts (workspace_id, crosswalk_id, signature, column_names)
@@ -438,7 +470,7 @@ select throws_ok (
   'a layout has at least one column'
 );
 
--- 23.
+-- 25.
 select throws_ok (
   $t16$
   insert into public.crosswalks__columns (workspace_id, crosswalk_id, name, position, data_type)
@@ -449,7 +481,7 @@ select throws_ok (
   'two columns of one crosswalk cannot share a name ignoring case'
 );
 
--- 24.
+-- 26.
 select throws_ok (
   $t17$
   insert into public.crosswalks__columns (workspace_id, crosswalk_id, name, position, data_type)
@@ -460,7 +492,7 @@ select throws_ok (
   'a column name is stored trimmed'
 );
 
--- 25.
+-- 27.
 select throws_ok (
   $t18$
   insert into public.crosswalks__columns (workspace_id, crosswalk_id, name, position, data_type)
@@ -471,7 +503,7 @@ select throws_ok (
   'a column needs a name'
 );
 
--- 26.
+-- 28.
 select throws_ok (
   $t19$
   insert into public.crosswalks__mappings (workspace_id, crosswalk_id, layout_id, column_id, fill)
@@ -482,7 +514,7 @@ select throws_ok (
   'a mapping cannot use another crosswalk''s layout'
 );
 
--- 27.
+-- 29.
 select throws_ok (
   $t20$
   insert into public.crosswalks__mappings (workspace_id, crosswalk_id, layout_id, column_id, fill)
@@ -493,7 +525,7 @@ select throws_ok (
   'a mapping cannot fill another crosswalk''s column'
 );
 
--- 28.
+-- 30.
 select throws_ok (
   $t21$
   insert into public.crosswalks__datasets (workspace_id, crosswalk_id, dataset_id, layout_id)
@@ -504,7 +536,7 @@ select throws_ok (
   'a dataset cannot join another crosswalk''s layout'
 );
 
--- 29.
+-- 31.
 select throws_ok (
   $t22$
   insert into public.crosswalks__mappings (workspace_id, crosswalk_id, layout_id, column_id, fill)
@@ -515,7 +547,7 @@ select throws_ok (
   'a layout fills a column at most once'
 );
 
--- 30.
+-- 32.
 select throws_ok (
   $t23$
   update public.crosswalks__mappings set confidence = 1.5 where id = 'c2740003-0000-4000-8000-000000000003'::uuid;
@@ -525,7 +557,7 @@ select throws_ok (
   'a confidence is between 0 and 1'
 );
 
--- 31.
+-- 33.
 select throws_ok (
   $t24$
   update public.crosswalks__mappings set fill = '[]'::jsonb where id = 'c2740003-0000-4000-8000-000000000003'::uuid;
@@ -535,7 +567,7 @@ select throws_ok (
   'a fill is an object'
 );
 
--- 32.
+-- 34.
 select throws_ok (
   $t25$
   insert into public.crosswalks__datasets (workspace_id, crosswalk_id, dataset_id, layout_id)
@@ -550,7 +582,7 @@ select throws_ok (
 
 delete from public.data_dictionaries__entries where id = 'c2600001-0000-4000-8000-000000000001'::uuid;
 
--- 33.
+-- 35.
 select is (
   (select entry_id from public.crosswalks__columns where id = 'c2720002-0000-4000-8000-000000000002'::uuid),
   null::uuid,
@@ -559,7 +591,7 @@ select is (
 
 delete from public.crosswalks__columns where id = 'c2720002-0000-4000-8000-000000000002'::uuid;
 
--- 34.
+-- 36.
 select is (
   (select count(*)::int from public.crosswalks__mappings where column_id = 'c2720002-0000-4000-8000-000000000002'::uuid),
   0,
@@ -568,7 +600,7 @@ select is (
 
 delete from public.crosswalks__layouts where id = 'c2710002-0000-4000-8000-000000000002'::uuid;
 
--- 35.
+-- 37.
 select is (
   (select count(*)::int from public.crosswalks__datasets where layout_id = 'c2710002-0000-4000-8000-000000000002'::uuid) +
   (select count(*)::int from public.crosswalks__mappings where layout_id = 'c2710002-0000-4000-8000-000000000002'::uuid),
@@ -578,7 +610,7 @@ select is (
 
 delete from public.datasets where id = 'c2450001-0000-4000-8000-000000000001'::uuid;
 
--- 36.
+-- 38.
 select is (
   (select count(*)::int from public.crosswalks__datasets where dataset_id = 'c2450001-0000-4000-8000-000000000001'::uuid),
   0,
@@ -587,7 +619,7 @@ select is (
 
 delete from public.crosswalks where id = 'c2700001-0000-4000-8000-000000000001'::uuid;
 
--- 37.
+-- 39.
 select is (
   (select count(*)::int from public.crosswalks__layouts where crosswalk_id = 'c2700001-0000-4000-8000-000000000001'::uuid) +
   (select count(*)::int from public.crosswalks__columns where crosswalk_id = 'c2700001-0000-4000-8000-000000000001'::uuid) +
@@ -599,16 +631,16 @@ select is (
 
 -- Shape.
 
--- 38.
+-- 40.
 select col_type_is ('public', 'crosswalks__layouts', 'status', 'public', 'crosswalks__layout_status', 'a layout''s status is the layout status enum');
 
--- 39.
+-- 41.
 select col_type_is ('public', 'crosswalks__mappings', 'reason', 'public', 'crosswalks__mapping_reason', 'a mapping''s reason is the mapping reason enum');
 
--- 40.
+-- 42.
 select has_index ('public', 'crosswalks__datasets', 'idx_crosswalks__datasets__dataset_id', 'deleting a dataset finds its memberships by index');
 
--- 41.
+-- 43.
 select has_index (
   'public',
   'crosswalks__datasets',

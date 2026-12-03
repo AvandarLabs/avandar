@@ -1036,7 +1036,11 @@ so that change needs no data migration.
   SELECT policy calls it per row; the mapping SELECT policy reads
   `layout_id in (select public.crosswalks__visible_layout_ids())`, a
   SECURITY DEFINER helper that applies the same test to every layout once
-  per query (both in `23.rls.crosswalks__layouts_and_mappings.sql`).
+  per query (both in `23.rls.crosswalks__layouts_and_mappings.sql`). The
+  helper is callable as an RPC, so it applies the policies' Data Sources
+  viewer gate itself, once per workspace membership: it lists layouts only
+  in workspaces where the caller holds that role, and a member without it
+  gets an empty set.
   `rpc_crosswalks__save` and `rpc_crosswalks__count_hidden_layouts` use it
   too. A viewer never reads the column names, signature, source columns, or
   fills of a dataset they cannot open. A layout shared with a dataset the
