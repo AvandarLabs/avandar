@@ -11,6 +11,15 @@ import type { SchemaMappingInput } from "../../presets/SchemaMapping/SchemaMappi
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: SchemaMappingInput };
+
+function useSchemaMappingLayout() {
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const left = getSchemaMappingPanelPosition({ index: 0, theme });
+  const right = getSchemaMappingPanelPosition({ index: 1, theme });
+  const { heading, caption } = getSchemaMappingStaticTextSlots(theme);
+  return { left, right, heading, caption };
+}
+
 /** Draws the bounded authored schema-mapping study at an explicit frame. */
 export function SchemaMapping({
   input,
@@ -55,12 +64,4 @@ export function SchemaMapping({
       </Text>
     </g>
   );
-}
-
-function useSchemaMappingLayout() {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const left = getSchemaMappingPanelPosition({ index: 0, theme });
-  const right = getSchemaMappingPanelPosition({ index: 1, theme });
-  const { heading, caption } = getSchemaMappingStaticTextSlots(theme);
-  return { left, right, heading, caption };
 }

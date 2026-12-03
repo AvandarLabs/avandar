@@ -14,6 +14,17 @@ import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: RadialNetworkInput };
 
+function useTextSlots(input: RadialNetworkInput) {
+  const resolved = GraphicThemeHooks.useGraphicTheme();
+  const semantic = GraphicThemeHooks.useGraphicTokens();
+  const textSlots = getRadialNetworkTextSlots({
+    input: input,
+    theme: { ...resolved, semantic },
+    canvas: { width: 960, height: 600 },
+  });
+  return textSlots;
+}
+
 /** Draws the bounded authored radial-network study at an explicit frame. */
 export function RadialNetwork({
   input,
@@ -56,15 +67,4 @@ export function RadialNetwork({
       </Caption>
     </g>
   );
-}
-
-function useTextSlots(input: RadialNetworkInput) {
-  const resolved = GraphicThemeHooks.useGraphicTheme();
-  const semantic = GraphicThemeHooks.useGraphicTokens();
-  const textSlots = getRadialNetworkTextSlots({
-    input: input,
-    theme: { ...resolved, semantic },
-    canvas: { width: 960, height: 600 },
-  });
-  return textSlots;
 }

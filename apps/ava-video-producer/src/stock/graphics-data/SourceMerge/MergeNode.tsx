@@ -11,6 +11,20 @@ type Props = Readonly<{
   frame: number;
   accent: string;
 }>;
+
+function useMergeNodeDrawing() {
+  const style = GraphicThemeHooks.useGraphicProps({
+    name: "SourceMerge",
+    props: {},
+  });
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { merge } = getSourceMergeStaticTextSlots(
+    GraphicThemeHooks.useGraphicTheme(),
+  );
+  return { style, color, sketch, shapes, merge };
+}
+
 /** The node where every source edge meets, with its glyph and label. */
 export function MergeNode({ frame, accent }: Props): ReactNode {
   const { style, color, sketch, shapes, merge } = useMergeNodeDrawing();
@@ -49,17 +63,4 @@ export function MergeNode({ frame, accent }: Props): ReactNode {
       </Text>
     </Arrive>
   );
-}
-
-function useMergeNodeDrawing() {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "SourceMerge",
-    props: {},
-  });
-  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const { merge } = getSourceMergeStaticTextSlots(
-    GraphicThemeHooks.useGraphicTheme(),
-  );
-  return { style, color, sketch, shapes, merge };
 }

@@ -26,6 +26,22 @@ type Props = Readonly<{
   color: string;
   showPackets: boolean;
 }>;
+
+function useSourceRowDrawing(source: Source, index: number) {
+  const style = GraphicThemeHooks.useGraphicProps({
+    name: "SourceMerge",
+    props: {},
+  });
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const { x, y, chip, name, kind } = getSourceMergeSourceLayout({
+    source,
+    index,
+    theme,
+  });
+  const from = { x: x + SOURCE_WIDTH, y: y + 43 };
+  return { style, x, y, chip, name, kind, from };
+}
+
 /**
  * One source: its edge into the merge node, packets, and its labelled panel.
  */
@@ -73,19 +89,4 @@ export function SourceRow({
       </Arrive>
     </g>
   );
-}
-
-function useSourceRowDrawing(source: Source, index: number) {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "SourceMerge",
-    props: {},
-  });
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const { x, y, chip, name, kind } = getSourceMergeSourceLayout({
-    source,
-    index,
-    theme,
-  });
-  const from = { x: x + SOURCE_WIDTH, y: y + 43 };
-  return { style, x, y, chip, name, kind, from };
 }

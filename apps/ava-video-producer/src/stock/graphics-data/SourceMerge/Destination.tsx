@@ -15,6 +15,21 @@ type Props = Readonly<{
   frame: number;
   accent: string;
 }>;
+
+function useDestinationDrawing(input: SourceMergeInput) {
+  const style = GraphicThemeHooks.useGraphicProps({
+    name: "SourceMerge",
+    props: {},
+  });
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const layout = getSourceMergeDestinationLayout({
+    destination: input.destination,
+    theme,
+  });
+  return { style, shapes, ...layout };
+}
+
 /** The destination panel the merged output lands in. */
 export function Destination({ input, frame, accent }: Props): ReactNode {
   const { style, shapes, x, center, bar, label, detail } =
@@ -59,18 +74,4 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
       </Panel>
     </Arrive>
   );
-}
-
-function useDestinationDrawing(input: SourceMergeInput) {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "SourceMerge",
-    props: {},
-  });
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const layout = getSourceMergeDestinationLayout({
-    destination: input.destination,
-    theme,
-  });
-  return { style, shapes, ...layout };
 }

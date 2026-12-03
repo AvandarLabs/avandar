@@ -219,6 +219,17 @@ function _getPolylines(shape: SketchShape): Polyline[] {
   }
 }
 
+function _getBounds(points: readonly StrokePoint[]): StockObstacleBox {
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
+  return {
+    xMin: Math.min(...xs),
+    xMax: Math.max(...xs),
+    yMin: Math.min(...ys),
+    yMax: Math.max(...ys),
+  };
+}
+
 /**
  * Returns the boxes a stroked shape paints, as edge boxes rather than a
  * filled region, so text enclosed by the shape is not an overlap. Curves are
@@ -235,15 +246,4 @@ export function getObstacleBoxesFromShape(
       ? [...edges, _getBounds(points)]
       : edges;
   });
-}
-
-function _getBounds(points: readonly StrokePoint[]): StockObstacleBox {
-  const xs = points.map((point) => point.x);
-  const ys = points.map((point) => point.y);
-  return {
-    xMin: Math.min(...xs),
-    xMax: Math.max(...xs),
-    yMin: Math.min(...ys),
-    yMax: Math.max(...ys),
-  };
 }

@@ -11,6 +11,17 @@ import type { OrbitalSystemInput } from "../../presets/OrbitalSystem/OrbitalSyst
 import type { Props } from "./OrbitalSystem.types";
 import type { ReactNode } from "react";
 
+function useTextSlots(input: OrbitalSystemInput) {
+  const resolved = GraphicThemeHooks.useGraphicTheme();
+  const semantic = GraphicThemeHooks.useGraphicTokens();
+  const textSlots = getOrbitalSystemTextSlots({
+    input: input,
+    theme: { ...resolved, semantic },
+    canvas: { width: 960, height: 600 },
+  });
+  return textSlots;
+}
+
 /** Renders OrbitalSystem within the authored stock graphics. */
 export function OrbitalSystem({
   input,
@@ -49,15 +60,4 @@ export function OrbitalSystem({
       />
     </g>
   );
-}
-
-function useTextSlots(input: OrbitalSystemInput) {
-  const resolved = GraphicThemeHooks.useGraphicTheme();
-  const semantic = GraphicThemeHooks.useGraphicTokens();
-  const textSlots = getOrbitalSystemTextSlots({
-    input: input,
-    theme: { ...resolved, semantic },
-    canvas: { width: 960, height: 600 },
-  });
-  return textSlots;
 }

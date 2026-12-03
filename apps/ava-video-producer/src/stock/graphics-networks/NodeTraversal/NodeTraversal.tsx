@@ -15,6 +15,17 @@ import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTravers
 import type { Props } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
+function useTextSlots(input: NodeTraversalInput) {
+  const resolved = GraphicThemeHooks.useGraphicTheme();
+  const semantic = GraphicThemeHooks.useGraphicTokens();
+  const textSlots = getNodeTraversalTextSlots({
+    input: input,
+    theme: { ...resolved, semantic },
+    canvas: { width: 960, height: 600 },
+  });
+  return textSlots;
+}
+
 /** Renders NodeTraversal within the authored stock graphics. */
 export function NodeTraversal({
   input,
@@ -59,15 +70,4 @@ export function NodeTraversal({
       <TraversalNodes {...drawing} />
     </g>
   );
-}
-
-function useTextSlots(input: NodeTraversalInput) {
-  const resolved = GraphicThemeHooks.useGraphicTheme();
-  const semantic = GraphicThemeHooks.useGraphicTokens();
-  const textSlots = getNodeTraversalTextSlots({
-    input: input,
-    theme: { ...resolved, semantic },
-    canvas: { width: 960, height: 600 },
-  });
-  return textSlots;
 }
