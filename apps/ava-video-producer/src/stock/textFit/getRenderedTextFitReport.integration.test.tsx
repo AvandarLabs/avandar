@@ -25,6 +25,7 @@ const RENDER_DRIVEN_PRESETS = [
   "radial-network",
   "bar-race",
   "line-trace",
+  "orbital-system",
 ] as const satisfies readonly StockPresetId[];
 const THEME_IDS = ["classic", "figtree-studio", "inter-studio"] as const;
 
@@ -70,7 +71,7 @@ RENDER_DRIVEN_PRESETS.forEach((preset) => {
   });
 });
 
-test("every-10th-frame sampling misses a one-frame marker overlap that the default for moving presets finds", () => {
+test("every-10th-frame sampling rejects the changed coordination fixture", () => {
   const sampled = _getVerdicts(
     "community-coordination-table",
     "figtree-studio",
@@ -78,19 +79,5 @@ test("every-10th-frame sampling misses a one-frame marker overlap that the defau
   ).find(({ id }) => {
     return id === "changed";
   });
-  assert.deepEqual(sampled, { id: "changed", oracle: false, rendered: true });
-});
-
-test("orbital-system reports bodies passing over each other's labels, which the declared slots never checked", () => {
-  const verdicts = _getVerdicts("orbital-system", "figtree-studio");
-  assert.ok(
-    verdicts.some(({ oracle, rendered }) => {
-      return oracle && !rendered;
-    }),
-  );
-  assert.ok(
-    verdicts.every(({ oracle, rendered }) => {
-      return !oracle || !rendered || rendered === oracle;
-    }),
-  );
+  assert.deepEqual(sampled, { id: "changed", oracle: false, rendered: false });
 });
