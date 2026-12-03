@@ -1,4 +1,4 @@
-import { ResultChecks } from "../grading/ResultChecks";
+import { ResultChecks } from "../../grading/ResultChecks";
 import {
   COUNTRY,
   gradeTotalOrSum,
@@ -10,11 +10,11 @@ import {
   NYC_COUNTIES,
   NYC_WHERE,
   US_STATE,
-} from "./covidQuestionHelpers";
-import { CovidTruthSql as Sql } from "./covidTruthSql";
-import type { EvalQuestion, GradeContext } from "../EvalQuestion";
-import type { TruthRowSpec } from "../grading/ResultChecks";
-import type { Verdict } from "../grading/ResultMatchers";
+} from "../covidQuestionHelpers";
+import { CovidTruthSql as Sql } from "../covidTruthSql";
+import type { EvalQuestion, GradeContext } from "../../EvalQuestion";
+import type { TruthRowSpec } from "../../grading/ResultChecks";
+import type { Verdict } from "../../grading/ResultMatchers";
 
 /** Overview of a state: monthly deaths or cases, or the totals. */
 function _gradeStateOverview(context: GradeContext): Verdict {

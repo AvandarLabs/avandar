@@ -3,9 +3,9 @@ import {
   matchNamedTruthRows,
   MONTH_SERIES,
   US_STATE,
-} from "./covidQuestionHelpers";
-import { CovidTruthSql as Sql } from "./covidTruthSql";
-import type { EvalQuestion } from "../EvalQuestion";
+} from "../covidQuestionHelpers";
+import { CovidTruthSql as Sql } from "../covidTruthSql";
+import type { EvalQuestion } from "../../EvalQuestion";
 
 const TEXAS_2022 = `${US_STATE} = 'Texas' AND year("date") = 2022`;
 
