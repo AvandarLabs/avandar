@@ -1,12 +1,10 @@
 import { BASIC_QUESTIONS } from "./covidBasicQuestions";
 import { DASHBOARD_QUESTIONS } from "./covidDashboardQuestions";
+import { FOLLOW_UP_QUESTIONS } from "./covidFollowUpQuestions";
 import { HARD_QUESTIONS } from "./covidHardQuestions";
 import { INTERMEDIATE_QUESTIONS } from "./covidIntermediateQuestions";
 import { MENTION_QUESTIONS } from "./covidMentionQuestions";
-import {
-  FOLLOW_UP_QUESTIONS,
-  NON_TECHNICAL_QUESTIONS,
-} from "./covidNonTechnicalQuestions";
+import { NON_TECHNICAL_QUESTIONS } from "./covidNonTechnicalQuestions";
 import { PAGE_QUESTIONS } from "./covidPageQuestions";
 import { SCHEMA_QUESTIONS } from "./covidSchemaQuestions";
 import { createTryAgainQuestions } from "./covidTryAgainQuestions";
