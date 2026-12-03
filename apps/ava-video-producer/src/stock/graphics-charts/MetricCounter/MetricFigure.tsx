@@ -1,10 +1,8 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
-import { Pill } from "../../graphics-common/Pill";
 import { Text } from "../../graphics-common/Text";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getMetricCounterValueSlot } from "../../presets/MetricCounter/getMetricCounterTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { FIGURE_SIZE, PILL_AT } from "./MetricCounter.constants";
+import { MetricSamplePill } from "./MetricSamplePill";
+import { MetricValue } from "./MetricValue";
 import type { MetricFigureData } from "./MetricCounter.types";
 import type { ReactNode } from "react";
 
@@ -19,7 +17,6 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
   const labelTop =
     135 +
     (theme.components.Panel.strokeWidth * theme.semantic.stroke.scale) / 2;
-  const unit = options.input.unit;
   // Every legal counter state is a witness, not only the sampled frames.
   const { envelopeTexts } = getMetricCounterValueSlot({
     input: options.input,
@@ -42,48 +39,12 @@ export function MetricFigure(options: Readonly<Props>): ReactNode {
       >
         {options.input.label}
       </Text>
-      <Text
-        role="figure"
-        x={165}
-        y={301}
-        size={FIGURE_SIZE}
-        fit={{
-          slotId: "value",
-          fieldPath: ["value"],
-          width: 624,
-          envelopeTexts,
-          bounds: { x: 165, y: 200, width: 624, height: 126 },
-          classicReference: { fontId: "arial", fontSize: 103 },
-          classicValidation: {
-            policy: "target",
-            text: `${options.input.value.toLocaleString("en-US")}${unit}`,
-          },
-          unsupportedGeometry: roughness,
-        }}
-      >
-        {`${options.value.toLocaleString("en-US")}${unit}`}
-      </Text>
-      <g
-        opacity={options.motion.ramp(
-          options.frame,
-          PILL_AT,
-          options.motion.sheet,
-        )}
-      >
-        <Pill
-          fit={{
-            slotId: "displayCopy.sampleTotal",
-            fieldPath: ["displayCopy", "sampleTotal"],
-          }}
-          x={170}
-          y={326}
-          width={173}
-          text={getStockDisplayCopyFromDescriptor({
-            descriptor: LEGACY_DISPLAY_COPY["metric-counter"].sampleTotal,
-          })}
-          color={options.accent}
-        />
-      </g>
+      <MetricValue
+        options={options}
+        envelopeTexts={envelopeTexts}
+        roughness={roughness}
+      />
+      <MetricSamplePill options={options} />
     </>
   );
 }

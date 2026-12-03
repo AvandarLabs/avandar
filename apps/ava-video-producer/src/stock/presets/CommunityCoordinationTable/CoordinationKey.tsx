@@ -24,22 +24,12 @@ type Props = {
 
 const ITEM = "community-coordination-table";
 
-/**
- * Renders one coordination key or token ordinal centred at its point,
- * preserving exact Classic SVG attributes on legacy themes.
- */
-export function CoordinationKey({
-  text,
-  x,
-  y,
-  fill,
-  dataAttribute,
-  dataValue,
-  fit,
-}: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const collector = useTextFitCollector();
+function _getCoordinationSlot(
+  props: Readonly<Props>,
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
+  collector: ReturnType<typeof useTextFitCollector>,
+) {
+  const { text, x, y, fit } = props;
   const base = getStockRawSlot(theme, {
     item: collector?.item ?? ITEM,
     slotId: fit.slotId ?? "key",
@@ -54,10 +44,22 @@ export function CoordinationKey({
   if (!fit.container) {
     throw new Error(`${fit.slotId}: a coordination key needs a container`);
   }
-  const slotWithGeometry = {
+  return {
     ...withContainer(base, fit.container),
     unsupportedGeometry: fit.unsupportedGeometry,
   };
+}
+
+/**
+ * Renders one coordination key or token ordinal centred at its point,
+ * preserving exact Classic SVG attributes on legacy themes.
+ */
+export function CoordinationKey(props: Readonly<Props>): ReactNode {
+  const { text, x, y, fill, dataAttribute, dataValue } = props;
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const data = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const collector = useTextFitCollector();
+  const slotWithGeometry = _getCoordinationSlot(props, theme, collector);
   const measured = collector
     ? collector.report(slotWithGeometry)
     : getStockTextLayoutFromSlot(slotWithGeometry);
@@ -87,15 +89,6 @@ export function CoordinationKey({
       />
     );
   }
-  return (
-    <ClassicCoordinationKey
-      text={text}
-      x={x}
-      y={y}
-      fill={fill}
-      dataAttribute={dataAttribute}
-      dataValue={dataValue}
-      data={data}
-    />
-  );
+  const classicProps = { text, x, y, fill, dataAttribute, dataValue, data };
+  return <ClassicCoordinationKey {...classicProps} />;
 }

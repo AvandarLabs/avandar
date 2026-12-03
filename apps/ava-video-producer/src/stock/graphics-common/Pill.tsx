@@ -38,20 +38,13 @@ function _getCheckedPillSlot(
     : undefined;
 }
 
-/** A themed pill-shaped tag in the caller's colour and width. */
-export function Pill({
-  x,
-  y,
-  text,
-  color,
-  width,
-  alignment,
-  slotContext,
-  fit,
-}: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
-  const collector = useTextFitCollector();
-  const slot = getPillTextSlot({
+function _getPillSlot(
+  props: Readonly<Props>,
+  theme: ReturnType<typeof GraphicThemeHooks.useGraphicTheme>,
+  collector: ReturnType<typeof useTextFitCollector>,
+) {
+  const { x, y, text, width, alignment, fit } = props;
+  return getPillTextSlot({
     theme,
     x,
     y,
@@ -67,6 +60,28 @@ export function Pill({
         }
       : undefined,
   });
+}
+
+function _getReportedSlot(
+  slot: SingleLineTextSlot,
+  fit: Props["fit"],
+  text: string,
+  item: string,
+): SingleLineTextSlot {
+  return {
+    ...slot,
+    item,
+    slotId: fit?.slotId ?? `text.graphic.pill:${text}`,
+    fieldPath: fit?.fieldPath ?? [],
+  };
+}
+
+/** A themed pill-shaped tag in the caller's colour and width. */
+export function Pill(props: Readonly<Props>): ReactNode {
+  const { x, y, text, color, width, slotContext, fit } = props;
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const slot = _getPillSlot(props, theme, collector);
   const isCollecting = collector !== undefined && slotContext === undefined;
   const checkedSlot = isCollecting
     ? undefined
@@ -90,14 +105,7 @@ export function Pill({
         strokeOpacity={pill.strokeAlpha}
       />
       {isCollecting ? (
-        <TextFitSlot
-          slot={{
-            ...slot,
-            item: collector.item,
-            slotId: fit?.slotId ?? `text.graphic.pill:${text}`,
-            fieldPath: fit?.fieldPath ?? [],
-          }}
-        />
+        <TextFitSlot slot={_getReportedSlot(slot, fit, text, collector.item)} />
       ) : null}
       <Text
         role="pill"

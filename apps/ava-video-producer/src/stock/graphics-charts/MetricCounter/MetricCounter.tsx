@@ -1,11 +1,9 @@
-import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Panel } from "../../graphics-common/Panel";
-import { Text } from "../../graphics-common/Text";
-import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMetricCountFromFrame } from "./getMetricCountFromFrame";
 import { MetricBars } from "./MetricBars";
 import { MetricFigure } from "./MetricFigure";
+import { MetricFooter } from "./MetricFooter";
 import { MetricHeading } from "./MetricHeading";
 import type { Props } from "./MetricCounter.types";
 import type { ReactNode } from "react";
@@ -43,23 +41,7 @@ export function MetricCounter({
           }}
         />
       </Panel>
-      <Text
-        role="secondary"
-        x={480}
-        y={550}
-        anchor="middle"
-        fit={{
-          slotId: "displayCopy.aMeasuredArrivalFollowedByAReadingHold",
-          fieldPath: ["displayCopy", "aMeasuredArrivalFollowedByAReadingHold"],
-          bounds: { x: 64, y: 491, width: 832, height: 109 },
-        }}
-      >
-        {getStockDisplayCopyFromDescriptor({
-          descriptor:
-            LEGACY_DISPLAY_COPY["metric-counter"]
-              .aMeasuredArrivalFollowedByAReadingHold,
-        })}
-      </Text>
+      <MetricFooter />
     </g>
   );
 }
