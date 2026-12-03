@@ -336,7 +336,14 @@ function _getSqlColumnsByDatasetId(
     return "all";
   }
   const tokens = getSqlTokens(rawSql);
-  if (_selectListHasStar(tokens)) {
+  // A `NATURAL` join matches on every column its two sides share, and the
+  // SQL names none of them, so like `*` it reads columns no name reveals.
+  if (
+    _selectListHasStar(tokens) ||
+    tokens.some((token) => {
+      return isKeywordToken({ token, keywords: "NATURAL" });
+    })
+  ) {
     return Object.fromEntries(
       sqlDatasetIds.map((datasetId) => {
         return [datasetId, "all"];
@@ -368,8 +375,8 @@ function _getCombinedColumnSet(
  * The columns each dataset relation must hold for this query.
  *
  * Concept contributors are read from attribute mappings. SQL names are read
- * from an explicit select list. `SELECT *`, unreadable SQL, and a dataset
- * with no attributed names fail wide to `"all"`.
+ * from an explicit select list. `SELECT *`, unreadable SQL, a `NATURAL` join,
+ * and a dataset with no attributed names fail wide to `"all"`.
  */
 export function getNeededColumnsFromQuery(
   options: Readonly<{

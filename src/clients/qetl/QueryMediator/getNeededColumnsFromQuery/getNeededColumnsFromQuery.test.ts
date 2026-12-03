@@ -14,6 +14,7 @@ const B_DATASET_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb" as Dataset.Id;
 const A_TABLE = `"${DATASET_ID}"`;
 const B_TABLE = `"${B_DATASET_ID}"`;
 const CONCEPT_TABLE = `"concept_${CONCEPT_ID}"`;
+const BOTH_DATASETS_ALL = { [DATASET_ID]: "all", [B_DATASET_ID]: "all" };
 
 const AGE_COLUMN: Extract<ConceptAttributeColumn, { kind: "dataset_column" }> =
   {
@@ -245,6 +246,27 @@ describe("getNeededColumnsFromQuery", () => {
             `ON ${CONCEPT_TABLE}."external_id" = ${A_TABLE}."id"`,
         ),
       ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "zone"] });
+    });
+  });
+
+  describe("NATURAL joins", () => {
+    it("widens both datasets joined by NATURAL JOIN", () => {
+      expect(
+        _getTwoDatasetNeededColumns(
+          `SELECT ${A_TABLE}."x", ${B_TABLE}."y" FROM ${A_TABLE} ` +
+            `NATURAL JOIN ${B_TABLE}`,
+        ),
+      ).toEqual(BOTH_DATASETS_ALL);
+    });
+
+    it("widens a dataset NATURAL JOINed to a concept view", () => {
+      expect(
+        getNeededColumnsFromQuery({
+          rawSql: `SELECT "x" FROM ${A_TABLE} NATURAL JOIN ${CONCEPT_TABLE}`,
+          datasetIds: [DATASET_ID],
+          conceptRelations: [],
+        }),
+      ).toEqual({ [DATASET_ID]: "all" });
     });
   });
 });
