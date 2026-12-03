@@ -2,6 +2,7 @@ import { Stack } from "@mantine/core";
 import { NestedArraysBlock } from "../NestedArraysBlock";
 import { ObjectArrayBlock } from "../ObjectArrayBlock/ObjectArrayBlock";
 import { PrimitiveFieldValueArrayBlock } from "../PrimitiveFieldValueArrayBlock";
+import type { NestedArrayItem } from "../../ObjectArrayRenderOptions.types";
 import type {
   DescribableObject,
   GenericRootData,
@@ -13,27 +14,31 @@ import type {
 } from "../../ObjectDescriptionList.types";
 
 /**
- * Mixed array elements split by value kind for `DescribableValueArrayContent`.
+ * Array elements partitioned by value kind for `DescribableValueArrayContent`,
+ * preserving the caller's element type `T` on each branch.
  */
 export type PartitionedDescribableValues<T> = {
-  primitiveValues: readonly PrimitiveValue[];
-  describableObjects: readonly DescribableObject[];
-  describableValueArrays: ReadonlyArray<readonly T[]>;
+  primitiveValues: ReadonlyArray<T & PrimitiveValue>;
+  describableObjects: ReadonlyArray<T & DescribableObject>;
+  describableValueArrays: ReadonlyArray<ReadonlyArray<NestedArrayItem<T>>>;
 };
 
 /**
  * Narrowed render options forwarded to each `DescribableValueArrayContent`
- * block.
+ * section, keeping primitive callback input types and variant discriminants.
  */
 export type ArrayContentRenderOptions<T, RootData extends GenericRootData> = {
-  parentPrimitiveRenderOptions: Partial<
-    PrimitiveValueRenderOptions<unknown, RootData>
+  primitiveRenderOptions: Partial<
+    PrimitiveValueRenderOptions<T & PrimitiveValue, RootData>
   >;
-  objectArrayRenderOptions: ObjectArrayRenderOptions<
-    DescribableObject,
+  objectArrayRenderOptions?: ObjectArrayRenderOptions<
+    T & DescribableObject,
     RootData
   >;
-  nestedArrayRenderOptions: NestedArrayRenderOptions<T, RootData>;
+  nestedArrayRenderOptions?: NestedArrayRenderOptions<
+    NestedArrayItem<T>,
+    RootData
+  >;
 };
 
 type Props<T, RootData extends GenericRootData> = {
@@ -61,22 +66,26 @@ export function DescribableValueArraySections<
         values={partitioned.primitiveValues}
         maxItemsCount={maxItemsCount}
         rootData={rootData}
-        {...renderOptions.parentPrimitiveRenderOptions}
+        {...renderOptions.primitiveRenderOptions}
       />
-      <ObjectArrayBlock
-        values={partitioned.describableObjects}
-        maxItemsCount={maxItemsCount}
-        rootData={rootData}
-        onSubmitChange={onSubmitChange}
-        {...renderOptions.objectArrayRenderOptions}
-      />
-      <NestedArraysBlock
-        values={partitioned.describableValueArrays}
-        maxItemsCount={maxItemsCount}
-        rootData={rootData}
-        onSubmitChange={onSubmitChange}
-        {...renderOptions.nestedArrayRenderOptions}
-      />
+      {renderOptions.objectArrayRenderOptions ? (
+        <ObjectArrayBlock<T & DescribableObject, RootData>
+          values={partitioned.describableObjects}
+          maxItemsCount={maxItemsCount}
+          rootData={rootData}
+          onSubmitChange={onSubmitChange}
+          {...renderOptions.objectArrayRenderOptions}
+        />
+      ) : null}
+      {renderOptions.nestedArrayRenderOptions ? (
+        <NestedArraysBlock
+          values={partitioned.describableValueArrays}
+          maxItemsCount={maxItemsCount}
+          rootData={rootData}
+          onSubmitChange={onSubmitChange}
+          {...renderOptions.nestedArrayRenderOptions}
+        />
+      ) : null}
     </Stack>
   );
 }

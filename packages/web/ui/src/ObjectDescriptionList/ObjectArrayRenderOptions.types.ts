@@ -140,35 +140,49 @@ export type BaseDescribableValueArrayRenderOptions<
   maxItemsCount?: number;
 };
 
-/** Primitive render options shared across every describable-array variant. */
-export type SharedArrayPrimitiveRenderOptions<
+/** Element type of any nested array members inside element type `T`. */
+export type NestedArrayItem<T> =
+  Extract<T, readonly unknown[]> extends ReadonlyArray<infer Item>
+    ? Item
+    : never;
+
+/** Variant-specific render options selected from the array element type `T`. */
+export type ArrayVariantRenderOptions<T, RootData extends GenericRootData> = [
+  T,
+] extends [DescribableObject]
+  ? ObjectArrayRenderOptions<T, RootData>
+  : [T] extends [ReadonlyArray<infer NestedItem>]
+    ? NestedArrayRenderOptions<NestedItem, RootData>
+    : [T] extends [PrimitiveValue]
+      ? PrimitiveValueRenderOptions<T, RootData>
+      : PrimitiveValueRenderOptions<unknown, RootData>;
+
+/**
+ * Union of the non-primitive array render option branches (object array,
+ * nested array, or general mixed-array primitive options).
+ */
+export type NonPrimitiveArrayVariantOptions<
+  T,
   RootData extends GenericRootData,
-> = Omit<
-  PrimitiveValueRenderOptions<unknown, RootData>,
-  "renderValue" | "renderEditableValue"
-> & {
-  renderValue?: (
-    value: never,
-    rootData: RootData,
-    parentObject: DescribableObject | undefined,
-  ) => ReactNode;
-  renderEditableValue?: (
-    value: never,
-    rootData: RootData,
-    parentObject: DescribableObject | undefined,
-  ) => ReactNode;
-};
+> =
+  | ObjectArrayRenderOptions<T & DescribableObject, RootData>
+  | NestedArrayRenderOptions<NestedArrayItem<T>, RootData>
+  | PrimitiveValueRenderOptions<unknown, RootData>;
+
+/**
+ * Union of every concrete variant branch `ArrayVariantRenderOptions` can
+ * select for element type `T`, preserving variant fields and callback inputs.
+ */
+export type DescribableArrayVariantOptions<
+  T,
+  RootData extends GenericRootData,
+> =
+  | NonPrimitiveArrayVariantOptions<T, RootData>
+  | PrimitiveValueRenderOptions<T & PrimitiveValue, RootData>;
 
 /** Options for how to render an array of values. */
 export type DescribableValueArrayRenderOptions<
   T,
   RootData extends GenericRootData,
 > = BaseDescribableValueArrayRenderOptions<T, RootData> &
-  SharedArrayPrimitiveRenderOptions<RootData> &
-  ([T] extends [DescribableObject]
-    ? ObjectArrayRenderOptions<T, RootData>
-    : [T] extends [readonly unknown[]]
-      ? NestedArrayRenderOptions<T, RootData>
-      : [T] extends [PrimitiveValue]
-        ? PrimitiveValueRenderOptions<T, RootData>
-        : PrimitiveValueRenderOptions<unknown, RootData>);
+  ArrayVariantRenderOptions<T, RootData>;

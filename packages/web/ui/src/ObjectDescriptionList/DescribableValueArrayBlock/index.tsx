@@ -8,11 +8,8 @@ import {
   isStringOrNumber,
 } from "../guards";
 import { DescribableValueArrayContent } from "./DescribableValueArrayContent/DescribableValueArrayContent";
-import {
-  buildNestedArrayRenderOptions,
-  buildObjectArrayRenderOptions,
-  buildParentPrimitiveRenderOptions,
-} from "./narrowArrayRenderOptions";
+import { narrowArrayRenderOptions } from "./narrowArrayRenderOptions";
+import type { NestedArrayItem } from "../ObjectArrayRenderOptions.types";
 import type {
   DescribableObject,
   DescribableValueArrayRenderOptions,
@@ -20,10 +17,7 @@ import type {
   GetChildObjects,
   PrimitiveValue,
 } from "../ObjectDescriptionList.types";
-import type {
-  ArrayContentRenderOptions,
-  PartitionedDescribableValues,
-} from "./DescribableValueArrayContent/DescribableValueArraySections";
+import type { PartitionedDescribableValues } from "./DescribableValueArrayContent/DescribableValueArraySections";
 
 type Props<T, RootData extends GenericRootData> = {
   data: readonly T[];
@@ -34,52 +28,29 @@ type Props<T, RootData extends GenericRootData> = {
 } & DescribableValueArrayRenderOptions<T, RootData>;
 export type { Props as DescribableValueArrayBlockProps };
 
-type ArrayRestRenderOptions<T, RootData extends GenericRootData> = Omit<
-  Props<T, RootData>,
-  | "data"
-  | "rootData"
-  | "onSubmitChange"
-  | "renderEmptyArray"
-  | "renderArray"
-  | "maxHeight"
-  | "maxItemsCount"
->;
+function _isTypedNestedArray<T>(
+  value: T,
+): value is T & ReadonlyArray<NestedArrayItem<T>> {
+  return isDescribableValueArray(value);
+}
 
 function _partitionDescribableValues<T>(
   data: readonly T[],
 ): PartitionedDescribableValues<T> {
-  const describableObjects: DescribableObject[] = [];
-  const describableValueArrays: Array<readonly T[]> = [];
-  const primitiveValues: PrimitiveValue[] = [];
+  const describableObjects: Array<T & DescribableObject> = [];
+  const describableValueArrays: Array<ReadonlyArray<NestedArrayItem<T>>> = [];
+  const primitiveValues: Array<T & PrimitiveValue> = [];
   data.forEach((item) => {
     if (isPrimitiveDescribableValue(item)) {
       primitiveValues.push(item);
-    } else if (isDescribableValueArray(item)) {
-      describableValueArrays.push(item as readonly T[]);
+    } else if (_isTypedNestedArray(item)) {
+      describableValueArrays.push(item);
       // Ignore non-plain objects (Maps, Sets, class instances) for now.
     } else if (isDescribableObject(item)) {
       describableObjects.push(item);
     }
   });
   return { describableObjects, describableValueArrays, primitiveValues };
-}
-
-function _buildArrayContentRenderOptions<T, RootData extends GenericRootData>(
-  moreRenderOptions: Readonly<ArrayRestRenderOptions<T, RootData>>,
-): ArrayContentRenderOptions<T, RootData> {
-  const parentPrimitiveRenderOptions =
-    buildParentPrimitiveRenderOptions<RootData>(moreRenderOptions);
-  return {
-    parentPrimitiveRenderOptions,
-    objectArrayRenderOptions: buildObjectArrayRenderOptions(
-      parentPrimitiveRenderOptions,
-      moreRenderOptions,
-    ),
-    nestedArrayRenderOptions: buildNestedArrayRenderOptions<T, RootData>(
-      parentPrimitiveRenderOptions,
-      moreRenderOptions,
-    ),
-  };
 }
 
 /**
@@ -118,12 +89,13 @@ export function DescribableValueArrayBlock<
   return (
     <DescribableValueArrayContent
       partitioned={partitioned}
-      renderOptions={_buildArrayContentRenderOptions<T, RootData>(
+      renderOptions={narrowArrayRenderOptions<T, RootData>({
         moreRenderOptions,
-      )}
+        partitioned,
+      })}
       maxItemsCount={maxItemsCount}
       maxHeight={maxHeight}
-      customRenderedArray={renderArray?.(data as readonly T[], rootData)}
+      customRenderedArray={renderArray?.(data, rootData)}
       rootData={rootData}
       onSubmitChange={onSubmitChange}
     />
