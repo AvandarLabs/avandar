@@ -3618,7 +3618,15 @@ export type Database = {
         Returns: undefined
       }
       crosswalks__get_preserved_layout_ids: {
-        Args: { p_crosswalk_id: string; p_layouts: Json }
+        Args: {
+          p_crosswalk_id: string
+          p_layouts: Json
+          p_unreadable_dataset_ids: string[]
+        }
+        Returns: string[]
+      }
+      crosswalks__get_unreadable_dataset_ids: {
+        Args: { p_crosswalk_id: string }
         Returns: string[]
       }
       crosswalks__has_unreadable_members: {
@@ -3670,7 +3678,7 @@ export type Database = {
         Args: {
           p_crosswalk_id: string
           p_datasets: Json
-          p_preserved_layout_ids: string[]
+          p_unreadable_dataset_ids: string[]
           p_workspace_id: string
         }
         Returns: undefined

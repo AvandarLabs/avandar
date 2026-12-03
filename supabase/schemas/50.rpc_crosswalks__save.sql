@@ -12,11 +12,13 @@
  * Columns, layouts, and mappings are upserted by id, and the ones left out
  * are deleted (a layout only after the memberships are written). A null set
  * is refused, never read as empty. Memberships are upserted by dataset, and
- * one left out is deleted only when the caller can view its dataset, so a
- * save never removes a dataset the caller cannot see. For the same reason,
- * a layout left out that still holds such a dataset is kept as stored, with
- * its mappings, and a change it depends on (the reference, a column it
- * fills, an entry its code lists belong to) is refused.
+ * one left out is deleted only when the caller could view its dataset when
+ * the save began and still can, so a save never removes a dataset the
+ * caller cannot see. For the same reason, a layout left out that still
+ * holds such a dataset is kept as stored, with its mappings, and a change
+ * it depends on (the reference, a column it fills, an entry its code lists
+ * belong to) is refused. A dataset the caller can view leaves a kept layout
+ * like any other.
  *
  * @param p_crosswalk_id The crosswalk whose contents are replaced.
  * @param p_settings `{ name, description, codes_output_as,
@@ -44,13 +46,15 @@ set
   search_path = '' as $$
 declare
   v_workspace_id uuid;
+  v_unreadable_dataset_ids uuid[];
   v_preserved_layout_ids uuid[];
 begin
   v_workspace_id := public.crosswalks__authorize (p_crosswalk_id);
 
   perform public.crosswalks__check_payload (p_settings, p_columns, p_layouts, p_datasets, p_mappings);
-  -- Read once, under the lock, so every later step keeps the same layouts.
-  v_preserved_layout_ids := public.crosswalks__get_preserved_layout_ids (p_crosswalk_id, p_layouts);
+  -- Read once, under the lock, so every later step keeps the same datasets.
+  v_unreadable_dataset_ids := public.crosswalks__get_unreadable_dataset_ids (p_crosswalk_id);
+  v_preserved_layout_ids := public.crosswalks__get_preserved_layout_ids (p_crosswalk_id, p_layouts, v_unreadable_dataset_ids);
   perform public.crosswalks__check_preserved_layouts (p_crosswalk_id, p_columns, p_layouts, p_mappings, v_preserved_layout_ids);
   perform public.crosswalks__check_columns (p_crosswalk_id, v_workspace_id, p_settings, p_columns);
   perform public.crosswalks__check_layouts (p_crosswalk_id, p_layouts);
@@ -58,11 +62,10 @@ begin
   perform public.crosswalks__check_datasets (v_workspace_id, p_layouts, p_datasets);
   perform public.crosswalks__check_mappings (p_crosswalk_id, p_columns, p_layouts, p_mappings);
 
-  -- Layouts are deleted only after the memberships are moved, so a dataset
-  -- moved out of a dropped layout keeps its membership.
+  -- Layouts go after the memberships move, so a moved dataset keeps its own.
   perform public.crosswalks__write_columns (p_crosswalk_id, v_workspace_id, p_columns);
   perform public.crosswalks__write_layouts (p_crosswalk_id, v_workspace_id, p_layouts, v_preserved_layout_ids);
-  perform public.crosswalks__write_datasets (p_crosswalk_id, v_workspace_id, p_datasets, v_preserved_layout_ids);
+  perform public.crosswalks__write_datasets (p_crosswalk_id, v_workspace_id, p_datasets, v_unreadable_dataset_ids);
   perform public.crosswalks__delete_left_out_layouts (p_crosswalk_id, p_layouts, v_preserved_layout_ids);
   perform public.crosswalks__write_mappings (p_crosswalk_id, v_workspace_id, p_layouts, p_mappings);
 
@@ -138,13 +141,36 @@ end;
 $$;
 
 /**
- * The crosswalk's stored layouts that a save keeps as they are: the ones
- * `p_layouts` leaves out that still hold a dataset the caller cannot view.
- * Deleting one would delete that dataset's membership, so
- * `rpc_crosswalks__save` keeps it with its mappings. Read once per save,
- * after the crosswalk is locked.
+ * The datasets of the crosswalk's memberships that the caller cannot view.
+ * Read once per save, after the crosswalk is locked, so a dataset shared
+ * with the caller partway through the save still keeps its membership and
+ * its layout.
  */
-create or replace function public.crosswalks__get_preserved_layout_ids (p_crosswalk_id uuid, p_layouts jsonb) returns uuid[] language sql stable
+create or replace function public.crosswalks__get_unreadable_dataset_ids (p_crosswalk_id uuid) returns uuid[] language sql stable
+set
+  search_path = '' as $$
+  select coalesce(array_agg(cd.dataset_id order by cd.dataset_id), '{}'::uuid[])
+  from public.crosswalks__datasets cd
+  where
+    cd.crosswalk_id = p_crosswalk_id and
+    not public.util__auth_user_can_access_resource (
+      'dataset'::public.resource_type,
+      cd.dataset_id,
+      'viewer'::public.role_level
+    );
+$$;
+
+/**
+ * The crosswalk's stored layouts that a save keeps as they are: the ones
+ * `p_layouts` leaves out that still hold one of `p_unreadable_dataset_ids`.
+ * Deleting one would delete that dataset's membership, so
+ * `rpc_crosswalks__save` keeps it with its mappings.
+ */
+create or replace function public.crosswalks__get_preserved_layout_ids (
+  p_crosswalk_id uuid,
+  p_layouts jsonb,
+  p_unreadable_dataset_ids uuid[]
+) returns uuid[] language sql stable
 set
   search_path = '' as $$
   select coalesce(array_agg(l.id order by l.id), '{}'::uuid[])
@@ -159,13 +185,7 @@ set
     exists (
       select 1
       from public.crosswalks__datasets cd
-      where
-        cd.layout_id = l.id and
-        not public.util__auth_user_can_access_resource (
-          'dataset'::public.resource_type,
-          cd.dataset_id,
-          'viewer'::public.role_level
-        )
+      where cd.layout_id = l.id and cd.dataset_id = any (p_unreadable_dataset_ids)
     );
 $$;
 
@@ -832,14 +852,15 @@ $$;
  * Deletes the memberships left out whose dataset the caller can view, and
  * upserts the given ones by dataset, so a moved dataset keeps its
  * membership id. A membership the caller cannot view is never deleted, and
- * neither is one of a kept layout, even if its dataset was shared with the
- * caller after the kept layouts were read.
+ * neither is one of `p_unreadable_dataset_ids`, even if its dataset was
+ * shared with the caller after those were read. A left-out membership the
+ * caller can view is deleted even when its layout is kept.
  */
 create or replace function public.crosswalks__write_datasets (
   p_crosswalk_id uuid,
   p_workspace_id uuid,
   p_datasets jsonb,
-  p_preserved_layout_ids uuid[]
+  p_unreadable_dataset_ids uuid[]
 ) returns void language plpgsql
 set
   search_path = '' as $$
@@ -847,7 +868,7 @@ begin
   delete from public.crosswalks__datasets cd
   where
     cd.crosswalk_id = p_crosswalk_id and
-    not (cd.layout_id = any (p_preserved_layout_ids)) and
+    not (cd.dataset_id = any (p_unreadable_dataset_ids)) and
     not exists (
       select 1
       from jsonb_to_recordset(p_datasets) as d (dataset_id uuid)
@@ -940,7 +961,15 @@ from
   service_role;
 
 revoke
-execute on function public.crosswalks__get_preserved_layout_ids (uuid, jsonb)
+execute on function public.crosswalks__get_unreadable_dataset_ids (uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+revoke
+execute on function public.crosswalks__get_preserved_layout_ids (uuid, jsonb, uuid[])
 from
   public,
   anon,

@@ -192,7 +192,7 @@ values ('c4720009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-0
 insert into public.crosswalks__mappings (id, workspace_id, crosswalk_id, layout_id, column_id, fill, status)
 values ('c4730009-0000-4000-8000-000000000009'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700002-0000-4000-8000-000000000002'::uuid, 'c4710009-0000-4000-8000-000000000009'::uuid, 'c4720009-0000-4000-8000-000000000009'::uuid, '{"version":1,"kind":"column","source_column":"id","convert":null,"code_list_id":null,"holds_labels":false}'::jsonb, 'confirmed');
 
-select plan (92);
+select plan (94);
 
 -- 1.
 select has_function (
@@ -1224,7 +1224,49 @@ select is (
   'the dropped layout went with its mapping, and the hidden one stayed'
 );
 
--- 83. The owner sees the Bronx layout and sends it whole, and drops the
+-- 83. The editor removes Kings 2026-04, their only dataset in the layout it
+-- shares with Staten Island, and so leaves that layout out. The layout is
+-- kept for Staten Island, but Kings 2026-04 leaves the crosswalk.
+select is (
+  pg_temp.save_hidden (
+    p_layouts => jsonb_build_array(pg_temp.hidden_layouts () -> 0),
+    p_datasets => '[
+      {"dataset_id":"c4450003-0000-4000-8000-000000000003","layout_id":"c4710011-0000-4000-8000-000000000011"},
+      {"dataset_id":"c4450001-0000-4000-8000-000000000001","layout_id":"c4710011-0000-4000-8000-000000000011"}
+    ]'::jsonb,
+    p_mappings => jsonb_build_array(pg_temp.hidden_mappings () -> 0)
+  ),
+  'no error',
+  'an editor removes the one dataset they can open from a layout that also holds a hidden one'
+);
+reset role;
+
+-- 84.
+select is (
+  format(
+    'kings_membership=%s shared_layout=%s staten_membership_layout=%s shared_mapping=%s',
+    (
+      select count(*)
+      from public.crosswalks__datasets
+      where
+        crosswalk_id = 'c4700004-0000-4000-8000-000000000004'::uuid and
+        dataset_id = 'c4450002-0000-4000-8000-000000000002'::uuid
+    ),
+    (select count(*) from public.crosswalks__layouts where id = 'c4710014-0000-4000-8000-000000000014'::uuid),
+    (
+      select layout_id
+      from public.crosswalks__datasets
+      where
+        crosswalk_id = 'c4700004-0000-4000-8000-000000000004'::uuid and
+        dataset_id = 'c4450008-0000-4000-8000-000000000008'::uuid
+    ),
+    (select count(*) from public.crosswalks__mappings where id = 'c4730015-0000-4000-8000-000000000015'::uuid)
+  ),
+  'kings_membership=0 shared_layout=1 staten_membership_layout=c4710014-0000-4000-8000-000000000014 shared_mapping=1',
+  'the removed dataset leaves, and the kept layout stays with Staten Island and its mapping'
+);
+
+-- 85. The owner sees the Bronx layout and sends it whole, and drops the
 -- shared layout.
 select is (
   pg_temp.save_hidden (
@@ -1248,7 +1290,7 @@ select is (
 );
 reset role;
 
--- 84.
+-- 86.
 select is (
   format(
     'shared_layout=%s shared_mapping=%s datasets=%s',
@@ -1260,7 +1302,7 @@ select is (
   'nothing is kept for a caller who sees every dataset'
 );
 
--- 85.
+-- 87.
 select is (
   pg_temp.save_hidden_reference (false),
   'no error',
@@ -1268,7 +1310,7 @@ select is (
 );
 reset role;
 
--- 86.
+-- 88.
 select is (
   format(
     'reference=%s mapping=%s',
@@ -1279,7 +1321,7 @@ select is (
   'the hidden reference stays the reference, with its mapping'
 );
 
--- 87.
+-- 89.
 select is (
   pg_temp.save_hidden_reference (true),
   'crosswalk_has_hidden_layouts',
@@ -1294,7 +1336,7 @@ values
   ('c4710031-0000-4000-8000-000000000031'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700003-0000-4000-8000-000000000003'::uuid, 'l1.0000000000000031', array['zip'], true, 'mapped'),
   ('c4710032-0000-4000-8000-000000000032'::uuid, 'c4100001-0000-4000-8000-000000000001'::uuid, 'c4700003-0000-4000-8000-000000000003'::uuid, 'l1.0000000000000032', array['zip_code'], false, 'to_do');
 
--- 88.
+-- 90.
 select is (
   pg_temp.save (
     p_settings => pg_temp.base_settings () || '{"name":"Empty for now"}'::jsonb,
@@ -1312,7 +1354,7 @@ select is (
 );
 reset role;
 
--- 89.
+-- 91.
 select is (
   (select string_agg(id::text || ':' || signature || ':' || is_reference::text, ',' order by id) from public.crosswalks__layouts where crosswalk_id = 'c4700003-0000-4000-8000-000000000003'::uuid),
   'c4710032-0000-4000-8000-000000000032:l1.0000000000000032:true,c4710033-0000-4000-8000-000000000033:l1.0000000000000031:false',
@@ -1338,7 +1380,7 @@ after update on public.crosswalks__layouts
 for each statement
 execute function public.cw_test_share_bronx_mid_save ();
 
--- 90. The editor sends only the reference, which holds both datasets they
+-- 92. The editor sends only the reference, which holds both datasets they
 -- can open, so the Bronx layout is kept.
 select is (
   pg_temp.save_hidden (
@@ -1356,7 +1398,7 @@ reset role;
 
 drop trigger cw_test_share_bronx_mid_save on public.crosswalks__layouts;
 
--- 91.
+-- 93.
 select is (
   format(
     'bronx_restricted=%s kept_layout=%s bronx_membership_layout=%s',
@@ -1374,12 +1416,13 @@ select is (
   'a kept layout keeps its membership when its dataset is shared partway through the save'
 );
 
--- 92.
+-- 94.
 select ok (
   not exists (
     select 1
     from unnest(array[
-      'public.crosswalks__get_preserved_layout_ids(uuid, jsonb)',
+      'public.crosswalks__get_unreadable_dataset_ids(uuid)',
+      'public.crosswalks__get_preserved_layout_ids(uuid, jsonb, uuid[])',
       'public.crosswalks__check_preserved_layouts(uuid, jsonb, jsonb, jsonb, uuid[])',
       'public.crosswalks__check_preserved_layout_edits(uuid, jsonb, jsonb, uuid[])',
       'public.crosswalks__check_reference_layout(jsonb, uuid[])',

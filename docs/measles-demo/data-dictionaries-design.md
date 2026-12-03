@@ -1043,12 +1043,18 @@ so that change needs no data migration.
   viewer can open stays visible: it has that dataset's columns, and the
   hidden dataset's membership stays hidden.
 - A save keeps every layout it cannot fully see. Under the crosswalk lock,
-  `rpc_crosswalks__save` reads the preserved layouts once: stored layouts
-  the payload leaves out that still hold a membership the caller cannot
-  view. It never parks, deletes, or rewrites them, their memberships, or
-  their mappings (`crosswalks__write_datasets` takes the preserved layout
-  ids and skips their memberships), and it counts a preserved reference as
-  the crosswalk's one reference. While a layout is preserved it refuses,
+  `rpc_crosswalks__save` reads once which of the crosswalk's datasets the
+  caller cannot view, and from them the preserved layouts: stored layouts
+  the payload leaves out that still hold one of those datasets. It never
+  parks, deletes, or rewrites a preserved layout or its mappings, and it
+  counts a preserved reference as the crosswalk's one reference.
+  `crosswalks__write_datasets` takes the unreadable dataset ids and never
+  deletes their memberships, even if a dataset is shared with the caller
+  partway through the save. A membership the caller can view is still
+  deleted when the payload leaves it out, even inside a preserved layout:
+  an editor who removes their only visible dataset from a layout shared
+  with a hidden one removes that dataset, and the layout stays with the
+  hidden one. While a layout is preserved it refuses,
   with `crosswalk_has_hidden_layouts`, a new reference, removing a column a
   preserved layout fills, and a new entry on a column a preserved fill
   translates through a code list. A payload that names a hidden layout, or
