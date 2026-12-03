@@ -192,6 +192,27 @@ function _hasDisputedDrawnFeature(
   );
 }
 
+function _getClassifiedLayerGeometry(options: {
+  input: MakeLayerRenderInput;
+  queryState: MapLayerQueryState | undefined;
+  isAggregated: boolean;
+}): ReturnType<typeof classifyLayerGeometry> {
+  const { layer, geometryCache, jitterSalt } = options.input;
+  const rawGeometry = _getLayerGeometry({
+    layer,
+    binding: MapLayer.toGeoBinding(layer),
+    queryState: options.queryState,
+    geometryCache,
+    isAggregated: options.isAggregated,
+    jitterSalt,
+  });
+  return classifyLayerGeometry({
+    layer,
+    geometry: rawGeometry,
+    hasQueryData: options.queryState?.data !== undefined,
+  });
+}
+
 /**
  * Derives all rendering state for one configured map layer.
  *
@@ -199,22 +220,14 @@ function _hasDisputedDrawnFeature(
  * layer's points. It must come from the map row, never from published output.
  */
 export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
-  const { layer, layerQueryStates, geometryCache, jitterSalt } = input;
+  const { layer, layerQueryStates } = input;
   const queryState = layerQueryStates.get(layer.id);
   const aggregation = _getAggregation(queryState?.data);
   const isAggregated = aggregation !== undefined;
-  const rawGeometry = _getLayerGeometry({
-    layer,
-    binding: MapLayer.toGeoBinding(layer),
+  const { geometry, legendUpdate, valueDomain } = _getClassifiedLayerGeometry({
+    input,
     queryState,
-    geometryCache,
     isAggregated,
-    jitterSalt,
-  });
-  const { geometry, legendUpdate, valueDomain } = classifyLayerGeometry({
-    layer,
-    geometry: rawGeometry,
-    hasQueryData: queryState?.data !== undefined,
   });
   const viewState = _buildRenderedViewState({
     layer,

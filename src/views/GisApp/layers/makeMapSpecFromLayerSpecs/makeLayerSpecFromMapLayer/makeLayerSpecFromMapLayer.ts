@@ -183,11 +183,14 @@ function _buildPaintLayerSpecs(
     stats: LayerStats;
     valueColumnName: string | undefined;
     sourceId: string;
-    countSource: ClusterCountSource;
+    isAggregated: boolean;
     paintsAsClusters: boolean;
   }>,
 ): MapLayerSpec[] {
-  const { layer, stats, valueColumnName, sourceId, countSource } = options;
+  const { layer, stats, valueColumnName, sourceId } = options;
+  const countSource: ClusterCountSource = options.isAggregated
+    ? "aggregatedRows"
+    : "maplibre";
   const autoClusterPaint =
     options.paintsAsClusters && _isAutoClusterableSymbology(layer.symbology)
       ? _getAutoClusterPaint(layer.symbology)
@@ -207,6 +210,15 @@ function _buildPaintLayerSpecs(
     sourceId,
     countSource,
   });
+}
+
+function _assertLayerSpecSensitivity(layer: MapLayer.T): void {
+  if (
+    layer.sensitivity.mode === "aggregateOnly" &&
+    layer.symbology.type !== "fill"
+  ) {
+    throw new SensitivityViolationError("aggregateOnlyLayerSpec", layer.name);
+  }
 }
 
 /**
@@ -243,16 +255,8 @@ export function makeLayerSpecFromMapLayer(
 ): MapSpec {
   const { layer, featureCollection, stats, valueColumnName, canvas } = input;
   const isAggregated = input.isAggregated ?? false;
-  if (
-    layer.sensitivity.mode === "aggregateOnly" &&
-    layer.symbology.type !== "fill"
-  ) {
-    throw new SensitivityViolationError("aggregateOnlyLayerSpec", layer.name);
-  }
+  _assertLayerSpecSensitivity(layer);
   const { symbology } = layer;
-  const countSource: ClusterCountSource = isAggregated
-    ? "aggregatedRows"
-    : "maplibre";
   const paintsAsClusters = _shouldPaintAsClusters({
     symbology,
     featureCount: featureCollection.features.length,
@@ -264,7 +268,7 @@ export function makeLayerSpecFromMapLayer(
     stats,
     valueColumnName,
     sourceId,
-    countSource,
+    isAggregated,
     paintsAsClusters,
   });
   const casingSpecs = makeDisputedCasingLayerSpecFromMapLayer({

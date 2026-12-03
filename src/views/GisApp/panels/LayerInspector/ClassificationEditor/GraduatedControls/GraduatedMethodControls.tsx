@@ -19,14 +19,11 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-function _applyClassificationMethod(options: {
-  color: GraduatedColor;
-  method: string;
-  classCount: number;
-  manualBreaks: readonly number[];
-  onLayerChange: LayerChangeHandler;
-}): void {
-  const { color, method, classCount, manualBreaks, onLayerChange } = options;
+function _applyClassificationMethod(
+  props: Readonly<Props>,
+  method: string,
+): void {
+  const { color, classCount, manualBreaks, onLayerChange } = props;
   if (method === "manual") {
     onLayerChange((current) => {
       return MapLayerUpdates.withLayerColor({
@@ -55,14 +52,6 @@ function _applyClassificationMethod(options: {
 
 /** Edits the classification method and class count or manual breaks. */
 export function GraduatedMethodControls(props: Readonly<Props>): ReactNode {
-  const {
-    layer,
-    color,
-    classCount,
-    manualBreaks,
-    classifiedValueDomain,
-    onLayerChange,
-  } = props;
   const { t } = useLingui();
   const methodOptions = [
     { value: "quantile", label: t`Quantile` },
@@ -76,28 +65,22 @@ export function GraduatedMethodControls(props: Readonly<Props>): ReactNode {
       <Select
         label={t`Method`}
         data={methodOptions}
-        value={color.classification.method}
+        value={props.color.classification.method}
         allowDeselect={false}
         onChange={(method) => {
           if (method) {
-            _applyClassificationMethod({
-              color,
-              method,
-              classCount,
-              manualBreaks,
-              onLayerChange,
-            });
+            _applyClassificationMethod(props, method);
           }
         }}
       />
       <HighlightValuesBelowInput
-        classifiedValueDomain={classifiedValueDomain}
-        onLayerChange={onLayerChange}
+        classifiedValueDomain={props.classifiedValueDomain}
+        onLayerChange={props.onLayerChange}
       />
       <GraduatedClassCountControl
-        layer={layer}
-        color={color}
-        onLayerChange={onLayerChange}
+        layer={props.layer}
+        color={props.color}
+        onLayerChange={props.onLayerChange}
       />
     </>
   );

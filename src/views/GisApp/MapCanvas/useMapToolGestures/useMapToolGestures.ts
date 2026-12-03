@@ -1,6 +1,6 @@
 import { noop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { match } from "ts-pattern";
 import { attachAnnotateGestures } from "@/views/GisApp/MapCanvas/useMapToolGestures/attachAnnotateGestures";
 import { attachEraseGestures } from "@/views/GisApp/MapCanvas/useMapToolGestures/attachEraseGestures";
@@ -131,52 +131,60 @@ type RegisterToolGesturesOptions = {
   onPlacePicked: (coordinate: PlaceCoordinate) => void;
 };
 
-function useRegisterToolGestures(options: RegisterToolGesturesOptions): void {
-  const { mapRef, mapToolMode, onMapToolModeChange, updateConfig } = options;
+function useGestureAttachInputs(
+  options: Readonly<RegisterToolGesturesOptions>,
+): Omit<AttachGesturesOptions, "map"> {
+  const { mapToolMode, onMapToolModeChange, updateConfig } = options;
   const { invalidRingMessage, setInvalidRingStatus, setVertices, verticesRef } =
     options;
   const { setLastCreatedAnnotationId, textPlaceholder } = options;
   const { onEditingTextFeatureIdChange, onPlacePicked } = options;
+  return useMemo(() => {
+    return {
+      mapToolMode,
+      aoiCallbacks: {
+        invalidRingMessage,
+        onInvalidRing: setInvalidRingStatus,
+        onMapToolModeChange,
+        setVertices,
+        updateConfig,
+        verticesRef,
+      },
+      measureCallbacks: { onMapToolModeChange, setVertices, verticesRef },
+      annotate: {
+        setLastCreatedAnnotationId,
+        onEditingTextFeatureIdChange,
+        textPlaceholder,
+      },
+      onPlacePicked,
+    };
+  }, [
+    invalidRingMessage,
+    mapToolMode,
+    onEditingTextFeatureIdChange,
+    onMapToolModeChange,
+    onPlacePicked,
+    setInvalidRingStatus,
+    setLastCreatedAnnotationId,
+    setVertices,
+    textPlaceholder,
+    updateConfig,
+    verticesRef,
+  ]);
+}
+
+function useRegisterToolGestures(options: RegisterToolGesturesOptions): void {
+  const { mapRef } = options;
+  const attachInputs = useGestureAttachInputs(options);
   useEffect(
     function registerToolGestures() {
       const map = mapRef.current;
       if (!map) {
         return undefined;
       }
-      return _attachGesturesForMode({
-        map,
-        mapToolMode,
-        aoiCallbacks: {
-          invalidRingMessage,
-          onInvalidRing: setInvalidRingStatus,
-          onMapToolModeChange,
-          setVertices,
-          updateConfig,
-          verticesRef,
-        },
-        measureCallbacks: { onMapToolModeChange, setVertices, verticesRef },
-        annotate: {
-          setLastCreatedAnnotationId,
-          onEditingTextFeatureIdChange,
-          textPlaceholder,
-        },
-        onPlacePicked,
-      });
+      return _attachGesturesForMode({ map, ...attachInputs });
     },
-    [
-      invalidRingMessage,
-      mapRef,
-      mapToolMode,
-      onEditingTextFeatureIdChange,
-      onMapToolModeChange,
-      onPlacePicked,
-      setInvalidRingStatus,
-      setLastCreatedAnnotationId,
-      setVertices,
-      textPlaceholder,
-      updateConfig,
-      verticesRef,
-    ],
+    [attachInputs, mapRef],
   );
 }
 

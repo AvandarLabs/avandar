@@ -24,17 +24,16 @@ type Props = {
 };
 
 function useClusterZoomAction(
-  mapRef: RefObject<MapLibreMap | undefined>,
-  cluster: ClusterSelection,
+  options: Readonly<Pick<Props, "mapRef" | "cluster">>,
 ): { hasZoomError: boolean; onZoomToCluster: () => void } {
   const [hasZoomError, setHasZoomError] = useState(false);
   const onZoomToCluster = (): void => {
-    const map = mapRef.current;
+    const map = options.mapRef.current;
     if (!map) {
       return;
     }
     setHasZoomError(false);
-    MapInstanceHelpers.zoomToCluster(map, cluster).catch(() => {
+    MapInstanceHelpers.zoomToCluster(map, options.cluster).catch(() => {
       setHasZoomError(true);
     });
   };
@@ -47,17 +46,14 @@ function useClusterZoomAction(
  * cluster of hundreds of thousands of points stays cheap to browse.
  */
 export function ClusterFeatureTable(props: Readonly<Props>): ReactNode {
-  const { cluster, layer, mapRef, onRowClick, hiddenColumnNames } = props;
+  const { cluster, mapRef } = props;
   const { t } = useLingui();
   const [page, setPage] = useState(1);
   const totalPages = Math.max(
     1,
     Math.ceil(cluster.pointCount / CLUSTER_LEAVES_PAGE_SIZE),
   );
-  const { hasZoomError, onZoomToCluster } = useClusterZoomAction(
-    mapRef,
-    cluster,
-  );
+  const zoom = useClusterZoomAction(props);
   const pageState = useClusterLeavesPage({
     mapRef,
     sourceId: cluster.sourceId,
@@ -69,8 +65,8 @@ export function ClusterFeatureTable(props: Readonly<Props>): ReactNode {
     <div>
       <ClusterFeatureTableToolbar
         pointCount={cluster.pointCount}
-        hasZoomError={hasZoomError}
-        onZoomToCluster={onZoomToCluster}
+        hasZoomError={zoom.hasZoomError}
+        onZoomToCluster={zoom.onZoomToCluster}
       />
       {pageState.status === "loading" ? (
         <Group justify="center" p="md">
@@ -83,12 +79,12 @@ export function ClusterFeatureTable(props: Readonly<Props>): ReactNode {
       ) : (
         <ClusterFeatureTableBody
           leaves={pageState.leaves}
-          layer={layer}
+          layer={props.layer}
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}
-          onRowClick={onRowClick}
-          hiddenColumnNames={hiddenColumnNames}
+          onRowClick={props.onRowClick}
+          hiddenColumnNames={props.hiddenColumnNames}
         />
       )}
     </div>
