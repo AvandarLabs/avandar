@@ -1,4 +1,4 @@
-import { quoteSqlLiteral } from "@avandar/utils/sql";
+import { quoteSqlLiteral } from "@utils/sql/index.ts";
 import { fromRows } from "$/models/dataDictionaries/ColumnConversion/ColumnConversionModule/conversionsFromRows.ts";
 import type {
   ColumnConversionCase,

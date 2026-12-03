@@ -1,4 +1,4 @@
-import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
+import { quoteSqlIdentifier, quoteSqlLiteral } from "@utils/sql/index.ts";
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping.ts";
 import {
   getCodeListFingerprint,
