@@ -96,7 +96,7 @@ export function FitReportPanel({
                     {example.label}
                   </Text>
                   <Text size="xs">
-                    {diagnostic.field}: {diagnostic.face}. {diagnostic.detail}
+                    {diagnostic.headline}. {diagnostic.why}
                   </Text>
                 </div>
                 {onOpenExample ? (

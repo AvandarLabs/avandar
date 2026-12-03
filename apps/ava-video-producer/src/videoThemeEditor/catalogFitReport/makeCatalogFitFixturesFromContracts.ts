@@ -52,7 +52,7 @@ function _makeFixtureCheck(
       STOCK_CATALOG.find((preset) => {
         return preset.id === presetId;
       })?.name ?? presetId
-    } (${fixtureId})`,
+    }${fixtureId === "default" ? "" : ` (${fixtureId})`}`,
     check: () => {
       const snapshot = ThemeDrafts.toSnapshot({
         library,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { MantineProvider } from "@mantine/core";
+import { Button, MantineProvider } from "@mantine/core";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -23,7 +23,7 @@ test("shows five failing examples and links to each preview", async () => {
   const issue = {
     item: "motion",
     scopePath: "stock:motion",
-    field: "Title",
+    field: "input.nodes.0.label",
     slotId: "title",
     tokenPath: "text.graphic.title",
     fontId: "figtreeStudio",
@@ -68,8 +68,54 @@ test("shows five failing examples and links to each preview", async () => {
       />
     </MantineProvider>,
   );
+  const opened: string[][] = [];
+  const tree = FitReportPanel({
+    currentFitIssues: [],
+    catalogReport: {
+      revision: "one",
+      total: 7,
+      checked: 7,
+      pending: 0,
+      failed: 7,
+      failedIds: failedExamples.map((example) => {
+        return example.id;
+      }),
+      failedExamples,
+      isComplete: true,
+    },
+    savePolicy: { canSave: true, hasFitWarning: true },
+    onOpenExample: (preset, fixture) => {
+      return opened.push([preset, fixture]);
+    },
+  });
+  function clickOpen(node: React.ReactNode): void {
+    React.Children.forEach(node, (child) => {
+      if (
+        !React.isValidElement<{
+          children?: React.ReactNode;
+          onClick?: () => void;
+        }>(child)
+      ) {
+        return;
+      }
+      if (child.type === Button) {
+        child.props.onClick?.();
+      } else {
+        clickOpen(child.props.children);
+      }
+    });
+  }
+  clickOpen(tree);
+  assert.deepEqual(opened, [
+    ["motion", "0"],
+    ["motion", "1"],
+    ["motion", "2"],
+    ["motion", "3"],
+    ["motion", "4"],
+  ]);
   assert.match(html, /Motion \(0\)/);
   assert.match(html, /and 2 more/);
   assert.equal((html.match(/>Open</g) ?? []).length, 5);
-  assert.match(html, /Needs 200 px, available 100 px/);
+  assert.doesNotMatch(html, /input\.nodes/);
+  assert.match(html, /needs 200 px of width, only 100 px available/);
 });

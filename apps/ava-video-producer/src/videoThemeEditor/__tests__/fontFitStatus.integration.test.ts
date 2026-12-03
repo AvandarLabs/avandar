@@ -484,6 +484,20 @@ test("getFitIssuesForTokenRow highlights both the offending text style and its l
     getFitIssuesForTokenRow({ row: codeRow, rows, fitIssues }),
     undefined,
   );
+  const catalogGuidance = getFitIssuesForTokenRow({
+    row: labelRow,
+    rows,
+    fitIssues: [
+      {
+        ...OVERFLOW_ISSUE,
+        item: "decision-fork",
+        tokenPath: "text.graphic.label",
+      },
+    ],
+    currentItemId: "network-graph",
+  });
+  assert.match(catalogGuidance?.summary ?? "", /Choose one branch/);
+  assert.doesNotMatch(catalogGuidance?.summary ?? "", /this animation/);
   const labelGuidance = getFitIssuesForTokenRow({
     row: labelRow,
     rows,

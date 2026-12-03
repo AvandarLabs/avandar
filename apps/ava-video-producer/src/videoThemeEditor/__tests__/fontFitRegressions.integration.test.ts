@@ -206,6 +206,7 @@ test("makeCatalogFitFixturesFromContracts emits defaultInput plus every declared
   const ids = fixtures.map(prop("id"));
   assert.equal(ids.length, 1 + stockContracts["decision-fork"].fixtures.length);
   assert.equal(ids[0], "decision-fork:default");
+  assert.equal(fixtures[0].label.includes("(default)"), false);
   stockContracts["decision-fork"].fixtures.forEach((declared) => {
     assert.ok(ids.includes(`decision-fork:${declared.id}`));
   });
