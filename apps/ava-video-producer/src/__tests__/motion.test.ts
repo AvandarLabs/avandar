@@ -284,3 +284,56 @@ test("positional compatibility calls dispatch through the current Motion method"
     vocabulary.Motion.mix = originalMix;
   }
 });
+
+test("Motion.pop reads config fields before boundary early returns", () => {
+  let massReads = 0;
+  const config = {
+    get mass(): number {
+      massReads += 1;
+      return 1;
+    },
+  };
+  assert.equal(Motion.pop({ frame: 0, at: 10, config }), 0);
+  assert.equal(massReads, 1);
+  assert.equal(Motion.pop({ frame: 50, at: 10, config }), 1);
+  assert.equal(massReads, 2);
+});
+
+test("Motion.wave forwards explicit defaulted offset to Motion.loopPhase", () => {
+  const originalLoopPhase = Motion.loopPhase;
+  const seenCalls: Array<Record<string, unknown>> = [];
+  try {
+    Motion.loopPhase = (options) => {
+      seenCalls.push({ ...options });
+      return originalLoopPhase(options);
+    };
+    assert.equal(Motion.wave({ frame: 90, period: 180 }), 1);
+    assert.deepEqual(seenCalls, [{ frame: 90, period: 180, offset: 0 }]);
+  } finally {
+    Motion.loopPhase = originalLoopPhase;
+  }
+});
+
+test("Motion.loopEnvelope reads EASE.inOut separately for fadeIn and fadeOut", () => {
+  const originalRamp = Motion.ramp;
+  const originalInOut = EASE.inOut;
+  const mutableEase = EASE as { inOut: typeof EASE.inOut };
+  const replacementEasing = (progress: number) => {
+    return progress;
+  };
+  const seenOriginalEasing: boolean[] = [];
+  try {
+    Motion.ramp = (options) => {
+      seenOriginalEasing.push(options.easing === originalInOut);
+      if (seenOriginalEasing.length === 1) {
+        mutableEase.inOut = replacementEasing;
+      }
+      return originalRamp(options);
+    };
+    Motion.loopEnvelope({ frame: 20, duration: 60, fadeFrames: 10 });
+    assert.deepEqual(seenOriginalEasing, [true, false]);
+  } finally {
+    Motion.ramp = originalRamp;
+    mutableEase.inOut = originalInOut;
+  }
+});

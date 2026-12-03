@@ -205,11 +205,11 @@ export const Motion = {
   /** Frame-anchored analytical spring, fitted to its requested duration. */
   pop: (options: Readonly<Types.PopParameters>): number => {
     const { frame, at, config = {}, durationInFrames = DUR.sheet } = options;
+    const springConfig = { damping: 14, stiffness: 120, mass: 0.8, ...config };
     const elapsed = frame - at;
     if (elapsed <= 0 || elapsed >= durationInFrames) {
       return elapsed <= 0 ? 0 : 1;
     }
-    const springConfig = { damping: 14, stiffness: 120, mass: 0.8, ...config };
     const time =
       (elapsed / durationInFrames) * _getSettleTimeFromSpring(springConfig);
     return _oscillator({ time, config: springConfig });
@@ -251,7 +251,9 @@ export const Motion = {
   },
   /** Smooth 0..1..0 ambient pulse without an abrupt reset. */
   wave: (options: Readonly<Types.LoopParameters>): number => {
-    return (1 - Math.cos(Motion.loopPhase(options) * Math.PI * 2)) / 2;
+    const { frame, period, offset = 0 } = options;
+    const phase = Motion.loopPhase({ frame, period, offset });
+    return (1 - Math.cos(phase * Math.PI * 2)) / 2;
   },
   /** Fade to and from the same ground on both boundary frames of a loop. */
   loopEnvelope: (options: Readonly<Types.LoopEnvelopeParameters>): number => {
@@ -266,10 +268,10 @@ export const Motion = {
         "Loop envelope requires duration > twice the positive fade length",
       );
     }
-    const easing = EASE.inOut;
-    const fadeIn = Motion.ramp({ frame, at: 0, dur: fadeFrames, easing });
-    const endAt = duration - 1 - fadeFrames;
-    const fadeOut = Motion.ramp({ frame, at: endAt, dur: fadeFrames, easing });
+    const dur = fadeFrames;
+    const fadeIn = Motion.ramp({ frame, at: 0, dur, easing: EASE.inOut });
+    const at = duration - 1 - dur;
+    const fadeOut = Motion.ramp({ frame, at, dur, easing: EASE.inOut });
     return fadeIn * (1 - fadeOut);
   },
 };
