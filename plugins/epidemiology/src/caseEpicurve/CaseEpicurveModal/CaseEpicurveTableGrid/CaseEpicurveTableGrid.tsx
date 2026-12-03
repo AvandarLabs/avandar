@@ -1,5 +1,6 @@
 import { useT } from "@avandar/plugin-sdk";
 import { Table } from "@avandar/plugin-ui";
+import { CaseEpicurveTableRows } from "./CaseEpicurveTableRows";
 import type { PluginVizTransformResult } from "@avandar/plugin-sdk";
 import type { ReactNode } from "react";
 
@@ -11,9 +12,11 @@ type Props = {
 const TABLE_MAX_HEIGHT = 240;
 
 /** Scrollable data table showing bucket counts for each epicurve series. */
-export function CaseEpicurveTableGrid(props: Readonly<Props>): ReactNode {
+export function CaseEpicurveTableGrid({
+  epicurve,
+}: Readonly<Props>): ReactNode {
   const t = useT();
-  const { xColumn, series } = props.epicurve.chart;
+  const { xColumn, series } = epicurve.chart;
 
   return (
     <Table.ScrollContainer
@@ -37,22 +40,11 @@ export function CaseEpicurveTableGrid(props: Readonly<Props>): ReactNode {
             })}
           </Table.Tr>
         </Table.Thead>
-        <Table.Tbody>
-          {props.epicurve.rows.map((row) => {
-            return (
-              <Table.Tr key={String(row[xColumn])}>
-                <Table.Th scope="row">{String(row[xColumn])}</Table.Th>
-                {series.map((seriesItem) => {
-                  return (
-                    <Table.Td key={seriesItem.column}>
-                      {String(row[seriesItem.column])}
-                    </Table.Td>
-                  );
-                })}
-              </Table.Tr>
-            );
-          })}
-        </Table.Tbody>
+        <CaseEpicurveTableRows
+          rows={epicurve.rows}
+          xColumn={xColumn}
+          series={series}
+        />
       </Table>
     </Table.ScrollContainer>
   );

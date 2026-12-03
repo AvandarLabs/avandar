@@ -1,10 +1,9 @@
 import { useT } from "@avandar/plugin-sdk";
 import { Alert, Stack, Text } from "@avandar/plugin-ui";
-import { CaseEpicurveChart } from "./CaseEpicurveChart";
-import { CaseEpicurveControls } from "./CaseEpicurveControls";
-import { CaseEpicurveDataTable } from "./CaseEpicurveDataTable";
-import { CaseEpicurveFootnotes } from "./CaseEpicurveFootnotes";
-import { useCaseEpicurveData } from "./useCaseEpicurveData";
+import { CaseEpicurveControls } from "../CaseEpicurveControls";
+import { CaseEpicurveFootnotes } from "../CaseEpicurveFootnotes";
+import { useCaseEpicurveData } from "../useCaseEpicurveData";
+import { CaseEpicurveResults } from "./CaseEpicurveResults";
 import type { FetchRowsResult } from "@avandar/plugin-sdk";
 import type { ReactNode } from "react";
 
@@ -20,11 +19,14 @@ type Props = {
  * latest buckets the curve keeps. `CaseEpicurveModal` renders it once the
  * cases are read.
  */
-export function CaseEpicurveView(props: Readonly<Props>): ReactNode {
+export function CaseEpicurveView({
+  rows,
+  isTruncated,
+}: Readonly<Props>): ReactNode {
   const t = useT();
-  const data = useCaseEpicurveData(props.rows, props.isTruncated);
+  const data = useCaseEpicurveData(rows, isTruncated);
 
-  if (props.rows.length === 0) {
+  if (rows.length === 0) {
     return (
       <Text size="sm" c="dimmed">
         {t("caseEpicurve.noCases")}
@@ -34,9 +36,9 @@ export function CaseEpicurveView(props: Readonly<Props>): ReactNode {
 
   return (
     <Stack>
-      {props.isTruncated ? (
+      {isTruncated ? (
         <Alert color="yellow">
-          {t("caseEpicurve.truncated", { count: props.rows.length })}
+          {t("caseEpicurve.truncated", { count: rows.length })}
         </Alert>
       ) : null}
       <CaseEpicurveControls
@@ -46,16 +48,7 @@ export function CaseEpicurveView(props: Readonly<Props>): ReactNode {
         canStackByDistrict={data.canStackByDistrict}
         onIsStackedByDistrictChange={data.setIsStacked}
       />
-      {data.epicurve.rows.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          {t("caseEpicurve.empty")}
-        </Text>
-      ) : (
-        <>
-          <CaseEpicurveChart epicurve={data.epicurve} />
-          <CaseEpicurveDataTable epicurve={data.epicurve} />
-        </>
-      )}
+      <CaseEpicurveResults epicurve={data.epicurve} />
       <CaseEpicurveFootnotes
         bucketCount={data.epicurve.rows.length}
         interval={data.interval}

@@ -1,7 +1,7 @@
 import { useT } from "@avandar/plugin-sdk";
 import { Button, Stack } from "@avandar/plugin-ui";
 import { useId, useState } from "react";
-import { CaseEpicurveTableGrid } from "./CaseEpicurveTableGrid";
+import { CaseEpicurveTableGrid } from "./CaseEpicurveTableGrid/CaseEpicurveTableGrid";
 import type { PluginVizTransformResult } from "@avandar/plugin-sdk";
 import type { ReactNode } from "react";
 
