@@ -71,7 +71,7 @@ function LayoutsSection(
           <UnseededHiddenReference />
         ) : null}
         {draft.hiddenLayoutCount > 0 ? (
-          <HiddenLayoutsNote count={draft.hiddenLayoutCount} />
+          <HiddenLayoutsNote hiddenLayoutCount={draft.hiddenLayoutCount} />
         ) : null}
         <ReferenceLayoutSelect
           draft={draft}

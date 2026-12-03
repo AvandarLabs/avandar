@@ -5,7 +5,7 @@ import { avaDataTypeLabel } from "$/copy/avaDataTypeLabel";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
-import { ColumnSettings } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings";
+import { ColumnSettings } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings";
 import { CombineInput } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/CombineInput";
 import { ConstantInput } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConstantInput";
 import { ConvertControl } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ConvertControl";

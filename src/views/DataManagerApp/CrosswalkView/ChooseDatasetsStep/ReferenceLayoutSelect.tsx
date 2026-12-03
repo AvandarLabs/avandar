@@ -54,10 +54,8 @@ function useCoverageText(
  * Why the reference can't change, or how well it covers the other
  * datasets when it can.
  */
-function useReferenceDescription(
-  draft: CrosswalkDraft.T,
-  reference: CrosswalkDraft.Layout | undefined,
-): string | undefined {
+function useReferenceDescription(draft: CrosswalkDraft.T): string | undefined {
+  const reference = CrosswalkDraft.getReferenceLayout(draft);
   const { t } = useLingui();
   const coverageText = useCoverageText(draft, reference);
   if (CrosswalkDraft.hasHiddenReference(draft)) {
@@ -84,7 +82,7 @@ export function ReferenceLayoutSelect({
   const { t } = useLingui();
   const nameLayout = useLayoutNamer(datasetsById);
   const reference = CrosswalkDraft.getReferenceLayout(draft);
-  const description = useReferenceDescription(draft, reference);
+  const description = useReferenceDescription(draft);
   const isLocked = !canChangeReference(draft);
   return (
     <Select

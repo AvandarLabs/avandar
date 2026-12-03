@@ -278,11 +278,11 @@ describe("CrosswalkClient.countHiddenLayouts", () => {
   it("asks the RPC about the crosswalk and returns its count", async () => {
     _resolveWith(2);
 
-    const count = await CrosswalkClient.countHiddenLayouts({
+    const hiddenLayoutCount = await CrosswalkClient.countHiddenLayouts({
       crosswalkId: CROSSWALK_ID,
     });
 
-    expect(count).toBe(2);
+    expect(hiddenLayoutCount).toBe(2);
     expect(rpcMock).toHaveBeenCalledWith(
       "rpc_crosswalks__count_hidden_layouts",
       { p_crosswalk_id: CROSSWALK_ID },

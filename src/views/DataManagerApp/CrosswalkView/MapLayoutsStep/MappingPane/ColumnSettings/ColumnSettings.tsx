@@ -1,9 +1,9 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Select, Stack, TextInput, Tooltip } from "@mantine/core";
-import { IconTrash } from "@tabler/icons-react";
+import { useLingui } from "@lingui/react/macro";
+import { Select, Stack, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { ColumnTypeSelect } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect";
 import { getColumnNameProblem } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/getColumnNameProblem/getColumnNameProblem";
+import { RemoveColumnButton } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton";
 import { useColumnNameError } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useColumnNameError";
 import { useDictionaryNames } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useDictionaryNames";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
@@ -148,49 +148,6 @@ function EntrySelect({
         }
       }}
     />
-  );
-}
-
-/**
- * Remove column. Unavailable for the only column, and while a layout the
- * user can't open may fill this one, with a tooltip saying why.
- */
-function RemoveColumnButton({
-  draft,
-  column,
-  dispatch,
-}: Readonly<Pick<Props, "draft" | "column" | "dispatch">>): ReactNode {
-  const { t } = useLingui();
-  const columnName = column.name;
-  const hasHiddenLayouts = draft.hiddenLayoutCount > 0;
-  return (
-    <Tooltip
-      label={t`Some layouts hold only datasets you can't open and may fill this column, so it can't be removed.`}
-      disabled={!hasHiddenLayouts}
-    >
-      <Button
-        variant="subtle"
-        color="danger"
-        size="compact-xs"
-        justify="flex-start"
-        leftSection={<IconTrash size={14} aria-hidden />}
-        disabled={draft.columns.length <= 1}
-        // `data-disabled` rather than `disabled`, so the tooltip still
-        // explains why on hover and focus.
-        data-disabled={hasHiddenLayouts || undefined}
-        aria-disabled={hasHiddenLayouts || undefined}
-        aria-label={t`Remove column ${columnName}`}
-        onClick={(event) => {
-          if (hasHiddenLayouts) {
-            event.preventDefault();
-            return;
-          }
-          dispatch({ type: "column_removed", columnId: column.id });
-        }}
-      >
-        <Trans>Remove column</Trans>
-      </Button>
-    </Tooltip>
   );
 }
 

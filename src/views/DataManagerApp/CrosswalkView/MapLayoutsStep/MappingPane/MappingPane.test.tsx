@@ -478,12 +478,12 @@ describe("MappingPane", () => {
       column: ONSET_COLUMN,
       draft: makeDraft({ hiddenLayoutCount: 1 }),
     });
-    const remove = screen.getByRole("button", {
+    const removeButton = screen.getByRole("button", {
       name: "Remove column rash_onset_date",
     });
 
-    expect(remove).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(remove);
+    expect(removeButton).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(removeButton);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
