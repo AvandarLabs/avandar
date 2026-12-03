@@ -124,9 +124,9 @@ async function _makeDatasetOnline(page: Page): Promise<void> {
     .getByRole("button", { name: "Sync online" })
     .click();
   await pollUntilCloudDatasetToggleShowsOnline(page);
-  await expect(
-    page.getByText("Synced online", { exact: true }),
-  ).toBeVisible({ timeout: SHORT_WAIT });
+  await expect(page.getByText("Synced online", { exact: true })).toBeVisible({
+    timeout: SHORT_WAIT,
+  });
 }
 
 test.describe("CSV manual upload", () => {

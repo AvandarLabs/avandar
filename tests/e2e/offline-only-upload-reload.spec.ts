@@ -147,9 +147,9 @@ test.describe("Offline-only upload", () => {
     });
 
     const datasetId = await _uploadOfflineOnlyCsv({ page, workspaceSlug });
-    await expect(
-      page.getByText("Offline-only", { exact: true }),
-    ).toBeVisible({ timeout: MEDIUM_WAIT });
+    await expect(page.getByText("Offline-only", { exact: true })).toBeVisible({
+      timeout: MEDIUM_WAIT,
+    });
     await expect(page.getByText("Alpine", { exact: true })).toBeVisible({
       timeout: MEDIUM_WAIT,
     });

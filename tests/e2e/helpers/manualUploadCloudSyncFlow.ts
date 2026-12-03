@@ -45,9 +45,9 @@ export function makeDatasetPageUrlPatternFromWorkspaceSlug(
 export async function pollUntilCloudDatasetToggleShowsOnline(
   page: Page,
 ): Promise<void> {
-  await expect(
-    page.getByText("Synced online", { exact: true }),
-  ).toBeVisible({ timeout: LONG_WAIT });
+  await expect(page.getByText("Synced online", { exact: true })).toBeVisible({
+    timeout: LONG_WAIT,
+  });
 }
 
 /**

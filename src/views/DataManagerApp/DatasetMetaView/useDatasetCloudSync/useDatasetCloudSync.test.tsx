@@ -18,13 +18,13 @@ const {
   notifySuccessMock,
   notifyErrorMock,
 } = vi.hoisted(() => {
-    return {
-      offlineState: { isBlocked: false },
-      openConfirmModalMock: vi.fn(),
-      notifySuccessMock: vi.fn(),
-      notifyErrorMock: vi.fn(),
-    };
-  });
+  return {
+    offlineState: { isBlocked: false },
+    openConfirmModalMock: vi.fn(),
+    notifySuccessMock: vi.fn(),
+    notifyErrorMock: vi.fn(),
+  };
+});
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   return {
@@ -276,10 +276,9 @@ describe("useDatasetCloudSync", () => {
   });
 
   it("does not carry a pending upload state onto a different dataset", () => {
-    vi.spyOn(
-      DatasetParquetStorageClient,
-      "startDatasetUpload",
-    ).mockReturnValue(new Promise(() => {}));
+    vi.spyOn(DatasetParquetStorageClient, "startDatasetUpload").mockReturnValue(
+      new Promise(() => {}),
+    );
     const firstSource = _makeCsvSource({ isInCloudStorage: false });
     const secondSource = _makeCsvSource({
       id: "00000000-0000-4000-8000-000000000202" as CsvFileDataset.Id,

@@ -181,9 +181,9 @@ test.describe("Excel manual upload", { tag: E2E_ONLINE_TAG }, () => {
       )
       .toBe(true);
 
-    await expect(
-      page.getByText("Synced online", { exact: true }),
-    ).toBeVisible({ timeout: SHORT_WAIT });
+    await expect(page.getByText("Synced online", { exact: true })).toBeVisible({
+      timeout: SHORT_WAIT,
+    });
 
     await deleteDatasetViaDataManagerUiAndVerify({
       admin,
