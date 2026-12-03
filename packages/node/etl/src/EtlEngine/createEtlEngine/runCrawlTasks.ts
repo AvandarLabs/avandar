@@ -115,6 +115,35 @@ export function createDriveIdLookup<
   };
 }
 
+type RunCrawlTaskArgs<
+  TDrive,
+  TConnection,
+  TScope extends EtlScope,
+> = CrawlTasksArgs<TDrive, TConnection, TScope> &
+  Readonly<{
+    task: CrawlTask<TDrive, TScope>;
+    remaining: number;
+    progress: RunProgressReporter;
+    progressCrawl: ProgressCrawl;
+  }>;
+
+function _buildFailedUncrawledResult(options: {
+  driveKey: string;
+  scopeKey: string;
+  runOptions: EtlRunOptions;
+  clock: EtlClock;
+  error: unknown;
+}): CrawlScopeResult {
+  return buildUncrawledCrawlResult({
+    driveKey: options.driveKey,
+    scopeKey: options.scopeKey,
+    options: options.runOptions,
+    outcome: { status: "failed", error: options.error },
+    startedAt: options.clock.now(),
+    finishedAt: options.clock.now(),
+  });
+}
+
 async function _getDriveIdOrFailure<
   TDrive,
   TConnection,
@@ -136,36 +165,29 @@ async function _getDriveIdOrFailure<
   try {
     return { driveId: await args.lookupDriveId(task.drive, task.driveKey) };
   } catch (error: unknown) {
-    const failure = buildUncrawledCrawlResult({
-      driveKey: task.driveKey,
-      scopeKey: task.scope.key,
-      options: args.options,
-      outcome: { status: "failed", error },
-      startedAt: args.clock.now(),
-      finishedAt: args.clock.now(),
-    });
-    return { failure };
+    return {
+      failure: _buildFailedUncrawledResult({
+        driveKey: task.driveKey,
+        scopeKey: task.scope.key,
+        runOptions: args.options,
+        clock: args.clock,
+        error,
+      }),
+    };
   }
 }
 
 async function _runCrawlTask<TDrive, TConnection, TScope extends EtlScope>(
-  args: CrawlTasksArgs<TDrive, TConnection, TScope> &
-    Readonly<{
-      task: CrawlTask<TDrive, TScope>;
-      remaining: number;
-      progress: RunProgressReporter;
-      progressCrawl: ProgressCrawl;
-    }>,
+  args: RunCrawlTaskArgs<TDrive, TConnection, TScope>,
 ): Promise<CrawlScopeResult> {
   const { task, progress, progressCrawl } = args;
   if (!task.isListed) {
-    return buildUncrawledCrawlResult({
+    return _buildFailedUncrawledResult({
       driveKey: task.driveKey,
       scopeKey: ETL_UNLISTED_SCOPE_KEY,
-      options: args.options,
-      outcome: { status: "failed", error: task.error },
-      startedAt: args.clock.now(),
-      finishedAt: args.clock.now(),
+      runOptions: args.options,
+      clock: args.clock,
+      error: task.error,
     });
   }
   const driveLookup = await _getDriveIdOrFailure({ ...args, task });

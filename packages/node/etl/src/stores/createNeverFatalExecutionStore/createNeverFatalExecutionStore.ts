@@ -24,6 +24,18 @@ async function _runRetryOrWarn(
   }
 }
 
+function _createAttempt(args: {
+  warn: (message: string) => void;
+  clock?: EtlClock;
+}): (run: () => Promise<void>, contextLabel: string) => Promise<boolean> {
+  const { retryTransient } = createWriteThrottle({
+    clock: args.clock ?? SYSTEM_CLOCK,
+  });
+  return (run, contextLabel) => {
+    return _runRetryOrWarn(retryTransient, args.warn, run, contextLabel);
+  };
+}
+
 /**
  * Wraps an execution store so recording can never fail or stop the command
  * it records. A call that fails transiently is retried as a crawl's store
@@ -44,17 +56,9 @@ export function createNeverFatalExecutionStore(args: {
   warn: (message: string) => void;
   clock?: EtlClock;
 }): ExecutionStore {
-  const { store, warn } = args;
-  const { retryTransient } = createWriteThrottle({
-    clock: args.clock ?? SYSTEM_CLOCK,
-  });
+  const { store } = args;
   const state = { isStarted: false, isFinished: false };
-  const attempt = (
-    run: () => Promise<void>,
-    contextLabel: string,
-  ): Promise<boolean> => {
-    return _runRetryOrWarn(retryTransient, warn, run, contextLabel);
-  };
+  const attempt = _createAttempt(args);
 
   return {
     start: async (execution) => {
