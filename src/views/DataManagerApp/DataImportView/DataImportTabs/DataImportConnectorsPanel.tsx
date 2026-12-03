@@ -12,9 +12,11 @@ type Props = {
 /** Connectors tab content combining Google Sheets, Postgres, and advisory. */
 export function DataImportConnectorsPanel({ onSaveSuccess }: Props): ReactNode {
   return (
-    <Stack gap="xl">
-      <GoogleSheetsImportView onSaveSuccess={onSaveSuccess} />
-      <PostgresConnectorImportView onSaveSuccess={onSaveSuccess} />
+    <Stack gap="lg">
+      <Stack gap="sm">
+        <GoogleSheetsImportView onSaveSuccess={onSaveSuccess} />
+        <PostgresConnectorImportView onSaveSuccess={onSaveSuccess} />
+      </Stack>
       <ConnectorsAdvisory />
     </Stack>
   );

@@ -14,7 +14,7 @@ import type { PostgresTableDataSourceMetadata } from "@/views/DataManagerApp/Dat
 import type {
   PostgresConnectionError,
   PostgresConnectionFormValues,
-} from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable";
+} from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable.types";
 import type { I18n } from "@lingui/core";
 import type {
   ConnectorErrorCode,
@@ -86,7 +86,7 @@ export function useListPostgresRelationsMutation(options: {
 type SubmitConnectionMutationOptions = {
   forgetOtherRequests: () => void;
   setConnectionError: (error: PostgresConnectionError | undefined) => void;
-  setSelectedConnectionId: (id: DatabaseConnection.Id | "new") => void;
+  onConnectionSaved: (id: DatabaseConnection.Id) => void;
   setRelations: (relations: ConnectorRelation[] | undefined) => void;
 };
 
@@ -118,9 +118,7 @@ export function useSubmitPostgresConnectionMutation(
       }
       options.forgetOtherRequests();
       options.setConnectionError(undefined);
-      options.setSelectedConnectionId(
-        result.connectionId as DatabaseConnection.Id,
-      );
+      options.onConnectionSaved(result.connectionId as DatabaseConnection.Id);
       options.setRelations(result.relations);
     },
     onError: (error: unknown, variables) => {

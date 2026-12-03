@@ -1,11 +1,8 @@
 import { Box, Stack, type BoxProps } from "@mantine/core";
-import { useState } from "react";
-import { PostgresConnectorRow } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorRow";
-import { PostgresConnectorSelectionBody } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorSelectionBody";
-import { PostgresDatasetImportSection } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresDatasetImportSection";
+import { DatasetImportForm } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm";
+import { PostgresConnectorAccordion } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorAccordion";
 import { useLoadPostgresTable } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { PostgresConnectionFormValues } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable";
 
 type Props = BoxProps & {
   /**
@@ -15,51 +12,42 @@ type Props = BoxProps & {
   onSaveSuccess?: (dataset: Dataset.T) => void;
 };
 
-const EMPTY_FORM_VALUES: PostgresConnectionFormValues = {
-  name: "",
-  host: "",
-  port: 5432,
-  databaseName: "",
-  username: "",
-  password: "",
-  sslMode: "require",
-};
-
 /**
- * Postgres connection picker/form plus the dataset import form after a
- * table or view is sniffed.
+ * Postgres import flow: connects or selects a workspace database, picks a table
+ * or view to preview, and renders `DatasetImportForm` once sniffed so the user
+ * can save it as a dataset. Rendered by `DataImportTabs` in the Connectors tab.
  */
 export function PostgresConnectorImportView({
   onSaveSuccess,
   ...props
-}: Props): JSX.Element {
+}: Readonly<Props>): JSX.Element {
   const load = useLoadPostgresTable();
-  const [formValues, setFormValues] =
-    useState<PostgresConnectionFormValues>(EMPTY_FORM_VALUES);
 
   return (
     <Box {...props}>
       <Stack gap="xl">
-        <Stack gap="sm">
-          <PostgresConnectorRow
-            savedConnections={load.savedConnections}
-            isLoadingSavedConnections={load.isLoadingSavedConnections}
-            selectedConnectionId={load.selectedConnectionId}
-            onSelectConnection={(id) => {
-              setFormValues(EMPTY_FORM_VALUES);
-              load.onSelectConnection(id);
+        <PostgresConnectorAccordion load={load} />
+
+        {load.previewRows && load.dataSourceMetadata ? (
+          <DatasetImportForm
+            key={load.dataSourceMetadata.datasetLoadResult.datasetId}
+            initialDatasetName={
+              load.dataSourceMetadata.datasetLoadResult.tableName
+            }
+            rows={load.previewRows}
+            dataSourceMetadata={load.dataSourceMetadata}
+            parseOptions={load.dataSourceMetadata.parseOptions}
+            onSaveSuccess={onSaveSuccess}
+            onDataSourceMetadataChange={(metadata) => {
+              if (metadata.sourceType !== "postgres_table") {
+                return;
+              }
+              load.setDataSourceMetadata(metadata);
             }}
+            isProcessing={load.isLoadingPostgresTable}
+            onRequestDataReparse={load.onRequestDataReparse}
           />
-          <PostgresConnectorSelectionBody
-            load={load}
-            formValues={formValues}
-            onFormValuesChange={setFormValues}
-          />
-        </Stack>
-        <PostgresDatasetImportSection
-          load={load}
-          onSaveSuccess={onSaveSuccess}
-        />
+        ) : null}
       </Stack>
     </Box>
   );

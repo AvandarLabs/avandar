@@ -1,34 +1,31 @@
 import { useLingui } from "@lingui/react/macro";
 import { PasswordInput, TextInput } from "@mantine/core";
-import type { PostgresConnectionFormValues } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable";
-import type { ReactNode } from "react";
+import css from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.module.css";
+import type { PostgresConnectionFormValues } from "@/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/useLoadPostgresTable.types";
 
 type Props = {
   formValues: PostgresConnectionFormValues;
   onFormValuesChange: (values: PostgresConnectionFormValues) => void;
 };
 
-/** Database name, username, and password inputs for a Postgres connection. */
-export function PostgresConnectionCredentialFields({
+/**
+ * Username and password inputs for `PostgresConnectionForm`, collapsing to one
+ * column in narrow connector panels.
+ */
+export function PostgresConnectionCredentialsRow({
   formValues,
   onFormValuesChange,
-}: Readonly<Props>): ReactNode {
+}: Readonly<Props>): JSX.Element {
   const { t } = useLingui();
 
   return (
-    <>
-      <TextInput
-        label={t`Database`}
-        value={formValues.databaseName}
-        onChange={(event) => {
-          onFormValuesChange({
-            ...formValues,
-            databaseName: event.currentTarget.value,
-          });
-        }}
-      />
+    <div className={css.postgresConnectionCredentialsRow}>
       <TextInput
         label={t`Username`}
+        autoComplete="username"
+        spellCheck={false}
+        autoCapitalize="none"
+        autoCorrect="off"
         value={formValues.username}
         onChange={(event) => {
           onFormValuesChange({
@@ -39,6 +36,7 @@ export function PostgresConnectionCredentialFields({
       />
       <PasswordInput
         label={t`Password`}
+        autoComplete="current-password"
         value={formValues.password}
         onChange={(event) => {
           onFormValuesChange({
@@ -47,6 +45,6 @@ export function PostgresConnectionCredentialFields({
           });
         }}
       />
-    </>
+    </div>
   );
 }

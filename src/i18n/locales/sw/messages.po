@@ -732,6 +732,8 @@ msgid "is not between"
 msgstr "haipo kati ya"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Expand"
 msgstr "Panua"
 
@@ -1698,6 +1700,10 @@ msgstr "Bado hakuna data"
 msgid "Go to Privacy log"
 msgstr "Nenda kwenye kumbukumbu ya faragha"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
+msgid "Search tables and views"
+msgstr "Tafuta jedwali na mionekano"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetSelect.tsx
@@ -2318,6 +2324,10 @@ msgstr "Pima umbali na eneo"
 msgid "Filter data"
 msgstr "Chuja data"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
+msgid "Collapse Postgres"
+msgstr "Kunja Postgres"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailFoot.tsx
 msgid "Add to workspace"
 msgstr "Ongeza kwenye eneo la kazi"
@@ -2569,7 +2579,7 @@ msgstr "Nakala iliyochapishwa bado inahudumia hadhira ya awali. Tumia kitufe "
 msgid "Hide tutorial"
 msgstr "Ficha mafunzo"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionCredentialFields.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 msgid "Username"
 msgstr "Jina la mtumiaji"
 
@@ -2667,7 +2677,7 @@ msgstr "Ukubwa kulingana na thamani"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionEndpointFields.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
 msgid "Label"
 msgstr "Lebo"
 
@@ -2872,6 +2882,10 @@ msgstr "{0}, na {remainingCount} zaidi zinazotaja ukurasa na hati"
 msgid "Not in the list"
 msgstr "Haipo kwenye orodha"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+msgid "Connect to a database"
+msgstr "Unganisha kwenye hifadhidata"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "The assistant read nothing we could use. Kept the rule-based results."
 msgstr "Msaidizi hakusoma chochote tulichoweza kutumia. Matokeo yanayotegemea "
@@ -2892,7 +2906,7 @@ msgstr "Ondoa {valueName}"
 
 #: src/components/forms/SignInForm.tsx
 #: src/routes/update-password.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionCredentialFields.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 #: src/views/ProfileView/PasswordSection.tsx
 #: src/views/RegisterView/RegistrationFields.tsx
 msgid "Password"
@@ -3405,7 +3419,7 @@ msgid "Avandar can't import a Google Doc or a Slides deck. Paste a link to a "
 msgstr "Avandar haiwezi kuleta Google Doc au wasilisho la Slides. Bandika "
 "kiungo cha faili la CSV, Excel, au PDF."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionEndpointFields.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Host"
 msgstr "Mwenyeji"
 
@@ -4098,7 +4112,7 @@ msgstr "Hifadhi"
 msgid "Publish it"
 msgstr "Ichapishe"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionEndpointFields.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
 msgid "Prod reporting replica"
 msgstr "Nakili ya ripoti ya uzalishaji"
 
@@ -4253,6 +4267,10 @@ msgstr "Vipengele vyake vimeondolewa kwenye workspace hii."
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Made from"
 msgstr "Imetengenezwa kutoka"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
+msgid "Expand Postgres"
+msgstr "Panua Postgres"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryHeader.tsx
 msgid "Updated {updatedDate}"
@@ -4576,7 +4594,7 @@ msgstr "Workspace yako iko kwenye mpango wa Free, unaokuruhusu kushiriki au "
 "kuchapisha dashibodi moja. Boresha hadi mpango wetu wa Starter au "
 "Impact ili kushiriki dashibodi nyingi utakavyo."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresSslModeSelect.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginActions/usePluginActionCopy.ts
 msgid "Disable"
 msgstr "Zima"
@@ -5002,6 +5020,7 @@ msgstr "Usaidizi wa jiometri bado unapakuliwa. Hii inaweza kuchukua muda kwa "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryForm.tsx
@@ -5401,10 +5420,6 @@ msgstr "ni isiyozidi"
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Per year"
 msgstr "Kwa mwaka"
-
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorAction.tsx
-msgid "Use a database"
-msgstr "Tumia hifadhidata"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is"
@@ -5927,7 +5942,7 @@ msgid "The datasets that use this dictionary failed to load. Please try again "
 msgstr "Seti za data zinazotumia kamusi hii hazikupakia. Tafadhali jaribu tena "
 "baadaye au wasiliana na usaidizi."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresRelationPicker.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "Table or view to import"
 msgstr "Jedwali au mwonekano wa kuleta"
 
@@ -6933,6 +6948,8 @@ msgid "Apply every global filter on the dashboard."
 msgstr "Tumia kila kichujio cha kimataifa kwenye dashibodi."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerCollapseButton.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/EmptyDatabaseToggleAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Collapse"
 msgstr "Punguza"
 
@@ -7401,7 +7418,7 @@ msgstr "Ifuatayo"
 msgid "Fields that come from datasets"
 msgstr "Sehemu zinazotoka kwenye seti za data"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionEndpointFields.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Port"
 msgstr "Lango"
 
@@ -7514,6 +7531,10 @@ msgstr "ni kweli"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
 msgid "URL"
 msgstr "URL"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
+msgid "db.example.org"
+msgstr "db.example.org"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MapLayoutsStep.tsx
 msgid "Add the datasets to combine first."
@@ -7793,7 +7814,7 @@ msgid "Draw a region on the page"
 msgstr "Chora eneo kwenye ukurasa"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorAction.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 msgid "Connect"
 msgstr "Unganisha"
 
@@ -8391,8 +8412,8 @@ msgstr "Baadhi ya sehemu za SQL hii hazikuweza kuwakilishwa katika fomu ya "
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionCredentialFields.tsx
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarGroups.tsx
 msgid "Database"
 msgstr "Hifadhidata"
@@ -9223,7 +9244,7 @@ msgstr "Ofisi yako iko kwenye mpango wa Bure, ambao unasaidia viti 2 tu. Ili "
 msgid "Options (comma-separated, for select modes)"
 msgstr "Chaguzi (zinazo tengwa kwa koma, kwa njia za kuchagua)"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorRow.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorAccordion.tsx
 msgid "Postgres"
 msgstr "Postgres"
 
@@ -9674,6 +9695,10 @@ msgstr "Dataset imehifadhiwa kwa mafanikio!"
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeMetaSections.tsx
 msgid "Attributes"
 msgstr "Sifa"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/PostgresHeaderAction.tsx
+msgid "Loading saved databases"
+msgstr "Inapakia hifadhidata zilizohifadhiwa"
 
 #: src/views/GisApp/panels/LayerInspector/StyleSection/ClusterControls.tsx
 msgid "Cluster radius"
@@ -10744,6 +10769,13 @@ msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "Baadhi ya plugins hazikuweza kupakiwa. Pakia upya ukurasa ili ujaribu "
 "tena."
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
+msgid "No tables or views were found in this database. Check that the database "
+"user has permission to read the schemas you want to import."
+msgstr "Hakuna jedwali au mionekano iliyopatikana kwenye hifadhidata hii. "
+"Hakikisha kuwa mtumiaji wa hifadhidata ana ruhusa ya kusoma skima "
+"unazotaka kuleta."
+
 #. placeholder {0}: concept.name
 #: src/views/OntologyDesignerApp/ConceptMetaView/RefreshRecordsButton.tsx
 msgid "Finished syncing {0} records"
@@ -11139,7 +11171,7 @@ msgstr "Zidisha"
 msgid "{datasetName} is already up to date."
 msgstr "{datasetName} tayari imesasishwa."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 msgid "The database user should ideally have read-only access to the table or "
 "view you plan to import."
 msgstr "Mtumiaji wa hifadhidata anapaswa kuwa na ufikiaji wa kusoma pekee "
@@ -12901,7 +12933,7 @@ msgstr "Watu wenye ufikiaji"
 msgid "Google Sheets"
 msgstr "Google Sheets"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorAction.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "+ New database"
 msgstr "+ Hifadhidata mpya"
 
@@ -13070,11 +13102,11 @@ msgstr "Kikomo cha seti za data cha mpango wako kimefikiwa, hivyo seti mpya ya "
 msgid "Install"
 msgstr "Sakinisha"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresSslModeSelect.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "Require"
 msgstr "Require"
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorRow.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorStatus.tsx
 msgid "Import a table or view from a database your organization runs"
 msgstr "Leta jedwali au mwonekano kutoka kwenye hifadhidata inayoendeshwa na "
 "shirika lako"
@@ -14554,6 +14586,10 @@ msgstr "Asante kwa nia yako!"
 msgid "Case type"
 msgstr "Aina ya kesi"
 
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
+msgid "Loading preview..."
+msgstr "Inapakia onyesho la kukagua..."
+
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Dashboard tile"
 msgstr "Kigae cha dashibodi"
@@ -14826,7 +14862,7 @@ msgstr "Avandar haikuweza kukagua ufikiaji wako wa seti ya data "
 "iliyounganishwa. Pakia upya ukurasa na ujaribu tena."
 
 #. placeholder {0}: savedConnections.length
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorRow.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectorStatus.tsx
 msgid "{0, plural, one {# saved database available} other {# saved databases "
 "available}}"
 msgstr "{0, plural, one {# hifadhidata iliyohifadhiwa inapatikana} other {# "
@@ -15496,6 +15532,10 @@ msgstr "Ni uwanja gani unapaswa kutumika kama jina la {singularConceptName}?"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Delete {name}"
 msgstr "Futa {name}"
+
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/SavedConnectionPanel.tsx
+msgid "Loading tables and views..."
+msgstr "Inapakia jedwali na mionekano..."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange.ts
 msgid "You need Case Records editor access to assign a record."
@@ -16286,7 +16326,7 @@ msgid "The field for {attributeTitle} has the wrong type. It needs: "
 msgstr "Sehemu ya {attributeTitle} ina aina isiyo sahihi. Inahitaji: "
 "{typeLabel}."
 
-#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresSslModeSelect.tsx
+#: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionDatabaseRow/PostgresConnectionDatabaseRow.tsx
 msgid "SSL mode"
 msgstr "Hali ya SSL"
 
