@@ -157,6 +157,24 @@ describe("loadCatalogFieldMapper", () => {
     );
   });
 
+  it("fails to load when a script's file name is not a valid identifier", async () => {
+    const importScript = vi.fn(async () => {
+      return {};
+    });
+
+    await expect(
+      loadCatalogFieldMapper({
+        config: _config({
+          notes: { script: "./__fixtures__/upperCaseName.mapper.ts" },
+        }),
+        configDir: CONFIG_DIR,
+        importScript,
+      }),
+    ).rejects.toThrow(
+      "upperCaseName.mapper.ts: the script's file name must be a valid identifier, such as socrataDomains.ts.",
+    );
+  });
+
   it("fails to load when a script does not exist", async () => {
     await expect(
       loadCatalogFieldMapper({

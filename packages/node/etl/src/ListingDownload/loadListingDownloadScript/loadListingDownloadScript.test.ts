@@ -83,4 +83,20 @@ describe("loadListingDownloadScript", () => {
       /exampleListingDownload\.mjs must export a function named exampleListingDownload/,
     );
   });
+
+  it("refuses a script whose file name is not a valid identifier", async () => {
+    await writeFile(
+      join(configDir, "example.download.mjs"),
+      "export async function example() {}\n",
+    );
+
+    await expect(
+      loadListingDownloadScript({
+        download: { paging: false, script: "./example.download.mjs" },
+        configDir,
+      }),
+    ).rejects.toThrow(
+      /example\.download\.mjs: the script's file name must be a valid identifier/,
+    );
+  });
 });

@@ -1,9 +1,10 @@
-import { parse, resolve } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildCatalogFieldPathReader } from "@etl/EtlConfig/buildCatalogFieldPathReader/buildCatalogFieldPathReader";
 import { coerceCatalogFieldValue } from "@etl/EtlConfig/coerceCatalogFieldValue/coerceCatalogFieldValue";
 import { omitRecordPaths } from "@etl/EtlConfig/omitRecordPaths/omitRecordPaths";
 import { CATALOG_FIELD_PATH_PATTERN } from "@etl/EtlConfig/PipelineConfig.types";
+import { readNamedScriptExport } from "@etl/utils/readNamedScriptExport/readNamedScriptExport";
 import type {
   CatalogFieldMappings,
   CatalogFieldSource,
@@ -164,25 +165,6 @@ async function _importOrExplain(
   }
 }
 
-/**
- * A script module's function, exported under the script file's base name.
- *
- * @throws When the module has no function under that name.
- */
-function _readScriptFunction(
-  module: Readonly<Record<string, unknown>>,
-  absolutePath: string,
-): CatalogFieldScript {
-  const exportName = parse(absolutePath).name;
-  const scriptFunction = module[exportName];
-  if (typeof scriptFunction !== "function") {
-    throw new Error(
-      `${absolutePath} must export a function named ${exportName}: (record, context) => value.`,
-    );
-  }
-  return scriptFunction as CatalogFieldScript;
-}
-
 /** A script module's `reads` export, or an empty list when it has none. */
 function _readScriptReads(
   module: Readonly<{ reads?: unknown }>,
@@ -227,7 +209,11 @@ async function _importScripts(args: {
         absolutePath,
       )) as Readonly<Record<string, unknown>>;
       const script: _LoadedScript = {
-        run: _readScriptFunction(module, absolutePath),
+        run: readNamedScriptExport({
+          module,
+          absolutePath,
+          signature: "(record, context) => value",
+        }) as CatalogFieldScript,
         reads: _readScriptReads(module, absolutePath),
       };
       return [absolutePath, script] as const;
@@ -370,8 +356,9 @@ function _mapRecord(
  *   relative to it.
  * @param args.importScript - Replaces the module import, for tests.
  * @returns The mapper.
- * @throws When a script cannot be imported or does not export a function
- * named after its file's base name.
+ * @throws When a script cannot be imported, its file name is not a valid
+ * identifier, or it does not export a function named after its file's base
+ * name.
  */
 export async function loadCatalogFieldMapper(args: {
   config: PipelineConfig;
