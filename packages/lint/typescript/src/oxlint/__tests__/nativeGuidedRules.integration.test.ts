@@ -58,13 +58,42 @@ function _buildHelperTestSource(helperName: string): string {
   ].join("\n");
 }
 
+/** Builds a helper spanning `lineCount` counted lines, then calls it. */
+function _buildFunctionSource(lineCount: number): string {
+  return [
+    "function _run(): void {",
+    ..._buildLinesSource(lineCount - 2)
+      .trimEnd()
+      .split("\n"),
+    "}",
+    "",
+    "_run();",
+    "",
+  ].join("\n");
+}
+
+function _buildLongDescribeSource(lineCount: number): string {
+  return [
+    'import { describe, expect, it } from "vitest";',
+    "",
+    'describe("case", () => {',
+    ..._buildLinesSource(lineCount - 5)
+      .trimEnd()
+      .split("\n"),
+    '  it("runs", () => {',
+    "    expect(1).toBe(1);",
+    "  });",
+    "});",
+    "",
+  ].join("\n");
+}
+
 function _createDefaultExportFixtures(): GuidedFixture[] {
   return [
     "vite.config.ts",
     "vitest.supabase.config.ts",
     "postcss.config.js",
     "eslint/video-theme-restrictions.js",
-    "eslint/video-producer-function-length.js",
     "eslint/plugin-restrictions.js",
     "packages/lint/typescript/src/oxlint/index.js",
     "packages/lint/css/src/stylelint/index.js",
@@ -89,6 +118,17 @@ const FIXTURES: readonly GuidedFixture[] = [
     path: "src/overHardFileLimit.ts",
     source: _buildLinesSource(501),
     codes: ["eslint(max-lines)", "eslint-js(max-lines)"],
+  },
+  {
+    path: "src/longFunction.ts",
+    source: _buildFunctionSource(46),
+    codes: ["avandar(function-length)"],
+  },
+  { path: "src/shortFunction.ts", source: _buildFunctionSource(45), codes: [] },
+  {
+    path: "src/longDescribe.test.ts",
+    source: _buildLongDescribeSource(60),
+    codes: [],
   },
   {
     path: "src/defaultExport.ts",

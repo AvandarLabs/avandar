@@ -16,6 +16,7 @@ copied here from its JSON output.
 | phase-4-before-diagnostic-contract | 13546 | 11025 | 10217 | 10098 | 10260 | 10202 | 10217 | 0, 0, 0, 0, 0, 0 |
 | phase-4-diagnostic-contract | 13352 | 10547 | 9578 | 9636 | 9610 | 9526 | 9610 | 0, 0, 0, 0, 0, 0 |
 | ava-727-builtin-rules | 12120 | 10862 | 11095 | 10842 | 11314 | 10714 | 10862 | 0, 0, 0, 0, 0, 0 |
+| ava-727-function-length | 16358 | 11357 | 10069 | 11023 | 10347 | 10188 | 10347 | 0, 0, 0, 0, 0, 0 |
 
 ## Diagnostic contract batch
 
@@ -37,3 +38,12 @@ The batch enables Oxlint's built-in `max-lines`, `import/no-default-export`,
 `eslint-js/max-lines` from `oxlint-plugin-eslint`. Against
 `phase-4-diagnostic-contract` at 9,610 ms, `ava-727-builtin-rules` adds
 1,252 ms (13.0 percent), within the stop rule.
+
+## Function length batch
+
+The batch adds `avandar/function-length`, which wraps ESLint's
+`max-lines-per-function` from `oxlint-plugin-eslint` for every JavaScript and
+TypeScript file, and retires the renderer-only
+`video-producer/max-lines-per-function` plugin. Against
+`ava-727-builtin-rules` at 10,862 ms, `ava-727-function-length` is 515 ms
+faster, which is run-to-run noise and within the stop rule.

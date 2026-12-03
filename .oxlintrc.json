@@ -21,10 +21,6 @@
     "@tanstack/eslint-plugin-query",
     "@tanstack/eslint-plugin-router",
     {
-      "name": "video-producer",
-      "specifier": "./eslint/video-producer-function-length.js"
-    },
-    {
       "name": "video-theme",
       "specifier": "./eslint/video-theme-restrictions.js"
     },
@@ -126,6 +122,7 @@
       "files": ["**/*.{js,jsx,ts,tsx}"],
       "rules": {
         "avandar/function-body-line-comments": "error",
+        "avandar/function-length": "error",
         "avandar/single-line-short-jsdoc": "error",
         "constructor-super": "off",
         "for-direction": "error",
@@ -329,7 +326,6 @@
     {
       "files": [
         "eslint/video-theme-restrictions.js",
-        "eslint/video-producer-function-length.js",
         "eslint/plugin-restrictions.js",
         "packages/lint/typescript/src/oxlint/index.js",
         "packages/lint/css/src/stylelint/index.js",
@@ -545,7 +541,6 @@
     {
       "files": ["apps/ava-video-producer/**/*.{js,jsx,mjs,ts,tsx}"],
       "rules": {
-        "video-producer/max-lines-per-function": "error",
         "video-theme/no-restricted-imports": "error",
         "video-theme/no-restricted-syntax": "error"
       }

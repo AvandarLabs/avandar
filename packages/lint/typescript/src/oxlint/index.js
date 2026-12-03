@@ -3,6 +3,7 @@ import { componentPropsName } from "./rules/component-props-name.js";
 import { errorClassSuffix } from "./rules/error-class-suffix.js";
 import { exportKeyJsdoc } from "./rules/export-key-jsdoc.js";
 import { functionBodyLineComments } from "./rules/function-body-line-comments.js";
+import { functionLength } from "./rules/function-length.js";
 import { jsxConditionalTernary } from "./rules/jsx-conditional-ternary.js";
 import { moduleContextWitness } from "./rules/module-context-witness.js";
 import { nestedArrowFunctions } from "./rules/nested-arrow-functions.js";
@@ -37,6 +38,7 @@ const plugin = eslintCompatPlugin({
     "error-class-suffix": errorClassSuffix,
     "require-disable-reason": requireDisableReason,
     "test-dom-environment-directive": testDomEnvironmentDirective,
+    "function-length": functionLength,
   },
 });
 export default plugin;
