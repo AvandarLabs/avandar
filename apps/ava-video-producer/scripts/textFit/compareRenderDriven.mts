@@ -16,6 +16,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import type {
+  StockPresetId,
+  StockRequest,
+} from "../../src/stock/contracts/StockContract.types";
 
 const ROOT = process.cwd();
 const require = createRequire(`${ROOT}/package.json`);
@@ -43,8 +47,9 @@ const [
 ]);
 
 const presets = (process.env.PRESETS ?? "").split(",").filter(Boolean);
-if (!presets.length)
+if (!presets.length) {
   throw new Error("Set PRESETS to a comma separated list of preset ids.");
+}
 const mode = process.env.MODE ?? "compare";
 const frames = process.env.FRAMES
   ? process.env.FRAMES.split(",").map(Number)
@@ -75,7 +80,7 @@ const summary: Record<
   }
 > = {};
 for (const preset of presets) {
-  const contract = (stockContracts as any)[preset];
+  const contract = stockContracts[preset as StockPresetId];
   const row = (summary[preset] = {
     cases: 0,
     verdictDiffs: 0,
@@ -88,7 +93,15 @@ for (const preset of presets) {
     continue;
   }
   const goldenFile = `${goldenDir}/${preset}.json`;
-  const golden: any =
+  const golden: Record<
+    string,
+    {
+      markup: Record<number, string>;
+      threw: boolean;
+      ok: boolean;
+      issues: string;
+    }
+  > =
     mode === "golden" || !existsSync(goldenFile)
       ? {}
       : JSON.parse(readFileSync(goldenFile, "utf8"));
@@ -106,7 +119,11 @@ for (const preset of presets) {
       ...(contract.fixtures ?? []),
     ]) {
       const key = `${themeId}/${fixture.id}`;
-      const request = { preset, schemaVersion: 1, input: fixture.input } as any;
+      const request = {
+        preset,
+        schemaVersion: 1,
+        input: fixture.input,
+      } as StockRequest;
       const markup: Record<number, string> = {};
       let threw = false;
       for (const frame of MARKUP_FRAMES) {
@@ -116,13 +133,13 @@ for (const preset of presets) {
               createElement(VideoThemeProvider, {
                 source,
                 element: "none",
-                children: createElement(StockGraphic as any, {
+                children: createElement(StockGraphic, {
                   preset,
                   input: fixture.input,
                   frame,
                   schemaVersion: 1,
                 }),
-              } as any),
+              }),
             ),
           );
         } catch {
@@ -142,7 +159,7 @@ for (const preset of presets) {
           markup,
           threw,
           ok: declared.ok,
-          issues: issueSet(declared.issues as any),
+          issues: issueSet(declared.issues),
         };
         continue;
       }
@@ -162,10 +179,11 @@ for (const preset of presets) {
       if (rendered.ok !== before.ok) {
         row.verdictDiffs++;
         console.log(
-          `VERDICT ${preset} ${key}: declared ${before.ok ? "ok" : "fail"}, rendered ${rendered.ok ? "ok" : "fail"} :: ${issueSet(rendered.issues as any).slice(0, 160)}`,
+          `VERDICT ${preset} ${key}: declared ${before.ok ? "ok" : "fail"}, rendered ${rendered.ok ? "ok" : "fail"} :: ${issueSet(rendered.issues).slice(0, 160)}`,
         );
-      } else if (issueSet(rendered.issues as any) !== before.issues)
+      } else if (issueSet(rendered.issues) !== before.issues) {
         row.slotSetDiffs++;
+      }
       if (before && !before.threw) {
         if (threw) {
           row.threw++;
@@ -181,6 +199,8 @@ for (const preset of presets) {
       }
     }
   }
-  if (mode === "golden") writeFileSync(goldenFile, JSON.stringify(golden));
+  if (mode === "golden") {
+    writeFileSync(goldenFile, JSON.stringify(golden));
+  }
 }
 console.log(JSON.stringify({ mode, summary }));
