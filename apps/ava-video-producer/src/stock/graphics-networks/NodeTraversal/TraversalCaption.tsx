@@ -1,6 +1,6 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Caption } from "../../graphics-common/Caption";
 import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { CAPTION_CUE } from "./NodeTraversal.constants";
 import type { TraversalNodesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";

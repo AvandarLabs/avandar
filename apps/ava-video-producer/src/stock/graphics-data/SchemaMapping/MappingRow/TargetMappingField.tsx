@@ -1,7 +1,7 @@
-import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
 import { Text } from "../../../graphics-common/Text";
 import { getSchemaMappingRowSlots } from "../../../presets/SchemaMapping/getSchemaMappingRowSlots";
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FieldRow } from "../FieldRow";
 import { MatchRing } from "../MatchRing";

@@ -1,9 +1,9 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getPacketStreamFooterSlots } from "../../presets/PacketStream/getPacketStreamFooterSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Drawing } from "./PacketStream.types";
 import type { ReactNode } from "react";
@@ -23,7 +23,12 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         stroke={props.color.line}
         strokeWidth={props.hairline}
       />
-      <Text role="meta" x={produce.x} y={produce.y} fit={getFitFromSlot(produce)}>
+      <Text
+        role="meta"
+        x={produce.x}
+        y={produce.y}
+        fit={getFitFromSlot(produce)}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].produce,
         })}

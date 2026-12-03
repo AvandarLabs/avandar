@@ -1,6 +1,6 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Pill } from "../../graphics-common/Pill";
 import { getChartSlot } from "../../presets/legacy/getChartTextSlot";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Props as LineTraceProps } from "./LineTrace.types";
 import type { ReactNode } from "react";

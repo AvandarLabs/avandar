@@ -30,7 +30,12 @@ test("a path of straight commands follows its stroke", () => {
     { kind: "path", d: "M0 0 H10 v10" },
     0.5,
   );
-  assert.deepEqual(_union(boxes), { xMin: 0, xMax: 10.5, yMin: -0.5, yMax: 10 });
+  assert.deepEqual(_union(boxes), {
+    xMin: 0,
+    xMax: 10.5,
+    yMin: -0.5,
+    yMax: 10,
+  });
 });
 
 test("a quadratic curve reaches its sampled extreme", () => {

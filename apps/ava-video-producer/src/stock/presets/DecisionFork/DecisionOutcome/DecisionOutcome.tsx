@@ -57,7 +57,13 @@ export function DecisionOutcome({
         fit={
           index === undefined
             ? undefined
-            : getDecisionCardFit({ theme, index, x, isSelected, kind: "outcome" })
+            : getDecisionCardFit({
+                theme,
+                index,
+                x,
+                isSelected,
+                kind: "outcome",
+              })
         }
         text={branch.outcome}
         x={x}

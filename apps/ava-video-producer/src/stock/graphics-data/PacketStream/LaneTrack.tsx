@@ -1,7 +1,7 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Text } from "../../graphics-common/Text";
 import { getPacketStreamLaneLayout } from "../../presets/PacketStream/getPacketStreamLaneLayout";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LANE_LABEL_SIZE } from "./PacketStream.constants";
 import type { LaneTrackData } from "./PacketStream.types";

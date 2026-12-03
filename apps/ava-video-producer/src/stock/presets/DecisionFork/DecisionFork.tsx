@@ -25,26 +25,23 @@ export function DecisionFork({ frame, accent, input }: Props): ReactNode {
   const selectedX = getDecisionBranchX(selectedIndex, input.branches.length);
   return (
     <g>
-        <DecisionBranches
-          frame={frame}
-          accent={accent}
-          input={input}
-          branchSpacing={branchSpacing}
-          selectedX={selectedX}
-        />
-        <g
-          opacity={Motion.ramp({
-            frame,
-            at: 120,
-            dur: motion.chip,
-            easing: motion.reveal.easing,
-          })}
-        >
-          <DecisionSecondary
-            field="selectionLabel"
-            text={input.selectionLabel}
-          />
-        </g>
+      <DecisionBranches
+        frame={frame}
+        accent={accent}
+        input={input}
+        branchSpacing={branchSpacing}
+        selectedX={selectedX}
+      />
+      <g
+        opacity={Motion.ramp({
+          frame,
+          at: 120,
+          dur: motion.chip,
+          easing: motion.reveal.easing,
+        })}
+      >
+        <DecisionSecondary field="selectionLabel" text={input.selectionLabel} />
+      </g>
     </g>
   );
 }

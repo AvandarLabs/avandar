@@ -1,6 +1,6 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Text } from "../../graphics-common/Text";
 import { StockRect } from "../../primitives/StockRect";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type {
   StockTextRectangle,

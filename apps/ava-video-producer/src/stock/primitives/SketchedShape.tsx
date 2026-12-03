@@ -1,10 +1,10 @@
 import { match } from "ts-pattern";
-import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape";
-import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import {
   getSketchPathsFromShape,
   type SketchShape,
 } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
+import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape";
+import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import type { ResolvedSketchProfile } from "../../videoTheme/videoTheme.types";
 import type { ReactNode, SVGProps } from "react";
 

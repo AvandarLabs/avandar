@@ -1,5 +1,5 @@
-import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Text } from "../../../graphics-common/Text";
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { CENTER } from "../RadialNetwork.constants";
 import type { HubLabelsData } from "./RadialHub.types";
 import type { ReactNode } from "react";

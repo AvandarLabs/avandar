@@ -92,7 +92,15 @@ function _readNumbers(tokens: readonly string[], from: number, count: number) {
 }
 
 const ARGUMENTS: Record<string, number> = {
-  m: 2, l: 2, h: 1, v: 1, q: 4, t: 2, c: 6, a: 7, z: 0,
+  m: 2,
+  l: 2,
+  h: 1,
+  v: 1,
+  q: 4,
+  t: 2,
+  c: 6,
+  a: 7,
+  z: 0,
 };
 
 function _applyCommand(
@@ -128,7 +136,11 @@ function _applyCommand(
     _curveTo(state, [control, at(values[0], values[1])], control);
   } else if (kind === "c") {
     const second = at(values[2], values[3]);
-    _curveTo(state, [at(values[0], values[1]), second, at(values[4], values[5])], second);
+    _curveTo(
+      state,
+      [at(values[0], values[1]), second, at(values[4], values[5])],
+      second,
+    );
   }
 }
 

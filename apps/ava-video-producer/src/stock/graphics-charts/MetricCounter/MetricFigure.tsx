@@ -1,8 +1,8 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Pill } from "../../graphics-common/Pill";
 import { Text } from "../../graphics-common/Text";
-import { getMetricCounterValueSlot } from "../../presets/MetricCounter/getMetricCounterTextSlots";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getMetricCounterValueSlot } from "../../presets/MetricCounter/getMetricCounterTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FIGURE_SIZE, PILL_AT } from "./MetricCounter.constants";
 import type { MetricFigureData } from "./MetricCounter.types";

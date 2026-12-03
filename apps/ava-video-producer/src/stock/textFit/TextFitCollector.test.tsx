@@ -89,7 +89,8 @@ test("the same slot sampled at several frames is reported once with its frames",
   });
   const report = collector.toReport("r");
   assert.equal(report.issues.length, 1);
-  assert.deepEqual(collector.getIssueFrames().get("label|word-overflow"), [
-    0, 10,
-  ]);
+  assert.deepEqual(
+    collector.getIssueFrames().get("label|word-overflow"),
+    [0, 10],
+  );
 });

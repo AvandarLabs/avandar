@@ -1,8 +1,8 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getSourceMergeStaticTextSlots } from "../../presets/SourceMerge/getSourceMergeStaticTextSlots";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { Destination } from "./Destination";
 import { MergeNode } from "./MergeNode";

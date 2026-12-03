@@ -17,7 +17,14 @@ export function getBoundsFromContainer(
   const { left, top, width, height, radius, stroke } = container;
   const inset =
     stroke +
-    getRoundedRectInsetFromTextSlot({ slot, width, height, radius, stroke, top });
+    getRoundedRectInsetFromTextSlot({
+      slot,
+      width,
+      height,
+      radius,
+      stroke,
+      top,
+    });
   return {
     x: left + inset,
     y: top + stroke,

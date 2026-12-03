@@ -1,5 +1,5 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { StockLabel } from "../../../primitives/StockLabel";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCoordinationRequestCardFit } from "../getCoordinationTextFit";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";

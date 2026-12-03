@@ -16,7 +16,10 @@ export function NetworkNode(options: Readonly<Props>): ReactNode {
       index={options.i}
       accent={options.accent}
       size={options.i === 0 ? "xl" : "sm"}
-      fit={{ slotIdPrefix: `nodes.${options.i}`, fieldPrefix: ["nodes", options.i] }}
+      fit={{
+        slotIdPrefix: `nodes.${options.i}`,
+        fieldPrefix: ["nodes", options.i],
+      }}
       active={
         options.i === 0
           ? options.style.hubPulseFloor +

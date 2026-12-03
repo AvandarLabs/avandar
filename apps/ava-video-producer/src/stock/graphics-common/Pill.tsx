@@ -1,12 +1,12 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
 import { StockRect } from "../primitives/StockRect";
-import { TextFitSlot } from "../textFit/TextFitSlot";
 import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
+import { TextFitSlot } from "../textFit/TextFitSlot";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPillTextSlot } from "./getSharedGraphicTextSlots";
 import { Text } from "./Text";
-import type { TextFitHint } from "../textFit/textFit.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {

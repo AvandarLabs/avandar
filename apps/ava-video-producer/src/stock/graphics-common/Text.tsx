@@ -192,7 +192,11 @@ export function Text(props: Readonly<Props>): ReactNode {
   const checkedLayout =
     _getCheckedLayout(props, effective) ??
     _getFitLayout(props, effective, collector === undefined);
-  const metricStyle = _getMetricStyle(effective, checkedLayout, props.fit !== undefined);
+  const metricStyle = _getMetricStyle(
+    effective,
+    checkedLayout,
+    props.fit !== undefined,
+  );
   if (metricStyle.profile === "generic") {
     return (
       <GenericText

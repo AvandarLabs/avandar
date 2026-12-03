@@ -1,7 +1,7 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Caption } from "../../graphics-common/Caption";
 import { Glyph } from "../../graphics-common/Glyph";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { CENTER, CUBE_GLYPH } from "./OrbitalSystem.constants";
 import type { OrbitalCoreData } from "./OrbitalSystem.types";
 import type { ReactNode } from "react";

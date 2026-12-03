@@ -5,7 +5,10 @@ import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Props as NodeProps, NodeRingsData } from "./CircleNode.types";
 import type { ReactNode } from "react";
 
-type Props = Pick<NodeProps, "x" | "y" | "label" | "detail" | "textSlots" | "fit"> &
+type Props = Pick<
+  NodeProps,
+  "x" | "y" | "label" | "detail" | "textSlots" | "fit"
+> &
   Pick<NodeRingsData, "nodeRadius" | "node">;
 function _getFit(
   props: Readonly<Props>,

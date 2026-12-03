@@ -1,8 +1,8 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Text } from "../../graphics-common/Text";
 import { getSourceMergeStaticTextSlots } from "../../presets/SourceMerge/getSourceMergeStaticTextSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MERGE, MERGE_GLYPH } from "./SourceMerge.constants";
 import type { ReactNode } from "react";

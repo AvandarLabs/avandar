@@ -1,10 +1,10 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { getPacketStreamHeaderLayout } from "../../presets/PacketStream/getPacketStreamHeaderLayout";
 import { StockRect } from "../../primitives/StockRect";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HEADING_SIZE } from "./PacketStream.constants";
 import type { Drawing } from "./PacketStream.types";

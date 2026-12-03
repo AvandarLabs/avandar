@@ -1,9 +1,9 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
 import { getSchemaMappingPanelLayout } from "../../presets/SchemaMapping/getSchemaMappingPanelLayout";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   DIVIDER_Y,
@@ -35,7 +35,12 @@ export function SchemaPanel({ x, title, frame, index }: Props): ReactNode {
   return (
     <Arrive frame={frame} index={index}>
       <Panel x={x} y={PANEL_TOP} width={PANEL_WIDTH} height={PANEL_HEIGHT}>
-        <Text role="panelTitle" x={text.x} y={text.y} fit={getFitFromSlot(text)}>
+        <Text
+          role="panelTitle"
+          x={text.x}
+          y={text.y}
+          fit={getFitFromSlot(text)}
+        >
           {title}
         </Text>
         <SketchedShape

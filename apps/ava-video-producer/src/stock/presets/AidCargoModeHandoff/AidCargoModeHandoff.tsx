@@ -19,8 +19,8 @@ export function AidCargoModeHandoff({
   const theme = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
-      <TextFitObstacles>
-    <g>
+    <TextFitObstacles>
+      <g>
         <CargoLabels input={input} accent={accent} />
         <PersonGlyph x={910} y={330} size={36} role="worker" color={accent} />
         <SketchedShape
@@ -52,6 +52,6 @@ export function AidCargoModeHandoff({
           );
         })}
       </g>
-      </TextFitObstacles>
+    </TextFitObstacles>
   );
 }

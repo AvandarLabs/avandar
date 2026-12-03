@@ -1,6 +1,6 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { getOrbitalSystemTextSlots } from "../../presets/OrbitalSystem/getOrbitalSystemTextSlots";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getKeyedBodiesFromOrbits } from "./getKeyedBodiesFromOrbits";

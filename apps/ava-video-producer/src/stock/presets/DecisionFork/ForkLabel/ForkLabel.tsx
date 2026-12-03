@@ -1,5 +1,5 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useTextFitCollector } from "../../../textFit/TextFitCollectorContext";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ForkLabelLines } from "./ForkLabelLines";
 import { getForkLabelLayout, getForkLabelSlot } from "./getForkLabelLayout";
 import type { TextFitHint } from "../../../textFit/textFit.types";

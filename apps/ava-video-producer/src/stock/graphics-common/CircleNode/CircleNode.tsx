@@ -39,7 +39,9 @@ export function CircleNode({
         r={node.coreRadius + active * node.coreGrowth}
         fill={accent}
       />
-      <NodeLabels {...{ x, y, label, detail, nodeRadius, node, textSlots, fit }} />
+      <NodeLabels
+        {...{ x, y, label, detail, nodeRadius, node, textSlots, fit }}
+      />
     </Arrive>
   );
 }

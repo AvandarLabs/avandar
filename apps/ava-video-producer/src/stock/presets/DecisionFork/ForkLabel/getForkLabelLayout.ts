@@ -1,12 +1,12 @@
 import { getStockTextLayoutFromSlot } from "../../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getDecisionTextGeometrySupport } from "../getDecisionTextGeometrySupport";
-import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type {
   StockTextLayout,
   TextSlot,
   WrappedTextSlot,
 } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 
 type Options = Readonly<{
   text: string;

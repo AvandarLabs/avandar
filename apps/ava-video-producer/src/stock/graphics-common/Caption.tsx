@@ -2,8 +2,8 @@ import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks"
 import { getCaptionTextPosition } from "./getSharedGraphicTextSlots";
 import { GRAPHIC_WIDTH } from "./graphicCanvas.constants";
 import { Text } from "./Text";
-import type { TextFitHint } from "../textFit/textFit.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {

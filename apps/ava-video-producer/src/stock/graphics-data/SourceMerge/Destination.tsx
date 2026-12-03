@@ -1,9 +1,9 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
 import { getSourceMergeDestinationLayout } from "../../presets/SourceMerge/getSourceMergeDestinationLayout";
 import { StockRect } from "../../primitives/StockRect";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DestinationSlots } from "./DestinationSlots";
 import { DESTINATION } from "./SourceMerge.constants";

@@ -1,8 +1,8 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Text } from "../../graphics-common/Text";
 import { getSchemaMappingPanelPosition } from "../../presets/SchemaMapping/getSchemaMappingPanelLayout";
 import { getSchemaMappingStaticTextSlots } from "../../presets/SchemaMapping/getSchemaMappingStaticTextSlots";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MappingRow } from "./MappingRow/MappingRow";
 import { SchemaPanel } from "./SchemaPanel";

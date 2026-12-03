@@ -1,7 +1,10 @@
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getBoundsClearedOfObstacles } from "../primitives/getBoundsClearedOfObstacles";
 import { getStockSlotLineBounds } from "../primitives/getStockSlotLineBounds";
-import { getStockTextPaint, STOCK_TEXT_CANVAS } from "../primitives/stockTextSlots";
+import {
+  getStockTextPaint,
+  STOCK_TEXT_CANVAS,
+} from "../primitives/stockTextSlots";
 import type {
   StockTextLayout,
   StockTextLayoutResult,

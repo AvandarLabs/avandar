@@ -48,7 +48,9 @@ export function NetworkHeading(options: Readonly<Props>): ReactNode {
         width={COUNT_PILL_WIDTH}
         text={getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["network-graph"].nodeCount,
-          values: { count: String(options.input.nodes.length).padStart(2, "0") },
+          values: {
+            count: String(options.input.nodes.length).padStart(2, "0"),
+          },
         })}
         color={options.accent}
       />

@@ -1,7 +1,7 @@
-import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Text } from "../../../graphics-common/Text";
 import { getPosedOrbitalBodyLabelSlot } from "../../../presets/OrbitalSystem/getPosedOrbitalBodyLabelSlot";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { SingleLineTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";

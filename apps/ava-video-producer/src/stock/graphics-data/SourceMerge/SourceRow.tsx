@@ -1,10 +1,10 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Arrive } from "../../graphics-common/Arrive/Arrive";
 import { DrawPath } from "../../graphics-common/DrawPath";
 import { Packet } from "../../graphics-common/Packet/Packet";
 import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
 import { getSourceMergeSourceLayout } from "../../presets/SourceMerge/getSourceMergeSourceLayout";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SourceChip } from "./SourceChip";
 import {
@@ -61,7 +61,12 @@ export function SourceRow({
       <Arrive frame={frame} index={index}>
         <Panel x={x} y={y} width={SOURCE_WIDTH} height={SOURCE_HEIGHT}>
           <SourceChip {...{ source, chip, color }} textSlot={kind} />
-          <Text role="itemLabel" x={name.x} y={name.y} fit={getFitFromSlot(name)}>
+          <Text
+            role="itemLabel"
+            x={name.x}
+            y={name.y}
+            fit={getFitFromSlot(name)}
+          >
             {source.name}
           </Text>
         </Panel>

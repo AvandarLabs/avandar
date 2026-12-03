@@ -58,8 +58,9 @@ export function getRenderedTextFitReport({
   onCollector,
 }: Options): TextFitReport {
   const contract = stockContracts[request.preset];
-  const parsed = (contract.textLayout?.structuralSchema ?? contract.inputSchema)
-    .safeParse(request.input ?? contract.defaultInput);
+  const parsed = (
+    contract.textLayout?.structuralSchema ?? contract.inputSchema
+  ).safeParse(request.input ?? contract.defaultInput);
   const collector = createTextFitCollector({ item: request.preset });
   onCollector?.(collector);
   if (!parsed.success) {
@@ -92,14 +93,14 @@ export function getRenderedTextFitReport({
     collector.setFrame(frame);
     try {
       renderToStaticMarkup(
-      <VideoThemeProvider source={source} element="none">
-        <TextFitCollectorContext.Provider value={collector}>
-          <StockGraphic
-            {...({ ...request, input: parsed.data } as StockRequest)}
-            frame={frame}
-          />
-        </TextFitCollectorContext.Provider>
-      </VideoThemeProvider>,
+        <VideoThemeProvider source={source} element="none">
+          <TextFitCollectorContext.Provider value={collector}>
+            <StockGraphic
+              {...({ ...request, input: parsed.data } as StockRequest)}
+              frame={frame}
+            />
+          </TextFitCollectorContext.Provider>
+        </VideoThemeProvider>,
       );
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));

@@ -1,8 +1,8 @@
-import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { Panel } from "../../../graphics-common/Panel";
 import { Text } from "../../../graphics-common/Text";
 import { getDataPipelineStageLayout } from "../../../presets/DataPipeline/getDataPipelineStageLayout";
 import { StockRect } from "../../../primitives/StockRect";
+import { getFitFromSlot } from "../../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   STAGE_HEIGHT,

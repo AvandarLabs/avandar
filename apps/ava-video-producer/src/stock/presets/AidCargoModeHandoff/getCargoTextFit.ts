@@ -5,8 +5,8 @@ import type {
   ResolvedVideoTheme,
 } from "../../../videoTheme/videoTheme.types";
 import type { SingleLineTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { TextFitHint } from "../../textFit/textFit.types";
 import type { StockObstacleBox } from "../../primitives/getBoundsClearedOfObstacles";
+import type { TextFitHint } from "../../textFit/textFit.types";
 
 /** Stock preset identity for the collector. */
 export const CARGO_ITEM = "aid-cargo-mode-handoff";

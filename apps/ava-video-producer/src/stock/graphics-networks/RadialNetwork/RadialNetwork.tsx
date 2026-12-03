@@ -1,9 +1,9 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Caption } from "../../graphics-common/Caption";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { Guide } from "../../graphics-common/Guide";
 import { getRadialNetworkTextSlots } from "../../presets/RadialNetwork/getRadialNetworkTextSlots";
 import { getRadialNodes } from "../../presets/RadialNetwork/getRadialNodes";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RadialHub } from "./RadialHub/RadialHub";
 import { CENTER, ORBIT } from "./RadialNetwork.constants";

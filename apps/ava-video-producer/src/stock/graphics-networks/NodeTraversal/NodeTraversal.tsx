@@ -1,7 +1,7 @@
-import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
 import { getNodeTraversalSingleLineSlot } from "../../presets/NodeTraversal/getNodeTraversalSingleLineSlot";
 import { getNodeTraversalTextSlots } from "../../presets/NodeTraversal/getNodeTraversalTextSlots";
+import { getFitFromSlot } from "../../textFit/getFitFromSlot";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   ROUTE_CUE,
@@ -48,10 +48,9 @@ export function NodeTraversal({
   return (
     <g>
       <Eyebrow
-        fit={getFitFromSlot(getNodeTraversalSingleLineSlot(
-          textSlots,
-          "header.directedTraversal",
-        ))}
+        fit={getFitFromSlot(
+          getNodeTraversalSingleLineSlot(textSlots, "header.directedTraversal"),
+        )}
       >
         {textSlots[0].text}
       </Eyebrow>

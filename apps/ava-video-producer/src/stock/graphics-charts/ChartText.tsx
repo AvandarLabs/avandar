@@ -1,5 +1,5 @@
-import { getFitFromSlot } from "../textFit/getFitFromSlot";
 import { Text } from "../graphics-common/Text";
+import { getFitFromSlot } from "../textFit/getFitFromSlot";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicTextRole } from "../graphics-common/graphicCommon.types";
 import type { ReactNode } from "react";

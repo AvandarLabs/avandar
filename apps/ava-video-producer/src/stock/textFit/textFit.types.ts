@@ -1,4 +1,3 @@
-import type { StockObstacleBox } from "../primitives/getBoundsClearedOfObstacles";
 import type {
   ClassicTextSlotReference,
   SingleLineTextSlot,
@@ -7,6 +6,7 @@ import type {
   TextFitReport,
   TextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { StockObstacleBox } from "../primitives/getBoundsClearedOfObstacles";
 
 /**
  * A rounded rectangle, circle or square box that encloses a text line. The

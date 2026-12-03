@@ -1,6 +1,6 @@
+import { withContainer } from "../../../textFit/getSlotFromFitHint";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/TextFitCollectorContext";
-import { withContainer } from "../../../textFit/getSlotFromFitHint";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GenericCargoRawText } from "../GenericCargoRawText";
 import { getCargoOrdinalFit, getCargoRawSlot } from "../getCargoTextFit";

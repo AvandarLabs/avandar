@@ -1,8 +1,8 @@
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getEyebrowTextPosition } from "./getSharedGraphicTextSlots";
 import { Text } from "./Text";
-import type { TextFitHint } from "../textFit/textFit.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitHint } from "../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
