@@ -1,4 +1,3 @@
-import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -16,6 +15,7 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import "fake-indexeddb/auto";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
 
 const mocks = vi.hoisted(() => {
