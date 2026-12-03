@@ -5954,7 +5954,7 @@ msgstr "{0} 个源键未匹配"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 msgid "Some layouts hold only datasets you can't open, so the reference can't "
 "change."
-msgstr ""
+msgstr "某些布局仅包含您无法打开的数据集，因此无法更改引用。"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
 msgid "Couldn't capture dashboard"
@@ -7388,7 +7388,7 @@ msgstr "该文件大于 {limitLabel}，这是 Avandar 从链接下载的最大�
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Some layouts hold only datasets you can't open and may fill this column, "
 "so it can't be removed."
-msgstr ""
+msgstr "某些布局仅包含您无法打开的数据集，并且可能会填充此列，因此无法删除。"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/LimitFields/LimitFields.tsx
 msgid "Maximum rows to return"
@@ -8498,7 +8498,7 @@ msgstr "我已在数据探索器中应用该查询。"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 msgid "The reference layout holds only datasets you can't open, so it isn't "
 "listed and can't change."
-msgstr ""
+msgstr "引用布局仅包含您无法打开的数据集，因此未列出且无法更改。"
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " Not published yet."
@@ -10878,7 +10878,7 @@ msgstr "您的姓名"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout isn't set up yet"
-msgstr ""
+msgstr "尚未设置引用布局"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Disputed status column"
@@ -11542,12 +11542,6 @@ msgstr "与 {sharedList} 共享一个代码列表。"
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
 msgid "Form is an approximation"
 msgstr "表单为近似结果"
-
-#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
-#~ msgid "{count, plural, one {# layout holds only datasets you can't open. It "
-#~ "stays as it is when you save.} other {# layouts hold only datasets you "
-#~ "can't open. They stay as they are when you save.}}"
-#~ msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -12277,7 +12271,8 @@ msgstr "禁用 {pluginName}？"
 msgid "A dataset you added has the same columns as a layout that holds only "
 "datasets you can't open, so nothing was saved. Remove it and save again, "
 "or ask someone who can open those datasets to add it."
-msgstr ""
+msgstr "您添加的数据集与某个仅包含您无法打开的数据集的布局具有相同的列，因此未保存任何内容。请移除该数据集后重新保存，或请能够打开这些数据集的人员添加"
+"它。"
 
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 msgid "Ask a question about your data. Type @ to point me at a dashboard, "
@@ -13039,7 +13034,7 @@ msgstr "Avandar 可以导入 CSV、Excel 和 PDF 文件。"
 msgid "Some layouts hold only datasets you can't open, and this change would "
 "affect them, so nothing was saved. Reload the crosswalk to go back to "
 "what was last saved."
-msgstr ""
+msgstr "某些布局仅包含您无法打开的数据集，而此更改会影响这些布局，因此未保存任何内容。请重新加载交叉表，以恢复到上次保存的状态。"
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -13820,7 +13815,8 @@ msgstr "介于"
 msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
 "open. It stays as it is when you save.} other {# layouts hold only "
 "datasets you can't open. They stay as they are when you save.}}"
-msgstr ""
+msgstr "{hiddenLayoutCount, plural, one {# 个布局仅包含您无法打开的数据集。保存时将保持不变。} other {# "
+"个布局仅包含您无法打开的数据集。保存时将保持不变。}}"
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -15593,7 +15589,7 @@ msgstr "选择数值列"
 msgid "The reference layout holds only datasets you can't open, and its columns "
 "haven't been set up. Ask someone who can open them to continue this "
 "crosswalk."
-msgstr ""
+msgstr "引用布局仅包含您无法打开的数据集，且其列尚未设置。请能够打开这些数据集的人员继续此交叉表。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Upgrading plan to {newPlanName} ({newPlanSubType})"

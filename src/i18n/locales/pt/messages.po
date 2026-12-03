@@ -6241,7 +6241,8 @@ msgstr "{0} chaves de origem sem correspondência"
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 msgid "Some layouts hold only datasets you can't open, so the reference can't "
 "change."
-msgstr ""
+msgstr "Alguns layouts contêm apenas conjuntos de dados que você não pode "
+"abrir, portanto, a referência não pode ser alterada."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
 msgid "Couldn't capture dashboard"
@@ -7728,7 +7729,8 @@ msgstr "Esse arquivo é maior que {limitLabel}, o tamanho máximo que o Avandar 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Some layouts hold only datasets you can't open and may fill this column, "
 "so it can't be removed."
-msgstr ""
+msgstr "Alguns layouts contêm apenas conjuntos de dados que você não pode abrir "
+"e podem preencher esta coluna, portanto, ela não pode ser removida."
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/LimitFields/LimitFields.tsx
 msgid "Maximum rows to return"
@@ -8895,7 +8897,8 @@ msgstr "Apliquei a consulta no Explorador de Dados."
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
 msgid "The reference layout holds only datasets you can't open, so it isn't "
 "listed and can't change."
-msgstr ""
+msgstr "O layout de referência contém apenas conjuntos de dados que você não "
+"pode abrir, portanto, não está listado e não pode ser alterado."
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " Not published yet."
@@ -11368,7 +11371,7 @@ msgstr "Seu nome"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
 msgid "The reference layout isn't set up yet"
-msgstr ""
+msgstr "O layout de referência ainda não foi configurado"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Disputed status column"
@@ -12069,12 +12072,6 @@ msgstr "Compartilha uma lista de códigos com {sharedList}."
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DataExplorerDrawerRail.tsx
 msgid "Form is an approximation"
 msgstr "O formulário é uma aproximação"
-
-#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
-#~ msgid "{count, plural, one {# layout holds only datasets you can't open. It "
-#~ "stays as it is when you save.} other {# layouts hold only datasets you "
-#~ "can't open. They stay as they are when you save.}}"
-#~ msgstr ""
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
@@ -12839,7 +12836,10 @@ msgstr "Desativar {pluginName}?"
 msgid "A dataset you added has the same columns as a layout that holds only "
 "datasets you can't open, so nothing was saved. Remove it and save again, "
 "or ask someone who can open those datasets to add it."
-msgstr ""
+msgstr "Um conjunto de dados que você adicionou tem as mesmas colunas que um "
+"layout que contém apenas conjuntos de dados que você não pode abrir, "
+"portanto, nada foi salvo. Remova-o e salve novamente ou peça a alguém "
+"que possa abrir esses conjuntos de dados para adicioná-lo."
 
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 msgid "Ask a question about your data. Type @ to point me at a dashboard, "
@@ -13635,7 +13635,9 @@ msgstr "O Avandar pode importar arquivos CSV, Excel e PDF."
 msgid "Some layouts hold only datasets you can't open, and this change would "
 "affect them, so nothing was saved. Reload the crosswalk to go back to "
 "what was last saved."
-msgstr ""
+msgstr "Alguns layouts contêm apenas conjuntos de dados que você não pode "
+"abrir, e essa alteração os afetaria, portanto, nada foi salvo. "
+"Recarregue o mapeamento para voltar ao último estado salvo."
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -14449,7 +14451,10 @@ msgstr "está entre"
 msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
 "open. It stays as it is when you save.} other {# layouts hold only "
 "datasets you can't open. They stay as they are when you save.}}"
-msgstr ""
+msgstr "{hiddenLayoutCount, plural, one {# layout contém apenas conjuntos de "
+"dados que você não pode abrir. Ele permanece como está quando você "
+"salva.} other {# layouts contêm apenas conjuntos de dados que você não "
+"pode abrir. Eles permanecem como estão quando você salva.}}"
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -16307,7 +16312,9 @@ msgstr "Selecione uma coluna numérica"
 msgid "The reference layout holds only datasets you can't open, and its columns "
 "haven't been set up. Ask someone who can open them to continue this "
 "crosswalk."
-msgstr ""
+msgstr "O layout de referência contém apenas conjuntos de dados que você não "
+"pode abrir, e suas colunas ainda não foram configuradas. Peça a alguém "
+"que possa abri-los para continuar este mapeamento."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Upgrading plan to {newPlanName} ({newPlanSubType})"

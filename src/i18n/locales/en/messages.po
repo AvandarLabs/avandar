@@ -11899,14 +11899,6 @@ msgstr "Shares one code list with {sharedList}."
 msgid "Form is an approximation"
 msgstr "Form is an approximation"
 
-#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
-#~ msgid "{count, plural, one {# layout holds only datasets you can't open. It "
-#~ "stays as it is when you save.} other {# layouts hold only datasets you "
-#~ "can't open. They stay as they are when you save.}}"
-#~ msgstr "{count, plural, one {# layout holds only datasets you can't open. It "
-#~ "stays as it is when you save.} other {# layouts hold only datasets you "
-#~ "can't open. They stay as they are when you save.}}"
-
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 msgid "Restricted"
