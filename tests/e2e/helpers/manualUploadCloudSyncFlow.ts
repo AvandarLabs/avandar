@@ -37,24 +37,17 @@ export function makeDatasetPageUrlPatternFromWorkspaceSlug(
 }
 
 /**
- * After save, waits until the cloud-sync toggle is idle (upload finished) and
- * shows the online / synced affordance (`aria-label` "Make offline-only").
+ * After save, waits until the dataset header status pill shows "Synced online"
+ * (background cloud upload finished).
  *
  * @param page Playwright page on the dataset meta view.
  */
 export async function pollUntilCloudDatasetToggleShowsOnline(
   page: Page,
 ): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        const toggle = page.getByRole("button", { name: "Make offline-only" });
-
-        return (await toggle.isVisible()) && (await toggle.isEnabled());
-      },
-      { timeout: LONG_WAIT },
-    )
-    .toBe(true);
+  await expect(
+    page.getByText("Synced online", { exact: true }),
+  ).toBeVisible({ timeout: LONG_WAIT });
 }
 
 /**

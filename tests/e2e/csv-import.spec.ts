@@ -92,7 +92,8 @@ async function _makeDatasetOffline(
   }>,
 ): Promise<void> {
   const { admin, datasetId, page, workspaceId } = options;
-  await page.getByRole("button", { name: "Make offline-only" }).first().click();
+  await page.getByRole("button", { name: "More dataset actions" }).click();
+  await page.getByRole("menuitem", { name: /Make offline-only/ }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Make offline-only" })
@@ -105,10 +106,10 @@ async function _makeDatasetOffline(
           workspaceId,
           datasetId,
         }));
-        const isOfflineToggleVisible = await page
-          .getByRole("button", { name: "Allow online syncing" })
+        const isOfflinePillVisible = await page
+          .getByText("Offline-only", { exact: true })
           .isVisible();
-        return isParquetGone && isOfflineToggleVisible;
+        return isParquetGone && isOfflinePillVisible;
       },
       { timeout: LONG_WAIT },
     )
@@ -116,18 +117,16 @@ async function _makeDatasetOffline(
 }
 
 async function _makeDatasetOnline(page: Page): Promise<void> {
-  await page
-    .getByRole("button", { name: "Allow online syncing" })
-    .first()
-    .click();
+  await page.getByRole("button", { name: "More dataset actions" }).click();
+  await page.getByRole("menuitem", { name: /Sync online/ }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Allow syncing" })
+    .getByRole("button", { name: "Sync online" })
     .click();
   await pollUntilCloudDatasetToggleShowsOnline(page);
-  const syncedToggle = page.getByRole("button", { name: "Make offline-only" });
-  await expect(syncedToggle).toBeVisible({ timeout: SHORT_WAIT });
-  await expect(syncedToggle).toBeEnabled({ timeout: SHORT_WAIT });
+  await expect(
+    page.getByText("Synced online", { exact: true }),
+  ).toBeVisible({ timeout: SHORT_WAIT });
 }
 
 test.describe("CSV manual upload", () => {

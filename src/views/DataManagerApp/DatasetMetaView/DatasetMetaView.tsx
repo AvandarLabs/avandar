@@ -5,6 +5,7 @@ import { Badge, Box, Skeleton, Stack } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
@@ -15,7 +16,6 @@ import { AppViewHeader } from "@/components/layouts/AppView/AppViewHeader/AppVie
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
-import { ShareResourceButton } from "@/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton";
 import { useDatasetColumnCodes } from "@/hooks/dataDictionaries/useDatasetColumnCodes/useDatasetColumnCodes";
 import { useDatasetSourceLabels } from "@/hooks/datasets/useDatasetSourceLabels";
 import { useLinkedDatasets } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
@@ -30,8 +30,9 @@ import { DatasetSourceRail } from "@/views/DataManagerApp/DatasetMetaView/Datase
 import { ActiveColumnContext } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/ActiveColumnContext";
 import { DatasetColumnOutline } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline";
 import { DatasetSummaryView } from "@/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetSummaryView";
+import { DatasetSyncStatusPill } from "@/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill";
 import { toColumnsInTableOrder } from "@/views/DataManagerApp/DatasetMetaView/toColumnsInTableOrder/toColumnsInTableOrder";
-import { ToggleOfflineOnlyButton } from "@/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton";
+import { useDatasetCloudSync } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
@@ -147,14 +148,12 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
     setDatasetDescription(dataset.description ?? "");
   }, [dataset.description, dataset.id]);
 
-  const canToggleOfflineOnly =
+  const cloudSyncSource =
     datasetWithColumnsAndSource.source !== undefined &&
-    "isInCloudStorage" in datasetWithColumnsAndSource.source &&
-    // This toggle is currently only supported for CSV, Excel, and PDF
-    // datasets (the manually-uploaded, parquet-backed source types).
-    (dataset.sourceType === "csv_file" ||
-      dataset.sourceType === "xlsx_file" ||
-      dataset.sourceType === "pdf_file");
+    DatasetSource.canBeOfflineOnly(datasetWithColumnsAndSource.source)
+      ? datasetWithColumnsAndSource.source
+      : undefined;
+  const cloudSync = useDatasetCloudSync(cloudSyncSource);
 
   const numColumns = datasetColumns?.length ?? datasetMeta?.columns.length;
   const columnsSectionMeta = useColumnsSectionMeta({
@@ -231,6 +230,11 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
             fw="inherit"
           />
         }
+        titleAccessory={
+          cloudSync ? (
+            <DatasetSyncStatusPill status={cloudSync.status} />
+          ) : undefined
+        }
         facts={headerFacts}
         actions={
           <>
@@ -238,27 +242,12 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
               <Tooltip
                 label={t`You can view this dataset because it was shared with you.`}
               >
-                <Badge variant="light" color="neutral" size="sm">
+                <Badge variant="light" color="neutral" size="sm" tt="none">
                   <Trans>Shared with you</Trans>
                 </Badge>
               </Tooltip>
             ) : null}
-            {canToggleOfflineOnly &&
-            datasetWithColumnsAndSource.source !== undefined &&
-            "isInCloudStorage" in datasetWithColumnsAndSource.source ? (
-              <ToggleOfflineOnlyButton
-                isInCloudStorage={
-                  datasetWithColumnsAndSource.source.isInCloudStorage
-                }
-                dataSource={datasetWithColumnsAndSource.source}
-              />
-            ) : null}
-            <ShareResourceButton
-              resourceName={dataset.name}
-              resourceType="dataset"
-              resourceId={dataset.id}
-            />
-            <DatasetActionsMenu dataset={dataset} />
+            <DatasetActionsMenu dataset={dataset} cloudSync={cloudSync} />
           </>
         }
       />

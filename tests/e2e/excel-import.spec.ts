@@ -132,10 +132,8 @@ test.describe("Excel manual upload", { tag: E2E_ONLINE_TAG }, () => {
       )
       .toBe(true);
 
-    await page
-      .getByRole("button", { name: "Make offline-only" })
-      .first()
-      .click();
+    await page.getByRole("button", { name: "More dataset actions" }).click();
+    await page.getByRole("menuitem", { name: /Make offline-only/ }).click();
 
     await page
       .getByRole("dialog")
@@ -150,24 +148,22 @@ test.describe("Excel manual upload", { tag: E2E_ONLINE_TAG }, () => {
             workspaceId,
             datasetId,
           }));
-          const offlineToggleVisible = await page
-            .getByRole("button", { name: "Allow online syncing" })
+          const offlinePillVisible = await page
+            .getByText("Offline-only", { exact: true })
             .isVisible();
 
-          return parquetGone && offlineToggleVisible;
+          return parquetGone && offlinePillVisible;
         },
         { timeout: LONG_WAIT },
       )
       .toBe(true);
 
-    await page
-      .getByRole("button", { name: "Allow online syncing" })
-      .first()
-      .click();
+    await page.getByRole("button", { name: "More dataset actions" }).click();
+    await page.getByRole("menuitem", { name: /Sync online/ }).click();
 
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Allow syncing" })
+      .getByRole("button", { name: "Sync online" })
       .click();
 
     await pollUntilCloudDatasetToggleShowsOnline(page);
@@ -185,12 +181,9 @@ test.describe("Excel manual upload", { tag: E2E_ONLINE_TAG }, () => {
       )
       .toBe(true);
 
-    const syncedToggle = page.getByRole("button", {
-      name: "Make offline-only",
-    });
-
-    await expect(syncedToggle).toBeVisible({ timeout: SHORT_WAIT });
-    await expect(syncedToggle).toBeEnabled({ timeout: SHORT_WAIT });
+    await expect(
+      page.getByText("Synced online", { exact: true }),
+    ).toBeVisible({ timeout: SHORT_WAIT });
 
     await deleteDatasetViaDataManagerUiAndVerify({
       admin,

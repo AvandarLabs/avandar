@@ -1,31 +1,72 @@
 import { Model } from "@avandar/models";
+import { modals } from "@mantine/modals";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDeleteError } from "@/clients/datasets/DatasetClient/DatasetDeleteError";
-import { fireEvent, render, screen } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DatasetActionsMenu } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { RoleLevel } from "$/models/Permissions/Permissions";
+import type { DatasetCloudSyncControl } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 
-const { navigateMock, notifyErrorMock, permissionState } = vi.hoisted(() => {
+const { navigateMock, notifyErrorMock, openModalMock, permissionState } =
+  vi.hoisted(() => {
+    return {
+      navigateMock: vi.fn(),
+      notifyErrorMock: vi.fn(),
+      openModalMock: vi.fn(),
+      permissionState: {
+        resourceRole: "admin" as RoleLevel | undefined,
+        isLoadingResourceRole: false,
+        canEditDictionaries: true,
+        canViewDictionaries: true,
+        canEditDataset: true,
+        hasBindings: false,
+        hasBindingsError: false,
+        hasDictionaries: true,
+        isLoadingDictionaries: false,
+        hasDictionariesError: false,
+        isLoadingLinkedDatasets: false,
+        combiningCrosswalk: undefined as unknown,
+        isLoadingCombiningCrosswalk: false,
+        hasCombiningCrosswalkError: false,
+        combiningCrosswalkOptions: undefined as unknown,
+        deleteOptions: undefined as
+          | { onError?: (error: Error) => void }
+          | undefined,
+      },
+    };
+  });
+
+vi.mock("@/hooks/permissions/useResourceRole/useResourceRole", () => {
   return {
-    navigateMock: vi.fn(),
-    notifyErrorMock: vi.fn(),
-    permissionState: {
-      canEditDictionaries: true,
-      canViewDictionaries: true,
-      canEditDataset: true,
-      hasBindings: false,
-      hasBindingsError: false,
-      hasDictionaries: true,
-      isLoadingDictionaries: false,
-      hasDictionariesError: false,
-      isLoadingLinkedDatasets: false,
-      combiningCrosswalk: undefined as unknown,
-      isLoadingCombiningCrosswalk: false,
-      hasCombiningCrosswalkError: false,
-      combiningCrosswalkOptions: undefined as unknown,
-      deleteOptions: undefined as
-        | { onError?: (error: Error) => void }
-        | undefined,
+    useResourceRole: () => {
+      return [
+        permissionState.resourceRole,
+        permissionState.isLoadingResourceRole,
+      ] as const;
+    },
+  };
+});
+
+vi.mock(
+  "@/components/permissions/ShareResourceModal/ShareResourceModal",
+  () => {
+    return {
+      ShareResourceModal: () => {
+        return null;
+      },
+    };
+  },
+);
+
+vi.mock("@mantine/modals", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mantine/modals")>();
+  return {
+    ...actual,
+    modals: {
+      ...actual.modals,
+      open: openModalMock,
+      closeAll: vi.fn(),
     },
   };
 });
@@ -170,6 +211,8 @@ const VIRTUAL_DATASET = { ...DATASET, sourceType: "virtual" } as Dataset.T;
 describe("DatasetActionsMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permissionState.resourceRole = "admin";
+    permissionState.isLoadingResourceRole = false;
     permissionState.canEditDictionaries = true;
     permissionState.canViewDictionaries = true;
     permissionState.canEditDataset = true;
@@ -454,5 +497,144 @@ describe("DatasetActionsMenu", () => {
       message:
         "You don't have permission to delete this dataset, or it has already been deleted.",
     });
+  });
+
+  it("opens the share modal for the dataset when a dataset admin clicks Share", async () => {
+    render(<DatasetActionsMenu dataset={DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Share\b/ }));
+
+    expect(modals.open).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Share “Kings line list”" }),
+    );
+  });
+
+  it("disables Share and explains why when the user lacks admin access", async () => {
+    permissionState.resourceRole = "editor";
+    render(<DatasetActionsMenu dataset={DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    const shareItem = await screen.findByRole("menuitem", { name: /^Share\b/ });
+    expect(shareItem).toHaveAttribute("aria-disabled", "true");
+
+    fireEvent.click(shareItem);
+    expect(modals.open).not.toHaveBeenCalled();
+
+    act(() => {
+      shareItem.focus();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("tooltip")).toHaveTextContent(
+        "You need admin access on this resource to manage sharing.",
+      );
+    });
+  });
+
+  it("offers Make offline-only for a synced dataset and triggers the toggle handler", async () => {
+    const openToggleConfirm = vi.fn();
+    const cloudSync: DatasetCloudSyncControl = {
+      status: "synced_online",
+      isInCloudStorage: true,
+      isPending: false,
+      isOfflineBlocked: false,
+      openToggleConfirm,
+    };
+
+    render(<DatasetActionsMenu dataset={DATASET} cloudSync={cloudSync} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: /Make offline-only/ }),
+    );
+
+    expect(openToggleConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Sync online for an offline-only dataset and triggers the toggle handler", async () => {
+    const openToggleConfirm = vi.fn();
+    const cloudSync: DatasetCloudSyncControl = {
+      status: "offline_only",
+      isInCloudStorage: false,
+      isPending: false,
+      isOfflineBlocked: false,
+      openToggleConfirm,
+    };
+
+    render(<DatasetActionsMenu dataset={DATASET} cloudSync={cloudSync} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: /Sync online/ }),
+    );
+
+    expect(openToggleConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits cloud-sync actions when the dataset source cannot be offline-only", async () => {
+    render(<DatasetActionsMenu dataset={VIRTUAL_DATASET} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: /^Share\b/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: /Make offline-only|Sync online/ }),
+    ).toBeNull();
+  });
+
+  it("disables the cloud-sync item and ignores clicks while a sync change is pending", async () => {
+    const openToggleConfirm = vi.fn();
+    const cloudSync: DatasetCloudSyncControl = {
+      status: "syncing_online",
+      isInCloudStorage: false,
+      isPending: true,
+      isOfflineBlocked: false,
+      openToggleConfirm,
+    };
+
+    render(<DatasetActionsMenu dataset={DATASET} cloudSync={cloudSync} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    const syncItem = await screen.findByRole("menuitem", {
+      name: /Sync online/,
+    });
+    expect(syncItem).toHaveAttribute("aria-disabled", "true");
+
+    fireEvent.click(syncItem);
+    expect(openToggleConfirm).not.toHaveBeenCalled();
+  });
+
+  it("blocks the cloud-sync item while the browser is offline", async () => {
+    const openToggleConfirm = vi.fn();
+    const cloudSync: DatasetCloudSyncControl = {
+      status: "synced_online",
+      isInCloudStorage: true,
+      isPending: false,
+      isOfflineBlocked: true,
+      openToggleConfirm,
+    };
+
+    render(<DatasetActionsMenu dataset={DATASET} cloudSync={cloudSync} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "More dataset actions" }),
+    );
+
+    const offlineItem = await screen.findByRole("menuitem", {
+      name: /Make offline-only/,
+    });
+    expect(offlineItem).toHaveAttribute("aria-disabled", "true");
+
+    fireEvent.click(offlineItem);
+    expect(openToggleConfirm).not.toHaveBeenCalled();
   });
 });
