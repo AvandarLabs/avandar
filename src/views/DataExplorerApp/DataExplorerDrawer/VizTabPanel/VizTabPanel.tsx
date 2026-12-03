@@ -48,9 +48,7 @@ export function VizTabPanel(props: Props): ReactNode {
     return (
       <VizTabEmptyState
         title={<Trans>Table view has no chart settings.</Trans>}
-        description={
-          <Trans>Pick a chart type above to configure one.</Trans>
-        }
+        description={<Trans>Pick a chart type above to configure one.</Trans>}
       />
     );
   }

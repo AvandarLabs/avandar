@@ -154,10 +154,15 @@ export function makeTestDraft(
     outputDatasetId: undefined,
     columns: _makeDefaultDraftColumns(),
     layouts: [
-      makeTestLayout("layout-kings", KINGS_COLUMNS, ["dataset-k1", "dataset-k2"], {
-        isReference: true,
-        status: "mapped",
-      }),
+      makeTestLayout(
+        "layout-kings",
+        KINGS_COLUMNS,
+        ["dataset-k1", "dataset-k2"],
+        {
+          isReference: true,
+          status: "mapped",
+        },
+      ),
       makeTestLayout("layout-queens", QUEENS_COLUMNS, ["dataset-q1"]),
     ],
     mappings: {
@@ -167,7 +172,10 @@ export function makeTestDraft(
       },
       "layout-queens": {
         [CASE_ID]: makeTestMapping(makeTestColumnFill("case_id"), "suggested"),
-        [SEX]: makeTestMapping(makeTestColumnFill("sex", SEX_MFU.id), "suggested"),
+        [SEX]: makeTestMapping(
+          makeTestColumnFill("sex", SEX_MFU.id),
+          "suggested",
+        ),
       },
     },
     ...changes,
@@ -184,4 +192,3 @@ export function compileTestDraft(
     entriesById: ENTRIES_BY_ID,
   });
 }
-

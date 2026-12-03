@@ -10,7 +10,8 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraftT } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
 
 export const KINGS_MARCH = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
-export const KINGS_HOSTILE = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+export const KINGS_HOSTILE =
+  "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 export const QUEENS = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 export const BRONX = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
 

@@ -37,13 +37,22 @@ export function DescribableValueArrayContent<
   T,
   RootData extends GenericRootData,
 >({
-  primitiveValues, describableObjects, describableValueArrays, maxItemsCount,
-  maxHeight, customRenderedArray, rootData, onSubmitChange,
-  parentPrimitiveRenderOptions, objectArrayRenderOptions,
+  primitiveValues,
+  describableObjects,
+  describableValueArrays,
+  maxItemsCount,
+  maxHeight,
+  customRenderedArray,
+  rootData,
+  onSubmitChange,
+  parentPrimitiveRenderOptions,
+  objectArrayRenderOptions,
   nestedArrayRenderOptions,
 }: Props<T, RootData>): JSX.Element {
   const contentBlock =
-    customRenderedArray !== undefined ? customRenderedArray : (
+    customRenderedArray !== undefined ? (
+      customRenderedArray
+    ) : (
       <Stack>
         <PrimitiveFieldValueArrayBlock
           values={primitiveValues}
@@ -68,7 +77,9 @@ export function DescribableValueArrayContent<
       </Stack>
     );
 
-  return maxHeight === undefined ? <>{contentBlock}</> : (
+  return maxHeight === undefined ? (
+    <>{contentBlock}</>
+  ) : (
     <ScrollArea.Autosize mah={maxHeight} type="auto">
       {contentBlock}
     </ScrollArea.Autosize>

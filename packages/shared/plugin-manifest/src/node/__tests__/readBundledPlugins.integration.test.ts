@@ -26,7 +26,10 @@ describe("readBundledPlugins", () => {
 
   it("returns the manifest of every folder listed in plugins/bundled.yaml", () => {
     writePluginFixture(repoRoot, "hello");
-    writeFixtureFile(join(repoRoot, "plugins/bundled.yaml"), "plugins:\n  - hello\n");
+    writeFixtureFile(
+      join(repoRoot, "plugins/bundled.yaml"),
+      "plugins:\n  - hello\n",
+    );
     expect(
       readBundledPlugins(repoRoot).map((plugin) => {
         return plugin.compiled.manifest.id;
@@ -84,7 +87,10 @@ describe("readBundledPlugins", () => {
   });
 
   it("rejects a key other than plugins in plugins/bundled.yaml", () => {
-    writeFixtureFile(join(repoRoot, "plugins/bundled.yaml"), "pluginz:\n  - hello\n");
+    writeFixtureFile(
+      join(repoRoot, "plugins/bundled.yaml"),
+      "pluginz:\n  - hello\n",
+    );
     const error = getManifestError(() => {
       return readBundledPlugins(repoRoot);
     });
@@ -93,7 +99,10 @@ describe("readBundledPlugins", () => {
   });
 
   it("rejects a plugins value that is not a list", () => {
-    writeFixtureFile(join(repoRoot, "plugins/bundled.yaml"), "plugins: hello\n");
+    writeFixtureFile(
+      join(repoRoot, "plugins/bundled.yaml"),
+      "plugins: hello\n",
+    );
     expect(
       getManifestError(() => {
         return readBundledPlugins(repoRoot);

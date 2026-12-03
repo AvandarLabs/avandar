@@ -95,9 +95,7 @@ async function _route({
  * (PUT with `If-Match`). Writes require a same-origin request. Returns false
  * for any other path so the showcase server can try its other routes.
  */
-export async function onThemeRequest(
-  request: ThemeRequest,
-): Promise<boolean> {
+export async function onThemeRequest(request: ThemeRequest): Promise<boolean> {
   const match = THEME_ROUTE.exec(request.pathname);
   if (!match) {
     return false;

@@ -7,7 +7,6 @@ import { useMentionMenuNavigation } from "@/components/RichText/MentionMenu/Ment
 import type { GadgetSearchResult } from "@/clients/gadgets/searchGadgets/searchGadgets";
 import type { MentionMenuGroup } from "@/components/RichText/MentionMenu/buildMentionMenuGroups/buildMentionMenuGroups";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
-
 import type { ComboboxProps } from "@mantine/core";
 
 /** Space kept between the menu and the window's edge. */

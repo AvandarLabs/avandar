@@ -4,7 +4,7 @@ import { run } from "@pipeline-server/routes/pipeline-name/run/run";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AUTH_HEADER,
-  createPipelineRoutesTestServer,
+  createPipelineRoutesServer,
   REPORT,
   RUN_HEADERS,
   SECRET,
@@ -44,7 +44,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
 
   it("returns 500 when the server secret is missing", async () => {
     delete process.env.AVA_PIPELINE_SERVER_SECRET;
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -60,7 +60,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 401 when auth is missing", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -72,7 +72,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 401 when the bearer token is incorrect", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -85,7 +85,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("answers with the run report as JSON when auth succeeds", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -107,7 +107,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 400 and skips the run when no Supabase project is sent", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -123,7 +123,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("never records the service role key with the run", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     await server.inject({
       method: "POST",
@@ -139,7 +139,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("passes the CLI's invocation and the request body to the run", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     await server.inject({
       method: "POST",
@@ -163,7 +163,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("passes the limit from a JSON body to the pipeline run", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     await server.inject({
       method: "POST",
@@ -182,7 +182,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("passes incremental, until, and limit from a JSON body to the run", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     await server.inject({
       method: "POST",
@@ -202,7 +202,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 400 and skips the run when incremental and since are combined", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -217,7 +217,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 400 and skips the run when since has no timezone", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -232,7 +232,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 400 and skips the run when the limit is not a positive integer", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -246,7 +246,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("passes scopes from a JSON body to the run", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     await server.inject({
       method: "POST",
@@ -265,7 +265,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 400 and skips the run for an invalid scope", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -280,7 +280,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 400 and skips the run when the body has an unknown option", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -303,7 +303,7 @@ describe("registerRunPipelineRoutes (auth and run options)", () => {
   });
 
   it("returns 401 before checking the body when auth is missing", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",

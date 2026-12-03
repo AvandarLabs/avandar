@@ -1,10 +1,7 @@
 import { Box } from "@mantine/core";
 import css from "./PdfRegionOverlay.module.css";
 import { pdfPointToCss } from "./usePdfRegionOverlayGesture";
-import type {
-  DragPreviewRect,
-  PdfPoint,
-} from "./usePdfRegionOverlayGesture";
+import type { DragPreviewRect, PdfPoint } from "./usePdfRegionOverlayGesture";
 import type { ReactNode } from "react";
 
 type Props = {

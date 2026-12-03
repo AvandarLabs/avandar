@@ -28,26 +28,29 @@ export type CrawlTask<TDrive, TScope extends EtlScope> =
   | Readonly<{ isListed: false; driveKey: string; error: unknown }>;
 
 /** Arguments for executing ordered crawl tasks across drives and scopes. */
-export type CrawlTasksArgs<TDrive, TConnection, TScope extends EtlScope> =
-  Readonly<{
-    config: EtlEngineConfig<TDrive, TConnection, TScope>;
-    tasks: ReadonlyArray<CrawlTask<TDrive, TScope>>;
-    options: EtlRunOptions;
-    pipelineRunId: EtlPipelineRunId;
-    stores: EtlStores;
-    syncedAt: Date;
-    clock: EtlClock;
-    /**
-     * The drive's id in the drives table, written the first time the run
-     * reaches the drive, or `undefined` when there is no drives store.
-     */
-    lookupDriveId: (
-      drive: TDrive,
-      driveKey: string,
-    ) => Promise<string | undefined>;
-    /** Called as each crawl ends, in crawl order. */
-    onCrawled: (crawl: EtlCrawlReport) => Promise<void>;
-  }>;
+export type CrawlTasksArgs<
+  TDrive,
+  TConnection,
+  TScope extends EtlScope,
+> = Readonly<{
+  config: EtlEngineConfig<TDrive, TConnection, TScope>;
+  tasks: ReadonlyArray<CrawlTask<TDrive, TScope>>;
+  options: EtlRunOptions;
+  pipelineRunId: EtlPipelineRunId;
+  stores: EtlStores;
+  syncedAt: Date;
+  clock: EtlClock;
+  /**
+   * The drive's id in the drives table, written the first time the run
+   * reaches the drive, or `undefined` when there is no drives store.
+   */
+  lookupDriveId: (
+    drive: TDrive,
+    driveKey: string,
+  ) => Promise<string | undefined>;
+  /** Called as each crawl ends, in crawl order. */
+  onCrawled: (crawl: EtlCrawlReport) => Promise<void>;
+}>;
 
 /** Expands resolved drives into an ordered list of crawl tasks. */
 export function buildCrawlTasks<TDrive, TScope extends EtlScope>(
@@ -185,8 +188,12 @@ async function _runCrawlTask<TDrive, TConnection, TScope extends EtlScope>(
     remaining: args.remaining,
     syncedAt: args.syncedAt,
     clock: args.clock,
-    onPageLoaded: (page) => { progress.pageLoaded(progressCrawl, page); },
-    onWriteThrottled: (ev) => { progress.writeThrottled(progressCrawl, ev); },
+    onPageLoaded: (page) => {
+      progress.pageLoaded(progressCrawl, page);
+    },
+    onWriteThrottled: (ev) => {
+      progress.writeThrottled(progressCrawl, ev);
+    },
   });
 }
 

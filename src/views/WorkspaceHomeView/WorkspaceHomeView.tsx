@@ -1,8 +1,8 @@
 import { Container, Stack } from "@mantine/core";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import { WorkspaceHomeHeader } from "./WorkspaceHomeHeader";
 import { WorkspaceHomeNextSteps } from "./WorkspaceHomeNextSteps";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 type Props = {
   workspace: Workspace.WithSubscription;

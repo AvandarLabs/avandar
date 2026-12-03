@@ -26,12 +26,17 @@ type Props<RootData extends GenericRootData> = {
 );
 
 /** Renders typed array or object entries inside `ValueItemContainer`. */
-export function CollectionValueItemContainer<
-  RootData extends GenericRootData,
->(props: Props<RootData>): JSX.Element {
+export function CollectionValueItemContainer<RootData extends GenericRootData>(
+  props: Props<RootData>,
+): JSX.Element {
   if (props.type === "array") {
     const {
-      type: _t, value, rootData, parentObject: _p, onSubmitChange, ...rest
+      type: _t,
+      value,
+      rootData,
+      parentObject: _p,
+      onSubmitChange,
+      ...rest
     } = props;
     return (
       <DescribableValueArrayBlock
@@ -43,7 +48,12 @@ export function CollectionValueItemContainer<
     );
   }
   const {
-    type: _t, value, rootData, parentObject: _p, onSubmitChange, ...rest
+    type: _t,
+    value,
+    rootData,
+    parentObject: _p,
+    onSubmitChange,
+    ...rest
   } = props;
   return (
     <ObjectDescriptionListBlock

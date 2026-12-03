@@ -138,7 +138,9 @@ function _evaluateProofForCapability({
   const hasOriginalModule = _hasOriginalModule(proof);
   const requiresOriginalModule = ORIGINAL_MODULE_RULE_IDS.includes(ruleId);
   const isCustomRule = CUSTOM_RULE_IDS.includes(ruleId);
-  const code = isCustomRule ? `avandar(${nativeRule})` : NATIVE_CODES[nativeRule]!;
+  const code = isCustomRule
+    ? `avandar(${nativeRule})`
+    : NATIVE_CODES[nativeRule]!;
   const hasProvenContext = _hasProvenRuleContext({ proof, ruleId, path });
   const hasSuppression =
     proof.suppressedRuleNames?.some((name) => {

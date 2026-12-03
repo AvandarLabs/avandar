@@ -15,7 +15,12 @@ type Props = {
 
 /** Read-only display state for `EditableDisplayText` with an edit trigger. */
 export function EditableDisplayTextView({
-  name, value, emptyDisplayText, disabled, isTextarea, displayTextProps,
+  name,
+  value,
+  emptyDisplayText,
+  disabled,
+  isTextarea,
+  displayTextProps,
   onStartEditing,
 }: Props): JSX.Element {
   const hasText = value.trim().length > 0;

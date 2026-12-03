@@ -25,9 +25,7 @@ type Props = {
  * this dictionary, so a picked entry is never hidden behind a better-ranked
  * one, else the dictionary's best match.
  */
-function _findCellMatch(
-  props: Readonly<Props>,
-): DictionaryMatch.T | undefined {
+function _findCellMatch(props: Readonly<Props>): DictionaryMatch.T | undefined {
   const matches = props.row.matches.filter((match) => {
     return match.dictionaryId === props.dictionaryId;
   });

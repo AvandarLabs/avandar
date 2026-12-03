@@ -282,12 +282,22 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
         matchNamedTruthRows({
           context,
           name: "weekly",
-          spec: { keys: ["week"], values: ["value"], mode: "all", minShare: 0.95 },
+          spec: {
+            keys: ["week"],
+            values: ["value"],
+            mode: "all",
+            minShare: 0.95,
+          },
         }),
         matchNamedTruthRows({
           context,
           name: "daily",
-          spec: { keys: ["day"], values: ["value"], mode: "all", minShare: 0.95 },
+          spec: {
+            keys: ["day"],
+            values: ["value"],
+            mode: "all",
+            minShare: 0.95,
+          },
         }),
       ]);
     },
@@ -317,8 +327,16 @@ export const NON_TECHNICAL_QUESTIONS: readonly EvalQuestion[] = [
         mode: "all",
       };
       return ResultChecks.anyOf([
-        matchNamedTruthRows({ context, name: "deaths", spec: NEARLY_ALL_MONTHS }),
-        matchNamedTruthRows({ context, name: "cases", spec: NEARLY_ALL_MONTHS }),
+        matchNamedTruthRows({
+          context,
+          name: "deaths",
+          spec: NEARLY_ALL_MONTHS,
+        }),
+        matchNamedTruthRows({
+          context,
+          name: "cases",
+          spec: NEARLY_ALL_MONTHS,
+        }),
         matchNamedTruthRows({ context, name: "countyDeaths", spec: counties }),
         matchNamedTruthRows({ context, name: "countyCases", spec: counties }),
         matchNamedTruthValue({ context, name: "totalDeaths" }),

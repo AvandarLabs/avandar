@@ -11,7 +11,8 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 
 export const VISITS = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 export const READINGS = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
-export const SPINE = "concept_cccccccc-3333-4333-8333-cccccccccccc__individuals";
+export const SPINE =
+  "concept_cccccccc-3333-4333-8333-cccccccccccc__individuals";
 
 /** Monthly `first` of the score; each test overrides what it needs. */
 export const SCORE_PER_MONTH: BucketedListValueSqlOptions = {

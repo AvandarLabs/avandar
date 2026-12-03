@@ -4,12 +4,12 @@ import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
 import { renderHook, waitFor } from "@/test-utils";
+import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import {
   createQueryableLayer,
   EMPTY_MAP_OVERLAY,
   wrapperForHook,
 } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -80,7 +80,9 @@ const { useMapLayersData } =
 const { runStructuredQueryWithMetadata: realRunStructuredQueryWithMetadata } =
   await vi.importActual<
     typeof import("@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata")
-  >("@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata");
+  >(
+    "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata",
+  );
 
 describe("useMapLayersData", () => {
   const workspaceId = uuid<Workspace.Id>();

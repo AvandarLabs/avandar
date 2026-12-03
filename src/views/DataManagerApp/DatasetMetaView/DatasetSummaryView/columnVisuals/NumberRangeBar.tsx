@@ -57,18 +57,32 @@ export function NumberRangeBar(props: Readonly<Props>): ReactNode {
   return (
     <Box pos="relative" h={44} px={8}>
       <Box
-        pos="absolute" top={20} left={0} right={0} h={4}
-        bg="neutral.1" style={{ borderRadius: 2 }}
+        pos="absolute"
+        top={20}
+        left={0}
+        right={0}
+        h={4}
+        bg="neutral.1"
+        style={{ borderRadius: 2 }}
       />
       {Number.isFinite(props.stdDev) && props.stdDev > 0 ? (
         <Box
-          pos="absolute" top={18} h={8} bg="primary.1" style={stdStyle}
+          pos="absolute"
+          top={18}
+          h={8}
+          bg="primary.1"
+          style={stdStyle}
           aria-label={t`One standard deviation around the mean`}
         />
       ) : null}
       <Box
-        pos="absolute" top={14} h={16} w={3} bg="primary.7"
-        style={meanStyle} aria-label={t`Mean`}
+        pos="absolute"
+        top={14}
+        h={16}
+        w={3}
+        bg="primary.7"
+        style={meanStyle}
+        aria-label={t`Mean`}
       />
       <Group
         justify="space-between"
@@ -78,8 +92,12 @@ export function NumberRangeBar(props: Readonly<Props>): ReactNode {
         right={0}
         top={32}
       >
-        <Text size="xs" c="dimmed" ff="monospace">{props.minLabel}</Text>
-        <Text size="xs" c="dimmed" ff="monospace">{props.maxLabel}</Text>
+        <Text size="xs" c="dimmed" ff="monospace">
+          {props.minLabel}
+        </Text>
+        <Text size="xs" c="dimmed" ff="monospace">
+          {props.maxLabel}
+        </Text>
       </Group>
     </Box>
   );

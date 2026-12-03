@@ -1,12 +1,12 @@
 import {
-  printReleaseSummary,
-  reportReleaseNotesOutcome,
-} from "@ava-cli/ReleaseCli/runRelease/releaseStageHelpers/releaseConfirmationStages";
-import {
   createFakeCommands,
   getLoggedText,
   RELEASE_PLAN,
 } from "@ava-cli/ReleaseCli/runRelease/releaseStageHelpers/__tests__/releaseStageHelpers.fixtures";
+import {
+  printReleaseSummary,
+  reportReleaseNotesOutcome,
+} from "@ava-cli/ReleaseCli/runRelease/releaseStageHelpers/releaseConfirmationStages";
 import {
   bumpSourceToNextVersion,
   commitReleaseVersionOnSource,

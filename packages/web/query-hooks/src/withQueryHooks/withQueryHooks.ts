@@ -228,10 +228,7 @@ function _buildMutationHooksRecord<
 function _getCallableQueryFnNames<
   Client extends ServiceClient,
   UseQueryFnName extends FnNameReturningPromise<Client>,
->(
-  client: Client,
-  queryFns: readonly UseQueryFnName[],
-): UseQueryFnName[] {
+>(client: Client, queryFns: readonly UseQueryFnName[]): UseQueryFnName[] {
   return queryFns.filter((queryFnName) => {
     return (
       queryFnName in client &&

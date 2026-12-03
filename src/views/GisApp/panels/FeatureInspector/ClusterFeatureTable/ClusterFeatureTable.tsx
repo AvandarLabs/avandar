@@ -59,7 +59,10 @@ export function ClusterFeatureTable(props: Readonly<Props>): ReactNode {
     cluster,
   );
   const pageState = useClusterLeavesPage({
-    mapRef, sourceId: cluster.sourceId, clusterId: cluster.clusterId, page,
+    mapRef,
+    sourceId: cluster.sourceId,
+    clusterId: cluster.clusterId,
+    page,
   });
 
   return (

@@ -37,8 +37,13 @@ function _validateTextareaValue(
     "required" | "minLength" | "hideLabel" | "label"
   > & { i18n: ReturnType<typeof useI18nMessages> },
 ): string | null {
-  const { required = false, minLength, hideLabel = false, label, i18n } =
-    params;
+  const {
+    required = false,
+    minLength,
+    hideLabel = false,
+    label,
+    i18n,
+  } = params;
   if (required && value.trim().length === 0) {
     return i18n.fieldCannotBeEmpty;
   }

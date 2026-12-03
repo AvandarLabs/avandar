@@ -28,9 +28,19 @@ type Props<TabId extends string> = {
 
 /** Renders the tab list strip, active floating indicator, and right section. */
 export function TabsList<TabId extends string>({
-  tabIds, currentTab, renderTabHeader, isFloating, isSmall, listClassName,
-  listRightSection, withActiveIndicator, indicatorRemountKey, tabListRef,
-  setTabListRef, tabItemRefs, tabItemRefCallbacks,
+  tabIds,
+  currentTab,
+  renderTabHeader,
+  isFloating,
+  isSmall,
+  listClassName,
+  listRightSection,
+  withActiveIndicator,
+  indicatorRemountKey,
+  tabListRef,
+  setTabListRef,
+  tabItemRefs,
+  tabItemRefCallbacks,
 }: Props<TabId>): JSX.Element {
   return (
     <MantineTabs.List

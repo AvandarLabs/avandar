@@ -54,7 +54,11 @@ export function AvaFormElementList<
   const { introContent, outroContent } = props;
   return (
     <>
-      {typeof introContent === "string" ? <Text>{introContent}</Text> : introContent}
+      {typeof introContent === "string" ? (
+        <Text>{introContent}</Text>
+      ) : (
+        introContent
+      )}
       {formElements.map((formElement) => {
         if (typeof formElement !== "string") {
           return formElement;
@@ -77,7 +81,11 @@ export function AvaFormElementList<
           />
         );
       })}
-      {typeof outroContent === "string" ? <Text>{outroContent}</Text> : outroContent}
+      {typeof outroContent === "string" ? (
+        <Text>{outroContent}</Text>
+      ) : (
+        outroContent
+      )}
     </>
   );
 }

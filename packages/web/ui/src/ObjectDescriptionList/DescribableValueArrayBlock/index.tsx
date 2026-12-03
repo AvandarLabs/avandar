@@ -59,20 +59,30 @@ export function DescribableValueArrayBlock<
   T,
   RootData extends GenericRootData,
 >({
-  data, rootData, onSubmitChange, renderEmptyArray, renderArray, maxHeight,
-  maxItemsCount, ...moreRenderOptions
+  data,
+  rootData,
+  onSubmitChange,
+  renderEmptyArray,
+  renderArray,
+  maxHeight,
+  maxItemsCount,
+  ...moreRenderOptions
 }: Props<T, RootData>): JSX.Element {
   const i18n = useI18nMessages();
   const emptyArrayLabel = renderEmptyArray ?? i18n.noValues;
-  const [describableObjects, describableValueArrays, primitiveValues] = useMemo(
-    () => { return _partitionDescribableValues(data); },
-    [data],
-  );
+  const [describableObjects, describableValueArrays, primitiveValues] =
+    useMemo(() => {
+      return _partitionDescribableValues(data);
+    }, [data]);
 
   if (data.length === 0) {
     return isStringOrNumber(emptyArrayLabel) ? (
-      <Text span fs="italic">{emptyArrayLabel}</Text>
-    ) : <>{emptyArrayLabel}</>;
+      <Text span fs="italic">
+        {emptyArrayLabel}
+      </Text>
+    ) : (
+      <>{emptyArrayLabel}</>
+    );
   }
 
   const parentPrimitiveRenderOptions = pick(

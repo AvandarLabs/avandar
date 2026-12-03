@@ -101,9 +101,18 @@ function _buildTabPanelItems<TabId extends string>(
  * rendering tab headers and panels with an animated floating indicator.
  */
 export function Tabs<TabId extends string>({
-  tabIds, renderTabHeader, renderTabPanel, indicatorVariant = "floating",
-  size = "md", value, onTabChange, indicatorRemountKey = 0, listRightSection,
-  withActiveIndicator = true, wrapPanels, classNames: tabsClassNames,
+  tabIds,
+  renderTabHeader,
+  renderTabPanel,
+  indicatorVariant = "floating",
+  size = "md",
+  value,
+  onTabChange,
+  indicatorRemountKey = 0,
+  listRightSection,
+  withActiveIndicator = true,
+  wrapPanels,
+  classNames: tabsClassNames,
   ...restProps
 }: Props<TabId>): JSX.Element {
   const tabsClassNamesObj =

@@ -23,8 +23,7 @@ function _buildEntryKeysToSend(
   return entries
     .filter((entry) => {
       return (
-        !hasWrittenDescription(entry) ||
-        rewritableEntryKeys.includes(entry.key)
+        !hasWrittenDescription(entry) || rewritableEntryKeys.includes(entry.key)
       );
     })
     .map((entry) => {

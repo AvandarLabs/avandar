@@ -9,7 +9,6 @@ import { prop } from "@avandar/utils";
 import { CatalogTranslator } from "./catalogTranslator";
 import { DEFAULT_MODEL, LOCALES_DIR, SOURCE_LOCALE } from "./config";
 import { TranslationCli } from "./translationCli";
-
 import type { CliOptions } from "./translationCli";
 
 function _parseValidatedCliOptions(argv: string[]): CliOptions {

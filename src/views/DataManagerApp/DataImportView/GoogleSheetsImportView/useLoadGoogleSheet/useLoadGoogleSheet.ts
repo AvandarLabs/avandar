@@ -101,9 +101,7 @@ type PickerCallbacksOptions = {
   setDataSourceMetadata: (
     metadata: GoogleSheetsDataSourceMetadata | undefined,
   ) => void;
-  listGoogleSheetTabs: (
-    params: Readonly<{ sheet: PickedGoogleSheet }>,
-  ) => void;
+  listGoogleSheetTabs: (params: Readonly<{ sheet: PickedGoogleSheet }>) => void;
 };
 
 function useGoogleSheetPickerCallbacks(

@@ -219,9 +219,7 @@ function _serializeStructuredQueryParams(
     }
   }
   if (query.orderByColumn) {
-    const orderCol = query.queryColumns.find(
-      propEq("id", query.orderByColumn),
-    );
+    const orderCol = query.queryColumns.find(propEq("id", query.orderByColumn));
     if (orderCol) {
       params.orderBy = orderCol.baseColumn.name;
       if (query.orderByDirection) {

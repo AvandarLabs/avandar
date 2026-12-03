@@ -44,13 +44,23 @@ export function ObjectDescriptionListBlock<
   T extends DescribableObject,
   RootData extends GenericRootData,
 >({
-  data, rootData, onSubmitChange, excludeKeys, includeKeys,
-  excludeKeysPattern = "_", maxHeight, getRenderableValue, renderObject,
-  renderObjectKeyValue, renderObjectKeyLabel,
-  renderObjectKeyTransform = "camel-to-title-case", ...renderOptions
+  data,
+  rootData,
+  onSubmitChange,
+  excludeKeys,
+  includeKeys,
+  excludeKeysPattern = "_",
+  maxHeight,
+  getRenderableValue,
+  renderObject,
+  renderObjectKeyValue,
+  renderObjectKeyLabel,
+  renderObjectKeyTransform = "camel-to-title-case",
+  ...renderOptions
 }: Props<T, RootData>): JSX.Element {
   const parentPrimitiveOptions = pick(
-    renderOptions, PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
+    renderOptions,
+    PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
   );
 
   if (getRenderableValue !== undefined) {
@@ -61,7 +71,8 @@ export function ObjectDescriptionListBlock<
         rootData={rootData}
         onSubmitChange={onSubmitChange}
         {...(parentPrimitiveOptions as PrimitiveValueRenderOptions<
-          unknown, GenericRootData
+          unknown,
+          GenericRootData
         >)}
       />
     );
@@ -74,7 +85,10 @@ export function ObjectDescriptionListBlock<
       maxHeight={maxHeight}
       customRenderedObject={renderObject?.(data, rootData)}
       orderedKeys={getOrderedKeys({
-        allKeys: objectKeys(data), includeKeys, excludeKeys, excludeKeysPattern,
+        allKeys: objectKeys(data),
+        includeKeys,
+        excludeKeys,
+        excludeKeysPattern,
       })}
       parentPrimitiveValueRenderOptions={parentPrimitiveOptions}
       renderOptions={renderOptions}

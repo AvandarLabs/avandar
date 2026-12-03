@@ -2,12 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { renderHook, waitFor } from "@/test-utils";
+import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import {
   createQueryableLayer,
   UNIT_SQUARE,
   wrapperForHook,
 } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import { mockPointLayerQueries } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const {

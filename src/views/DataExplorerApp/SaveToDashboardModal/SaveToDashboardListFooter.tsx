@@ -33,11 +33,7 @@ export function SaveToDashboardListFooter({
         <Button variant="subtle" color="neutral" onClick={onCancel}>
           <Trans>Cancel</Trans>
         </Button>
-        <Button
-          onClick={onSave}
-          disabled={isSaveDisabled}
-          loading={isSaving}
-        >
+        <Button onClick={onSave} disabled={isSaveDisabled} loading={isSaving}>
           <Trans>Save to dashboard</Trans>
         </Button>
       </Group>

@@ -46,44 +46,43 @@ export function classifyNormalizedInput(
   };
 }
 
-const MIN_CHAR_RULES: ReadonlyArray<
-  ReadonlyArray<readonly [string, number]>
-> = [
+const MIN_CHAR_RULES: ReadonlyArray<ReadonlyArray<readonly [string, number]>> =
   [
-    ["YYYY", 4],
-    ["YY", 2],
-  ],
-  [
-    ["MMMM", 3],
-    ["MMM", 3],
-    ["MM", 1],
-    ["M", 1],
-  ],
-  [
-    ["DD", 1],
-    ["D", 1],
-  ],
-  [
-    ["HH", 1],
-    ["hh", 1],
-    ["H", 1],
-    ["h", 1],
-  ],
-  [
-    ["mm", 1],
-    ["m", 1],
-  ],
-  [
-    ["ss", 1],
-    ["s", 1],
-  ],
-  [
-    ["SSS", 3],
-    ["SS", 2],
-    ["S", 1],
-  ],
-  [["Z", 1]],
-];
+    [
+      ["YYYY", 4],
+      ["YY", 2],
+    ],
+    [
+      ["MMMM", 3],
+      ["MMM", 3],
+      ["MM", 1],
+      ["M", 1],
+    ],
+    [
+      ["DD", 1],
+      ["D", 1],
+    ],
+    [
+      ["HH", 1],
+      ["hh", 1],
+      ["H", 1],
+      ["h", 1],
+    ],
+    [
+      ["mm", 1],
+      ["m", 1],
+    ],
+    [
+      ["ss", 1],
+      ["s", 1],
+    ],
+    [
+      ["SSS", 3],
+      ["SS", 2],
+      ["S", 1],
+    ],
+    [["Z", 1]],
+  ];
 
 /**
  * Returns a lower bound on the input length for a format to possibly match.

@@ -260,7 +260,12 @@ export function makeLayerSpecFromMapLayer(
   });
   const sourceId = MapLayerIds.toSourceId(layer.id);
   const layerSpecs = _buildPaintLayerSpecs({
-    layer, stats, valueColumnName, sourceId, countSource, paintsAsClusters,
+    layer,
+    stats,
+    valueColumnName,
+    sourceId,
+    countSource,
+    paintsAsClusters,
   });
   const casingSpecs = makeDisputedCasingLayerSpecFromMapLayer({
     layer,

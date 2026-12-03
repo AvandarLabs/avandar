@@ -154,7 +154,10 @@ export const HOUSEHOLD_ID = buildAttribute({
 export const AGE = buildAttribute({ name: "age", dataType: "bigint" });
 export const REGION = buildAttribute({ name: "region" });
 export const TAGS = buildAttribute({ name: "tags", isArray: true });
-export const NOTE = buildAttribute({ name: "note", mappingType: "manual_entry" });
+export const NOTE = buildAttribute({
+  name: "note",
+  mappingType: "manual_entry",
+});
 
 export const PERSON_ID_MAPPING = buildMapping({
   attributeName: "person_id",

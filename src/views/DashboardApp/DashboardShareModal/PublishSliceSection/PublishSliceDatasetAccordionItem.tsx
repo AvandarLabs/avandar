@@ -34,7 +34,11 @@ export function PublishSliceDatasetAccordionItem(
           <Text fw={500} size="sm">
             {dataset.name}
           </Text>
-          <Badge size="xs" variant="light" color={_getSliceBadgeColor(slice.mode)}>
+          <Badge
+            size="xs"
+            variant="light"
+            color={_getSliceBadgeColor(slice.mode)}
+          >
             {slice.mode === "queried" ? (
               <Trans>Narrowest</Trans>
             ) : slice.mode === "all_columns" ? (

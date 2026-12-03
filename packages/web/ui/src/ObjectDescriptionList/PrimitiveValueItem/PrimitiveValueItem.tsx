@@ -42,9 +42,16 @@ export function PrimitiveValueItem<
   RootData extends GenericRootData | undefined,
 >(props: Readonly<Props<T, RootData>>): JSX.Element {
   const {
-    value, editMode = false, rootData, parentObject, renderValue,
-    renderEditableValue, renderAsType: configuredRenderAsType,
-    renderNullString, renderUndefinedString, ...renderOptions
+    value,
+    editMode = false,
+    rootData,
+    parentObject,
+    renderValue,
+    renderEditableValue,
+    renderAsType: configuredRenderAsType,
+    renderNullString,
+    renderUndefinedString,
+    ...renderOptions
   } = props;
   const i18n = useI18nMessages();
   const customRenderer = editMode ? renderEditableValue : renderValue;

@@ -96,7 +96,10 @@ function _remapCoordinateChart(
 }
 
 function _remapSeriesKeyChart(
-  chart: Extract<AvaVizConfig.T, { vizType: "bar" | "line" | "area" | "radar" }>,
+  chart: Extract<
+    AvaVizConfig.T,
+    { vizType: "bar" | "line" | "area" | "radar" }
+  >,
   mappings: ReadonlyMap<QueryColumn.Id, QueryColumn.Id>,
 ): Extract<AvaVizConfig.T, { vizType: "bar" | "line" | "area" | "radar" }> {
   if (chart.vizType === "radar") {

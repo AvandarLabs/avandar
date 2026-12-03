@@ -142,9 +142,7 @@ function useDeleteLocalDataset(): ReturnType<
   return deleteDatasetLocally;
 }
 
-function useOpenResyncPreviewModal(
-  dataset: Dataset.T,
-): () => Promise<void> {
+function useOpenResyncPreviewModal(dataset: Dataset.T): () => Promise<void> {
   const { t } = useLingui();
   const deleteDatasetLocally = useDeleteLocalDataset();
 

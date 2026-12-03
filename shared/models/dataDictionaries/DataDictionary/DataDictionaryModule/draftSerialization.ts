@@ -182,9 +182,7 @@ export function buildSavePayload(options: {
  * `:`, tab, or comma, so a label may itself contain commas. A line with no
  * separator becomes a code with an empty label. Blank lines are skipped.
  */
-export function parsePastedPairs(
-  text: string,
-): DataDictionaryCodeList.Pair[] {
+export function parsePastedPairs(text: string): DataDictionaryCodeList.Pair[] {
   return text
     .split(/\r?\n/)
     .map((line) => {

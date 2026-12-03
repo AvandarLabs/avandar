@@ -2,7 +2,6 @@
 import "fake-indexeddb/auto";
 import { Dexie } from "dexie";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import {
   DATASET_A,
   DATASET_B,
@@ -10,6 +9,7 @@ import {
   OTHER_WORKSPACE_PRINCIPAL,
   WORKSPACE_PRINCIPAL,
 } from "@/clients/qetl/RelationCache/DexieRelationCache/__tests__/DexieRelationCache.fixtures";
+import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,

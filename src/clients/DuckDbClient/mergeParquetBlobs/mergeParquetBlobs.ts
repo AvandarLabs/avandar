@@ -4,7 +4,6 @@ import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperati
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
-
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
 type MergeParquetBlobsOptions = {

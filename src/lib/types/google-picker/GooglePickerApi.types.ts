@@ -44,7 +44,7 @@ export type GooglePickerAPI = {
   Type: typeof GPickerType;
   ViewId: typeof GPickerViewId;
   ViewToken: typeof GPickerViewToken;
-}
+};
 
 /**
  * Use DocsUploadView to upload files to Google Drive.
@@ -69,7 +69,7 @@ export type GPickerDocsUploadView = {
    * @returns The DocsUploadView instance (for chaining).
    */
   setParent(parentId: string): GPickerDocsUploadView;
-}
+};
 
 /**
  * Use DocsView to select files from Google Drive.
@@ -175,7 +175,7 @@ export type GPickerDocsView = {
    * @returns The DocsView instance (for chaining).
    */
   setStarred(starred: boolean): GPickerDocsView;
-}
+};
 
 /**
  * ResourceId is a utility export interface for generating resource IDs
@@ -192,7 +192,7 @@ export type GPickerResourceId = {
    * @param document The document to generate a resource ID for.
    */
   generate(document: GPickerDocumentObject): string;
-}
+};
 
 /**
  * Picker is the top level object representing the UI action with the user.
@@ -238,7 +238,7 @@ export type GPicker = {
    * @returns The Picker instance (for chaining).
    */
   setVisible(visible: boolean): GPicker;
-}
+};
 
 /**
  * An abstract export interface for all views.
@@ -271,7 +271,7 @@ export type GPickerView = {
    * @returns The View instance (for chaining).
    */
   setQuery(query: string): GPickerView;
-}
+};
 
 /**
  * A ViewGroup is a visual grouping of views in the navigation pane.
@@ -310,6 +310,6 @@ export type GPickerViewGroup = {
    * @returns The ViewGroup instance (for chaining).
    */
   addViewGroup(viewGroup: GPickerViewGroup): GPickerViewGroup;
-}
+};
 
 export type { GPickerBuilder } from "./GooglePickerBuilder.types";

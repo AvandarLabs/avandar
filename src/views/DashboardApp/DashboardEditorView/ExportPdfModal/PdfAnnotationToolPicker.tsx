@@ -1,6 +1,10 @@
 import { Trans } from "@lingui/react/macro";
 import { Group, SegmentedControl, Stack, Text } from "@mantine/core";
-import { IconArrowRight, IconPencil, IconTypography } from "@tabler/icons-react";
+import {
+  IconArrowRight,
+  IconPencil,
+  IconTypography,
+} from "@tabler/icons-react";
 import type { PdfAnnotationTool } from "@/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotation";
 import type { ReactNode } from "react";
 

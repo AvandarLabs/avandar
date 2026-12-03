@@ -8,17 +8,17 @@ import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/Crossw
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type {
-  CrosswalkDraftLayout,
-  CrosswalkDraftMapping,
-  CrosswalkDraftT,
-} from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
-import type {
   CodeListsById,
   CompileCrosswalkOptions,
   CompileCrosswalkResult,
   CrosswalkProblem,
   LayoutPart,
 } from "./compileCrosswalk.types";
+import type {
+  CrosswalkDraftLayout,
+  CrosswalkDraftMapping,
+  CrosswalkDraftT,
+} from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
 
 export type {
   CompileCrosswalkResult,

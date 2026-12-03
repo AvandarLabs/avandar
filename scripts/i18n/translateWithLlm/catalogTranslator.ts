@@ -13,7 +13,6 @@ import {
   TARGET_LOCALE_NAMES,
 } from "./config";
 import { PoCatalog } from "./poCatalog";
-
 import type { ParsedPo, PoEntry } from "./poCatalog";
 
 type TranslationBatch = Record<string, string>;

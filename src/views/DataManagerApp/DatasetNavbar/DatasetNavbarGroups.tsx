@@ -41,7 +41,9 @@ function useSourceGroupLabels(): Record<DatasetSource.SourceType, string> {
   }, [t]);
 }
 
-function useNavbarSections(options: Readonly<Omit<Props, "isGrouped">>): NavbarSection[] {
+function useNavbarSections(
+  options: Readonly<Omit<Props, "isGrouped">>,
+): NavbarSection[] {
   const { t } = useLingui();
   const sourceGroupLabels = useSourceGroupLabels();
   const { datasetGroups, dictionaryLinks, crosswalkLinks } = options;
@@ -54,7 +56,13 @@ function useNavbarSections(options: Readonly<Omit<Props, "isGrouped">>): NavbarS
       };
     }),
     ...(dictionaryLinks.length > 0
-      ? [{ key: "dictionaries", title: t`Dictionaries`, links: dictionaryLinks }]
+      ? [
+          {
+            key: "dictionaries",
+            title: t`Dictionaries`,
+            links: dictionaryLinks,
+          },
+        ]
       : []),
     ...(crosswalkLinks.length > 0
       ? [{ key: "crosswalks", title: t`Crosswalks`, links: crosswalkLinks }]

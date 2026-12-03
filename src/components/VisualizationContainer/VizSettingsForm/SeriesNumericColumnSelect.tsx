@@ -31,9 +31,7 @@ export function SeriesNumericColumnSelect({
       value={value}
       disabled={numericOptions.length === 0}
       placeholder={
-        numericOptions.length === 0
-          ? t`No numeric columns`
-          : t`Select a column`
+        numericOptions.length === 0 ? t`No numeric columns` : t`Select a column`
       }
       onChange={(nextColumnId) => {
         if (nextColumnId === null) {

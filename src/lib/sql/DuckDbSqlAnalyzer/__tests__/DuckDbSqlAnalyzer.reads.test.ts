@@ -8,7 +8,6 @@ const JOINED_DATASET_ID = "33333333-3333-4333-8333-333333333333";
 const LITERAL_ID = "44444444-4444-4444-8444-444444444444";
 const CONCEPT_ID = "9a8b7c6d-2222-4333-8444-f6e5d4c3b2a1";
 
-
 describe("DuckDbSqlAnalyzer: reads and queries", () => {
   it("extracts UUID tables while ignoring UUID string literals", () => {
     expect(
@@ -305,5 +304,4 @@ describe("DuckDbSqlAnalyzer: reads and queries", () => {
       ),
     ).toMatchObject({ kind: "unsafe" });
   });
-
 });

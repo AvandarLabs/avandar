@@ -139,7 +139,6 @@ describe("PluginVizRenderer: rendering and loading", () => {
     vi.restoreAllMocks();
   });
 
-
   it("draws a transform chart's output with the built-in bar chart", async () => {
     _renderChart({
       vizConfig: makePluginVizConfig({ pluginId: _addBundledPlugin() }),
@@ -234,7 +233,9 @@ describe("PluginVizRenderer: rendering and loading", () => {
   });
 
   it("shows the missing-plugin placeholder for a plugin this deployment does not bundle", async () => {
-    _renderChart({ vizConfig: makePluginVizConfig({ pluginId: "avandar.removed" }) });
+    _renderChart({
+      vizConfig: makePluginVizConfig({ pluginId: "avandar.removed" }),
+    });
 
     expect(await screen.findByText("Plugin not available")).toBeInTheDocument();
   });
@@ -367,5 +368,4 @@ describe("PluginVizRenderer: rendering and loading", () => {
 
     expect(await screen.findByTestId("bar-chart")).toBeInTheDocument();
   });
-
 });

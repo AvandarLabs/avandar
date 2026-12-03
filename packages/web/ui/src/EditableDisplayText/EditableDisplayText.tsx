@@ -7,9 +7,17 @@ import type { EditableDisplayTextProps as Props } from "./EditableDisplayText.ty
 /** Controlled inline text with display, save, and cancel states. */
 export function EditableDisplayText(props: Props): JSX.Element {
   const {
-    name, value, onChange, onSave: _onSave, onCancel: _onCancel,
-    isSaving = false, disabled = false, emptyDisplayText,
-    isSaveDisabled = false, displayTextProps, ...passThroughProps
+    name,
+    value,
+    onChange,
+    onSave: _onSave,
+    onCancel: _onCancel,
+    isSaving = false,
+    disabled = false,
+    emptyDisplayText,
+    isSaveDisabled = false,
+    displayTextProps,
+    ...passThroughProps
   } = props;
   const i18n = useI18nMessages();
   const editState = useEditableDisplayText(props);

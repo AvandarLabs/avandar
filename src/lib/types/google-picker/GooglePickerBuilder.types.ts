@@ -170,4 +170,4 @@ export type GPickerBuilder = {
    * @returns The URI string.
    */
   toUri(): string;
-}
+};

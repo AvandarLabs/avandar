@@ -47,13 +47,14 @@ function useLineChartSetup(props: Props): {
   tooltipProps: { labelFormatter: (label: unknown) => string } | undefined;
   styleProps: ChartStyleProps;
 } {
-  const { tickFormatter, baseXAxisProps, tooltipProps } =
-    useDateAxisFormatters({
-    dateColumns: props.dateColumns,
-    xAxisKey: props.xAxisKey,
-    dateFormat: props.dateFormat ?? "YYYY-MM-DD",
-    timezone: props.timezone,
-  });
+  const { tickFormatter, baseXAxisProps, tooltipProps } = useDateAxisFormatters(
+    {
+      dateColumns: props.dateColumns,
+      xAxisKey: props.xAxisKey,
+      dateFormat: props.dateFormat ?? "YYYY-MM-DD",
+      timezone: props.timezone,
+    },
+  );
   const styleProps = useLineChartStyleProps({
     data: props.data,
     series: props.series,

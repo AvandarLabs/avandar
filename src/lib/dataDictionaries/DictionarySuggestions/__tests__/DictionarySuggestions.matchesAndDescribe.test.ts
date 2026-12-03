@@ -170,7 +170,11 @@ describe("DictionarySuggestions.makeMatchesRequestFromColumns", () => {
           dataType: "varchar",
           profile: makeTestColumnProfile("guardian_relation", ["M", "F"]),
         },
-        { name: "sex", dataType: "varchar", profile: makeTestColumnProfile("sex", ["M"]) },
+        {
+          name: "sex",
+          dataType: "varchar",
+          profile: makeTestColumnProfile("sex", ["M"]),
+        },
       ],
       locale: "en",
       model: "online",

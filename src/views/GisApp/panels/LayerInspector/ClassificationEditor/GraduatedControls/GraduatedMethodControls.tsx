@@ -81,7 +81,11 @@ export function GraduatedMethodControls(props: Readonly<Props>): ReactNode {
         onChange={(method) => {
           if (method) {
             _applyClassificationMethod({
-              color, method, classCount, manualBreaks, onLayerChange,
+              color,
+              method,
+              classCount,
+              manualBreaks,
+              onLayerChange,
             });
           }
         }}

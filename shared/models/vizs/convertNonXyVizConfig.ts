@@ -171,7 +171,11 @@ function _makeCoordinateNonXyBuilders(
       return { vizType: "table" };
     },
     scatter: () => {
-      return { vizType: "scatter", series: _toScatterSeries(series), chartStyle };
+      return {
+        vizType: "scatter",
+        series: _toScatterSeries(series),
+        chartStyle,
+      };
     },
     pie: () => {
       return makeDefaultPieConfig({ nameKey: xAxisKey, valueKey: yAxisKey });

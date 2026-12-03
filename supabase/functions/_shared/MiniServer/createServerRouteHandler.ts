@@ -91,7 +91,9 @@ export function actionNotImplemented<
 }
 
 function _isZodType(value: unknown): value is AnyZodType {
-  return value !== null && typeof value === "object" && value instanceof ZodType;
+  return (
+    value !== null && typeof value === "object" && value instanceof ZodType
+  );
 }
 
 type HandlerState<

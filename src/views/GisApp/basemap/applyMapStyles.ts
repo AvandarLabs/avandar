@@ -102,10 +102,7 @@ function _isFallbackLanduseFill(layerId: string): boolean {
   );
 }
 
-function _applyFallbackFillLayerStyle(
-  map: MapLibreMap,
-  layerId: string,
-): void {
+function _applyFallbackFillLayerStyle(map: MapLibreMap, layerId: string): void {
   if (
     layerId.includes("water") &&
     !map.getPaintProperty(layerId, "fill-color")

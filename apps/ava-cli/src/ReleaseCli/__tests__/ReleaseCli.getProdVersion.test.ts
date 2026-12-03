@@ -56,9 +56,9 @@ describe("ava release get-prod-version", () => {
     expect(readFileSync(join(repoRoot, "package.json"), "utf8")).toBe(
       LOCAL_PACKAGE,
     );
-    expect(
-      runGit({ cwd: repoRoot, args: ["show", "main:package.json"] }),
-    ).toBe('{"version":"0.12.0"}');
+    expect(runGit({ cwd: repoRoot, args: ["show", "main:package.json"] })).toBe(
+      '{"version":"0.12.0"}',
+    );
   });
 
   it("fails on stderr instead of printing a cached version when origin is unavailable", async () => {

@@ -106,10 +106,7 @@ export function buildParquetRow(
 }
 
 /** Builds a relation column fixture row. */
-export function buildColumn(
-  name: string,
-  displayOrder = 0,
-): RelationColumnRow {
+export function buildColumn(name: string, displayOrder = 0): RelationColumnRow {
   return {
     column_name: name,
     display_order: displayOrder,

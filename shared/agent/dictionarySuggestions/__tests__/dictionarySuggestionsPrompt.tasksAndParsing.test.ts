@@ -160,9 +160,9 @@ describe("dictionarySuggestionsPrompt describe task", () => {
   });
 
   it("accepts a described column of any kind that sends no values", () => {
-    expect(
-      DictionarySuggestionsRequestSchema.safeParse(DESCRIBE).success,
-    ).toBe(true);
+    expect(DictionarySuggestionsRequestSchema.safeParse(DESCRIBE).success).toBe(
+      true,
+    );
   });
 
   it("refuses the values of a described column that is not coded", () => {

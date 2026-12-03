@@ -1,12 +1,12 @@
 import * as arrow from "apache-arrow";
 import { describe, expect, it } from "vitest";
-import { arrowTableToJS } from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults";
 import {
   createAmountOrNoteColumn,
   createDecimalTable,
   createPriceMapColumn,
   createTableFromColumn,
 } from "@/clients/DuckDbClient/duckDbArrowResults/__tests__/duckDbArrowResults.fixtures";
+import { arrowTableToJS } from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults";
 
 describe("arrowTableToJS decimals", () => {
   it("returns a decimal value inside a struct inside a list with its scale applied", () => {

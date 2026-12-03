@@ -229,9 +229,7 @@ export function gradeWeeklyTotal(
       detail: `expected about ${weekCount} weekly rows, got ${rowCount}`,
     };
   }
-  return ResultChecks.hasColumnSum(
-    context.result,
-    firstScalar(context, name),
-    { tolerance: 0.05 },
-  );
+  return ResultChecks.hasColumnSum(context.result, firstScalar(context, name), {
+    tolerance: 0.05,
+  });
 }

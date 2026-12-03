@@ -140,9 +140,7 @@ describe("DescribeColumnsStep editing and navigation", () => {
         proposal: NONE,
         hasValuesToMap: false,
       });
-      expect(
-        screen.getByRole("button", { name: "Next: save" }),
-      ).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Next: save" })).toBeDisabled();
       fireEvent.click(screen.getByRole("button", { name: "Back" }));
       expect(dispatch).toHaveBeenCalledWith({
         type: "go_to_step",

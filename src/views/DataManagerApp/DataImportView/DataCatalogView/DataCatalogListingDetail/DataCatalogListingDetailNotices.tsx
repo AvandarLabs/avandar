@@ -23,9 +23,7 @@ export function DataCatalogListingDetailNotices({ listing }: Props): ReactNode {
       listing.isInvalid &&
       listing.invalidDatasetReason ? (
         <DataCatalogInvalidNotice
-          serviceName={
-            listing.externalServiceName ?? listing.organization1Name
-          }
+          serviceName={listing.externalServiceName ?? listing.organization1Name}
           reason={listing.invalidDatasetReason}
         />
       ) : null}

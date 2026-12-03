@@ -4,16 +4,16 @@ import { uuid } from "$/lib/uuid";
 import { renderHook, waitFor } from "@/test-utils";
 import { SensitivityViolationError } from "@/views/GisApp/layers/SensitivityViolationError";
 import {
+  createPolygonFilterLayer,
+  createSpatialEnvelopeResult,
+  mockPointLayerQueries,
+} from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
+import {
   createQueryableLayer,
   createSpatialLayer,
   EMPTY_MAP_OVERLAY,
   wrapperForHook,
 } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import {
-  createPolygonFilterLayer,
-  createSpatialEnvelopeResult,
-  mockPointLayerQueries,
-} from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { Workspace } from "$/models/Workspace/Workspace";

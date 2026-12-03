@@ -76,9 +76,7 @@ function _createClientWithCache<
   options: Readonly<
     CreateCachedClientOptions<Client, UseQueryFnName, UseMutationFnName>
   >,
-): ClientWithCache<
-  WithQueryHooks<Client, UseQueryFnName, UseMutationFnName>
-> {
+): ClientWithCache<WithQueryHooks<Client, UseQueryFnName, UseMutationFnName>> {
   const cachedByFnName = new Map<
     keyof QueryClient,
     ClientWithCache<WithQueryHooks<Client, UseQueryFnName, UseMutationFnName>>

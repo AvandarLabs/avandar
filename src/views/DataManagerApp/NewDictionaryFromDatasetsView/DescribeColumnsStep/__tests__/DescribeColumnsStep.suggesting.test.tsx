@@ -115,7 +115,11 @@ describe("DescribeColumnsStep suggestions", () => {
     it("lists the entries that have a description, checked, before it rewrites any", async () => {
       const { onSuggest } = renderDescribeColumnsStep({
         proposal: withTypedDescription(
-          withTypedDescription(BASE_DESCRIBE_PROPOSAL, GENDER_KEY, "Sex at birth"),
+          withTypedDescription(
+            BASE_DESCRIBE_PROPOSAL,
+            GENDER_KEY,
+            "Sex at birth",
+          ),
           NOTES_KEY,
           "Free text",
         ),
@@ -140,7 +144,11 @@ describe("DescribeColumnsStep suggestions", () => {
     it("leaves out of the run an entry the user unchecks, and always fills empty ones", async () => {
       const { onSuggest } = renderDescribeColumnsStep({
         proposal: withTypedDescription(
-          withTypedDescription(BASE_DESCRIBE_PROPOSAL, GENDER_KEY, "Sex at birth"),
+          withTypedDescription(
+            BASE_DESCRIBE_PROPOSAL,
+            GENDER_KEY,
+            "Sex at birth",
+          ),
           NOTES_KEY,
           "Free text",
         ),

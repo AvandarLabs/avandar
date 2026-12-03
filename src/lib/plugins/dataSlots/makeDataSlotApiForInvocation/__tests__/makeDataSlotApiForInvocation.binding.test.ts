@@ -97,7 +97,6 @@ describe("makeDataSlotApiForInvocation: openDataSlotBinding", () => {
     vi.restoreAllMocks();
   });
 
-
   describe("openDataSlotBinding", () => {
     it("opens the slot's binding modal, which decides what the user may do there", async () => {
       await _makeApi().openDataSlotBinding("cases");

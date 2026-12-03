@@ -166,9 +166,9 @@ export function parseOpenRouterResponse(
   const baseText = options.attemptText || primary.sqlSummary;
   const hasPrimaryResult = Boolean(
     primary.generatedSql ||
-      primary.clarification ||
-      primary.createdCaseTypes ||
-      primary.proposedCaseType,
+    primary.clarification ||
+    primary.createdCaseTypes ||
+    primary.proposedCaseType,
   );
   const fallback = hasPrimaryResult
     ? { text: baseText }

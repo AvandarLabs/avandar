@@ -178,7 +178,12 @@ describe("hostile text on DuckDB", () => {
       codeListsById: new Map([
         [
           HOSTILE_LIST,
-          { pairs: [{ ...makeTestPair("1", LABEL) }, { ...makeTestPair("2", "Other") }] },
+          {
+            pairs: [
+              { ...makeTestPair("1", LABEL) },
+              { ...makeTestPair("2", "Other") },
+            ],
+          },
         ],
       ]),
       primaryCodeListIdByEntryId: new Map(),

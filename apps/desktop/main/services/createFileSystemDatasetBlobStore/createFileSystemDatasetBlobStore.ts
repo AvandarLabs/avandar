@@ -84,19 +84,17 @@ function _walkBlobDirectory(
   options: Readonly<{ fs: FsLike; rootDir: string; directory: string }>,
 ): string[] {
   const { fs, rootDir, directory } = options;
-  return fs
-    .readdirSync(directory, { withFileTypes: true })
-    .flatMap((entry) => {
-      const full = join(directory, entry.name);
-      if (entry.isDirectory()) {
-        return _walkBlobDirectory({ fs, rootDir, directory: full });
-      }
-      // In-flight `<final>.tmp` files are not visible to callers.
-      if (!entry.isFile() || entry.name.endsWith(".tmp")) {
-        return [];
-      }
-      return [relative(rootDir, full).split(pathSep).join("/")];
-    });
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      return _walkBlobDirectory({ fs, rootDir, directory: full });
+    }
+    // In-flight `<final>.tmp` files are not visible to callers.
+    if (!entry.isFile() || entry.name.endsWith(".tmp")) {
+      return [];
+    }
+    return [relative(rootDir, full).split(pathSep).join("/")];
+  });
 }
 
 function _listBlobKeys(

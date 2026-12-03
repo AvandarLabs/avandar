@@ -3,13 +3,13 @@ import { Button, Modal, Stack, TextInput } from "@mantine/core";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { WorkspaceAppRoleMatrixForm } from "@/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm";
 import type {
-  RoleEditorAction,
-  RoleEditorState,
-} from "./useWorkspaceRolesState";
-import type {
   BuiltinPresetType,
   UserAppRolesMatrix,
 } from "$/models/Permissions/Permissions.types";
+import type {
+  RoleEditorAction,
+  RoleEditorState,
+} from "./useWorkspaceRolesState";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -66,9 +66,7 @@ export function RoleGroupEditorModal(props: Props): ReactNode {
     <Modal
       opened={editorState.editorOpen}
       onClose={handlers.onClose}
-      title={
-        editorState.editingGroup ? t`Edit role group` : t`New role group`
-      }
+      title={editorState.editingGroup ? t`Edit role group` : t`New role group`}
     >
       <Stack gap="md">
         <TextInput

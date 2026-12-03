@@ -15,7 +15,9 @@ export type HydrationResult = {
 
 function _toHydrationResult(
   progress: Awaited<ReturnType<typeof NuxProgressClient.ensureForCurrentUser>>,
-  overrides: Partial<Pick<HydrationResult, "status" | "completedMilestones">> = {},
+  overrides: Partial<
+    Pick<HydrationResult, "status" | "completedMilestones">
+  > = {},
 ): HydrationResult {
   return {
     progressId: progress.progressId,

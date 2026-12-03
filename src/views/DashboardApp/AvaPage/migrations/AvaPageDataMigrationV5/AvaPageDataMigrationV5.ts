@@ -10,7 +10,10 @@ import type {
 } from "./AvaPageDataMigrationV5.types";
 
 function _assertGlobalFilterTargetsDowngradeable(
-  props: Extract<V5_PBlockPropsRegistry["DataViz"], { columnBindingVersion: 1 }>,
+  props: Extract<
+    V5_PBlockPropsRegistry["DataViz"],
+    { columnBindingVersion: 1 }
+  >,
 ): void {
   Object.values(props.globalFilterTargets).forEach((target) => {
     if (target.kind !== "columnId") {

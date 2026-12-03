@@ -132,7 +132,6 @@ describe("PluginVizRenderer: errors and truncation", () => {
     vi.restoreAllMocks();
   });
 
-
   it("shows that the chart couldn't render when the transform throws", async () => {
     const pluginId = _addPluginWithBars(() => {
       throw new Error("boom");

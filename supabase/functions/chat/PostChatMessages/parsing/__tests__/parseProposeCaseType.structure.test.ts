@@ -333,7 +333,9 @@ describe("parseProposeCaseType", () => {
         }),
       ),
     ).toBeUndefined();
-    expect(parseWithEmptyCatalog(JSON.stringify({ name: "Doctor" }))).toBeUndefined();
+    expect(
+      parseWithEmptyCatalog(JSON.stringify({ name: "Doctor" })),
+    ).toBeUndefined();
     expect(
       parseWithEmptyCatalog(
         JSON.stringify({

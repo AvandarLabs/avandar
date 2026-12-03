@@ -1,7 +1,9 @@
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
 /** Mocked server verdict returned by the vanity slug validation hook. */
-export type SlugVerdict = { isValid: true } | { isValid: false; reason: "taken" };
+export type SlugVerdict =
+  | { isValid: true }
+  | { isValid: false; reason: "taken" };
 
 /** Request payload captured by the mocked vanity slug validation hook. */
 export type SlugValidationVariables = {

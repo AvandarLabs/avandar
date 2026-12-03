@@ -59,7 +59,11 @@ export function createNeverFatalExecutionStore(args: {
   return {
     start: async (execution) => {
       const label = `Could not record the start of pipeline execution ${execution.id}, so it is not recorded`;
-      if (await attempt(() => { return store.start(execution); }, label)) {
+      if (
+        await attempt(() => {
+          return store.start(execution);
+        }, label)
+      ) {
         state.isStarted = true;
       }
     },
@@ -69,7 +73,9 @@ export function createNeverFatalExecutionStore(args: {
       }
       const { driveKey, scopeKey } = scopeArgs.scope;
       const label = `Could not record ${driveKey} [${scopeKey}] of pipeline execution ${scopeArgs.executionId}`;
-      await attempt(() => { return store.recordScope(scopeArgs); }, label);
+      await attempt(() => {
+        return store.recordScope(scopeArgs);
+      }, label);
     },
     finish: async (finishArgs) => {
       if (!state.isStarted || state.isFinished) {
@@ -77,7 +83,9 @@ export function createNeverFatalExecutionStore(args: {
       }
       state.isFinished = true;
       const label = `Could not record the end of pipeline execution ${finishArgs.executionId}`;
-      await attempt(() => { return store.finish(finishArgs); }, label);
+      await attempt(() => {
+        return store.finish(finishArgs);
+      }, label);
     },
   };
 }

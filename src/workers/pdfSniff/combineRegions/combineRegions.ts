@@ -242,9 +242,7 @@ function _appendRowObservations(params: RowObservationParams): void {
   const common = {
     page: provenance ? String(provenance.page + 1) : "",
     regionLabel: label,
-    confidence: flagged.has(rowIndex)
-      ? ("review" as const)
-      : ("high" as const),
+    confidence: flagged.has(rowIndex) ? ("review" as const) : ("high" as const),
     extractedBy: table.extractedBy,
     doc,
   };

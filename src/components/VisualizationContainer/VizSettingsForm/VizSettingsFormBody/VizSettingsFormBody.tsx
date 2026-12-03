@@ -36,8 +36,13 @@ type Props = {
  * Table configs render no subform.
  */
 export function VizSettingsFormBody(props: Props): JSX.Element | null {
-  const { columns, data, vizConfig, onVizConfigChange, layout = "stacked" } =
-    props;
+  const {
+    columns,
+    data,
+    vizConfig,
+    onVizConfigChange,
+    layout = "stacked",
+  } = props;
   return match(vizConfig)
     .with({ vizType: "table" }, () => {
       return null;

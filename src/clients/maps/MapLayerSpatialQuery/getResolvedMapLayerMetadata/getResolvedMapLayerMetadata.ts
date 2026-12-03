@@ -188,9 +188,7 @@ function _getQueryColumnDenominator(
       columnId,
     );
   }
-  const column = options.layer.source.queryColumns.find(
-    propEq("id", columnId),
-  );
+  const column = options.layer.source.queryColumns.find(propEq("id", columnId));
   if (!column) {
     return createRebindRequired("missingSourceColumn", columnId);
   }

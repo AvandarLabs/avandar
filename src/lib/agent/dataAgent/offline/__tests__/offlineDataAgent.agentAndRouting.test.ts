@@ -80,9 +80,7 @@ describe("createOfflineDataAgent", () => {
   });
 
   it("lets a greeting be answered in words without asking the router", async () => {
-    const { llm, requests } = createLlm([
-      '{"action":"reply","text":"Hello!"}',
-    ]);
+    const { llm, requests } = createLlm(['{"action":"reply","text":"Hello!"}']);
     const agent = createOfflineDataAgent({
       datasets: [US],
       host: createHost(),

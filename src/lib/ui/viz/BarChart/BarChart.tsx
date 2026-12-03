@@ -54,13 +54,14 @@ function useBarChartSetup(props: Props): {
   tooltipProps: { labelFormatter: (label: unknown) => string } | undefined;
   styleProps: ChartStyleProps;
 } {
-  const { tickFormatter, baseXAxisProps, tooltipProps } =
-    useDateAxisFormatters({
-    dateColumns: props.dateColumns,
-    xAxisKey: props.xAxisKey,
-    dateFormat: props.dateFormat ?? "YYYY-MM-DD",
-    timezone: props.timezone,
-  });
+  const { tickFormatter, baseXAxisProps, tooltipProps } = useDateAxisFormatters(
+    {
+      dateColumns: props.dateColumns,
+      xAxisKey: props.xAxisKey,
+      dateFormat: props.dateFormat ?? "YYYY-MM-DD",
+      timezone: props.timezone,
+    },
+  );
   const allBars = props.series.every(propEq("renderAs", "bar"));
   const styleProps = useBarChartStyleProps({
     data: props.data,

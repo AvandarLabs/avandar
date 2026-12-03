@@ -8,9 +8,7 @@ function _escapeSqlSingleQuotedLiteral(value: string): string {
   return value.replaceAll("'", "''");
 }
 
-function _buildCsvDialectArgs(
-  parseOptions: CsvParseResolvedOptions,
-): string[] {
+function _buildCsvDialectArgs(parseOptions: CsvParseResolvedOptions): string[] {
   const {
     numRowsToSkip,
     delimiter,

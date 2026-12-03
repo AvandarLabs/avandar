@@ -21,9 +21,7 @@ import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerSt
 import { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
-function useInitialThreadMessages(
-  deps: Readonly<ChatRuntimeDependencies>,
-) {
+function useInitialThreadMessages(deps: Readonly<ChatRuntimeDependencies>) {
   const [initialMessages] = useState(() => {
     const selectedId = deps.sessions?.index.selectedId;
     if (!deps.user || !deps.workspace.id || !selectedId) {

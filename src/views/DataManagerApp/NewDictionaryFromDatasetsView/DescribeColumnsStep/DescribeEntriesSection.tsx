@@ -63,7 +63,11 @@ export function DescribeEntriesSection(props: Readonly<Props>): ReactNode {
       <Stack gap="md">
         <DescribeSuggestionsNote availability={suggestionAvailability} />
         <div aria-live="polite">
-          {progressText ? <Text size="sm" c="dimmed">{progressText}</Text> : null}
+          {progressText ? (
+            <Text size="sm" c="dimmed">
+              {progressText}
+            </Text>
+          ) : null}
         </div>
         <ul className={css.describeEntryList}>
           {entries.map((entry) => {

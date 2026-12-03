@@ -164,9 +164,17 @@ function useRegisterToolGestures(options: RegisterToolGesturesOptions): void {
       });
     },
     [
-      invalidRingMessage, mapRef, mapToolMode, onEditingTextFeatureIdChange,
-      onMapToolModeChange, onPlacePicked, setInvalidRingStatus,
-      setLastCreatedAnnotationId, setVertices, textPlaceholder, updateConfig,
+      invalidRingMessage,
+      mapRef,
+      mapToolMode,
+      onEditingTextFeatureIdChange,
+      onMapToolModeChange,
+      onPlacePicked,
+      setInvalidRingStatus,
+      setLastCreatedAnnotationId,
+      setVertices,
+      textPlaceholder,
+      updateConfig,
       verticesRef,
     ],
   );

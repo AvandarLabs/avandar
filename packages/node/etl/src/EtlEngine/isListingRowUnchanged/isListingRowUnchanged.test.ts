@@ -265,7 +265,9 @@ describe("isListingRowUnchanged", () => {
         stored: _stored({
           canonical_urls: ["https://a.test", "https://b.test"],
         }),
-        candidate: _row({ canonical_urls: ["https://b.test", "https://a.test"] }),
+        candidate: _row({
+          canonical_urls: ["https://b.test", "https://a.test"],
+        }),
       }),
     ).toBe(false);
   });

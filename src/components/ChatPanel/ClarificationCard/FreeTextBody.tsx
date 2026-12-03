@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-
 import type { KeyboardEvent } from "react";
 
 type Props = {
@@ -60,7 +59,14 @@ export function FreeTextBody({
           _onTextareaEnter(event, onSubmitAnswer);
         }}
       />
-      <Group justify="flex-end" gap="xs" bg="blue.0" bottom={0} pos="sticky" pt="xs">
+      <Group
+        justify="flex-end"
+        gap="xs"
+        bg="blue.0"
+        bottom={0}
+        pos="sticky"
+        pt="xs"
+      >
         <Button
           size="xs"
           onClick={onSubmitAnswer}

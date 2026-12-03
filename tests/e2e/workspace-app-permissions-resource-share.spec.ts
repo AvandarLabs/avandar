@@ -30,7 +30,9 @@ async function _insertDatasetUserShare(options: {
   });
 
   if (shareError) {
-    throw new Error(`[e2e] resource share insert failed: ${shareError.message}`);
+    throw new Error(
+      `[e2e] resource share insert failed: ${shareError.message}`,
+    );
   }
 }
 

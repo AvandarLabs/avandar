@@ -34,9 +34,12 @@ describe("ChatSessionIndex", () => {
   });
 
   it("moves an overflow session to the front when it is selected", () => {
-    const seeded = ["b", "c", "d"].reduce((acc, id) => {
-      return addChatSession(acc, { id, kind: "data" });
-    }, createChatSessionIndex({ id: "a", kind: "data" }));
+    const seeded = ["b", "c", "d"].reduce(
+      (acc, id) => {
+        return addChatSession(acc, { id, kind: "data" });
+      },
+      createChatSessionIndex({ id: "a", kind: "data" }),
+    );
     const index = selectChatSession(seeded, "a");
     expect(index.openIds[0]).toBe("a");
     expect(visibleOpenIds(index)).toEqual(["a", "d", "c"]);
@@ -45,9 +48,12 @@ describe("ChatSessionIndex", () => {
   });
 
   it("keeps visible order when a non-front session is selected", () => {
-    const index = ["b", "c", "d"].reduce((acc, id) => {
-      return addChatSession(acc, { id, kind: "data" });
-    }, createChatSessionIndex({ id: "a", kind: "data" }));
+    const index = ["b", "c", "d"].reduce(
+      (acc, id) => {
+        return addChatSession(acc, { id, kind: "data" });
+      },
+      createChatSessionIndex({ id: "a", kind: "data" }),
+    );
     const selected = selectChatSession(index, "c");
     expect(selected.selectedId).toBe("c");
     expect(selected.openIds).toEqual(["d", "c", "b", "a"]);
@@ -79,9 +85,12 @@ describe("ChatSessionIndex", () => {
   });
 
   it("keeps the selected session when a background session is archived", () => {
-    const seeded = ["b", "c"].reduce((acc, id) => {
-      return addChatSession(acc, { id, kind: "data" });
-    }, createChatSessionIndex({ id: "a", kind: "data" }));
+    const seeded = ["b", "c"].reduce(
+      (acc, id) => {
+        return addChatSession(acc, { id, kind: "data" });
+      },
+      createChatSessionIndex({ id: "a", kind: "data" }),
+    );
     const index = selectChatSession(seeded, "b");
     expect(index.openIds).toEqual(["c", "b", "a"]);
     const archived = archiveChatSession(index, {
@@ -107,13 +116,16 @@ describe("ChatSessionIndex", () => {
   it("evicts the oldest archived session past the cap", () => {
     const filled = Array.from({ length: ARCHIVE_LIMIT }, (_, idx) => {
       return `old-${idx}`;
-    }).reduce((acc, id) => {
-      const added = addChatSession(acc, { id, kind: "data" });
-      return archiveChatSession(added, {
-        sessionId: id,
-        replacementId: "unused",
-      }).index;
-    }, createChatSessionIndex({ id: "open", kind: "data" }));
+    }).reduce(
+      (acc, id) => {
+        const added = addChatSession(acc, { id, kind: "data" });
+        return archiveChatSession(added, {
+          sessionId: id,
+          replacementId: "unused",
+        }).index;
+      },
+      createChatSessionIndex({ id: "open", kind: "data" }),
+    );
     const withNewest = addChatSession(filled, { id: "newest", kind: "data" });
     const archived = archiveChatSession(withNewest, {
       sessionId: "newest",

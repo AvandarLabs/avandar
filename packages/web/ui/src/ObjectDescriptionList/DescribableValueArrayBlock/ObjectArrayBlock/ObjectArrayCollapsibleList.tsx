@@ -35,7 +35,11 @@ export function ObjectArrayCollapsibleList<
   T extends DescribableObject,
   RootData extends GenericRootData,
 >({
-  valuesToRender, totalCount, rootData, itemRenderOptions, onSubmitChange,
+  valuesToRender,
+  totalCount,
+  rootData,
+  itemRenderOptions,
+  onSubmitChange,
   listRenderOptions,
 }: Props<T, RootData>): JSX.Element {
   const i18n = useI18nMessages();

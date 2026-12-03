@@ -236,10 +236,7 @@ export function MiniServer<API extends GenericRouteAPIRecord>(
   return {
     serve: () => {
       Deno.serve(
-        async (
-          request: Request,
-          info: Deno.ServeHandlerInfo<Deno.NetAddr>,
-        ) => {
+        async (request: Request, info: Deno.ServeHandlerInfo<Deno.NetAddr>) => {
           return _serveRequest({
             functionName,
             routeNames,

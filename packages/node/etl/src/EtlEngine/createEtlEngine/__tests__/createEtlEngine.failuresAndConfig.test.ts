@@ -209,10 +209,7 @@ describe("createEtlEngine (failures, report, and configuration)", () => {
         }),
       );
 
-      expect([
-        error.report.crawls[0]?.error,
-        getDatasetIds(listings),
-      ]).toEqual([
+      expect([error.report.crawls[0]?.error, getDatasetIds(listings)]).toEqual([
         expect.stringContaining(
           `Drive a returned c2 with a relation updated at ${atMinute(9).toISOString()}, later than the connection's timestamp ${atMinute(2).toISOString()}.`,
         ),

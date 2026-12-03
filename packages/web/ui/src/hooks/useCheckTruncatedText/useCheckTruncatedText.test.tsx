@@ -46,7 +46,10 @@ function TruncationHarness({
 
   return (
     <>
-      <span data-testid="truncation-flag" data-truncated={String(isTruncated)} />
+      <span
+        data-testid="truncation-flag"
+        data-truncated={String(isTruncated)}
+      />
       {showTarget ? (
         <div
           data-testid="truncation-target"
@@ -58,8 +61,12 @@ function TruncationHarness({
       ) : null}
       {withControls ? (
         <>
-          <button type="button" onClick={onRemeasure}>remeasure</button>
-          <button type="button" onClick={onHide}>hide</button>
+          <button type="button" onClick={onRemeasure}>
+            remeasure
+          </button>
+          <button type="button" onClick={onHide}>
+            hide
+          </button>
         </>
       ) : null}
     </>

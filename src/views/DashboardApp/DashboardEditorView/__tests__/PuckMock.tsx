@@ -28,7 +28,9 @@ export function PuckMock({ data, onChange, overrides }: Props): ReactElement {
 
   return (
     <div data-testid="puck-mock">
-      <div data-testid="puck-header-actions">{overrides?.headerActions?.()}</div>
+      <div data-testid="puck-header-actions">
+        {overrides?.headerActions?.()}
+      </div>
       <button
         data-testid="puck-add-component"
         type="button"

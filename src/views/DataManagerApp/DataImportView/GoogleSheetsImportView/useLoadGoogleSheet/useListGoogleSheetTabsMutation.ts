@@ -18,9 +18,7 @@ export function useListGoogleSheetTabsMutation(options: {
   setSelectedTabId: (sheetId: number | undefined) => void;
   importGoogleSheetTab: (params: Readonly<GoogleSheetTabImportRequest>) => void;
 }): readonly [
-  listGoogleSheetTabs: (
-    params: Readonly<{ sheet: PickedGoogleSheet }>,
-  ) => void,
+  listGoogleSheetTabs: (params: Readonly<{ sheet: PickedGoogleSheet }>) => void,
   isListingTabs: boolean,
 ] {
   const { i18n } = useLingui();

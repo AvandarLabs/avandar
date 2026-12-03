@@ -26,9 +26,7 @@ export function PdfReviewGridTable({
         <Table.Thead>
           <Table.Tr>
             {header.map((name, columnIndex) => {
-              return (
-                <Table.Th key={`${name}-${columnIndex}`}>{name}</Table.Th>
-              );
+              return <Table.Th key={`${name}-${columnIndex}`}>{name}</Table.Th>;
             })}
           </Table.Tr>
         </Table.Thead>

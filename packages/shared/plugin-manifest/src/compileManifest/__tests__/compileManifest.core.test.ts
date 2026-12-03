@@ -16,7 +16,6 @@ function _asLocales(value: unknown): PluginLocaleMessages {
   return value as PluginLocaleMessages;
 }
 
-
 describe("compileManifest", () => {
   it("returns the manifest and only the strings it references", () => {
     const { manifest, strings } = compileTestManifest(VALID_YAML);
@@ -31,7 +30,9 @@ describe("compileManifest", () => {
 
   it("rejects an unquoted version that YAML parses as a number", () => {
     expect(() => {
-      return compileTestManifest(VALID_YAML.replace('version: "0.1.0"', "version: 1.10"));
+      return compileTestManifest(
+        VALID_YAML.replace('version: "0.1.0"', "version: 1.10"),
+      );
     }).toThrow(/quoted semver/);
   });
 
@@ -54,7 +55,9 @@ describe("compileManifest", () => {
 
   it("reports a missing English string", () => {
     expect(() => {
-      return compileTestManifest(VALID_YAML, { en: { "plugin.name": "Epidemiology" } });
+      return compileTestManifest(VALID_YAML, {
+        en: { "plugin.name": "Epidemiology" },
+      });
     }).toThrow(
       /"plugin.description" is referenced but missing from locales\/en.json/,
     );
@@ -68,7 +71,9 @@ describe("compileManifest", () => {
 
   it("lists every schema issue with its path", () => {
     try {
-      compileTestManifest(VALID_YAML.replace("id: avandar.epidemiology", "id: Bad"));
+      compileTestManifest(
+        VALID_YAML.replace("id: avandar.epidemiology", "id: Bad"),
+      );
       expect.unreachable();
     } catch (error) {
       expect(error).toBeInstanceOf(PluginManifestError);
@@ -176,14 +181,18 @@ describe("compileManifest", () => {
     );
     expect(
       getCompileIssues(() => {
-        return compileTestManifest(yamlText, { en: { "regression.linear.title": "x" } });
+        return compileTestManifest(yamlText, {
+          en: { "regression.linear.title": "x" },
+        });
       }),
     ).toEqual(['"plugin.name" is referenced but missing from locales/en.json']);
   });
 
   it("treats a YAML warning as an error", () => {
     const issues = getCompileIssues(() => {
-      return compileTestManifest(VALID_YAML.replace("license: MIT", "license: !foo MIT"));
+      return compileTestManifest(
+        VALID_YAML.replace("license: MIT", "license: !foo MIT"),
+      );
     });
     expect(issues).toHaveLength(1);
     expect(issues[0]).toMatch(/Unresolved tag/);
@@ -199,5 +208,4 @@ describe("compileManifest", () => {
       }),
     ).toEqual(["ava.yaml is empty"]);
   });
-
 });

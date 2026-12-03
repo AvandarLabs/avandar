@@ -35,10 +35,8 @@ export function ContentStep(props: Props): JSX.Element {
         <Stack gap="sm" role="group" aria-label={t`Datasets to import`}>
           {props.manifestModule.manifest.contributes.content.map((item) => {
             const isImported =
-              getOwnValue(
-                props.importedContent.importsByContentId,
-                item.id,
-              ) !== undefined;
+              getOwnValue(props.importedContent.importsByContentId, item.id) !==
+              undefined;
             return (
               <Checkbox
                 key={item.id}

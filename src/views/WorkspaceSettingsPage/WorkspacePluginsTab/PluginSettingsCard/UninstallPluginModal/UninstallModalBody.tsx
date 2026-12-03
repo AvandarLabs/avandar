@@ -7,9 +7,9 @@ import { UninstallModalFooter } from "@/views/WorkspaceSettingsPage/WorkspacePlu
 import { useRunUninstall } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall";
 import { useUninstallContentRows } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useUninstallContentRows/useUninstallContentRows";
 import { useKeepModalOpenWhile } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/useKeepModalOpenWhile";
-import type { UninstallModalCloseReason } from "./UninstallPluginModal";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PluginInstallation } from "$/models/PluginInstallation/PluginInstallation";
+import type { UninstallModalCloseReason } from "./UninstallPluginModal";
 import type {
   UninstallContentRow,
   UninstallContentRows,

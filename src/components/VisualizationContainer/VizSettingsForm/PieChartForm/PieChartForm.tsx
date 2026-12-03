@@ -48,7 +48,11 @@ export function PieChartForm(props: Props): JSX.Element {
   );
   const groups: SettingsColumnGroup[] = [
     { id: "series", title: t`Series`, content: seriesContent },
-    { id: "chart-settings", title: t`Chart settings`, content: settingsContent },
+    {
+      id: "chart-settings",
+      title: t`Chart settings`,
+      content: settingsContent,
+    },
   ];
   if (sliceNames.length > 0) {
     groups.push({

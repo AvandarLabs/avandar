@@ -86,10 +86,7 @@ function _createListboxKeyDownHandler(options: {
   scrollToIndex: (index: number) => void;
 }): (event: KeyboardEvent<HTMLDivElement>) => void {
   return (event) => {
-    if (
-      (event.key === "Enter" || event.key === " ") &&
-      options.activeListing
-    ) {
+    if ((event.key === "Enter" || event.key === " ") && options.activeListing) {
       event.preventDefault();
       options.onSelect(options.activeListing.id);
       return;

@@ -112,7 +112,6 @@ describe("makeDataSlotApiForInvocation: querySlot", () => {
     vi.restoreAllMocks();
   });
 
-
   describe("querySlot", () => {
     it("rejects a slot id the manifest does not declare with InvalidSlot", async () => {
       const error = await _getQuerySlotError("deaths");
@@ -317,5 +316,4 @@ describe("makeDataSlotApiForInvocation: querySlot", () => {
       );
     });
   });
-
 });

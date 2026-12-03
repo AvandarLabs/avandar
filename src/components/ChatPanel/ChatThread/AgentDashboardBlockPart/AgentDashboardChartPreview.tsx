@@ -8,7 +8,10 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { ReactNode } from "react";
 
-type ChartBlock = Extract<AgentDashboardBlockData["block"], { kind: "DataViz" }>;
+type ChartBlock = Extract<
+  AgentDashboardBlockData["block"],
+  { kind: "DataViz" }
+>;
 
 /** A chart block's preview, drawn from its result as the result card is. */
 export function AgentDashboardChartPreview({

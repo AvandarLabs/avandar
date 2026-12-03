@@ -8,11 +8,7 @@ import { EMPTY_EVAL_USAGE } from "../EvalHarness";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { EvalQuestion } from "../../EvalQuestion";
 import type { EvalDatabase, EvalQueryResult } from "../../runtime/EvalDatabase";
-import type {
-  EvalAnswer,
-  EvalDashboardWrite,
-  EvalUsage,
-} from "../EvalHarness";
+import type { EvalAnswer, EvalDashboardWrite, EvalUsage } from "../EvalHarness";
 import type {
   DataAgent,
   DataAgentReply,

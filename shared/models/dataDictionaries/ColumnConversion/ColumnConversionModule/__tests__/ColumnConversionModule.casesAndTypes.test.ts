@@ -48,9 +48,7 @@ describe("ColumnConversion.getCases", () => {
     ];
 
     expect(
-      ColumnConversion.getCases(
-        makeConversion({ direction: "encode", pairs }),
-      ),
+      ColumnConversion.getCases(makeConversion({ direction: "encode", pairs })),
     ).toEqual([{ match: "m", output: "1" }]);
   });
 

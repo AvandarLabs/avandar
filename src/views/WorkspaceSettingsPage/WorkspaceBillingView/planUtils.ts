@@ -161,7 +161,10 @@ function _makeSeatBasedPlan(params: {
   product: AvaPolarProduct;
   basePlanName: string;
   featurePlan: FeaturePlan;
-  price: Extract<AvaPolarProduct["prices"][number], { amountType: "seat_based" }>;
+  price: Extract<
+    AvaPolarProduct["prices"][number],
+    { amountType: "seat_based" }
+  >;
 }): SeatBasedPlanResult | undefined {
   const { product, basePlanName, featurePlan, price } = params;
   const firstTier = price.seatTiers[0];

@@ -107,15 +107,13 @@ describe("clearCombinedDatasetCaches", () => {
     const queryClient = _seedQueryClient();
     await clearCombinedDatasetCaches({ queryClient, ...OPTIONS });
 
-    [
-      "DatasetClient",
-      "DatasetColumnClient",
-      "DictionaryBindingClient",
-    ].forEach((name) => {
-      expect(queryClient.getQueryState([name, "getAll"])?.isInvalidated).toBe(
-        true,
-      );
-    });
+    ["DatasetClient", "DatasetColumnClient", "DictionaryBindingClient"].forEach(
+      (name) => {
+        expect(queryClient.getQueryState([name, "getAll"])?.isInvalidated).toBe(
+          true,
+        );
+      },
+    );
     expect(
       queryClient.getQueryState(["DashboardClient", "getAll"])?.isInvalidated,
     ).toBe(false);

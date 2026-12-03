@@ -131,7 +131,11 @@ describe("buildAgentContextBlocks caps and mentions", () => {
     const { mentionedBlock } = buildAgentContextBlocks({
       attached: [],
       mentioned: [
-        makeTileMention("x", "Weekly", `SELECT * FROM ${ALIASES[0]!.tableName}`),
+        makeTileMention(
+          "x",
+          "Weekly",
+          `SELECT * FROM ${ALIASES[0]!.tableName}`,
+        ),
       ],
       aliases: ALIASES,
     });

@@ -24,10 +24,7 @@ export function SettingsColumnsGrid({
       : { ["--settings-columns-min-width" as string]: `${minColumnWidth}px` };
 
   return (
-    <div
-      className={clsx(css.settingsColumnsGrid, className)}
-      style={gridStyle}
-    >
+    <div className={clsx(css.settingsColumnsGrid, className)} style={gridStyle}>
       {groups.map((group) => {
         return (
           <div

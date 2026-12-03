@@ -119,7 +119,11 @@ function _makeStartXlsxImport(
       hasHeader: params.parseOptions.hasHeader,
       rowsToSkip: params.parseOptions.rowsToSkip,
     };
-    await putParsingDataset({ ...params, sourceFileType: "xlsx", parseOptions });
+    await putParsingDataset({
+      ...params,
+      sourceFileType: "xlsx",
+      parseOptions,
+    });
     void runBackgroundParquetTranscoding({
       datasetId: params.datasetId,
       workspaceId: params.workspaceId,

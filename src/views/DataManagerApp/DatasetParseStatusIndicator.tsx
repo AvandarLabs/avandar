@@ -7,8 +7,8 @@ import {
   useImportJob,
 } from "@/clients/datasets/ImportJobsManager";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import type { ImportJob } from "@/clients/datasets/ImportJobsManager";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { ImportJob } from "@/clients/datasets/ImportJobsManager";
 
 type Props = {
   datasetId: DatasetId;

@@ -83,17 +83,37 @@ function _getIsTextareaSubmitDisabled(args: {
  * multiple XField components.
  */
 export function TextareaForm({
-  asField = false, defaultValue, required = false, minLength, inputWidth,
-  validateOnChange = false, validateOnBlur = false, label, hideLabel = false,
-  isSubmitting = false, onSubmit, onCancel, showSubmitButton = true,
-  showCancelButton = false, submitButtonLabel, cancelButtonLabel,
-  disabledUntilDirty = false, ...moreTextareaProps
+  asField = false,
+  defaultValue,
+  required = false,
+  minLength,
+  inputWidth,
+  validateOnChange = false,
+  validateOnBlur = false,
+  label,
+  hideLabel = false,
+  isSubmitting = false,
+  onSubmit,
+  onCancel,
+  showSubmitButton = true,
+  showCancelButton = false,
+  submitButtonLabel,
+  cancelButtonLabel,
+  disabledUntilDirty = false,
+  ...moreTextareaProps
 }: Props): JSX.Element {
   const i18n = useI18nMessages();
   const formId = useId();
   const { form, formRef, onFormSubmit, onTextareaKeyDown } = useTextareaForm({
-    asField, defaultValue, required, minLength, validateOnChange,
-    validateOnBlur, hideLabel, label, onSubmit,
+    asField,
+    defaultValue,
+    required,
+    minLength,
+    validateOnChange,
+    validateOnBlur,
+    hideLabel,
+    label,
+    onSubmit,
   });
   const content = (
     <TextareaFormContent
@@ -114,15 +134,24 @@ export function TextareaForm({
       shortcutText={getIsMacPlatform() ? "⌘↵" : "Ctrl↵"}
       isSubmitting={isSubmitting}
       isSubmitDisabled={_getIsTextareaSubmitDisabled({
-        showSubmitButton, isSubmitting, validateOnChange,
-        disabledUntilDirty, form,
+        showSubmitButton,
+        isSubmitting,
+        validateOnChange,
+        disabledUntilDirty,
+        form,
       })}
-      onFieldSubmit={() => { onFormSubmit(); }}
+      onFieldSubmit={() => {
+        onFormSubmit();
+      }}
       onCancel={onCancel}
     />
   );
 
-  return asField ? content : (
-    <form ref={formRef} id={formId} onSubmit={onFormSubmit}>{content}</form>
+  return asField ? (
+    content
+  ) : (
+    <form ref={formRef} id={formId} onSubmit={onFormSubmit}>
+      {content}
+    </form>
   );
 }

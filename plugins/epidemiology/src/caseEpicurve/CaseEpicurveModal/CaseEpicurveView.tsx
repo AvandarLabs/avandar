@@ -28,7 +28,11 @@ export function CaseEpicurveView({
   const data = useCaseEpicurveData(rows, isTruncated);
 
   if (rows.length === 0) {
-    return <Text size="sm" c="dimmed">{t("caseEpicurve.noCases")}</Text>;
+    return (
+      <Text size="sm" c="dimmed">
+        {t("caseEpicurve.noCases")}
+      </Text>
+    );
   }
 
   return (
@@ -46,7 +50,9 @@ export function CaseEpicurveView({
         onIsStackedByDistrictChange={data.setIsStacked}
       />
       {data.epicurve.rows.length === 0 ? (
-        <Text size="sm" c="dimmed">{t("caseEpicurve.empty")}</Text>
+        <Text size="sm" c="dimmed">
+          {t("caseEpicurve.empty")}
+        </Text>
       ) : (
         <>
           <CaseEpicurveChart epicurve={data.epicurve} />

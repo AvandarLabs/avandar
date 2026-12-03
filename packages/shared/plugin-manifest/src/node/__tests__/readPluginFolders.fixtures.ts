@@ -66,7 +66,10 @@ export function writePluginFixture(
   } = {},
 ): string {
   const directory = join(repoRoot, "plugins", folderName);
-  writeFixtureFile(join(directory, "ava.yaml"), overrides.yaml ?? MANIFEST_YAML);
+  writeFixtureFile(
+    join(directory, "ava.yaml"),
+    overrides.yaml ?? MANIFEST_YAML,
+  );
   const localeFiles = {
     "en.json": JSON.stringify(DEFAULT_LOCALE_MESSAGES),
     ...overrides.localeFiles,

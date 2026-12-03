@@ -16,10 +16,9 @@ type Props = OperatorSelectorProps;
 /** Operator picker, labelled for the column's type. */
 export function FilterOperatorSelector(props: Props): ReactNode {
   const { t } = useLingui();
-  const dataType =
-    getFilterControlsContext(props.context).columnTypes[
-      props.field as QueryColumn.Id
-    ];
+  const dataType = getFilterControlsContext(props.context).columnTypes[
+    props.field as QueryColumn.Id
+  ];
   return (
     <Select
       size="sm"

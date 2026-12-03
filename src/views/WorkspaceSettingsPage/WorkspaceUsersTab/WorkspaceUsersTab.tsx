@@ -16,8 +16,8 @@ import { WorkspaceUsersHeader } from "./WorkspaceUsersHeader";
 import { WorkspaceUsersTable } from "./WorkspaceUsersTable";
 import type { WorkspaceMemberProfile } from "$/models/User/UserProfile.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
 import type { WorkspaceInvite } from "$/models/WorkspaceInvite/WorkspaceInvite";
+import type { RoleGroupWithMatrix } from "@/clients/permissions/PermissionsClient";
 
 type WorkspaceUsersTabData = {
   workspace: Workspace.WithSubscription;

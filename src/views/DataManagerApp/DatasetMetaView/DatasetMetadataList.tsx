@@ -177,7 +177,9 @@ function useUpdateDatasetColumn(
   });
   return DatasetColumnClient.useUpdate({
     queriesToInvalidate: [
-      DatasetColumnClient.QueryKeys.getAll(where("dataset_id", "eq", datasetId)),
+      DatasetColumnClient.QueryKeys.getAll(
+        where("dataset_id", "eq", datasetId),
+      ),
       [DatasetQueryClient.getClientName()],
     ],
     onSuccess: () => {

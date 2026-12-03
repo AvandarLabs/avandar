@@ -80,10 +80,7 @@ type LeasedTableLoadOptions = {
   datasetDuckDbLease?: DatasetDuckDbLease;
 };
 
-function _createLeasedLoader<
-  Options extends LeasedTableLoadOptions,
-  Result,
->(
+function _createLeasedLoader<Options extends LeasedTableLoadOptions, Result>(
   getOperations: () => DuckDbClientOperations,
   runLoad: (
     options: Readonly<

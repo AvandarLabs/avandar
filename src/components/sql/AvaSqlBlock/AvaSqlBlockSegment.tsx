@@ -23,7 +23,11 @@ export function AvaSqlBlockSegment(props: Readonly<Props>): ReactNode {
   const isError = outOfScopeSet.has(segment.name);
   return (
     <span
-      className={clsx("sqlPill", "sqlPill--column", isError && "sqlPill--error")}
+      className={clsx(
+        "sqlPill",
+        "sqlPill--column",
+        isError && "sqlPill--error",
+      )}
       data-sql-pill={isError ? "column-error" : "column"}
     >
       {segment.label}

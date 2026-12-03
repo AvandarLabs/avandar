@@ -2,13 +2,13 @@
 import "fake-indexeddb/auto";
 import { Dexie } from "dexie";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import {
   DATASET_A,
   DATASET_B,
   makeWorkspaceCacheKey,
   makeWorkspaceCacheWrite,
 } from "@/clients/qetl/RelationCache/DexieRelationCache/__tests__/DexieRelationCache.fixtures";
+import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
@@ -132,7 +132,9 @@ describe("DexieRelationCache.probe batching and isolation", () => {
     });
 
     await expect(
-      DexieRelationCache.probe([makeWorkspaceCacheKey({ columns: ["a", "b"] })]),
+      DexieRelationCache.probe([
+        makeWorkspaceCacheKey({ columns: ["a", "b"] }),
+      ]),
     ).rejects.toThrow(/§6.2/);
   });
 

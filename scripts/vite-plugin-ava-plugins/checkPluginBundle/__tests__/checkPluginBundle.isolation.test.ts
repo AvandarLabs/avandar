@@ -16,7 +16,11 @@ describe("checkPluginBundle isolation", () => {
 
   it("fails when a plugin module is statically reachable from the entry", () => {
     const violations = checkChunks([
-      makeChunk({ fileName: "index.js", isEntry: true, imports: ["shared.js"] }),
+      makeChunk({
+        fileName: "index.js",
+        isEntry: true,
+        imports: ["shared.js"],
+      }),
       makeChunk({
         fileName: "shared.js",
         moduleLengths: { [PLUGIN_CODE_MODULE]: 9_000 },

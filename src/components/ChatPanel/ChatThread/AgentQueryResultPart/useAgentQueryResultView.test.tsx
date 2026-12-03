@@ -33,8 +33,7 @@ vi.mock(
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001" as Workspace.Id;
 
-const SQL =
-  'SELECT "state", COUNT(*) AS "count" FROM "cases" GROUP BY "state"';
+const SQL = 'SELECT "state", COUNT(*) AS "count" FROM "cases" GROUP BY "state"';
 
 const RESULT = AgentQueryResult.create({
   sql: SQL,

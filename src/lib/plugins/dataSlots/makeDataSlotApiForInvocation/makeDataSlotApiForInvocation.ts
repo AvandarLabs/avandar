@@ -15,9 +15,9 @@ import {
   PERMISSION_DENIED_MESSAGE,
   runBoundSlotQuery,
 } from "./dataSlotQueryHelpers";
+import type { InvocationHost, SlotRow } from "./dataSlotQueryHelpers";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { QueryHandle, QuerySlotResult } from "@avandar/plugin-sdk";
-import type { InvocationHost, SlotRow } from "./dataSlotQueryHelpers";
 
 /**
  * The data slot part of the `avandar` object one command invocation

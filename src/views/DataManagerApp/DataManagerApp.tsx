@@ -41,10 +41,7 @@ export function DataManagerApp(): JSX.Element {
         />
       }
     >
-      <DataManagerSplitPane
-        lists={lists}
-        isListShown={listPane.isListShown}
-      />
+      <DataManagerSplitPane lists={lists} isListShown={listPane.isListShown} />
       <NewDataDictionaryModal
         opened={isNewDictionaryOpen}
         onClose={() => {

@@ -105,7 +105,7 @@ export type GPickerDocumentObject = {
 
   /** 	A URL to this item. */
   [GPickerDocument.URL]?: string;
-}
+};
 
 /**
  * The response object passed to the callback method.
@@ -129,7 +129,7 @@ export type GPickerResponseObject = {
     label: string | null,
     viewOptions: unknown,
   ];
-}
+};
 
 /**
  * ThumbnailObject is an interface describing the attributes of a photo
@@ -143,7 +143,7 @@ export type GPickerThumbnailObject = {
   type: string;
   url: string;
   width: number;
-}
+};
 
 /** The supported ISO 639 language codes for PickerBuilder.setLocale. */
 export type GPickerLocales =

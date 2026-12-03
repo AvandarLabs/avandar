@@ -52,7 +52,11 @@ export function useTabItemRefs<TabId extends string>(
   };
 
   return {
-    currentTab, onSelectTab, tabListRef,
-    setTabListRef, tabItemRefs, tabItemRefCallbacks,
+    currentTab,
+    onSelectTab,
+    tabListRef,
+    setTabListRef,
+    tabItemRefs,
+    tabItemRefCallbacks,
   };
 }

@@ -42,9 +42,7 @@ export function TableBlockView({
           return (
             <MantineTable.Tr key={rowIdx}>
               {row.map((cell, cellIdx) => {
-                return (
-                  <MantineTable.Td key={cellIdx}>{cell}</MantineTable.Td>
-                );
+                return <MantineTable.Td key={cellIdx}>{cell}</MantineTable.Td>;
               })}
             </MantineTable.Tr>
           );

@@ -63,9 +63,8 @@ export const PERSONAL_TILE_REF: Gadget.Ref = {
   gadgetId: "ffffffff-6666-4666-8666-ffffffffffff",
   subId: "block-1",
 };
-export const PERSONAL_TILE_TOKEN = ChatMentionToken.buildToken(
-  PERSONAL_TILE_REF,
-);
+export const PERSONAL_TILE_TOKEN =
+  ChatMentionToken.buildToken(PERSONAL_TILE_REF);
 export const PERSONAL_TILE = {
   kind: "dashboard_tile",
   ref: PERSONAL_TILE_REF,

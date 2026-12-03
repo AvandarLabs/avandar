@@ -151,7 +151,10 @@ describe("compileCrosswalk", () => {
       mappings: {
         ...draft.mappings,
         "layout-queens": {
-          [CASE_ID]: makeTestMapping({ kind: "expression", sql: "upper({CaseNo})" }),
+          [CASE_ID]: makeTestMapping({
+            kind: "expression",
+            sql: "upper({CaseNo})",
+          }),
         },
       },
     });

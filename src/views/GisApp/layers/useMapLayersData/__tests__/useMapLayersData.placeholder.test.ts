@@ -5,19 +5,19 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { renderHook, waitFor } from "@/test-utils";
 import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayersFromMapLayers/getQueryLayersFromMapLayers";
 import {
-  createGridBinLayer,
-  createQueryableLayer,
-  createSpatialLayer,
-  EMPTY_MAP_OVERLAY,
-  wrapperForHook,
-} from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import {
   createPopupAllPointLayer,
   createSpatialEnvelopeResult,
   getSpatialFeatures,
   mockPointLayerQueries,
   neverSettles,
 } from "@/views/GisApp/layers/useMapLayersData/__tests__/useMapLayersData.testHelpers";
+import {
+  createGridBinLayer,
+  createQueryableLayer,
+  createSpatialLayer,
+  EMPTY_MAP_OVERLAY,
+  wrapperForHook,
+} from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { runSpatialQueryMock, spatialAvailability } = vi.hoisted(() => {

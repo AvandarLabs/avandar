@@ -60,7 +60,9 @@ describe("NuxChecklistPanel", () => {
   });
 
   it("shows progress as milestones complete", () => {
-    renderNuxChecklistPanel({ completedMilestones: ["add_dataset", "run_query"] });
+    renderNuxChecklistPanel({
+      completedMilestones: ["add_dataset", "run_query"],
+    });
     expect(screen.getByText("2 / 4")).toBeInTheDocument();
   });
 
@@ -173,7 +175,10 @@ describe("NuxChecklistPanel", () => {
 
     it("opens Ask your first question once add_dataset is complete", () => {
       const onOpenMilestone = vi.fn();
-      renderNuxChecklistPanel({ completedMilestones: ["add_dataset"] }, onOpenMilestone);
+      renderNuxChecklistPanel(
+        { completedMilestones: ["add_dataset"] },
+        onOpenMilestone,
+      );
       const row = screen.getByRole("button", {
         name: /Ask your first question/,
       });

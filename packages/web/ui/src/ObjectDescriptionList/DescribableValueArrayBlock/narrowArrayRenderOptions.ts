@@ -125,9 +125,7 @@ function _buildListObjectArrayOptions<RootData extends GenericRootData>(
  * list `ObjectArrayRenderOptions` shape without erasing discriminant-dependent
  * fields.
  */
-export function buildObjectArrayRenderOptions<
-  RootData extends GenericRootData,
->(
+export function buildObjectArrayRenderOptions<RootData extends GenericRootData>(
   parentPrimitiveRenderOptions: Partial<
     PrimitiveValueRenderOptions<unknown, RootData>
   >,

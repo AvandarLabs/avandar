@@ -226,9 +226,7 @@ function useExportPdfModalCallbacks(
   return { onDirectExported, onAnnotatedExported };
 }
 
-function useExportPdfModalState(
-  props: Readonly<Props>,
-): ExportPdfModalState {
+function useExportPdfModalState(props: Readonly<Props>): ExportPdfModalState {
   const [step, setStep] = useState<Step>("choose");
   const renderContainerRef = useRef<HTMLDivElement | null>(null);
   const [isExporting, setIsExporting] = useState(false);

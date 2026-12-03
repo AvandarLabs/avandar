@@ -52,16 +52,33 @@ type Props = {
  * multiple XField components.
  */
 export function InputTextForm({
-  defaultValue, required = false, minLength, inputWidth,
-  validateOnChange = false, validateOnBlur = false, placeholder, type, label,
-  hideLabel = false, showSubmitButton = true, showCancelButton = false,
-  onSubmit, onCancel, submitButtonLabel, cancelButtonLabel,
+  defaultValue,
+  required = false,
+  minLength,
+  inputWidth,
+  validateOnChange = false,
+  validateOnBlur = false,
+  placeholder,
+  type,
+  label,
+  hideLabel = false,
+  showSubmitButton = true,
+  showCancelButton = false,
+  onSubmit,
+  onCancel,
+  submitButtonLabel,
+  cancelButtonLabel,
   isSubmitting = false,
 }: Props): JSX.Element {
   const i18n = useI18nMessages();
   const form = useInputTextForm({
-    defaultValue, minLength, validateOnChange, validateOnBlur,
-    hideLabel, label, type,
+    defaultValue,
+    minLength,
+    validateOnChange,
+    validateOnBlur,
+    hideLabel,
+    label,
+    type,
   });
 
   return (

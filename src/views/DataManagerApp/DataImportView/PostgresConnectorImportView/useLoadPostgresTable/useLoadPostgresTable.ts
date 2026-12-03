@@ -226,13 +226,16 @@ function usePostgresSelectionState(): {
   const [dataSourceMetadata, setDataSourceMetadata] =
     useState<PostgresTableDataSourceMetadata>();
 
-  const resetForConnection = useCallback((id: DatabaseConnection.Id | "new") => {
-    setSelectedConnectionId(id);
-    setConnectionError(undefined);
-    setRelations(undefined);
-    setSelectedRelationId(undefined);
-    setDataSourceMetadata(undefined);
-  }, []);
+  const resetForConnection = useCallback(
+    (id: DatabaseConnection.Id | "new") => {
+      setSelectedConnectionId(id);
+      setConnectionError(undefined);
+      setRelations(undefined);
+      setSelectedRelationId(undefined);
+      setDataSourceMetadata(undefined);
+    },
+    [],
+  );
 
   return {
     selectedConnectionId,

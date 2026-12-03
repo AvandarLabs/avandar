@@ -128,7 +128,11 @@ describe("DictionarySuggestions requests", () => {
       const codes = Array.from({ length: 12 }, (_code, codeIndex) => {
         return `${"x".repeat(30)}_${index}_${codeIndex}`;
       });
-      return makeTestColumnProfile(`coded_column_number_${index}`, codes, datasetId);
+      return makeTestColumnProfile(
+        `coded_column_number_${index}`,
+        codes,
+        datasetId,
+      );
     });
     const request = DictionarySuggestions.makeMatchesRequestFromProposal({
       proposal: DictionaryProposal.fromColumnProfiles(profiles),
@@ -380,4 +384,3 @@ describe("DictionarySuggestions requests on the offline model", () => {
     ).toBeUndefined();
   });
 });
-

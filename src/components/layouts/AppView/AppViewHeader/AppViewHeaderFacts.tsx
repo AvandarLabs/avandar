@@ -10,12 +10,7 @@ type Props = {
 /** Renders middot-separated record facts in an app view header. */
 export function AppViewHeaderFacts({ facts }: Readonly<Props>): ReactNode {
   return (
-    <Text
-      component="p"
-      size="sm"
-      c="dimmed"
-      className={css.appViewHeaderFacts}
-    >
+    <Text component="p" size="sm" c="dimmed" className={css.appViewHeaderFacts}>
       {facts.map((fact, index) => {
         return (
           // The facts are a fixed, ordered list built by the view, so the

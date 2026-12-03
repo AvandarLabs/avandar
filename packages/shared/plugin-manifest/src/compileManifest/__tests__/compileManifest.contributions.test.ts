@@ -91,7 +91,6 @@ const CONTENT_EN_MESSAGES: Record<string, string> = {
   "content.provinces.description": "Province boundaries.",
 };
 
-
 describe("compileManifest contribution strings", () => {
   describe("viz type strings", () => {
     it.each([

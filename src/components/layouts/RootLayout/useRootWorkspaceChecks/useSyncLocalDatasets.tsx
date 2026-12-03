@@ -92,9 +92,7 @@ async function _findMissingLocalDatasets(
     }
   });
 
-  return datasetStatuses
-    .filter(propEq("isLoaded", false))
-    .map(prop("dataset"));
+  return datasetStatuses.filter(propEq("isLoaded", false)).map(prop("dataset"));
 }
 
 function _syncMissingDatasetsModal(

@@ -4,10 +4,6 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  buildBucketedListTypeSql,
-  buildBucketedListValueSql,
-} from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql";
-import {
   buildExpectedPeriods,
   describeBucketedFields,
   READINGS,
@@ -15,6 +11,10 @@ import {
   SCORE_PER_MONTH,
   VISITS,
 } from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/__tests__/buildBucketedListValueSql.fixtures";
+import {
+  buildBucketedListTypeSql,
+  buildBucketedListValueSql,
+} from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { withDuckDb } from "../../../../../../../tests/integration/queries/executedDuckDb";
 
@@ -80,11 +80,10 @@ describe("buildBucketedListValueSql grains, zones, and types", () => {
       );
 
       expect(periods.p1).toEqual(
-        buildExpectedPeriods([1, 2, 1], [
-          "2025-12-01",
-          "2026-01-01",
-          "2026-05-01",
-        ]),
+        buildExpectedPeriods(
+          [1, 2, 1],
+          ["2025-12-01", "2026-01-01", "2026-05-01"],
+        ),
       );
     },
   );
@@ -116,11 +115,10 @@ describe("buildBucketedListValueSql grains, zones, and types", () => {
         ),
       );
       expect(weekPeriods.p1).toEqual(
-        buildExpectedPeriods([2, 1, 1], [
-          "2025-12-29",
-          "2026-01-12",
-          "2026-01-26",
-        ]),
+        buildExpectedPeriods(
+          [2, 1, 1],
+          ["2025-12-29", "2026-01-12", "2026-01-26"],
+        ),
       );
     },
   );
@@ -178,10 +176,7 @@ describe("buildBucketedListValueSql grains, zones, and types", () => {
             columnDataType: "varchar",
           }),
         ]);
-        return [
-          ...previousRuns,
-          JSON.stringify([first.p1, mostFrequent.p1]),
-        ];
+        return [...previousRuns, JSON.stringify([first.p1, mostFrequent.p1])];
       },
       Promise.resolve([]),
     );

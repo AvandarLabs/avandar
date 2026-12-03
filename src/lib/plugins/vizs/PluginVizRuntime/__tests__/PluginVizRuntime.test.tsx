@@ -37,7 +37,6 @@ vi.mock("@/utils/Logger", () => {
   return { Logger: { error: vi.fn() } };
 });
 
-
 function _runTransform(options: {
   definition: PluginVizDefinition;
   locale?: string;

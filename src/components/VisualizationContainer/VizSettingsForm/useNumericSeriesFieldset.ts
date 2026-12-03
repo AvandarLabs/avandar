@@ -26,7 +26,10 @@ export function useNumericSeriesFieldset<TSeries>(params: {
     return fields.filter(propPasses("dataType", AvaDataType.isNumeric));
   }, [fields]);
   const numericOptions = useMemo(() => {
-    return makeSelectOptions(numericFields, { valueKey: "id", labelKey: "name" });
+    return makeSelectOptions(numericFields, {
+      valueKey: "id",
+      labelKey: "name",
+    });
   }, [numericFields]);
   const updateAt = useCallback(
     (idx: number, patch: Partial<TSeries>) => {

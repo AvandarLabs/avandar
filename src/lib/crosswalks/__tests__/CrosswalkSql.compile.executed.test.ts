@@ -28,7 +28,9 @@ const LAYOUTS = [
       rash_onset_date: makeTestColumnFill("onset_dt", {
         convert: { kind: "parse_date", format: "%m/%d/%Y" },
       }),
-      zip: makeTestColumnFill("zip", { convert: { kind: "pad_text", length: 5 } }),
+      zip: makeTestColumnFill("zip", {
+        convert: { kind: "pad_text", length: 5 },
+      }),
       age_years: makeTestColumnFill("age_mo", {
         convert: { kind: "multiply", factor: 1 / 12 },
       }),
@@ -70,7 +72,6 @@ function _compile(codesOutputAs: "labels" | "codes"): CrosswalkSql.Output {
     layouts: LAYOUTS,
   });
 }
-
 
 describe("CrosswalkSql.compile on DuckDB", () => {
   it("stacks every layout into the combined columns, in labels mode", async () => {
@@ -184,4 +185,3 @@ describe("CrosswalkSql.compile on DuckDB", () => {
     expect(types.sex).toBe("BIGINT");
   });
 });
-

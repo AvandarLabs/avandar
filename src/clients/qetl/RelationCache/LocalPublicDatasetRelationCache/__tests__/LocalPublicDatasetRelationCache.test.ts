@@ -4,7 +4,6 @@ import {
   makePrincipalKeyFromPublicSession,
   makePrincipalKeyFromWorkspaceSession,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
-import { LocalPublicDatasetRelationCache } from "@/clients/qetl/RelationCache/LocalPublicDatasetRelationCache/LocalPublicDatasetRelationCache";
 import {
   BUCKET,
   CONCEPT_ID,
@@ -18,6 +17,7 @@ import {
   SNAPSHOT_REVISION,
   USER_ID,
 } from "@/clients/qetl/RelationCache/LocalPublicDatasetRelationCache/__tests__/LocalPublicDatasetRelationCache.fixtures";
+import { LocalPublicDatasetRelationCache } from "@/clients/qetl/RelationCache/LocalPublicDatasetRelationCache/LocalPublicDatasetRelationCache";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,

@@ -157,7 +157,10 @@ function _mirrorDirectoryEntry({
         })
       : undefined;
   }
-  if (entry.isFile() && /^(?:\.oxlintrc|tsconfig).*\.jsonc?$/.test(entry.name)) {
+  if (
+    entry.isFile() &&
+    /^(?:\.oxlintrc|tsconfig).*\.jsonc?$/.test(entry.name)
+  ) {
     if (/^\.oxlintrc/.test(entry.name)) {
       return _copyConfig({ origin, target });
     }

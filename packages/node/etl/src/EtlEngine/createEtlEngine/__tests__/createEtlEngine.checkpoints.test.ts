@@ -87,7 +87,9 @@ describe("createEtlEngine (checkpoints)", () => {
 
     await runEngine(
       createFakeConfig({
-        drives: [buildDrive("a", [[buildConnection("c1", 1), futureConnection]])],
+        drives: [
+          buildDrive("a", [[buildConnection("c1", 1), futureConnection]]),
+        ],
         recorder: createRecorder(),
         stores: createTestStores(listings),
       }),

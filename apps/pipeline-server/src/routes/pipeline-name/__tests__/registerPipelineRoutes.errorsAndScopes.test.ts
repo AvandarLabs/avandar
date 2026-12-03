@@ -9,7 +9,7 @@ import { listScopes } from "@pipeline-server/routes/pipeline-name/listScopes/lis
 import { run } from "@pipeline-server/routes/pipeline-name/run/run";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  createPipelineRoutesTestServer,
+  createPipelineRoutesServer,
   REPORT,
   RUN_HEADERS,
   SECRET,
@@ -53,7 +53,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
         "The wdi pipeline does not support incremental runs.",
       ),
     );
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -73,7 +73,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
 
   it("returns 500 with the message when the run fails for another reason", async () => {
     vi.mocked(run).mockRejectedValue(new Error("Source is down."));
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -117,7 +117,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
       errors: [new Error("HTTP GET request failed with status 429.")],
     });
     vi.mocked(run).mockRejectedValue(error);
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -136,7 +136,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
   });
 
   it("returns 400 for a pipeline name that is not a folder name", async () => {
-    server = await createPipelineRoutesTestServer();
+    server = await createPipelineRoutesServer();
 
     const res = await server.inject({
       method: "POST",
@@ -153,7 +153,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
 
   describe("GET /:pipelineName/scopes", () => {
     it("returns 400 for a pipeline name that is not a folder name", async () => {
-      server = await createPipelineRoutesTestServer();
+      server = await createPipelineRoutesServer();
 
       const res = await server.inject({
         method: "GET",
@@ -177,7 +177,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
     });
 
     it("returns 401 when auth is missing", async () => {
-      server = await createPipelineRoutesTestServer();
+      server = await createPipelineRoutesServer();
 
       const res = await server.inject({ method: "GET", url: "/hdx/scopes" });
 
@@ -193,7 +193,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
           scopeKeys: ["format:csv", "format:parquet"],
         },
       ]);
-      server = await createPipelineRoutesTestServer();
+      server = await createPipelineRoutesServer();
 
       const res = await server.inject({
         method: "GET",
@@ -223,7 +223,7 @@ describe("registerRunPipelineRoutes (errors and scopes)", () => {
       vi.mocked(listScopes).mockRejectedValue(
         new Error("could not list the scopes of drive a"),
       );
-      server = await createPipelineRoutesTestServer();
+      server = await createPipelineRoutesServer();
 
       const res = await server.inject({
         method: "GET",

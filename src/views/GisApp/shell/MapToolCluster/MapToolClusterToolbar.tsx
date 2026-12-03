@@ -37,10 +37,7 @@ type Props = {
   placeTool?: PlaceToolController;
 };
 
-function _renderPanTool(
-  props: Readonly<Props>,
-  label: string,
-): ReactNode {
+function _renderPanTool(props: Readonly<Props>, label: string): ReactNode {
   return (
     <PanMapTool
       label={label}

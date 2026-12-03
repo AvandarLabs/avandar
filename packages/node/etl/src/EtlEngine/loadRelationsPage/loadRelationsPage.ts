@@ -306,8 +306,7 @@ export async function loadRelationsPage(args: {
   });
   const changedRelations = preparedRelations.filter(({ row, stored }) => {
     return (
-      stored === undefined ||
-      !isListingRowUnchanged({ stored, candidate: row })
+      stored === undefined || !isListingRowUnchanged({ stored, candidate: row })
     );
   });
   await writeChangedRelations({

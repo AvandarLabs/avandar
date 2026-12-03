@@ -2,7 +2,7 @@ import { Model } from "@avandar/models";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 /** Shared mutable mock state read by `DatasetActionsMenu` test suites. */
-export type DatasetActionsMenuPermissionState = {
+export type MenuPermissionState = {
   canEditDictionaries: boolean;
   canViewDictionaries: boolean;
   canEditDataset: boolean;
@@ -20,8 +20,7 @@ export type DatasetActionsMenuPermissionState = {
 };
 
 /** Creates default mock state for `DatasetActionsMenu` tests. */
-export function createDatasetActionsMenuPermissionState():
-  DatasetActionsMenuPermissionState {
+export function createDatasetActionsMenuPermissionState(): MenuPermissionState {
   return {
     canEditDictionaries: true,
     canViewDictionaries: true,
@@ -42,7 +41,7 @@ export function createDatasetActionsMenuPermissionState():
 
 /** Resets `state` to defaults before each `DatasetActionsMenu` test. */
 export function resetDatasetActionsMenuPermissionState(
-  state: DatasetActionsMenuPermissionState,
+  state: MenuPermissionState,
 ): void {
   Object.assign(state, createDatasetActionsMenuPermissionState());
 }

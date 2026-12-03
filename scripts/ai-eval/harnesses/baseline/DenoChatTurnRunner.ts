@@ -107,9 +107,7 @@ function _attachDenoProcessListeners(
   const { denoProcess, pending } = options;
   denoProcess.stderr.on("data", (chunk: Buffer) => {
     const text = chunk.toString();
-    if (
-      !/^(Download|Warning|Check)|experimentalDecorators/.test(text.trim())
-    ) {
+    if (!/^(Download|Warning|Check)|experimentalDecorators/.test(text.trim())) {
       process.stderr.write(`[deno] ${text}`);
     }
   });

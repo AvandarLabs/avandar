@@ -3,7 +3,6 @@
  * NULL handling, joins, and SQL analyzer verdicts.
  */
 import { describe, expect, it } from "vitest";
-import { buildConceptViewSql } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import {
   AGE,
   CONCEPT_VIEW,
@@ -21,6 +20,7 @@ import {
   TAGS,
   withConceptView,
 } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/__tests__/buildConceptViewSql.fixtures";
+import { buildConceptViewSql } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { withDuckDb } from "../../../../../../../tests/integration/queries/executedDuckDb";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";

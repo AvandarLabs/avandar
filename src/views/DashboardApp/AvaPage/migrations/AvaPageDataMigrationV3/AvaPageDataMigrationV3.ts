@@ -149,7 +149,9 @@ function _upgradeProportionalViz(
   v2: Extract<V2_VizConfig, { vizType: "pie" | "funnel" | "radar" }>,
 ): Extract<V3_VizConfig, { vizType: "pie" | "funnel" | "radar" }> {
   return match(v2)
-    .returnType<Extract<V3_VizConfig, { vizType: "pie" | "funnel" | "radar" }>>()
+    .returnType<
+      Extract<V3_VizConfig, { vizType: "pie" | "funnel" | "radar" }>
+    >()
     .with({ vizType: "pie" }, (pie) => {
       return {
         vizType: "pie",

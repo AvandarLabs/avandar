@@ -227,11 +227,16 @@ export function makeLayerRender(input: MakeLayerRenderInput): LayerRender {
   return {
     layerId: layer.id,
     layerSpec: _makeRenderedLayerSpec({
-      layer, geometry, isRendered, isAggregated,
+      layer,
+      geometry,
+      isRendered,
+      isAggregated,
     }),
     featureCollection: geometry.featureCollection,
     interactiveLayerIds: _getInteractiveLayerIds({
-      layer, isRendered, isAggregated,
+      layer,
+      isRendered,
+      isAggregated,
     }),
     viewState,
     bounds: getBoundsFromFeatureCollection(geometry.featureCollection),

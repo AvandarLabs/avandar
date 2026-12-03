@@ -259,7 +259,9 @@ export function createWriteThrottle(options: {
     await pauseFor(event);
   };
   return {
-    getByteBudget: () => { return byteBudget; },
+    getByteBudget: () => {
+      return byteBudget;
+    },
     timeWrite: async (write) => {
       const { result, writeMs } = await _timeWrite(options.clock, write);
       const adapted = _adaptToWrite(byteBudget, writeMs);
@@ -275,7 +277,9 @@ export function createWriteThrottle(options: {
       return _retryTransient({
         request,
         waitAfterFailure,
-        onSuccess: () => { failuresInARow = 0; },
+        onSuccess: () => {
+          failuresInARow = 0;
+        },
       });
     },
   };

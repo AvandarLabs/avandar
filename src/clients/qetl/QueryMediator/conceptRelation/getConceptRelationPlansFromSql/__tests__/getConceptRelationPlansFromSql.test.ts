@@ -1,5 +1,6 @@
 /** Tests for the concept relation allowlist and expansion. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import {
   ACTIVE_STATUS_ID,
   CONCEPT_ID,
@@ -20,7 +21,6 @@ import {
   TEMPERATURE_MAPPING,
   VISIT_DATE_COLUMN,
 } from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/__tests__/getConceptRelationPlansFromSql.fixtures";
-import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 
 beforeEach(() => {
   resetConceptPlanMocks();

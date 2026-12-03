@@ -57,16 +57,22 @@ export function ObjectArrayTable<
   T extends DescribableObject,
   RootData extends GenericRootData,
 >({
-  valuesToRender, rootData, itemRenderOptions, onSubmitChange,
+  valuesToRender,
+  rootData,
+  itemRenderOptions,
+  onSubmitChange,
   tableRenderOptions,
 }: Props<T, RootData>): JSX.Element {
   const { idKey, renderTableHeader, editable, ...primitiveOptions } =
     tableRenderOptions;
   const parentRenderOptions = {
-    ...primitiveOptions, ...itemRenderOptions,
+    ...primitiveOptions,
+    ...itemRenderOptions,
   } as AnyDescribableValueRenderOptions;
   const headerKeys = _getHeaderKeys(
-    valuesToRender[0]!, editable, itemRenderOptions,
+    valuesToRender[0]!,
+    editable,
+    itemRenderOptions,
   );
   const rowEntries = createDescriptionValueEntries(valuesToRender, idKey);
 

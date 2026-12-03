@@ -40,7 +40,9 @@ export function ClusterFeatureTableRow(props: Readonly<Props>): ReactNode {
     <Table.Tr className={css.clusterFeatureTableRow} onClick={onActivate}>
       {columns.keys.map((key) => {
         const value = _getCellValue(leaf, columns, key);
-        return <Table.Td key={key}>{value == null ? "" : String(value)}</Table.Td>;
+        return (
+          <Table.Td key={key}>{value == null ? "" : String(value)}</Table.Td>
+        );
       })}
       <Table.Td>
         <Button

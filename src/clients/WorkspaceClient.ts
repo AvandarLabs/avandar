@@ -163,7 +163,10 @@ async function _isWorkspaceSlugAvailable(
 }
 
 async function _createWorkspaceWithOwner(
-  { clientLogger, parsers }: Pick<WorkspaceQueryDeps, "clientLogger" | "parsers">,
+  {
+    clientLogger,
+    parsers,
+  }: Pick<WorkspaceQueryDeps, "clientLogger" | "parsers">,
   params: {
     workspaceName: string;
     workspaceSlug: string;
@@ -186,7 +189,10 @@ async function _createWorkspaceWithOwner(
 }
 
 async function _removeWorkspaceMember(
-  { clientLogger, dbClient }: Pick<WorkspaceQueryDeps, "clientLogger" | "dbClient">,
+  {
+    clientLogger,
+    dbClient,
+  }: Pick<WorkspaceQueryDeps, "clientLogger" | "dbClient">,
   params: { workspaceId: Workspace.Id; userId: UserId },
 ): Promise<void> {
   const logger = clientLogger.appendName("removeMember");

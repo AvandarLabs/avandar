@@ -1,9 +1,9 @@
+import type * as Types from "./motion.types";
 /*
  * Portable frame-based motion for product demo films. Keeps legacy exports for
  * copied/private films; app code uses Motion. Keep free of runtime imports.
  */
 import type { CSSProperties } from "react";
-import type * as Types from "./motion.types";
 
 /** Mirrors Root's frame rate without introducing its composition cycle. */
 const FPS = 30;

@@ -35,9 +35,7 @@ export const RUN_HEADERS = {
 };
 
 /** Creates a Fastify test instance with pipeline routes registered. */
-export async function createPipelineRoutesTestServer(): Promise<
-  FastifyInstance
-> {
+export async function createPipelineRoutesServer(): Promise<FastifyInstance> {
   const server: FastifyInstance = Fastify({ logger: false });
   await server.register(registerPipelineRoutes);
   return server;

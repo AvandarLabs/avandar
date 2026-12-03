@@ -35,10 +35,25 @@ type Props = {
 
 /** Renders the textarea input and action buttons row for `TextareaForm`. */
 export function TextareaFormContent({
-  formId, asField, required, label, hideLabel, inputWidth, textareaKey,
-  textareaInputProps, onTextareaKeyDown, moreTextareaProps, showSubmitButton,
-  showCancelButton, submitLabel, cancelLabel, shortcutText, isSubmitting,
-  isSubmitDisabled, onFieldSubmit, onCancel,
+  formId,
+  asField,
+  required,
+  label,
+  hideLabel,
+  inputWidth,
+  textareaKey,
+  textareaInputProps,
+  onTextareaKeyDown,
+  moreTextareaProps,
+  showSubmitButton,
+  showCancelButton,
+  submitLabel,
+  cancelLabel,
+  shortcutText,
+  isSubmitting,
+  isSubmitDisabled,
+  onFieldSubmit,
+  onCancel,
 }: Props): JSX.Element {
   return (
     <Group gap="xs" align="start" wrap="wrap">

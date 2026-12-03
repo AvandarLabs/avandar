@@ -12,13 +12,13 @@ import {
 import { collectCoverage } from "./coverageHelpers.ts";
 import { createCssCoverageProbes } from "./createCssCoverageProbes.ts";
 import { createNativeCoverageProbes } from "./nativeSafeRules/createNativeCoverageProbes.ts";
-import type { AnyCli, TerminalSession } from "@avandar/acclimate";
 import type {
   CliIo,
   CoverageOptions,
   Format,
   WizardOptions,
 } from "./cliTerminalHelpers.ts";
+import type { AnyCli, TerminalSession } from "@avandar/acclimate";
 
 const USAGE_SYNOPSIS =
   "avandar-lint coverage [PATH]... [--format stylish|agent|json] [--no-prompt]";

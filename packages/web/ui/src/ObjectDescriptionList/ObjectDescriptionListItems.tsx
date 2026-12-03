@@ -73,42 +73,61 @@ export function ObjectDescriptionListItems<
   T extends DescribableObject,
   RootData extends GenericRootData,
 >({
-  data, rootData, orderedKeys, maxHeight, customRenderedObject,
-  parentPrimitiveValueRenderOptions, renderOptions, renderObjectKeyValue,
-  renderObjectKeyLabel, renderObjectKeyTransform, onSubmitChange,
+  data,
+  rootData,
+  orderedKeys,
+  maxHeight,
+  customRenderedObject,
+  parentPrimitiveValueRenderOptions,
+  renderOptions,
+  renderObjectKeyValue,
+  renderObjectKeyLabel,
+  renderObjectKeyTransform,
+  onSubmitChange,
 }: Props<T, RootData>): JSX.Element {
   const transformKey = getObjectKeyTransformFn(renderObjectKeyTransform);
-  const contentBlock = customRenderedObject !== undefined ? (
-    <>{customRenderedObject}</>
-  ) : (
-    <DescriptionList>
-      {orderedKeys.map((key) => {
-        const customContent = renderObjectKeyValue?.(key, data, rootData);
-        const label = _getItemLabel(
-          key, data, rootData, transformKey, renderObjectKeyLabel,
-        );
-        const childOptions = _getChildRenderOptions(
-          parentPrimitiveValueRenderOptions, renderOptions, key,
-        );
-        return (
-          <DescriptionList.Item key={key} label={label}>
-            {customContent === undefined ? (
-              <ValueItemContainer
-                type="unknown"
-                value={data[key]}
-                rootData={rootData}
-                parentObject={data}
-                onSubmitChange={onSubmitChange}
-                {...childOptions}
-              />
-            ) : customContent}
-          </DescriptionList.Item>
-        );
-      })}
-    </DescriptionList>
-  );
+  const contentBlock =
+    customRenderedObject !== undefined ? (
+      <>{customRenderedObject}</>
+    ) : (
+      <DescriptionList>
+        {orderedKeys.map((key) => {
+          const customContent = renderObjectKeyValue?.(key, data, rootData);
+          const label = _getItemLabel(
+            key,
+            data,
+            rootData,
+            transformKey,
+            renderObjectKeyLabel,
+          );
+          const childOptions = _getChildRenderOptions(
+            parentPrimitiveValueRenderOptions,
+            renderOptions,
+            key,
+          );
+          return (
+            <DescriptionList.Item key={key} label={label}>
+              {customContent === undefined ? (
+                <ValueItemContainer
+                  type="unknown"
+                  value={data[key]}
+                  rootData={rootData}
+                  parentObject={data}
+                  onSubmitChange={onSubmitChange}
+                  {...childOptions}
+                />
+              ) : (
+                customContent
+              )}
+            </DescriptionList.Item>
+          );
+        })}
+      </DescriptionList>
+    );
 
-  return maxHeight === undefined ? <>{contentBlock}</> : (
+  return maxHeight === undefined ? (
+    <>{contentBlock}</>
+  ) : (
     <ScrollArea.Autosize mah={maxHeight} type="auto">
       {contentBlock}
     </ScrollArea.Autosize>

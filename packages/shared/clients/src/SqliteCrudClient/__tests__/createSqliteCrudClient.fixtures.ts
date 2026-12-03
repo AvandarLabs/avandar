@@ -4,7 +4,6 @@ import { vi } from "vitest";
 import { z } from "zod";
 import type { ModelCrudParserRegistry } from "@clients/makeParserRegistry/makeParserRegistry.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
 import type { Mock } from "vitest";
 
 type FakeQueryResult = { rows: Array<Record<string, unknown>> };

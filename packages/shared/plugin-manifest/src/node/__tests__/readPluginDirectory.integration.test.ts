@@ -42,7 +42,6 @@ const MAX_CONTENT_FILE_BYTES = 1_048_576;
 
 let repoRoot: string;
 
-
 function _writePluginWithVizTypeIcon(iconName: string): string {
   const vizTypeYaml = [
     "  vizTypes:",
@@ -77,7 +76,6 @@ function _writeContentPlugin(contentFile: string | undefined): string {
   }
   return directory;
 }
-
 
 beforeEach(() => {
   repoRoot = createPluginFixtureRepoRoot();
@@ -250,7 +248,9 @@ describe("readPluginDirectory", () => {
   });
 
   it("prefixes the parse error of a package.json that is not valid JSON with its path", () => {
-    const directory = writePluginFixture(repoRoot, "hello", { packageJson: "{ nope" });
+    const directory = writePluginFixture(repoRoot, "hello", {
+      packageJson: "{ nope",
+    });
     const issues = getManifestError(() => {
       return readPluginDirectory({ directory, repoRoot });
     }).issues;
@@ -259,7 +259,9 @@ describe("readPluginDirectory", () => {
   });
 
   it("rejects a package.json whose top level is null", () => {
-    const directory = writePluginFixture(repoRoot, "hello", { packageJson: "null" });
+    const directory = writePluginFixture(repoRoot, "hello", {
+      packageJson: "null",
+    });
     expect(
       getManifestError(() => {
         return readPluginDirectory({ directory, repoRoot });

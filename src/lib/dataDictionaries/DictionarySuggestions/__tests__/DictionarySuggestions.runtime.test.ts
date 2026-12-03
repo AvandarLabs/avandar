@@ -223,4 +223,3 @@ describe("DictionarySuggestions.approveRequest", () => {
     expect(approval).toEqual({ type: "ack_missing" });
   });
 });
-

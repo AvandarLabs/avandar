@@ -10,7 +10,10 @@ import type { AvaLineChartVizConfig } from "$/models/vizs/AvaLineChartVizConfig/
 import type { AvaTableVizConfig } from "$/models/vizs/AvaTableVizConfig/AvaTableVizConfig.types.ts";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.ts";
 import type { BuiltInTargetBuilders } from "$/models/vizs/convertVizConfigHelpers.ts";
-import type { AvaRadarSeries, AvaXYSeries } from "$/models/vizs/series.types.ts";
+import type {
+  AvaRadarSeries,
+  AvaXYSeries,
+} from "$/models/vizs/series.types.ts";
 
 export {
   convertFromCategoryVizConfig,
@@ -60,7 +63,12 @@ const _EMPTY_TARGET_BUILDERS: Omit<BuiltInTargetBuilders, "table"> = {
     return { vizType: "funnel", nameKey: undefined, valueKey: undefined };
   },
   radar: () => {
-    return { vizType: "radar", nameKey: undefined, series: [], withLegend: true };
+    return {
+      vizType: "radar",
+      nameKey: undefined,
+      series: [],
+      withLegend: true,
+    };
   },
   bubble: () => {
     return { vizType: "bubble", series: [] };

@@ -34,9 +34,7 @@ function _findColumnType(
   filterableColumns: readonly FilterableColumn[],
   columnName: string,
 ): FilterableColumn["type"] {
-  return (
-    filterableColumns.find(propEq("name", columnName))?.type ?? "varchar"
-  );
+  return filterableColumns.find(propEq("name", columnName))?.type ?? "varchar";
 }
 
 /** Renders the editable list of row filters for a custom published slice. */

@@ -33,7 +33,9 @@ export function CaseEpicurveTableGrid({
             {series.map((oneSeries) => {
               const label = oneSeries.label ?? oneSeries.column;
               return (
-                <Table.Th key={oneSeries.column} scope="col">{label}</Table.Th>
+                <Table.Th key={oneSeries.column} scope="col">
+                  {label}
+                </Table.Th>
               );
             })}
           </Table.Tr>

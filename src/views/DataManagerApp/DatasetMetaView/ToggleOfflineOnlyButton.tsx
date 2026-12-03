@@ -80,8 +80,7 @@ function useMakeOfflineOnlyMutation(
       }
     },
     onError: (error) => {
-      const message =
-        error instanceof Error ? error.message : t`Unknown error`;
+      const message = error instanceof Error ? error.message : t`Unknown error`;
       notifyError({ title: t`Unable to make dataset offline-only`, message });
     },
   });

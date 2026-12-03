@@ -78,7 +78,7 @@ const ARIAL_ADVANCES: Readonly<Record<string, number>> = {
   k: 0.557,
   l: 0.278,
   m: 0.89,
-  "n": 0.611,
+  n: 0.611,
   o: 0.611,
   p: 0.611,
   q: 0.611,

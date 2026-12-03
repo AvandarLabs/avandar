@@ -5,8 +5,8 @@ import {
   CELL_OPTIONS,
   WorkspaceAppRoleMatrixRow,
 } from "./WorkspaceAppRoleMatrixRow";
-import type { AppTypeCellValue } from "./WorkspaceAppRoleMatrixRow";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
+import type { AppTypeCellValue } from "./WorkspaceAppRoleMatrixRow";
 import type { ReactNode } from "react";
 
 type Props = {

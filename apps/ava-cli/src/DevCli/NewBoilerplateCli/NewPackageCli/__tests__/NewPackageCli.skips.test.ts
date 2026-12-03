@@ -8,12 +8,9 @@ import {
   mockPackageConfigReads,
 } from "./NewPackageCli.fixtures";
 
-vi.mock(
-  "../../../../utils/writeFileFromTemplate/writeFileFromTemplate",
-  () => {
-    return { writeFileFromTemplate: vi.fn() };
-  },
-);
+vi.mock("../../../../utils/writeFileFromTemplate/writeFileFromTemplate", () => {
+  return { writeFileFromTemplate: vi.fn() };
+});
 
 vi.mock("node:fs", async () => {
   const actual = await vi.importActual<typeof import("node:fs")>("node:fs");

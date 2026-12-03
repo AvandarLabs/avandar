@@ -17,7 +17,6 @@ function _makeManifestWithWhen(when: unknown): Record<string, unknown> {
 
 const WHEN_PATH = "contributes.menus.dataExplorer.toolbar.0.when";
 
-
 describe("PluginManifestSchema", () => {
   it("accepts a valid manifest and defaults omitted lists", () => {
     const manifest = makeValidManifest();
@@ -40,7 +39,10 @@ describe("PluginManifestSchema", () => {
 
   it("rejects an id that is not publisher.name", () => {
     expect(
-      getManifestIssueMessages({ ...makeValidManifest(), id: "Epidemiology" })[0],
+      getManifestIssueMessages({
+        ...makeValidManifest(),
+        id: "Epidemiology",
+      })[0],
     ).toContain("publisher.name");
   });
 

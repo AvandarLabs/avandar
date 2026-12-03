@@ -7,7 +7,6 @@ const DATASET_ID = "22222222-2222-4222-8222-222222222222";
 const JOINED_DATASET_ID = "33333333-3333-4333-8333-333333333333";
 const CONCEPT_ID = "9a8b7c6d-2222-4333-8444-f6e5d4c3b2a1";
 
-
 describe("DuckDbSqlAnalyzer: CTE scopes and syntax", () => {
   describe("sources the keyword list used to miss", () => {
     const conceptRelation = { kind: "concept", id: CONCEPT_ID };
@@ -228,5 +227,4 @@ describe("DuckDbSqlAnalyzer: CTE scopes and syntax", () => {
       });
     });
   });
-
 });

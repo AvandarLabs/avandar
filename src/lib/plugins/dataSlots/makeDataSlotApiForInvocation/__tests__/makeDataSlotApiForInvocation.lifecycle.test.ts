@@ -104,7 +104,6 @@ describe("makeDataSlotApiForInvocation: lifecycle", () => {
     vi.restoreAllMocks();
   });
 
-
   describe("when the plugin is no longer installed", () => {
     it.each([
       ["disabled mid-invocation", { ...INSTALLED_ROW, isEnabled: false }],
@@ -356,5 +355,4 @@ describe("makeDataSlotApiForInvocation: lifecycle", () => {
       ).toBeUndefined();
     });
   });
-
 });

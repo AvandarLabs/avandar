@@ -80,10 +80,7 @@ export async function applyBaselineDashboardBlock(
     return false;
   }
   const outcome = getBaselineBlockOutcome(state.context, block);
-  if (
-    outcome.kind === "explorer_chart" ||
-    outcome.kind === "dashboard_only"
-  ) {
+  if (outcome.kind === "explorer_chart" || outcome.kind === "dashboard_only") {
     return false;
   }
   state.messages.push({ role: "assistant", content: result.assistantText });

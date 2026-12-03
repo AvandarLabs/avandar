@@ -33,9 +33,7 @@ function _getSelectedAttributeMeta(
   const columnId = selectedAttribute.mappings.datasetColumn.datasetColumnId;
   return {
     attribute: selectedAttribute,
-    attributeIdx: addedAttributes.findIndex(
-      propEq("id", selectedAttribute.id),
-    ),
+    attributeIdx: addedAttributes.findIndex(propEq("id", selectedAttribute.id)),
     isIdentifierColumn:
       columnId !== undefined && state.identifierColumnIds.has(columnId),
     isLabelColumn: selectedAttribute.id === state.labelAttributeId,

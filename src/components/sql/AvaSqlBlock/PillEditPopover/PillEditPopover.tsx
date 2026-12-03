@@ -18,7 +18,11 @@ type Props = {
 
 function _buildDatasetOptions(catalog: SqlDisplayCatalog): PillEditOption[] {
   return catalog.datasets.map((dataset) => {
-    return { value: dataset.id, insert: `"${dataset.id}"`, label: dataset.name };
+    return {
+      value: dataset.id,
+      insert: `"${dataset.id}"`,
+      label: dataset.name,
+    };
   });
 }
 

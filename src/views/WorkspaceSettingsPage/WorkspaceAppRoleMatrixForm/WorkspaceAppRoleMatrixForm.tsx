@@ -3,15 +3,11 @@ import { useLingui } from "@lingui/react/macro";
 import { SegmentedControl, Stack } from "@mantine/core";
 import { Permissions } from "$/models/Permissions/Permissions";
 import { WorkspaceAppRoleMatrixTable } from "./WorkspaceAppRoleMatrixTable";
-import type { AppTypeCellValue } from "./WorkspaceAppRoleMatrixRow";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions";
 import type { RESTRICTABLE_APPS } from "$/models/Permissions/PermissionsModule/RolesMatrixModule/preset-role-matrices";
+import type { AppTypeCellValue } from "./WorkspaceAppRoleMatrixRow";
 
-type PresetType =
-  | "global_admin"
-  | "global_editor"
-  | "global_viewer"
-  | "custom";
+type PresetType = "global_admin" | "global_editor" | "global_viewer" | "custom";
 
 /** Returns a localized display label for a role-matrix cell value. */
 function useCellValueLabel(): (cell: AppTypeCellValue) => string {

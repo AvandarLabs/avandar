@@ -5,12 +5,9 @@ import { Acclimate } from "@avandar/acclimate";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockPackageConfigReads } from "./NewPackageCli.fixtures";
 
-vi.mock(
-  "../../../../utils/writeFileFromTemplate/writeFileFromTemplate",
-  () => {
-    return { writeFileFromTemplate: vi.fn() };
-  },
-);
+vi.mock("../../../../utils/writeFileFromTemplate/writeFileFromTemplate", () => {
+  return { writeFileFromTemplate: vi.fn() };
+});
 
 vi.mock("node:fs", async () => {
   const actual = await vi.importActual<typeof import("node:fs")>("node:fs");
@@ -170,7 +167,9 @@ describe("writeNewPackageBoilerplate (writes)", () => {
     const newIndex = written.workspace.indexOf("./packages/shared/my-lib");
     expect(newIndex).not.toBe(-1);
     expect(written.workspace[newIndex - 1]).toBe("./packages/shared/utils");
-    expect(written.workspace[newIndex + 1]).toBe("./supabase/functions/_shared");
+    expect(written.workspace[newIndex + 1]).toBe(
+      "./supabase/functions/_shared",
+    );
   });
 
   it("adds the package to .vscode/settings.json deno.enablePaths", async () => {

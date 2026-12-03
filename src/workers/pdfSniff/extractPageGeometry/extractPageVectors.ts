@@ -1,10 +1,5 @@
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import type {
-  BBox,
-  PathMark,
-  PathPoint,
-  RuleSegment,
-} from "../pdfSniff.types";
+import type { BBox, PathMark, PathPoint, RuleSegment } from "../pdfSniff.types";
 import type { PDFPageProxy } from "pdfjs-dist";
 
 /**

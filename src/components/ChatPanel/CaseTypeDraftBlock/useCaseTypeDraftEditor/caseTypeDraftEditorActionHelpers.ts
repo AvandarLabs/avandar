@@ -12,8 +12,8 @@ import {
   withSourceColumn,
 } from "./caseTypeDraftReducerHelpers";
 import type { ChatProposedCaseType } from "$/types/chat.types";
-import type { Dispatch, SetStateAction } from "react";
 import type { CaseTypeDraftEditor } from "./useCaseTypeDraftEditor";
+import type { Dispatch, SetStateAction } from "react";
 
 type SetDraft = Dispatch<SetStateAction<ChatProposedCaseType>>;
 

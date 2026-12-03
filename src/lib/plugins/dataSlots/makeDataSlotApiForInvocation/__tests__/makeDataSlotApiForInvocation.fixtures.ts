@@ -102,11 +102,9 @@ export async function getQuerySlotError(
   api: DataSlotInvocationApi,
   slotId: string,
 ): Promise<PluginError> {
-  const error = await api
-    .querySlot(slotId)
-    .catch((rejection: unknown) => {
-      return rejection;
-    });
+  const error = await api.querySlot(slotId).catch((rejection: unknown) => {
+    return rejection;
+  });
   expect(error).toBeInstanceOf(PluginError);
   return error as PluginError;
 }

@@ -43,11 +43,14 @@ async function _revokeAndDeleteSubscription(
     } catch (error) {
       // Best-effort: log the Polar subscription id first before deleting the
       // row so support still knows which Polar subscription needs revoking.
-      console.error("Workspace deletion: Polar subscription revocation failed", {
-        workspaceId,
-        polarSubscriptionId: subscriptionRead.polarSubscriptionId,
-        error,
-      });
+      console.error(
+        "Workspace deletion: Polar subscription revocation failed",
+        {
+          workspaceId,
+          polarSubscriptionId: subscriptionRead.polarSubscriptionId,
+          error,
+        },
+      );
     }
   }
   await supabaseAdminClient
