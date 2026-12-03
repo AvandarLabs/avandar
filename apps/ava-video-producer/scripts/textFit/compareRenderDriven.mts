@@ -3,14 +3,19 @@
  * stock presets, and checks that markup did not change.
  *
  * Run from apps/ava-video-producer:
- *   PRESETS=event-bus,bar-race MODE=golden node --import tsx --import ./scripts/yaml/registerYaml.ts scripts/textFit/compareRenderDriven.mts
+ *   PRESETS=event-bus,bar-race MODE=golden node --import tsx \
+ *     --import ./scripts/yaml/registerYaml.ts \
+ *     scripts/textFit/compareRenderDriven.mts
  *   (convert the presets)
- *   PRESETS=event-bus,bar-race node --import tsx --import ./scripts/yaml/registerYaml.ts scripts/textFit/compareRenderDriven.mts
+ *   PRESETS=event-bus,bar-race node --import tsx \
+ *     --import ./scripts/yaml/registerYaml.ts \
+ *     scripts/textFit/compareRenderDriven.mts
  *
  * MODE=golden records markup hashes and declared-slot verdicts before a
  * conversion. The default mode compares after it, against the recorded
- * verdicts, so it still works once the declared-slot producer is deleted. FRAMES=0,2,4,... overrides
- * the sampled frames. Output ends with one JSON summary line.
+ * verdicts, even when the declared-slot producer is absent.
+ * FRAMES=0,2,4,... overrides the sampled frames.
+ * Output ends with one JSON summary line.
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

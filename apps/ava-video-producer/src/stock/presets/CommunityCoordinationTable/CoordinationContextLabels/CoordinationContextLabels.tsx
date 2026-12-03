@@ -1,4 +1,8 @@
 import { StockLabel } from "../../../primitives/StockLabel";
+import {
+  COORDINATION_LABEL_SIZE,
+  COORDINATION_DETAIL_SIZE,
+} from "../CommunityCoordinationTable.constants";
 import { getCoordinationLabelFit } from "../getCoordinationTextFit";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
@@ -16,7 +20,7 @@ export function CoordinationContextLabels({
         x={340}
         y={530}
         width={580}
-        fontSize={14}
+        fontSize={COORDINATION_LABEL_SIZE}
         maxLines={2}
         fit={getCoordinationLabelFit("communityLabel", ["communityLabel"])}
       />
@@ -25,7 +29,7 @@ export function CoordinationContextLabels({
         x={40}
         y={579}
         width={880}
-        fontSize={12}
+        fontSize={COORDINATION_DETAIL_SIZE}
         maxLines={2}
         fit={getCoordinationLabelFit("scenarioCaption", ["scenarioCaption"])}
       />

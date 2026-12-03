@@ -1,5 +1,6 @@
 import { StockLabel } from "../../../primitives/StockLabel";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { COORDINATION_DETAIL_SIZE } from "../CommunityCoordinationTable.constants";
 import { getCoordinationRequestCardFit } from "../getCoordinationTextFit";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
@@ -17,7 +18,7 @@ export function CoordinationRequestLabel({
       x={40}
       y={174 + 108 * index}
       width={280}
-      fontSize={12}
+      fontSize={COORDINATION_DETAIL_SIZE}
       maxLines={3}
       fit={getCoordinationRequestCardFit(theme, index)}
     />

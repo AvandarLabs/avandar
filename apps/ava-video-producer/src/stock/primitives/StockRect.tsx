@@ -3,6 +3,7 @@ import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape"
 import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode, SVGProps as Props } from "react";
+
 function _reportObstacle(
   props: Props<SVGRectElement>,
   collector: ReturnType<typeof useTextFitCollector>,

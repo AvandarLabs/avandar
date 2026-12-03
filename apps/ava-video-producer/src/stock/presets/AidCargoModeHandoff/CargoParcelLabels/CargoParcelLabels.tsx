@@ -1,4 +1,5 @@
 import { StockLabel } from "../../../primitives/StockLabel";
+import { CARGO_LABEL_SIZE } from "../AidCargoModeHandoff.constants";
 import { getCargoLabelFit } from "../getCargoTextFit";
 import { CargoParcelLegendOrdinal } from "./CargoParcelLegendOrdinal";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -33,7 +34,7 @@ export function CargoParcelLabels({
                   x={65 + index * 230}
                   y={505}
                   width={195}
-                  fontSize={14}
+                  fontSize={CARGO_LABEL_SIZE}
                   maxLines={4}
                   fit={getCargoLabelFit(`parcels.${index}.label`, [
                     "parcels",

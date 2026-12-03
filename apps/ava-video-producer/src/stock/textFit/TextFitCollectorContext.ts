@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { TextFitCollector } from "./textFit.types";
 
-/** Supplied by Node preflight. Absent while drawing for the screen or export. */
+/** Supplied by Node preflight. Absent during screen and export drawing. */
 export const TextFitCollectorContext = createContext<
   TextFitCollector | undefined
 >(undefined);

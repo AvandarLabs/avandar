@@ -117,7 +117,9 @@ export function createTextFitCollector({
   const issues = new Map<string, TextSlotIssue>();
   const issueFrames = new Map<string, number[]>();
   let frame = 0;
-  const record = _createRecorder(layouts, issues, issueFrames, () => frame);
+  const record = _createRecorder(layouts, issues, issueFrames, () => {
+    return frame;
+  });
   const { flush, acceptObstacle, paint } = _createPaintQueue(record);
   const collector: TextFitCollector = {
     item,
@@ -125,7 +127,9 @@ export function createTextFitCollector({
       flush();
       frame = nextFrame;
     },
-    reportObstacle: () => undefined,
+    reportObstacle: () => {
+      return undefined;
+    },
     withObstacles: () => {
       return { ...collector, reportObstacle: acceptObstacle };
     },

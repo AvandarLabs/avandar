@@ -1,4 +1,5 @@
 import { StockLabel } from "../../primitives/StockLabel";
+import { COORDINATION_HEADING_SIZE } from "./CommunityCoordinationTable.constants";
 import { CoordinationContextLabels } from "./CoordinationContextLabels/CoordinationContextLabels";
 import { CoordinationLabelsPlacesLayer } from "./CoordinationLabelsPlacesLayer/CoordinationLabelsPlacesLayer";
 import { CoordinationLabelsTeamsLayer } from "./CoordinationLabelsTeamsLayer/CoordinationLabelsTeamsLayer";
@@ -21,7 +22,7 @@ export function CoordinationLabels({
         x={50}
         y={60}
         width={860}
-        fontSize={16}
+        fontSize={COORDINATION_HEADING_SIZE}
         maxLines={2}
         fit={getCoordinationLabelFit(
           frame >= 108 ? "planLabels.agreed" : "planLabels.initial",

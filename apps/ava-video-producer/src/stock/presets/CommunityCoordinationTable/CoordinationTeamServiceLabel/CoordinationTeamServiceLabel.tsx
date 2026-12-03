@@ -1,4 +1,5 @@
 import { StockLabel } from "../../../primitives/StockLabel";
+import { COORDINATION_DETAIL_SIZE } from "../CommunityCoordinationTable.constants";
 import { getCoordinationLabelFit } from "../getCoordinationTextFit";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { ReactNode } from "react";
@@ -19,7 +20,7 @@ export function CoordinationTeamServiceLabel({
       x={660}
       y={177 + 100 * index}
       width={260}
-      fontSize={12}
+      fontSize={COORDINATION_DETAIL_SIZE}
       maxLines={3}
       fit={getCoordinationLabelFit(`teams.${index}.serviceLabel`, [
         "teams",

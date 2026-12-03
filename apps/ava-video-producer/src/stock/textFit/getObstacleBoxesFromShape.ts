@@ -220,8 +220,12 @@ function _getPolylines(shape: SketchShape): Polyline[] {
 }
 
 function _getBounds(points: readonly StrokePoint[]): StockObstacleBox {
-  const xs = points.map((point) => point.x);
-  const ys = points.map((point) => point.y);
+  const xs = points.map((point) => {
+    return point.x;
+  });
+  const ys = points.map((point) => {
+    return point.y;
+  });
   return {
     xMin: Math.min(...xs),
     xMax: Math.max(...xs),

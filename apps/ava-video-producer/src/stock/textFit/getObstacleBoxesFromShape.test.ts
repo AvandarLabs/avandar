@@ -5,10 +5,26 @@ import type { StockObstacleBox } from "../primitives/getBoundsClearedOfObstacles
 
 function _union(boxes: readonly StockObstacleBox[]): StockObstacleBox {
   return {
-    xMin: Math.min(...boxes.map((box) => box.xMin)),
-    xMax: Math.max(...boxes.map((box) => box.xMax)),
-    yMin: Math.min(...boxes.map((box) => box.yMin)),
-    yMax: Math.max(...boxes.map((box) => box.yMax)),
+    xMin: Math.min(
+      ...boxes.map((box) => {
+        return box.xMin;
+      }),
+    ),
+    xMax: Math.max(
+      ...boxes.map((box) => {
+        return box.xMax;
+      }),
+    ),
+    yMin: Math.min(
+      ...boxes.map((box) => {
+        return box.yMin;
+      }),
+    ),
+    yMax: Math.max(
+      ...boxes.map((box) => {
+        return box.yMax;
+      }),
+    ),
   };
 }
 

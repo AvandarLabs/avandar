@@ -1,4 +1,5 @@
 import { StockLabel } from "../../../primitives/StockLabel";
+import { COORDINATION_DETAIL_SIZE } from "../CommunityCoordinationTable.constants";
 import { getCoordinationLabelFit } from "../getCoordinationTextFit";
 import { OpenPlaceKey } from "./OpenPlaceKey";
 import type { ReactNode } from "react";
@@ -26,7 +27,7 @@ export function OpenRequestCaption({
         x={x + 20}
         y={86}
         width={405}
-        fontSize={12}
+        fontSize={COORDINATION_DETAIL_SIZE}
         maxLines={2}
         fit={getCoordinationLabelFit(`openRequests.${index}.label`, [
           "planLabels",
