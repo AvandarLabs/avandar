@@ -4,7 +4,7 @@ import type { Preset } from "./Preset.types";
 import type { Dispatch, SetStateAction } from "react";
 
 type Options = {
-  setSelected: Dispatch<SetStateAction<Preset | undefined>>;
+  setSelected: (preset: Preset | undefined) => void;
   setPlaying: Dispatch<SetStateAction<boolean>>;
 };
 /**

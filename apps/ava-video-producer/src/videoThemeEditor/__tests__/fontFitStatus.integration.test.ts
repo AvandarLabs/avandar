@@ -267,21 +267,20 @@ test("capability-invalid themes refuse save", () => {
   const capabilityBlocked = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: true,
     currentItemFitIssues: [],
-    catalogFailedCount: 0,
   });
   assert.equal(capabilityBlocked.canSave, false);
   assert.equal(capabilityBlocked.blockReason, "capability-invalid");
 });
 
-test("content-fit-only errors warn on save while allowing save", () => {
+test("a preview fit failure warns about the open animation while allowing save", () => {
   const fitWarned = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: false,
     currentItemFitIssues: [OVERFLOW_ISSUE],
-    catalogFailedCount: 2,
   });
   assert.equal(fitWarned.canSave, true);
   assert.equal(fitWarned.hasFitWarning, true);
-  assert.match(fitWarned.warningMessage ?? "", /fit|overflow|blocked/i);
+  assert.match(fitWarned.warningMessage ?? "", /this animation/i);
+  assert.doesNotMatch(fitWarned.warningMessage ?? "", /built-in/i);
 });
 
 test("background catalog report tracks checked, pending, and failed fixture counts", () => {
@@ -379,7 +378,7 @@ test("formatFitDiagnostic explains what went wrong, why, and how to fix line-ove
   assert.match(coverage.howToFix, /font|remove/i);
 });
 
-test("catalog summary and save warning use plain non-engineering copy without fixture or pre-tested jargon", () => {
+test("catalog summary uses plain non-engineering copy without fixture or pre-tested jargon", () => {
   const pendingSummary = FontFitStatus.formatCatalogSummary({
     revision: "r1",
     total: 100,
@@ -412,18 +411,6 @@ test("catalog summary and save warning use plain non-engineering copy without fi
   );
   assert.match(doneSummary, /96 of 100/);
   assert.match(doneSummary, /4/);
-
-  const warning = FontFitStatus.getThemeSavePolicy({
-    hasCapabilityIssues: false,
-    currentItemFitIssues: [OVERFLOW_ISSUE],
-    catalogFailedCount: 4,
-  });
-  assert.doesNotMatch(warning.warningMessage ?? "", /fixture|coverage/i);
-  assert.match(
-    warning.warningMessage ?? "",
-    /^Text won't fit in 4 built-in animation examples\./,
-  );
-  assert.match(warning.warningMessage ?? "", /save this theme/i);
 });
 
 test("getFitIssuesForTokenRow highlights both the offending text style and its linked Look-and-feel font picker row", () => {
@@ -537,12 +524,11 @@ test("catalog snapshot retains at most three issues per failing example", () => 
   assert.equal(runner.getSnapshot().failedExamples[0]?.issues.length, 3);
 });
 
-test("catalog-only warning directs the user to examples", () => {
+test("a fitting preview has no save warning", () => {
   const policy = FontFitStatus.getThemeSavePolicy({
     hasCapabilityIssues: false,
     currentItemFitIssues: [],
-    catalogFailedCount: 2,
   });
-  assert.match(policy.warningMessage ?? "", /examples below/i);
-  assert.doesNotMatch(policy.warningMessage ?? "", /highlighted/i);
+  assert.equal(policy.hasFitWarning, false);
+  assert.equal(policy.warningMessage, undefined);
 });

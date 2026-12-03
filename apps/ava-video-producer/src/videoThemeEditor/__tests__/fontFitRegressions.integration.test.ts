@@ -194,7 +194,7 @@ test("advanceStockPreviewFrame keeps prior valid themeSource when a newer theme 
   assert.equal(staleAfterValid.renderedFrame?.themeSource, VALID_SOURCE_A);
 });
 
-test("makeCatalogFitFixturesFromContracts emits defaultInput plus every declared contract fixture id and passes the default check", () => {
+test("makeCatalogFitFixturesFromContracts checks the default and every declared variant once", () => {
   const library = makeVideoThemeLibraryFromDocuments([]);
   const fixtures = makeCatalogFitFixturesFromContracts({
     library,
@@ -204,7 +204,7 @@ test("makeCatalogFitFixturesFromContracts emits defaultInput plus every declared
     contracts: { "decision-fork": stockContracts["decision-fork"] },
   });
   const ids = fixtures.map(prop("id"));
-  assert.equal(ids.length, 1 + stockContracts["decision-fork"].fixtures.length);
+  assert.equal(new Set(ids).size, ids.length);
   assert.equal(ids[0], "decision-fork:default");
   assert.equal(fixtures[0].label.includes("(default)"), false);
   stockContracts["decision-fork"].fixtures.forEach((declared) => {

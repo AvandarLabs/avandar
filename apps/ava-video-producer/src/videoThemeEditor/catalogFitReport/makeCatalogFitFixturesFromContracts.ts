@@ -1,7 +1,7 @@
 import { objectEntries } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../stock/registry/stockContracts";
-import { STOCK_CATALOG } from "../../stock/stockEntry";
+import { stockEntry } from "../../stock/stockEntry";
 import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import { hasUnsupportedLegacyStressScript } from "./hasUnsupportedLegacyStressScript";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
@@ -48,11 +48,7 @@ function _makeFixtureCheck(
     id: `${presetId}:${fixtureId}`,
     presetId,
     fixtureId,
-    label: `${
-      STOCK_CATALOG.find((preset) => {
-        return preset.id === presetId;
-      })?.name ?? presetId
-    }${fixtureId === "default" ? "" : ` (${fixtureId})`}`,
+    label: `${stockEntry(presetId).name}${fixtureId === "default" ? "" : ` (${fixtureId})`}`,
     check: () => {
       const snapshot = ThemeDrafts.toSnapshot({
         library,
@@ -79,8 +75,8 @@ function _makeFixtureCheck(
 }
 
 /**
- * Builds catalog fit checks across shipped defaults and every declared preset
- * fixture, applying each item's effective overrides.
+ * Checks each shipped default once and every declared variant with the
+ * effective overrides for its motion.
  */
 export function makeCatalogFitFixturesFromContracts(
   options: Readonly<MakeCatalogFixturesOptions>,
@@ -110,8 +106,9 @@ export function makeCatalogFitFixturesFromContracts(
     const declaredFixtures = contract.fixtures
       .filter((fixture) => {
         return (
-          !excludeLegacyScriptStressFixtures ||
-          !hasUnsupportedLegacyStressScript(fixture.input)
+          fixture.id !== "default" &&
+          (!excludeLegacyScriptStressFixtures ||
+            !hasUnsupportedLegacyStressScript(fixture.input))
         );
       })
       .map((fixture) => {

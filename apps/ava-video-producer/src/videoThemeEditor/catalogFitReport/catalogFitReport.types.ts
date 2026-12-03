@@ -9,6 +9,7 @@ export type CatalogFitFixture = {
   check: () => readonly FilmTextFitIssue[];
 };
 
+/** A failing example with its identity and a bounded set of fit issues. */
 export type CatalogFitFailure = Omit<CatalogFitFixture, "check"> & {
   issues: readonly FilmTextFitIssue[];
 };

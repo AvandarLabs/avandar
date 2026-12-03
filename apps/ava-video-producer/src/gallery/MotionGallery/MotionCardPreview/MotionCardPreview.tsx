@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode, type Ref } from "react";
+import { useId, useMemo, type ReactNode, type Ref } from "react";
 import { Icon } from "../Icon";
 import { LiveMotionCardGraphic } from "./LiveMotionCardGraphic";
 import css from "./MotionCardPreview.module.css";
@@ -18,6 +18,7 @@ type Props = {
   visible: boolean;
   contentState?: ContentDraft;
   frame: number;
+  hasCatalogError?: boolean;
   onOpen: (preset: Preset) => void;
 };
 /** Renders the visible MotionCard thumbnail and its preview-opening button. */
@@ -27,8 +28,10 @@ export function MotionCardPreview({
   visible,
   contentState,
   frame,
+  hasCatalogError = false,
   onOpen,
 }: Readonly<Props>): ReactNode {
+  const errorId = useId();
   const request = useMemo(() => {
     return {
       preset: preset.id,
@@ -44,6 +47,7 @@ export function MotionCardPreview({
         return onOpen(preset);
       }}
       aria-label={`Explore ${preset.name}`}
+      aria-describedby={hasCatalogError ? errorId : undefined}
     >
       {visible ? (
         <LiveMotionCardGraphic
@@ -57,6 +61,18 @@ export function MotionCardPreview({
           <Icon name="pause" size={24} />
         </span>
       )}
+      {hasCatalogError ? (
+        <span
+          className={css.motionCardPreviewCatalogError}
+          id={errorId}
+          title="A built-in example has a text fit error"
+        >
+          <Icon name="close" size={16} />
+          <span className="sr-only">
+            A built-in example has a text fit error
+          </span>
+        </span>
+      ) : null}
       <span className={css.motionCardPreviewPreviewOpen}>
         <Icon name="arrow" size={21} />
       </span>

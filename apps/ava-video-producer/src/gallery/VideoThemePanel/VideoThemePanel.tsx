@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from "react";
-import { useCatalogFitReport } from "../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
+import { useRef, useState } from "react";
 import { reloadThenFocus } from "../../videoThemeEditor/ThemeBar/themeBarHelpers/themeBarHelpers";
 import { VideoThemeEditor } from "../../videoThemeEditor/VideoThemeEditor/VideoThemeEditor";
 import { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
@@ -20,7 +19,6 @@ type Props = Readonly<{
   item: EditorItem;
   usedTokens: readonly string[];
   currentFitIssues?: readonly FilmTextFitIssue[];
-  onOpenExample?: (presetId: string, fixtureId: string) => void;
   evaluateDraft?: (candidateDraft: ThemeDraft) => ProposedFitFixEvaluation;
 }>;
 
@@ -34,35 +32,9 @@ export function VideoThemePanel({
   usedTokens,
   currentFitIssues = EMPTY_FIT_ISSUES,
   evaluateDraft,
-  onOpenExample,
 }: Props): ReactNode {
   const gallery = useGalleryVideoTheme();
   const [scope, setScope] = useState<ThemeEditScope>({ kind: "theme" });
-  const catalogReport = useCatalogFitReport({
-    library: gallery.library,
-    themeId: gallery.themeId,
-    draft: gallery.validDraft,
-    hasCapabilityIssues: gallery.hasIssues,
-  });
-  const fitIssues = useMemo(() => {
-    const seen = new Set(
-      currentFitIssues.map((issue) => {
-        return issue.tokenPath;
-      }),
-    );
-    const catalogIssues = catalogReport.failedExamples
-      .flatMap((example) => {
-        return example.issues;
-      })
-      .filter((issue) => {
-        if (seen.has(issue.tokenPath)) {
-          return false;
-        }
-        seen.add(issue.tokenPath);
-        return true;
-      });
-    return [...currentFitIssues, ...catalogIssues];
-  }, [currentFitIssues, catalogReport.failedExamples]);
   const barRef = useRef<HTMLDivElement>(null);
   const reloadTheme = () => {
     return void reloadThenFocus({
@@ -81,7 +53,7 @@ export function VideoThemePanel({
         scope={scope}
         item={item}
         usedTokens={usedTokens}
-        currentFitIssues={fitIssues}
+        currentFitIssues={currentFitIssues}
         header={
           <ThemePanelHeader
             gallery={gallery}
@@ -92,8 +64,6 @@ export function VideoThemePanel({
         fitReport={
           <ThemePanelFitReport
             gallery={gallery}
-            catalogReport={catalogReport}
-            onOpenExample={onOpenExample}
             scope={scope}
             currentFitIssues={currentFitIssues}
             evaluateDraft={evaluateDraft}

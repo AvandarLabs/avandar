@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { MantineProvider } from "@mantine/core";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { makeCatalogFitFixturesFromContracts } from "../catalogFitReport/makeCatalogFitFixturesFromContracts";
+import { useCatalogProposedFitFixes } from "../catalogFitReport/useCatalogProposedFitFixes/useCatalogProposedFitFixes";
 import { EMPTY_THEME_DRAFT, ThemeDrafts } from "../ThemeDrafts/ThemeDrafts";
-import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
-import { useCatalogProposedFitFixes } from "./useCatalogProposedFitFixes";
 import type { ProposedFitFix } from "../FontFitStatus/proposedFitFixes/proposedFitFixes.types";
 
 registerHooks({
@@ -32,7 +31,8 @@ test("a verified catalog fix clears failing examples when applied", async () => 
     document: dom.window.document,
     IS_REACT_ACT_ENVIRONMENT: true,
   });
-  const { FitReportPanel } = await import("../FitReportPanel/FitReportPanel");
+  const { ProposedFitFixesList } =
+    await import("../FitReportPanel/ProposedFitFixesList/ProposedFitFixesList");
   const library = makeVideoThemeLibraryFromDocuments([]);
   const themeId = "figtree-studio";
   const draft = ThemeDrafts.setTokenInDraft({
@@ -75,17 +75,12 @@ test("a verified catalog fix clears failing examples when applied", async () => 
   function Probe() {
     fixes = useCatalogProposedFitFixes({ library, themeId, draft, report });
     return (
-      <MantineProvider>
-        <FitReportPanel
-          currentFitIssues={[]}
-          catalogReport={report}
-          catalogFixes={fixes}
-          savePolicy={{ canSave: true, hasFitWarning: true }}
-          onApplyFix={(fix) => {
-            appliedDraft = fix.draft;
-          }}
-        />
-      </MantineProvider>
+      <ProposedFitFixesList
+        fixes={fixes}
+        onApplyFix={(fix) => {
+          appliedDraft = fix.draft;
+        }}
+      />
     );
   }
   const root = createRoot(document.getElementById("root")!);

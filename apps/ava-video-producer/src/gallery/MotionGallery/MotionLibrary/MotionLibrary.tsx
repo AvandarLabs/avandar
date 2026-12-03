@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useCatalogFitReport } from "../../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
 import { DraftThemeResolution } from "../../../videoThemeEditor/DraftThemeResolution/DraftThemeResolution";
 import { useGalleryVideoTheme } from "../../GalleryVideoTheme/useGalleryVideoTheme";
 import { AtlasSections } from "../AtlasSections/AtlasSections";
@@ -50,7 +51,14 @@ export function MotionLibrary(): ReactNode {
   const savedIds = useMemo(() => {
     return new Set(saved);
   }, [saved]);
-  const { galleryTheme } = useGalleryVideoTheme();
+  const { galleryTheme, library, themeId, validDraft, hasIssues } =
+    useGalleryVideoTheme();
+  const catalogReport = useCatalogFitReport({
+    library,
+    themeId,
+    draft: validDraft,
+    hasCapabilityIssues: hasIssues,
+  });
   const accent = galleryTheme.semantic.color.accent;
   const background = galleryTheme.semantic.color.ground;
   const selectedColors = useItemThemeColors(selected?.id);
@@ -62,7 +70,7 @@ export function MotionLibrary(): ReactNode {
       </a>
       <GalleryHeader />
       <AtlasSections section="motions" />
-      <MotionWorkspace {...{ state, savedIds }} />
+      <MotionWorkspace {...{ state, savedIds, catalogReport }} />
       {saved.length > 0 ? (
         <ReferenceTray
           saved={saved}

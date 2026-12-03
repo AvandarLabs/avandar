@@ -1,15 +1,16 @@
+import { prop } from "@avandar/utils";
 import { useEffect, useMemo, useState } from "react";
-import { createProposedFitFixesFromIssues } from "../FontFitStatus/proposedFitFixes/createProposedFitFixesFromIssues";
-import { startCatalogFixVerification } from "./catalogFixVerification";
-import { selectChangedStockContracts } from "./catalogIncrementalHelpers";
-import { makeCatalogFitFixturesFromContracts } from "./makeCatalogFitFixturesFromContracts";
-import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
+import { createProposedFitFixesFromIssues } from "../../FontFitStatus/proposedFitFixes/createProposedFitFixesFromIssues";
+import { selectChangedStockContracts } from "../catalogIncrementalHelpers";
+import { makeCatalogFitFixturesFromContracts } from "../makeCatalogFitFixturesFromContracts";
+import { startCatalogFixVerification } from "../startCatalogFixVerification/startCatalogFixVerification";
+import type { VideoThemeLibrary } from "../../../videoTheme/videoTheme.types";
 import type {
   CreateProposedFitFixesOptions,
   ProposedFitFix,
-} from "../FontFitStatus/proposedFitFixes/proposedFitFixes.types";
-import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
-import type { CatalogFitSnapshot } from "./catalogFitReport.types";
+} from "../../FontFitStatus/proposedFitFixes/proposedFitFixes.types";
+import type { ThemeDraft } from "../../ThemeDrafts/ThemeDrafts";
+import type { CatalogFitSnapshot } from "../catalogFitReport.types";
 
 const THEME_SCOPE = { kind: "theme" } as const;
 type Options = Readonly<{
@@ -29,11 +30,7 @@ function _buildCandidateFixtures(
 ) {
   const { library, themeId, report, candidates } = options;
   const contracts = selectChangedStockContracts([
-    ...new Set(
-      report.failedExamples.map((example) => {
-        return example.presetId;
-      }),
-    ),
+    ...new Set(report.failedExamples.map(prop("presetId"))),
   ]);
   if (!contracts) {
     return undefined;
@@ -65,11 +62,11 @@ function _rankVerifiedFixes(
   }>,
 ): ProposedFitFix[] {
   const counts = new Map<string, number>();
-  for (const failure of options.snapshot.failedExamples) {
+  options.snapshot.failedExamples.forEach((failure) => {
     const index = Number(failure.id.split(":")[0]);
     const key = JSON.stringify(options.candidates[index].draft);
     counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
+  });
   return createProposedFitFixesFromIssues({
     ...options.request,
     evaluateDraft: (candidateDraft) => {
@@ -107,28 +104,31 @@ export function useCatalogProposedFitFixes({
     });
   }, [request]);
   const [verified, setVerified] = useState<Verified>();
-  useEffect(() => {
-    if (!report.isComplete || !report.failed || !candidates.length) {
-      return;
-    }
-    const fixtures = _buildCandidateFixtures({
-      library,
-      themeId,
-      draft,
-      report,
-      candidates,
-    });
-    if (!fixtures) {
-      return;
-    }
-    return startCatalogFixVerification({
-      fixtures,
-      onComplete: (snapshot) => {
-        const fixes = _rankVerifiedFixes({ snapshot, candidates, request });
-        setVerified({ draft, report, fixes });
-      },
-    });
-  }, [library, themeId, draft, report, request, candidates]);
+  useEffect(
+    function verifyCatalogFixes() {
+      if (!report.isComplete || !report.failed || !candidates.length) {
+        return;
+      }
+      const fixtures = _buildCandidateFixtures({
+        library,
+        themeId,
+        draft,
+        report,
+        candidates,
+      });
+      if (!fixtures) {
+        return;
+      }
+      return startCatalogFixVerification({
+        fixtures,
+        onComplete: (snapshot) => {
+          const fixes = _rankVerifiedFixes({ snapshot, candidates, request });
+          setVerified({ draft, report, fixes });
+        },
+      });
+    },
+    [library, themeId, draft, report, request, candidates],
+  );
   return verified?.draft === draft && verified.report === report
     ? verified.fixes
     : candidates.slice(0, 3);

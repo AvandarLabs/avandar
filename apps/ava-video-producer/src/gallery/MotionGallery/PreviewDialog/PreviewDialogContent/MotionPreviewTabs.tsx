@@ -53,7 +53,6 @@ export function MotionPreviewTabs({
           usedTokens={usedTokens}
           currentFitIssues={currentFitIssues}
           evaluateDraft={evaluateDraft}
-          onOpenExample={detailsProps.onOpenExample}
         />
       }
     />

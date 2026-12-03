@@ -12,7 +12,7 @@ const PRESET_INDEX = new Map(
 type Props = Pick<
   MotionGalleryState,
   "results" | "playing" | "selected" | "drafts" | "onOpen" | "onSave"
-> & { savedIds: ReadonlySet<string> };
+> & { savedIds: ReadonlySet<string>; failedPresetIds: ReadonlySet<string> };
 /** Renders the filtered motion cards with stable catalog positions. */
 export function MotionResultGrid({
   results,
@@ -20,6 +20,7 @@ export function MotionResultGrid({
   selected,
   drafts,
   savedIds,
+  failedPresetIds,
   onOpen,
   onSave,
 }: Readonly<Props>): ReactNode {
@@ -34,6 +35,7 @@ export function MotionResultGrid({
             playing={playing && !selected}
             contentState={drafts[preset.id]}
             saved={savedIds.has(preset.id)}
+            hasCatalogError={failedPresetIds.has(preset.id)}
             onOpen={onOpen}
             onSave={onSave}
           />

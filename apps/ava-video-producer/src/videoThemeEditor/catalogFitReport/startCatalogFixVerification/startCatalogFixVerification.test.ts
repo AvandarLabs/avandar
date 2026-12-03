@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { startCatalogFixVerification } from "./catalogFixVerification";
+import { startCatalogFixVerification } from "./startCatalogFixVerification";
 
 test("catalog fix verification schedules checks and cancels stale work", () => {
   const jobs = new Map<number, () => void>();
   let nextId = 0;
   let checks = 0;
   let complete = 0;
-  const cancel = startCatalogFixVerification({
+  const options: Parameters<typeof startCatalogFixVerification>[0] = {
     scheduler: {
       schedule: (run) => {
         const id = ++nextId;
@@ -33,12 +33,21 @@ test("catalog fix verification schedules checks and cancels stale work", () => {
     onComplete: () => {
       complete += 1;
     },
-  });
+  };
+  startCatalogFixVerification(options);
   assert.equal(checks, 0);
+  const firstJob = jobs.get(1);
+  assert.ok(firstJob);
+  firstJob();
+  assert.equal(checks, 1);
+  assert.equal(complete, 1);
+
+  const cancel = startCatalogFixVerification(options);
+  const staleJob = jobs.get(2);
+  assert.ok(staleJob);
   cancel();
-  for (const job of jobs.values()) {
-    job();
-  }
-  assert.equal(checks, 0);
-  assert.equal(complete, 0);
+  assert.equal(jobs.has(2), false);
+  staleJob();
+  assert.equal(checks, 1);
+  assert.equal(complete, 1);
 });

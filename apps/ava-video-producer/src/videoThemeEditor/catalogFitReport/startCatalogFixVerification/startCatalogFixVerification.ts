@@ -1,11 +1,11 @@
-import { createCatalogFitRunner } from "./createCatalogFitRunner";
+import { createCatalogFitRunner } from "../createCatalogFitRunner";
 import type {
   CatalogFitFixture,
   CatalogFitScheduler,
   CatalogFitSnapshot,
-} from "./catalogFitReport.types";
+} from "../catalogFitReport.types";
 
-/** Schedules candidate checks individually and cancels all pending checks. */
+/** Schedules candidate checks and returns a cancellation callback. */
 export function startCatalogFixVerification(
   options: Readonly<{
     fixtures: readonly CatalogFitFixture[];
