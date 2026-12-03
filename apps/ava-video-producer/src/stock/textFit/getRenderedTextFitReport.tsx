@@ -43,6 +43,88 @@ type Options = Readonly<{
   onCollector?: (collector: TextFitCollector) => void;
 }>;
 
+function _getInvalidReport(
+  preset: StockRequest["preset"],
+  revision: string | number,
+  issues: ReadonlyArray<{ path: PropertyKey[] }>,
+): TextFitReport {
+  return {
+    item: preset,
+    revision,
+    ok: false,
+    layouts: {},
+    issues: issues.map((issue) => {
+      return {
+        item: preset,
+        slotId: issue.path.join(".") || "input",
+        fieldPath: issue.path.map(String),
+        tokenPath: "text.graphic.data",
+        fontId: "",
+        instanceId: "",
+        reason: "invalid-input",
+        availableWidth: 0,
+        availableLines: 0,
+      };
+    }),
+  };
+}
+
+function _withRenderFailure(
+  report: TextFitReport,
+  preset: StockRequest["preset"],
+  failures: readonly string[],
+): TextFitReport {
+  if (report.ok && failures.length > 0) {
+    return {
+      ...report,
+      ok: false,
+      issues: [
+        {
+          item: preset,
+          slotId: "render",
+          fieldPath: [],
+          tokenPath: "text.graphic.data",
+          fontId: "",
+          instanceId: "",
+          reason: "invalid-input",
+          message: failures[0],
+          availableWidth: 0,
+          availableLines: 0,
+        },
+      ],
+    };
+  }
+  return report;
+}
+
+function _renderFrames(
+  request: StockRequest,
+  input: unknown,
+  frames: readonly number[],
+  source: ReturnType<typeof VideoThemeSnapshots.toSource>,
+  collector: TextFitCollector,
+): string[] {
+  const failures: string[] = [];
+  frames.forEach((frame) => {
+    collector.setFrame(frame);
+    try {
+      renderToStaticMarkup(
+        <VideoThemeProvider source={source} element="none">
+          <TextFitCollectorContext.Provider value={collector}>
+            <StockGraphic
+              {...({ ...request, input: input } as StockRequest)}
+              frame={frame}
+            />
+          </TextFitCollectorContext.Provider>
+        </VideoThemeProvider>,
+      );
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+    }
+  });
+  return failures;
+}
+
 /**
  * Renders a stock graphic to static markup at sampled frames under a
  * collector and returns the measurements as a `TextFitReport`. No Remotion,
@@ -64,68 +146,19 @@ export function getRenderedTextFitReport({
   const collector = createTextFitCollector({ item: request.preset });
   onCollector?.(collector);
   if (!parsed.success) {
-    return {
-      item: request.preset,
-      revision,
-      ok: false,
-      layouts: {},
-      issues: parsed.error.issues.map((issue) => {
-        return {
-          item: request.preset,
-          slotId: issue.path.join(".") || "input",
-          fieldPath: issue.path.map(String),
-          tokenPath: "text.graphic.data",
-          fontId: "",
-          instanceId: "",
-          reason: "invalid-input",
-          availableWidth: 0,
-          availableLines: 0,
-        };
-      }),
-    };
+    return _getInvalidReport(request.preset, revision, parsed.error.issues);
   }
   const source = VideoThemeSnapshots.toSource({
     snapshot: theme,
     overrideIds: [request.preset],
   });
-  const failures: string[] = [];
-  frames.forEach((frame) => {
-    collector.setFrame(frame);
-    try {
-      renderToStaticMarkup(
-        <VideoThemeProvider source={source} element="none">
-          <TextFitCollectorContext.Provider value={collector}>
-            <StockGraphic
-              {...({ ...request, input: parsed.data } as StockRequest)}
-              frame={frame}
-            />
-          </TextFitCollectorContext.Provider>
-        </VideoThemeProvider>,
-      );
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : String(error));
-    }
-  });
+  const failures = _renderFrames(
+    request,
+    parsed.data,
+    frames,
+    source,
+    collector,
+  );
   const report = collector.toReport(revision);
-  if (report.ok && failures.length > 0) {
-    return {
-      ...report,
-      ok: false,
-      issues: [
-        {
-          item: request.preset,
-          slotId: "render",
-          fieldPath: [],
-          tokenPath: "text.graphic.data",
-          fontId: "",
-          instanceId: "",
-          reason: "invalid-input",
-          message: failures[0],
-          availableWidth: 0,
-          availableLines: 0,
-        },
-      ],
-    };
-  }
-  return report;
+  return _withRenderFailure(report, request.preset, failures);
 }

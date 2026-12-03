@@ -129,8 +129,8 @@ function _getFitLayout(
 
 function _getMetricStyle(
   effective: ReturnType<typeof getEffectiveStockTextStyle>,
-  checkedLayout?: StockTextLayout,
-  { hasFit = false }: Readonly<{ hasFit?: boolean }> = {},
+  checkedLayout: StockTextLayout | undefined,
+  { fit }: Pick<Props, "fit">,
 ) {
   if (checkedLayout) {
     return checkedLayout.style;
@@ -138,7 +138,7 @@ function _getMetricStyle(
   const metricStyle = getTextStyleFromTypeStyle({
     role: effective.role,
     sizePx: effective.fontSize,
-    defaultLineHeight: hasFit ? 1.3 : 1,
+    defaultLineHeight: fit ? 1.3 : 1,
   });
   if (!metricStyle.ok) {
     throw new Error(
@@ -189,14 +189,11 @@ export function Text(props: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const filter = GraphicThemeHooks.useGraphicFilter(`text.graphic.${role}`);
   const paintProps = { ...props, anchor, filter };
-  const style = text[role];
   const effective = getEffectiveStockTextStyle({
-    role: style,
+    role: text[role],
     codeRole: text.code,
     fontSizes: theme.mantine.fontSizes,
-    size,
-    fittedSize,
-    mono,
+    ...{ size, fittedSize, mono },
   });
   const collector = useTextFitCollector();
   if (!_reportFit(props, effective, collector, role, anchor)) {
@@ -205,14 +202,12 @@ export function Text(props: Readonly<Props>): ReactNode {
   const checkedLayout =
     _getCheckedLayout(props, effective) ??
     _getFitLayout(props, effective, { isDrawing: collector === undefined });
-  const metricStyle = _getMetricStyle(effective, checkedLayout, {
-    hasFit: props.fit !== undefined,
-  });
+  const metricStyle = _getMetricStyle(effective, checkedLayout, props);
   if (metricStyle.profile === "generic") {
     return (
       <GenericText
         {...paintProps}
-        role={style}
+        role={text[role]}
         style={metricStyle}
         run={
           checkedLayout?.profile === "generic"
@@ -226,7 +221,7 @@ export function Text(props: Readonly<Props>): ReactNode {
   return (
     <ClassicText
       {...paintProps}
-      style={style}
+      style={text[role]}
       fontSize={effective.fontSize}
       fontFamily={effective.role.fontFamily}
     />

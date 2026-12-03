@@ -40,18 +40,7 @@ export function ForkLabel(props: Readonly<Props>): ReactNode {
     props: {},
   });
   const collector = useTextFitCollector();
-  const options = {
-    text,
-    x,
-    y,
-    role,
-    fontSize,
-    width,
-    lineGap,
-    roleStyle,
-    slotId,
-    fit,
-  };
+  const options = { ...props, role, fontSize, width, lineGap, roleStyle };
   const reported = collector?.report(getForkLabelSlot(options));
   if (reported && !reported.ok) {
     return null;

@@ -47,22 +47,12 @@ function _getClearedSlot(
   };
 }
 
-/**
- * Creates a collector that measures each reported slot with the same engine
- * the declared-slot preflight uses and keeps one layout and one issue per
- * slot, however many frames report it. Paint order within a frame decides
- * which obstacles a slot must clear.
- */
-export function createTextFitCollector({
-  item,
-}: Readonly<{ item: string }>): TextFitCollector {
-  const layouts = new Map<string, StockTextLayout>();
-  const issues = new Map<string, TextSlotIssue>();
-  const issueFrames = new Map<string, number[]>();
-  let frame = 0;
-  let order = 0;
-  let painted: PaintedSlot[] = [];
-  let obstacles: PaintedObstacle[] = [];
+function _createRecorder(
+  layouts: Map<string, StockTextLayout>,
+  issues: Map<string, TextSlotIssue>,
+  issueFrames: Map<string, number[]>,
+  getFrame: () => number,
+) {
   const record = (slot: TextSlot): StockTextLayoutResult => {
     const result = getStockTextLayoutFromSlot(slot);
     if (result.ok) {
@@ -74,13 +64,20 @@ export function createTextFitCollector({
     result.issues.forEach((issue) => {
       const key = `${issue.slotId}|${issue.reason}`;
       const frames = issueFrames.get(key) ?? [];
-      if (!frames.includes(frame)) {
-        issueFrames.set(key, [...frames, frame]);
+      if (!frames.includes(getFrame())) {
+        issueFrames.set(key, [...frames, getFrame()]);
       }
       issues.set(`${key}|${issue.field ?? ""}`, issue);
     });
     return result;
   };
+  return record;
+}
+
+function _createPaintQueue(record: (slot: TextSlot) => StockTextLayoutResult) {
+  let order = 0;
+  let painted: PaintedSlot[] = [];
+  let obstacles: PaintedObstacle[] = [];
   const flush = (): void => {
     painted.forEach((entry) => {
       const later = obstacles
@@ -101,6 +98,27 @@ export function createTextFitCollector({
   const acceptObstacle = (box: StockObstacleBox): void => {
     obstacles.push({ box, order: order++ });
   };
+  const paint = (slot: TextSlot): void => {
+    painted.push({ slot, order: order++ });
+  };
+  return { flush, acceptObstacle, paint };
+}
+
+/**
+ * Creates a collector that measures each reported slot with the same engine
+ * the declared-slot preflight uses and keeps one layout and one issue per
+ * slot, however many frames report it. Paint order within a frame decides
+ * which obstacles a slot must clear.
+ */
+export function createTextFitCollector({
+  item,
+}: Readonly<{ item: string }>): TextFitCollector {
+  const layouts = new Map<string, StockTextLayout>();
+  const issues = new Map<string, TextSlotIssue>();
+  const issueFrames = new Map<string, number[]>();
+  let frame = 0;
+  const record = _createRecorder(layouts, issues, issueFrames, () => frame);
+  const { flush, acceptObstacle, paint } = _createPaintQueue(record);
   const collector: TextFitCollector = {
     item,
     setFrame: (nextFrame) => {
@@ -113,7 +131,7 @@ export function createTextFitCollector({
     },
     report: (slot: TextSlot, options) => {
       if (options?.clearsObstacles !== false) {
-        painted.push({ slot, order: order++ });
+        paint(slot);
       }
       return record(slot);
     },
