@@ -29,14 +29,16 @@ type UseInputTextFormReturn = {
   actionsProps: ComponentProps<typeof InputTextFormActions>;
 };
 
-function _validateInputTextValue(
-  value: string,
+function _validateInputTextValue(options: {
+  value: string;
   params: Pick<
     UseInputTextFormParams,
     "minLength" | "hideLabel" | "label" | "type"
-  > & { i18n: ReturnType<typeof useI18nMessages> },
-): ReactNode {
-  const { minLength, hideLabel = false, label, type = "text", i18n } = params;
+  >;
+  i18n: ReturnType<typeof useI18nMessages>;
+}): ReactNode {
+  const { value, params, i18n } = options;
+  const { minLength, hideLabel = false, label, type = "text" } = params;
   if (value.trim().length === 0) {
     return i18n.fieldCannotBeEmpty;
   }
@@ -50,11 +52,12 @@ function _validateInputTextValue(
   return null;
 }
 
-function _buildInputTextActionsProps(
-  params: Readonly<UseInputTextFormParams>,
-  isValid: boolean,
-  i18n: ReturnType<typeof useI18nMessages>,
-): ComponentProps<typeof InputTextFormActions> {
+function _buildInputTextActionsProps(options: {
+  params: Readonly<UseInputTextFormParams>;
+  form: ReturnType<typeof useForm<SingleInputForm>>;
+  i18n: ReturnType<typeof useI18nMessages>;
+}): ComponentProps<typeof InputTextFormActions> {
+  const { params, form, i18n } = options;
   const showSubmitButton = params.showSubmitButton ?? true;
   const isSubmitting = params.isSubmitting ?? false;
   const validateOnChange = params.validateOnChange ?? false;
@@ -65,7 +68,8 @@ function _buildInputTextActionsProps(
     cancelLabel: params.cancelButtonLabel ?? i18n.cancel,
     isSubmitting,
     isSubmitDisabled:
-      showSubmitButton && (isSubmitting || (validateOnChange && !isValid)),
+      showSubmitButton &&
+      (isSubmitting || (validateOnChange && !form.isValid())),
     onCancel: params.onCancel,
   };
 }
@@ -82,13 +86,13 @@ export function useInputTextForm(
     validateInputOnChange: params.validateOnChange ?? false,
     validate: {
       value: (value) => {
-        return _validateInputTextValue(value, { ...params, i18n });
+        return _validateInputTextValue({ value, params, i18n });
       },
     },
   });
 
   return {
     form,
-    actionsProps: _buildInputTextActionsProps(params, form.isValid(), i18n),
+    actionsProps: _buildInputTextActionsProps({ params, form, i18n }),
   };
 }
