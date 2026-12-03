@@ -71,6 +71,23 @@ function _plainShape({ shape: form, profile: _profile, ...attributes }: Props) {
     })
     .exhaustive();
 }
+function _reportObstacle(
+  props: Props,
+  collector: ReturnType<typeof useTextFitCollector>,
+): void {
+  const { shape, stroke, strokeWidth, fill, fillOpacity } = props;
+  if (collector && stroke && stroke !== "none") {
+    getObstacleBoxesFromShape(shape, (strokeWidth ?? 1) / 2, {
+      isOpaquelyFilled:
+        fill !== undefined &&
+        fill !== "none" &&
+        (fillOpacity === undefined || fillOpacity >= 0.95),
+    }).forEach((box) => {
+      collector.reportObstacle(box);
+    });
+  }
+}
+
 /**
  * A circle, ellipse, line, path, or rect drawn smooth, exactly as the plain
  * SVG element, or as seeded hand-drawn paths when the profile is rough. Path
@@ -89,17 +106,7 @@ export function SketchedShape(props: Props): ReactNode {
     ...pathAttributes
   } = props;
   const collector = useTextFitCollector();
-  if (collector && stroke && stroke !== "none") {
-    getObstacleBoxesFromShape(
-      shape,
-      (strokeWidth ?? 1) / 2,
-      fill !== undefined &&
-        fill !== "none" &&
-        (fillOpacity === undefined || fillOpacity >= 0.95),
-    ).forEach((box) => {
-      collector.reportObstacle(box);
-    });
-  }
+  _reportObstacle(props, collector);
   const paths =
     stroke && stroke !== "none"
       ? getSketchPathsFromShape({

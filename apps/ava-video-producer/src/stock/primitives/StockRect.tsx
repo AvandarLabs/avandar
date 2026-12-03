@@ -3,6 +3,43 @@ import { getObstacleBoxesFromShape } from "../textFit/getObstacleBoxesFromShape"
 import { useTextFitCollector } from "../textFit/TextFitCollectorContext";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode, SVGProps as Props } from "react";
+function _reportObstacle(
+  props: Props<SVGRectElement>,
+  collector: ReturnType<typeof useTextFitCollector>,
+): void {
+  const {
+    x = 0,
+    y = 0,
+    width,
+    height,
+    stroke,
+    fill = "none",
+    strokeWidth = 1,
+  } = props;
+  if (
+    collector &&
+    stroke &&
+    stroke !== "none" &&
+    typeof x === "number" &&
+    typeof y === "number" &&
+    typeof width === "number" &&
+    typeof height === "number"
+  ) {
+    getObstacleBoxesFromShape(
+      { kind: "rect", x, y, width, height },
+      Number(strokeWidth) / 2,
+      {
+        isOpaquelyFilled:
+          fill !== "none" &&
+          (props.fillOpacity === undefined ||
+            Number(props.fillOpacity) >= 0.95),
+      },
+    ).forEach((box) => {
+      collector.reportObstacle(box);
+    });
+  }
+}
+
 /**
  * A box drawn with the theme's box sketch profile (`sketch.box`): the plain
  * SVG rect while the profile is smooth, seeded roughjs outlines otherwise.
@@ -24,24 +61,7 @@ export function StockRect(props: Props<SVGRectElement>): ReactNode {
     children,
     ...attributes
   } = props;
-  if (
-    collector &&
-    stroke &&
-    stroke !== "none" &&
-    typeof x === "number" &&
-    typeof y === "number" &&
-    typeof width === "number" &&
-    typeof height === "number"
-  ) {
-    getObstacleBoxesFromShape(
-      { kind: "rect", x, y, width, height },
-      Number(strokeWidth) / 2,
-      fill !== "none" &&
-        (props.fillOpacity === undefined || Number(props.fillOpacity) >= 0.95),
-    ).forEach((box) => {
-      collector.reportObstacle(box);
-    });
-  }
+  _reportObstacle(props, collector);
   if (
     !profile.roughness ||
     !stroke ||

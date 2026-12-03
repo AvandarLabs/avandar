@@ -48,7 +48,10 @@ type PathState = {
   control: StrokePoint | undefined;
 };
 
-function _finish(state: PathState, closed: boolean): void {
+function _finish(
+  state: PathState,
+  { closed }: Readonly<{ closed: boolean }>,
+): void {
   if (state.current.length > 1) {
     state.polylines.push({ points: state.current, closed });
   }
@@ -56,7 +59,7 @@ function _finish(state: PathState, closed: boolean): void {
 }
 
 function _moveTo(state: PathState, point: StrokePoint): void {
-  _finish(state, false);
+  _finish(state, { closed: false });
   state.current = [point];
   state.point = point;
   state.start = point;
@@ -164,7 +167,7 @@ function _getPathPolylines(d: string): Polyline[] {
     }
     if (count === 0) {
       state.current.push(state.start);
-      _finish(state, true);
+      _finish(state, { closed: true });
       state.point = state.start;
       continue;
     }
@@ -179,7 +182,7 @@ function _getPathPolylines(d: string): Polyline[] {
       repeat = command === "m" ? "l" : command === "M" ? "L" : command;
     }
   }
-  _finish(state, false);
+  _finish(state, { closed: false });
   return state.polylines;
 }
 
@@ -224,7 +227,7 @@ function _getPolylines(shape: SketchShape): Polyline[] {
 export function getObstacleBoxesFromShape(
   shape: SketchShape,
   halfStroke: number,
-  isOpaquelyFilled = false,
+  { isOpaquelyFilled = false }: Readonly<{ isOpaquelyFilled?: boolean }> = {},
 ): StockObstacleBox[] {
   return _getPolylines(shape).flatMap(({ points, closed }) => {
     const edges = getStrokeObstacleBoxes({ points, halfStroke, closed });
