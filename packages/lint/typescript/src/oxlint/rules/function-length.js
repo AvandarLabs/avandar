@@ -23,17 +23,52 @@ const TEST_CALL_ROOTS = new Set([
   "beforeAll",
   "afterAll",
 ]);
+const TEST_CALL_MODIFIERS = new Set([
+  "each",
+  "only",
+  "skip",
+  "todo",
+  "concurrent",
+  "sequential",
+  "serial",
+  "parallel",
+  "fails",
+  "runIf",
+  "skipIf",
+  "for",
+  "describe",
+  "step",
+  "fixme",
+  "extend",
+  "beforeEach",
+  "afterEach",
+  "beforeAll",
+  "afterAll",
+]);
+
+function _isTestCallModifier(memberExpression) {
+  const property = memberExpression.property;
+  return (
+    !memberExpression.computed &&
+    property.type === "Identifier" &&
+    TEST_CALL_MODIFIERS.has(property.name)
+  );
+}
 
 /**
- * Walks a callee through member, call and tagged-template chains, so
- * `describe.each(rows)` and `it.each\`...\`` resolve to their root name.
+ * Walks a callee through test-framework modifier, call and tagged-template
+ * chains, so `describe.each(rows)` and `it.each\`...\`` resolve to their
+ * root name. Any other member access, such as `context.route`, resolves to
+ * nothing.
  */
 function _getRootIdentifierName(callee) {
   switch (callee?.type) {
     case "Identifier":
       return callee.name;
     case "MemberExpression":
-      return _getRootIdentifierName(callee.object);
+      return _isTestCallModifier(callee)
+        ? _getRootIdentifierName(callee.object)
+        : undefined;
     case "CallExpression":
       return _getRootIdentifierName(callee.callee);
     case "TaggedTemplateExpression":
@@ -41,13 +76,6 @@ function _getRootIdentifierName(callee) {
     default:
       return undefined;
   }
-}
-
-/** A method or accessor reports its definition, so unwrap to the function. */
-function _getFunctionNode(node) {
-  return node.type === "MethodDefinition" || node.type === "Property"
-    ? node.value
-    : node;
 }
 
 function _isTestCallback(node) {
@@ -73,7 +101,7 @@ function _createCoreContext(context) {
         }
         if (property === "report") {
           return (descriptor) => {
-            if (!_isTestCallback(_getFunctionNode(descriptor.node))) {
+            if (!_isTestCallback(descriptor.node)) {
               context.report({ ...descriptor, messageId: "tooLong" });
             }
           };

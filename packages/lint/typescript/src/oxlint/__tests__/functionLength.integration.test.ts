@@ -89,6 +89,9 @@ it.each([
   'it.each(rows)("case %s", CALLBACK);',
   'test.describe.serial("case", CALLBACK);',
   'describe.skip("case", CALLBACK);',
+  'test.step("case", CALLBACK);',
+  "test.beforeAll(CALLBACK);",
+  'test.afterEach("cleanup", CALLBACK);',
   'it.each`\n  value\n  ${1}\n`("case $value", CALLBACK);',
   "beforeEach(CALLBACK);",
 ])("skips a long callback passed to a chained test call: %s", (template) => {
@@ -111,6 +114,14 @@ it.each([
   ["items.map(CALLBACK);", "Arrow function", 46],
   ["(CALLBACK)();", "Arrow function", 46],
   ["consume(describe, CALLBACK);", "Arrow function", 46],
+  [
+    "context.sourceCode.getAllComments().forEach(CALLBACK);",
+    "Arrow function",
+    46,
+  ],
+  ['context.route("case", CALLBACK);', "Arrow function", 46],
+  ["test.items.map(CALLBACK);", "Arrow function", 46],
+  ['describe.custom("case", CALLBACK);', "Arrow function", 46],
   [
     `class Runner {\n  run() {\n${_buildBodyLines(44).join("\n")}\n  }\n}`,
     "Method 'run'",
