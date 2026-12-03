@@ -117,12 +117,6 @@ msgstr "إزالة الحقل"
 msgid "Dashboard name"
 msgstr "اسم لوحة التحكم"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This will allow the dataset to be stored online so it can be accessed in "
-"other devices."
-msgstr "سيسمح ذلك بتخزين مجموعة البيانات على الإنترنت بحيث يمكن الوصول إليها من "
-"أجهزة أخرى."
-
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
@@ -511,10 +505,6 @@ msgstr "حدّد {0}"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "A query result's rows, only when you run one of its tools on that result"
 msgstr "صفوف نتيجة استعلام، فقط عند تشغيل إحدى أدواته على تلك النتيجة"
-
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Allow online syncing"
-msgstr "السماح بالمزامنة عبر الإنترنت"
 
 #: src/lib/plugins/PluginErrorBoundary/PluginErrorBoundary.tsx
 msgid "Something went wrong in this plugin. Close this panel and try again."
@@ -1021,7 +1011,7 @@ msgid "Showing {shownText} of {countText}. Download the full list as CSV from "
 msgstr "يتم عرض {shownText} من أصل {countText}. نزّل القائمة الكاملة بصيغة CSV "
 "من الخريطة."
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/DatasetParseStatusIndicator.tsx
 msgid "Unknown error"
 msgstr "خطأ غير معروف"
@@ -1295,6 +1285,10 @@ msgstr "تفتقد قيمة أضفتها إلى قائمة رموز إلى قي�
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Broken"
 msgstr "معطّل"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Stored online so teammates and other devices can open it."
+msgstr "مخزّنة على الإنترنت ليتمكن أعضاء الفريق والأجهزة الأخرى من فتحها."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Portrait"
@@ -2957,6 +2951,10 @@ msgstr "انتهاء التعرّض"
 msgid "Kind and values"
 msgstr "النوع والقيم"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "Sync dataset online?"
+msgstr "مزامنة مجموعة البيانات عبر الإنترنت؟"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListFields.tsx
 msgid "Prints the layer's features as a table after the map."
 msgstr "يطبع معالم الطبقة في جدول بعد الخريطة."
@@ -2994,6 +2992,10 @@ msgstr "ملخص البيانات"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
 msgid "This dashboard is no longer available."
 msgstr "لم تعد لوحة المعلومات هذه متاحة."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Syncing online…"
+msgstr "جارٍ إجراء المزامنة عبر الإنترنت…"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Add a member or a user group to grant access. Use General access above "
@@ -3128,6 +3130,11 @@ msgstr "{distinctCount, plural, one {# قيمة مختلفة} other {# قيم م
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsImportView.tsx
 msgid "One dataset is one tab."
 msgstr "كل مجموعة بيانات هي علامة تبويب واحدة."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Removing the online copy so this dataset stays on this computer only."
+msgstr "إزالة النسخة الموجودة على الإنترنت، بحيث تظل مجموعة البيانات هذه على "
+"هذا الكمبيوتر فقط."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useExportMapping.ts
 msgid "{crosswalkName} mapping"
@@ -3631,6 +3638,11 @@ msgstr "شريط المقياس"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "avg"
 msgstr "متوسط"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "Sync online"
+msgstr "مزامنة عبر الإنترنت"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "Generating…"
@@ -4934,7 +4946,7 @@ msgstr "لا يزال يجري تنزيل دعم الأشكال الهندسية
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllButton.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryButton.tsx
@@ -5153,6 +5165,10 @@ msgstr "اختر مجموعة بيانات"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/InstallWizardFooter.tsx
 msgid "Done"
 msgstr "تم"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+msgid "Store online for your team and devices"
+msgstr "تخزينها على الإنترنت لفريقك وأجهزتك"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From a database"
@@ -5779,6 +5795,10 @@ msgstr "تكرار"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Outcome"
 msgstr "النتيجة"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
+msgid "Manage who can view or edit"
+msgstr "إدارة من يمكنه العرض أو التعديل"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 msgid "No entry uses this code list."
@@ -7254,7 +7274,7 @@ msgstr "فتح {0}"
 msgid "No data label"
 msgstr "تسمية عدم وجود البيانات"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Dataset is now offline-only"
 msgstr "مجموعة البيانات الآن متاحة فقط في وضع عدم الاتصال"
 
@@ -7887,6 +7907,10 @@ msgstr "تم اكتشاف {0}"
 msgid "Delete this workspace"
 msgstr "حذف مساحة العمل هذه"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Uploading this dataset so it is available online."
+msgstr "جارٍ تحميل مجموعة البيانات هذه لتصبح متاحة على الإنترنت."
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Edit {name}"
 msgstr "تعديل {name}"
@@ -8290,7 +8314,7 @@ msgstr "يوجد ورقة واحدة فقط في هذا الملف الإكسل.
 msgid "Linked"
 msgstr "مرتبط"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Make dataset offline-only?"
 msgstr "جعل مجموعة البيانات متاحة فقط في وضع عدم الاتصال؟"
 
@@ -9507,6 +9531,14 @@ msgstr "أعِد ربط حسابك على Google وحاول مرة أخرى."
 msgid "Direction"
 msgstr "الاتجاه"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "This dataset will no longer be stored online and can only be accessed as "
+"long as it is on this computer. Nobody on your team will be able to "
+"access this data. This is recommended only for very sensitive data."
+msgstr "لن تُخزَّن مجموعة البيانات هذه على الإنترنت بعد الآن، ولا يمكن الوصول "
+"إليها إلا ما دامت موجودة على هذا الكمبيوتر. لن يتمكن أي شخص في فريقك من "
+"الوصول إلى هذه البيانات. يُنصح بهذا الخيار للبيانات شديدة الحساسية فقط."
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A fixed value"
@@ -9686,6 +9718,10 @@ msgstr "تحويل"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "تسمية المحور X"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Offline-only"
+msgstr "للاستخدام دون اتصال فقط"
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is reserved. Try adding a word to it."
@@ -10129,10 +10165,6 @@ msgstr "وصف"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
 msgid "Choose where the records come from"
 msgstr "اختر مصدر السجلات"
-
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Allow syncing"
-msgstr "السماح بالمزامنة"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary.ts
 msgid "Unique per row"
@@ -10795,7 +10827,7 @@ msgstr "اتجاه الترتيب"
 msgid "Display name"
 msgstr "اسم العرض"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Dataset is now synced online"
 msgstr "تم مزامنة مجموعة البيانات الآن عبر الإنترنت"
 
@@ -11528,6 +11560,11 @@ msgstr "النطاق الزمني"
 msgid "Status not changed"
 msgstr "لم تتغير الحالة"
 
+#. placeholder {0}: dataset.name
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
+msgid "Share “{0}”"
+msgstr "مشاركة “{0}”"
+
 #: src/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint.tsx
 msgid "This dataset is large, so we applied a 100-row limit. You can change it "
 "anytime."
@@ -11680,11 +11717,6 @@ msgstr "جارٍ التحقق من أنواع الأعمدة"
 msgid "Mark done"
 msgstr "تحديد كمكتمل"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset is offline-only. Click to allow online syncing."
-msgstr "هذه مجموعة البيانات متاحة فقط عند عدم الاتصال. انقر للسماح بالمزامنة "
-"عبر الإنترنت."
-
 #: src/components/ChatPanel/ClarificationCard/DiscoveryBody/DiscoveryLoadingBody.tsx
 msgid "Checking your data…"
 msgstr "جارٍ التحقق من بياناتك…"
@@ -11745,6 +11777,10 @@ msgid "This dashboard is published to your workspace. Only people you have "
 msgstr "تم نشر لوحة المعلومات هذه في مساحة العمل لديك. لا يمكن فتح الرابط أدناه "
 "إلا للأشخاص الذين منحتهم صلاحية الوصول."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Synced online"
+msgstr "تمت المزامنة عبر الإنترنت"
+
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Review before sending"
 msgstr "راجع قبل الإرسال"
@@ -11788,6 +11824,12 @@ msgstr "اسم مجموعة البيانات"
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Copy share link"
 msgstr "نسخ رابط المشاركة"
+
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "This will store the dataset online so teammates and other devices can "
+"open it."
+msgstr "سيؤدي هذا إلى تخزين مجموعة البيانات على الإنترنت، ليتمكن أعضاء الفريق "
+"والأجهزة الأخرى من فتحها."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "This fill is a suggestion. Accept it, change it, or reject it."
@@ -11857,7 +11899,8 @@ msgstr "ستختفي ميزاته لدى جميع الأعضاء حتى تمكّ
 msgid "Powered by Geoapify"
 msgstr "مدعوم من Geoapify"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Make offline-only"
 msgstr "اجعلها متاحة فقط عند عدم الاتصال"
 
@@ -12357,6 +12400,10 @@ msgstr "المواضيع"
 msgid "Create a dictionary from this dataset"
 msgstr "إنشاء قاموس من مجموعة البيانات هذه"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+msgid "Keep on this computer only"
+msgstr "الاحتفاظ بها على هذا الكمبيوتر فقط"
+
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterStep.tsx
 msgid "Pick a point layer"
 msgstr "اختر طبقة نقاط"
@@ -12726,15 +12773,6 @@ msgstr "يُبقي كل عمود كما هو تمامًا. تُرفق قوامي
 msgid "Name for {columnLabel}"
 msgstr "اسم {columnLabel}"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset will no longer be stored online and can only be accessed as "
-"long as it is on your personal computer. Nobody on your team will be "
-"able to access this data. This is recommended only for very sensitive "
-"data."
-msgstr "لن يتم تخزين مجموعة البيانات هذه عبر الإنترنت ويمكن الوصول إليها فقط "
-"طالما أنها على جهاز الكمبيوتر الشخصي الخاص بك. لن يتمكن أي شخص في فريقك "
-"من الوصول إلى هذه البيانات. يُوصى بذلك فقط للبيانات الحساسة جدًا."
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectTable.tsx
 msgid "{entryName} · {codeListText} · from {dictionaryName}"
 msgstr "{entryName} · {codeListText} · من {dictionaryName}"
@@ -12923,6 +12961,10 @@ msgstr "مطلوب"
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCard.tsx
 msgid "No numeric columns available to add to this series."
 msgstr "لا توجد أعمدة رقمية متاحة لإضافتها إلى هذه السلسلة."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Making offline-only…"
+msgstr "جارٍ جعلها متاحة دون اتصال فقط…"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
 msgid "You haven't chosen a name column"
@@ -13574,11 +13616,6 @@ msgstr "الشريط الجانبي"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}: هذا الأمر غير متاح"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset is synced online. Click to make offline-only."
-msgstr "تم مزامنة مجموعة البيانات هذه عبر الإنترنت. انقر لجعلها متاحة فقط في "
-"وضع عدم الاتصال."
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Published Date"
 msgstr "تاريخ النشر"
@@ -13684,6 +13721,12 @@ msgstr "حدث خطأ غير متوقع أثناء الاتصال."
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock.tsx
 msgid "Add field"
 msgstr "إضافة حقل"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Stored only on this computer. Teammates and other devices cannot open "
+"it."
+msgstr "مخزّنة على هذا الكمبيوتر فقط. لا يمكن لأعضاء الفريق والأجهزة الأخرى "
+"فتحها."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide subtitle"
@@ -13878,7 +13921,7 @@ msgstr "لا يدعم النموذج DISTINCT."
 msgid "Source data"
 msgstr "بيانات المصدر"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Unable to make dataset offline-only"
 msgstr "غير قادر على جعل مجموعة البيانات متاحة فقط في وضع عدم الاتصال"
 
@@ -15148,10 +15191,6 @@ msgstr "مستخدم بواسطة"
 msgid "Entry name"
 msgstr "اسم الإدخال"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Sync online?"
-msgstr "مزامنة عبر الإنترنت؟"
-
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"
 msgstr "فشل محايد"
@@ -15812,6 +15851,7 @@ msgstr "موافقة"
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton.tsx
 #: src/views/DashboardApp/DashboardShareModal/DashboardShareButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share"
 msgstr "مشاركة"
 
