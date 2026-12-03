@@ -1,15 +1,14 @@
 import { List, Text } from "@mantine/core";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
-import { CollapsibleItem } from "../../CollapsibleItem";
-import { ValueItemContainer } from "../../ValueItemContainer";
-import { createDescriptionValueEntries } from "../createDescriptionValueEntries";
+import { createDescriptionValueEntries } from "../../createDescriptionValueEntries";
+import { ObjectArrayCollapsibleItem } from "./ObjectArrayCollapsibleItem";
 import type {
   DescribableObject,
   GenericRootData,
   GetChildObjects,
   ObjectArrayRenderOptions,
   ObjectRenderOptions,
-} from "../../ObjectDescriptionList.types";
+} from "../../../ObjectDescriptionList.types";
 
 type ListModeRenderOptions<
   T extends DescribableObject,
@@ -34,37 +33,40 @@ const LIST_CLASS_NAMES = {
 export function ObjectArrayCollapsibleList<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(props: Readonly<Props<T, RootData>>): JSX.Element {
+>({
+  valuesToRender,
+  totalCount,
+  rootData,
+  itemRenderOptions,
+  onSubmitChange,
+  listRenderOptions,
+}: Readonly<Props<T, RootData>>): JSX.Element {
   const i18n = useI18nMessages();
   const { idKey, defaultExpanded, titleKey, ...primitiveOptions } =
-    props.listRenderOptions;
+    listRenderOptions;
   const parentRenderOptions = {
     ...primitiveOptions,
-    ...props.itemRenderOptions,
+    ...itemRenderOptions,
   } as ObjectRenderOptions<DescribableObject, RootData>;
-  const remainingCount = props.totalCount - props.valuesToRender.length;
+  const remainingCount = totalCount - valuesToRender.length;
 
   return (
     <>
       <List listStyleType="none" classNames={LIST_CLASS_NAMES}>
-        {createDescriptionValueEntries(props.valuesToRender, idKey).map(
+        {createDescriptionValueEntries(valuesToRender, idKey).map(
           ({ value: entityValue, key: entityKey }, idx) => {
             return (
-              <CollapsibleItem
+              <ObjectArrayCollapsibleItem
                 key={entityKey}
+                entityValue={entityValue}
                 label={
                   titleKey ? String(entityValue[titleKey]) : String(idx + 1)
                 }
                 defaultOpen={defaultExpanded}
-              >
-                <ValueItemContainer
-                  type="object"
-                  value={entityValue}
-                  rootData={props.rootData}
-                  onSubmitChange={props.onSubmitChange}
-                  {...parentRenderOptions}
-                />
-              </CollapsibleItem>
+                rootData={rootData}
+                parentRenderOptions={parentRenderOptions}
+                onSubmitChange={onSubmitChange}
+              />
             );
           },
         )}

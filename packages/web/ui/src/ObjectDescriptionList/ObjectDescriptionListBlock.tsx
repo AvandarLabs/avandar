@@ -1,7 +1,6 @@
-import { objectKeys, pick } from "@avandar/utils";
-import { getOrderedKeys } from "./gerOrderedKeys/getOrderedKeys";
+import { pick } from "@avandar/utils";
 import { PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS } from "./ObjectDescriptionList.types";
-import { ObjectDescriptionListItems } from "./ObjectDescriptionListItems";
+import { ObjectDescriptionListItems } from "./ObjectDescriptionListItems/ObjectDescriptionListItems";
 import { ValueItemContainer } from "./ValueItemContainer";
 import type {
   DescribableObject,
@@ -10,7 +9,6 @@ import type {
   ObjectRenderOptions,
   PrimitiveValueRenderOptions,
 } from "./ObjectDescriptionList.types";
-import type { StringKeyOf } from "@avandar/utils";
 
 type Props<T extends DescribableObject, RootData extends GenericRootData> = {
   data: T;
@@ -37,37 +35,6 @@ function _getSingleRenderableValue<
     : data[getRenderableValue];
 }
 
-function _buildListItemsConfig<
-  T extends DescribableObject,
-  RootData extends GenericRootData,
->(
-  props: Readonly<Props<T, RootData>>,
-): {
-  orderedKeys: Array<StringKeyOf<T>>;
-  renderOptions: {
-    itemRenderOptions: Props<T, RootData>["itemRenderOptions"];
-    keyRenderOptions: Props<T, RootData>["keyRenderOptions"];
-  };
-  renderObjectKeyTransform: NonNullable<
-    Props<T, RootData>["renderObjectKeyTransform"]
-  >;
-} {
-  return {
-    orderedKeys: getOrderedKeys({
-      allKeys: objectKeys(props.data),
-      includeKeys: props.includeKeys,
-      excludeKeys: props.excludeKeys,
-      excludeKeysPattern: props.excludeKeysPattern ?? "_",
-    }),
-    renderOptions: {
-      itemRenderOptions: props.itemRenderOptions,
-      keyRenderOptions: props.keyRenderOptions,
-    },
-    renderObjectKeyTransform:
-      props.renderObjectKeyTransform ?? "camel-to-title-case",
-  };
-}
-
 /**
  * This is the internal ObjectDescriptionList component which only accepts
  * objects as the data.
@@ -75,10 +42,16 @@ function _buildListItemsConfig<
 export function ObjectDescriptionListBlock<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(props: Readonly<Props<T, RootData>>): JSX.Element {
-  const { data, rootData, onSubmitChange, getRenderableValue } = props;
+>({
+  data,
+  rootData,
+  onSubmitChange,
+  getRenderableValue,
+  renderObject,
+  ...listOptions
+}: Readonly<Props<T, RootData>>): JSX.Element {
   const parentPrimitiveOptions = pick(
-    props,
+    listOptions,
     PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
   );
 
@@ -101,13 +74,10 @@ export function ObjectDescriptionListBlock<
     <ObjectDescriptionListItems
       data={data}
       rootData={rootData}
-      maxHeight={props.maxHeight}
-      customRenderedObject={props.renderObject?.(data, rootData)}
+      customRenderedObject={renderObject?.(data, rootData)}
       parentPrimitiveValueRenderOptions={parentPrimitiveOptions}
-      renderObjectKeyValue={props.renderObjectKeyValue}
-      renderObjectKeyLabel={props.renderObjectKeyLabel}
+      listOptions={listOptions}
       onSubmitChange={onSubmitChange}
-      {..._buildListItemsConfig(props)}
     />
   );
 }

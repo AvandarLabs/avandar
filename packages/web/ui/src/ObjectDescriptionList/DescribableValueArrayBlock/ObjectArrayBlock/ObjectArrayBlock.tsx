@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ObjectArrayCollapsibleList } from "./ObjectArrayCollapsibleList";
+import { ObjectArrayCollapsibleList } from "./ObjectArrayCollapsibleList/ObjectArrayCollapsibleList";
 import { ObjectArrayTable } from "./ObjectArrayTable";
 import type {
   DescribableObject,

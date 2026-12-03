@@ -140,18 +140,35 @@ export type BaseDescribableValueArrayRenderOptions<
   maxItemsCount?: number;
 };
 
+/** Primitive render options shared across every describable-array variant. */
+export type SharedArrayPrimitiveRenderOptions<
+  RootData extends GenericRootData,
+> = Omit<
+  PrimitiveValueRenderOptions<unknown, RootData>,
+  "renderValue" | "renderEditableValue"
+> & {
+  renderValue?: (
+    value: never,
+    rootData: RootData,
+    parentObject: DescribableObject | undefined,
+  ) => ReactNode;
+  renderEditableValue?: (
+    value: never,
+    rootData: RootData,
+    parentObject: DescribableObject | undefined,
+  ) => ReactNode;
+};
+
 /** Options for how to render an array of values. */
 export type DescribableValueArrayRenderOptions<
   T,
   RootData extends GenericRootData,
-> = [T] extends [DescribableObject]
-  ? BaseDescribableValueArrayRenderOptions<T, RootData> &
-      ObjectArrayRenderOptions<T, RootData>
-  : [T] extends [readonly unknown[]]
-    ? BaseDescribableValueArrayRenderOptions<T, RootData> &
-        NestedArrayRenderOptions<T, RootData>
-    : [T] extends [PrimitiveValue]
-      ? BaseDescribableValueArrayRenderOptions<T, RootData> &
-          PrimitiveValueRenderOptions<T, RootData>
-      : BaseDescribableValueArrayRenderOptions<T, RootData> &
-          PrimitiveValueRenderOptions<unknown, RootData>;
+> = BaseDescribableValueArrayRenderOptions<T, RootData> &
+  SharedArrayPrimitiveRenderOptions<RootData> &
+  ([T] extends [DescribableObject]
+    ? ObjectArrayRenderOptions<T, RootData>
+    : [T] extends [readonly unknown[]]
+      ? NestedArrayRenderOptions<T, RootData>
+      : [T] extends [PrimitiveValue]
+        ? PrimitiveValueRenderOptions<T, RootData>
+        : PrimitiveValueRenderOptions<unknown, RootData>);

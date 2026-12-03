@@ -1,4 +1,3 @@
-import { pick } from "@avandar/utils";
 import { Text } from "@mantine/core";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 import { useMemo } from "react";
@@ -8,22 +7,23 @@ import {
   isPrimitiveDescribableValue,
   isStringOrNumber,
 } from "../guards";
-import { PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS } from "../ObjectDescriptionList.types";
-import { DescribableValueArrayContent } from "./DescribableValueArrayContent";
+import { DescribableValueArrayContent } from "./DescribableValueArrayContent/DescribableValueArrayContent";
 import {
   buildNestedArrayRenderOptions,
   buildObjectArrayRenderOptions,
+  buildParentPrimitiveRenderOptions,
 } from "./narrowArrayRenderOptions";
 import type {
   DescribableObject,
   DescribableValueArrayRenderOptions,
   GenericRootData,
   GetChildObjects,
-  NestedArrayRenderOptions,
-  ObjectArrayRenderOptions,
   PrimitiveValue,
-  PrimitiveValueRenderOptions,
 } from "../ObjectDescriptionList.types";
+import type {
+  ArrayContentRenderOptions,
+  PartitionedDescribableValues,
+} from "./DescribableValueArrayContent/DescribableValueArraySections";
 
 type Props<T, RootData extends GenericRootData> = {
   data: readonly T[];
@@ -34,41 +34,41 @@ type Props<T, RootData extends GenericRootData> = {
 } & DescribableValueArrayRenderOptions<T, RootData>;
 export type { Props as DescribableValueArrayBlockProps };
 
+type ArrayRestRenderOptions<T, RootData extends GenericRootData> = Omit<
+  Props<T, RootData>,
+  | "data"
+  | "rootData"
+  | "onSubmitChange"
+  | "renderEmptyArray"
+  | "renderArray"
+  | "maxHeight"
+  | "maxItemsCount"
+>;
+
 function _partitionDescribableValues<T>(
   data: readonly T[],
-): [DescribableObject[], Array<readonly T[]>, PrimitiveValue[]] {
-  const objects: DescribableObject[] = [];
-  const arrays: Array<readonly T[]> = [];
-  const primitives: PrimitiveValue[] = [];
+): PartitionedDescribableValues<T> {
+  const describableObjects: DescribableObject[] = [];
+  const describableValueArrays: Array<readonly T[]> = [];
+  const primitiveValues: PrimitiveValue[] = [];
   data.forEach((item) => {
     if (isPrimitiveDescribableValue(item)) {
-      primitives.push(item);
+      primitiveValues.push(item);
     } else if (isDescribableValueArray(item)) {
-      arrays.push(item as readonly T[]);
+      describableValueArrays.push(item as readonly T[]);
       // Ignore non-plain objects (Maps, Sets, class instances) for now.
     } else if (isDescribableObject(item)) {
-      objects.push(item);
+      describableObjects.push(item);
     }
   });
-  return [objects, arrays, primitives];
+  return { describableObjects, describableValueArrays, primitiveValues };
 }
 
 function _buildArrayContentRenderOptions<T, RootData extends GenericRootData>(
-  moreRenderOptions: object,
-): {
-  parentPrimitiveRenderOptions: Partial<
-    PrimitiveValueRenderOptions<unknown, RootData>
-  >;
-  objectArrayRenderOptions: ObjectArrayRenderOptions<
-    DescribableObject,
-    RootData
-  >;
-  nestedArrayRenderOptions: NestedArrayRenderOptions<T, RootData>;
-} {
-  const parentPrimitiveRenderOptions = pick(
-    moreRenderOptions as PrimitiveValueRenderOptions<unknown, RootData>,
-    PRIMITIVE_VALUE_RENDER_OPTIONS_KEYS,
-  );
+  moreRenderOptions: Readonly<ArrayRestRenderOptions<T, RootData>>,
+): ArrayContentRenderOptions<T, RootData> {
+  const parentPrimitiveRenderOptions =
+    buildParentPrimitiveRenderOptions<RootData>(moreRenderOptions);
   return {
     parentPrimitiveRenderOptions,
     objectArrayRenderOptions: buildObjectArrayRenderOptions(
@@ -101,10 +101,9 @@ export function DescribableValueArrayBlock<
 }: Props<T, RootData>): JSX.Element {
   const i18n = useI18nMessages();
   const emptyArrayLabel = renderEmptyArray ?? i18n.noValues;
-  const [describableObjects, describableValueArrays, primitiveValues] =
-    useMemo(() => {
-      return _partitionDescribableValues(data);
-    }, [data]);
+  const partitioned = useMemo(() => {
+    return _partitionDescribableValues(data);
+  }, [data]);
 
   if (data.length === 0) {
     return isStringOrNumber(emptyArrayLabel) ? (
@@ -118,15 +117,15 @@ export function DescribableValueArrayBlock<
 
   return (
     <DescribableValueArrayContent
-      primitiveValues={primitiveValues}
-      describableObjects={describableObjects}
-      describableValueArrays={describableValueArrays}
+      partitioned={partitioned}
+      renderOptions={_buildArrayContentRenderOptions<T, RootData>(
+        moreRenderOptions,
+      )}
       maxItemsCount={maxItemsCount}
       maxHeight={maxHeight}
       customRenderedArray={renderArray?.(data as readonly T[], rootData)}
       rootData={rootData}
       onSubmitChange={onSubmitChange}
-      {..._buildArrayContentRenderOptions<T, RootData>(moreRenderOptions)}
     />
   );
 }

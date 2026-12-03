@@ -1,4 +1,5 @@
 import { isPlainObject } from "@avandar/utils";
+import type { SharedArrayPrimitiveRenderOptions } from "../ObjectArrayRenderOptions.types";
 import type {
   DescribableObject,
   DescribableValueArrayRenderOptions,
@@ -120,6 +121,45 @@ function _buildListObjectArrayOptions<RootData extends GenericRootData>(
   };
 }
 
+function _adaptPrimitiveValueRenderer<RootData extends GenericRootData>(
+  renderer: SharedArrayPrimitiveRenderOptions<RootData>["renderValue"],
+): PrimitiveValueRenderOptions<unknown, RootData>["renderValue"] {
+  if (typeof renderer !== "function") {
+    return undefined;
+  }
+  const renderValue = renderer as NonNullable<
+    PrimitiveValueRenderOptions<unknown, RootData>["renderValue"]
+  >;
+  return (value, rootData, parentObject) => {
+    return renderValue(value, rootData, parentObject);
+  };
+}
+
+/**
+ * Extracts primitive render options from typed array rest options without
+ * widening through `object`, adapting contravariant value renderers.
+ */
+export function buildParentPrimitiveRenderOptions<
+  RootData extends GenericRootData,
+>(
+  moreRenderOptions: Readonly<SharedArrayPrimitiveRenderOptions<RootData>>,
+): Partial<PrimitiveValueRenderOptions<unknown, RootData>> {
+  return {
+    renderAsType: moreRenderOptions.renderAsType,
+    renderValue: _adaptPrimitiveValueRenderer(moreRenderOptions.renderValue),
+    renderEditableValue: _adaptPrimitiveValueRenderer(
+      moreRenderOptions.renderEditableValue,
+    ),
+    renderEmptyString: moreRenderOptions.renderEmptyString,
+    renderNullString: moreRenderOptions.renderNullString,
+    renderUndefinedString: moreRenderOptions.renderUndefinedString,
+    renderBooleanTrue: moreRenderOptions.renderBooleanTrue,
+    renderBooleanFalse: moreRenderOptions.renderBooleanFalse,
+    dateFormat: moreRenderOptions.dateFormat,
+    dateTimeZone: moreRenderOptions.dateTimeZone,
+  };
+}
+
 /**
  * Narrows `DescribableValueArrayBlock` options into the discriminated table or
  * list `ObjectArrayRenderOptions` shape without erasing discriminant-dependent
@@ -129,7 +169,7 @@ export function buildObjectArrayRenderOptions<RootData extends GenericRootData>(
   parentPrimitiveRenderOptions: Partial<
     PrimitiveValueRenderOptions<unknown, RootData>
   >,
-  moreRenderOptions: object,
+  moreRenderOptions: Readonly<SharedArrayPrimitiveRenderOptions<RootData>>,
 ): ObjectArrayRenderOptions<DescribableObject, RootData> {
   const idKey = _getOptionalIdKey(moreRenderOptions);
   const itemRenderOptions =
@@ -165,7 +205,7 @@ export function buildNestedArrayRenderOptions<
   parentPrimitiveRenderOptions: Partial<
     PrimitiveValueRenderOptions<unknown, RootData>
   >,
-  moreRenderOptions: object,
+  moreRenderOptions: Readonly<SharedArrayPrimitiveRenderOptions<RootData>>,
 ): NestedArrayRenderOptions<T, RootData> {
   const rawItemOptions =
     "itemRenderOptions" in moreRenderOptions &&

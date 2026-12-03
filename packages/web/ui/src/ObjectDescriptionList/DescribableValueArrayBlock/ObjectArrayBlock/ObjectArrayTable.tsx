@@ -10,6 +10,7 @@ import type {
   GenericRootData,
   GetChildObjects,
   ObjectArrayRenderOptions,
+  ObjectKeyTransformationType,
   ObjectRowRenderOptions,
 } from "../../ObjectDescriptionList.types";
 import type { StringKeyOf } from "@avandar/utils";
@@ -52,46 +53,72 @@ function _getHeaderKeys<
   return editable ? [...headerKeys, ACTION_COLUMN_HEADER_KEY] : headerKeys;
 }
 
+function _buildTableRenderModel<
+  T extends DescribableObject,
+  RootData extends GenericRootData,
+>(options: {
+  valuesToRender: readonly T[];
+  tableRenderOptions: TableModeRenderOptions<T, RootData>;
+  itemRenderOptions?: ObjectRowRenderOptions<T, RootData>;
+}): {
+  renderTableHeader: TableModeRenderOptions<T, RootData>["renderTableHeader"];
+  parentRenderOptions: AnyDescribableValueRenderOptions;
+  headerKeys: Array<StringKeyOf<T> | typeof ACTION_COLUMN_HEADER_KEY>;
+  rowEntries: ReturnType<typeof createDescriptionValueEntries<T>>;
+  renderObjectKeyTransform: ObjectKeyTransformationType;
+} {
+  const { valuesToRender, tableRenderOptions, itemRenderOptions } = options;
+  const { idKey, renderTableHeader, editable, ...primitiveOptions } =
+    tableRenderOptions;
+  return {
+    renderTableHeader,
+    parentRenderOptions: {
+      ...primitiveOptions,
+      ...itemRenderOptions,
+    } as AnyDescribableValueRenderOptions,
+    headerKeys: _getHeaderKeys(valuesToRender[0]!, editable, itemRenderOptions),
+    rowEntries: createDescriptionValueEntries(valuesToRender, idKey),
+    renderObjectKeyTransform:
+      itemRenderOptions?.renderObjectKeyTransform ?? "camel-to-title-case",
+  };
+}
+
 /** Renders an array of describable objects as a Mantine `Table`. */
 export function ObjectArrayTable<
   T extends DescribableObject,
   RootData extends GenericRootData,
->(props: Readonly<Props<T, RootData>>): JSX.Element {
-  const { valuesToRender, rootData, itemRenderOptions } = props;
-  const { idKey, renderTableHeader, editable, ...primitiveOptions } =
-    props.tableRenderOptions;
-  const parentRenderOptions = {
-    ...primitiveOptions,
-    ...itemRenderOptions,
-  } as AnyDescribableValueRenderOptions;
-  const headerKeys = _getHeaderKeys(
-    valuesToRender[0]!,
-    editable,
+>({
+  valuesToRender,
+  rootData,
+  itemRenderOptions,
+  onSubmitChange,
+  tableRenderOptions,
+}: Readonly<Props<T, RootData>>): JSX.Element {
+  const model = _buildTableRenderModel({
+    valuesToRender,
+    tableRenderOptions,
     itemRenderOptions,
-  );
-  const rowEntries = createDescriptionValueEntries(valuesToRender, idKey);
+  });
 
   return (
     <Table>
       <ObjectArrayTableHead
-        headerKeys={headerKeys}
+        headerKeys={model.headerKeys}
         rootData={rootData}
-        renderTableHeader={renderTableHeader}
-        renderObjectKeyTransform={
-          itemRenderOptions?.renderObjectKeyTransform ?? "camel-to-title-case"
-        }
+        renderTableHeader={model.renderTableHeader}
+        renderObjectKeyTransform={model.renderObjectKeyTransform}
       />
       <Table.Tbody>
-        {rowEntries.map(({ value: rowObject, key: rowKey }) => {
+        {model.rowEntries.map(({ value: rowObject, key: rowKey }) => {
           return (
             <ObjectTableRow<T, RootData>
               key={rowKey}
               rowObject={rowObject}
-              headerKeysToRender={headerKeys}
+              headerKeysToRender={model.headerKeys}
               rootData={rootData}
-              parentRenderOptions={parentRenderOptions}
+              parentRenderOptions={model.parentRenderOptions}
               itemRenderOptions={itemRenderOptions}
-              onSubmitChange={props.onSubmitChange}
+              onSubmitChange={onSubmitChange}
             />
           );
         })}
