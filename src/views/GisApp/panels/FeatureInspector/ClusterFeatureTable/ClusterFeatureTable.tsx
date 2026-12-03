@@ -24,7 +24,10 @@ type Props = {
 };
 
 function useClusterZoomAction(
-  options: Readonly<Pick<Props, "mapRef" | "cluster">>,
+  options: Readonly<{
+    mapRef: RefObject<MapLibreMap | undefined>;
+    cluster: ClusterSelection;
+  }>,
 ): { hasZoomError: boolean; onZoomToCluster: () => void } {
   const [hasZoomError, setHasZoomError] = useState(false);
   const onZoomToCluster = (): void => {
@@ -40,25 +43,48 @@ function useClusterZoomAction(
   return { hasZoomError, onZoomToCluster };
 }
 
+function useClusterTablePagination(
+  options: Readonly<{
+    mapRef: RefObject<MapLibreMap | undefined>;
+    cluster: ClusterSelection;
+  }>,
+): {
+  page: number;
+  setPage: (page: number) => void;
+  totalPages: number;
+  pageState: ReturnType<typeof useClusterLeavesPage>;
+} {
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(options.cluster.pointCount / CLUSTER_LEAVES_PAGE_SIZE),
+  );
+  const pageState = useClusterLeavesPage({
+    mapRef: options.mapRef,
+    sourceId: options.cluster.sourceId,
+    clusterId: options.cluster.clusterId,
+    page,
+  });
+  return { page, setPage, totalPages, pageState };
+}
+
 /**
  * One page of a cluster's member features, fetched with
  * `getClusterLeaves` and paginated with native `limit`/`offset` support so a
  * cluster of hundreds of thousands of points stays cheap to browse.
  */
-export function ClusterFeatureTable(props: Readonly<Props>): ReactNode {
-  const { cluster, mapRef } = props;
+export function ClusterFeatureTable({
+  cluster,
+  layer,
+  mapRef,
+  onRowClick,
+  hiddenColumnNames,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const [page, setPage] = useState(1);
-  const totalPages = Math.max(
-    1,
-    Math.ceil(cluster.pointCount / CLUSTER_LEAVES_PAGE_SIZE),
-  );
-  const zoom = useClusterZoomAction(props);
-  const pageState = useClusterLeavesPage({
+  const zoom = useClusterZoomAction({ mapRef, cluster });
+  const { page, setPage, totalPages, pageState } = useClusterTablePagination({
     mapRef,
-    sourceId: cluster.sourceId,
-    clusterId: cluster.clusterId,
-    page,
+    cluster,
   });
 
   return (
@@ -79,12 +105,12 @@ export function ClusterFeatureTable(props: Readonly<Props>): ReactNode {
       ) : (
         <ClusterFeatureTableBody
           leaves={pageState.leaves}
-          layer={props.layer}
+          layer={layer}
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}
-          onRowClick={props.onRowClick}
-          hiddenColumnNames={props.hiddenColumnNames}
+          onRowClick={onRowClick}
+          hiddenColumnNames={hiddenColumnNames}
         />
       )}
     </div>

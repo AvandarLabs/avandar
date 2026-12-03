@@ -19,11 +19,14 @@ type Props = {
   onLayerChange: LayerChangeHandler;
 };
 
-function _applyClassificationMethod(
-  props: Readonly<Props>,
-  method: string,
-): void {
-  const { color, classCount, manualBreaks, onLayerChange } = props;
+function _applyClassificationMethod(options: {
+  color: GraduatedColor;
+  method: string;
+  classCount: number;
+  manualBreaks: readonly number[];
+  onLayerChange: LayerChangeHandler;
+}): void {
+  const { color, method, classCount, manualBreaks, onLayerChange } = options;
   if (method === "manual") {
     onLayerChange((current) => {
       return MapLayerUpdates.withLayerColor({
@@ -50,37 +53,58 @@ function _applyClassificationMethod(
   });
 }
 
-/** Edits the classification method and class count or manual breaks. */
-export function GraduatedMethodControls(props: Readonly<Props>): ReactNode {
+function useClassificationMethodOptions(): Array<{
+  value: string;
+  label: string;
+}> {
   const { t } = useLingui();
-  const methodOptions = [
+  return [
     { value: "quantile", label: t`Quantile` },
     { value: "equalInterval", label: t`Equal interval` },
     { value: "jenks", label: t`Natural breaks` },
     { value: "standardDeviation", label: t`Standard deviation` },
     { value: "manual", label: t`Manual` },
   ];
+}
+
+/** Edits the classification method and class count or manual breaks. */
+export function GraduatedMethodControls({
+  layer,
+  color,
+  classCount,
+  manualBreaks,
+  classifiedValueDomain,
+  onLayerChange,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const methodOptions = useClassificationMethodOptions();
   return (
     <>
       <Select
         label={t`Method`}
         data={methodOptions}
-        value={props.color.classification.method}
+        value={color.classification.method}
         allowDeselect={false}
         onChange={(method) => {
           if (method) {
-            _applyClassificationMethod(props, method);
+            _applyClassificationMethod({
+              color,
+              method,
+              classCount,
+              manualBreaks,
+              onLayerChange,
+            });
           }
         }}
       />
       <HighlightValuesBelowInput
-        classifiedValueDomain={props.classifiedValueDomain}
-        onLayerChange={props.onLayerChange}
+        classifiedValueDomain={classifiedValueDomain}
+        onLayerChange={onLayerChange}
       />
       <GraduatedClassCountControl
-        layer={props.layer}
-        color={props.color}
-        onLayerChange={props.onLayerChange}
+        layer={layer}
+        color={color}
+        onLayerChange={onLayerChange}
       />
     </>
   );
