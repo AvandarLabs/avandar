@@ -1,7 +1,4 @@
-import { match, P } from "ts-pattern";
-import { PluginVizSettingsForm } from "@/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm";
-import { SeriesAwareVizForm } from "@/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareVizForm";
-import { CustomChartSettingsForm } from "@/components/VisualizationContainer/VizSettingsForm/VizSettingsFormBody/CustomChartSettingsForm";
+import { ChartVizSettingsForm } from "@/components/VisualizationContainer/VizSettingsForm/VizSettingsFormBody/ChartVizSettingsForm";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.types";
 import type { SettingsColumnsLayout } from "@/components/SettingsColumns/SettingsColumns";
@@ -35,47 +32,24 @@ type Props = {
  * Plugin charts use `PluginVizSettingsForm`, drawn from their manifest.
  * Table configs render no subform.
  */
-export function VizSettingsFormBody(
-  props: Readonly<Props>,
-): JSX.Element | null {
-  const layout = props.layout ?? "stacked";
-  return match(props.vizConfig)
-    .with({ vizType: "table" }, () => {
-      return null;
-    })
-    .with({ vizType: P.union("bar", "line", "area", "radar") }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={props.columns}
-          config={config}
-          layout={layout}
-          onConfigChange={props.onVizConfigChange}
-        />
-      );
-    })
-    .with(
-      { vizType: P.union("scatter", "pie", "funnel", "bubble") },
-      (config) => {
-        return (
-          <CustomChartSettingsForm
-            columns={props.columns}
-            data={props.data}
-            vizConfig={config}
-            layout={layout}
-            onVizConfigChange={props.onVizConfigChange}
-          />
-        );
-      },
-    )
-    .with({ vizType: "plugin" }, (config) => {
-      return (
-        <PluginVizSettingsForm
-          fields={props.columns}
-          config={config}
-          layout={layout}
-          onConfigChange={props.onVizConfigChange}
-        />
-      );
-    })
-    .exhaustive();
+export function VizSettingsFormBody({
+  columns,
+  data,
+  vizConfig,
+  onVizConfigChange,
+  layout = "stacked",
+}: Readonly<Props>): JSX.Element | null {
+  if (vizConfig.vizType === "table") {
+    return null;
+  }
+
+  return (
+    <ChartVizSettingsForm
+      columns={columns}
+      data={data}
+      vizConfig={vizConfig}
+      layout={layout}
+      onVizConfigChange={onVizConfigChange}
+    />
+  );
 }

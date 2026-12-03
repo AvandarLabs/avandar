@@ -46,17 +46,19 @@ function useFreeTextAnswer(onSubmit: (text: string) => void): {
 }
 
 /** Collects a free-form answer for a clarification request. */
-export function FreeTextBody(props: Readonly<Props>): React.ReactNode {
-  const { value, setValue, reference, onSubmitAnswer } = useFreeTextAnswer(
-    props.onSubmit,
-  );
+export function FreeTextBody({
+  placeholder,
+  onSubmit,
+}: Readonly<Props>): React.ReactNode {
+  const { value, setValue, reference, onSubmitAnswer } =
+    useFreeTextAnswer(onSubmit);
   const { t } = useLingui();
 
   return (
     <Stack gap="xs">
       <Textarea
         ref={reference}
-        placeholder={props.placeholder ?? t`Type your answer...`}
+        placeholder={placeholder ?? t`Type your answer...`}
         autosize
         minRows={1}
         maxRows={4}
