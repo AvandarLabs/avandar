@@ -99,7 +99,11 @@ function _runsEveryPass(loop, child) {
   );
 }
 
-/** Collects the plain names an assignment target or pattern writes. */
+/**
+ * Collects the plain names an assignment target, update argument or pattern
+ * writes, looking through TypeScript `as`, `satisfies`, `!` and `<T>`
+ * wrappers.
+ */
 function _getPatternIdentifiers(pattern) {
   switch (pattern?.type) {
     case "Identifier":
@@ -116,6 +120,11 @@ function _getPatternIdentifiers(pattern) {
       return _getPatternIdentifiers(pattern.left);
     case "RestElement":
       return _getPatternIdentifiers(pattern.argument);
+    case "TSAsExpression":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+    case "TSTypeAssertion":
+      return _getPatternIdentifiers(pattern.expression);
     default:
       return [];
   }

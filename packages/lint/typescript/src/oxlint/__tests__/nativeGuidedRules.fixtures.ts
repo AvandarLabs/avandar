@@ -139,22 +139,47 @@ function _createIndexScopeFixtures(): GuidedFixture[] {
       }),
       codes: [COLLECTION_LOOP_CODE, "eslint(no-shadow)"],
     },
-    {
+    _createIndexWriteFixture({
       path: "src/collectionLoops/indexWrite.ts",
-      source: _buildHelperSource({
-        header: ITEMS_HELPER_HEADER,
-        bodyLines: [
-          "for (let index = 0; index < items.length; index++) {",
-          "  if (items[index] === 0) {",
-          "    [index] = [index + 1];",
-          "  }",
-          "}",
-        ],
-        call: "_run([1]);",
-      }),
-      codes: [],
-    },
+      writeLine: "[index] = [index + 1];",
+    }),
   ];
+}
+
+/** Builds an index walk whose body writes the index, so it is not reported. */
+function _createIndexWriteFixture({
+  path,
+  writeLine,
+}: Readonly<{ path: string; writeLine: string }>): GuidedFixture {
+  return {
+    path,
+    source: _buildHelperSource({
+      header: ITEMS_HELPER_HEADER,
+      bodyLines: [
+        "for (let index = 0; index < items.length; index++) {",
+        "  if (items[index] === 0) {",
+        `    ${writeLine}`,
+        "  }",
+        "}",
+      ],
+      call: "_run([1]);",
+    }),
+    codes: [],
+  };
+}
+
+function _createTypedIndexWriteFixtures(): GuidedFixture[] {
+  return [
+    ["indexWriteAs.ts", "(index as number) = index + 1;"],
+    ["indexWriteSatisfies.ts", "(index satisfies number) = index + 1;"],
+    ["indexWriteNonNull.ts", "index!++;"],
+    ["indexWriteTypeAssertion.ts", "(<number>index) += 1;"],
+  ].map(([fileName, writeLine]) => {
+    return _createIndexWriteFixture({
+      path: `src/collectionLoops/${fileName}`,
+      writeLine,
+    });
+  });
 }
 
 function _createPerPassLoopFixtures(): GuidedFixture[] {
@@ -192,9 +217,10 @@ function _createPerPassLoopFixtures(): GuidedFixture[] {
 
 /**
  * Builds TypeScript and TSX fixtures for `avandar/collection-loops`: loops
- * it reports, a shadowed index, an index written in the body, loops whose
- * await or `await using` runs once or on every pass, and loops under a
- * reasoned disable in line form, on a labeled loop, and in wrapped block form.
+ * it reports, a shadowed index, an index written in the body, including
+ * through a type wrapper, loops whose await or `await using` runs once or on
+ * every pass, and loops under a reasoned disable in line form, on a labeled
+ * loop, and in wrapped block form.
  */
 export function createCollectionLoopFixtures(): GuidedFixture[] {
   return [
@@ -202,6 +228,7 @@ export function createCollectionLoopFixtures(): GuidedFixture[] {
     ..._createExemptLoopFixtures(),
     ..._createDisabledLoopFixtures(),
     ..._createIndexScopeFixtures(),
+    ..._createTypedIndexWriteFixtures(),
     ..._createPerPassLoopFixtures(),
   ];
 }
