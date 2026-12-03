@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { STOCK_CATALOG } from "../../stock/stockEntry";
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import { isRecord } from "../isRecord";
@@ -94,9 +95,9 @@ export function getFitIssuesForTokenRow(
     summary:
       options.currentItemId && matching[0].item !== options.currentItemId
         ? `${
-            STOCK_CATALOG.find((preset) => {
-              return preset.id === matching[0].item;
-            })?.name ?? matching[0].item
+            STOCK_CATALOG.find(
+              propEq<{ id: string }, "id", string>("id", matching[0].item),
+            )?.name ?? matching[0].item
           }: ${formatted.why.replace(/this animation/gi, "the animation")}`
         : formatted.why,
     howToFix: _buildRowFixHint({

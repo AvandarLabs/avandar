@@ -24,13 +24,15 @@ export function useMotionGalleryState(): MotionGalleryState {
     setNotice: notices.setNotice,
     setPlaying: filters.setPlaying,
   });
-  const { selected } = selection;
+  const { selected, exampleContent, clearExampleContent } = selection;
   const { drafts } = content;
   const contentState = useMemo(() => {
     return selected
-      ? (drafts[selected.id] ?? ContentDraftModule.fromPreset(selected.id))
+      ? (exampleContent ??
+          drafts[selected.id] ??
+          ContentDraftModule.fromPreset(selected.id))
       : undefined;
-  }, [selected, drafts]);
+  }, [selected, exampleContent, drafts]);
   const results = useMotionResults({ ...filters, ...references, selected });
   return {
     ...filters,
@@ -39,6 +41,12 @@ export function useMotionGalleryState(): MotionGalleryState {
     ...selection,
     ...results,
     contentState,
+    updateContent: (id, draft) => {
+      if (id === selected?.id && exampleContent) {
+        clearExampleContent();
+      }
+      content.updateContent(id, draft);
+    },
     onCopy: notices.onCopy,
     notice: notices.notice,
   };

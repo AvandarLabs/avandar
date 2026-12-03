@@ -60,7 +60,6 @@ function _getThemeSavePolicy(
   options: Readonly<{
     hasCapabilityIssues: boolean;
     currentItemFitIssues: readonly FilmTextFitIssue[];
-    catalogFailedCount: number;
   }>,
 ): ThemeSavePolicy {
   if (options.hasCapabilityIssues) {
@@ -70,20 +69,12 @@ function _getThemeSavePolicy(
       hasFitWarning: false,
     };
   }
-  const totalFailures = Math.max(
-    options.catalogFailedCount,
-    options.currentItemFitIssues.length > 0 ? 1 : 0,
-  );
-  if (totalFailures > 0) {
-    const noun =
-      totalFailures === 1 ? "animation example" : "animation examples";
+  if (options.currentItemFitIssues.length > 0) {
     return {
       canSave: true,
       hasFitWarning: true,
       warningMessage:
-        options.currentItemFitIssues.length === 0
-          ? `The examples below don't fit. ${totalFailures} built-in ${noun} affected. You can still save this theme, but affected animations cannot preview or export until you adjust the font or text settings.`
-          : `Text won't fit in ${totalFailures} built-in ${noun}. You can still save this theme, but affected animations cannot preview or export until you adjust the highlighted font or text settings.`,
+        "You can still save this theme. Adjust the highlighted settings to preview or export this animation.",
     };
   }
   return { canSave: true, hasFitWarning: false };

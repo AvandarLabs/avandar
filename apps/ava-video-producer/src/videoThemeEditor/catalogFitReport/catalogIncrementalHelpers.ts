@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import type {
@@ -78,9 +79,7 @@ export function buildIncrementalCatalogSnapshot(
     }),
     ...updatedFailures,
   ];
-  const nextFailedIds = failedExamples.map((failure) => {
-    return failure.id;
-  });
+  const nextFailedIds = failedExamples.map(prop("id"));
   return {
     revision,
     total: previousSnapshot.total,

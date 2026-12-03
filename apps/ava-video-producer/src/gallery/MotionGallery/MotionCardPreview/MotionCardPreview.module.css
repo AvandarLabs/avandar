@@ -38,3 +38,18 @@
 .motionCardPreviewPreviewOpen {
   composes: preview-open from global;
 }
+
+.motionCardPreviewCatalogError {
+  background: var(--atlas-color-paper);
+  border: var(--atlas-border-1) solid var(--atlas-color-danger-border);
+  border-radius: var(--atlas-radius-round);
+  color: var(--atlas-color-danger);
+  display: grid;
+  height: var(--atlas-space-24);
+  inset-block-start: var(--atlas-space-8);
+  inset-inline-end: var(--atlas-space-8);
+  place-items: center;
+  position: absolute;
+  width: var(--atlas-space-24);
+  z-index: var(--atlas-layer-2);
+}

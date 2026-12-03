@@ -1,4 +1,3 @@
-import { findMotionPreset } from "../findMotionPreset";
 import type { PreviewDialog } from "../PreviewDialog/PreviewDialog";
 import type { MotionGalleryState } from "../useMotionGalleryState/useMotionGalleryState";
 import type { ComponentProps } from "react";
@@ -28,12 +27,6 @@ export function getMotionLibraryPreviewProps({
     accent: selectedColors?.accent ?? accent,
     background: selectedColors?.background ?? background,
     preset: selected,
-    onOpenExample: (presetId) => {
-      const preset = findMotionPreset(presetId);
-      if (preset) {
-        state.onOpen(preset);
-      }
-    },
     onPrevious: previousPreset
       ? () => {
           return state.onOpen(previousPreset);

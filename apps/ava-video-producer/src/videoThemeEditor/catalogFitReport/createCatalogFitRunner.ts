@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type {
   CatalogFitFixture,
   CatalogFitRunner,
@@ -83,9 +84,7 @@ function _evaluateChunk(
   });
   const checked = options.snapshot.checked + options.batch.length;
   const failedExamples = [...options.snapshot.failedExamples, ...newFailures];
-  const failedIds = failedExamples.map((failure) => {
-    return failure.id;
-  });
+  const failedIds = failedExamples.map(prop("id"));
   return {
     revision: options.snapshot.revision,
     total: options.snapshot.total,
@@ -116,10 +115,10 @@ function _cancelRunnerState(
 function _scheduleChunk(options: Readonly<ScheduleChunkOptions>): void {
   const { state, token, chunkSize, scheduler, onUpdate } = options;
   state.pendingHandle = scheduler.schedule(() => {
-    state.pendingHandle = undefined;
     if (token !== state.activeToken) {
       return;
     }
+    state.pendingHandle = undefined;
     const batch = state.remaining.slice(0, chunkSize);
     state.remaining = state.remaining.slice(chunkSize);
     state.snapshot = _evaluateChunk({
