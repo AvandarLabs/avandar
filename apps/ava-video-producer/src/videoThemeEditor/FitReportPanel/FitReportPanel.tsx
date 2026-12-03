@@ -1,7 +1,9 @@
+import { Button, Group, Stack, Text } from "@mantine/core";
 import { formatCapabilityDiagnostic } from "../FontFitStatus/capabilityIssues/capabilityIssueGuidance";
 import { FontFitStatus } from "../FontFitStatus/FontFitStatus";
 import { CurrentFitDiagnostics } from "./CurrentFitDiagnostics/CurrentFitDiagnostics";
 import css from "./FitReportPanel.module.css";
+import { ProposedFitFixesList } from "./ProposedFitFixesList/ProposedFitFixesList";
 import type { FilmTextFitIssue } from "../../showcase/textFit/filmTextFit.types";
 import type { VideoThemeIssue } from "../../videoTheme/videoTheme.types";
 import type { CatalogFitSnapshot } from "../catalogFitReport/catalogFitReport.types";
@@ -18,6 +20,8 @@ type Props = {
   catalogReport: CatalogFitSnapshot;
   savePolicy: ThemeSavePolicy;
   proposedFixes?: readonly ProposedFitFix[];
+  catalogFixes?: readonly ProposedFitFix[];
+  onOpenExample?: (presetId: string, fixtureId: string) => void;
   capabilityFixes?: readonly ProposedFitFix[];
   onApplyFix?: (fix: ProposedFitFix) => void;
 };
@@ -36,6 +40,8 @@ export function FitReportPanel({
   savePolicy,
   proposedFixes = EMPTY_PROPOSED_FIXES,
   capabilityFixes = EMPTY_PROPOSED_FIXES,
+  catalogFixes = EMPTY_PROPOSED_FIXES,
+  onOpenExample,
   onApplyFix,
 }: Readonly<Props>): ReactNode {
   const capabilityDiagnostics = capabilityIssues
@@ -76,6 +82,49 @@ export function FitReportPanel({
         >
           {savePolicy.warningMessage}
         </p>
+      ) : null}
+      {catalogReport.failedExamples.length > 0 ? (
+        <Stack gap="xs" className={css.catalogExamples}>
+          {catalogReport.failedExamples.slice(0, 5).map((example) => {
+            const diagnostic = FontFitStatus.formatFitDiagnostic(
+              example.issues[0],
+            );
+            return (
+              <Group key={example.id} justify="space-between" wrap="nowrap">
+                <div>
+                  <Text size="sm" fw={600}>
+                    {example.label}
+                  </Text>
+                  <Text size="xs">
+                    {diagnostic.field}: {diagnostic.face}. {diagnostic.detail}
+                  </Text>
+                </div>
+                {onOpenExample ? (
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    onClick={() => {
+                      return onOpenExample(example.presetId, example.fixtureId);
+                    }}
+                  >
+                    Open
+                  </Button>
+                ) : null}
+              </Group>
+            );
+          })}
+          {catalogReport.failedExamples.length > 5 ? (
+            <Text size="xs">
+              and {catalogReport.failedExamples.length - 5} more
+            </Text>
+          ) : null}
+          {onApplyFix ? (
+            <ProposedFitFixesList
+              fixes={catalogFixes}
+              onApplyFix={onApplyFix}
+            />
+          ) : null}
+        </Stack>
       ) : null}
       {hasCatalog ? (
         <p

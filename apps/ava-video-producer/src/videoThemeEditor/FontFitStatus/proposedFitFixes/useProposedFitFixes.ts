@@ -12,8 +12,16 @@ import type {
 export function useProposedFitFixes(
   options: Readonly<CreateProposedFitFixesOptions>,
 ): ProposedFitFix[] {
-  const { library, themeId, draft, scope, issues, evaluateDraft, maxFixes } =
-    options;
+  const {
+    library,
+    themeId,
+    draft,
+    scope,
+    issues,
+    evaluateDraft,
+    maxFixes,
+    evaluationExampleCount,
+  } = options;
   return useMemo(() => {
     return createProposedFitFixesFromIssues({
       library,
@@ -23,6 +31,16 @@ export function useProposedFitFixes(
       issues,
       evaluateDraft,
       maxFixes,
+      evaluationExampleCount,
     });
-  }, [library, themeId, draft, scope, issues, evaluateDraft, maxFixes]);
+  }, [
+    library,
+    themeId,
+    draft,
+    scope,
+    issues,
+    evaluateDraft,
+    maxFixes,
+    evaluationExampleCount,
+  ]);
 }

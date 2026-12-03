@@ -1,4 +1,3 @@
-import { prop } from "@avandar/utils";
 import type {
   CatalogFitFixture,
   CatalogFitRunner,
@@ -66,6 +65,7 @@ function _makeInitialSnapshot(
     pending: options.total,
     failed: 0,
     failedIds: [],
+    failedExamples: [],
     isComplete: options.total === 0,
   };
 }
@@ -77,13 +77,15 @@ function _evaluateChunk(
     remainingCount: number;
   }>,
 ): CatalogFitSnapshot {
-  const newFailedIds = options.batch
-    .filter((fixture) => {
-      return !fixture.check();
-    })
-    .map(prop("id"));
+  const newFailures = options.batch.flatMap(({ check, ...fixture }) => {
+    const issues = check().slice(0, 3);
+    return issues.length ? [{ ...fixture, issues }] : [];
+  });
   const checked = options.snapshot.checked + options.batch.length;
-  const failedIds = [...options.snapshot.failedIds, ...newFailedIds];
+  const failedExamples = [...options.snapshot.failedExamples, ...newFailures];
+  const failedIds = failedExamples.map((failure) => {
+    return failure.id;
+  });
   return {
     revision: options.snapshot.revision,
     total: options.snapshot.total,
@@ -91,6 +93,7 @@ function _evaluateChunk(
     pending: options.remainingCount,
     failed: failedIds.length,
     failedIds,
+    failedExamples,
     isComplete: options.remainingCount === 0,
   };
 }

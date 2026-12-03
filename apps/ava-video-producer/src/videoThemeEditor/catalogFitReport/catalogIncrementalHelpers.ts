@@ -1,6 +1,9 @@
 import { stockContracts } from "../../stock/registry/stockContracts";
 import type { ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
-import type { CatalogFitSnapshot } from "./catalogFitReport.types";
+import type {
+  CatalogFitFailure,
+  CatalogFitSnapshot,
+} from "./catalogFitReport.types";
 
 type StockPresetKey = keyof typeof stockContracts;
 type PartialStockContracts = Partial<
@@ -62,20 +65,22 @@ export function buildIncrementalCatalogSnapshot(
   options: Readonly<{
     previousSnapshot: Readonly<CatalogFitSnapshot>;
     updatedPresetIds: readonly string[];
-    updatedFailedIds: readonly string[];
+    updatedFailures: readonly CatalogFitFailure[];
     revision: string;
   }>,
 ): CatalogFitSnapshot {
-  const { previousSnapshot, updatedPresetIds, updatedFailedIds, revision } =
+  const { previousSnapshot, updatedPresetIds, updatedFailures, revision } =
     options;
   const updatedSet = new Set(updatedPresetIds);
-  const retainedFailures = previousSnapshot.failedIds.filter((fixtureId) => {
-    const presetId = fixtureId.split(":")[0] ?? "";
-    return !updatedSet.has(presetId);
-  });
-  const nextFailedIds = [
-    ...new Set([...retainedFailures, ...updatedFailedIds]),
+  const failedExamples = [
+    ...previousSnapshot.failedExamples.filter((failure) => {
+      return !updatedSet.has(failure.presetId);
+    }),
+    ...updatedFailures,
   ];
+  const nextFailedIds = failedExamples.map((failure) => {
+    return failure.id;
+  });
   return {
     revision,
     total: previousSnapshot.total,
@@ -83,6 +88,7 @@ export function buildIncrementalCatalogSnapshot(
     pending: 0,
     failed: nextFailedIds.length,
     failedIds: nextFailedIds,
+    failedExamples,
     isComplete: true,
   };
 }

@@ -42,6 +42,7 @@ const IDLE_SNAPSHOT: CatalogFitSnapshot = {
   pending: 0,
   failed: 0,
   failedIds: [],
+  failedExamples: [],
   isComplete: true,
 };
 
@@ -110,13 +111,14 @@ function _tryIncrementalSnapshot(
     excludeLegacyScriptStressFixtures: true,
     contracts,
   });
-  const updatedFailedIds = fixtures.flatMap((fixture) => {
-    return fixture.check() ? [] : [fixture.id];
+  const updatedFailures = fixtures.flatMap(({ check, ...fixture }) => {
+    const issues = check().slice(0, 3);
+    return issues.length ? [{ ...fixture, issues }] : [];
   });
   return buildIncrementalCatalogSnapshot({
     previousSnapshot: completed.snapshot,
     updatedPresetIds: changedIds,
-    updatedFailedIds,
+    updatedFailures,
     revision: revisionInfo.revision,
   });
 }

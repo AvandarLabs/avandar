@@ -80,7 +80,10 @@ function _getThemeSavePolicy(
     return {
       canSave: true,
       hasFitWarning: true,
-      warningMessage: `Text won't fit in ${totalFailures} built-in ${noun}. You can still save this theme, but affected animations cannot preview or export until you adjust the highlighted font or text settings.`,
+      warningMessage:
+        options.currentItemFitIssues.length === 0
+          ? `The examples below don't fit. ${totalFailures} built-in ${noun} affected. You can still save this theme, but affected animations cannot preview or export until you adjust the font or text settings.`
+          : `Text won't fit in ${totalFailures} built-in ${noun}. You can still save this theme, but affected animations cannot preview or export until you adjust the highlighted font or text settings.`,
     };
   }
   return { canSave: true, hasFitWarning: false };

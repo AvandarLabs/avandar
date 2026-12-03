@@ -1,6 +1,7 @@
 import { objectEntries } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../stock/registry/stockContracts";
+import { STOCK_CATALOG } from "../../stock/stockEntry";
 import { ThemeDrafts, type ThemeDraft } from "../ThemeDrafts/ThemeDrafts";
 import { hasUnsupportedLegacyStressScript } from "./hasUnsupportedLegacyStressScript";
 import type { StockRequest } from "../../stock/contracts/StockContract.types";
@@ -45,7 +46,13 @@ function _makeFixtureCheck(
     options;
   return {
     id: `${presetId}:${fixtureId}`,
-    label: `${presetId} (${fixtureId})`,
+    presetId,
+    fixtureId,
+    label: `${
+      STOCK_CATALOG.find((preset) => {
+        return preset.id === presetId;
+      })?.name ?? presetId
+    } (${fixtureId})`,
     check: () => {
       const snapshot = ThemeDrafts.toSnapshot({
         library,
@@ -66,7 +73,7 @@ function _makeFixtureCheck(
         item: presetId,
         overrideIds: [presetId],
       });
-      return report.ok;
+      return report.issues.slice(0, 3);
     },
   };
 }

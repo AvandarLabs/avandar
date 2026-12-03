@@ -97,6 +97,22 @@ test("line-overlap on JetBrains Mono proposes verified line-spacing and compact-
     evaluateDraft,
   });
 
+  const catalogFixes = createProposedFitFixesFromIssues({
+    library,
+    themeId: "figtree-studio",
+    draft,
+    scope: { kind: "theme" },
+    issues: initialReport.issues,
+    evaluationExampleCount: 1,
+    evaluateDraft: (candidateDraft) => {
+      const result = evaluateDraft(candidateDraft);
+      return { ok: result.ok, issueCount: result.ok ? 0 : 1 };
+    },
+  });
+  assert.equal(catalogFixes[0].isVerifiedFix, true);
+  assert.match(catalogFixes[0].description, /Fixes all 1 failing example\./);
+  assert.equal(evaluateDraft(catalogFixes[0].draft).ok, true);
+
   assert.ok(fixes.length >= 2 && fixes.length <= 3);
   assert.match(fixes[0].title, /line spacing|line height/i);
   assert.equal(fixes[0].isVerifiedFix, true);
@@ -372,10 +388,26 @@ test("getChangedOverrideItemIds detects only items whose override changed", () =
       pending: 0,
       failed: 2,
       failedIds: ["network-graph:default", "decision-fork:dense"],
+      failedExamples: [
+        {
+          id: "network-graph:default",
+          presetId: "network-graph",
+          fixtureId: "default",
+          label: "Network Graph (default)",
+          issues: [],
+        },
+        {
+          id: "decision-fork:dense",
+          presetId: "decision-fork",
+          fixtureId: "dense",
+          label: "Decision Fork (dense)",
+          issues: [],
+        },
+      ],
       isComplete: true,
     },
     updatedPresetIds: ["network-graph"],
-    updatedFailedIds: [],
+    updatedFailures: [],
     revision: "rev-2",
   });
   assert.equal(merged.revision, "rev-2");

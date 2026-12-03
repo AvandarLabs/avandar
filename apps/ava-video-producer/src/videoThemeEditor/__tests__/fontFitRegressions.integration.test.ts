@@ -209,7 +209,7 @@ test("makeCatalogFitFixturesFromContracts emits defaultInput plus every declared
   stockContracts["decision-fork"].fixtures.forEach((declared) => {
     assert.ok(ids.includes(`decision-fork:${declared.id}`));
   });
-  assert.equal(fixtures[0].check(), true);
+  assert.deepEqual(fixtures[0].check(), []);
 });
 
 test("makeCatalogFitFixturesFromContracts excludes legacy CJK, emoji, and Greek stress fixtures when requested", () => {
