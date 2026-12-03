@@ -73,6 +73,10 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: { getAllDatasetsWithColumns: getAllDatasetsMock } };
 });
 
+vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
+  return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
+});
+
 vi.mock(
   "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/agentPageNameLoader",
   () => {

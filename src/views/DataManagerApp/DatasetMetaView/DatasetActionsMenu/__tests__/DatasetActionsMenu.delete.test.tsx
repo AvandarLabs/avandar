@@ -7,12 +7,15 @@ import {
   resetDatasetActionsMenuPermissionState,
 } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/__tests__/DatasetActionsMenu.fixtures";
 import { DatasetActionsMenu } from "@/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu";
+import type { RoleLevel } from "$/models/Permissions/Permissions";
 
 const { navigateMock, notifyErrorMock, permissionState } = vi.hoisted(() => {
   return {
     navigateMock: vi.fn(),
     notifyErrorMock: vi.fn(),
     permissionState: {
+      resourceRole: "admin" as RoleLevel | undefined,
+      isLoadingResourceRole: false,
       canEditDictionaries: true,
       canViewDictionaries: true,
       canEditDataset: true,
@@ -32,6 +35,28 @@ const { navigateMock, notifyErrorMock, permissionState } = vi.hoisted(() => {
     },
   };
 });
+
+vi.mock("@/hooks/permissions/useResourceRole/useResourceRole", () => {
+  return {
+    useResourceRole: () => {
+      return [
+        permissionState.resourceRole,
+        permissionState.isLoadingResourceRole,
+      ] as const;
+    },
+  };
+});
+
+vi.mock(
+  "@/components/permissions/ShareResourceModal/ShareResourceModal",
+  () => {
+    return {
+      ShareResourceModal: () => {
+        return null;
+      },
+    };
+  },
+);
 
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: notifyErrorMock, notifySuccess: vi.fn() };

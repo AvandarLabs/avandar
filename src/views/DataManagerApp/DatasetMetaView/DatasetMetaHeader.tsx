@@ -6,15 +6,15 @@ import { useEffect, useState } from "react";
 import { AppViewHeader } from "@/components/layouts/AppView/AppViewHeader/AppViewHeader";
 import { useDatasetSourceLabels } from "@/hooks/datasets/useDatasetSourceLabels";
 import { DatasetMetaHeaderActions } from "@/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions";
+import { DatasetSyncStatusPill } from "@/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetSourceRecord } from "@/views/DataManagerApp/DatasetMetaView/DatasetSourceRail";
+import type { DatasetCloudSyncControl } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 import type { DatasetMetaResult } from "@/views/DataManagerApp/DatasetMetaView/useDatasetMetaData";
 import type { ReactNode } from "react";
 
 type Props = {
   dataset: Dataset.T;
-  source: DatasetSourceRecord | undefined;
-  canToggleOfflineOnly: boolean;
+  cloudSync: DatasetCloudSyncControl | undefined;
   datasetMeta: DatasetMetaResult | undefined;
   isLoadingDatasetMeta: boolean;
   numColumns: number | undefined;
@@ -56,58 +56,68 @@ function useHeaderFacts(
   ];
 }
 
-function useEditableDatasetName(
-  dataset: Dataset.T,
-): readonly [string, (value: string) => void] {
+function useEditableDatasetName(dataset: Dataset.T) {
+  const { t } = useLingui();
   const [datasetName, setDatasetName] = useState(dataset.name);
   useEffect(() => {
     setDatasetName(dataset.name);
   }, [dataset.id, dataset.name]);
-  return [datasetName, setDatasetName];
+
+  const trimmedLength = datasetName.trim().length;
+  return {
+    datasetName,
+    setDatasetName,
+    isSaveDisabled: trimmedLength < 2,
+    nameError:
+      trimmedLength > 0 && trimmedLength < 2
+        ? t`Dataset name must be at least 2 characters.`
+        : undefined,
+    onCancel: () => {
+      setDatasetName(dataset.name);
+    },
+  };
 }
 
 /**
- * Header band of `DatasetMetaView`: editable title, identity facts, sharing
- * status, offline toggle, share button, and dataset actions menu.
+ * Header band of `DatasetMetaView`: editable title, sync status pill,
+ * identity facts, sharing status, and dataset actions menu.
  */
 export function DatasetMetaHeader(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { dataset } = props;
-  const [datasetName, setDatasetName] = useEditableDatasetName(dataset);
+  const editableName = useEditableDatasetName(dataset);
   const headerFacts = useHeaderFacts(props);
-  const nameError =
-    datasetName.trim().length > 0 && datasetName.trim().length < 2
-      ? t`Dataset name must be at least 2 characters.`
-      : undefined;
 
   return (
     <AppViewHeader
       title={
         <EditableDisplayText
           name={t`dataset name`}
-          value={datasetName}
-          onChange={setDatasetName}
+          value={editableName.datasetName}
+          onChange={editableName.setDatasetName}
           onSave={props.onSaveName}
-          onCancel={() => {
-            setDatasetName(dataset.name);
-          }}
+          onCancel={editableName.onCancel}
           isSaving={props.isUpdatePending}
-          isSaveDisabled={datasetName.trim().length < 2}
+          isSaveDisabled={editableName.isSaveDisabled}
           minRows={1}
           maxRows={2}
-          error={nameError}
+          error={editableName.nameError}
           emptyDisplayText={t`Untitled dataset`}
           displayTextProps={{ fz: "inherit", fw: "inherit", m: 0 }}
           fz="inherit"
           fw="inherit"
         />
       }
+      titleAccessory={
+        props.cloudSync ? (
+          <DatasetSyncStatusPill status={props.cloudSync.status} />
+        ) : undefined
+      }
       facts={headerFacts}
       actions={
         <DatasetMetaHeaderActions
           dataset={dataset}
-          source={props.source}
-          canToggleOfflineOnly={props.canToggleOfflineOnly}
+          cloudSync={props.cloudSync}
         />
       }
     />

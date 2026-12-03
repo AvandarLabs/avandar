@@ -1,8 +1,11 @@
 import { Model } from "@avandar/models";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { RoleLevel } from "$/models/Permissions/Permissions";
 
 /** Shared mutable mock state read by `DatasetActionsMenu` test suites. */
 export type MenuPermissionState = {
+  resourceRole: RoleLevel | undefined;
+  isLoadingResourceRole: boolean;
   canEditDictionaries: boolean;
   canViewDictionaries: boolean;
   canEditDataset: boolean;
@@ -22,6 +25,8 @@ export type MenuPermissionState = {
 /** Creates default mock state for `DatasetActionsMenu` tests. */
 export function createDatasetActionsMenuPermissionState(): MenuPermissionState {
   return {
+    resourceRole: "admin",
+    isLoadingResourceRole: false,
     canEditDictionaries: true,
     canViewDictionaries: true,
     canEditDataset: true,

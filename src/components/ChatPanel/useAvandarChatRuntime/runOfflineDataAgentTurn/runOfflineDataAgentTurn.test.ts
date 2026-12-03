@@ -86,6 +86,10 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   };
 });
 
+vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
+  return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
+});
+
 function _createTurnOptions(
   overrides: Partial<DataAgentTurnOptions> = {},
 ): DataAgentTurnOptions {
@@ -257,7 +261,7 @@ describe("runOfflineDataAgentTurn", () => {
 
   it("sends a plain question on an empty Data Explorer with no page block", async () => {
     await runOfflineDataAgentTurn(
-      _createTurnOptions({ chatGeneration: 9 }),
+      _createTurnOptions({ chatGeneration: 12 }),
       _onPage({ app: "data-explorer", explorer: { resultColumns: [] } }),
     );
 

@@ -114,11 +114,6 @@ msgstr "移除欄位"
 msgid "Dashboard name"
 msgstr "儀表板名稱"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This will allow the dataset to be stored online so it can be accessed in "
-"other devices."
-msgstr "這將允許資料集在線儲存，以便在其他設備上訪問。"
-
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
@@ -492,10 +487,6 @@ msgstr "選取 {0}"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "A query result's rows, only when you run one of its tools on that result"
 msgstr "查詢結果的資料列，僅在您對該結果執行其中一項工具時"
-
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Allow online syncing"
-msgstr "允許在線同步"
 
 #: src/lib/plugins/PluginErrorBoundary/PluginErrorBoundary.tsx
 msgid "Something went wrong in this plugin. Close this panel and try again."
@@ -992,7 +983,7 @@ msgid "Showing {shownText} of {countText}. Download the full list as CSV from "
 "the map."
 msgstr "顯示 {shownText}，共 {countText}。請從地圖下載完整清單（CSV）。"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/DatasetParseStatusIndicator.tsx
 msgid "Unknown error"
 msgstr "未知錯誤"
@@ -1259,6 +1250,10 @@ msgstr "您新增至代碼清單的值缺少來源值或目標值。"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Broken"
 msgstr "損壞"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Stored online so teammates and other devices can open it."
+msgstr "已儲存至線上，團隊成員和其他裝置都能開啟。"
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Portrait"
@@ -2856,6 +2851,10 @@ msgstr "暴露結束時間"
 msgid "Kind and values"
 msgstr "類型和值"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "Sync dataset online?"
+msgstr "要同步至線上嗎？"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListFields.tsx
 msgid "Prints the layer's features as a table after the map."
 msgstr "在地圖後方以表格列印圖層的圖徵。"
@@ -2893,6 +2892,10 @@ msgstr "數據摘要"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
 msgid "This dashboard is no longer available."
 msgstr "此儀表板已無法使用。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Syncing online…"
+msgstr "正在同步至線上…"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Add a member or a user group to grant access. Use General access above "
@@ -3023,6 +3026,10 @@ msgstr "{distinctCount, plural, one {# 個不同的值} other {# 個不同的值
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsTabPicker.tsx
 msgid "One dataset is one tab."
 msgstr "一個資料集就是一個分頁。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Removing the online copy so this dataset stays on this computer only."
+msgstr "正在移除線上副本，讓此資料集僅保留在這台電腦上。"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useExportMapping.ts
 msgid "{crosswalkName} mapping"
@@ -3518,6 +3525,11 @@ msgstr "比例尺"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "avg"
 msgstr "平均"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "Sync online"
+msgstr "同步至線上"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "Generating…"
@@ -4776,7 +4788,7 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryForm.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllConfirmDropdown.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryConfirmDropdown.tsx
@@ -4988,6 +5000,10 @@ msgstr "選擇資料集"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/InstallWizardPrimaryButton.tsx
 msgid "Done"
 msgstr "完成"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+msgid "Store online for your team and devices"
+msgstr "儲存至線上，供您的團隊和裝置使用"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From a database"
@@ -5596,6 +5612,10 @@ msgstr "複製"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogTable.tsx
 msgid "Outcome"
 msgstr "結果"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
+msgid "Manage who can view or edit"
+msgstr "管理檢視或編輯權限"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "No entry uses this code list."
@@ -7030,7 +7050,7 @@ msgstr "打開 {0}"
 msgid "No data label"
 msgstr "無資料標籤"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Dataset is now offline-only"
 msgstr "資料集現在僅限離線使用"
 
@@ -7637,6 +7657,10 @@ msgstr "已偵測到 {0}"
 msgid "Delete this workspace"
 msgstr "刪除此工作區"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Uploading this dataset so it is available online."
+msgstr "正在上傳此資料集，讓它可在線上使用。"
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Edit {name}"
 msgstr "編輯 {name}"
@@ -8027,7 +8051,7 @@ msgstr "此 Excel 工作表中只有一個工作表。"
 msgid "Linked"
 msgstr "已連結"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Make dataset offline-only?"
 msgstr "將資料集設為離線專用？"
 
@@ -9220,6 +9244,12 @@ msgstr "重新連結您的 Google 帳戶，然後再試一次。"
 msgid "Direction"
 msgstr "方向"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "This dataset will no longer be stored online and can only be accessed as "
+"long as it is on this computer. Nobody on your team will be able to "
+"access this data. This is recommended only for very sensitive data."
+msgstr "此資料集將不再儲存至線上，只有在這台電腦上時才能存取。團隊中的任何人都無法存取這些資料。僅建議對非常敏感的資料使用此選項。"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A fixed value"
@@ -9391,6 +9421,10 @@ msgstr "轉換"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "X 軸標籤"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Offline-only"
+msgstr "僅限離線"
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is reserved. Try adding a word to it."
@@ -9823,10 +9857,6 @@ msgstr "描述"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
 msgid "Choose where the records come from"
 msgstr "選擇記錄來源"
-
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Allow syncing"
-msgstr "允許同步"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary.ts
 msgid "Unique per row"
@@ -10473,7 +10503,7 @@ msgstr "排序方向"
 msgid "Display name"
 msgstr "顯示名稱"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Dataset is now synced online"
 msgstr "資料集現在已在線同步"
 
@@ -11188,6 +11218,11 @@ msgstr "時間範圍"
 msgid "Status not changed"
 msgstr "狀態未變更"
 
+#. placeholder {0}: dataset.name
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
+msgid "Share “{0}”"
+msgstr "分享「{0}」"
+
 #: src/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint.tsx
 msgid "This dataset is large, so we applied a 100-row limit. You can change it "
 "anytime."
@@ -11331,10 +11366,6 @@ msgstr "正在檢查欄位類型"
 msgid "Mark done"
 msgstr "標記為完成"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset is offline-only. Click to allow online syncing."
-msgstr "此資料集僅限離線使用。點擊以允許在線同步。"
-
 #: src/components/ChatPanel/ClarificationCard/DiscoveryBody/DiscoveryLoadingBody.tsx
 msgid "Checking your data…"
 msgstr "正在檢查您的資料…"
@@ -11393,6 +11424,10 @@ msgid "This dashboard is published to your workspace. Only people you have "
 "given access can open the link below."
 msgstr "此儀表板已發布至您的工作區。只有您授予存取權限的人員才能開啟下方連結。"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Synced online"
+msgstr "已同步至線上"
+
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Review before sending"
 msgstr "發送前檢查"
@@ -11434,6 +11469,11 @@ msgstr "資料集名稱"
 #: src/views/DashboardApp/DashboardShareModal/CopyShareUrlButton.tsx
 msgid "Copy share link"
 msgstr "複製分享連結"
+
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "This will store the dataset online so teammates and other devices can "
+"open it."
+msgstr "此操作會將資料集儲存至線上，讓團隊成員和其他裝置都能開啟。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "This fill is a suggestion. Accept it, change it, or reject it."
@@ -11502,7 +11542,8 @@ msgstr "在您再次啟用前，所有成員都無法使用其功能。"
 msgid "Powered by Geoapify"
 msgstr "由 Geoapify 提供"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Make offline-only"
 msgstr "設為僅限離線"
 
@@ -11980,6 +12021,10 @@ msgstr "主題"
 msgid "Create a dictionary from this dataset"
 msgstr "從此資料集建立字典"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+msgid "Keep on this computer only"
+msgstr "僅保留在這台電腦上"
+
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterTargetPicker.tsx
 msgid "Pick a point layer"
 msgstr "選擇點圖層"
@@ -12343,13 +12388,6 @@ msgstr "每個欄位都會維持原樣。您的字典會與資料一併附加，
 msgid "Name for {columnLabel}"
 msgstr "{columnLabel} 的名稱"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset will no longer be stored online and can only be accessed as "
-"long as it is on your personal computer. Nobody on your team will be "
-"able to access this data. This is recommended only for very sensitive "
-"data."
-msgstr "此數據集將不再在線存儲，僅能在您的個人電腦上訪問。您的團隊中的任何人都無法訪問此數據。這僅建議用於非常敏感的數據。"
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "{entryName} · {codeListText} · from {dictionaryName}"
 msgstr "{entryName} · {codeListText} · 來自 {dictionaryName}"
@@ -12532,6 +12570,10 @@ msgstr "必填"
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCard.tsx
 msgid "No numeric columns available to add to this series."
 msgstr "沒有可添加到此系列的數值欄位。"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Making offline-only…"
+msgstr "正在設為僅限離線…"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/useVizConfigSchemas.ts
 msgid "You haven't chosen a name column"
@@ -13174,10 +13216,6 @@ msgstr "側邊欄"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}：此指令無法使用"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset is synced online. Click to make offline-only."
-msgstr "此資料集已同步至線上。點擊以使其僅限離線使用。"
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Published Date"
 msgstr "發布日期"
@@ -13280,6 +13318,11 @@ msgstr "連線時發生未預期的錯誤。"
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributesBlock.tsx
 msgid "Add field"
 msgstr "新增欄位"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Stored only on this computer. Teammates and other devices cannot open "
+"it."
+msgstr "僅儲存在這台電腦上。團隊成員和其他裝置無法開啟。"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide subtitle"
@@ -13468,7 +13511,7 @@ msgstr "表單不支援 DISTINCT。"
 msgid "Source data"
 msgstr "來源資料"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Unable to make dataset offline-only"
 msgstr "無法將資料集設為僅限離線使用"
 
@@ -14698,10 +14741,6 @@ msgstr "使用者"
 msgid "Entry name"
 msgstr "項目名稱"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Sync online?"
-msgstr "同步到線上？"
-
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"
 msgstr "中立失敗"
@@ -15342,6 +15381,7 @@ msgstr "核准"
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton.tsx
 #: src/views/DashboardApp/DashboardShareModal/DashboardShareButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share"
 msgstr "分享"
 

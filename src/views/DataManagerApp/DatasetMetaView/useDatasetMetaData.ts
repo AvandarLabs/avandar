@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
@@ -12,10 +13,15 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { useColumnsSectionMeta } from "@/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/useColumnsSectionMeta";
 import { toColumnsInTableOrder } from "@/views/DataManagerApp/DatasetMetaView/toColumnsInTableOrder/toColumnsInTableOrder";
+import { useDatasetCloudSync } from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { LinkedDataset } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
 import type { DatasetSourceRecord } from "@/views/DataManagerApp/DatasetMetaView/DatasetSourceRail";
+import type {
+  CloudSyncableDatasetSource,
+  DatasetCloudSyncControl,
+} from "@/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync";
 
 /** Row count and column summary from `DatasetQueryClient`. */
 export type DatasetMetaResult = NonNullable<
@@ -45,7 +51,7 @@ export type DatasetMetaData = {
     source: DatasetSourceRecord | undefined;
     columns: DatasetColumn.T[] | undefined;
   };
-  canToggleOfflineOnly: boolean;
+  cloudSync: DatasetCloudSyncControl | undefined;
   numColumns: number | undefined;
   columnsSectionMeta: string | undefined;
   updateDataset: ReturnType<typeof DatasetClient.useUpdate>[0];
@@ -66,17 +72,12 @@ function _buildDateColumnNames(
   );
 }
 
-function _canToggleOfflineOnly(
-  sourceType: Dataset.T["sourceType"],
+function _getCloudSyncSource(
   source: DatasetSourceRecord | undefined,
-): boolean {
-  return (
-    source !== undefined &&
-    "isInCloudStorage" in source &&
-    (sourceType === "csv_file" ||
-      sourceType === "xlsx_file" ||
-      sourceType === "pdf_file")
-  );
+): CloudSyncableDatasetSource | undefined {
+  return source !== undefined && DatasetSource.canBeOfflineOnly(source)
+    ? source
+    : undefined;
 }
 
 function useDatasetMetaQueries(dataset: Dataset.T) {
@@ -100,10 +101,12 @@ function useDatasetMetaQueries(dataset: Dataset.T) {
       workspaceId: workspace.id,
       useQueryOptions: META_QUERY_OPTIONS,
     });
+  const source =
+    !isLoadingSourceDataset && sourceDataset ? sourceDataset : undefined;
 
   return {
-    source:
-      !isLoadingSourceDataset && sourceDataset ? sourceDataset : undefined,
+    source,
+    cloudSyncSource: _getCloudSyncSource(source),
     previewData,
     isLoadingPreviewData,
     unorderedDatasetColumns,
@@ -145,6 +148,7 @@ export function useDatasetMetaData(dataset: Dataset.T): DatasetMetaData {
   const datasetWithColumnsAndSource = useMemo(() => {
     return { ...dataset, source: queries.source, columns: datasetColumns };
   }, [dataset, datasetColumns, queries.source]);
+  const cloudSync = useDatasetCloudSync(queries.cloudSyncSource);
   const dateColumnNames = useMemo(() => {
     return _buildDateColumnNames(datasetColumns);
   }, [datasetColumns]);
@@ -167,10 +171,7 @@ export function useDatasetMetaData(dataset: Dataset.T): DatasetMetaData {
     datasetMeta: queries.datasetMeta,
     isLoadingDatasetMeta: queries.isLoadingDatasetMeta,
     datasetWithColumnsAndSource,
-    canToggleOfflineOnly: _canToggleOfflineOnly(
-      dataset.sourceType,
-      queries.source,
-    ),
+    cloudSync,
     numColumns,
     columnsSectionMeta,
     updateDataset,

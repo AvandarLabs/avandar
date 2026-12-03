@@ -12,13 +12,32 @@ function shareDialog(page: Page): Locator {
 }
 
 /**
- * Opens the share modal from the dataset meta page and waits for the Add
- * people/groups/tags combobox.
+ * Opens the share modal from a dataset, dashboard, or map view and waits for
+ * the Add people/groups/tags combobox. Datasets place Share inside the
+ * "More dataset actions" menu; dashboards and maps expose a top-level button.
  */
 export async function openShareModal(page: Page): Promise<void> {
+  const moreActionsButton = page.getByRole("button", {
+    name: "More dataset actions",
+  });
   const shareButton = page.getByRole("button", { name: "Share" });
-  await expect(shareButton).toBeEnabled({ timeout: LONG_WAIT });
-  await shareButton.click();
+  await expect(moreActionsButton.or(shareButton)).toBeVisible({
+    timeout: LONG_WAIT,
+  });
+
+  if (await moreActionsButton.isVisible()) {
+    await moreActionsButton.click();
+    const shareMenuItem = page.getByRole("menuitem", { name: /^Share\b/ });
+    await expect(shareMenuItem).toBeVisible({ timeout: MEDIUM_WAIT });
+    await expect(shareMenuItem).not.toHaveAttribute("aria-disabled", "true", {
+      timeout: LONG_WAIT,
+    });
+    await shareMenuItem.click();
+  } else {
+    await expect(shareButton).toBeEnabled({ timeout: LONG_WAIT });
+    await shareButton.click();
+  }
+
   await expect(
     shareDialog(page).getByRole("combobox", {
       name: "Add people or user groups",

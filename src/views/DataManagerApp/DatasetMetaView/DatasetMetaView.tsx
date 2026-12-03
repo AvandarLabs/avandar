@@ -66,8 +66,7 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
     <AppView>
       <DatasetMetaHeader
         dataset={dataset}
-        source={data.datasetWithColumnsAndSource.source}
-        canToggleOfflineOnly={data.canToggleOfflineOnly}
+        cloudSync={data.cloudSync}
         datasetMeta={data.datasetMeta}
         isLoadingDatasetMeta={data.isLoadingDatasetMeta}
         numColumns={data.numColumns}
