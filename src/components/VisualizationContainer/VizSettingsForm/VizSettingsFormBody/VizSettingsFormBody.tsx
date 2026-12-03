@@ -35,25 +35,21 @@ type Props = {
  * Plugin charts use `PluginVizSettingsForm`, drawn from their manifest.
  * Table configs render no subform.
  */
-export function VizSettingsFormBody(props: Props): JSX.Element | null {
-  const {
-    columns,
-    data,
-    vizConfig,
-    onVizConfigChange,
-    layout = "stacked",
-  } = props;
-  return match(vizConfig)
+export function VizSettingsFormBody(
+  props: Readonly<Props>,
+): JSX.Element | null {
+  const layout = props.layout ?? "stacked";
+  return match(props.vizConfig)
     .with({ vizType: "table" }, () => {
       return null;
     })
     .with({ vizType: P.union("bar", "line", "area", "radar") }, (config) => {
       return (
         <SeriesAwareVizForm
-          fields={columns}
+          fields={props.columns}
           config={config}
           layout={layout}
-          onConfigChange={onVizConfigChange}
+          onConfigChange={props.onVizConfigChange}
         />
       );
     })
@@ -62,11 +58,11 @@ export function VizSettingsFormBody(props: Props): JSX.Element | null {
       (config) => {
         return (
           <CustomChartSettingsForm
-            columns={columns}
-            data={data}
+            columns={props.columns}
+            data={props.data}
             vizConfig={config}
             layout={layout}
-            onVizConfigChange={onVizConfigChange}
+            onVizConfigChange={props.onVizConfigChange}
           />
         );
       },
@@ -74,10 +70,10 @@ export function VizSettingsFormBody(props: Props): JSX.Element | null {
     .with({ vizType: "plugin" }, (config) => {
       return (
         <PluginVizSettingsForm
-          fields={columns}
+          fields={props.columns}
           config={config}
           layout={layout}
-          onConfigChange={onVizConfigChange}
+          onConfigChange={props.onVizConfigChange}
         />
       );
     })

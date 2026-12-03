@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 
 type Props = {
   placeholder: string | undefined;
@@ -22,14 +22,14 @@ function _onTextareaEnter(
   }
 }
 
-/** Collects a free-form answer for a clarification request. */
-export function FreeTextBody({
-  placeholder,
-  onSubmit,
-}: Readonly<Props>): React.ReactNode {
+function useFreeTextAnswer(onSubmit: (text: string) => void): {
+  value: string;
+  setValue: (value: string) => void;
+  reference: RefObject<HTMLTextAreaElement | null>;
+  onSubmitAnswer: () => void;
+} {
   const [value, setValue] = useState("");
   const reference = useRef<HTMLTextAreaElement>(null);
-  const { t } = useLingui();
 
   useEffect(function focusAnswerInput() {
     reference.current?.focus();
@@ -42,11 +42,21 @@ export function FreeTextBody({
     }
   };
 
+  return { value, setValue, reference, onSubmitAnswer };
+}
+
+/** Collects a free-form answer for a clarification request. */
+export function FreeTextBody(props: Readonly<Props>): React.ReactNode {
+  const { value, setValue, reference, onSubmitAnswer } = useFreeTextAnswer(
+    props.onSubmit,
+  );
+  const { t } = useLingui();
+
   return (
     <Stack gap="xs">
       <Textarea
         ref={reference}
-        placeholder={placeholder ?? t`Type your answer...`}
+        placeholder={props.placeholder ?? t`Type your answer...`}
         autosize
         minRows={1}
         maxRows={4}
