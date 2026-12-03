@@ -67,3 +67,18 @@ test("visible shapes clear earlier text", () => {
   );
   assert.equal(collector.toReport("r").ok, false);
 });
+
+test("obstacle opt-in inside a hidden scope keeps shapes invisible", () => {
+  const collector = createTextFitCollector({ item: "demo" });
+  _render(
+    "figtree-studio",
+    <>
+      {label}
+      <TextFitVisible isVisible={false}>
+        <TextFitObstacles>{obstacle}</TextFitObstacles>
+      </TextFitVisible>
+    </>,
+    collector,
+  );
+  assert.equal(collector.toReport("r").ok, true);
+});

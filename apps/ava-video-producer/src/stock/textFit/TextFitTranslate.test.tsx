@@ -41,18 +41,40 @@ const obstacle = (
 );
 test("translated obstacles clear text at their translated position", () => {
   const collector = createTextFitCollector({ item: "demo" });
+  const boxes: Array<{
+    xMin: number;
+    xMax: number;
+    yMin: number;
+    yMax: number;
+  }> = [];
+  const recording = {
+    ...collector,
+    withObstacles: () => {
+      const scoped = collector.withObstacles();
+      return {
+        ...scoped,
+        reportObstacle: (box: (typeof boxes)[number]) => {
+          boxes.push(box);
+          scoped.reportObstacle(box);
+        },
+      };
+    },
+  };
   _render(
     "figtree-studio",
     <>
       {label}
       <TextFitObstacles>
-        <TextFitTranslate x={100} y={0}>
-          <TextFitObstacle box={{ xMin: 0, xMax: 200, yMin: 70, yMax: 110 }} />
+        <TextFitTranslate x={300} y={0}>
+          <TextFitObstacle
+            box={{ xMin: -200, xMax: -100, yMin: 70, yMax: 110 }}
+          />
         </TextFitTranslate>
       </TextFitObstacles>
     </>,
-    collector,
+    recording,
   );
+  assert.deepEqual(boxes, [{ xMin: 100, xMax: 200, yMin: 70, yMax: 110 }]);
   assert.equal(collector.toReport("r").ok, false);
 });
 test("translated text clears obstacles at its translated position", () => {
@@ -66,6 +88,25 @@ test("translated text clears obstacles at its translated position", () => {
         </Text>
       </TextFitTranslate>
       <TextFitObstacles>{obstacle}</TextFitObstacles>
+    </>,
+    collector,
+  );
+  assert.equal(collector.toReport("r").ok, false);
+});
+
+test("obstacle opt-in inside a translation preserves the shifted position", () => {
+  const collector = createTextFitCollector({ item: "demo" });
+  _render(
+    "figtree-studio",
+    <>
+      {label}
+      <TextFitTranslate x={300} y={0}>
+        <TextFitObstacles>
+          <TextFitObstacle
+            box={{ xMin: -200, xMax: -100, yMin: 70, yMax: 110 }}
+          />
+        </TextFitObstacles>
+      </TextFitTranslate>
     </>,
     collector,
   );

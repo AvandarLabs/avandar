@@ -3,7 +3,20 @@ import {
   TextFitCollectorContext,
   useTextFitCollector,
 } from "./TextFitCollectorContext";
+import type { TextFitCollector } from "./textFit.types";
 import type { ReactNode } from "react";
+
+function _createHiddenCollector(parent: TextFitCollector): TextFitCollector {
+  return {
+    ...parent,
+    reportObstacle: () => {
+      return undefined;
+    },
+    withObstacles: () => {
+      return _createHiddenCollector(parent.withObstacles());
+    },
+  };
+}
 
 /**
  * Tells the text-fit collector whether the shapes inside are visible at this
@@ -16,9 +29,7 @@ export function TextFitVisible({
 }: Readonly<{ isVisible: boolean; children: ReactNode }>): ReactNode {
   const parent = useTextFitCollector();
   const scoped = useMemo(() => {
-    return parent && !isVisible
-      ? { ...parent, reportObstacle: () => undefined }
-      : parent;
+    return parent && !isVisible ? _createHiddenCollector(parent) : parent;
   }, [parent, isVisible]);
   return (
     <TextFitCollectorContext.Provider value={scoped}>
