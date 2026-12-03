@@ -12,10 +12,8 @@ type Props = {
 };
 
 /** Renders the parcel's number inside its box, in the parcel's coordinates. */
-export function CargoParcelOrdinal({
-  tokens,
-  parcelIndex,
-}: Readonly<Props>): ReactNode {
+export function CargoParcelOrdinal(props: Readonly<Props>): ReactNode {
+  const { tokens, parcelIndex } = props;
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
   const fit = getCargoOrdinalFit(theme, parcelIndex);

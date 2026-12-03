@@ -15,12 +15,8 @@ type Props = { input: Input; index: number; frame: number; accent: string };
  * A token number and destination letter make each named team's assignment
  * explicit.
  */
-export function CoordinationTeamCopy({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function CoordinationTeamCopy(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const team = input.teams[index],

@@ -21,17 +21,18 @@ type Props = {
 /**
  * Stable literal-spacing fork lines share pure measured layout with preflight.
  */
-export function ForkLabel({
-  text,
-  x,
-  y,
-  role = "choice",
-  size,
-  width = 168,
-  fill,
-  slotId,
-  fit,
-}: Readonly<Props>): ReactNode {
+export function ForkLabel(props: Readonly<Props>): ReactNode {
+  const {
+    text,
+    x,
+    y,
+    role = "choice",
+    size,
+    width = 168,
+    fill,
+    slotId,
+    fit,
+  } = props;
   const roleStyle = GraphicThemeHooks.useGraphicTokens().text.graphic[role];
   const fontSize = size ?? roleStyle.fontSize;
   const { lineGap } = GraphicThemeHooks.useGraphicProps({

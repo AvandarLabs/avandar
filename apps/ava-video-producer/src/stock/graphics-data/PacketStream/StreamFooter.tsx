@@ -10,6 +10,16 @@ import type { ReactNode } from "react";
 
 type Props = Drawing;
 
+const _produce = getStockDisplayCopyFromDescriptor({
+  descriptor: LEGACY_DISPLAY_COPY["packet-stream"].produce,
+});
+const _transport = getStockDisplayCopyFromDescriptor({
+  descriptor: LEGACY_DISPLAY_COPY["packet-stream"].transport,
+});
+const _receive = getStockDisplayCopyFromDescriptor({
+  descriptor: LEGACY_DISPLAY_COPY["packet-stream"].receive,
+});
+
 /** Renders the stream footer layer for PacketStream. */
 export function StreamFooter(props: Readonly<Props>): ReactNode {
   const [produce, transport, receive] = getPacketStreamFooterSlots(
@@ -29,9 +39,7 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         y={produce.y}
         fit={getFitFromSlot(produce)}
       >
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["packet-stream"].produce,
-        })}
+        {_produce}
       </Text>
       <Text
         role="meta"
@@ -40,9 +48,7 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         anchor="middle"
         fit={getFitFromSlot(transport)}
       >
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["packet-stream"].transport,
-        })}
+        {_transport}
       </Text>
       <Text
         role="meta"
@@ -51,9 +57,7 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         anchor="end"
         fit={getFitFromSlot(receive)}
       >
-        {getStockDisplayCopyFromDescriptor({
-          descriptor: LEGACY_DISPLAY_COPY["packet-stream"].receive,
-        })}
+        {_receive}
       </Text>
     </>
   );

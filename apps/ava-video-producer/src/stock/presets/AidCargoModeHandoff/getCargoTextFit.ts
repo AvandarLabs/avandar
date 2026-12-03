@@ -60,17 +60,7 @@ export const CARGO_SYMBOL_BOXES: Readonly<
 };
 
 /** A numeral drawn in raw SVG attributes, as the parcel legend and token do. */
-export function getCargoRawSlot({
-  theme,
-  slotId,
-  fieldPath,
-  roleName,
-  text,
-  x,
-  y,
-  anchor,
-  fit,
-}: Readonly<{
+type CargoRawSlotOptions = Readonly<{
   theme: ResolvedVideoTheme;
   slotId: string;
   fieldPath: ReadonlyArray<string | number>;
@@ -80,7 +70,13 @@ export function getCargoRawSlot({
   y: number;
   anchor: "start" | "middle";
   fit?: TextFitHint;
-}>): SingleLineTextSlot {
+}>;
+
+export function getCargoRawSlot(
+  options: CargoRawSlotOptions,
+): SingleLineTextSlot {
+  const { theme, slotId, fieldPath, roleName, text, x, y, anchor, fit } =
+    options;
   const selected = theme.semantic.text.graphic[roleName];
   const role: ResolvedTypeStyle = {
     ...selected,
