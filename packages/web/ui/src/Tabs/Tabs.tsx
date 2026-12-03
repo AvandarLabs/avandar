@@ -1,5 +1,5 @@
 import { Tabs as MantineTabs } from "@mantine/core";
-import { TabsList } from "./TabsList";
+import { TabsList } from "./TabsList/TabsList";
 import { TabsPanels } from "./TabsPanels";
 import { useTabItemRefs } from "./useTabItemRefs";
 import type { TabHeaderRenderer } from "./TabsHeaderItem";
@@ -132,7 +132,11 @@ export function Tabs<TabId extends string>({
         renderTabHeader={renderTabHeader}
         isFloating={indicatorVariant === "floating"}
         isSmall={size === "sm"}
-        tabsClassNames={tabsClassNames}
+        listClassName={
+          typeof tabsClassNames === "function"
+            ? undefined
+            : tabsClassNames?.list
+        }
         listRightSection={listRightSection}
         withActiveIndicator={withActiveIndicator}
         indicatorRemountKey={indicatorRemountKey}

@@ -24,12 +24,22 @@ type Props = {
   withControls?: boolean;
 };
 
-function TruncationHarness(props: Readonly<Props>): JSX.Element {
-  const text = props.text ?? "label";
+function useTruncationHarnessState(options: {
+  measureKey: number;
+  text: string;
+  singleDep: boolean;
+  withControls: boolean;
+}): {
+  isTruncated: boolean;
+  setRef: (element: HTMLDivElement | null) => void;
+  showTarget: boolean;
+  onRemeasure: () => void;
+  onHide: () => void;
+} {
   const [internalKey, setInternalKey] = useState(0);
   const [showTarget, setShowTarget] = useState(true);
-  const activeKey = props.withControls ? internalKey : (props.measureKey ?? 0);
-  const hookDeps = props.singleDep ? activeKey : [activeKey, text];
+  const activeKey = options.withControls ? internalKey : options.measureKey;
+  const hookDeps = options.singleDep ? activeKey : [activeKey, options.text];
   const [setRef, isTruncated] = useCheckTruncatedText<HTMLDivElement>(hookDeps);
   const onRemeasure = (): void => {
     setInternalKey((previous) => {
@@ -39,6 +49,17 @@ function TruncationHarness(props: Readonly<Props>): JSX.Element {
   const onHide = (): void => {
     setShowTarget(false);
   };
+  return { isTruncated, setRef, showTarget, onRemeasure, onHide };
+}
+
+function TruncationHarness({
+  measureKey = 0,
+  text = "label",
+  singleDep = false,
+  withControls = false,
+}: Readonly<Props>): JSX.Element {
+  const { isTruncated, setRef, showTarget, onRemeasure, onHide } =
+    useTruncationHarnessState({ measureKey, text, singleDep, withControls });
 
   return (
     <>
@@ -55,7 +76,7 @@ function TruncationHarness(props: Readonly<Props>): JSX.Element {
           {text}
         </div>
       ) : null}
-      {props.withControls ? (
+      {withControls ? (
         <>
           <button type="button" onClick={onRemeasure}>
             remeasure

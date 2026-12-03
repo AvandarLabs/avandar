@@ -1,7 +1,7 @@
 import { getHotkeyHandler } from "@mantine/hooks";
 import { useForm } from "@ui/hooks/useForm/useForm";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import type { FormEvent, KeyboardEventHandler, RefObject } from "react";
 
 type SingleInputForm = {
@@ -23,10 +23,13 @@ type UseTextareaFormParams = {
   ) => void;
 };
 
-type UseTextareaFormReturn = {
+/** State, refs, and handlers shared across `TextareaForm` sub-components. */
+export type UseTextareaFormReturn = {
+  formId: string;
   form: ReturnType<typeof useForm<SingleInputForm>>;
   formRef: RefObject<HTMLFormElement | null>;
   onFormSubmit: (event?: FormEvent<HTMLFormElement>) => void;
+  onFieldSubmit: (() => void) | undefined;
   onTextareaKeyDown: KeyboardEventHandler<HTMLTextAreaElement>;
 };
 
@@ -54,11 +57,32 @@ function _validateTextareaValue(
   return null;
 }
 
+function _buildTextareaKeyDownHandler(options: {
+  asField?: boolean;
+  onFormSubmit: () => void;
+  formRef: RefObject<HTMLFormElement | null>;
+}): KeyboardEventHandler<HTMLTextAreaElement> {
+  return getHotkeyHandler([
+    [
+      "mod+Enter",
+      (event) => {
+        event.preventDefault();
+        if (options.asField) {
+          options.onFormSubmit();
+        } else {
+          options.formRef.current?.requestSubmit();
+        }
+      },
+    ],
+  ]);
+}
+
 /** Manages validation, submission, and hotkeys for `TextareaForm`. */
 export function useTextareaForm(
   params: UseTextareaFormParams,
 ): UseTextareaFormReturn {
   const i18n = useI18nMessages();
+  const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const form = useForm<SingleInputForm>({
     mode: "uncontrolled",
@@ -76,19 +100,24 @@ export function useTextareaForm(
     params.onSubmit?.(value, event);
   });
 
-  const onTextareaKeyDown = getHotkeyHandler([
-    [
-      "mod+Enter",
-      (event) => {
-        event.preventDefault();
-        if (params.asField) {
-          onFormSubmit();
-        } else {
-          formRef.current?.requestSubmit();
-        }
-      },
-    ],
-  ]);
+  const onTextareaKeyDown = _buildTextareaKeyDownHandler({
+    asField: params.asField,
+    onFormSubmit,
+    formRef,
+  });
 
-  return { form, formRef, onFormSubmit, onTextareaKeyDown };
+  const onFieldSubmit = params.asField
+    ? () => {
+        onFormSubmit();
+      }
+    : undefined;
+
+  return {
+    formId,
+    form,
+    formRef,
+    onFormSubmit,
+    onFieldSubmit,
+    onTextareaKeyDown,
+  };
 }

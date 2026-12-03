@@ -1,7 +1,8 @@
 import { isEmail } from "@mantine/form";
 import { useForm } from "@ui/hooks/useForm/useForm";
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
-import type { ReactNode } from "react";
+import type { InputTextFormActions } from "./InputTextFormActions";
+import type { ComponentProps, ReactNode } from "react";
 
 type SingleInputForm = {
   value: string;
@@ -15,6 +16,17 @@ type UseInputTextFormParams = {
   hideLabel?: boolean;
   label?: string;
   type?: "email" | "text";
+  showSubmitButton?: boolean;
+  showCancelButton?: boolean;
+  submitButtonLabel?: string;
+  cancelButtonLabel?: string;
+  isSubmitting?: boolean;
+  onCancel?: () => void;
+};
+
+type UseInputTextFormReturn = {
+  form: ReturnType<typeof useForm<SingleInputForm>>;
+  actionsProps: ComponentProps<typeof InputTextFormActions>;
 };
 
 function _validateInputTextValue(
@@ -38,12 +50,32 @@ function _validateInputTextValue(
   return null;
 }
 
-/** Creates the validated Mantine form instance for `InputTextForm`. */
+function _buildInputTextActionsProps(
+  params: Readonly<UseInputTextFormParams>,
+  isValid: boolean,
+  i18n: ReturnType<typeof useI18nMessages>,
+): ComponentProps<typeof InputTextFormActions> {
+  const showSubmitButton = params.showSubmitButton ?? true;
+  const isSubmitting = params.isSubmitting ?? false;
+  const validateOnChange = params.validateOnChange ?? false;
+  return {
+    showSubmitButton,
+    showCancelButton: params.showCancelButton ?? false,
+    submitLabel: params.submitButtonLabel ?? i18n.submit,
+    cancelLabel: params.cancelButtonLabel ?? i18n.cancel,
+    isSubmitting,
+    isSubmitDisabled:
+      showSubmitButton && (isSubmitting || (validateOnChange && !isValid)),
+    onCancel: params.onCancel,
+  };
+}
+
+/** Creates the validated form and action button props for `InputTextForm`. */
 export function useInputTextForm(
-  params: UseInputTextFormParams,
-): ReturnType<typeof useForm<SingleInputForm>> {
+  params: Readonly<UseInputTextFormParams>,
+): UseInputTextFormReturn {
   const i18n = useI18nMessages();
-  return useForm<SingleInputForm>({
+  const form = useForm<SingleInputForm>({
     mode: "uncontrolled",
     initialValues: { value: params.defaultValue },
     validateInputOnBlur: params.validateOnBlur ?? false,
@@ -54,4 +86,9 @@ export function useInputTextForm(
       },
     },
   });
+
+  return {
+    form,
+    actionsProps: _buildInputTextActionsProps(params, form.isValid(), i18n),
+  };
 }

@@ -1,52 +1,74 @@
+import { getIsMacPlatform } from "@avandar/browser-utils";
 import { Button, Text } from "@mantine/core";
+import { useI18nMessages } from "@ui/i18n/useI18nMessages";
+import type { UseTextareaFormReturn } from "./useTextareaForm";
 
 type Props = {
-  formId: string;
-  asField: boolean;
-  showSubmitButton: boolean;
-  showCancelButton: boolean;
-  submitLabel: string;
-  cancelLabel: string;
-  shortcutText: string;
-  isSubmitting: boolean;
-  isSubmitDisabled: boolean;
-  onFieldSubmit: () => void;
+  validateOnChange: boolean;
+  formState: UseTextareaFormReturn;
+  showSubmitButton?: boolean;
+  showCancelButton?: boolean;
+  submitButtonLabel?: string;
+  cancelButtonLabel?: string;
+  isSubmitting?: boolean;
+  disabledUntilDirty?: boolean;
   onCancel?: () => void;
 };
 
+function _getIsTextareaSubmitDisabled(options: {
+  showSubmitButton: boolean;
+  isSubmitting: boolean;
+  validateOnChange: boolean;
+  disabledUntilDirty: boolean;
+  form: UseTextareaFormReturn["form"];
+}): boolean {
+  return (
+    options.showSubmitButton &&
+    (options.isSubmitting ||
+      (options.validateOnChange && !options.form.isValid()) ||
+      (options.disabledUntilDirty && !options.form.isDirty()))
+  );
+}
+
 /** Submit and cancel action buttons for `TextareaForm`. */
 export function TextareaFormActions({
-  formId,
-  asField,
-  showSubmitButton,
-  showCancelButton,
-  submitLabel,
-  cancelLabel,
-  shortcutText,
-  isSubmitting,
-  isSubmitDisabled,
-  onFieldSubmit,
+  validateOnChange,
+  formState,
+  showSubmitButton = true,
+  showCancelButton = false,
+  submitButtonLabel,
+  cancelButtonLabel,
+  isSubmitting = false,
+  disabledUntilDirty = false,
   onCancel,
-}: Props): JSX.Element {
+}: Readonly<Props>): JSX.Element {
+  const i18n = useI18nMessages();
+  const isSubmitDisabled = _getIsTextareaSubmitDisabled({
+    showSubmitButton,
+    isSubmitting,
+    validateOnChange,
+    disabledUntilDirty,
+    form: formState.form,
+  });
   return (
     <>
       {showSubmitButton ? (
         <Button
           type="submit"
-          form={formId}
+          form={formState.formId}
           loading={isSubmitting}
-          onClick={asField ? onFieldSubmit : undefined}
+          onClick={formState.onFieldSubmit}
           disabled={isSubmitDisabled}
         >
-          {submitLabel}
+          {submitButtonLabel ?? i18n.submit}
           <Text ml="xxs" span size="xs" c="white">
-            {shortcutText}
+            {getIsMacPlatform() ? "⌘↵" : "Ctrl↵"}
           </Text>
         </Button>
       ) : null}
       {showCancelButton ? (
         <Button variant="default" onClick={onCancel}>
-          {cancelLabel}
+          {cancelButtonLabel ?? i18n.cancel}
         </Button>
       ) : null}
     </>

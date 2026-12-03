@@ -1,5 +1,4 @@
 import { Group, TextInput } from "@mantine/core";
-import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 import { InputTextFormActions } from "./InputTextFormActions";
 import { useInputTextForm } from "./useInputTextForm";
 
@@ -51,39 +50,39 @@ type Props = {
  * If you're using multiple fields, use Mantine's `useForm` hook instead of
  * multiple XField components.
  */
-export function InputTextForm(props: Readonly<Props>): JSX.Element {
-  const i18n = useI18nMessages();
-  const form = useInputTextForm(props);
-  const showSubmitButton = props.showSubmitButton ?? true;
-  const isSubmitting = props.isSubmitting ?? false;
-  const isSubmitDisabled =
-    showSubmitButton &&
-    (isSubmitting || (Boolean(props.validateOnChange) && !form.isValid()));
+export function InputTextForm({
+  required = false,
+  placeholder,
+  inputWidth,
+  label,
+  hideLabel = false,
+  onSubmit,
+  onCancel,
+  ...formOptions
+}: Readonly<Props>): JSX.Element {
+  const { form, actionsProps } = useInputTextForm({
+    ...formOptions,
+    hideLabel,
+    label,
+    onCancel,
+  });
 
   return (
     <form
       onSubmit={form.onSubmit(({ value }) => {
-        props.onSubmit?.(value);
+        onSubmit?.(value);
       })}
     >
       <Group gap="xs" align="start" wrap="wrap">
         <TextInput
           key={form.key("value")}
           {...form.getInputProps("value")}
-          required={props.required ?? false}
-          label={props.hideLabel ? undefined : props.label}
-          placeholder={props.placeholder}
-          style={{ width: props.inputWidth }}
+          required={required}
+          label={hideLabel ? undefined : label}
+          placeholder={placeholder}
+          style={{ width: inputWidth }}
         />
-        <InputTextFormActions
-          showSubmitButton={showSubmitButton}
-          showCancelButton={props.showCancelButton ?? false}
-          submitLabel={props.submitButtonLabel ?? i18n.submit}
-          cancelLabel={props.cancelButtonLabel ?? i18n.cancel}
-          isSubmitting={isSubmitting}
-          isSubmitDisabled={isSubmitDisabled}
-          onCancel={props.onCancel}
-        />
+        <InputTextFormActions {...actionsProps} />
       </Group>
     </form>
   );

@@ -1,6 +1,6 @@
 import { useI18nMessages } from "@ui/i18n/useI18nMessages";
 import { EditableDisplayTextEditor } from "./EditableDisplayTextEditor/EditableDisplayTextEditor";
-import { EditableDisplayTextView } from "./EditableDisplayTextView";
+import { EditableDisplayTextView } from "./EditableDisplayTextView/EditableDisplayTextView";
 import { useEditableDisplayText } from "./useEditableDisplayText";
 import type { EditableDisplayTextProps as Props } from "./EditableDisplayText.types";
 
