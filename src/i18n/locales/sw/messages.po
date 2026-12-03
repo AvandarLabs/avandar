@@ -117,12 +117,6 @@ msgstr "Ondoa sehemu"
 msgid "Dashboard name"
 msgstr "Jina la dashibodi"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This will allow the dataset to be stored online so it can be accessed in "
-"other devices."
-msgstr "Hii itaruhusu dataset kuhifadhiwa mtandaoni ili iweze kufikiwa kwenye "
-"vifaa vingine."
-
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
@@ -521,10 +515,6 @@ msgstr "Chagua {0}"
 msgid "A query result's rows, only when you run one of its tools on that result"
 msgstr "Safu za matokeo ya hoja, pale tu unapoendesha mojawapo ya zana zake "
 "kwenye matokeo hayo"
-
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Allow online syncing"
-msgstr "Ruhusu usawazishaji mtandaoni"
 
 #: src/lib/plugins/PluginErrorBoundary/PluginErrorBoundary.tsx
 msgid "Something went wrong in this plugin. Close this panel and try again."
@@ -1036,7 +1026,7 @@ msgid "Showing {shownText} of {countText}. Download the full list as CSV from "
 msgstr "Inaonyesha {shownText} kati ya {countText}. Pakua orodha kamili kama "
 "CSV kutoka kwenye ramani."
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/DatasetParseStatusIndicator.tsx
 msgid "Unknown error"
 msgstr "Kosa lisilojulikana"
@@ -1316,6 +1306,11 @@ msgstr "Thamani uliyoongeza kwenye orodha ya misimbo haina thamani chanzo au "
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRow.tsx
 msgid "Broken"
 msgstr "Imeharibika"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Stored online so teammates and other devices can open it."
+msgstr "Imehifadhiwa mtandaoni ili washiriki wa timu na vifaa vingine waweze "
+"kuifungua."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Portrait"
@@ -2986,6 +2981,10 @@ msgstr "Kukabiliwa kunaisha"
 msgid "Kind and values"
 msgstr "Aina na thamani"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "Sync dataset online?"
+msgstr "Usawazishe mkusanyiko wa data mtandaoni?"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListFields.tsx
 msgid "Prints the layer's features as a table after the map."
 msgstr "Huchapisha vipengele vya safu kama jedwali baada ya ramani."
@@ -3023,6 +3022,10 @@ msgstr "Muhtasari wa Data"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
 msgid "This dashboard is no longer available."
 msgstr "Dashibodi hii haipatikani tena."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Syncing online…"
+msgstr "Inasawazisha mtandaoni…"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Add a member or a user group to grant access. Use General access above "
@@ -3162,6 +3165,11 @@ msgstr "{distinctCount, plural, one {# thamani tofauti} other {# thamani "
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsImportView.tsx
 msgid "One dataset is one tab."
 msgstr "Kila seti ya data ni kichupo kimoja."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Removing the online copy so this dataset stays on this computer only."
+msgstr "Inaondoa nakala ya mtandaoni ili mkusanyiko huu wa data ubaki kwenye "
+"kompyuta hii pekee."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useExportMapping.ts
 msgid "{crosswalkName} mapping"
@@ -3670,6 +3678,11 @@ msgstr "Mstari wa kipimo"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "avg"
 msgstr "avg"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "Sync online"
+msgstr "Sawazisha mtandaoni"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "Generating…"
@@ -4989,7 +5002,7 @@ msgstr "Usaidizi wa jiometri bado unapakuliwa. Hii inaweza kuchukua muda kwa "
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 #: src/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllButton.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryButton.tsx
@@ -5212,6 +5225,10 @@ msgstr "Chagua dataset"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/InstallWizardFooter.tsx
 msgid "Done"
 msgstr "Imekamilika"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+msgid "Store online for your team and devices"
+msgstr "Hifadhi mtandaoni kwa ajili ya timu na vifaa vyako"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From a database"
@@ -5850,6 +5867,10 @@ msgstr "Rudufu"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Outcome"
 msgstr "Matokeo"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
+msgid "Manage who can view or edit"
+msgstr "Dhibiti watakaoiona au kuihariri"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.tsx
 msgid "No entry uses this code list."
@@ -7337,7 +7358,7 @@ msgstr "Fungua {0}"
 msgid "No data label"
 msgstr "Lebo ya kutokuwa na data"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Dataset is now offline-only"
 msgstr "Seti ya data sasa ni ya mtandaoni pekee"
 
@@ -7968,6 +7989,10 @@ msgstr "{0} imegunduliwa"
 msgid "Delete this workspace"
 msgstr "Futa workspace hii"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Uploading this dataset so it is available online."
+msgstr "Inapakia mkusanyiko huu wa data ili upatikane mtandaoni."
+
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "Edit {name}"
 msgstr "Hariri {name}"
@@ -8380,7 +8405,7 @@ msgstr "Kuna karatasi moja tu katika karatasi hii ya excel."
 msgid "Linked"
 msgstr "Imeunganishwa"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Make dataset offline-only?"
 msgstr "Fanya dataset iwe ya mtandaoni pekee?"
 
@@ -9611,6 +9636,15 @@ msgstr "Unganisha tena akaunti yako ya Google kisha ujaribu tena."
 msgid "Direction"
 msgstr "Mwelekeo"
 
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "This dataset will no longer be stored online and can only be accessed as "
+"long as it is on this computer. Nobody on your team will be able to "
+"access this data. This is recommended only for very sensitive data."
+msgstr "Mkusanyiko huu wa data hautahifadhiwa tena mtandaoni na utaweza "
+"kufikiwa tu mradi uwe kwenye kompyuta hii. Hakuna mtu kwenye timu yako "
+"atakayeweza kufikia data hii. Hili linapendekezwa tu kwa data nyeti "
+"sana."
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillKindControl.tsx
 msgid "A fixed value"
@@ -9788,6 +9822,10 @@ msgstr "Geuza"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "Lebo ya mhimili wa X"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Offline-only"
+msgstr "Nje ya mtandao pekee"
 
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is reserved. Try adding a word to it."
@@ -10235,10 +10273,6 @@ msgstr "Eleza"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotPanel/DataSlotSourceSelect.tsx
 msgid "Choose where the records come from"
 msgstr "Chagua rekodi zinatoka wapi"
-
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Allow syncing"
-msgstr "Ruhusu usawazishaji"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useValuesSeenSummary.ts
 msgid "Unique per row"
@@ -10905,7 +10939,7 @@ msgstr "Mwelekeo wa kupanga"
 msgid "Display name"
 msgstr "Jina la kuonyesha"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Dataset is now synced online"
 msgstr "Dataset sasa imeunganishwa mtandaoni"
 
@@ -11651,6 +11685,11 @@ msgstr "Kipindi cha muda"
 msgid "Status not changed"
 msgstr "Hali haijabadilishwa"
 
+#. placeholder {0}: dataset.name
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
+msgid "Share “{0}”"
+msgstr "Shiriki “{0}”"
+
 #: src/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint.tsx
 msgid "This dataset is large, so we applied a 100-row limit. You can change it "
 "anytime."
@@ -11806,11 +11845,6 @@ msgstr "Inakagua aina za safu wima"
 msgid "Mark done"
 msgstr "Weka kuwa imekamilika"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset is offline-only. Click to allow online syncing."
-msgstr "Seti hii ya data ni ya mtandaoni pekee. Bonyeza kuruhusu usawazishaji "
-"mtandaoni."
-
 #: src/components/ChatPanel/ClarificationCard/DiscoveryBody/DiscoveryLoadingBody.tsx
 msgid "Checking your data…"
 msgstr "Inaangalia data yako…"
@@ -11871,6 +11905,10 @@ msgid "This dashboard is published to your workspace. Only people you have "
 msgstr "Dashibodi hii imechapishwa kwenye workspace yako. Ni watu uliowapa "
 "ufikiaji pekee wanaoweza kufungua kiungo kilicho hapa chini."
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Synced online"
+msgstr "Imesawazishwa mtandaoni"
+
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Review before sending"
 msgstr "Kagua kabla ya kutuma"
@@ -11914,6 +11952,12 @@ msgstr "Jina la Seti ya Data"
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
 msgid "Copy share link"
 msgstr "Nakili kiungo cha kushiriki"
+
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
+msgid "This will store the dataset online so teammates and other devices can "
+"open it."
+msgstr "Hii itahifadhi mkusanyiko wa data mtandaoni ili washiriki wa timu na "
+"vifaa vingine waweze kuufungua."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "This fill is a suggestion. Accept it, change it, or reject it."
@@ -11983,7 +12027,8 @@ msgstr "Vipengele vyake vitatoweka kwa kila mwanachama hadi uiwashe tena."
 msgid "Powered by Geoapify"
 msgstr "Inaendeshwa na Geoapify"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Make offline-only"
 msgstr "Fanya kuwa ya mtandaoni pekee"
 
@@ -12491,6 +12536,10 @@ msgstr "Mada"
 msgid "Create a dictionary from this dataset"
 msgstr "Unda kamusi kutoka kwenye seti hii ya data"
 
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
+msgid "Keep on this computer only"
+msgstr "Hifadhi kwenye kompyuta hii pekee"
+
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterStep.tsx
 msgid "Pick a point layer"
 msgstr "Chagua tabaka la pointi"
@@ -12864,15 +12913,6 @@ msgstr "Inaacha kila safu jinsi ilivyo kabisa. Kamusi zako zimeambatishwa kando 
 msgid "Name for {columnLabel}"
 msgstr "Jina la {columnLabel}"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset will no longer be stored online and can only be accessed as "
-"long as it is on your personal computer. Nobody on your team will be "
-"able to access this data. This is recommended only for very sensitive "
-"data."
-msgstr "Seti hii ya data haitahifadhiwa mtandaoni tena na inaweza kufikiwa tu "
-"ikiwa iko kwenye kompyuta yako binafsi. Hakuna mtu kwenye timu yako "
-"ataweza kufikia data hii. Hii inapendekezwa tu kwa data nyeti sana."
-
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectTable.tsx
 msgid "{entryName} · {codeListText} · from {dictionaryName}"
 msgstr "{entryName} · {codeListText} · kutoka {dictionaryName}"
@@ -13064,6 +13104,10 @@ msgstr "Lazima"
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCard.tsx
 msgid "No numeric columns available to add to this series."
 msgstr "Hakuna safu za nambari zinazopatikana kuongezwa kwenye mfululizo huu."
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Making offline-only…"
+msgstr "Inawekwa kuwa ya nje ya mtandao pekee…"
 
 #: src/components/VisualizationContainer/UiVizConfigRenderer/UiVizConfigRenderer.tsx
 msgid "You haven't chosen a name column"
@@ -13722,11 +13766,6 @@ msgstr "Upau wa kando"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}: amri hii haipatikani"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "This dataset is synced online. Click to make offline-only."
-msgstr "Hii dataset imeunganishwa mtandaoni. Bonyeza kufanya iwe ya mtandaoni "
-"pekee."
-
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Published Date"
 msgstr "Tarehe ya kuchapishwa"
@@ -13832,6 +13871,12 @@ msgstr "Hitilafu isiyotarajiwa imetokea wakati wa kuunganisha."
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock.tsx
 msgid "Add field"
 msgstr "Ongeza sehemu"
+
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
+msgid "Stored only on this computer. Teammates and other devices cannot open "
+"it."
+msgstr "Imehifadhiwa kwenye kompyuta hii pekee. Washiriki wa timu na vifaa "
+"vingine hawawezi kuufungua."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide subtitle"
@@ -14028,7 +14073,7 @@ msgstr "DISTINCT haitumiki katika fomu."
 msgid "Source data"
 msgstr "Data ya chanzo"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Unable to make dataset offline-only"
 msgstr "Haiwezekani kufanya dataset iwe ya mtandaoni pekee"
 
@@ -15308,10 +15353,6 @@ msgstr "Inatumiwa na"
 msgid "Entry name"
 msgstr "Jina la ingizo"
 
-#: src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx
-msgid "Sync online?"
-msgstr "Sawa na mtandaoni?"
-
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"
 msgstr "Kushindwa kwa kawaida"
@@ -15972,6 +16013,7 @@ msgstr "Idhinisha"
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton.tsx
 #: src/views/DashboardApp/DashboardShareModal/DashboardShareButton.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share"
 msgstr "Shiriki"
 
