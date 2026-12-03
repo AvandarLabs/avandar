@@ -2706,7 +2706,7 @@ msgstr "Rekebisha haya kabla ya kuhifadhi"
 msgid "Already in this crosswalk"
 msgstr "Tayari iko kwenye crosswalk hii"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "One standard deviation around the mean"
 msgstr "Kiwango kimoja cha kawaida karibu na wastani"
 
@@ -11263,7 +11263,7 @@ msgstr "Kutoka {dictionaryName} › {entryName}. Thamani zilibadilishwa kuwa hiz
 msgid "Update now"
 msgstr "Sasisha sasa"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "Kati"
 

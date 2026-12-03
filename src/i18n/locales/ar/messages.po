@@ -2666,7 +2666,7 @@ msgstr "أصلح هذه المشكلات قبل الحفظ"
 msgid "Already in this crosswalk"
 msgstr "موجود بالفعل في جدول المطابقة هذا"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "One standard deviation around the mean"
 msgstr "انحراف معياري واحد حول المتوسط"
 
@@ -11116,7 +11116,7 @@ msgstr "من {dictionaryName} › {entryName}. تم تحويل القيم إلى
 msgid "Update now"
 msgstr "التحديث الآن"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "المتوسط"
 

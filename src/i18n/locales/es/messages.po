@@ -2722,7 +2722,7 @@ msgstr "Corrija estos problemas antes de guardar"
 msgid "Already in this crosswalk"
 msgstr "Ya está en esta tabla de correspondencias"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "One standard deviation around the mean"
 msgstr "Una desviación estándar alrededor de la media"
 
@@ -11313,7 +11313,7 @@ msgstr "De {dictionaryName} › {entryName}. Los valores se convirtieron en esto
 msgid "Update now"
 msgstr "Actualizar ahora"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "Promedio"
 

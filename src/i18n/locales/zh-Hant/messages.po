@@ -2590,7 +2590,7 @@ msgstr "請在儲存前修正這些問題"
 msgid "Already in this crosswalk"
 msgstr "已在此交叉對照表中"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "One standard deviation around the mean"
 msgstr "均值周圍的一個標準差"
 
@@ -10807,7 +10807,7 @@ msgstr "來自 {dictionaryName} › {entryName}。值已轉換為這些來源值
 msgid "Update now"
 msgstr "立即更新"
 
-#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar.tsx
+#: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "平均值"
 
