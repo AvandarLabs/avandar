@@ -28,6 +28,8 @@ export class Counter {
 }
 
 // Expected
+export type Counter = { increment: () => number };
+
 export function createCounter(): Counter {
   let count = 0;
   return {
@@ -47,8 +49,8 @@ export function createCounter(): Counter {
 - **Write a `create*` factory.** When the class holds private state, return a
   plain object from a `create{Type}` function, with the state in its closure.
 - **Extend `Error`.** When the class represents a failure, extend `Error` or
-  another `*Error` class; it is then not reported (and `error-class-suffix`
-  checks its name).
+  another `*Error` class. It is then not reported, and `error-class-suffix`
+  checks its name.
 - **Keep it with a reasoned disable.** When a real constraint needs a class
   that no encoded exception covers, keep it and name the constraint.
 
@@ -62,7 +64,7 @@ export function createCounter(): Counter {
   (`import { Component } from "react"`) or as the root of a member chain
   (`import * as React from "react"` with `extends React.Component`). The
   binding is resolved through scope, so a local variable that shadows the
-  import does not count. Only `import` declarations count; `import x =
+  import does not count. Only `import` declarations count. `import x =
   require(...)` and `import x = Namespace.Member` do not.
 - **Ambient classes.** `declare class`, classes in `.d.ts`, `.d.mts` and
   `.d.cts` files, and classes inside a `declare module`, `declare global` or
@@ -85,16 +87,12 @@ absolute (`/`) sources are always first-party. Entries match by prefix:
   `@ui/x`, but not `@uiw/react-codemirror`.
 
 Without the option, the entries are `@/`, `$/` and `@avandar/`. The option
-replaces them rather than adding to them. The root `.oxlintrc.json` lists the
-repo's path aliases and workspace scopes: `scripts/`, `seed/`, `$/`, `@/`,
-`@sbfn`, `@etl`, `@clients`, `@logger`, `@models`, `@modules`, `@utils`,
-`@ui`, `@hooks`, `@query-hooks`, `@browser-utils`, `@plugin-manifest`,
-`@plugin-sdk`, `@plugin-ui`, `@product-assets`, `@ava-cli`,
-`@fanout-server`, `@pipeline-server`, `@pipelines`, `@avandar/` and
-`virtual:ava-plugin-index`. When a new path alias is added to a
-`tsconfig.json` or a bundler config, add it to that list too; otherwise a
-class extending a class imported through it is treated as third-party and
-skipped.
+replaces them rather than adding to them. The root `.oxlintrc.json` sets it
+on the `avandar/class-declarations` entry to the repo's path aliases and
+workspace scopes, and that entry is the source of truth for the list. When a
+new path alias is added to a `tsconfig.json` or a bundler config, add it to
+that list too. Otherwise a class extending a class imported through the alias
+is treated as third-party and skipped.
 
 ## Reasoned disables
 
@@ -108,10 +106,4 @@ the global `HTMLElement`, or when identity semantics need one, such as an
 export class ReportChart extends HTMLElement {
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```ts
-/* oxlint-disable-next-line avandar/class-declarations --
-   The worker pool checks instances with `instanceof` across modules */
-export class PoolTask {
-```
+A reason can continue on the next line of a `/* */` directive.

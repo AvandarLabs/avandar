@@ -76,10 +76,4 @@ Put the reason on the line before the function:
 export function parseToken(input: string): Token {
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```ts
-/* oxlint-disable-next-line avandar/function-length --
-   Hot path measured faster inline in the CSV benchmark */
-export function scanCells(input: string): Cell[] {
-```
+A reason can continue on the next line of a `/* */` directive.

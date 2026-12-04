@@ -67,10 +67,4 @@ name must differ from its binding because a library or tool reads that name:
 const onReady = function readyCallback(): void {
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```ts
-/* oxlint-disable-next-line func-style --
-   The profiler groups samples by this function's own name */
-const sampler = function cpuSampler(): void {
-```
+A reason can continue on the next line of a `/* */` directive.

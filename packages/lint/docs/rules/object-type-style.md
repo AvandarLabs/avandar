@@ -65,21 +65,11 @@ interface that other interfaces extend to use the polymorphic `this` type:
 
 ```ts
 // oxlint-disable-next-line avandar/object-type-style -- Merged declaration
-export interface Registry {}
+export interface Registry {
+  version: number;
+}
 ```
 
-When the reason does not fit on one line, use the two-line block form. When
-one comment disables several rules, list them before the ` -- `:
-
-```ts
-/* oxlint-disable-next-line typescript/no-empty-object-type,
-   avandar/object-type-style --
-   Empty interface consumers augment by declaration merging */
-export interface Register {}
-```
-
-The codebase carries two such disables:
-`packages/shared/clients/src/Register.types.ts` (the empty `Register`
-interface consumers augment) and `packages/shared/modules/src/Mixin.types.ts`
-(`MixinTypeLambda`, whose extending interfaces use the polymorphic `this`
-type).
+A reason can continue on the next line of a `/* */` directive. To list every
+current disable of this rule, with its reason, run
+`git grep -A1 "avandar/object-type-style --"`.

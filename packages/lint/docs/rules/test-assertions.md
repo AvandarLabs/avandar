@@ -34,11 +34,15 @@ it("formats the epoch as an ISO string", () => {
   inside it, name the helper so the rule sees an assertion: a module-private
   `_expectRowsMatch()` or `_assertValid()`, or an exported
   `expectRowsMatch()`.
+- **Use `expectTypeOf` for type-level tests.** When the claim is about a
+  type, write it with Vitest's `expectTypeOf`, such as
+  `expectTypeOf<Rows>().toEqualTypeOf<readonly Row[]>()`. Its name matches
+  `expect*`, so the test is not reported.
 - **Assert that nothing throws.** When the claim is that a call succeeds,
   write it: `expect(() => run()).not.toThrow()`, or
   `await expect(run()).resolves.toBeUndefined()`.
 - **Delete the test.** When no assertion would turn it red for a behavioral
-  reason, it verifies nothing; remove it.
+  reason, it verifies nothing. Remove it.
 
 ## Not reported
 
@@ -58,22 +62,19 @@ assertion, so review still checks that part.
 
 ## Reasoned disables
 
-A reasoned disable is rarely right. One fits a test that proves its claim
-through the test framework itself, such as a type-level test checked by the
-compiler, when no assertion call would add meaning:
+A reasoned disable is rarely right. One fits a test whose assertion is a
+third-party call the name patterns cannot match, such as a fast-check
+property run with `fc.assert`, which throws when a generated case fails:
 
 ```ts
-// oxlint-disable-next-line vitest/expect-expect -- Compile-time type check
-it("accepts a readonly row list", () => {
+// oxlint-disable-next-line vitest/expect-expect -- fc.assert throws on failure
+it("round-trips every string through the codec", () => {
+  fc.assert(
+    fc.property(fc.string(), (text) => {
+      return decode(encode(text)) === text;
+    }),
+  );
+});
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```ts
-/* oxlint-disable-next-line vitest/expect-expect --
-   The type error under test is checked by `pnpm type-check`, not at runtime */
-it("rejects a missing workspace id", () => {
-```
-
-`avandar/require-disable-reason` lists this rule in its `ruleNames` option,
-so a disable without a reason is reported.
+A reason can continue on the next line of a `/* */` directive.

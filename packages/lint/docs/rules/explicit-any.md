@@ -59,13 +59,4 @@ fixture that must break a type on purpose:
 const malformedRow = { id: 1 } as any;
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```ts
-/* oxlint-disable-next-line typescript/no-explicit-any --
-   Matches every one-argument async function; parameters are contravariant */
-AnyFunctionWithSignature<[any], Promise<any>>
-```
-
-`avandar/require-disable-reason` lists this rule in its `ruleNames` option,
-so a disable without a reason is reported.
+A reason can continue on the next line of a `/* */` directive.

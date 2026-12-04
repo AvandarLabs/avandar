@@ -13,7 +13,7 @@ lines gets the first diagnostic. A file over 500 lines gets both. Neither
 offers a fix.
 
 ```text
-src/views/ReportView.tsx:401:1: error eslint(max-lines): File has too many
+src/views/ReportView.tsx:401:23: error eslint(max-lines): File has too many
 lines (401). help: Maximum allowed is 400.
 ```
 
@@ -51,9 +51,8 @@ Choose the split that gives each new file one reason to change.
 
 ## Not reported
 
-- Files the root configuration ignores, including every `*.gen.*` file,
-  `dist` output, compiled Lingui catalogs (`**/locales/**/messages.ts`) and
-  `shared/types/database.types.ts`.
+- Files matched by `ignorePatterns` in the root `.oxlintrc.json`, such as
+  generated `*.gen.*` files and build output.
 - File types outside the `**/*.{js,jsx,ts,tsx}` override.
 
 ## Reasoned disables
@@ -66,13 +65,7 @@ Disable the rule for the whole file, at its top:
 /* oxlint-disable max-lines -- One lookup table that tooling reads whole */
 ```
 
-When the reason does not fit on one line, continue it on the next line of the
-block comment:
-
-```ts
-/* oxlint-disable max-lines --
-   Hand-maintained country table that the importer reads as one unit */
-```
+A reason can continue on the next line of a `/* */` directive.
 
 Disabling `eslint-js/max-lines` needs the same kind of reason, and should be
 rarer still: a file past 500 lines almost always splits.

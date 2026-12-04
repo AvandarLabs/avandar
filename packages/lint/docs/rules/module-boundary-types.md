@@ -52,8 +52,7 @@ written type would repeat the whole literal. Disable it for the file when
 every export in the file shares the reason:
 
 ```ts
-/* oxlint-disable typescript/explicit-module-boundary-types --
-   Test JSON fixtures infer return types from `as const` payloads */
+/* oxlint-disable typescript/explicit-module-boundary-types -- Fixtures */
 ```
 
 For a single function, disable the next line:
@@ -63,5 +62,4 @@ For a single function, disable the next line:
 export function buildRows() {
 ```
 
-`avandar/require-disable-reason` lists this rule in its `ruleNames` option,
-so a disable without a reason is reported.
+A reason can continue on the next line of a `/* */` directive.

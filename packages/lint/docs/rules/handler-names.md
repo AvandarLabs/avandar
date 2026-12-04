@@ -75,10 +75,4 @@ by name, such as a function another tool looks up as `handleEvent`:
 const handleEvent = (): void => {
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```ts
-/* oxlint-disable-next-line avandar/handler-names --
-   The worker runtime calls the exported handleMessage function by name */
-export function handleMessage(event: MessageEvent): void {
-```
+A reason can continue on the next line of a `/* */` directive.

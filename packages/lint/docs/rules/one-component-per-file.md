@@ -7,10 +7,14 @@ components. It reports every component after the first in a file, naming it.
 It offers no fix.
 
 ```text
-src/components/Card.tsx:7:17: error react(no-multi-comp): Declare only one
-React component per file. Found: CardTitle help: Move this component to a
-separate file.
+src/components/Card.tsx:6:8: error react(no-multi-comp): Declare only one
+React component per file. Found: Card help: Move this component to a separate
+file.
 ```
+
+The report names whichever component comes second in the file. Move the
+subordinate component, which may not be the one named. In the example below
+the report names `Card`, but `CardTitle` is the one to move.
 
 ## Examples
 
@@ -71,13 +75,4 @@ separate it from the only test that uses it:
 function Probe(): React.JSX.Element {
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```tsx
-/* oxlint-disable-next-line react/no-multi-comp --
-   Probe components exist only to render this hook under test */
-function Probe(): React.JSX.Element {
-```
-
-`avandar/require-disable-reason` lists this rule in its `ruleNames` option,
-so a disable without a reason is reported.
+A reason can continue on the next line of a `/* */` directive.

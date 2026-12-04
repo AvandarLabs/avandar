@@ -80,10 +80,4 @@ matrix-math type or a formula that uses `n` for its sample size:
 type matrix = number[][];
 ```
 
-When the reason does not fit on one line, use the two-line block form:
-
-```ts
-/* oxlint-disable-next-line avandar/identifier-names --
-   Mirrors the sample-size symbol in the published variance formula */
-const n = samples.length;
-```
+A reason can continue on the next line of a `/* */` directive.

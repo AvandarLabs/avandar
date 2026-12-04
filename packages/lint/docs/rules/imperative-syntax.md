@@ -114,23 +114,7 @@ reason names it:
 for (let index = 0; index < text.length; index += 1) {
 ```
 
-When the reason does not fit on one line, use the two-line block form:
+A reason can continue on the next line of a `/* */` directive.
 
-```ts
-/* oxlint-disable-next-line avandar/collection-loops --
-   Breadth-first queue grows during the walk */
-for (const route of queue) {
-```
-
-The codebase carries 13 such disables:
-
-| Reason | Files |
-| --- | --- |
-| Breadth-first queue grows during the walk | `apps/ava-video-producer/src/stock/presets/ComputeCapacityConsolidation/findJobRoute.ts` |
-| Nested pair search exits at the first match | `src/workers/pdfSniff/assembleLabels/assembleLabels.ts` |
-| Lazy verdicts stop at the first pass | `scripts/ai-eval/grading/ResultChecks.ts` |
-| Character scan | `apps/ava-video-producer/src/videoTheme/VideoThemeHashes/VideoThemeHashes.ts`, `packages/shared/utils/src/encoding/base64ToUint8/base64ToUint8.ts`, `shared/agent/pageContext/agentBlockText.ts`, `shared/connectors/open-data/acquireOpenDataColumnTypeSample/acquireOpenDataColumnTypeSample.ts` |
-| `for...in` sees inherited enumerable keys and exits early | `packages/shared/utils/src/guards/isEmptyObject/isEmptyObject.ts` |
-| Live `for...in` semantics in a shared primitive | `packages/shared/utils/src/objects/objectFilter/objectFilter.ts`, `packages/shared/utils/src/objects/objectValuesMap/objectValuesMap.ts` |
-| Iterator semantics in a shared primitive | `packages/shared/utils/src/sets/makeSet/makeSet.ts`, `packages/shared/utils/src/maps/makeIdLookupMap/makeIdLookupMap.ts` |
-| Early exit over sparse-aware iteration | `src/lib/utils/arrays/areArrayContentsEqual/areArrayContentsEqual.ts` |
+To list every current disable of this rule, with its reason, run
+`git grep -A1 "avandar/collection-loops --"`.
