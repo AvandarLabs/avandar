@@ -327,3 +327,18 @@ test("bounded calculation caches evict the oldest input while retaining recent r
     { ok: true, value: TEXT_METRICS_LIMITS.cacheEntries },
   );
 });
+
+test("caches repeated text and style by font record identity", () => {
+  const font = { ...metric };
+  const otherFont = { ...metric };
+  let calculations = 0;
+  const calculate = (record: typeof font) =>
+    getCachedTextCalculation({
+      namespace: "font-record-identity-test",
+      input: { text: "example", style: { font: record, fontSize: 20 } },
+      calculate: () => ({ ok: true, value: ++calculations }),
+    });
+  assert.deepEqual(calculate(font), { ok: true, value: 1 });
+  assert.deepEqual(calculate(font), { ok: true, value: 1 });
+  assert.deepEqual(calculate(otherFont), { ok: true, value: 2 });
+});
