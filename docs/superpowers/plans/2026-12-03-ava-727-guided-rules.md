@@ -51,12 +51,12 @@ PR #342 already removed the existing violations. This plan turns the rules on.
 | avlint-ts-024 | `type` over `interface` | `avandar/object-type-style` | `.d.ts`/`.d.mts`/`.d.cts` files, interfaces inside `declare global`, `declare module` or `declare namespace`, interfaces using the polymorphic `this` type, and interfaces a class in the same file `implements` | 2 |
 | avlint-ts-025 | No explicit `any` | Built-in `typescript/no-explicit-any` (already on) | None | 0 |
 | avlint-ts-030 | Explicit module-boundary types | Built-in `typescript/explicit-module-boundary-types` (already on, off for `.js`) | None | 0 |
-| avlint-common-009 | Collection loops need a reason | `avandar/collection-loops` | Loops that `await`, `yield` or `await using` on every pass (body, or a `for` test or update, outside nested functions), `for await`, `while` and `do` loops, and `for` loops that are not a plain zero-based unit-step walk over `.length` | 11 |
+| avlint-common-009 | Collection loops need a reason | `avandar/collection-loops` | Loops that `await`, `yield` or `await using` on every pass (body, or a `for` test or update, outside nested functions), `for await`, `while` and `do` loops, and `for` loops that are not a plain zero-based unit-step walk over `.length` | 13 |
 | avlint-ts-041 | Classes need a real constraint | `avandar/class-declarations` with a `firstPartySources` option listing the repo's path aliases | Error subclasses, classes extending a class imported from a third-party package, and ambient classes (`declare class`, `.d.ts`, `declare module`, `declare global`) | 0 |
 | avlint-ts-033 | One component per file | Built-in `react/no-multi-comp` with `ignoreStateless: false` | None | 0 |
 | avlint-common-010 | Tests assert something | Built-in `vitest/expect-expect` | Assertion helpers named `expect*`, `assert*`, `_expect*`, `_assert*` | 0 |
 
-The 13 expected inline disables, each with its reason:
+The 15 expected inline disables, each with its reason:
 
 | File | Rule | Reason |
 | --- | --- | --- |
@@ -70,6 +70,8 @@ The 13 expected inline disables, each with its reason:
 | `packages/shared/utils/src/guards/isEmptyObject/isEmptyObject.ts` | collection-loops | `for...in` sees inherited enumerable keys and exits early |
 | `packages/shared/utils/src/objects/objectFilter/objectFilter.ts` | collection-loops | Avoids allocating a keys array for large objects |
 | `packages/shared/utils/src/objects/objectValuesMap/objectValuesMap.ts` | collection-loops | Avoids allocating a keys array for large objects |
+| `packages/shared/utils/src/sets/makeSet/makeSet.ts` | collection-loops | Avoids building an intermediate array for large lists |
+| `packages/shared/utils/src/maps/makeIdLookupMap/makeIdLookupMap.ts` | collection-loops | Avoids building an intermediate array for large lists |
 | `src/lib/utils/arrays/areArrayContentsEqual/areArrayContentsEqual.ts` | collection-loops | Early exit over sparse-aware iteration |
 | `packages/shared/clients/src/Register.types.ts` | object-type-style | Empty interface consumers augment by declaration merging |
 | `packages/shared/modules/src/Mixin.types.ts` | object-type-style | Extending interfaces use the polymorphic `this` type |
@@ -205,7 +207,7 @@ Line numbers move; locate each by its file and construct.
   nested callback does not exempt the loop; a reasoned
   `oxlint-disable-next-line avandar/collection-loops -- reason` suppresses it.
 - [ ] **Step 2: Run** the test. Expected: FAIL.
-- [ ] **Step 3: Implement**, register and enable. Add the 11 reasoned
+- [ ] **Step 3: Implement**, register and enable. Add the 13 reasoned
   disables from the inventory.
 - [ ] **Step 4: Run** tests and `pnpm lint`. Expected: PASS. Benchmark and
   commit `feat(lint): add guided collection loop rule`.

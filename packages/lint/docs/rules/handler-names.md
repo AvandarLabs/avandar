@@ -4,8 +4,8 @@
 declaration whose name starts with `handle` followed by an uppercase letter,
 such as `handleClick`, including a module-private name with leading
 underscores, such as `_handleClick`. Handlers in this codebase are named with
-an `on` prefix. The rule reports each binding once, at its first declaration, with no
-fix, so a function with overload signatures is reported once.
+an `on` prefix. The rule reports each binding once, at its first declaration,
+with no fix, so a function with overload signatures is reported once.
 
 ```text
 avlint-ts-021: Name event handlers with an on prefix, not handle.
