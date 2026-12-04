@@ -76,21 +76,22 @@ function _makeLargeRoleTheme(
 }
 
 const REPRESENTATIVE_GENERIC_PRESETS = [
-  "network-graph",
   "code-focus",
   "bar-race",
-  "metric-counter",
   "event-bus",
   "schema-mapping",
   "packet-stream",
   "scan-lines",
 ] as const;
 
-test("all 170 stock contracts accept large valid legacy role edits in Classic", () => {
+test("all declared stock contracts accept large valid legacy role edits in Classic", () => {
   const classicLarge = _makeLargeRoleTheme();
   const classicFailures: string[] = [];
   Object.entries(stockContracts).forEach(([id, contract]) => {
-    assert.ok(contract.textLayout, `${id} must declare textLayout`);
+    if (!contract.textLayout) {
+      assert.ok("renderTextFit" in contract && contract.renderTextFit);
+      return;
+    }
     const slots = contract.textLayout.getSlots({
       input: contract.defaultInput,
       theme: classicLarge,

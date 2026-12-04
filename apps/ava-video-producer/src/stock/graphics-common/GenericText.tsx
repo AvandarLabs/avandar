@@ -16,6 +16,7 @@ type Props = {
   fill?: string;
   run?: Readonly<TextRun>;
   slotId?: string;
+  dataAttributes?: Record<`data-${string}`, unknown>;
 };
 
 function _getPresentation({
@@ -52,6 +53,7 @@ export function GenericText(props: Readonly<Props>): ReactNode {
   const { text, presentation, anchorOffset } = _getPresentation(props);
   return (
     <text
+      {...props.dataAttributes}
       style={presentation.attributes}
       aria-label={text}
       data-text-slot={props.slotId}

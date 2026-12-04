@@ -4,8 +4,8 @@
  */
 import { propNotEq } from "@avandar/utils";
 import { makeStockDataFromContract } from "../../stock/contracts/makeStockDataFromContract/makeStockDataFromContract";
-import { STOCK_TEXT_CANVAS } from "../../stock/primitives/stockTextSlots";
 import { stockContracts } from "../../stock/registry/stockContracts";
+import { getStockFitFromParsedRequest } from "../../stock/textFit/getStockFitFromParsedRequest";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeThemePatchFromStockColors } from "../../videoTheme/makeThemePatchFromStockColors/makeThemePatchFromStockColors";
 import {
@@ -121,15 +121,15 @@ export function collectFontDependenciesFromSlots(
   );
 }
 
+type StockFontOptions = FontRegistryInputs & {
+  outerSource: VideoThemeSource;
+  request: Readonly<StockRequest>;
+  scopePath: string;
+};
+
 /** Collects scoped font dependencies for one stock request inside a source. */
 export function collectStockRequestFontDependencies(
-  options: Readonly<
-    FontRegistryInputs & {
-      outerSource: VideoThemeSource;
-      request: Readonly<StockRequest>;
-      scopePath: string;
-    }
-  >,
+  options: Readonly<StockFontOptions>,
 ): CollectedFontDependencies {
   const { outerSource, request, scopePath } = options;
   const patches =
@@ -153,13 +153,14 @@ export function collectStockRequestFontDependencies(
   const schema = contract.textLayout?.structuralSchema ?? contract.inputSchema;
   const parsed = schema.safeParse(candidate);
   const normalizedInput = parsed.success ? parsed.data : candidate;
-  const slots = contract.textLayout
-    ? contract.textLayout.getSlots({
-        input: normalizedInput,
-        theme: makeResolvedVideoThemeFromSource(stockSource),
-        canvas: STOCK_TEXT_CANVAS,
-      })
-    : [];
+  const { slots } = getStockFitFromParsedRequest({
+    contract,
+    request: { ...request, input: normalizedInput } as StockRequest,
+    outerSource,
+    theme: makeResolvedVideoThemeFromSource(stockSource),
+    revision: 0,
+    fontsOnly: true,
+  });
   return collectFontDependenciesFromSlots({
     slots,
     scopePath,

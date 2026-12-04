@@ -30,6 +30,7 @@ type RecorderOptions = {
   issues: Map<string, TextSlotIssue>;
   issueFrames: Map<string, number[]>;
   getFrame: () => number;
+  measure: RecordSlot;
 };
 
 type CollectorOptions = {
@@ -76,9 +77,10 @@ function _createRecorder({
   issues,
   issueFrames,
   getFrame,
+  measure,
 }: Readonly<RecorderOptions>): RecordSlot {
   const record = (slot: TextSlot): StockTextLayoutResult => {
-    const result = getStockTextLayoutFromSlot(slot);
+    const result = measure(slot);
     if (result.ok) {
       if (!layouts.has(slot.slotId)) {
         layouts.set(slot.slotId, result.value);
@@ -163,7 +165,10 @@ function _createCollector({
  * slot, however many frames report it. Paint order within a frame decides
  * which obstacles a slot must clear.
  */
-export function createTextFitCollector(item: string): TextFitCollector {
+export function createTextFitCollector(
+  item: string,
+  measure: RecordSlot = getStockTextLayoutFromSlot,
+): TextFitCollector {
   const layouts = new Map<string, StockTextLayout>();
   const issues = new Map<string, TextSlotIssue>();
   const issueFrames = new Map<string, number[]>();
@@ -172,6 +177,7 @@ export function createTextFitCollector(item: string): TextFitCollector {
     layouts,
     issues,
     issueFrames,
+    measure,
     getFrame: () => {
       return frame;
     },

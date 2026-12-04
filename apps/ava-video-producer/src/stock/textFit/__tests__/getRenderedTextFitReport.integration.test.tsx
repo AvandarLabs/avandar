@@ -4,21 +4,13 @@ import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStock
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { stockContracts } from "../../registry/stockContracts";
-import {
-  DEFAULT_TEXT_FIT_FRAMES,
-  getRenderedTextFitReport,
-} from "../getRenderedTextFitReport/getRenderedTextFitReport";
+import { getRenderedTextFitReport } from "../getRenderedTextFitReport/getRenderedTextFitReport";
 import type {
   StockPresetId,
   StockRequest,
 } from "../../contracts/StockContract.types";
 
 const RENDER_DRIVEN_PRESETS = [
-  "metric-counter",
-  "network-graph",
-  "decision-fork",
-  "community-coordination-table",
-  "aid-cargo-mode-handoff",
   "event-bus",
   "data-pipeline",
   "packet-stream",
@@ -66,22 +58,10 @@ function _getVerdicts({ preset, themeId, frames }: Readonly<VerdictOptions>) {
 
 RENDER_DRIVEN_PRESETS.forEach((preset) => {
   THEME_IDS.forEach((themeId) => {
-    // Presets with moving shapes sample every 2nd frame by default.
     test(`${preset} under ${themeId}: the render-driven verdict equals the declared-slot verdict`, () => {
       _getVerdicts({ preset, themeId }).forEach((verdict) => {
         assert.equal(verdict.rendered, verdict.oracle, verdict.id);
       });
     });
   });
-});
-
-test("every-10th-frame sampling rejects the changed coordination fixture", () => {
-  const sampled = _getVerdicts({
-    preset: "community-coordination-table",
-    themeId: "figtree-studio",
-    frames: DEFAULT_TEXT_FIT_FRAMES,
-  }).find(({ id }) => {
-    return id === "changed";
-  });
-  assert.deepEqual(sampled, { id: "changed", oracle: false, rendered: false });
 });

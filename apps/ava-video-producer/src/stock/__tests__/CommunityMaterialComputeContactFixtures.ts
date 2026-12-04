@@ -12,7 +12,6 @@ import {
 } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { getTextFitReportFromContent } from "../contracts/stockTextLayout/getTextFitReportFromContent";
-import { CommunityCoordinationTable } from "../presets/CommunityCoordinationTable/CommunityCoordinationTable";
 import { ComponentMaterialReturn } from "../presets/ComponentMaterialReturn/ComponentMaterialReturn";
 import { ComputeCapacityConsolidation } from "../presets/ComputeCapacityConsolidation/ComputeCapacityConsolidation";
 import { ContactWindowOverlap } from "../presets/ContactWindowOverlap/ContactWindowOverlap";
@@ -29,7 +28,6 @@ import type {
 } from "../contracts/stockTextLayout/stockTextLayout.types";
 
 type PresetId =
-  | "community-coordination-table"
   | "component-material-return"
   | "compute-capacity-consolidation"
   | "contact-window-overlap";
@@ -62,13 +60,6 @@ function _createStockGraphicElement(
 ) {
   const theme = makeResolvedVideoThemeFromSource(source);
   return match(preset)
-    .with("community-coordination-table", (id) => {
-      return createElement(StockGraphic, {
-        preset: id,
-        input: parseStockInput({ preset: id, rawInput: input, theme }),
-        frame,
-      });
-    })
     .with("component-material-return", (id) => {
       return createElement(StockGraphic, {
         preset: id,
@@ -96,14 +87,6 @@ function _createStockGraphicElement(
 function _createDirectElement(preset: PresetId, input: unknown, frame: number) {
   const common = { frame, accent: "#9fefca", id: "t" };
   return match(preset)
-    .with("community-coordination-table", (id) => {
-      const parsed =
-        stockContracts[id].textLayout.structuralSchema.parse(input);
-      return createElement(CommunityCoordinationTable, {
-        ...common,
-        input: parsed,
-      });
-    })
     .with("component-material-return", (id) => {
       const parsed =
         stockContracts[id].textLayout.structuralSchema.parse(input);
@@ -286,7 +269,7 @@ function _renderWithTheme(
 
 /**
  * Pure Node preflight and checked SSR render harness for
- * `community-coordination-table`, `component-material-return`,
+ * `component-material-return`,
  * `compute-capacity-consolidation`, and `contact-window-overlap` suites.
  */
 export const CommunityMaterialComputeContactFixtures = {
