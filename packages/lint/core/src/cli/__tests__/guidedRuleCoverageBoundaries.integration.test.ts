@@ -38,6 +38,14 @@ it.each([
     "aliased fixture",
     'import { expect, test as e2e } from "./fixtures/e2e.fixture";\n\ne2e("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
   ],
+  [
+    "renamed non-fixture",
+    'import { expect, test as e2e } from "./support/base";\n\ne2e("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
+  ],
+  [
+    "fixtures directory",
+    'import { expect, test } from "../fixtures";\n\ntest("shows the title", async ({ page }) => {\n  await expect(page).toHaveTitle("Home");\n});\n',
+  ],
 ])(
   "keeps assertion-free tests in a Playwright spec with a %s import in fallback",
   async (_shape, source) => {
@@ -53,7 +61,7 @@ it.each([
     };
     expect(_getStates(options)).toEqual(["fallback"]);
     expect(_getOutcomes(options)[0]?.recovery).toContain(
-      "imports Playwright or an e2e fixture",
+      "imports Playwright, a test fixture or a renamed `test` or `it`",
     );
     expect(
       _getStates({
@@ -66,13 +74,34 @@ it.each([
 );
 
 it.each([
-  ["max-lines", 550, "soft-line-limit", "hard-line-limit"],
-  ["max-lines", 300, "soft-line-limit", "hard-line-limit"],
-  ["eslint-js/max-lines", 600, "hard-line-limit", "soft-line-limit"],
-  ["eslint-js/max-lines", 450, "hard-line-limit", "soft-line-limit"],
+  ["max-lines", 550, "soft-line-limit", "hard-line-limit", "soft", 400],
+  ["max-lines", 300, "soft-line-limit", "hard-line-limit", "soft", 400],
+  [
+    "eslint-js/max-lines",
+    600,
+    "hard-line-limit",
+    "soft-line-limit",
+    "hard",
+    500,
+  ],
+  [
+    "eslint-js/max-lines",
+    450,
+    "hard-line-limit",
+    "soft-line-limit",
+    "hard",
+    500,
+  ],
 ])(
   "reports fallback when %s allows %i lines instead of the catalog limit",
-  async (ruleName, max, changedCapability, unchangedCapability) => {
+  async (
+    ruleName,
+    max,
+    changedCapability,
+    unchangedCapability,
+    limitName,
+    catalogMax,
+  ) => {
     const directory = createSourceRepository("ts");
     setConfiguredRule({
       directory,
@@ -83,13 +112,15 @@ it.each([
       directory,
       path: "src/reviewed.ts",
     });
-    expect(
-      _getStates({
-        report,
-        ruleId: LINE_LIMIT_RULE,
-        capability: changedCapability,
-      }),
-    ).toEqual(["fallback"]);
+    const changed = {
+      report,
+      ruleId: LINE_LIMIT_RULE,
+      capability: changedCapability,
+    };
+    expect(_getStates(changed)).toEqual(["fallback"]);
+    expect(_getOutcomes(changed)[0]?.recovery).toContain(
+      `The configured ${limitName} maximum is not ${catalogMax}`,
+    );
     expect(
       _getStates({
         report,
@@ -158,7 +189,7 @@ it.each([
     };
     expect(_getStates(options)).toEqual(["fallback"]);
     expect(_getOutcomes(options)[0]?.recovery).toBe(
-      "This file already has a default export (or mentions one in text), so no default-export witness can be added; review default exports here by hand.",
+      "Run fallback review for default exports. This file already has a default export, or mentions one in text, so no default-export witness can be added.",
     );
     expect(
       _getStates({ report, ruleId: "avlint-ts-001", capability: "if-body" }),

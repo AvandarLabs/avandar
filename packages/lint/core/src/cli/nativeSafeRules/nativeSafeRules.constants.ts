@@ -121,9 +121,14 @@ export const MINIMUM_DIAGNOSTIC_COUNTS: Record<string, number> = {
 };
 /**
  * Recoveries for capabilities whose witness can go unreported for a reason
- * other than a disabled rule.
+ * other than a disabled rule, such as a changed maximum or another test
+ * runner.
  */
 export const UNDIAGNOSED_RECOVERIES: Record<string, string> = {
+  "soft-line-limit":
+    "Run fallback review for file length. The configured soft maximum is not 400, or `max-lines` is off for this path.",
+  "hard-line-limit":
+    "Run fallback review for file length. The configured hard maximum is not 500, or `eslint-js/max-lines` is off for this path.",
   "assertion-free-tests":
     "Run fallback review for assertion-free tests. `vitest/expect-expect` runs only on `*.test.*` and `*.spec.*` files and checks only Vitest tests, so a Playwright spec stays in review. Enable it for this path if this file holds Vitest tests.",
 };

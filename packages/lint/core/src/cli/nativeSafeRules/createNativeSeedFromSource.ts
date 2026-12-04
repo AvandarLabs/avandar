@@ -141,18 +141,24 @@ const DEFAULT_EXPORT_PATTERN: RegExp =
   /\bexport\s+default\b|\bexport\s*=|\bexport\s*(?:type\s*)?\{[^}]*\bdefault\b/;
 const MODULE_SPECIFIER_PATTERN: RegExp =
   /\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g;
-// Playwright itself, and the e2e fixtures that re-export its `test`.
+// Playwright itself, and fixture modules that may re-export its `test`.
 const PLAYWRIGHT_MODULE_PATTERN: RegExp =
-  /^@?playwright(?:\/|$)|(?:^|\/)tests\/e2e\/|(?:^|\/)e2e[^/]*\.fixture(?:\.[cm]?[jt]sx?)?$/;
+  /^@?playwright(?:\/|$)|(?:^|\/)tests\/e2e\/|fixtures?(?:\.[cm]?[jt]sx?)?$/;
+// An import that renames `test` or `it` hides which runner its tests use.
+const RENAMED_TEST_IMPORT_PATTERN: RegExp =
+  /\bimport\s*(?:type\s*)?\{[^}]*\b(?:test|it)\s+as\s+\w/;
 const DEFAULT_EXPORT_RECOVERY: string =
-  "This file already has a default export (or mentions one in text), so no default-export witness can be added; review default exports here by hand.";
+  "Run fallback review for default exports. This file already has a default export, or mentions one in text, so no default-export witness can be added.";
 const PLAYWRIGHT_RECOVERY: string =
-  "Run fallback review for assertion-free tests. This file imports Playwright or an e2e fixture, and `vitest/expect-expect` does not check Playwright tests, however `test` is imported or renamed.";
+  "Run fallback review for assertion-free tests. This file imports Playwright, a test fixture or a renamed `test` or `it`, and `vitest/expect-expect` checks only Vitest tests.";
 
-function _importsPlaywright(source: string): boolean {
-  return [...source.matchAll(MODULE_SPECIFIER_PATTERN)].some((match) => {
-    return PLAYWRIGHT_MODULE_PATTERN.test(match[1]!);
-  });
+function _mayImportNonVitestTests(source: string): boolean {
+  return (
+    RENAMED_TEST_IMPORT_PATTERN.test(source) ||
+    [...source.matchAll(MODULE_SPECIFIER_PATTERN)].some((match) => {
+      return PLAYWRIGHT_MODULE_PATTERN.test(match[1]!);
+    })
+  );
 }
 
 /** Returns the recovery for each witness the source rules out. */
@@ -161,7 +167,7 @@ function _getSkippedWitnesses(source: string): Record<string, string> {
     ...(DEFAULT_EXPORT_PATTERN.test(source)
       ? { "default-exports": DEFAULT_EXPORT_RECOVERY }
       : {}),
-    ...(_importsPlaywright(source)
+    ...(_mayImportNonVitestTests(source)
       ? { "assertion-free-tests": PLAYWRIGHT_RECOVERY }
       : {}),
   };
