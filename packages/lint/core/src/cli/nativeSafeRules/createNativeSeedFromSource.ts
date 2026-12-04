@@ -139,6 +139,33 @@ const LINE_LIMIT_SEED: string = "\n".repeat(501);
 // linting, so sources that may already have one get no default witness.
 const DEFAULT_EXPORT_PATTERN: RegExp =
   /\bexport\s+default\b|\bexport\s*=|\bexport\s*(?:type\s*)?\{[^}]*\bdefault\b/;
+const MODULE_SPECIFIER_PATTERN: RegExp =
+  /\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g;
+// Playwright itself, and the e2e fixtures that re-export its `test`.
+const PLAYWRIGHT_MODULE_PATTERN: RegExp =
+  /^@?playwright(?:\/|$)|(?:^|\/)tests\/e2e\/|(?:^|\/)e2e[^/]*\.fixture(?:\.[cm]?[jt]sx?)?$/;
+const DEFAULT_EXPORT_RECOVERY: string =
+  "This file already has a default export (or mentions one in text), so no default-export witness can be added; review default exports here by hand.";
+const PLAYWRIGHT_RECOVERY: string =
+  "Run fallback review for assertion-free tests. This file imports Playwright or an e2e fixture, and `vitest/expect-expect` does not check Playwright tests, however `test` is imported or renamed.";
+
+function _importsPlaywright(source: string): boolean {
+  return [...source.matchAll(MODULE_SPECIFIER_PATTERN)].some((match) => {
+    return PLAYWRIGHT_MODULE_PATTERN.test(match[1]!);
+  });
+}
+
+/** Returns the recovery for each witness the source rules out. */
+function _getSkippedWitnesses(source: string): Record<string, string> {
+  return {
+    ...(DEFAULT_EXPORT_PATTERN.test(source)
+      ? { "default-exports": DEFAULT_EXPORT_RECOVERY }
+      : {}),
+    ...(_importsPlaywright(source)
+      ? { "assertion-free-tests": PLAYWRIGHT_RECOVERY }
+      : {}),
+  };
+}
 
 /**
  * Witnesses for the guided rules. The trailing line-limit padding must stay
@@ -150,15 +177,14 @@ function _getGuidedSeedSections({
 }: Readonly<{ path: string; source: string }>): Array<
   readonly [string, string]
 > {
-  return [
+  const skippedWitnesses = _getSkippedWitnesses(source);
+  const sections: Array<readonly [string, string]> = [
     ["long-functions", FUNCTION_LENGTH_SEED],
     ["vague-bindings", IDENTIFIER_SEED],
     ["handle-prefixed-declarations", HANDLER_SEED],
     ["collection-loops", LOOP_SEED],
     ["unconstrained-classes", CLASS_SEED],
-    ...(DEFAULT_EXPORT_PATTERN.test(source)
-      ? []
-      : ([["default-exports", DEFAULT_EXPORT_SEED]] as const)),
+    ["default-exports", DEFAULT_EXPORT_SEED],
     ["function-expression-bindings", FUNCTION_STYLE_SEED],
     ["assertion-free-tests", TEST_SEED],
     ...(/\.[jt]sx$/.test(path)
@@ -173,6 +199,9 @@ function _getGuidedSeedSections({
       : []),
     ["line-limits", LINE_LIMIT_SEED],
   ];
+  return sections.filter(([capability]) => {
+    return !(capability in skippedWitnesses);
+  });
 }
 
 function _getSeedSections({
@@ -224,6 +253,7 @@ export function createNativeSeedFromSource({
 }: Readonly<{ path: string; source: string }>): {
   seed: string;
   capabilityRanges: Proof["capabilityRanges"];
+  skippedWitnesses: NonNullable<Proof["skippedWitnesses"]>;
 } {
   let markerIndex = 0;
   while (
@@ -245,5 +275,9 @@ export function createNativeSeedFromSource({
       return text;
     })
     .join("");
-  return { seed, capabilityRanges };
+  return {
+    seed,
+    capabilityRanges,
+    skippedWitnesses: _getSkippedWitnesses(source),
+  };
 }

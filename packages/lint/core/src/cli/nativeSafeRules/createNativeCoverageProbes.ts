@@ -8,13 +8,14 @@ import {
   JS_RULE_IDS,
   MINIMUM_DIAGNOSTIC_COUNTS,
   NATIVE_CODES,
+  PINNED_LIMIT_TEXTS,
   SHAPE_LIMITED_RULE_IDS,
   UNCHECKED_CAPABILITIES,
   UNDIAGNOSED_RECOVERIES,
   UNPROVEN,
 } from "./nativeSafeRules.constants.ts";
 import type { CoverageProbe } from "../coverageHelpers.ts";
-import type { Proof } from "./nativeSafeRules.types.ts";
+import type { Diagnostic, Proof } from "./nativeSafeRules.types.ts";
 
 /** Inputs consumed by _hasDiagnostic. */
 type HasDiagnosticOptions = {
@@ -64,6 +65,17 @@ function _isSpanInRange({
     : offset! >= range.start && length! > 0 && end <= range.end;
 }
 
+function _hasPinnedText({
+  diagnostic,
+  capability,
+}: Readonly<{
+  diagnostic: Readonly<Diagnostic>;
+  capability: string;
+}>): boolean {
+  const pinned = PINNED_LIMIT_TEXTS[capability];
+  return !pinned || diagnostic[pinned.field]?.endsWith(pinned.suffix) === true;
+}
+
 function _hasDiagnostic({
   proof,
   capability,
@@ -86,6 +98,7 @@ function _hasDiagnostic({
       diagnostic.severity === "error" &&
       diagnostic.code === code &&
       (!prefix || diagnostic.message?.startsWith(prefix)) &&
+      _hasPinnedText({ diagnostic, capability }) &&
       typeof diagnostic.filename === "string" &&
       diagnostic.filename.length > 0 &&
       resolve(proof.directory!, diagnostic.filename) === proof.mirrorPath &&
@@ -142,7 +155,10 @@ function _getRecovery({
 }: Readonly<GetRecoveryOptions>): string | undefined {
   const isMirrored = Boolean(proof.mirrorPath) && proof.evidence.operational;
   if (isMirrored && !_getWitnessRange({ proof, capability })) {
-    return "Run fallback review for this file type. No native witness applies to it.";
+    return (
+      proof.skippedWitnesses?.[capability] ??
+      "Run fallback review for this file type. No native witness applies to it."
+    );
   }
   const undiagnosedRecovery = UNDIAGNOSED_RECOVERIES[capability];
   if (isMirrored && !isDiagnosed && !hasSuppression && undiagnosedRecovery) {
@@ -158,6 +174,36 @@ function _getRecovery({
           proof.evidence.operational
         ? "Run fallback review. Exact early module context witness error evidence could not establish original module context. Enable the context witness at error severity and preserve an original AST import/export marker before retrying."
         : proof.evidence.recovery;
+}
+
+/**
+ * Matches disables as Oxlint applies them: a built-in rule under its base name
+ * with any plugin prefix, and a JavaScript plugin rule only by its exact name.
+ */
+function _isSuppressed({
+  proof,
+  ruleId,
+  nativeRule,
+}: Readonly<{
+  proof: Readonly<Proof>;
+  ruleId: string;
+  nativeRule: string;
+}>): boolean {
+  const pluginRuleName = CUSTOM_RULE_IDS.includes(ruleId)
+    ? `avandar/${nativeRule}`
+    : nativeRule.includes("/")
+      ? nativeRule
+      : undefined;
+  return (
+    proof.suppressedRuleNames?.some((name) => {
+      return (
+        name === "*" ||
+        (pluginRuleName
+          ? name === pluginRuleName
+          : name.split("/").at(-1) === nativeRule)
+      );
+    }) === true
+  );
 }
 
 const ORIGINAL_MODULE_RULE_IDS = [
@@ -182,10 +228,7 @@ function _evaluateProofForCapability({
     ? `avandar(${nativeRule})`
     : NATIVE_CODES[nativeRule]!;
   const hasProvenContext = _hasProvenRuleContext({ proof, ruleId, path });
-  const hasSuppression =
-    proof.suppressedRuleNames?.some((name) => {
-      return name === "*" || name === nativeRule.split("/").at(-1);
-    }) === true;
+  const hasSuppression = _isSuppressed({ proof, ruleId, nativeRule });
   const diagnosed =
     !hasSuppression &&
     hasProvenContext &&

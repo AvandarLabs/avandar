@@ -99,6 +99,18 @@ export const END_ANCHORED_RANGES: Record<string, string> = {
   "hard-line-limit": "line-limits",
 };
 /**
+ * Text that pins each line-limit witness to its configured maximum. Oxlint's
+ * `max-lines` puts the maximum in its help text and `eslint-js/max-lines` in
+ * its message, so a raised or lowered maximum is not credited.
+ */
+export const PINNED_LIMIT_TEXTS: Record<
+  string,
+  { field: "help" | "message"; suffix: string }
+> = {
+  "soft-line-limit": { field: "help", suffix: "Maximum allowed is 400." },
+  "hard-line-limit": { field: "message", suffix: "Maximum allowed is 500." },
+};
+/**
  * Capabilities whose witness holds several violations that must each be
  * reported. Assertion-free tests seed both `it` and `test`, so a file that
  * binds either name to a non-Vitest runner, such as a Playwright spec, stays

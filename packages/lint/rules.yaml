@@ -635,7 +635,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: "Vitest test files only, native `vitest/expect-expect` with `expect*` and `assert*` helper names; Playwright specs, closed tautologies and other languages remain fallback"
+    boundary: "Vitest test files only, native `vitest/expect-expect` with `expect*`, `assert*`, `_expect*` and `_assert*` helper names; Playwright specs, closed tautologies and other languages remain fallback"
   - id: avlint-ts-035
     slug: display-copy-is-translated-and-t-does-not-escape
     title: Display copy is translated and `t` does not escape
