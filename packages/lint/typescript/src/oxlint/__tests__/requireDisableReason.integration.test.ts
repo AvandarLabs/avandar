@@ -1,5 +1,5 @@
 import { Linter } from "eslint";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import plugin from "../index";
 import type { ESLint } from "eslint";
 
@@ -70,4 +70,100 @@ it.each([
   'const text = "// eslint-disable avandar/error-class-suffix";',
 ])("accepts a comment that has a reason or needs none: %j", (source) => {
   expect(_getReports(source)).toEqual([]);
+});
+
+const LISTED_RULE_NAMES: readonly string[] = [
+  "max-lines",
+  "eslint-js/max-lines",
+  "import/no-default-export",
+  "func-style",
+  "react/no-multi-comp",
+  "vitest/expect-expect",
+  "typescript/no-explicit-any",
+  "typescript/explicit-module-boundary-types",
+];
+
+function _getListedReports(source: string): string[] {
+  const listedConfig = config.map((entry) => {
+    return {
+      ...entry,
+      rules: {
+        "avandar/require-disable-reason": [
+          "error" as const,
+          { ruleNames: LISTED_RULE_NAMES },
+        ],
+      },
+    };
+  });
+  return LinterInstance.verify(source, listedConfig).map(
+    ({ line, message }) => {
+      return `${line}: ${message}`;
+    },
+  );
+}
+
+/** Rule disables the `ruleNames` option adds to the checked set. */
+describe("ruleNames option", () => {
+  it.each(LISTED_RULE_NAMES)("reports a bare disable of %s", (ruleName) => {
+    expect(
+      _getListedReports(`// oxlint-disable-next-line ${ruleName}\nrun();`),
+    ).toEqual([`1: ${_buildMessage(`\`${ruleName}\``)}`]);
+  });
+
+  it.each(LISTED_RULE_NAMES)("accepts a reasoned disable of %s", (ruleName) => {
+    expect(
+      _getListedReports(
+        `// oxlint-disable-next-line ${ruleName} -- Library contract\nrun();`,
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    "// oxlint-disable-next-line typescript/no-unused-vars\nrun();",
+    "/* eslint-disable max-lines-per-function */",
+  ])("leaves an unlisted rule out of scope: %j", (source) => {
+    expect(_getListedReports(source)).toEqual([]);
+  });
+
+  it.each([
+    "@typescript-eslint/no-explicit-any",
+    "no-explicit-any",
+    "import-x/no-default-export",
+    "jest/expect-expect",
+  ])("reports the alias %s of a listed rule", (alias) => {
+    expect(
+      _getListedReports(`// oxlint-disable-next-line ${alias}\nrun();`),
+    ).toEqual([`1: ${_buildMessage(`\`${alias}\``)}`]);
+  });
+
+  it("names only the listed rule of a several-rule directive", () => {
+    expect(
+      _getListedReports(
+        "// oxlint-disable-next-line no-console, typescript/no-explicit-any\nrun();",
+      ),
+    ).toEqual([`1: ${_buildMessage("`typescript/no-explicit-any`")}`]);
+  });
+
+  it("checks only Avandar rules without the option", () => {
+    expect(
+      _getReports("// oxlint-disable-next-line typescript/no-explicit-any"),
+    ).toEqual([]);
+  });
+
+  it("rejects a ruleNames option that is not a list of names", () => {
+    const invalidConfig = config.map((entry) => {
+      return {
+        ...entry,
+        rules: {
+          "avandar/require-disable-reason": [
+            "error" as const,
+            { ruleNames: "typescript/no-explicit-any" },
+          ],
+        },
+      };
+    });
+    expect(() => {
+      return LinterInstance.verify("run();", invalidConfig);
+    }).toThrow(/should be array/);
+  });
 });

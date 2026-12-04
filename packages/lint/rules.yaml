@@ -956,7 +956,7 @@ rules:
       - 4
       - 6
     owner: lint
-    boundary: An `avandar/*` disable directive lacks a ` -- reason` containing a letter or digit; disables naming no Avandar rule are out of scope, and Python and Rust disables are not checked yet
+    boundary: An `avandar/*` disable directive, or a disable of a rule the `ruleNames` option lists, lacks a ` -- reason` containing a letter or digit; other disables are out of scope, and Python and Rust disables are not checked yet
   - id: avlint-common-012
     slug: documentation-purpose-use-cases-caller-lists-output-jargon-and-length-quality
     title: Documentation purpose, use cases, caller lists, output, jargon, and length quality

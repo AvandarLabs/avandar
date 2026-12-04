@@ -21,17 +21,90 @@ const MEANINGFUL_REASON_PATTERN: RegExp = /[\p{L}\p{N}]/u;
 const AVANDAR_RULE_PATTERN: RegExp = /^avandar\/[a-z\d]+(?:-[a-z\d]+)*/;
 
 /**
- * Returns the `avandar/*` rules a disable directive turns off without a
- * meaningful ` -- reason`. Like ESLint, Oxlint, and Stylelint, the separator
- * is two or more dashes between whitespace. A reason is meaningful when it has
- * a letter or a digit. Use it, for example, on each comment's text without
- * its delimiters. Non-directive comments and disables naming no Avandar rule
- * return `[]`.
+ * Plugin names Oxlint implements natively, with the aliases it accepts for
+ * them. Oxlint turns off a native rule for its bare base name or that name
+ * under any plugin prefix, such as `no-explicit-any`, `eslint/no-explicit-any`
+ * or `@typescript-eslint/no-explicit-any` for `typescript/no-explicit-any`,
+ * while a JavaScript plugin rule is turned off only by its exact name.
+ */
+const NATIVE_PLUGIN_NAMES: ReadonlySet<string> = new Set([
+  "eslint",
+  "typescript",
+  "@typescript-eslint",
+  "react",
+  "react-hooks",
+  "react-perf",
+  "unicorn",
+  "oxc",
+  "import",
+  "import-x",
+  "jsdoc",
+  "jest",
+  "vitest",
+  "jsx-a11y",
+  "jsx-a11y-x",
+  "nextjs",
+  "promise",
+  "node",
+  "vue",
+]);
+
+/** Returns the rule name after its last `/`, or the whole name. */
+function _getBaseRuleName(ruleName: string): string {
+  return ruleName.slice(ruleName.lastIndexOf("/") + 1);
+}
+
+/** Tells whether a rule name has no plugin or a native Oxlint plugin. */
+function _isNativeOxlintRuleName(ruleName: string): boolean {
+  const slashIndex = ruleName.lastIndexOf("/");
+  return (
+    slashIndex === -1 || NATIVE_PLUGIN_NAMES.has(ruleName.slice(0, slashIndex))
+  );
+}
+
+/**
+ * Tells whether a directive's rule name turns off one of the listed rules,
+ * matching a native Oxlint rule by its base name as Oxlint does and every
+ * other rule, including every Stylelint rule, by its exact name.
+ */
+function _isListedRuleName({
+  directiveRuleName,
+  engine,
+  ruleNames,
+}: Readonly<{
+  directiveRuleName: string;
+  engine: DisableDirectiveEngine;
+  ruleNames: readonly string[];
+}>): boolean {
+  return ruleNames.some((listedRuleName) => {
+    return (
+      directiveRuleName === listedRuleName ||
+      (engine === "native" &&
+        _isNativeOxlintRuleName(listedRuleName) &&
+        _getBaseRuleName(directiveRuleName) ===
+          _getBaseRuleName(listedRuleName))
+    );
+  });
+}
+
+/**
+ * Returns the `avandar/*` rules, and the rules `ruleNames` lists, that a
+ * disable directive turns off without a meaningful ` -- reason`, each named
+ * as the directive writes it. Like ESLint, Oxlint, and Stylelint, the
+ * separator is two or more dashes between whitespace. A reason is meaningful
+ * when it has a letter or a digit. Use it, for example, on each comment's
+ * text without its delimiters. Non-directive comments and disables naming
+ * none of those rules return `[]`.
  */
 export function getAvandarRulesMissingDisableReasonFromComment({
   comment,
   engine,
-}: Readonly<{ comment: string; engine: DisableDirectiveEngine }>): string[] {
+  ruleNames = [],
+}: Readonly<{
+  comment: string;
+  engine: DisableDirectiveEngine;
+  ruleNames?: readonly string[];
+}>): string[] {
   const syntax = DIRECTIVE_SYNTAXES[engine];
   const directive = syntax.directive.exec(comment);
   if (!directive) {
@@ -47,7 +120,14 @@ export function getAvandarRulesMissingDisableReasonFromComment({
     return [];
   }
   return ruleList.split(syntax.ruleSeparator).flatMap((rule) => {
-    const ruleName = AVANDAR_RULE_PATTERN.exec(rule.trim())?.[0];
-    return ruleName ? [ruleName] : [];
+    const directiveRuleName = rule.trim();
+    const avandarRuleName = AVANDAR_RULE_PATTERN.exec(directiveRuleName)?.[0];
+    if (avandarRuleName) {
+      return [avandarRuleName];
+    }
+    return directiveRuleName &&
+      _isListedRuleName({ directiveRuleName, engine, ruleNames })
+      ? [directiveRuleName]
+      : [];
   });
 }

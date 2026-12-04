@@ -1,3 +1,4 @@
+import { createDisableReasonFixtures } from "./nativeGuidedDisableReasons.fixtures";
 import { createNamingFixtures } from "./nativeGuidedNaming.fixtures";
 import { createObjectTypeStyleFixtures } from "./nativeGuidedObjectTypes.fixtures";
 
@@ -392,5 +393,6 @@ export function createCustomRuleFixtures(): GuidedFixture[] {
     ...createClassDeclarationFixtures(),
     ...createNamingFixtures(),
     ...createObjectTypeStyleFixtures(),
+    ...createDisableReasonFixtures(),
   ];
 }

@@ -82,5 +82,22 @@ may continue across lines of a block comment. Disables that name no
 `avandar/*` rule, including a bare disable with no rule list, are out of scope.
 Review still judges whether a reason is truthful and sufficient.
 
+The `ruleNames` option lists more rules whose disables need a reason, such as
+built-in rules whose exceptions only a reviewer can judge:
+
+```json
+"avandar/require-disable-reason": [
+  "error",
+  { "ruleNames": ["typescript/no-explicit-any", "eslint-js/max-lines"] }
+]
+```
+
+In Oxlint, a listed native rule also matches the aliases Oxlint resolves to
+it: the bare rule name and the rule name under any plugin prefix, such as
+`no-explicit-any` or `@typescript-eslint/no-explicit-any`. A JavaScript plugin
+rule such as `eslint-js/max-lines`, and every Stylelint rule, matches only its
+exact name. Stylelint takes the same option as a secondary option:
+`[true, { "ruleNames": ["color-named"] }]`.
+
 A disable that turns off `avandar/require-disable-reason` itself suppresses
 its own report, as every engine applies the directive before the rule reports.

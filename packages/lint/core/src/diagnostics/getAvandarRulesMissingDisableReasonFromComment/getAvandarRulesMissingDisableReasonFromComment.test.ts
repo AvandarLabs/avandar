@@ -108,3 +108,120 @@ describe("getAvandarRulesMissingDisableReasonFromComment", () => {
     },
   );
 });
+
+describe("getAvandarRulesMissingDisableReasonFromComment with ruleNames", () => {
+  const ruleNames = [
+    "max-lines",
+    "eslint-js/max-lines",
+    "import/no-default-export",
+    "func-style",
+    "react/no-multi-comp",
+    "vitest/expect-expect",
+    "typescript/no-explicit-any",
+    "typescript/explicit-module-boundary-types",
+  ];
+
+  function _getNativeRules(comment: string): string[] {
+    return getAvandarRulesMissingDisableReasonFromComment({
+      comment,
+      engine: "native",
+      ruleNames,
+    });
+  }
+
+  it.each(ruleNames)("reports a bare disable of the listed %s", (ruleName) => {
+    expect(_getNativeRules(` oxlint-disable-next-line ${ruleName}`)).toEqual([
+      ruleName,
+    ]);
+    expect(_getNativeRules(` eslint-disable ${ruleName} --`)).toEqual([
+      ruleName,
+    ]);
+  });
+
+  it.each(ruleNames)(
+    "accepts a reasoned disable of the listed %s",
+    (ruleName) => {
+      expect(
+        _getNativeRules(` oxlint-disable-next-line ${ruleName} -- Wire format`),
+      ).toEqual([]);
+    },
+  );
+
+  it.each([
+    " oxlint-disable-next-line typescript/no-unused-vars",
+    " eslint-disable no-console",
+    " oxlint-disable-next-line max-lines-per-function",
+    " oxlint-disable-next-line typescript/no-explicit-any-extra",
+    " oxlint-disable-next-line NO-EXPLICIT-ANY",
+    " oxlint-disable-next-line typescript/no-explicit-any/extra",
+  ])("leaves an unlisted rule out of scope: %j", (comment) => {
+    expect(_getNativeRules(comment)).toEqual([]);
+  });
+
+  it.each([
+    ["@typescript-eslint/no-explicit-any"],
+    ["no-explicit-any"],
+    ["eslint/max-lines"],
+    ["import-x/no-default-export"],
+    ["no-default-export"],
+    ["eslint/func-style"],
+    ["no-multi-comp"],
+    ["jest/expect-expect"],
+    ["@typescript-eslint/explicit-module-boundary-types"],
+  ])("reports an alias Oxlint resolves to a listed rule: %s", (alias) => {
+    expect(_getNativeRules(` oxlint-disable-next-line ${alias}`)).toEqual([
+      alias,
+    ]);
+  });
+
+  it("matches a JavaScript plugin rule only by its exact name", () => {
+    const pluginRuleNames = ["eslint-js/max-lines"];
+    expect(
+      getAvandarRulesMissingDisableReasonFromComment({
+        comment: " oxlint-disable max-lines, eslint/max-lines",
+        engine: "native",
+        ruleNames: pluginRuleNames,
+      }),
+    ).toEqual([]);
+  });
+
+  it("names only the listed and Avandar rules of a several-rule directive", () => {
+    expect(
+      _getNativeRules(
+        " eslint-disable no-console, typescript/no-explicit-any,\n  avandar/error-class-suffix typescript/no-unused-vars",
+      ),
+    ).toEqual(["typescript/no-explicit-any", "avandar/error-class-suffix"]);
+  });
+
+  it("checks only Avandar rules without the option", () => {
+    expect(
+      getAvandarRulesMissingDisableReasonFromComment({
+        comment: " oxlint-disable-next-line typescript/no-explicit-any",
+        engine: "native",
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["stylelint-disable color-named", ["color-named"]],
+    ["stylelint-disable-next-line color-named --", ["color-named"]],
+    [
+      "stylelint-disable color-no-hex, color-named, avandar/other",
+      ["color-named", "avandar/other"],
+    ],
+    ["stylelint-disable-next-line color-named -- Brand palette", []],
+    ["stylelint-disable color-no-hex", []],
+    ["stylelint-disable scss/color-named", []],
+  ])(
+    "reports a listed Stylelint rule only by its exact name: %j",
+    (comment, expectedRuleNames) => {
+      expect(
+        getAvandarRulesMissingDisableReasonFromComment({
+          comment,
+          engine: "css",
+          ruleNames: ["color-named"],
+        }),
+      ).toEqual(expectedRuleNames);
+    },
+  );
+});

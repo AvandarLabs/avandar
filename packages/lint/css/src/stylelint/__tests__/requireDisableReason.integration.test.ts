@@ -1,5 +1,5 @@
 import stylelint from "stylelint";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import plugins from "../index";
 
 const RULE: string = "avandar/require-disable-reason";
@@ -51,4 +51,65 @@ it.each([
   "/* Explains stylelint-disable avandar/canonical-block-comments. */\n",
 ])("accepts a comment that has a reason or needs none: %j", async (code) => {
   expect(await _getReports(code)).toEqual([]);
+});
+
+async function _getListedReports(code: string): Promise<string[]> {
+  const result = await stylelint.lint({
+    code,
+    config: {
+      plugins,
+      rules: { [RULE]: [true, { ruleNames: ["color-named"] }] },
+    },
+  });
+  return result.results[0]!.warnings.map(({ line, rule, text }) => {
+    return `${line} ${rule}: ${text}`;
+  });
+}
+
+/** Rule disables the `ruleNames` option adds to the checked set. */
+describe("ruleNames option", () => {
+  it.each([
+    "/* stylelint-disable color-named */\n",
+    "/* stylelint-disable-next-line color-named -- */\na { color: red; }\n",
+  ])("reports a bare disable of a listed rule: %j", async (code) => {
+    expect(await _getListedReports(code)).toEqual([
+      `1 ${RULE}: ${_buildMessage("`color-named`")}`,
+    ]);
+  });
+
+  it.each([
+    "/* stylelint-disable-next-line color-named -- Brand palette */\na { color: red; }\n",
+    "/* stylelint-disable color-no-hex */\n",
+    "/* stylelint-disable scss/color-named */\n",
+  ])("accepts a reasoned or unlisted rule disable: %j", async (code) => {
+    expect(await _getListedReports(code)).toEqual([]);
+  });
+
+  it("names only the listed and Avandar rules of a several-rule directive", async () => {
+    expect(
+      await _getListedReports(
+        "/* stylelint-disable color-no-hex, color-named, avandar/other */\n",
+      ),
+    ).toEqual([
+      `1 ${RULE}: ${_buildMessage("`color-named`, `avandar/other`")}`,
+    ]);
+  });
+
+  it("checks only Avandar rules without the option", async () => {
+    expect(await _getReports("/* stylelint-disable color-named */\n")).toEqual(
+      [],
+    );
+  });
+
+  it("rejects a ruleNames option that is not a list of names", async () => {
+    const result = await stylelint.lint({
+      code: "a { color: red; }\n",
+      config: { plugins, rules: { [RULE]: [true, { ruleNames: [""] }] } },
+    });
+    expect(
+      result.results[0]!.invalidOptionWarnings.map(({ text }) => {
+        return text;
+      }),
+    ).toEqual([`Invalid value "" for option "ruleNames" of rule "${RULE}"`]);
+  });
 });
